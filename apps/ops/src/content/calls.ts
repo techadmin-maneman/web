@@ -9,7 +9,6 @@ import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { timeline } from "./timeline.ts";
 
 type Call = components["schemas"]["ReviewedCall"];
-type Last = NonNullable<Call["last"]>;
 type Answer = Call["lines"][number]["answer"];
 
 const upper = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
@@ -41,45 +40,41 @@ const ANSWERS: Readonly<Record<Answer, string>> = { yes: "Yes", partly: "Partly"
 
 const [BROKEN, NOT_BROKEN] = ["Broken", "Not broken"];
 
-type Line = Call["lines"][number];
+/** What is open in a drawer: a line by its key, or the rules; null where none is. */
+type Own = { readonly line: string } | "rules" | null;
 
 /**
- * All that others did to a call while it was being read: each line that stands otherwise, the one open (`own`) first,
- * then the rules; and that somebody agreed, where that came last.
+ * All that others changed of a call while it was being read, each with who and why: what is open (`own`) first, then the
+ * rest in turn; and that somebody agreed, where that came last.
  */
 function first(
-  last: Last,
-  {
-    who,
-    today,
-    own,
-    lines,
-    rules,
-  }: {
-    who: (by: string) => string;
-    today: string;
-    own: string | null;
-    lines: readonly Line[];
-    rules: readonly { readonly rule: string; readonly broken: boolean }[];
+  since: {
+    readonly lines: readonly Call["lines"][number][];
+    readonly rules: readonly Call["never"][number][];
+    readonly agreed: { readonly by: string; readonly at: string } | null;
   },
+  { who, today, own }: { who: (by: string) => string; today: string; own: Own },
 ): string {
   const at = (when: string) => (indiaDate(when) === today ? `at ${clockOf(when)}` : `on ${moment(when, today)}`);
-  const why = (said: string | null) => (said === null ? "." : `: “${said}”`);
-  const ownFirst = [...lines.filter(({ key }) => key === own), ...lines.filter(({ key }) => key !== own)];
-  const isRules = last.what === "rules";
+  const changes = [
+    ...since.lines.map(({ key, question, answer, change }) => {
+      const isThis = own !== null && own !== "rules" && own.line === key;
+      return { change, isOwn: isThis, what: isThis ? "this" : `“${question}”`, to: ANSWERS[answer] };
+    }),
+    ...since.rules.map(({ rule, broken, change }) => {
+      return { change, isOwn: own === "rules", what: `“${rule}”`, to: broken ? BROKEN : NOT_BROKEN };
+    }),
+  ].flatMap(({ change, ...each }) => (change === null ? [] : [{ ...change, ...each }]));
   return [
-    ...ownFirst.flatMap(({ key, question, answer, change }) =>
-      change === null
-        ? []
-        : [
-            `${who(change.by)} changed ${key === own ? "this" : `“${question}”`} to ${ANSWERS[answer]} ${at(change.at)}${why(change.said)}`,
-          ],
-    ),
-    ...(isRules ? [`${who(last.by)} changed the rules it broke ${at(last.at)}${why(last.said)}`] : []),
-    ...rules.map(({ rule, broken }) => `${rule}: ${broken ? BROKEN : NOT_BROKEN}.`),
-    ...(last.what === "agreed"
-      ? [`${who(last.by)} agreed with this score ${at(last.at)}, while you were reading.`]
-      : []),
+    ...changes
+      .toSorted((one, other) => Number(other.isOwn) - Number(one.isOwn) || one.nth - other.nth)
+      .map(
+        ({ by, what, to, said, ...each }) =>
+          `${who(by)} changed ${what} to ${to} ${at(each.at)}${said === null ? "." : `: “${said}”`}`,
+      ),
+    ...(since.agreed === null
+      ? []
+      : [`${who(since.agreed.by)} agreed with this score ${at(since.agreed.at)}, while you were reading.`]),
   ].join(" ");
 }
 

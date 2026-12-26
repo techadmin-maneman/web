@@ -7,7 +7,7 @@ import type { KindWeeks } from "../../apps/ops/src/calls/calls-api.ts";
 import { KindWeeksScreen } from "../../apps/ops/src/calls/KindWeeksScreen.tsx";
 import { callWeeks as copy } from "../../apps/ops/src/content/call-weeks.ts";
 import { addDays } from "../../packages/web-kit/dates.ts";
-import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
+import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
@@ -54,6 +54,7 @@ let actions: HTMLDivElement;
 let root: Root;
 let answer: KindWeeks;
 let asked: string[];
+let head: { name?: string | undefined; icon?: unknown };
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-23T11:00:00Z"), toFake: ["Date"] });
   vi.stubGlobal(
@@ -65,7 +66,7 @@ beforeEach(() => {
   );
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1100);
   window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-12-14");
-  [answer, asked] = [KIND, []];
+  [answer, asked, head] = [KIND, [], {}];
   page = document.body.appendChild(document.createElement("div"));
   actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -91,8 +92,13 @@ afterEach(() => {
 });
 /** The page's head, which holds the week and its arrows, drawn in the page. */
 const HEAD = {
-  ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
-  ...{ setRecordHead: () => undefined, aside: null },
+  ...{ setSub: () => undefined, setOver: () => undefined, setHeading: () => undefined, aside: null },
+  setRecord: (name: string | undefined) => {
+    head = { ...head, name };
+  },
+  setRecordHead: (next: RecordHead | undefined) => {
+    head = { ...head, icon: next?.icon };
+  },
 };
 const inHead = (screen: ReactElement) => createElement(PageHead, { value: { ...HEAD, actions } }, screen);
 const open = async () => {
@@ -166,6 +172,41 @@ it("keeps its name and its week, with no figure, while another week is read", as
   expect(plain(actions.textContent)).toContain("9 to 15 Nov");
   expect(page.querySelector("figure")).toBeNull();
   expect(rows()).toEqual([]);
+});
+
+it("shows nothing of the kind before it, gone straight from one to another, until its own is read", async () => {
+  await open();
+  expect(rows()).toHaveLength(3);
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => new Promise<Response>(() => undefined)),
+  );
+  act(() => {
+    root.render(inHead(createElement(KindWeeksScreen, { kindId: "visit_reminder" })));
+  });
+  await answered();
+  expect(rows()).toEqual([]);
+  expect(head).toEqual({});
+});
+
+it("keeps its name and icon in its head where another week could not be read", async () => {
+  window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-10-05");
+  answer = { ...KIND, week: "2026-10-05" };
+  await open();
+  expect(head).toEqual({ name: "Demo booking", icon: expect.anything() as unknown });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () =>
+      Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r-1" } }, { status: 500 })),
+    ),
+  );
+  const before = [...actions.querySelectorAll("button")].find(
+    (each) => each.getAttribute("aria-label") === copy.previous,
+  );
+  act(() => before?.click());
+  for (let turn = 0; turn < 6; turn += 1) await answered();
+  expect(page.textContent).toContain("r-1");
+  expect(head).toEqual({ name: "Demo booking", icon: expect.anything() as unknown });
 });
 
 it("shows the week so far with nothing it was, and one with no call without its figures", async () => {

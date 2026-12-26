@@ -10,8 +10,8 @@ export type CallListed = CallList["calls"][number];
 export type CallTab = "waiting" | "reviewed";
 export type Call = Schemas["ReviewedCall"];
 export type Line = Call["lines"][number];
+export type Rule = Call["never"][number];
 export type LineAnswer = Line["answer"];
-export type LastSaid = NonNullable<Call["last"]>;
 export type Verdict = Schemas["CallReview"]["verdict"];
 
 /** What the person of a call is called: their name, else their number, as wherever the console names somebody. */

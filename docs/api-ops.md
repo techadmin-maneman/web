@@ -28825,13 +28825,7 @@ Request body:
 }
 ```
 
-**200**: The call as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/ReviewedCallAnswer"
-}
-```
+**204**: Kept: the call as it now stands is read again
 
 **400**: invalid_request: verdict, for a line or a rule the call was not scored by, or that changes nothing
 
@@ -28990,13 +28984,7 @@ Request body:
 }
 ```
 
-**200**: The call as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/ReviewedCallAnswer"
-}
-```
+**204**: Kept: the call as it now stands is read again
 
 **400**: invalid_request: a note that is empty, or longer than a thousand characters
 
@@ -29119,13 +29107,7 @@ Request body:
 }
 ```
 
-**200**: The call as it now stands
-
-```json
-{
-  "$ref": "#/components/schemas/ReviewedCallAnswer"
-}
-```
+**204**: Kept: the call as it now stands is read again
 
 **400**: invalid_request: fields names the part and why, as part.person, part.number or part.place where it tells of the person; or name.empty, name.length or name.line_break
 
@@ -91585,6 +91567,17 @@ Request body:
               {
                 "type": "object",
                 "properties": {
+                  "nth": {
+                    "type": "integer",
+                    "description": "Which review of the call it was, from 1."
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
                   "said": {
                     "anyOf": [
                       {
@@ -91594,19 +91587,13 @@ Request body:
                         "type": "null"
                       }
                     ]
-                  },
-                  "by": {
-                    "type": "string"
-                  },
-                  "at": {
-                    "type": "string",
-                    "format": "date-time"
                   }
                 },
                 "required": [
-                  "said",
+                  "nth",
                   "by",
-                  "at"
+                  "at",
+                  "said"
                 ],
                 "additionalProperties": false
               },
@@ -91614,7 +91601,7 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "Who last changed it."
+            "description": "Who last changed it; null where nobody did."
           }
         },
         "required": [
@@ -91651,13 +91638,55 @@ Request body:
                 "type": "null"
               }
             ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "nth": {
+                    "type": "integer",
+                    "description": "Which review of the call it was, from 1."
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "said": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "nth",
+                  "by",
+                  "at",
+                  "said"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who last changed it; null where nobody did."
           }
         },
         "required": [
           "rule",
           "broken",
           "first",
-          "why"
+          "why",
+          "change"
         ],
         "additionalProperties": false
       }
@@ -91700,42 +91729,6 @@ Request body:
                 "note"
               ]
             },
-            "line": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "answer": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "yes",
-                    "partly",
-                    "no",
-                    "not_known"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "said": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
             "by": {
               "type": "string"
             },
@@ -91746,9 +91739,6 @@ Request body:
           },
           "required": [
             "what",
-            "line",
-            "answer",
-            "said",
             "by",
             "at"
           ],

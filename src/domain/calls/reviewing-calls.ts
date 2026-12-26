@@ -11,6 +11,7 @@ import {
   changesNothing,
   FirstScore,
   Judged,
+  lastToChange,
   scoreOfJudged,
   standingOf,
   worstLine,
@@ -165,6 +166,10 @@ type Said = Pick<Rows["call_reviews"], "nth" | "line" | "said" | "score" | "by" 
   readonly broken: string | null;
 };
 
+/** Who changed a line or a rule, and by which review of the call: null where nobody did. */
+const changeBy = (review: Pick<Said, "nth" | "by" | "at" | "said"> | undefined) =>
+  review === undefined ? null : { nth: review.nth ?? 0, by: review.by, at: review.at, said: review.said };
+
 /**
  * One call whole: what was said, what it found out, how it was first scored and how it stands, and all its team said.
  * It is `mine` to review where those who may (`own`) reach it too.
@@ -192,6 +197,10 @@ export async function callToReview(
   const given = JSON.parse(answers ?? "{}") as Answers;
   const stands = judgedOf(row);
   const reviews = said?.results as Said[];
+  const ofRules = reviews.flatMap((review) =>
+    review.broken === null ? [] : [{ ...review, broken: JSON.parse(review.broken) as number[] }],
+  );
+  const brokenFirst = (first?.broken ?? []).map(({ rule }) => rule);
   return {
     ...{ ...listed(row, shape), kind_id: row.kind_id, team: row.team, result: row.result },
     ...{ low_below: shape.low_below, voice: shape.voice, reviews: row.reviews, mine: reached?.results.length === 1 },
@@ -199,16 +208,18 @@ export async function callToReview(
     found: shape.finds.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null })),
     lines: shape.scorecard.map(({ key, question }) => {
       const at = first?.lines.find((line) => line.key === key);
-      const change = reviews.findLast((each) => each.what === "line" && each.line === key);
       return {
         ...{ key, question, answer: stands.lines[key] ?? ("not_known" as const) },
         ...{ first: at?.answer ?? ("not_known" as const), why: at?.why ?? null },
-        change: change === undefined ? null : { by: change.by, at: change.at, said: change.said },
+        change: changeBy(reviews.findLast((each) => each.what === "line" && each.line === key)),
       };
     }),
     never: shape.never.map((rule, place) => {
       const at = first?.broken.find((each) => each.rule === place);
-      return { rule, broken: stands.broken.includes(place), first: at !== undefined, why: at?.why ?? null };
+      return {
+        ...{ rule, broken: stands.broken.includes(place), first: at !== undefined, why: at?.why ?? null },
+        change: changeBy(lastToChange(place, brokenFirst, ofRules)),
+      };
     }),
     notes: reviews.flatMap(({ what, said: note, by, at }) =>
       what === "note" && note !== null ? [{ note, by, at }] : [],
@@ -216,7 +227,7 @@ export async function callToReview(
     last:
       reviews
         .filter(({ nth }) => nth !== null)
-        .map(({ what, line, answer, said: why, by, at }) => ({ what, line, answer, said: why, by, at }))
+        .map(({ what, by, at }) => ({ what, by, at }))
         .at(-1) ?? null,
   };
 }

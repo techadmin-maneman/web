@@ -43,11 +43,9 @@ const get = async (app: App, path: string) => {
 };
 const send = async (app: App, act: string, body: object) => {
   const response = await post(app, `/api/calls/${id}/${act}`, body);
-  const { error, call } = await response.json<{
-    error?: { code: string; fields?: string[] };
-    call?: { score: number; reviews: number; notes: object[] };
-  }>();
-  return { status: response.status, said: [error?.code, ...(error?.fields ?? [])], call };
+  const answered = await response.text();
+  const { error } = JSON.parse(answered === "" ? "{}" : answered) as { error?: { code: string; fields?: string[] } };
+  return { status: response.status, said: [error?.code, ...(error?.fields ?? [])], answered };
 };
 const AGREED = { over: 0, verdict: { what: "agreed" } };
 const kept = () => env.DB.prepare("SELECT name, part FROM call_callers").all();
@@ -120,10 +118,11 @@ describe("whose calls a caller has", () => {
 });
 
 describe("a review", () => {
-  it("answers with the call as it then stands, and refuses one made over an older one", async () => {
+  it("stands on the call read after it, and one made over an older one is refused", async () => {
     const app = await holding("care_agent");
     const verdict = { what: "line", line: "asked", answer: "yes", said: "" };
-    expect(await send(app, "review", { over: 0, verdict })).toMatchObject({ status: 200, call: { score: 100 } });
+    expect((await send(app, "review", { over: 0, verdict })).status).toBe(204);
+    expect((await get(app, `/calls/${id}`)).body).toMatchObject({ call: { score: 100, reviews: 1 } });
     expect(await send(app, "review", { over: 0, verdict: { ...verdict, answer: "partly" } })).toMatchObject({
       status: 409,
       said: ["superseded"],
@@ -149,7 +148,8 @@ describe("a review", () => {
   it("that is a note is on the call, and an empty one is refused", async () => {
     const app = await holding("care_agent");
     expect((await send(app, "note", { note: " " })).status).toBe(400);
-    expect((await send(app, "note", { note: "Good." })).call?.notes).toMatchObject([{ note: "Good.", by: NEHA }]);
+    expect((await send(app, "note", { note: "Good." })).status).toBe(204);
+    expect((await get(app, `/calls/${id}`)).body).toMatchObject({ call: { notes: [{ note: "Good.", by: NEHA }] } });
     const entries = env.DB.prepare(
       "SELECT action, subject_id FROM audit_log WHERE action IN ('call.note', 'call.review')",
     );
@@ -157,11 +157,20 @@ describe("a review", () => {
   });
 });
 
+it.each([
+  ["review", AGREED],
+  ["note", { note: "Good." }],
+  ["keep-caller", CALLER],
+] as const)("answers a %s with nothing, so no copy of the call is kept with the answer", async (act, body) => {
+  const app = await holding("care_agent");
+  expect(await send(app, act, body)).toMatchObject({ status: 204, answered: "" });
+});
+
 describe("a caller kept from a call", () => {
   it("is its kind's, once however often it is sent, and outlives the call", async () => {
     const app = await holding("care_agent");
-    expect((await send(app, "keep-caller", CALLER)).status).toBe(200);
-    expect((await send(app, "keep-caller", CALLER)).status).toBe(200);
+    expect((await send(app, "keep-caller", CALLER)).status).toBe(204);
+    expect((await send(app, "keep-caller", CALLER)).status).toBe(204);
     expect((await get(app, "/calls")).body).toMatchObject({ waiting: 1 });
     await run("DELETE FROM calls");
     expect((await kept()).results).toEqual([{ name: CALLER.name, part: CALLER.part }]);
@@ -219,7 +228,7 @@ describe("a caller kept from a call", () => {
        VALUES ('302099', 'TONK', 'RAJASTHAN', 'Lal Kothi S.O;Civil Lines HO', '2026-10-01')`,
     );
     const part = `You are near ${said}.`;
-    expect((await send(app, "keep-caller", { ...CALLER, part })).status).toBe(200);
+    expect((await send(app, "keep-caller", { ...CALLER, part })).status).toBe(204);
     await run("DELETE FROM call_callers");
     await run(sql, PERSON, "2026-10-01T06:00:00.000Z");
     expect((await send(app, "keep-caller", { ...CALLER, part })).said).toEqual(["invalid_request", "part.place"]);

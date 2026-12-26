@@ -47,6 +47,80 @@ describe("a caller kept", () => {
   });
 
   it.each<[string, string]>([
+    ["Singh", "सिंह"],
+    ["Mukherjee", "मुखर्जी"],
+    ["Banerjee", "बनर्जी"],
+    ["Siddiqui", "सिद्दीकी"],
+    ["Sheikh", "शेख"],
+    ["Mohammed", "मोहम्मद"],
+    ["Ahmed", "अहमद"],
+    ["Iyer", "अय्यर"],
+    ["George", "जॉर्ज"],
+    ["David", "डेविड"],
+    ["Jai", "जय"],
+    ["Vijay", "विजय"],
+    ["Rai", "राय"],
+    ["Gyan", "ज्ञान"],
+    ["Gourav", "गौरव"],
+  ])(
+    "is refused for %s, spelt otherwise than it sounds, where it is told as %s, and the other way round",
+    (english, hindi) => {
+      const wrong = { at: "part", why: "person" };
+      expect(callerRefusal({ ...CALLER, part: `आप ${hindi} हैं।` }, { name: `Rana ${english}`, places: [] })).toEqual(
+        wrong,
+      );
+      expect(callerRefusal({ ...CALLER, part: `Ask for ${english}.` }, { name: `राणा ${hindi}`, places: [] })).toEqual(
+        wrong,
+      );
+    },
+  );
+
+  it.each<[string, string]>([
+    ["Sector 45", "सेक्टर 45"],
+    ["Palm Court", "पाम कोर्ट"],
+    ["Delhi", "दिल्लीवाले"],
+  ])("is refused for %s told as %s, and the other way round", (english, hindi) => {
+    const wrong = { at: "part", why: "place" };
+    const at = (place: string) => ({ name: "Rohan Bedi", places: [place] });
+    expect(callerRefusal({ ...CALLER, part: `आप ${hindi} से हैं।` }, at(english))).toEqual(wrong);
+    expect(callerRefusal({ ...CALLER, part: `You are from ${english}.` }, at(hindi.replace("वाले", "")))).toEqual(
+      wrong,
+    );
+  });
+
+  it.each([
+    "Karanbhai",
+    "karan bhaiya",
+    "Karanbhaiya",
+    "Karansaab",
+    "Karansahab",
+    "Karans",
+    "Karan's",
+    "करनभाई",
+    "करणभैया",
+    "करनसाब",
+    "करणसाहब",
+  ])("is refused for Karan with an ending joined: %s", (said) => {
+    for (const name of ["Karan Bhatia", "करन भाटिया", "करण भाटिया"]) {
+      expect(callerRefusal({ ...CALLER, part: `${said} calls back.` }, { name, places: [] })).toEqual({
+        at: "part",
+        why: "person",
+      });
+    }
+  });
+
+  it.each<[string, string]>([
+    ["Bhatt Kama", "बात कम करना।"],
+    ["Karna Khanna", "खाना बाद में, करना है।"],
+    ["Das Bala", "दस बाल काले हैं।"],
+    ["Puri Kale", "बात पूरी नहीं, बाल काले नहीं।"],
+    ["Dar Umar", "मदद चाहिए, डर है, उम्र 34 है।"],
+    ["Madad Rana", "मदद चाहिए।"],
+  ])("of %s may say the everyday %s", (name, part) => {
+    expect(callerRefusal({ ...CALLER, part }, { name, places: [] })).toBeNull();
+  });
+
+  it.each<[string, string]>([
     ["Gurugram", "आप गुरुग्राम में रहते हैं।"],
     ["Gurugram", "आप गुड़गांव में रहते हैं।"],
     ["Gurugram", "You live in Gurgaon."],

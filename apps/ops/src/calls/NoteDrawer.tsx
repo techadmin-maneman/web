@@ -10,6 +10,7 @@ import { useTyped } from "../lib/Unsaved.tsx";
 import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { callsApi, nameOf } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
+import { changedSince, type Since } from "./reviewing.ts";
 
 const copy = calls.page;
 
@@ -34,7 +35,9 @@ function NoteBox({ note, type }: { readonly note: string; readonly type: (note: 
   );
 }
 
-export function NoteDrawer({ call, onCall, onClose }: DrawerProps) {
+export function NoteDrawer(props: DrawerProps & { readonly onSince: (since: Since | null) => void }) {
+  const { call, onCall, onClose } = props;
+  const [opened] = useState(call);
   const [note, type] = useState("");
   return (
     <AddFormDrawer
@@ -44,9 +47,15 @@ export function NoteDrawer({ call, onCall, onClose }: DrawerProps) {
       errors={copy.errors}
       boxes={["note"]}
       missing={note.trim() === "" ? ["note"] : []}
-      send={async () => heardOfAdd(await callsApi.note(call.id, note.trim()))}
-      onAdded={({ call: noted }) => {
-        onCall(noted);
+      send={async () => {
+        const sent = heardOfAdd(await callsApi.note(call.id, note.trim()));
+        return sent.ok ? { ok: true, body: await callsApi.call(call.id) } : sent;
+      }}
+      onAdded={(now) => {
+        if (now.ok) {
+          onCall(now.body.call);
+          props.onSince(changedSince(opened, now.body.call));
+        }
         onClose();
       }}
       onClose={onClose}

@@ -12,7 +12,7 @@ import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { strong, typeLook } from "@maneman/ui/type";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { callWeeks as copy } from "../content/call-weeks.ts";
 import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
@@ -143,16 +143,9 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
   );
 }
 
-/** A kind's page, its figures on their way while another week is turned to. */
-function KindPage(props: {
-  readonly kind: KindWeeks;
-  readonly week: string;
-  readonly isNow: boolean;
-  readonly isRead: boolean;
-}) {
+/** A kind's name and its week in the head, kept while another week is read, and where it could not be. */
+function KindHead({ name, week, isNow }: { readonly name: string; readonly week: string; readonly isNow: boolean }) {
   const phone = useIsPhone();
-  const { kind, week, isNow } = props;
-  const { name } = kind;
   useRecordTitle(name);
   useRecordHead(
     useMemo(
@@ -160,31 +153,37 @@ function KindPage(props: {
       [phone, week, isNow],
     ),
   );
-  if (!props.isRead) return <PanelLoading />;
-  return (
-    <>
-      <Figures kind={kind} isNow={isNow} />
-      <Went kind={kind} />
-      <Scorecard kind={kind} isNow={isNow} />
-    </>
-  );
+  return null;
 }
 
 export function KindWeeksScreen({ kindId }: { readonly kindId: string }) {
   const { city } = useCity();
   const [asked, turnTo] = useWeekAsked();
-  const { loaded, retry, last, value, week, thisWeek } = useWeekOf(
+  const { loaded, retry, last, week, thisWeek, ...read } = useWeekOf(
     useCallback(() => weeksApi.kind(kindId, asked, city), [kindId, asked, city]),
     asked,
     `weeks of ${kindId} ${asked ?? ""} ${city ?? ""}`,
   );
+  // The page may go straight from one kind to another, whose answer is still the first's until its own comes.
+  const value = read.value?.id === kindId ? read.value : null;
+  const [known, setKnown] = useState(last);
+  if (last !== null && last !== known) setKnown(last);
+  const name = known?.id === kindId ? known.name : null;
+  const isNow = week === thisWeek;
   if (loaded.state === "failed" && loaded.notFound) return <PanelMissing line={callKinds.missing} />;
   return (
     <div className={styles.column}>
       <WeekTurn week={week} thisWeek={thisWeek} onWeek={turnTo} />
-      {loaded.state === "loading" && <PanelLoading />}
+      {name !== null && <KindHead name={name} week={week} isNow={isNow} />}
+      {loaded.state !== "failed" && value === null && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {last !== null && <KindPage kind={last} week={week} isNow={week === thisWeek} isRead={value !== null} />}
+      {value !== null && (
+        <>
+          <Figures kind={value} isNow={isNow} />
+          <Went kind={value} />
+          <Scorecard kind={value} isNow={isNow} />
+        </>
+      )}
     </div>
   );
 }

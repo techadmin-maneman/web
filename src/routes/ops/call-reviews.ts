@@ -2,12 +2,11 @@
 // what somebody says of it. A caller has the calls of their own team's kinds, in their own places (../../http/call-teams.ts).
 
 import { z } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { keepCaller } from "../../domain/calls/keeping-callers.ts";
 import { callsToReview, callToReview, noteOnCall, reviewCall, UNSCORED } from "../../domain/calls/reviewing-calls.ts";
 import { written } from "../../http/audit.ts";
 import { teamsRead, teamsReviewed } from "../../http/call-teams.ts";
-import type { App, AppEnv } from "../../http/context.ts";
+import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -68,7 +67,19 @@ const listRoute = opsRoute({
   },
 });
 
-const SaidSchema = { said: Text, by: z.string(), at: z.iso.datetime() };
+const ByWhom = { by: z.string(), at: z.iso.datetime() };
+const ChangeSchema = z
+  .union([
+    z
+      .object({
+        nth: z.number().int().openapi({ description: "Which review of the call it was, from 1." }),
+        ...ByWhom,
+        said: Text,
+      })
+      .strict(),
+    z.null(),
+  ])
+  .openapi({ description: "Who last changed it; null where nobody did." });
 const CallSchema = z
   .object({
     ...ListedSchema.shape,
@@ -97,24 +108,16 @@ const CallSchema = z
           answer: LineAnswerSchema,
           first: LineAnswerSchema.openapi({ description: "Its answer as it was first scored." }),
           why: Text.openapi({ description: "Why it was first scored so, where the reader said." }),
-          change: z.union([z.object(SaidSchema).strict(), z.null()]).openapi({ description: "Who last changed it." }),
+          change: ChangeSchema,
         })
         .strict(),
     ),
-    never: z.array(z.object({ rule: z.string(), broken: z.boolean(), first: z.boolean(), why: Text }).strict()),
+    never: z.array(
+      z.object({ rule: z.string(), broken: z.boolean(), first: z.boolean(), why: Text, change: ChangeSchema }).strict(),
+    ),
     notes: z.array(z.object({ note: z.string(), by: z.string(), at: z.iso.datetime() }).strict()),
     last: z
-      .union([
-        z
-          .object({
-            what: z.enum(["agreed", "line", "rules", "note"]),
-            line: Text,
-            answer: z.union([LineAnswerSchema, z.null()]),
-            ...SaidSchema,
-          })
-          .strict(),
-        z.null(),
-      ])
+      .union([z.object({ what: z.enum(["agreed", "line", "rules", "note"]), ...ByWhom }).strict(), z.null()])
       .openapi({ description: "The last review of it." }),
   })
   .strict()
@@ -122,10 +125,8 @@ const CallSchema = z
 
 const params = z.object({ id: z.string().min(1).max(64) });
 const PATH = "/api/calls/{id}";
-const answer = {
-  description: "The call as it now stands",
-  ...json(z.object({ call: CallSchema }).strict().openapi("ReviewedCallAnswer")),
-};
+/** A write answers with nothing: what a write answers is kept for a day, and what was said of a call is on it alone. */
+const KEPT = { description: "Kept: the call as it now stands is read again" };
 const NO_CALL = errorResponse("not_found: no such call of a kind of the caller's teams, within their cities");
 
 const oneRoute = opsRoute({
@@ -133,7 +134,13 @@ const oneRoute = opsRoute({
   path: PATH,
   summary: "One AI call: what was said, what it found out, its score, and what its team said of it",
   request: { params },
-  responses: { 200: answer, 404: NO_CALL },
+  responses: {
+    200: {
+      description: "The call as it now stands",
+      ...json(z.object({ call: CallSchema }).strict().openapi("ReviewedCallAnswer")),
+    },
+    404: NO_CALL,
+  },
 });
 
 const Said = z.string().trim().max(LONGEST_SAID);
@@ -164,7 +171,7 @@ const reviewRoute = opsRoute({
     },
   },
   responses: {
-    200: answer,
+    204: KEPT,
     400: errorResponse(
       "invalid_request: verdict, for a line or a rule the call was not scored by, or that changes nothing",
     ),
@@ -190,7 +197,7 @@ const noteRoute = opsRoute({
     },
   },
   responses: {
-    200: answer,
+    204: KEPT,
     400: errorResponse("invalid_request: a note that is empty, or longer than a thousand characters"),
     404: NO_CALL,
   },
@@ -217,7 +224,7 @@ const keepRoute = opsRoute({
     },
   },
   responses: {
-    200: answer,
+    204: KEPT,
     400: errorResponse(
       "invalid_request: fields names the part and why, as part.person, part.number or part.place where it tells of the " +
         "person; or name.empty, name.length or name.line_break",
@@ -227,18 +234,6 @@ const keepRoute = opsRoute({
   },
 });
 
-/** A call as its page shows it, and whether the caller may review it; null for one they may not read. */
-async function asItStands(c: Context<AppEnv>, id: string) {
-  const [seen, own] = await Promise.all([teamsRead(c), teamsReviewed(c)]);
-  const call = await callToReview(c.env.DB, seen, id, own);
-  return call === null ? null : { call };
-}
-
-async function answerWith(c: Context<AppEnv>, id: string) {
-  const stands = await asItStands(c, id);
-  return stands === null ? refuse(c, "not_found") : c.json(stands, 200);
-}
-
 export function registerOpsCallReviews(app: App): void {
   app.openapi(listRoute, async (c) => {
     const { tab, city } = c.req.valid("query");
@@ -246,7 +241,11 @@ export function registerOpsCallReviews(app: App): void {
     return c.json({ waiting, more, calls: [...calls] }, 200);
   });
 
-  app.openapi(oneRoute, (c) => answerWith(c, c.req.valid("param").id));
+  app.openapi(oneRoute, async (c) => {
+    const [seen, own] = await Promise.all([teamsRead(c), teamsReviewed(c)]);
+    const call = await callToReview(c.env.DB, seen, c.req.valid("param").id, own);
+    return call === null ? refuse(c, "not_found") : c.json({ call }, 200);
+  });
 
   app.openapi(reviewRoute, async (c) => {
     const id = c.req.valid("param").id;
@@ -256,14 +255,14 @@ export function registerOpsCallReviews(app: App): void {
     const reviewed = await reviewCall(c.env.DB, await teamsReviewed(c), review, written(c));
     if (reviewed === "nothing") return refuse(c, "not_found");
     if (reviewed === "unknown") return refuse(c, "invalid_request", ["verdict"]);
-    return reviewed === "conflict" ? refuse(c, "superseded") : answerWith(c, id);
+    return reviewed === "conflict" ? refuse(c, "superseded") : c.body(null, 204);
   });
 
   app.openapi(noteRoute, async (c) => {
     const id = c.req.valid("param").id;
     const noted = { id, note: c.req.valid("json").note };
     const kept = await noteOnCall(c.env.DB, await teamsReviewed(c), noted, written(c));
-    return kept === "nothing" ? refuse(c, "not_found") : answerWith(c, id);
+    return kept === "nothing" ? refuse(c, "not_found") : c.body(null, 204);
   });
 
   app.openapi(keepRoute, async (c) => {
@@ -272,6 +271,6 @@ export function registerOpsCallReviews(app: App): void {
     const done = await keepCaller(c.env.DB, await teamsReviewed(c), kept, written(c));
     if (done.outcome === "wrong") return refuse(c, "invalid_request", [`${done.why.at}.${done.why.why}`]);
     if (done.outcome === "nothing") return refuse(c, "not_found");
-    return done.outcome === "taken" ? refuse(c, "name_taken") : answerWith(c, id);
+    return done.outcome === "taken" ? refuse(c, "name_taken") : c.body(null, 204);
   });
 }

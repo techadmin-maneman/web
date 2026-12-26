@@ -63,10 +63,10 @@ function serverOf(calls: readonly Reviewed[]) {
       const by = { by: "ops@localhost", at: "2026-12-25T08:00:00.000Z" };
       const after: Reviewed = {
         ...{ ...call, reviews: call.reviews + 1, reviewed: by },
-        last: { what: "agreed", line: null, answer: null, said: null, ...by },
+        last: { what: "agreed", ...by },
       };
       held.set(call.id, after);
-      return json({ call: after })(route);
+      return route.fulfill({ status: 204 });
     },
   };
   return { answers, sent, set: (call: Reviewed) => held.set(call.id, call) };
@@ -160,12 +160,14 @@ test("keeps the drawer a note is written in until the note is in, its button in 
   page,
 }) => {
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
+  const server = serverOf([LOW_CALL]);
   await answer(page, {
-    ...serverOf([LOW_CALL]).answers,
+    ...server.answers,
     "POST /api/calls/{id}/note": async (route) => {
       await arrived;
       const note = { note: "Ask about daylight.", by: "ops@localhost", at: "2026-12-25T08:00:00.000Z" };
-      await json({ call: { ...LOW_CALL, notes: [note] } })(route);
+      server.set({ ...LOW_CALL, notes: [note] });
+      await route.fulfill({ status: 204 });
     },
   });
   await page.goto(pathOf(LOW_CALL));

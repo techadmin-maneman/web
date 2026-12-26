@@ -8121,7 +8121,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "two people change one set at once (the rules of a call, ticks, tags): what each changed is kept as changes and laid over what now stands, never one whole set over the other",
+   "text": "two or more people change one record at once (a call's lines and rules, ticks, tags): it is held as it was opened against how it now stands, every change since is told, not the last alone, and each person's own is laid over it, never one whole set over the other",
    "source": "PR-52-round-1",
    "added": "2026-12-26",
    "ref": "test/dom/ops-call.test.ts",

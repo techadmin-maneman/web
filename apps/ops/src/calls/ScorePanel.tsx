@@ -24,6 +24,7 @@ import type { Call, Line, LineAnswer } from "./calls-api.ts";
 import { KeepCaller } from "./KeepCaller.tsx";
 import { NoteDrawer } from "./NoteDrawer.tsx";
 import { LineDrawer, RulesDrawer } from "./ReviewDrawers.tsx";
+import type { Since } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -275,8 +276,11 @@ function Acts({ call, onOpen }: { readonly call: Call; readonly onOpen: (open: O
 export function ScorePanel(props: {
   readonly call: Call;
   readonly onCall: (call: Call) => void;
-  /** Before a drawer opens: what came of the press before is not true of what is saved next. */
-  readonly onOpen: () => void;
+  /**
+   * What others said of the call while a note was written; null as a drawer opens, as what came of the press before is
+   * not true of what is saved next.
+   */
+  readonly onSince: (since: Since | null) => void;
   readonly settling: boolean;
 }) {
   const { call, onCall } = props;
@@ -284,7 +288,7 @@ export function ScorePanel(props: {
   const [said, say] = useSaid();
   const onOpen = call.mine
     ? (next: Open) => {
-        props.onOpen();
+        props.onSince(null);
         setOpen(next);
       }
     : null;
@@ -319,7 +323,7 @@ export function ScorePanel(props: {
       </Settling>
       {line !== undefined && <LineDrawer {...drawer} line={line} />}
       {open?.what === "rules" && <RulesDrawer {...drawer} />}
-      {open?.what === "note" && <NoteDrawer {...drawer} />}
+      {open?.what === "note" && <NoteDrawer {...drawer} onSince={props.onSince} />}
       {open?.what === "keep" && (
         <KeepCaller
           {...drawer}

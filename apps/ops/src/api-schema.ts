@@ -21125,14 +21125,12 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The call as it now stands */
-                200: {
+                /** @description Kept: the call as it now stands is read again */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["ReviewedCallAnswer"];
-                    };
+                    content?: never;
                 };
                 /** @description invalid_request: verdict, for a line or a rule the call was not scored by, or that changes nothing */
                 400: {
@@ -21239,14 +21237,12 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The call as it now stands */
-                200: {
+                /** @description Kept: the call as it now stands is read again */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["ReviewedCallAnswer"];
-                    };
+                    content?: never;
                 };
                 /** @description invalid_request: a note that is empty, or longer than a thousand characters */
                 400: {
@@ -21335,14 +21331,12 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The call as it now stands */
-                200: {
+                /** @description Kept: the call as it now stands is read again */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["ReviewedCallAnswer"];
-                    };
+                    content?: never;
                 };
                 /** @description invalid_request: fields names the part and why, as part.person, part.number or part.place where it tells of the person; or name.empty, name.length or name.line_break */
                 400: {
@@ -49343,12 +49337,14 @@ export interface components {
                 first: "yes" | "partly" | "no" | "not_known";
                 /** @description Why it was first scored so, where the reader said. */
                 why: string | null;
-                /** @description Who last changed it. */
+                /** @description Who last changed it; null where nobody did. */
                 change: {
-                    said: string | null;
+                    /** @description Which review of the call it was, from 1. */
+                    nth: number;
                     by: string;
                     /** Format: date-time */
                     at: string;
+                    said: string | null;
                 } | null;
             }[];
             never: {
@@ -49356,6 +49352,15 @@ export interface components {
                 broken: boolean;
                 first: boolean;
                 why: string | null;
+                /** @description Who last changed it; null where nobody did. */
+                change: {
+                    /** @description Which review of the call it was, from 1. */
+                    nth: number;
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                    said: string | null;
+                } | null;
             }[];
             notes: {
                 note: string;
@@ -49367,9 +49372,6 @@ export interface components {
             last: {
                 /** @enum {string} */
                 what: "agreed" | "line" | "rules" | "note";
-                line: string | null;
-                answer: ("yes" | "partly" | "no" | "not_known") | null;
-                said: string | null;
                 by: string;
                 /** Format: date-time */
                 at: string;

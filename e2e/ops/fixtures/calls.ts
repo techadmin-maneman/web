@@ -96,7 +96,9 @@ export const LONG_LIST: CallList = {
 const line = (key: string, question: string, answer: Line["answer"], why: string | null = null): Line => ({
   ...{ key, question, answer, first: answer, why, change: null },
 });
-const never = (rule: string): Reviewed["never"][number] => ({ rule, broken: false, first: false, why: null });
+const never = (rule: string): Reviewed["never"][number] => ({
+  ...{ rule, broken: false, first: false, why: null, change: null },
+});
 
 /** A low call, second of those waiting. */
 export const LOW_CALL: Reviewed = {
@@ -163,7 +165,7 @@ export const RULE_CALL: Reviewed = {
   },
   ...{ score: 0, first_score: 0 },
   never: [
-    { rule: "Said a price", broken: true, first: true, why: "It said what a patch costs." },
+    { ...never("Said a price"), broken: true, first: true, why: "It said what a patch costs." },
     never("Claimed a cure"),
   ],
 };
@@ -194,15 +196,12 @@ export const CHANGED_CALL: Reviewed = {
       ? {
           ...each,
           answer: "yes",
-          change: { said: "It offered a day and a time.", by: NEHA, at: "2026-12-25T07:30:00.000Z" },
+          change: { nth: 1, said: "It offered a day and a time.", by: NEHA, at: "2026-12-25T07:30:00.000Z" },
         }
       : each,
   ),
   notes: [{ note: "Ask the technicians about daylight.", by: ARJUN, at: "2026-12-25T07:40:00.000Z" }],
-  last: {
-    ...{ what: "line", line: "asked", answer: "yes", said: "It offered a day and a time.", by: NEHA },
-    at: "2026-12-25T07:30:00.000Z",
-  },
+  last: { what: "line", by: NEHA, at: "2026-12-25T07:30:00.000Z" },
 };
 
 /** One with the longest words it may have, a rule broken and each line lost. */
@@ -221,7 +220,7 @@ export const LONG_CALL: Reviewed = {
     line("natural", `${LONG_QUESTION} And did it wait for an answer?`, "yes"),
   ],
   never: [
-    { rule: LONG_RULE, broken: true, first: true, why: "It said nobody would ever know." },
+    { ...never(LONG_RULE), broken: true, first: true, why: "It said nobody would ever know." },
     never("Said a price"),
   ],
   notes: [

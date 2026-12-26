@@ -20,7 +20,7 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
 const copy = calls.page;
-const [NEHA, ARJUN] = ["neha.kapoor@team.test", "arjun.rao@team.test"];
+const [NEHA, ARJUN, KABIR] = ["neha.kapoor@team.test", "arjun.rao@team.test", "kabir.sethi@team.test"];
 const NOW = "2026-12-23T11:02:00.000Z";
 const line = (key: string, question: string, answer: "yes" | "partly" | "no" | "not_known", why: string | null) => ({
   ...{ key, question, answer, first: answer, why, change: null },
@@ -49,8 +49,8 @@ const CALL: Call = {
     line("understood", "Did it understand them?", "not_known", null),
   ],
   never: [
-    { rule: "Said a price", broken: false, first: false, why: null },
-    { rule: "Claimed a cure", broken: false, first: false, why: null },
+    { rule: "Said a price", broken: false, first: false, why: null, change: null },
+    { rule: "Claimed a cure", broken: false, first: false, why: null, change: null },
   ],
 };
 
@@ -65,13 +65,14 @@ let isLost: boolean;
 /** Reviews the call as the API does: a row of its own, the score worked out again, the first never written over. */
 function review(verdict: Verdict, by: string): void {
   const why = "said" in verdict && verdict.said !== "" ? (verdict.said ?? null) : null;
+  const change = { nth: call.reviews + 1, by, at: new Date().toISOString(), said: why };
   const lines = call.lines.map((each) =>
-    verdict.what === "line" && each.key === verdict.line
-      ? { ...each, answer: verdict.answer, change: { by, at: NOW, said: why } }
-      : each,
+    verdict.what === "line" && each.key === verdict.line ? { ...each, answer: verdict.answer, change } : each,
   );
   const never = call.never.map((rule, nth) =>
-    verdict.what === "rules" ? { ...rule, broken: verdict.broken.includes(nth) } : rule,
+    verdict.what === "rules" && rule.broken !== verdict.broken.includes(nth)
+      ? { ...rule, broken: !rule.broken, change }
+      : rule,
   );
   const isBroken = never.some(({ broken }) => broken);
   const score = scoreOf(
@@ -80,15 +81,10 @@ function review(verdict: Verdict, by: string): void {
   );
   const judged = score !== null && score < 70 ? ("low" as const) : ("fine" as const);
   call = {
-    ...{ ...call, lines, never, score, reviews: call.reviews + 1, reviewed: { by, at: NOW } },
+    ...{ ...call, lines, never, score, reviews: call.reviews + 1, reviewed: { by, at: change.at } },
     standing: isBroken ? "rule_broken" : judged,
     rules: never.filter(({ broken }) => broken).map(({ rule }) => rule),
-    last: {
-      what: verdict.what,
-      line: verdict.what === "line" ? verdict.line : null,
-      answer: verdict.what === "line" ? verdict.answer : null,
-      ...{ said: why, by, at: NOW },
-    },
+    last: { what: verdict.what, by, at: change.at },
   };
   waiting = waiting.filter((id) => id !== call.id);
 }
@@ -103,8 +99,9 @@ interface Given {
   readonly part?: string;
 }
 let mine: string;
-/** What a review's answer waits for, where it is slow. */
+/** What a review's answer waits for, and what the call's own read does, where they are slow. */
 let slow: Promise<unknown> | null;
+let slowRead: Promise<unknown> | null;
 function write(path: string, given: Given): Response {
   first?.();
   first = null;
@@ -121,7 +118,7 @@ function write(path: string, given: Given): Response {
       mine = same;
     }
   }
-  return Response.json({ call });
+  return new Response(null, { status: 204 });
 }
 
 const listed = (id: string): CallListed => {
@@ -141,7 +138,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
   window.history.replaceState(null, "", "/calls/c-1");
   [call, waiting, sent, first, isLost, mine] = [CALL, ["c-0", "c-1", "c-2"], [], null, false, ""];
-  slow = null;
+  [slow, slowRead] = [null, null];
   page = document.body.appendChild(document.createElement("div"));
   actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -150,7 +147,7 @@ beforeEach(() => {
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
       if ((init?.method ?? "GET") === "GET") {
-        if (pathname === "/api/calls/c-1") return Promise.resolve(Response.json({ call }));
+        if (pathname === "/api/calls/c-1") return Promise.resolve(slowRead).then(() => Response.json({ call }));
         if (pathname !== "/api/calls") return Promise.reject(new TypeError("offline"));
         const shown = searchParams.get("tab") === "reviewed" ? [] : waiting.map(listed);
         return Promise.resolve(Response.json({ waiting: waiting.length, more: false, calls: shown }));
@@ -451,7 +448,7 @@ describe("a call's score changed", () => {
       copy.rules,
       copy.broken,
       { what: "rules", broken: [0] },
-      "Arjun changed the rules it broke at 4:32 pm. Said a price: Broken.",
+      "Arjun changed “Said a price” to Broken at 4:32 pm.",
     ],
   ])(
     "asks for nothing where somebody first gave the same %s, until Save again",
@@ -486,15 +483,21 @@ describe("a call's score changed", () => {
     };
     await press(copy.line.save);
     expect(alertSaid()).toBe(
-      `Arjun changed this to Yes at 4:32 pm: “It did offer Saturday.” Arjun changed “${other.question}” to Not known at 4:32 pm. Arjun changed the rules it broke at 4:32 pm. Said a price: Broken.`,
+      `Arjun changed this to Yes at 4:32 pm: “It did offer Saturday.” Arjun changed “${other.question}” to Not known at 4:32 pm. Arjun changed “Said a price” to Broken at 4:32 pm.`,
     );
   });
 
   /** Arjun's rules, saved while Neha chooses `mine` of the second: Arjun's are drawn, and both stand on Neha's next save. */
   it.each<[string, readonly number[], readonly number[], readonly number[], string]>([
-    ["marks another broken", [], [0], [0, 1], "Said a price: Broken."],
-    ["clears the one the provider gave", [0], [], [1], "Said a price: Not broken."],
-    ["marks the same and another", [], [0, 1], [0, 1], "Said a price: Broken. Claimed a cure: Broken."],
+    ["marks another broken", [], [0], [0, 1], "Arjun changed “Said a price” to Broken at 4:32 pm."],
+    ["clears the one the provider gave", [0], [], [1], "Arjun changed “Said a price” to Not broken at 4:32 pm."],
+    [
+      "marks the same and another",
+      [],
+      [0, 1],
+      [0, 1],
+      "Arjun changed “Said a price” to Broken at 4:32 pm. Arjun changed “Claimed a cure” to Broken at 4:32 pm.",
+    ],
   ])("keeps both people's rules where somebody first %s", async (_what, was, theirs, both, says) => {
     call = {
       ...call,
@@ -514,61 +517,165 @@ describe("a call's score changed", () => {
       review({ what: "rules", broken: [...theirs] }, ARJUN);
     };
     await press(copy.line.save);
-    expect(alertSaid()).toBe(`Arjun changed the rules it broke at 4:32 pm. ${says}`);
+    expect(alertSaid()).toBe(says);
     expect(marked()).toEqual(both);
     await press(copy.line.save);
     expect(call.never.flatMap(({ broken }, nth) => (broken ? [nth] : []))).toEqual(both);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])("loses no change of either of two people unseen, by chance: seed %i", async (seed) => {
-    let at = seed;
-    /** A number below `most`, the same for the same seed. */
-    const pick = (most: number): number => {
-      at = (at * 48_271) % 2_147_483_647;
-      return at % most;
-    };
-    const rules = ["Said a price", "Claimed a cure", "Named a client"];
-    const some = () => rules.map(() => pick(2) === 1);
-    const stands = () => call.never.map(({ broken }) => broken);
-    const words = (broken: boolean) => (broken ? copy.broken : copy.notBroken);
-    const start = some();
-    call = {
-      ...{ ...call, rules: [] },
-      never: rules.map((rule, nth) => ({ rule, broken: start[nth] ?? false, first: false, why: null })),
-    };
+  it("shows and tells what somebody put before the drawer opened, where the page was read again behind it", async () => {
     await show();
-    for (let round = 0; round < 4; round += 1) {
-      const [before, theirs, ours] = [stands(), some(), some()];
-      const hasFirst = theirs.some((is, nth) => is !== before[nth]);
-      const opens = [...top().querySelectorAll("button")].map((each) => plain(each.getAttribute("aria-label")));
-      await press(opens.find((name) => [copy.rules, ...rules].some((of) => name === copy.changeLabel(of))) ?? "");
-      ours.forEach((is, nth) => {
-        choose(words(is), nth);
-      });
-      const isChanged = ours.some((is, nth) => is !== before[nth]);
-      first = () => {
-        if (hasFirst) review({ what: "rules", broken: theirs.flatMap((is, nth) => (is ? [nth] : [])) }, ARJUN);
-      };
-      await press(copy.line.save);
-      // What the second person changed is ours; what they left alone is as the first left it.
-      const both = isChanged && hasFirst ? ours.map((is, nth) => (is === before[nth] ? theirs[nth] : is)) : ours;
-      if (isChanged && hasFirst) {
-        for (const [nth, rule] of rules.entries()) {
-          const told = `${rule}: ${words(theirs[nth] ?? false)}.`;
-          expect(alertSaid().includes(told), told).toBe(theirs[nth] !== before[nth]);
-        }
-        await press(copy.line.save);
-      }
-      expect(stands(), `round ${String(round)}`).toEqual(both);
-      first = null;
-      if (document.querySelector("dialog") !== null) await press(CLOSE);
-      expect(document.querySelector("dialog")).toBeNull();
-    }
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    review({ what: "line", line: "asked", answer: "no" }, ARJUN);
+    const { promise, resolve } = Promise.withResolvers<null>();
+    slowRead = promise;
+    await show();
+    await press(copy.changeLabel(ASKED));
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    resolve(null);
+    await settle();
+    expect(alertSaid()).toBe("Arjun changed this to No at 4:32 pm.");
+    expect(top().querySelector<HTMLInputElement>("input:checked")?.closest("label")?.textContent).toBe("No");
+    await press(CLOSE);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(call.lines[1]?.answer).toBe("no");
   });
 
-  it("names the rule each reason is of, where more than one was broken", async () => {
-    const broken = (rule: string, why: string) => ({ ...{ rule, why }, broken: true, first: true });
-    const [price, cure] = [broken("Said a price", "It said 9."), broken("Claimed a cure", "It said cured.")];
+  it("tells what somebody put while a note was written, and leaves the call open to be agreed with", async () => {
+    await show();
+    await press(copy.note.title);
+    type("Ring in the evening.");
+    first = () => {
+      review({ what: "line", line: "asked", answer: "no", said: "It never said a time." }, ARJUN);
+    };
+    await press(copy.note.title);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(alertSaid()).toBe(`Arjun changed “${ASKED}” to No at 4:32 pm: “It never said a time.” ${copy.still}`);
+    expect(score()).toContain("Ring in the evening.");
+    await press(copy.agree);
+    expect(sent.at(-1)?.body.over).toBe(1);
+  });
+
+  /**
+   * Neha changes a line or the rules, agrees or writes a note, while two others change any of it, again and again:
+   * nothing of theirs is written over that Neha was not told of, and what Neha left alone stays as they put it.
+   */
+  it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
+    "loses no change of any of three people unseen, by chance: seed %i",
+    async (seed) => {
+      let at = seed;
+      /** A number below `most`, the same for the same seed. */
+      const pick = (most: number): number => {
+        at = (at * 48_271) % 2_147_483_647;
+        return at % most;
+      };
+      const ANSWERS = ["yes", "partly", "no", "not_known"] as const;
+      const nameOf = (by: string) => (by === ARJUN ? "Arjun" : by === KABIR ? "Kabir" : "Neha");
+      const wordsOf = (each: Call["lines"][number] | Call["never"][number]) =>
+        "answer" in each ? copy.answers[each.answer] : each.broken ? copy.broken : copy.notBroken;
+      const nameIn = (each: Call["lines"][number] | Call["never"][number]) =>
+        "answer" in each ? each.question : each.rule;
+      const parts = () => [...call.lines, ...call.never];
+      const stands = () => new Map(parts().map((each) => [nameIn(each), wordsOf(each)]));
+      /** What the other two do before the next press lands: nothing now and then, else up to three things. */
+      const others = () => {
+        for (let left = pick(4); left > 0; left -= 1) {
+          vi.setSystemTime(Date.now() + 60_000);
+          const by = pick(2) === 0 ? ARJUN : KABIR;
+          const line = call.lines[pick(call.lines.length)];
+          const broken = call.never.flatMap((_, nth) => (pick(2) === 0 ? [nth] : []));
+          const what = pick(5);
+          if (what === 0) review({ what: "agreed" }, by);
+          else if (what < 4 && line !== undefined) {
+            const answer = ANSWERS[pick(4)] ?? "yes";
+            if (answer !== line.answer)
+              review({ what: "line", line: line.key, answer, said: `Reason ${String(at)}.` }, by);
+          } else if (call.never.some((rule, nth) => rule.broken !== broken.includes(nth))) {
+            review({ what: "rules", broken }, by);
+          }
+        }
+      };
+      /** That all put since the call had `seen` reviews is told, each with who and why; `own` is what is open. */
+      const isTold = (seen: number, own: string | null) => {
+        for (const each of parts()) {
+          const { change } = each;
+          if (change === null || change.nth <= seen) continue;
+          const what = nameIn(each) === own ? "this" : `“${nameIn(each)}”`;
+          expect(alertSaid()).toContain(`${nameOf(change.by)} changed ${what} to ${wordsOf(each)} at `);
+          if (change.said !== null) expect(alertSaid()).toContain(`“${change.said}”`);
+        }
+        if (call.last?.what === "agreed") {
+          expect(alertSaid()).toContain(`${nameOf(call.last.by)} agreed with this score`);
+        }
+      };
+
+      for (let round = 0; round < 4; round += 1) {
+        act(() => {
+          root.unmount();
+        });
+        root = createRoot(page);
+        [call, waiting] = [CALL, ["c-1"]];
+        if (pick(2) === 0) others();
+        await show();
+        const [before, seen] = [stands(), call.reviews];
+        const mine = new Map<string, string>();
+        const doing = (["line", "line", "rules", "note", "agreed"] as const)[pick(5)] ?? "line";
+        const does = doing === "agreed" && button(copy.agree) === undefined ? "note" : doing;
+        const own = does === "line" ? (call.lines[pick(call.lines.length)]?.question ?? "") : null;
+        if (own !== null) {
+          await press(copy.changeLabel(own));
+          const words = copy.answers[ANSWERS[pick(4)] ?? "yes"];
+          choose(words);
+          if (words !== before.get(own)) mine.set(own, words);
+        } else if (does === "rules") {
+          await press(copy.changeLabel(call.never.find((rule) => rule.broken || rule.first)?.rule ?? copy.rules));
+          call.never.forEach(({ rule }, nth) => {
+            const words = pick(2) === 0 ? copy.broken : copy.notBroken;
+            choose(words, nth);
+            if (words !== before.get(rule)) mine.set(rule, words);
+          });
+        } else if (does === "note") {
+          await press(copy.note.title);
+          type("Ring in the evening.");
+        }
+        const presses = { line: copy.line.save, rules: copy.line.save, note: copy.note.title, agreed: copy.agree };
+        const isKept = () => call.last?.by === NEHA;
+        const asksNothing = () => /Choose another answer|Change a rule/.test(top().textContent);
+        let [theirs, told] = [before, seen];
+        for (let tries = 0; !isKept() && !asksNothing(); tries += 1) {
+          first = () => {
+            if (tries < 3) others();
+            theirs = stands();
+          };
+          await press(presses[does]);
+          if (isKept()) expect(call.reviews).toBe(told + 1);
+          else if (call.reviews > told) {
+            isTold(does === "agreed" ? told : seen, own);
+            told = call.reviews;
+          }
+          if (does === "note") break;
+        }
+        const both = new Map([...theirs, ...(isKept() ? mine : [])]);
+        expect(stands(), `round ${String(round)}, ${does}`).toEqual(both);
+      }
+    },
+  );
+
+  it.each([
+    ["was first", "It said cured.", ["Said a price. It said 9.", "Claimed a cure. It said cured."]],
+    ["is", null, ["Said a price. It said 9."]],
+  ])("names the rule each reason is of, where more than one %s broken", async (_what, second, reasons) => {
+    const broken = (rule: string, why: string | null) => ({
+      rule,
+      why,
+      broken: true,
+      first: why !== null,
+      change: null,
+    });
+    const [price, cure] = [broken("Said a price", "It said 9."), broken("Claimed a cure", second)];
     call = {
       ...call,
       never: [price, cure],
@@ -580,7 +687,7 @@ describe("a call's score changed", () => {
     await show();
     await press(copy.changeLabel(price.rule));
     const said = [...top().querySelectorAll("p")].map((each) => plain(each.textContent));
-    expect(said).toEqual(expect.arrayContaining(["Said a price. It said 9.", "Claimed a cure. It said cured."]));
+    expect(said).toEqual(expect.arrayContaining(reasons));
   });
 
   it("takes the score to nothing for a rule broken, and brings it back", async () => {

@@ -27,11 +27,42 @@ const LINE_BREAK = /[\r\n\v\f\u0085\u2028\u2029]/;
 const wordsOf = (text: string): string[] => nameKey(text).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 /** Set before or after a name, and said to anybody. */
 const TITLES: ReadonlySet<string> = new Set(["mr", "mrs", "ms", "dr", "ji", "sir", "जी", "श्री", "श्रीमती", "डॉ"]);
-/** Joined to a name in speech: "Karanji" is Karan. */
-const JOINED = /(?<=..)(?:ji|जी)$/u;
+const JI = /(?<=..)(?:ji|जी)$/u;
+/** Joined to a name in speech: "Karanji", "Karanbhai" and "Karans" are Karan, and "दिल्लीवाले" is of दिल्ली. */
+const JOINED = /(?<=..)(?:ji|bhai|bhaiya|saab|sahab|wal[aei]|s|जी|भाई|भैया|साब|साहब|वाल[ािी]|वाले)$/u;
 const HINDI = /\p{Script=Devanagari}/u;
+/** What is said to anybody and sounds as a surname: "खाना" is not Khanna, nor "दस" Das. */
+const HINDI_EVERYDAY: ReadonlySet<string> = new Set(
+  [
+    "बात बातें कम खाना खाने करना करने करनी दस बाल बालों पूरा पूरी पूरे काला काली काले मदद डर उम्र",
+    "साल दिन घर समय पैसे पैसा जाना आना देना लेना रहना कहना पता सही बड़ा बड़ी छोटा छोटी नया नई",
+  ].flatMap((line) => line.normalize("NFC").split(" ")),
+);
 /** Said to anybody, so it is no name for sounding as one: "मैं" is not Naina. */
-const isEveryday = (word: string): boolean => (EVERYDAY.has(word) || NOT_NAMES.has(word)) && !COMMUNITIES.has(word);
+const isEveryday = (word: string): boolean =>
+  (EVERYDAY.has(word) || NOT_NAMES.has(word) || HINDI_EVERYDAY.has(word)) && !COMMUNITIES.has(word);
+
+/** Names and parts of an address that English spells otherwise than they sound, as Hindi writes them. */
+const SPELT = [
+  [/^david$/, "devid"],
+  [/^palm$/, "pam"],
+  [/^geo/, "jo"],
+  [/rge$/, "rj"],
+  [/^iye/, "y"],
+  [/qu(?=i)/g, "k"],
+  [/ei/g, "e"],
+  [/er(?=j)/g, "r"],
+  [/med$/, "md"],
+  [/ay$/, "ai"],
+  [/ou(?=r)/g, "o"],
+  [/tor$/, "tr"],
+  [/ज्ञ/g, "ग्य"],
+  [/ंह/g, "ंग"],
+  [/(?<![्िीुूेैोौ])य$/u, "ै"],
+] as const;
+const asHeard = (word: string): string => SPELT.reduce((all, [from, to]) => all.replace(from, to), word);
+const soundsAs = (one: string, other: string): boolean =>
+  soundAlike(one, other) || soundAlike(asHeard(one), asHeard(other));
 
 /**
  * Whether a word of a text is one we hold: written alike, or, where either is in Hindi letters, sounding alike. Two in
@@ -40,7 +71,7 @@ const isEveryday = (word: string): boolean => (EVERYDAY.has(word) || NOT_NAMES.h
 function isTheirs(word: string, held: string): boolean {
   const isAcross = (HINDI.test(word) || HINDI.test(held)) && !isEveryday(word);
   return [word, word.replace(JOINED, "")].some(
-    (said) => said === held || said === held.replace(JOINED, "") || (isAcross && soundAlike(said, held)),
+    (said) => said === held || said === held.replace(JI, "") || (isAcross && soundsAs(said, held)),
   );
 }
 /** What a landmark is given with: "near Neem Arcade" is Neem Arcade. */

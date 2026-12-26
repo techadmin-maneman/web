@@ -95,6 +95,17 @@ export function changesNothing(stands: Judged, change: Change): boolean {
   return next.size === new Set(stands.broken).size && stands.broken.every((rule) => next.has(rule));
 }
 
+/** Of the reviews of a call's rules, in turn, the last to change whether `rule` was broken; none where none did. */
+export function lastToChange<Review extends { readonly broken: readonly number[] }>(
+  rule: number,
+  first: readonly number[],
+  reviews: readonly Review[],
+): Review | undefined {
+  return reviews.findLast(
+    ({ broken }, nth) => broken.includes(rule) !== (reviews[nth - 1]?.broken ?? first).includes(rule),
+  );
+}
+
 /** Why a call is read when it is: a rule broken first, then a low score, one not scored, and the rest. */
 export const STANDINGS = ["rule_broken", "low", "not_scored", "fine"] as const;
 export type Standing = (typeof STANDINGS)[number];

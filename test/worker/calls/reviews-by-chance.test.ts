@@ -74,6 +74,9 @@ describe("a call reviewed over and over", () => {
     const first = await firstOf();
     const read = { neha: 0, arjun: 0 };
     let made = 0;
+    /** The rules it broke after each review, the first score's first, and which review last changed each line. */
+    const ruled: (readonly number[])[] = [[]];
+    const lined = new Map<string, number>();
     let stood: Judged = JSON.parse(
       (await env.DB.prepare("SELECT judged FROM calls").first<string>("judged")) ?? '{"lines":{},"broken":[]}',
     ) as Judged;
@@ -93,6 +96,8 @@ describe("a call reviewed over and over", () => {
       else if (read[who] === made) {
         expect(new Set(answers)).toEqual(new Set(["done"]));
         made += 1;
+        ruled.push(verdict.what === "rules" ? verdict.broken : (ruled.at(-1) ?? []));
+        if (verdict.what === "line") lined.set(verdict.line, made);
       }
       if (chance() < 0.2) await noteOnCall(env.DB, CARE, { id, note: `Note ${String(step)}` }, by(who, 30 + step));
 
@@ -117,6 +122,15 @@ describe("a call reviewed over and over", () => {
         reviewed_by: results.at(-1)?.by ?? null,
       });
       if (made > 0) expect(results.at(-1)?.score).toBe(row?.score_now);
+      const call = await callToReview(env.DB, CARE, id);
+      for (const [rule, { change }] of (call?.never ?? []).entries()) {
+        const at = ruled.findLastIndex((now, nth) => nth > 0 && now.includes(rule) !== ruled[nth - 1]?.includes(rule));
+        expect(change?.nth ?? -1).toBe(at);
+        expect(change?.by).toBe(results[at - 1]?.by);
+      }
+      expect(new Map(call?.lines.flatMap(({ key, change }) => (change === null ? [] : [[key, change.nth]])))).toEqual(
+        lined,
+      );
       expect((await callsToReview(env.DB, CARE, "waiting")).waiting).toBe(made === 0 ? 1 : 0);
       expect(await theWeek()).toMatchObject([{ placed: 1, answered: 1, score: row?.score_now ?? null }]);
     }

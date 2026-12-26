@@ -15,13 +15,13 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { LINE_ANSWERS, scoreOf } from "@rules/policy/call-scores.ts";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { calls } from "../content/calls.ts";
 import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
-import { nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { sendReview, type Came } from "./reviewing.ts";
+import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
+import { changedSince, sendReview, type Came } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -35,7 +35,7 @@ export interface DrawerProps {
 
 const scoreWords = (score: number | null): string => (score === null ? calls.notScored : String(score));
 
-/** Saves a verdict over the call as it was read, saying who was first where somebody was. */
+/** Saves a verdict over the call as it stands, having said all that others changed of it since the drawer opened. */
 function ReviewDrawer(
   props: DrawerProps & {
     readonly title: string;
@@ -51,9 +51,10 @@ function ReviewDrawer(
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [came, setCame] = useState<Came | null>(null);
+  const [opened] = useState(call);
   const [pressed, setPressed] = useState(false);
   const unchanged = pressed ? props.unchanged : null;
-  const first = came?.what === "first" ? came : null;
+  const first = useMemo(() => changedSince(opened, call), [opened, call]);
   const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
@@ -62,10 +63,13 @@ function ReviewDrawer(
       if (props.unchanged !== null) return;
       setCame(null);
       const sent = await sendReview(call, verdict, onCall);
-      if (sent.what === "kept") {
-        onCall(sent.call);
-        onClose();
-      } else setCame(sent);
+      if (sent.what !== "kept") {
+        setCame(sent);
+        return;
+      }
+      const now = await callsApi.call(call.id);
+      if (now.ok) onCall(now.body.call);
+      onClose();
     });
   const foot = (
     <>
@@ -84,9 +88,9 @@ function ReviewDrawer(
       {first !== null && (
         <Notice tone="warning" className={styles.came}>
           <span ref={seen} role="alert">
-            {copy.first(first.last, {
-              ...{ who: staffFirstName, today: todayInIndia(apiNow()), own: line },
-              ...{ lines: first.lines, rules: first.rules },
+            {copy.first(first, {
+              ...{ who: staffFirstName, today: todayInIndia(apiNow()) },
+              own: line === null ? "rules" : { line },
             })}
           </span>
         </Notice>
@@ -108,11 +112,12 @@ function ReviewDrawer(
 
 function LineBoxes(props: {
   readonly answer: LineAnswer;
+  readonly isChanged: boolean;
   readonly why: string;
   readonly give: (answer: LineAnswer, why: string) => void;
 }) {
-  const { answer, why, give } = props;
-  useTyped("choices", answer);
+  const { answer, isChanged, why, give } = props;
+  useTyped("choices", isChanged ? answer : "");
   useTyped("why", why);
   return (
     <div className={form.fields}>
@@ -148,19 +153,22 @@ function LineBoxes(props: {
 
 export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Line }) {
   const { call } = props;
-  const [{ answer, why }, setGiven] = useState({ answer: line.answer, why: "" });
+  // Null until they choose otherwise than it stands: what somebody else put meanwhile is then shown, and kept.
+  const [{ chosen, why }, setGiven] = useState<{ chosen: LineAnswer | null; why: string }>({ chosen: null, why: "" });
+  const answer = chosen ?? line.answer;
   const score = scoreOf(
     call.lines.map((each) => (each.key === line.key ? answer : each.answer)),
     call.never.some(({ broken }) => broken),
   );
   const first = call.first_score;
+  const isChanged = answer !== line.answer;
   return (
     <ReviewDrawer
       {...props}
       title={line.question}
       line={line.key}
       verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
-      unchanged={answer === line.answer ? copy.line.unchanged : null}
+      unchanged={isChanged ? null : copy.line.unchanged}
     >
       <div className={styles.first}>
         <p className={typeLook("secondary")}>{copy.line.first}</p>
@@ -173,9 +181,10 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       </div>
       <LineBoxes
         answer={answer}
+        isChanged={isChanged}
         why={why}
         give={(next, said) => {
-          setGiven({ answer: next, why: said });
+          setGiven({ chosen: next === line.answer ? null : next, why: said });
         }}
       />
       <p className={typeLook("body", styles.sum)} aria-live="polite">
@@ -223,6 +232,7 @@ export function RulesDrawer(props: DrawerProps) {
   const [changed, setChanged] = useState<ReadonlyMap<number, boolean>>(new Map());
   const broken = new Set(never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : [])));
   const reasons = never.filter((rule) => rule.first && rule.why !== null);
+  const isOneOfMore = never.filter((rule) => rule.first || rule.broken).length > 1;
   const without = scoreOf(
     lines.map(({ answer }) => answer),
     false,
@@ -242,7 +252,7 @@ export function RulesDrawer(props: DrawerProps) {
         <div className={styles.first}>
           {reasons.map(({ rule, why }) => (
             <p key={rule} className={typeLook("body")}>
-              {reasons.length > 1 && <span className={strong}>{rule}. </span>}
+              {isOneOfMore && <span className={strong}>{rule}. </span>}
               {why}
             </p>
           ))}

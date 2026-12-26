@@ -7,29 +7,39 @@ import { go } from "@maneman/ui/router";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { callPath } from "./call-path.ts";
-import { callsApi, type Call, type CallListed, type LastSaid, type Verdict } from "./calls-api.ts";
+import { callsApi, type Call, type CallListed, type Line, type Rule, type Verdict } from "./calls-api.ts";
 import { wasTheLast } from "./last-one.ts";
 
+/** What was said of a call since it was read: each line and rule changed, and who agreed, where that came last. */
+export interface Since {
+  readonly lines: readonly Line[];
+  readonly rules: readonly Rule[];
+  readonly agreed: { readonly by: string; readonly at: string } | null;
+}
+
+/** What became of a call between `was`, as somebody read it, and `now`; null where nobody reviewed it. */
+export function changedSince(was: Call, now: Call): Since | null {
+  const { last, lines, never, reviews } = now;
+  if (last === null || reviews <= was.reviews) return null;
+  const isSince = ({ change }: Line | Rule) => change !== null && change.nth > was.reviews;
+  return { lines: lines.filter(isSince), rules: never.filter(isSince), agreed: last.what === "agreed" ? last : null };
+}
+
 export type Came =
-  | { readonly what: "kept"; readonly call: Call }
-  /** Somebody else was first: the last review of theirs, and each line and rule that stands otherwise since. */
-  | { readonly what: "first"; readonly last: LastSaid; readonly lines: Call["lines"]; readonly rules: Call["never"] }
+  | { readonly what: "kept" }
+  | { readonly what: "first"; readonly since: Since }
   | { readonly what: "refused"; readonly failure: Failure };
 
 export async function sendReview(call: Call, verdict: Verdict, onCall: (call: Call) => void): Promise<Came> {
   const sent = await callsApi.review(call.id, call.reviews, verdict);
-  if (sent.ok) return { what: "kept", call: sent.body.call };
+  if (sent.ok) return { what: "kept" };
   if (sent.code !== "superseded") return { what: "refused", failure: sent };
   const now = await callsApi.call(call.id);
   if (!now.ok) return { what: "refused", failure: now };
+  const since = changedSince(call, now.body.call);
+  if (since === null) return { what: "refused", failure: sent };
   onCall(now.body.call);
-  const { last, lines, never } = now.body.call;
-  if (last === null) return { what: "refused", failure: sent };
-  return {
-    ...{ what: "first", last },
-    lines: lines.filter(({ change }, nth) => JSON.stringify(change) !== JSON.stringify(call.lines[nth]?.change)),
-    rules: never.filter(({ broken }, nth) => broken !== call.never[nth]?.broken),
-  };
+  return { what: "first", since };
 }
 
 /** Of those still waiting, the one after `id` in the list as it was read, else the first; null once none is left. */
@@ -71,8 +81,9 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
     busy,
     came,
     agree,
-    forget: () => {
-      setCame(null);
+    /** Forgets what came of the press before; what was said since a drawer opened, where it tells of it, is told. */
+    tell: (since: Since | null) => {
+      setCame(since === null ? null : { what: "first", since });
     },
   };
 }

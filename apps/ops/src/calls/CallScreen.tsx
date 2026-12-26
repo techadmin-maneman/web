@@ -168,7 +168,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   );
   const { calls: read, waiting } = valueOfLoad(list) ?? { calls: NONE, waiting: 0 };
   const at = read.findIndex(({ id }) => id === call.id);
-  const { busy, came, agree, forget } = useAgree(call, onCall, read, city);
+  const { busy, came, agree, tell } = useAgree(call, onCall, read, city);
   const isWaiting = call.reviewed === null || came?.what === "first";
   const place = isWaiting && at >= 0 ? copy.place(at + 1, waiting) : null;
   const line = useInSight(came);
@@ -185,10 +185,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
         <Notice tone={came.what === "first" ? "warning" : "bad"}>
           <span ref={line} role="alert">
             {came.what === "first"
-              ? `${copy.first(came.last, {
-                  ...{ who: staffFirstName, today: todayInIndia(apiNow()), own: null },
-                  ...{ lines: came.lines, rules: came.rules },
-                })} ${copy.still}`
+              ? `${copy.first(came.since, { who: staffFirstName, today: todayInIndia(apiNow()), own: null })} ${copy.still}`
               : errorText(copy.errors, came.failure)}
           </span>
         </Notice>
@@ -199,7 +196,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
           {button}
         </PageActions>
       )}
-      <Parts call={call} score={<ScorePanel call={call} onCall={onCall} onOpen={forget} settling={busy} />} />
+      <Parts call={call} score={<ScorePanel call={call} onCall={onCall} onSince={tell} settling={busy} />} />
       {phone && (between !== null || button !== false) && (
         <ActionBar className={styles.foot}>
           {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}
