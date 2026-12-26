@@ -1,6 +1,7 @@
 // A table's row that opens in place to the rows it sums up, set in beneath it under the table's own columns: a kind of
 // tool and its pieces. The name is the button, its chevron pointing on while folded and down once open, and it reaches
-// over the row as any row's name does (./table.module.css). On a phone the same is a list's row over a list set in.
+// over the row as any row's name does (./table.module.css). On a phone the same is a list's row over a list set in to
+// where its name starts.
 //
 //   const opened = useOpened();
 //   <Table fixed>
@@ -85,7 +86,7 @@ export function ExpandRows({
   );
 }
 
-/** One of the rows beneath, on the page's ground, its name in line with the name of the row it is under. */
+/** One of the rows beneath, on the table's own ground, its name in line with the name of the row it is under. */
 export function ExpandedRow(props: {
   /** Its cell before the name: its own box. */
   readonly before?: ReactNode;
@@ -115,7 +116,7 @@ export function ExpandListRow({
 }: Opening & {
   readonly title: ReactNode;
   readonly meta: ReactNode;
-  /** Its one figure, before the chevron. */
+  /** Its one figure. */
   readonly end?: ReactNode;
   /** Its first edge's rule: how pressing something beneath it is. */
   readonly rule?: RuleTone | undefined;

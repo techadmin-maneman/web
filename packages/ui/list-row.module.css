@@ -25,6 +25,12 @@
     border: 0;
   }
 
+  .tint {
+    --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+
+    background: var(--ui-tint);
+  }
+
   .inPanel:not(:last-child) {
     border-bottom: var(--hairline) solid var(--ui-line);
   }
@@ -62,7 +68,7 @@
     gap: var(--sp-12);
     width: 100%;
     min-height: var(--row-min-height);
-    padding: var(--row-pad-y) var(--row-pad-x);
+    padding: var(--row-pad-y) var(--row-pad-x) var(--row-pad-y) var(--row-pad-start, var(--row-pad-x));
     border: 0;
     background: none;
     color: var(--ui-text);
@@ -75,7 +81,7 @@
   .row::before {
     position: absolute;
     z-index: calc(-1 * var(--z-raised));
-    inset: 0 calc(var(--row-pad-x) - var(--sp-8));
+    inset: 0 calc(var(--row-pad-x) - var(--sp-8)) 0 calc(var(--row-pad-start, var(--row-pad-x)) - var(--sp-8));
     border-radius: var(--radius-control);
     outline-offset: var(--focus-inset);
     content: "";
@@ -147,6 +153,7 @@
   }
 
   .opens {
+    min-height: max(var(--row-min-height), var(--touch));
     cursor: pointer;
   }
 
@@ -212,7 +219,22 @@
     color: var(--ui-text-muted);
   }
 
-  /* A row that opens in place: its chevron pointing on while folded, and down once open. */
+  /* A row that opens in place (./ExpandRows.tsx): its chevron first, pointing on while folded and down once open, and
+     its name where the lines beneath start; open, it stands on the tint to the list's sides. */
+  .unfolds {
+    --row-min-height: calc(var(--sp-48) + var(--sp-4));
+  }
+
+  .unfolds > .row {
+    gap: calc(var(--fold-in) - var(--row-pad-x) - var(--icon-sm));
+  }
+
+  .unfolded {
+    --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+
+    background: var(--ui-tint);
+  }
+
   .sign {
     flex-shrink: 0;
     transition: transform var(--duration-quick) var(--ease-house);
@@ -262,7 +284,13 @@
   }
 
   .title {
+    color: var(--row-title-colour, inherit);
     font-weight: var(--row-title-weight);
+  }
+
+  /* A row to press keeps the text's ink, whatever its list sets. */
+  .opens .title {
+    color: inherit;
   }
 
   /* ListRow's `wrap`: the title runs on, and nothing in it is clipped. */
@@ -289,6 +317,7 @@
 
   /* An amount keeps its one line, where a state longer than the row may take two. */
   .figure {
+    font-weight: var(--row-figure-weight, var(--weight-semibold));
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -315,7 +344,7 @@
 
   @media (hover: hover) {
     .opens:not(:disabled):hover::before {
-      background: var(--ui-tint);
+      background: var(--row-over, var(--ui-tint));
     }
   }
 
@@ -324,10 +353,11 @@
     background: var(--ui-pressed);
   }
 
-  /* On that ground the mark's own would be lost. */
+  /* On that ground the mark's own would be lost, and the words beneath words take the ink that reads on it. */
   .current,
   .opens:not(:disabled):active {
     --initials-ground: var(--ui-raised);
+    --ui-text-muted: var(--ui-text-pressed);
   }
 
   /* ---- On its way: bars where the words will stand ------------------------------------------------------------- */

@@ -31,6 +31,7 @@ const END_TONES: Readonly<Record<EndTone, string | undefined>> = {
 export function ListRows({
   label,
   inPanel = false,
+  tint = false,
   className,
   children,
 }: {
@@ -38,12 +39,14 @@ export function ListRows({
   readonly label?: string | undefined;
   /** Inside a panel, which draws the box: the list runs to its edges, and to its foot where it ends the panel. */
   readonly inPanel?: boolean;
+  /** On the tint, as a suggestion or a column beside a page is: its rows light a step darker than it. */
+  readonly tint?: boolean;
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
   return (
     <ul
-      className={classes(styles.list, inPanel && styles.inPanel, className)}
+      className={classes(styles.list, inPanel && styles.inPanel, tint && styles.tint, className)}
       aria-label={label}
       data-table={inPanel ? "" : undefined}
     >
@@ -71,6 +74,7 @@ export function ListRow({
   current = false,
   chevron,
   opened,
+  leaves = false,
   download = false,
   wrap = false,
   disabled = false,
@@ -111,6 +115,8 @@ export function ListRow({
   readonly chevron?: boolean;
   /** With `onClick`: the row opens in place to those beneath it, and whether it has, by its chevron and aloud. */
   readonly opened?: boolean;
+  /** With `onClick`: what it opens is in a tab of its own, as a document's PDF is, so its arrow points out. */
+  readonly leaves?: boolean;
   /** Its title run on to as many lines as it takes, never cut short: a sentence, its links' rings drawn whole. */
   readonly wrap?: boolean;
   /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
@@ -119,22 +125,33 @@ export function ListRow({
   readonly waiting?: boolean;
 }) {
   if (waiting) return <WaitingRow marked={mark !== undefined} />;
+  const arrow = (
+    <Arrow
+      leaves={leaves || (href !== undefined && !download)}
+      opened={opened}
+      opens={chevron ?? (to !== undefined || (onClick !== undefined && href === undefined))}
+    />
+  );
+  const unfolds = opened !== undefined;
   const inside = (
     <>
+      {unfolds && arrow}
       {lead !== undefined && <span className={typeLook("secondary", styles.lead)}>{lead}</span>}
       {icon !== undefined && <Icon className={styles.icon} d={icon} size="lg" />}
       {mark}
       <Said {...{ title, meta, end, endTone, endFigure, wrap }} />
-      <Arrow
-        leaves={href !== undefined && !download}
-        opened={opened}
-        opens={chevron ?? (to !== undefined || (onClick !== undefined && href === undefined))}
-      />
+      {!unfolds && arrow}
     </>
   );
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
+  const line = classes(
+    unfolds && styles.unfolds,
+    opened === true && styles.unfolded,
+    action !== undefined && styles.acting,
+    action !== undefined && rule !== undefined && styles[rule],
+  );
   return (
-    <li className={action === undefined ? undefined : classes(styles.acting, rule !== undefined && styles[rule])}>
+    <li className={line === "" ? undefined : line}>
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
@@ -174,7 +191,7 @@ function Said(props: {
   );
 }
 
-/** What pressing the row does, at its end: it leaves for another site, unfolds in place, or opens something here. */
+/** What pressing the row does: it leaves the app, unfolds in place (its arrow first), or opens something here. */
 function Arrow(props: { readonly leaves: boolean; readonly opened: boolean | undefined; readonly opens: boolean }) {
   if (props.leaves)
     return (

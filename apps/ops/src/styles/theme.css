@@ -22,6 +22,7 @@
   --ui-text-soft: var(--console-dark-muted);
   --ui-text-muted: var(--console-dark-muted);
   --ui-text-quiet: var(--console-dark-muted);
+  --ui-text-pressed: var(--console-dark-muted);
   --ui-hint: var(--console-dark-muted);
   --ui-toggle-text: var(--ui-text);
   --ui-line: var(--console-dark-line);
@@ -85,6 +86,7 @@
     --ui-text-soft: var(--console-dark-muted);
     --ui-text-muted: var(--console-dark-muted);
     --ui-text-quiet: var(--console-dark-muted);
+    --ui-text-pressed: var(--console-dark-muted);
     --ui-hint: var(--console-dark-muted);
     --ui-toggle-text: var(--ui-text);
     --ui-line: var(--console-dark-line);

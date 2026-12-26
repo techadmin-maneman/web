@@ -63,9 +63,16 @@
     .foldSummary:hover {
       background: var(--ui-tint);
     }
+
+    .fold[open] > .foldSummary:hover {
+      background: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    }
   }
 
-  .fold > .foldSummary:active {
+  .fold > .foldSummary:active,
+  .fold[open] > .foldSummary:active {
+    --ui-text-muted: var(--ui-text-pressed);
+
     background: var(--ui-pressed);
   }
 
@@ -78,13 +85,13 @@
 
   /* In past the chevron and its gap, to where the name above starts. */
   .beneath {
-    padding: var(--sp-12) var(--sp-16) var(--sp-12) calc(var(--sp-48) - var(--sp-2));
+    padding: var(--sp-12) var(--sp-16) var(--sp-12) var(--fold-in);
     border-top: var(--hairline) solid var(--ui-line);
   }
 
   /* A table stands at the box's sides, its first column where the name above starts. */
   .beneath:has(> [data-table]) {
-    --table-start: calc(var(--sp-48) - var(--sp-2));
+    --table-start: var(--fold-in);
 
     padding: 0;
   }
@@ -97,7 +104,7 @@
 
   @media (max-width: 600px) {
     .beneath:has(> [data-table]) {
-      padding-left: calc(var(--sp-48) - var(--sp-2) - var(--row-inset));
+      padding-left: calc(var(--fold-in) - var(--row-inset));
     }
   }
 

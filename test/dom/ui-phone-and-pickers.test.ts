@@ -119,6 +119,14 @@ describe("a list's row", () => {
     const elsewhere = row({ href: "https://wa.me/1", chevron: true });
     expect(arrows(elsewhere)).toEqual([ARROW_OUT]);
     expect(elsewhere).toContain(NEW_TAB);
+    // A document's PDF, which the row's own call opens in a tab.
+    expect(arrows(row({ onClick: () => undefined, leaves: true }))).toEqual([ARROW_OUT]);
+  });
+
+  it("starts with its arrow where it unfolds, and ends with it where it opens", () => {
+    const arrowFirst = (markup: string) => markup.indexOf("<svg") < markup.indexOf("Address to confirm");
+    expect(arrowFirst(row({ onClick: () => undefined, opened: true }))).toBe(true);
+    expect(arrowFirst(row({ onClick: () => undefined }))).toBe(false);
   });
 
   it("sets an amount at its end larger than a day or a state", () => {

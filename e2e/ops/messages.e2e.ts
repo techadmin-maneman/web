@@ -98,6 +98,9 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
   await expect(chat).toHaveAttribute("aria-current", "true");
   await chat.click();
   await expect(chat).toHaveAttribute("aria-current", "true");
+  // The open chat has the row's own look, one ground, with no second box drawn round it.
+  await expect(chat).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect(await chat.evaluate((row) => getComputedStyle(row, "::before").backgroundColor)).toBe("rgb(221, 226, 234)");
   // The chat's head says when our reply was due, the Care person is beside it with the client.
   const due = ARJUN.reply_by ?? "";
   await expect(page.getByRole("region", { name: copy.thread.title("Arjun Mehta") })).toContainText(

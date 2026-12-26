@@ -227,7 +227,6 @@
     z-index: var(--z-raised);
   }
 
-  /* A row's rule (Table.tsx's rowRule): a line down its first cell's edge in the tone of how pressing it is. */
   /* The cell that names its row: a long name runs on between its words. */
   .rowName,
   .openerTitle,

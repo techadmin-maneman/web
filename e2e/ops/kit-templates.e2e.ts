@@ -133,6 +133,12 @@ test("on a phone, says how many it can fill in the warning's ink, and opens to t
   await starter.getByRole("button", { name: /^Starter kit/ }).click();
   const lines = page.getByRole("list", { name: "Starter kit" });
   await expect(lines.getByRole("listitem")).toHaveCount(4);
+  await expect(starter.first()).toHaveCSS("background-color", "rgb(241, 243, 246)");
+  // Its lines start where its own name does, past the arrow: 46 px in.
+  const startOf = async (name: string) => (await page.getByTitle(name, { exact: true }).boundingBox())?.x ?? 0;
+  const inset = (await startOf("Starter kit")) - ((await starter.first().boundingBox())?.x ?? 0);
+  expect(inset).toBeCloseTo(46, 0);
+  expect(await startOf("Gloves")).toBeCloseTo(await startOf("Starter kit"), 0);
   const warehouse = { kind: "warehouse", name: "" };
   const short = lines.getByText(copy.heldThere("3 bottles", warehouse), { exact: true });
   expect(await short.evaluate((element) => getComputedStyle(element).color)).toBe(ink);

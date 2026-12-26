@@ -274,6 +274,7 @@
   --ui-text-soft: var(--ink-500); /* words beneath words */
   --ui-text-muted: var(--ink-500);
   --ui-text-quiet: var(--ink-500);
+  --ui-text-pressed: var(--slate-700); /* words beneath words on --ui-pressed, where --ink-500 is under 4.5:1 */
   --ui-hint: var(--ink-500);
   --ui-toggle-text: var(--ui-text); /* a toggle's words before it is chosen */
   --ui-line: var(--line-200); /* hairlines */
@@ -339,6 +340,7 @@
   --ui-text-soft: var(--mist-300);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
+  --ui-text-pressed: var(--mist-300);
   --ui-hint: var(--mist-300);
   --ui-line: var(--ink-line);
   --ui-line-control: var(--white-055);

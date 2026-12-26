@@ -46,9 +46,21 @@
     background: var(--ui-tint);
   }
 
+  /* Open, it stands on the ground a row lights to, so under the pointer it goes a step darker. */
+  @media (hover: hover) {
+    .open > .over:hover {
+      --row-ground: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    }
+
+    .open > .over:hover > * {
+      background: var(--row-ground);
+    }
+  }
+
   /* The table's column of buttons, kept in view, stands on --row-ground (./table.module.css). */
   .over:has(.toggle:active) {
     --row-ground: var(--ui-pressed);
+    --ui-text-muted: var(--ui-text-pressed);
   }
 
   .over:has(.toggle:active) > * {
@@ -69,7 +81,7 @@
 
   /* In past the sign and its gap, to where the name above starts. */
   .beneath > th[scope="row"]:first-child {
-    padding-left: calc(var(--sp-48) - var(--sp-2));
+    padding-left: var(--fold-in);
     color: var(--ui-text-muted);
   }
 
@@ -80,18 +92,31 @@
     }
   }
 
-  /* The list it opens to on a phone is flush with the row above and below it, so square; opened last, it turns the outer
-     list's lower right corner with it (./list-row.module.css): the left one stands past its own edge. */
+  /* On a phone, the list it opens to grows from under it: no box of its own, its words where the name above starts, a
+     line that opens nothing in the muted ink. */
   .list {
     --list-corner: 0;
-    --ui-quiet: var(--ui-raised);
+    --list-edge: 0;
+    --list-edge-block: 0;
+    --row-pad-start: var(--fold-in);
+    --row-min-height: calc(var(--sp-40) + var(--sp-4));
+    --row-title-weight: var(--weight-regular);
+    --row-title-colour: var(--ui-text-muted);
+    --row-figure-weight: var(--weight-regular);
 
-    padding-left: var(--sp-16);
-    border-bottom: var(--hairline) solid var(--ui-line);
-    background: var(--ui-ground);
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: grows var(--duration-travel) var(--ease-house);
   }
 
-  li.list:last-child > ul {
-    border-bottom-left-radius: 0;
+  .list > ul {
+    min-height: 0;
+    overflow: clip;
+  }
+
+  @keyframes grows {
+    from {
+      grid-template-rows: 0fr;
+    }
   }
 }
