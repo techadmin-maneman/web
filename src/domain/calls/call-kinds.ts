@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
-import { CallKindShape, type Team } from "../../policy/call-kinds.ts";
+import { CallKindShape, READY_WORKED, workedStill, type Team } from "../../policy/call-kinds.ts";
 import type { Did } from "../messages/wordings.ts";
 
 export interface KindVersion {
@@ -51,10 +51,17 @@ const Stored = CallKindShape.extend({
   worked: CallKindShape.shape.worked.default(null),
 });
 
+/** A draft as it is read: one that came ready, and that nobody has chosen for, has the answer it came with. */
+const Drafted = Stored.extend({ worked: CallKindShape.shape.worked.optional() });
+function draftOf({ id, shape }: Row): CallKindShape {
+  const { worked = READY_WORKED[id] ?? null, ...rest } = storedJson(Drafted, shape, "call_kind_versions.shape");
+  return { ...rest, worked: workedStill({ worked, finds: rest.finds }) };
+}
+
 const versionOf = (row: Row): KindVersion => ({
   version: row.version,
   revision: row.revision,
-  shape: storedJson(Stored, row.shape, "call_kind_versions.shape"),
+  shape: row.approved_at === null ? draftOf(row) : storedJson(Stored, row.shape, "call_kind_versions.shape"),
   set: did(row.set_by, row.set_at),
   approved: did(row.approved_by, row.approved_at),
 });

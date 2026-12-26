@@ -236,13 +236,15 @@ export async function approveCallKind(db: D1Database, move: Move, written: Writt
   const [approved] = await db.batch([
     db
       .prepare(
-        `UPDATE call_kind_versions SET approved_by = ?1, approved_at = ?2, revision = ?3
+        `UPDATE call_kind_versions SET approved_by = ?1, approved_at = ?2, revision = ?3, shape = ?9
          WHERE revision = ?4 AND approved_at IS NULL AND ${stillTheirs(5)} AND NOT EXISTS (${branchesSql(5, 7)})
            AND ${picksStandSql(8)}`,
       )
       .bind(
         ...[written.actor.id, written.now.toISOString(), revision, draft.revision],
         ...[move.id, move.team, lost, JSON.stringify(library)],
+        // Whole, as it was read: what a draft came with is then its version's own, which the weeks go by.
+        JSON.stringify(draft.shape),
       ),
     entered(db, written, { action: "call_kind.approve", id: move.id, version: draft.version }),
     db

@@ -537,3 +537,32 @@ describe("many people, in any order", () => {
     expect(approvedAs.size).toBeGreaterThan(1);
   });
 });
+
+describe("the answer that says a call worked", () => {
+  const kept = () =>
+    env.DB.prepare(
+      "SELECT shape ->> '$.worked.key' AS k FROM call_kind_versions WHERE kind_id = ?1 ORDER BY version DESC",
+    )
+      .bind(DEMO)
+      .first("k");
+
+  it("comes with a kind that came ready, and is its version's own once approved", async () => {
+    expect((await stands()).draft?.shape.worked).toEqual({ key: "wants_demo", is: "true" });
+    expect((await stands("service_due")).draft?.shape.worked).toBeNull();
+    await live();
+    expect(await kept()).toBe("wants_demo");
+  });
+
+  it("stays unset once somebody takes it off", async () => {
+    expect((await change({ worked: null })).outcome).toBe("done");
+    expect((await stands()).draft?.shape.worked).toBeNull();
+    await live();
+    expect(await kept()).toBeNull();
+  });
+
+  it("goes with the answer it names", async () => {
+    const finds = newestOf(await stands()).shape.finds.filter(({ key }) => key !== "wants_demo");
+    expect((await change({ finds })).outcome).toBe("done");
+    expect((await stands()).draft?.shape.worked).toBeNull();
+  });
+});

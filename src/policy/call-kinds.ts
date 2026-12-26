@@ -102,6 +102,13 @@ export const newKind = (team: Team): CallKindShape => ({
   voice: null,
 });
 
+/** The answer that says a call worked, for each kind that came ready with one, until somebody chooses another. */
+export const READY_WORKED: Readonly<Record<string, NonNullable<CallKindShape["worked"]>>> = {
+  demo_booking: { key: "wants_demo", is: "true" },
+  visit_reminder: { key: "will_be_there", is: "true" },
+  check_after_fit: { key: "all_well", is: "true" },
+};
+
 /** The answer that says a call worked, while its kind still finds it out; null once that answer or that choice is gone. */
 export function workedStill({ worked, finds }: Pick<CallKindShape, "worked" | "finds">): CallKindShape["worked"] {
   const find = finds.find(({ key }) => key === worked?.key);
