@@ -42,8 +42,7 @@ async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "l
   });
   await hold(page);
   await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeVisible();
-  await page.getByRole("button", { name: safety.close, exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await closeUnsent(page);
   return { fake, answer: resolve };
 }
 

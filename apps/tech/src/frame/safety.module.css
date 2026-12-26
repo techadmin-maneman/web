@@ -1,4 +1,5 @@
-/* The Safety sheet (./Safety.tsx): the location line, the SOS held to send, then ops' line and 112 side by side. */
+/* The Safety sheet (./Safety.tsx): the location line and what is said, then at its foot the SOS held to send, over
+   ops' line and 112 side by side. */
 
 .panel {
   display: flex;
@@ -16,6 +17,44 @@
   min-height: calc(var(--sp-64) + var(--sp-12));
   font-size: var(--fs-18);
   font-weight: var(--weight-semibold);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+/* The SOS's own room, however tall its words make it, with what is said there over the whole of it. */
+.place {
+  display: grid;
+}
+
+.place > * {
+  grid-area: 1 / 1;
+}
+
+.room {
+  display: grid;
+  visibility: hidden;
+}
+
+.instead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+.instead > :only-child {
+  flex: 1 0 auto;
+}
+
+/* Clear of the SOS's room by a finger's width, with or without a line between. */
+.safe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-32);
 }
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
@@ -64,4 +103,22 @@
 .calls > * {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
   min-width: fit-content;
+}
+
+/* A short window, as a small phone's or one whose text is drawn larger: room for what became of the SOS to be read with
+   nothing to scroll for it, over the SOS and both calls. */
+@media (max-height: 600px) {
+  .sub {
+    display: none;
+  }
+
+  .calls {
+    flex-wrap: nowrap;
+  }
+
+  .calls > * {
+    flex-basis: 0;
+    min-width: 0;
+    padding-inline: var(--sp-4);
+  }
 }

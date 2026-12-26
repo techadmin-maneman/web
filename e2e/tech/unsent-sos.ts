@@ -1,10 +1,11 @@
-// The Safety sheet that says an SOS did not go, for the tests that close it (./unsent-sos.e2e.ts).
+// The Safety sheet as the tests press it (./unsent-sos.e2e.ts, ./safety.e2e.ts): a press counts only half a second or more
+// after what it lands on was drawn.
 
 import type { Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
-/** Its cross, which alone closes it, and by a press begun half a second or more after it says so. */
+/** Its cross, pressed until it counts. */
 export async function closeUnsent(page: Page): Promise<void> {
   const cross = page
     .getByRole("dialog", { name: techCopy.safety.title })
