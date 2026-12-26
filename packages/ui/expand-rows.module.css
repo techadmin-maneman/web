@@ -19,7 +19,6 @@
 
   .sign {
     flex: none;
-    color: var(--ui-text-muted);
     transition: transform var(--duration-quick) var(--ease-house);
   }
 
@@ -36,6 +35,7 @@
 
   .over {
     --table-row-height: calc(var(--sp-48) + var(--sp-4));
+    --figure-weight: var(--weight-semibold);
   }
 
   .open > .over {

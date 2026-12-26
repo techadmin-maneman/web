@@ -74,7 +74,6 @@
 .asks {
   --list-edge: var(--hairline) solid var(--site-gold);
   --ui-raised: transparent;
-  --ui-ground: var(--ui-tint);
   --ui-line-control: var(--site-gold);
 
   margin-top: var(--sp-20);

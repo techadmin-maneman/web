@@ -102,6 +102,15 @@ test("lights a template's row to its last cell while it is held down", async ({ 
   expect(held).not.toEqual(over);
 });
 
+test("sets a template's own figures heavier than those of the lines it opens to", async ({ page }) => {
+  await open(page);
+  await opener(page, "Starter kit").click();
+  const own = row(page, "Starter kit");
+  const cost = (line: typeof own) => line.getByRole("cell", { name: /^Rs\. / });
+  await expect(cost(own)).toHaveCSS("font-weight", "600");
+  await expect(cost(own.locator("xpath=following::tr[1]"))).toHaveCSS("font-weight", "400");
+});
+
 test("marks nothing short where the warehouse can fill a kit for all who wait, or none waits", async ({ page }) => {
   await open(page, { "GET /api/kit-templates": json(PLENTY) });
   await expect(row(page, "Senior kit")).toContainText(copy.kits(15));

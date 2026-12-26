@@ -138,6 +138,8 @@
     --table-row-height: auto;
     /* How far in a table's first column starts: in a fold, where the fold's name does (./Disclosure.tsx). */
     --table-start: var(--sp-20);
+    /* A figure's weight in a table's cell: heavier on a row that unfolds, which sums up those beneath it. */
+    --figure-weight: var(--weight-regular);
     --check-row-height: var(--tap-row);
     --check-box-size: var(--sp-36);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
