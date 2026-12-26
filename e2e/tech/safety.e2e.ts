@@ -264,7 +264,7 @@ for (const height of [844, 664, 568]) {
       await page.getByRole("button", { name: safety.open }).click();
       expect(await reached(page)).toBe(true);
       await expect(ready).toHaveCount(0);
-      await page.getByRole("button", { name: safety.close }).click();
+      await closeUnsent(page);
       await expect(ready).toBeVisible();
     });
 
