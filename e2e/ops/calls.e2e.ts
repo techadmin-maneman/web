@@ -4,6 +4,7 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { calls as copy } from "../../apps/ops/src/content/calls.ts";
 import { callWeeks as weeks } from "../../apps/ops/src/content/call-weeks.ts";
+import { library } from "../../apps/ops/src/content/library.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { axeViolations } from "../a11y.ts";
 import { holds, named } from "../holds.ts";
@@ -249,7 +250,7 @@ test("gives a phone's answers and titles the room to stand on their lines", asyn
     expect(await linesOf(week), path).toBe(1);
   }
 
-  // The chart runs to its panel's side, its last figure within it.
+  // The chart runs to its panel's side, but for the column its last figure has there.
   const chart = page.getByRole("figure").locator("svg");
   const ends = await chart.evaluate((drawn) => {
     const right = drawn.getBoundingClientRect().right;
@@ -257,7 +258,7 @@ test("gives a phone's answers and titles the room to stand on their lines", asyn
     const words = [...drawn.querySelectorAll("text")].map((each) => each.getBoundingClientRect().right);
     return { past: right - last, over: Math.max(...words) - right };
   });
-  expect(ends.past).toBeLessThanOrEqual(24);
+  expect(ends.past).toBeLessThanOrEqual(32);
   expect(ends.over).toBeLessThanOrEqual(1);
 });
 
@@ -370,12 +371,14 @@ const crossed = (chart: Locator): Promise<string[]> =>
       const { left, right, top, bottom } = each.getBoundingClientRect();
       // A line of letters is less tall than its box.
       const box = { left, right, top: top + 3, bottom: bottom - 3 };
-      return { says: each.textContent, box, stands: getComputedStyle(each).paintOrder.startsWith("stroke") };
+      return { says: each.textContent, box };
     });
     const path = drawn.querySelector("path");
     const at = drawn.getBoundingClientRect();
-    const along = Array.from({ length: 1500 }, (_, nth) => {
-      const { x = 0, y = 0 } = path?.getPointAtLength((path.getTotalLength() * nth) / 1499) ?? {};
+    // No line is drawn where no week has a score.
+    const length = path?.getTotalLength() ?? 0;
+    const along = Array.from({ length: length > 0 ? 1500 : 0 }, (_, nth) => {
+      const { x = 0, y = 0 } = path?.getPointAtLength((length * nth) / 1499) ?? {};
       return { left: at.left + x - 1, right: at.left + x + 1, top: at.top + y - 1, bottom: at.top + y + 1 };
     });
     const lines = [...drawn.querySelectorAll("line")].map((each) => each.getBoundingClientRect());
@@ -383,40 +386,96 @@ const crossed = (chart: Locator): Promise<string[]> =>
       ...{ left: left - 0.5, right: right + 0.5, top: top - 0.5, bottom: bottom + 0.5 },
     }));
     const points = [...drawn.querySelectorAll("circle")].map((each) => each.getBoundingClientRect());
-    return words.flatMap(({ says, box, stands }, nth) => [
+    return words.flatMap(({ says, box }, nth) => [
       ...(words.some((other, at) => at > nth && meet(box, other.box)) ? [`${says}: other words`] : []),
       ...(points.some((point) => meet(box, point)) ? [`${says}: a point`] : []),
       ...(along.some((part) => meet(box, part)) ? [`${says}: the score's line`] : []),
-      // The last figure has its own ground, over a line that passes behind it.
-      ...(!stands && thick.some((line) => meet(box, line)) ? [`${says}: a line`] : []),
+      ...(thick.some((line) => meet(box, line)) ? [`${says}: a line`] : []),
     ]);
   });
 
+/** Numbers from nought to one, the same each time for a seed. */
+function chance(seed: number): () => number {
+  let at = seed;
+  return () => {
+    at = (at * 48_271) % 2_147_483_647;
+    return at / 2_147_483_647;
+  };
+}
+
+const dayAfter = (week: string, days: number): string =>
+  new Date(Date.parse(week) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** A kind's weeks by chance: one to 26 of them, any score or none, and versions approved on any of their days. */
+function weeksByChance(seed: number) {
+  const next = chance(seed);
+  const upTo = (most: number) => Math.floor(next() * (most + 1));
+  const [week] = KIND_WEEKS.weeks;
+  if (week === undefined) throw new Error("the kind has no week");
+  const count = 1 + upTo(25);
+  // Some move a little about the low line, where words are likeliest to meet; the rest go anywhere.
+  const near = next() < 0.4;
+  const scores = Array.from({ length: count }, () => {
+    if (next() < 0.1) return null;
+    return near ? 60 + upTo(20) : upTo(100);
+  });
+  const from = dayAfter("2026-12-14", -7 * (count - 1));
+  const days = Array.from({ length: upTo(3) }, () => upTo(7 * count - 1)).toSorted((one, other) => one - other);
+  return {
+    ...KIND_WEEKS,
+    weeks: scores.map((score, nth) => ({ ...week, week: dayAfter(from, 7 * nth), score, answered: upTo(140) })),
+    approved: days.map((day) => ({ on: dayAfter(from, day), by: "neha@team.test", changes: [] })),
+  };
+}
+
 for (const width of [320, 390, 1024, 1440]) {
   test(`keeps the chart's words clear of its lines, points and marks at ${String(width)}`, async ({ page }) => {
+    test.slow();
     await page.setViewportSize({ width, height: 800 });
-    const scores = {
-      "under the low line at first": [66, 64, 69, 71, 83, 82, 82, 78],
-      "up and down": [60, 90, 50, 100, 55, 95, 65, 100],
-      "at the low line last": [82, 80, 75, 73, 72, 71, 70, 70],
-      "nothing at last": [100, 98, 97, 99, 96, 98, 97, 0],
-    };
-    const [first, last] = [KIND_WEEKS.weeks[0]?.week ?? "", KIND_WEEKS.weeks.at(-1)?.week ?? ""];
-    // On a phone a name needs the room of two weeks: one approved in each of the first two, and one near the end.
-    const days = [first, "2026-11-04", last, "2026-12-15", "2026-12-20"];
-    for (const [what, all] of Object.entries(scores)) {
-      for (const on of days) {
-        const weeksOf = KIND_WEEKS.weeks.map((each, nth) => ({ ...each, score: all[nth] ?? null }));
-        const approved = [...new Set([first, on])].map((day) => ({ on: day, by: "neha@team.test", changes: [] }));
-        await answer(page, { "GET /api/call-weeks/{kind}": json({ ...KIND_WEEKS, weeks: weeksOf, approved }) });
-        await page.goto(KIND);
-        const chart = page.getByRole("figure").locator("svg");
-        await expect(chart).toBeVisible();
-        expect.soft(await crossed(chart), `${what}, approved ${on}`).toEqual([]);
-      }
+    // The ends of the scale at the ends of the line, then thirty by chance.
+    const ends = [0, 50, 70, 75, 100].map((score) => ({
+      ...KIND_WEEKS,
+      weeks: KIND_WEEKS.weeks.map((each, nth) => ({ ...each, score: nth % 2 === 0 ? 100 - score : score })),
+    }));
+    const byChance = Array.from({ length: 30 }, (_, nth) => weeksByChance(nth + 1));
+    for (const [nth, kind] of [...ends, ...byChance].entries()) {
+      await answer(page, { "GET /api/call-weeks/{kind}": json(kind) });
+      await page.goto(KIND);
+      const chart = page.getByRole("figure").locator("svg");
+      await expect(chart).toBeVisible();
+      const what = `${String(nth)}: ${kind.weeks.map(({ score }) => score ?? "none").join(" ")}`;
+      expect.soft(await crossed(chart), what).toEqual([]);
+      const last = kind.weeks.findLast(({ score }) => score !== null)?.score;
+      if (last !== undefined)
+        await expect.soft(chart.locator("text").getByText(String(last), { exact: true }).last()).toBeVisible();
     }
   });
 }
+
+test("adds a file for the library with its buttons at the drawer's foot, whatever is above them", async ({ page }) => {
+  await answer(page, { [CALL]: json({ call: LOW_CALL }) });
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto(pathOf(LOW_CALL));
+    await button(page, copy.page.library).click();
+    const drawer = drawerOf(page, library.add);
+    const below = async () => {
+      const box = await button(drawer, library.add).boundingBox();
+      return box === null ? null : size.height - box.y - box.height;
+    };
+    await expect.poll(below, `${named(size)}, empty`).toBeLessThanOrEqual(40);
+    const text = "Yes, you can swim with it.\n".repeat(60);
+    await drawer
+      .getByLabel(library.file, { exact: true })
+      .setInputFiles({ name: "Swimming.txt", mimeType: "text/plain", buffer: Buffer.from(text) });
+    await expect(drawer.getByLabel(library.name, { exact: true })).toHaveValue("Swimming");
+    expect(await below(), `${named(size)}, with a file`).toBeLessThanOrEqual(40);
+    expect(await below(), `${named(size)}, with a file`).toBeGreaterThan(0);
+  }
+});
 
 test("leaves no empty room beside the last of five figures", async ({ page }) => {
   await answer(page, { "GET /api/call-weeks/{kind}": json(LONG_KIND_WEEKS) });

@@ -1,5 +1,6 @@
-// What is added to a call, in a drawer with its act in words at the foot: a note (./NoteDrawer.tsx), a test caller
-// (./KeepCaller.tsx). A refusal is said on the box it names, else above the buttons, and nothing typed is lost.
+// Something added, in a drawer with its act in words at the foot: a call's note (../calls/NoteDrawer.tsx), a test
+// caller (../calls/KeepCaller.tsx), a file for the library (../library/AddFile.tsx). A refusal is said on the box it
+// names, else above the buttons, and nothing typed is lost.
 
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -10,13 +11,13 @@ import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useId, useState, type ReactNode } from "react";
-import { useUnsaved } from "../lib/Unsaved.tsx";
+import { useUnsaved } from "./Unsaved.tsx";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
 
 export function AddDrawer<Body>(props: {
   readonly title: string;
-  readonly sub: string;
+  readonly sub?: string;
   readonly add: string;
   readonly errors: Readonly<Record<string, string>>;
   /** The names the API refuses the boxes by, each a Field's `box`. */
@@ -26,14 +27,15 @@ export function AddDrawer<Body>(props: {
   readonly send: () => Promise<Answer<Body>>;
   readonly onAdded: (body: Body) => void;
   readonly onClose: () => void;
-  readonly children: ReactNode;
+  /** What it holds, given the way out to somewhere else, which asks first where something typed would be lost. */
+  readonly children: ReactNode | ((leave: (go: () => void) => void) => ReactNode);
 }) {
   const { errors, missing } = props;
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<Failure | null>(null);
   const [incomplete, setIncomplete] = useState(false);
-  const { close, within, question } = useUnsaved(props.onClose);
+  const { leave, close, within, question } = useUnsaved(props.onClose);
   const failed = incomplete && missing.length > 0 ? { code: "invalid_request", fields: missing } : refused;
   const add = () =>
     once(async () => {
@@ -63,7 +65,7 @@ export function AddDrawer<Body>(props: {
         }}
       >
         <RefusedBoxes.Provider value={(box) => boxError(errors, failed, box)}>
-          {within(props.children)}
+          {within(typeof props.children === "function" ? props.children(leave) : props.children)}
         </RefusedBoxes.Provider>
         <FormRefusal className={form.error} errors={errors} failure={failed} boxes={props.boxes} />
       </form>

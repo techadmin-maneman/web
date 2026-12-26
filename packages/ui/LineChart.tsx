@@ -1,9 +1,8 @@
-// A figure as it went, a point for each week or day, out of a hundred: a line through them, the last written beside its
-// point, a level it should not fall under, and the moments something changed. Drawn at its own size however wide the
+// A figure as it went, a point for each week or day, out of a hundred: a line through them, the last written at the
+// end, a level it should not fall under, and the moments something changed. Drawn at its own size however wide the
 // page, so its words are never scaled; read aloud as a list of its points.
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import { hiddenLook } from "./VisuallyHidden.tsx";
 import styles from "./line-chart.module.css";
@@ -32,12 +31,14 @@ const [STEP, LETTER] = [25, 6.4];
 const [LEFT, EDGE] = [34, 14];
 /** Each has a line to itself, over all that is drawn: the low level's name, then the marks' words, then the scale. */
 const [LOW_NAME, MARK_WORDS, TOP] = [12, 32, 62];
-/** How tall it is, and the room kept past its last point, with room and without. */
+/** The last figure has a column to itself, past the end of every line. */
+const FIGURE = 30;
+/** How tall it is, and how far its lines run past the last point, with room and without. */
 const [WIDE, NARROW] = [
-  { tall: 152, past: 60 },
-  { tall: 108, past: 23 },
+  { tall: 152, past: 24 },
+  { tall: 108, past: 7 },
 ] as const;
-/** Below this many pixels from one point to the next, every other name is left out and the short words are used. */
+/** Below this many pixels from one point to the next, the short words are used. */
 const ROOMY = 70;
 
 function useWidth(box: RefObject<HTMLDivElement | null>): number {
@@ -59,6 +60,9 @@ function useWidth(box: RefObject<HTMLDivElement | null>): number {
 interface Drawn {
   readonly x: (at: number) => number;
   readonly y: (value: number) => number;
+  /** How far it is from one point to the next. */
+  readonly pitch: number;
+  /** Where its lines end. */
   readonly right: number;
   /** Where the scale ends. */
   readonly foot: number;
@@ -104,18 +108,28 @@ function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly
   });
 }
 
+/** Which of these words are written, counted back from the last: as many as stand apart. */
+function apart(words: readonly string[], pitch: number): (nth: number) => boolean {
+  const every = Math.ceil((Math.max(...words.map((each) => each.length)) * LETTER + 2) / pitch);
+  return (nth) => (words.length - 1 - nth) % every === 0;
+}
+
 function Names({ points, drawn }: { readonly points: readonly LinePoint[]; readonly drawn: Drawn }) {
-  const { x, foot, roomy } = drawn;
-  return points.map(({ key, label, of, ofShort }, nth) => (
+  const { x, pitch, foot, roomy } = drawn;
+  const rows = [
+    { words: points.map(({ label }) => label), at: foot + 20 },
+    { words: points.map(({ of, ofShort }) => (roomy ? of : ofShort)), at: foot + 37 },
+  ].map((row) => ({ ...row, isRead: apart(row.words, pitch) }));
+  return points.map(({ key }, nth) => (
     <g key={key} className={styles.names}>
-      {(roomy || (points.length - 1 - nth) % 2 === 0) && (
-        <text x={x(nth)} y={foot + 20}>
-          {label}
-        </text>
+      {rows.map(
+        ({ words, at, isRead }) =>
+          isRead(nth) && (
+            <text key={at} x={x(nth)} y={at}>
+              {words[nth]}
+            </text>
+          ),
       )}
-      <text x={x(nth)} y={foot + 37}>
-        {roomy ? of : ofShort}
-      </text>
     </g>
   ));
 }
@@ -138,14 +152,15 @@ export function LineChart({
   // Half the scale is enough for most, and is let down for a figure or a level beneath it.
   const floor = Math.min(50, Math.floor(Math.min(low.value, ...values) / STEP) * STEP);
   const pitchOf = ({ past }: { readonly past: number }) =>
-    (width - past - LEFT - EDGE) / Math.max(points.length - 1, 1);
+    (width - FIGURE - past - LEFT - EDGE) / Math.max(points.length - 1, 1);
   const roomy = pitchOf(WIDE) >= ROOMY;
   const size = roomy ? WIDE : NARROW;
   const pitch = pitchOf(size);
   const y = (value: number) => TOP + ((100 - value) / (100 - floor)) * size.tall;
-  const drawn: Drawn = { x: (at) => LEFT + EDGE + at * pitch, y, right: width, foot: TOP + size.tall, roomy };
+  const right = width - FIGURE;
+  const drawn: Drawn = { x: (at) => LEFT + EDGE + at * pitch, y, pitch, right, foot: TOP + size.tall, roomy };
   const levels = Array.from({ length: (100 - floor) / STEP + 1 }, (_, nth) => 100 - nth * STEP);
-  const last = points.findLastIndex(({ value }) => value !== null);
+  const last = values.at(-1);
   return (
     <figure className={styles.chart} aria-label={label}>
       <ul className={hiddenLook}>
@@ -158,13 +173,13 @@ export function LineChart({
           <svg width={width} height={drawn.foot + 44} aria-hidden="true">
             {levels.map((level) => (
               <g key={level}>
-                <line className={styles.level} x1={LEFT} x2={width} y1={y(level)} y2={y(level)} />
+                <line className={styles.level} x1={LEFT} x2={right} y1={y(level)} y2={y(level)} />
                 <text className={styles.scale} x={LEFT - 8} y={y(level) + 4}>
                   {level}
                 </text>
               </g>
             ))}
-            <line className={styles.low} x1={LEFT} x2={width} y1={y(low.value)} y2={y(low.value)} />
+            <line className={styles.low} x1={LEFT} x2={right} y1={y(low.value)} y2={y(low.value)} />
             <line className={styles.low} x1={LEFT} x2={LEFT + 20} y1={LOW_NAME - 4} y2={LOW_NAME - 4} />
             <text className={styles.lowName} x={LEFT + 26} y={LOW_NAME}>
               {low.label}
@@ -175,13 +190,9 @@ export function LineChart({
               ({ key, value }, nth) =>
                 value !== null && <circle key={key} className={styles.point} cx={drawn.x(nth)} cy={y(value)} r={5} />,
             )}
-            {last >= 0 && (
-              <text
-                className={typeLook("card", classes(styles.last, last === points.length - 1 && !roomy && styles.end))}
-                x={last === points.length - 1 && !roomy ? width : drawn.x(last) + 10}
-                y={y(points[last]?.value ?? 0) - 8}
-              >
-                {points[last]?.value}
+            {last !== undefined && (
+              <text className={typeLook("card", styles.end)} x={width} y={y(last) + 5}>
+                {last}
               </text>
             )}
             <Names points={points} drawn={drawn} />

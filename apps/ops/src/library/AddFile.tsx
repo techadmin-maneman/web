@@ -2,17 +2,16 @@
 // role (docs/decisions/0454-the-call-library.md). It asks before any of that is lost.
 
 import { typeLook } from "@maneman/ui/type";
-import { AddForm } from "@maneman/ui/AddForm";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { LIBRARY_ROLES, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
+import { AddDrawer } from "../lib/AddDrawer.tsx";
 import { heardOfAdd } from "../lib/may-be-in.ts";
-import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
+import { useTyped } from "../lib/Unsaved.tsx";
 import { nameFrom, useChosenFile, type ChosenFile } from "./chosen-file.ts";
 import { fileError, FileField, type Others } from "./FileField.tsx";
 import { FileText } from "./FileText.tsx";
@@ -100,49 +99,54 @@ export function AddFile(props: {
   const file = useChosenFile();
   const { chosen } = file;
   const [given, give] = useState<Given>({ typed: null, role: "knowledge" });
-  const { leave, close, within, question } = useUnsaved(props.onClose);
-  const others = {
-    items: list.items,
-    onOpen: (id: string) => {
-      leave(() => {
-        onOpen(id);
-      });
-    },
-  };
   const read = chosen.state === "read" ? chosen : null;
   const name = nameOf(given, file).trim();
-  const unnamed = name === "" ? "name" : null;
+  const unnamed = name === "" ? ["name"] : [];
   return (
-    <FormDrawer title={copy.add} onClose={close}>
-      <AddForm
-        title={copy.add}
-        words={{ add: copy.add }}
-        errors={{ ...copy.addErrors, file: fileError(chosen) }}
-        boxes={["file", "name"]}
-        missing={read === null ? "file" : unnamed}
-        send={async () => {
-          // Nothing is sent until its text is read: `missing` holds the form.
-          if (read === null) return { ok: false, code: "invalid_request", fields: ["file"] };
-          const answer = heardOfAdd(
-            await file.send(read, (filed) => libraryApi.add({ ...filed, name, role: given.role })),
-          );
-          return answer.ok ? answer : { ...answer, ...refusedBox(answer) };
-        }}
-        onAdded={props.onAdded}
-        onCancel={close}
-      >
-        {within(<Boxes file={file} others={others} seesPrices={list.sees_prices} given={given} give={give} />)}
-        {chosen.state === "reading" && <PanelLoading />}
-        {read !== null && (
-          <section className={form.group}>
-            <h3 className={typeLook("card", form.ruleTitle)}>{copy.text}</h3>
-            <div className={styles.version}>
-              <FileText key={read.key} text={read.text} />
-            </div>
-          </section>
-        )}
-      </AddForm>
-      {question}
-    </FormDrawer>
+    <AddDrawer
+      title={copy.add}
+      add={copy.add}
+      errors={{ ...copy.addErrors, file: fileError(chosen) }}
+      boxes={["file", "name"]}
+      missing={read === null ? ["file"] : unnamed}
+      send={async () => {
+        // Nothing is sent until its text is read: `missing` holds the form.
+        if (read === null) return { ok: false, code: "invalid_request", fields: ["file"] };
+        const answer = heardOfAdd(
+          await file.send(read, (filed) => libraryApi.add({ ...filed, name, role: given.role })),
+        );
+        return answer.ok ? answer : { ...answer, ...refusedBox(answer) };
+      }}
+      onAdded={props.onAdded}
+      onClose={props.onClose}
+    >
+      {(leave) => (
+        <>
+          <Boxes
+            file={file}
+            others={{
+              items: list.items,
+              onOpen: (id) => {
+                leave(() => {
+                  onOpen(id);
+                });
+              },
+            }}
+            seesPrices={list.sees_prices}
+            given={given}
+            give={give}
+          />
+          {chosen.state === "reading" && <PanelLoading />}
+          {read !== null && (
+            <section className={form.group}>
+              <h3 className={typeLook("card", form.ruleTitle)}>{copy.text}</h3>
+              <div className={styles.version}>
+                <FileText key={read.key} text={read.text} />
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </AddDrawer>
   );
 }

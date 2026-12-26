@@ -7,7 +7,7 @@ import { useState } from "react";
 import { calls } from "../content/calls.ts";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
-import { AddDrawer } from "./AddDrawer.tsx";
+import { AddDrawer } from "../lib/AddDrawer.tsx";
 import { callsApi, nameOf } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
 
