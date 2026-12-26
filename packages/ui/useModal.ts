@@ -10,6 +10,34 @@ export function topmost(): Element | undefined {
   return open.findLast((each) => !opened.includes(each)) ?? opened.findLast((each) => open.includes(each));
 }
 
+/** The dialogs whose words must be read before anything else on the screen. */
+const first = new Set<Element>();
+
+/** Keeps an open dialog over every other until what it gives back is called. */
+function keepFirst(shown: HTMLDialogElement): () => void {
+  const over = () => {
+    const top = topmost();
+    if (!shown.open || top === undefined || top === shown || first.has(top)) return;
+    shown.close();
+    shown.showModal();
+    shown.focus();
+    opened.splice(opened.indexOf(shown), 1);
+    opened.push(shown);
+    tell();
+  };
+  over();
+  first.add(shown);
+  const stop = onTopmost(over);
+  return () => {
+    first.delete(shown);
+    stop();
+  };
+}
+
+/** Whether a dialog kept first is open over this one, which then goes unseen. */
+const goesUnseen = (shown: Element): boolean =>
+  [...first].some((each) => each !== shown && (each as HTMLDialogElement).open);
+
 /** What had the keyboard as each dialog opened. */
 const openers = new WeakMap<Element, Element>();
 
@@ -48,7 +76,7 @@ export function onTopmost(listener: () => void): () => void {
 function watchLeaving(shown: HTMLDialogElement) {
   let takeBack: (() => void) | null = null;
   const goes = () => {
-    takeBack ??= leave(shown);
+    if (!goesUnseen(shown)) takeBack ??= leave(shown);
   };
   const stays = () => {
     takeBack?.();
@@ -109,4 +137,12 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
     };
   }, [dialog]);
   return leaving;
+}
+
+/**
+ * Keeps a dialog drawn over every other for as long as `now`: over one open already, and over one that opens meanwhile,
+ * by itself or from a panel beneath. Of two kept so, the later stays on top. Call it after useModal has opened it.
+ */
+export function useFirst(dialog: RefObject<HTMLDialogElement | null>, now: boolean): void {
+  useLayoutEffect(() => (now && dialog.current !== null ? keepFirst(dialog.current) : undefined), [dialog, now]);
 }

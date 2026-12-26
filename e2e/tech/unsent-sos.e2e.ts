@@ -1,6 +1,6 @@
-// An SOS that did not reach ops (docs/decisions/0248-safety.md): said over whatever screen the technician is on by then,
-// after the app was closed, and hours later, with when it was tried; and there to hold again. One whose answer was lost
-// is never said not to have gone where the API holds it.
+// An SOS that did not reach ops, or is slow to (docs/decisions/0248-safety.md): said over whatever screen or panel the
+// technician is on by then, after the app was closed, over the sign-in, and hours later, with when it was tried; and
+// there to hold again at any time. One whose answer was lost is never said not to have gone where the API holds it.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -47,10 +47,15 @@ async function raisedAndLeft(page: Page): Promise<{ fake: Fake; answer: (how: "l
   return { fake, answer: resolve };
 }
 
+const closeSheet = (page: Page) =>
+  sheet(page).getByRole("button", { name: safety.close, exact: true }).click({ timeout: 500 });
+
 /** Back to Today by the screens' own way back, the app never read again. */
 async function toToday(page: Page): Promise<void> {
   const today = page.getByRole("heading", { name: "3 jobs today" });
   await expect(async () => {
+    // Slow to go, it says so meanwhile.
+    if (await sheet(page).isVisible()) await closeSheet(page);
     if (!(await today.isVisible()))
       await page.getByRole("button", { name: techCopy.steps.back }).click({ timeout: 500 });
     await expect(today).toBeVisible({ timeout: 500 });
@@ -110,6 +115,62 @@ for (const over of ["today", "kit"] as const) {
     expect(page.url()).toBe(at);
   });
 }
+
+test("is said over a sheet that is open, which stays as it was", async ({ page }) => {
+  const { answer } = await raisedAndLeft(page);
+  await page.getByRole("button", { name: techCopy.steps.back }).click();
+  await page.getByRole("button", { name: techCopy.reschedule.open }).click();
+  const asking = page.getByRole("dialog", { name: techCopy.reschedule.open });
+  const why = asking.getByRole("button", { name: techCopy.reschedule.reasons.kit_problem });
+  await why.click();
+  answer("lost");
+  await expect(failed(page)).toBeVisible();
+  // On top: what a finger in the middle of the sheet meets is the SOS.
+  await expect(sheet(page).getByRole("button", { name: new RegExp(`^${safety.sos}`) })).toBeInViewport();
+  await sheet(page)
+    .getByRole("button", { name: new RegExp(`^${safety.sos}`) })
+    .click({ trial: true });
+
+  await expect(async () => {
+    if (await sheet(page).isVisible()) await closeSheet(page);
+    await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
+  }).toPass();
+  await expect(why).toHaveAttribute("aria-pressed", "true");
+  // A phone's Back closes the sheet and stays on the visit, as before.
+  await page.goBack();
+  await expect(asking).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
+});
+
+test("slow to go, its sheet closed, says on Today that it is on its way still, with both calls", async ({ page }) => {
+  const { fake, answer } = await raisedAndLeft(page);
+  await toToday(page);
+  await expect(sheet(page).getByRole("status").filter({ hasText: safety.sending })).toBeVisible();
+  await expect(sheet(page).getByRole("link")).toHaveCount(2);
+  expect(await axeViolations(page)).toEqual([]);
+  // Held again meanwhile, another goes at once.
+  const second = page.waitForRequest((one) => one.url().endsWith("/api/tech/sos") && one.method() === "POST");
+  await hold(page);
+  await second;
+  expect(fake.sos).toBeNull();
+  answer("lost");
+  await expect(failed(page)).toBeVisible();
+});
+
+test("is said over the sign-in, the app closed since and the session ended, until its cross", async ({ page }) => {
+  const { fake } = await raisedAndLeft(page);
+  await page.goto("about:blank");
+  fake.signedIn = false;
+  await page.goto("/");
+  await expect(failed(page)).toContainText(/Not sent, \d{1,2}:\d{2}\s[ap]m/);
+  await expect(sheet(page).getByRole("link")).toHaveCount(2);
+  await expect(sheet(page).getByRole("button", { name: new RegExp(`^${safety.sos}`) })).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await closeUnsent(page);
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
 
 test("is said on Kit, and goes at the second try in the same sheet", async ({ page }) => {
   const { fake, answer } = await raisedAndLeft(page);

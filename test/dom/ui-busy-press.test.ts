@@ -1,6 +1,7 @@
 // While what a press asked for is on its way, a second press sends nothing, at every kind of button the library has:
-// packages/ui/Button.tsx, IconButton.tsx, TextLink.tsx, DocumentLink.tsx, Shutter.tsx and HoldButton.tsx. A browser
-// turns Enter and Space on a button into a click that counts none, so that is the keyboard's press here.
+// packages/ui/Button.tsx, IconButton.tsx, TextLink.tsx, DocumentLink.tsx and Shutter.tsx; but at HoldButton.tsx, the
+// SOS's, which never waits on the one before it. A browser turns Enter and Space on a button into a click that counts
+// none, so that is the keyboard's press here.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -105,7 +106,7 @@ describe("HoldButton", () => {
   it.each([
     ["a finger", () => new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })],
     ["the keyboard", () => new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })],
-  ])("held again by %s while it is busy sends nothing", (_by, press) => {
+  ])("held again by %s while it is busy sends it again", (_by, press) => {
     const { asked, button, send } = drawn(
       (busy, onHeld) => createElement(HoldButton, { busy, onHeld, children: "SOS" }),
       true,
@@ -114,7 +115,7 @@ describe("HoldButton", () => {
     act(() => {
       vi.advanceTimersByTime(4000);
     });
-    expect(asked).not.toHaveBeenCalled();
+    expect(asked).toHaveBeenCalledTimes(1);
     expect(button.getAttribute("aria-busy")).toBe("true");
   });
 });

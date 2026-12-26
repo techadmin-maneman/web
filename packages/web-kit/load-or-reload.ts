@@ -1,11 +1,17 @@
+import { whenLetGo } from "./page-hold.ts";
+
+const reload = () => {
+  window.location.reload();
+};
+
 /**
  * Fetches a part of an app's code that loads when it is first opened. A page left open across a release asks for a
  * file that release removed, so the page loads again, on the new release; once only, so a file that fails for any
- * other reason is not asked for in a loop.
+ * other reason is not asked for in a loop, and once nothing holds the page (./page-hold.ts).
  */
 export function loadOrReload<Module>(load: () => Promise<Module>): Promise<Module> {
   return load().catch((error: unknown) => {
-    if (!reloadedLately()) window.location.reload();
+    if (!reloadedLately()) whenLetGo(reload);
     throw error;
   });
 }

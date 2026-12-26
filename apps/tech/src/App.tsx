@@ -151,7 +151,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {/* A job cancelled or given away under the phone, said once over any screen but the one that says it job by
             job (ADR 0246). */}
         {route.page !== "waiting" && <Interrupted />}
-        {/* An SOS that did not reach ops, said over any screen (ADR 0248). */}
+        {/* An SOS that did not reach ops, or is slow to, said over anything (ADR 0248). */}
         <UnsentSos technician={session.me.id} />
         {/* Where the technician is, from a visit's check-in to its close (ADR 0248). */}
         <SharePosition />
@@ -192,9 +192,12 @@ export function App() {
       );
     case "leaving":
       return (
-        <main className={styles.leaving} data-look="light">
-          <p role="status">{sessionCopy.signingOut}</p>
-        </main>
+        <>
+          <UnsentSos technician={null} />
+          <main className={styles.leaving} data-look="light">
+            <p role="status">{sessionCopy.signingOut}</p>
+          </main>
+        </>
       );
     case "out":
       // The sign-in's one main landmark, so its heading and the code's status are inside one.

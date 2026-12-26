@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOrReload } from "../../../packages/web-kit/load-or-reload.ts";
+import { holdPage } from "../../../packages/web-kit/page-hold.ts";
 
 let reload: ReturnType<typeof vi.fn>;
 
@@ -33,6 +34,16 @@ describe("a part of the code that will not load", () => {
     vi.advanceTimersByTime(61_000);
     await expect(loadOrReload(missing)).rejects.toThrow("dynamically imported");
     expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits to load the page again until nothing holds it", async () => {
+    holdPage(true);
+    await expect(loadOrReload(missing)).rejects.toThrow("dynamically imported");
+    expect(reload).not.toHaveBeenCalled();
+    holdPage(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+    holdPage(false);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("loads the page again where storage is refused", async () => {

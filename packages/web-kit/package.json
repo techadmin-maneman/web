@@ -35,6 +35,7 @@
     "./pwa": "./pwa.ts",
     "./sw-update": "./sw-update.ts",
     "./load-or-reload": "./load-or-reload.ts",
+    "./page-hold": "./page-hold.ts",
     "./new-build": "./new-build.ts",
     "./plain-date": "./plain-date.ts",
     "./range": "./range.ts",

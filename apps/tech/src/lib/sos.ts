@@ -1,9 +1,11 @@
 // Where the technician's SOS stands: one account for the whole app, not the screen it was raised on, which may be left
 // while it is on its way (docs/decisions/0248-safety.md). It goes straight to the API and is never queued, as it must
-// reach ops now or say it did not. One not answered may still have reached ops, so the API is asked before it is said
-// not to have gone; what the API holds is never called unsent. It is told to whoever raised it, and to nobody who signs
-// in on the phone after them.
+// reach ops now or say it did not, within 20 seconds: three at most for a place, twelve for the request and four for the
+// question after it. One not answered may still have reached ops, so the API is asked before it is said not to have
+// gone; what the API holds is never called unsent. None waits on another: held again, it goes again at once, and ops
+// see one. It is told to whoever raised it, over the sign-in too, and to nobody who signs in on the phone after them.
 
+import { holdPage } from "@maneman/web-kit/page-hold";
 import { useSyncExternalStore } from "react";
 import { api } from "../api.ts";
 import type { components } from "../api-schema.ts";
@@ -20,7 +22,7 @@ type SosState =
 
 interface Account {
   readonly sos: SosState;
-  /** One is on its way. */
+  /** One or more are on their way. */
   readonly sending: boolean;
   /** "I'm safe" did not reach ops. */
   readonly safeFailed: boolean;
@@ -44,14 +46,18 @@ let ownId: string | null = null;
 /** The technician signed in; null at the sign-in. */
 let who: string | null = null;
 
-/** The last one raised, while it is on its way: by whom, whoever has signed in since. */
-let going: { readonly by: string | null } | null = null;
+/** Each one raised and not yet answered: by whom, whoever has signed in since. */
+const going = new Set<{ readonly by: string | null }>();
+
+const goingFrom = (by: string | null): boolean => [...going].some((one) => one.by === by);
 
 /** Counts what changes where it stands, so a read that set out before never undoes it. */
 let turn = 0;
 
 function set(change: Partial<Account>): void {
   account = { ...account, ...change };
+  // Loaded again now, the page would lose one on its way, or one that failed and is not yet read.
+  holdPage(account.sending || account.sos.state === "failed");
   for (const listener of listeners) listener();
 }
 
@@ -91,12 +97,23 @@ export async function readSos(): Promise<void> {
   set({ safeFailed: false, sos: account.sos.state === "sent" ? NONE : account.sos });
 }
 
+/** The app is in front again: one it was put away with, on its way or failed, is asked for at once. */
+export async function backInFront(): Promise<void> {
+  if (account.sending || account.sos.state === "failed") await readSos();
+}
+
+/** Says one did not go, with the buzz its hold has. */
+function failed(at: string, change: Partial<Account> = {}): void {
+  set({ ...change, sos: { state: "failed", at } });
+  buzz();
+}
+
 /** Asks the API whether it has one that was not answered, and says it did not go where it has not, or cannot say. */
 async function askAfter(at: string, theirs: () => boolean): Promise<void> {
   const answer = await api.ownSos();
   if (!theirs()) return;
   if (answer.ok && answer.body.sos !== null) heard(answer.body.sos);
-  if (!withOps()) set({ sos: { state: "failed", at } });
+  if (!withOps()) failed(at);
 }
 
 /** A closer reading of where the phone is, once it has one, for the SOS raised; it raises nothing again. */
@@ -105,19 +122,29 @@ async function sendCloser(id: string): Promise<void> {
   if (close !== null) await api.sosPosition(id, close);
 }
 
-/** Signed out while it went: one that failed is said over the sign-in, its mark kept for them as they sign in again. */
-function signedOutMeanwhile(went: boolean, failed: SosState, raised: Pick<Account, "jobId" | "by">): void {
-  if (went) forgetUnsentSos();
-  else set({ sos: failed, ...raised });
+/**
+ * Signed out while it went, and nobody in yet: one that failed is said over the sign-in, its mark kept for them as they
+ * sign in again; one that went is said where the sheet stands open.
+ */
+function signedOutMeanwhile(sent: OwnSos | null, at: string, raised: Pick<Account, "jobId" | "by">): void {
+  const sending = goingFrom(raised.by);
+  if (sent === null) {
+    failed(at, { sending, ...raised });
+    return;
+  }
+  forgetUnsentSos();
+  set({ sending, sos: account.sheets > 0 ? { state: "sent", at: sent.sent_at, safe: sent.safe } : NONE });
 }
 
-/** Raises it, with the visit and a quick reading of where the phone is. One at a time, whichever screen asks. */
+/**
+ * Raises it, with the visit and a quick reading of where the phone is, whatever became of one before it: the API keeps
+ * one open SOS a technician, however many reach it.
+ */
 export async function raiseSos(jobId: string | null): Promise<void> {
-  if (account.sending) return;
   const by = who;
   const mine = { by };
-  going = mine;
-  const theirs = () => going === mine && who === by;
+  going.add(mine);
+  const theirs = () => who === by;
   const at = apiDate().toISOString();
   turn += 1;
   if (by !== null) keepUnsentSos({ at, job_id: jobId, technician_id: by });
@@ -129,13 +156,12 @@ export async function raiseSos(jobId: string | null): Promise<void> {
     heard(answer.body);
   }
   if (theirs() && !answer.ok) await askAfter(at, theirs);
-  if (going !== mine) return;
-  going = null;
-  if (who !== by) {
-    if (who === null) signedOutMeanwhile(answer.ok, { state: "failed", at }, { jobId, by });
+  going.delete(mine);
+  if (!theirs()) {
+    if (who === null) signedOutMeanwhile(answer.ok ? answer.body : null, at, { jobId, by });
     return;
   }
-  set({ sending: false });
+  set({ sending: goingFrom(by) });
   if (!withOps() || ownId === null) return;
   buzz();
   void sendCloser(ownId);
@@ -172,15 +198,24 @@ export function signedInSos(technician: string): void {
   if (keptUnsentSos()?.technician_id !== technician) forgetUnsentSos();
   if (account.by !== technician) {
     turn += 1;
-    set({ ...NOTHING, by: technician, sending: going?.by === technician, sheets: account.sheets });
+    ownId = null;
+    set({ ...NOTHING, by: technician, sending: goingFrom(technician), sheets: account.sheets });
   }
   void askAfterUnsent();
+}
+
+/** The sign-in is showing: one marked and never answered for, the app closed since, is said to whoever holds the phone. */
+export function unsentAtSignIn(): void {
+  const unsent = keptUnsentSos();
+  if (unsent === null || account.sending || account.sos.state === "failed") return;
+  set({ sos: { state: "failed", at: unsent.at }, jobId: unsent.job_id, by: unsent.technician_id });
 }
 
 /** The technician closed the sheet that says it did not go: they know. */
 export function putAway(): void {
   if (account.sos.state !== "failed") return;
-  forgetUnsentSos();
+  // Another still on its way keeps the mark.
+  if (!account.sending) forgetUnsentSos();
   set({ sos: NONE, jobId: null });
 }
 
@@ -198,13 +233,14 @@ export function sheetDrawn(): () => void {
 }
 
 /**
- * The session has ended: one that did not go stays said, over the sign-in, until its sheet is closed or another
- * technician signs in. Nothing else of it is.
+ * The session has ended: one that did not go, or is on its way, stays said, over the sign-in, until its sheet is closed
+ * or another technician signs in. Nothing else of it is.
  */
 export function signedOutSos(): void {
   who = null;
   ownId = null;
   turn += 1;
-  const { sos, jobId, by, sheets } = account;
-  set({ ...NOTHING, sheets, ...(sos.state === "failed" ? { sos, jobId, by } : {}) });
+  const { sos, sending, jobId, by, sheets } = account;
+  const unsent = sos.state === "failed" ? sos : NONE;
+  set({ ...NOTHING, sheets, ...(unsent !== NONE || sending ? { sos: unsent, sending, jobId, by } : {}) });
 }
