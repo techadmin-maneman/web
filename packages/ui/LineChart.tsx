@@ -4,7 +4,7 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { typeLook } from "./type.ts";
-import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { hiddenLook } from "./VisuallyHidden.tsx";
 import styles from "./line-chart.module.css";
 
 export interface LinePoint {
@@ -131,11 +131,11 @@ export function LineChart({
   const last = points.findLastIndex(({ value }) => value !== null);
   return (
     <figure className={styles.chart} aria-label={label}>
-      <VisuallyHidden as="ul">
+      <ul className={hiddenLook}>
         {points.map(({ key, label: name, of, value }) => (
           <li key={key}>{`${name}: ${value === null ? "" : `${String(value)}, `}${of}`}</li>
         ))}
-      </VisuallyHidden>
+      </ul>
       <div ref={box} className={typeLook("caption", styles.box)}>
         {width > 0 && (
           <svg width={width} height={TOP + TALL + 44} aria-hidden="true">
