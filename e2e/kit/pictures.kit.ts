@@ -103,11 +103,12 @@ async function force(page: Page): Promise<Readonly<{ forced: number; still: () =
 /** The page at `asked`, drawn and still. */
 async function open(page: Page, look: string, asked: Readonly<Record<string, string>>): Promise<void> {
   const { theme } = lookOf(look);
-  await page.clock.setFixedTime(new Date("2026-12-23T10:00:00+05:30"));
   const query = new URLSearchParams({ ...asked, ...(theme === "" ? {} : { theme }) });
   await page.goto(`/_kit?${query.toString()}`);
   await page.addStyleTag({ content: `${STILL} ${WHOLE} ${asked.open === "tip" ? "" : NO_TIP}` });
   await page.locator("[data-library]").waitFor();
+  // What counts by itself would be drawn as far as it had come: a timer never set has no number.
+  expect(await page.evaluate(() => window.setTimeout(() => undefined, 1000)), "a second's timer is held").toBe(0);
   await page.evaluate(async () => {
     await document.fonts.ready;
     // The page's own pictures alone: one the site's footer loads as it is scrolled to never comes.
@@ -134,12 +135,15 @@ async function opened(page: Page, name: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Before the timers are held below: set after them, it puts its own in their place.
+  await page.clock.setFixedTime(new Date("2026-12-23T10:00:00+05:30"));
   // The site's cookie bar is answered already, so it covers nothing (site/src/lib/analytics.ts, CONSENT_KEY).
   await page.addInitScript(() => {
     localStorage.setItem("mm-ad-consent", "denied");
-    // What leaves by itself, as a toast after 2.6 seconds, stays for its picture however slow the machine.
+    // What leaves or counts by itself stays for its picture however slow the machine: a toast, gone after 2.6 seconds, and
+    // a held button's count, down one each second.
     const soon = window.setTimeout.bind(window);
-    window.setTimeout = ((run: () => void, after = 0) => (after < 2000 ? soon(run, after) : 0)) as typeof setTimeout;
+    window.setTimeout = ((run: () => void, after = 0) => (after < 1000 ? soon(run, after) : 0)) as typeof setTimeout;
     // A picture of a whole page tells it, for a moment, that it is 1 px wide: a part that draws itself anew for a phone
     // would lose the state forced on it.
     MediaQueryList.prototype.addEventListener = () => undefined;
