@@ -102,6 +102,8 @@ interface Given {
   readonly part?: string;
 }
 let mine: string;
+/** What a review's answer waits for, where it is slow. */
+let slow: Promise<unknown> | null;
 function write(path: string, given: Given): Response {
   first?.();
   first = null;
@@ -138,6 +140,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
   window.history.replaceState(null, "", "/calls/c-1");
   [call, waiting, sent, first, isLost, mine] = [CALL, ["c-0", "c-1", "c-2"], [], null, false, ""];
+  slow = null;
   page = document.body.appendChild(document.createElement("div"));
   actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
@@ -154,7 +157,7 @@ beforeEach(() => {
       const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
       sent.push({ path: pathname, body: { ...body } });
       const answer = write(pathname, body);
-      if (!isLost) return Promise.resolve(answer);
+      if (!isLost) return Promise.resolve(slow).then(() => answer);
       isLost = false;
       return Promise.reject(new TypeError("the answer was lost"));
     }),
@@ -264,6 +267,33 @@ describe("a call to review", () => {
     root = createRoot(page);
     await show("list");
     expect(document.body.textContent).not.toContain(copy.last);
+  });
+
+  it("lets nothing else be opened, nor another call, while its answer is on its way", async () => {
+    await show();
+    const { promise, resolve } = Promise.withResolvers<null>();
+    slow = promise;
+    await press(copy.agree);
+    for (const name of [copy.previous, copy.next, copy.changeLabel(ASKED), copy.note.title, copy.keep.title]) {
+      expect(button(name)?.getAttribute("aria-disabled"), name).toBe("true");
+      await press(name);
+    }
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(window.location.pathname).toBe("/calls/c-1");
+    resolve(null);
+    await settle();
+    expect(window.location.pathname).toBe("/calls/c-2");
+  });
+
+  it("leaves whoever went elsewhere meanwhile where they are", async () => {
+    await show();
+    const { promise, resolve } = Promise.withResolvers<null>();
+    slow = promise;
+    await press(copy.agree);
+    window.history.pushState(null, "", "/clients");
+    resolve(null);
+    await settle();
+    expect(window.location.pathname).toBe("/clients");
   });
 
   it("tells who was first, keeps the call open, and agrees over theirs when pressed again", async () => {

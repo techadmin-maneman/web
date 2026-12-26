@@ -50,6 +50,8 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
           return;
         }
         const waiting = await callsApi.calls("waiting", city);
+        // Gone elsewhere meanwhile, they are left where they are.
+        if (window.location.pathname !== callPath(call.id)) return;
         const next = nextOf(call.id, read, waiting.ok ? waiting.body.calls : read);
         if (next === null) wasTheLast();
         go(next === null ? "/calls" : callPath(next));

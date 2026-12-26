@@ -151,11 +151,12 @@
 }
 
 .first + .rules {
-  padding-top: var(--sp-20);
+  margin-top: var(--sp-20);
 }
 
-/* The line is a box's of its own: on the choice itself its name would stand across it. */
-.rules > * + * {
+/* A rule's line is a box's of its own: on the choice itself its name would stand across it. */
+.rules > * + *,
+.sum {
   padding-top: var(--sp-20);
   border-top: var(--hairline) solid var(--ui-line);
 }
@@ -174,8 +175,6 @@
 
 .sum {
   margin-top: var(--sp-20);
-  padding-top: var(--sp-20);
-  border-top: var(--hairline) solid var(--ui-line);
 }
 
 @media (max-width: 1279px) {

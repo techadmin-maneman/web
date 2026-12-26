@@ -129,9 +129,10 @@ function Between(props: {
   readonly read: readonly CallListed[];
   readonly at: number;
   readonly place: string;
+  readonly settling: boolean;
   readonly children?: ReactNode;
 }) {
-  const { read, at, place, children } = props;
+  const { read, at, place, settling, children } = props;
   const way = (label: string, nth: number) => {
     const to = read[nth]?.id;
     return {
@@ -149,6 +150,7 @@ function Between(props: {
       className={children === undefined ? undefined : styles.across}
       before={way(copy.previous, at - 1)}
       after={way(copy.next, at + 1)}
+      settling={settling}
     >
       {children ?? <Place>{place}</Place>}
     </Either>
@@ -170,11 +172,11 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   const line = useInSight(came);
   useCallHead(call, !isWaiting, place);
   const button = call.mine && isWaiting && (
-    <Button variant="primary" size="small" busy={busy} onClick={() => void agree()}>
+    <Button variant="primary" busy={busy} onClick={() => void agree()}>
       {call.score === null ? copy.leave : copy.agree}
     </Button>
   );
-  const between = place === null ? null : { read, at, place };
+  const between = place === null ? null : { read, at, place, settling: busy };
   return (
     <div className={styles.column}>
       {came !== null && (
@@ -197,7 +199,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
           {button}
         </PageActions>
       )}
-      <Parts call={call} score={<ScorePanel call={call} onCall={onCall} onOpen={forget} />} />
+      <Parts call={call} score={<ScorePanel call={call} onCall={onCall} onOpen={forget} settling={busy} />} />
       {phone && (between !== null || button !== false) && (
         <ActionBar className={styles.foot}>
           {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}

@@ -1,6 +1,6 @@
 // The one before and the one after, either side of where the page stands among them: a week, or a call to review.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
@@ -13,21 +13,33 @@ interface Way {
   readonly go: (() => void) | null;
 }
 
-function Arrow({ d, way: { label, go } }: { readonly d: string; readonly way: Way }) {
-  return <IconButton d={d} size="md" label={label} disabled={go === null} onClick={go ?? undefined} />;
+function Arrow(props: { readonly d: string; readonly way: Way; readonly settling: boolean }) {
+  const { label, go } = props.way;
+  return (
+    <IconButton
+      d={props.d}
+      label={label}
+      disabled={go === null}
+      settling={props.settling && go !== null}
+      onClick={go ?? undefined}
+    />
+  );
 }
 
 export function Either(props: {
   readonly before: Way;
   readonly after: Way;
+  /** What the button beside them sent is on its way: they wait for it. */
+  readonly settling?: boolean;
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
+  const { settling = false } = props;
   return (
     <div className={classes(styles.stepper, props.className)}>
-      <Arrow d={ACTION_ICONS.chevronLeft} way={props.before} />
+      <Arrow d={VERBS.previous} way={props.before} settling={settling} />
       {props.children}
-      <Arrow d={ACTION_ICONS.chevronRight} way={props.after} />
+      <Arrow d={VERBS.next} way={props.after} settling={settling} />
     </div>
   );
 }

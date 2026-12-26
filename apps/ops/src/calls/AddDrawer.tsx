@@ -46,10 +46,10 @@ export function AddDrawer<Body>(props: {
     });
   const foot = (
     <>
-      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+      <CancelButton disabled={busy} onClick={close} />
+      <Button variant="primary" type="submit" form={formId} busy={busy}>
         {props.add}
       </Button>
-      <CancelButton disabled={busy} onClick={close} />
     </>
   );
   return (

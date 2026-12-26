@@ -1,7 +1,7 @@
 // A call's score beside what was said: what it lost points on first, each with why, the rest folded beneath, and what
 // may be done about it. Each line, and the rules it broke, is changed in the drawer its pencil opens.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { Panel } from "@maneman/ui/Panel";
@@ -11,7 +11,7 @@ import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { calls } from "../content/calls.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
@@ -65,9 +65,13 @@ function Total({ call }: { readonly call: Call }) {
   );
 }
 
+/** The call is being agreed with: what opens a drawer waits for the answer. */
+const Settling = createContext(false);
+
 function Pencil({ of, onClick }: { readonly of: string; readonly onClick: () => void }) {
+  const settling = useContext(Settling);
   return (
-    <RowButton icon={ACTION_ICONS.pencil} aria-label={copy.changeLabel(of)} onClick={onClick}>
+    <RowButton icon={VERBS.change} aria-label={copy.changeLabel(of)} settling={settling} onClick={onClick}>
       {copy.change}
     </RowButton>
   );
@@ -234,6 +238,7 @@ function Notes({ notes }: Pick<Call, "notes">) {
 /** What may be done about it: its kind's words mended, the library added to, a caller kept, a note left. */
 function Acts({ call, onOpen }: { readonly call: Call; readonly onOpen: (open: Open) => void }) {
   const { mayCall } = useAccess();
+  const settling = useContext(Settling);
   const acts = [
     ...(mayCall("POST /api/library") ? [["library", copy.library] as const] : []),
     ["keep", copy.keep.title] as const,
@@ -251,8 +256,10 @@ function Acts({ call, onOpen }: { readonly call: Call; readonly onOpen: (open: O
       {acts.map(([what, words]) => (
         <Button
           key={what}
-          variant="outline"
+          variant="secondary"
           size="small"
+          words
+          settling={settling}
           onClick={() => {
             onOpen({ what });
           }}
@@ -269,6 +276,7 @@ export function ScorePanel(props: {
   readonly onCall: (call: Call) => void;
   /** Before a drawer opens: what came of the press before is not true of what is saved next. */
   readonly onOpen: () => void;
+  readonly settling: boolean;
 }) {
   const { call, onCall } = props;
   const [open, setOpen] = useState<Open | null>(null);
@@ -292,20 +300,22 @@ export function ScorePanel(props: {
   const line = open?.what === "line" ? call.lines.find(({ key }) => key === open.key) : undefined;
   return (
     <Panel titleId="call-score" title={copy.score}>
-      <div className={styles.lines}>
-        <Total call={call} />
-        {call.never
-          .filter(({ broken, first }) => broken || first)
-          .map((rule) => (
-            <LostRule key={rule.rule} rule={rule} onOpen={onOpen} />
+      <Settling value={props.settling}>
+        <div className={styles.lines}>
+          <Total call={call} />
+          {call.never
+            .filter(({ broken, first }) => broken || first)
+            .map((rule) => (
+              <LostRule key={rule.rule} rule={rule} onOpen={onOpen} />
+            ))}
+          {call.lines.filter(isShown).map((each) => (
+            <LostLine key={each.key} line={each} onOpen={onOpen} />
           ))}
-        {call.lines.filter(isShown).map((each) => (
-          <LostLine key={each.key} line={each} onOpen={onOpen} />
-        ))}
-        <Rest call={call} lines={call.lines.filter((each) => !isShown(each))} onOpen={onOpen} />
-        <Notes notes={call.notes} />
-        {onOpen !== null && <Acts call={call} onOpen={onOpen} />}
-      </div>
+          <Rest call={call} lines={call.lines.filter((each) => !isShown(each))} onOpen={onOpen} />
+          <Notes notes={call.notes} />
+          {onOpen !== null && <Acts call={call} onOpen={onOpen} />}
+        </div>
+      </Settling>
       {line !== undefined && <LineDrawer {...drawer} line={line} />}
       {open?.what === "rules" && <RulesDrawer {...drawer} />}
       {open?.what === "note" && <NoteDrawer {...drawer} />}

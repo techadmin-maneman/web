@@ -63,10 +63,10 @@ function ReviewDrawer(
     });
   const foot = (
     <>
-      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+      <CancelButton disabled={busy} onClick={close} />
+      <Button variant="primary" type="submit" form={formId} busy={busy}>
         {copy.line.save}
       </Button>
-      <CancelButton disabled={busy} onClick={close} />
       {came?.what === "refused" && <InlineMessage tone="error">{errorText(copy.errors, came.failure)}</InlineMessage>}
     </>
   );
