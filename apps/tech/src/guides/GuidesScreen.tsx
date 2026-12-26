@@ -13,7 +13,6 @@ import { useChecklists } from "./checklists.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./guides.module.css";
-import { Chevron } from "../frame/Chevron.tsx";
 
 /** A kind of visit's screens, in the order they are worked, as a visit of that kind would have them. */
 export const screensFor = (type: VisitType): Screen[] =>
@@ -33,13 +32,7 @@ export function GuidesScreen() {
     <CardFrame title={copy.title} back="/me" foot={null}>
       <ListRows className={styles.rows} label={copy.title}>
         {VISIT_TYPES.map((type) => (
-          <ListRow
-            key={type}
-            title={types[type]}
-            meta={copy.steps(screensFor(type).length)}
-            to={`/guides/${type}`}
-            end={<Chevron />}
-          />
+          <ListRow key={type} title={types[type]} meta={copy.steps(screensFor(type).length)} to={`/guides/${type}`} />
         ))}
       </ListRows>
     </CardFrame>
@@ -63,12 +56,7 @@ export function GuideScreen({ type, back }: { readonly type: VisitType; readonly
             {screen.id === "tasks" && (
               <ListRows className={styles.tasks} label={screen.title}>
                 {tasks.map((item) => (
-                  <ListRow
-                    key={item.id}
-                    title={taskFor(item).title}
-                    to={`/guides/${type}/${item.id}`}
-                    end={<Chevron />}
-                  />
+                  <ListRow key={item.id} title={taskFor(item).title} to={`/guides/${type}/${item.id}`} />
                 ))}
               </ListRows>
             )}

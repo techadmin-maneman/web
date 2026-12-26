@@ -18,6 +18,8 @@ import { TabBar, TabBarItem } from "../../packages/ui/TabBar.tsx";
 import { CellDetail, RowOpener, rowRule } from "../../packages/ui/Table.tsx";
 import { ToggleButton } from "../../packages/ui/ToggleButton.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { ARROW_OUT, GLYPHS } from "../../packages/brand/icons.ts";
+import { NEW_TAB } from "../../packages/ui/words.ts";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 const classOf = (markup: string) => /class="([^"]*)"/.exec(markup)?.[1] ?? "";
@@ -105,6 +107,37 @@ describe("a list's row", () => {
     const download = row({ href: "/api/me/export.html", download: true });
     expect(download).toMatch(/^<li><a [^>]*href="\/api\/me\/export.html" download=""/);
     expect(download).not.toContain("target=");
+  });
+
+  it("draws one arrow for what a press does: a chevron here, an arrow out for another site, none for words alone", () => {
+    const arrows = (markup: string) => [...markup.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d);
+    expect(arrows(row({ to: "/tasks" }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ onClick: () => undefined }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ onClick: () => undefined, opened: false }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ to: "/tasks", chevron: false }))).toEqual([]);
+    expect(arrows(row({}))).toEqual([]);
+    const elsewhere = row({ href: "https://wa.me/1", chevron: true });
+    expect(arrows(elsewhere)).toEqual([ARROW_OUT]);
+    expect(elsewhere).toContain(NEW_TAB);
+  });
+
+  it("sets an amount at its end larger than a day or a state", () => {
+    const looks = (props: Partial<Parameters<typeof ListRow>[0]>) => /<span class="([^"]+)">Rs/.exec(row(props))?.[1];
+    expect(looks({ end: "Rs. 2,000", endTone: "plain" })).not.toBe(
+      looks({ end: "Rs. 2,000", endTone: "plain", endFigure: false }),
+    );
+    expect(looks({ end: "Rs. 2,000", endFigure: true })).not.toBe(looks({ end: "Rs. 2,000" }));
+  });
+
+  it("is bars while what it lists is on its way: unread, and nothing to press", () => {
+    const waiting = row({ waiting: true, onClick: () => undefined });
+    expect(waiting).toMatch(/^<li aria-hidden="true">/);
+    expect(waiting).not.toMatch(/<button|<a |Address to confirm/);
+  });
+
+  it("says a link's row is the current one, as a button's", () => {
+    expect(row({ to: "/tasks", current: true })).toContain('aria-current="true"');
+    expect(row({ onClick: () => undefined, current: true })).toContain('aria-current="true"');
   });
 
   it("reads as what it is, who it is about, and its one figure", () => {

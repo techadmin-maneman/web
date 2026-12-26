@@ -21,6 +21,7 @@ import { Icon } from "./Icon.tsx";
 import { ListRow, ListRows } from "./ListRow.tsx";
 import type { RuleTone } from "./Table.tsx";
 import { typeLook } from "./type.ts";
+import fold from "./disclosure.module.css";
 import styles from "./expand-rows.module.css";
 
 interface Opening {
@@ -66,9 +67,14 @@ export function ExpandRows({
       <tr className={styles.over}>
         {before}
         <th scope="row" colSpan={span}>
-          <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>
+          <button
+            type="button"
+            className={classes(fold.foldName, styles.toggle)}
+            aria-expanded={open}
+            onClick={onToggle}
+          >
             <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
-            <span className={styles.name}>{name}</span>
+            <span>{name}</span>
           </button>
           {meta !== undefined && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
         </th>

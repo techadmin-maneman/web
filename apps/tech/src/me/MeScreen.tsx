@@ -85,24 +85,29 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
   const { unsent, stopped } = useUnsent();
   const withOps = useWithOps();
   const none = lost ? null : copy.nothingPending;
+  const pending = unsent > 0 ? String(unsent) : none;
   return (
     <ListRows className={styles.rows} label={copy.account}>
-      <ListRow title={guides.title} end={<RowEnd value={null} />} to="/guides" />
-      <ListRow title={copy.leave} end={<RowEnd value={withOps > 0 ? copy.withOps(withOps) : null} />} to="/leave" />
-      <ListRow title={copy.payslips} end={<RowEnd value={null} />} to="/payslips" />
+      <ListRow title={guides.title} to="/guides" />
+      <ListRow
+        title={copy.leave}
+        end={withOps > 0 ? <RowEnd value={copy.withOps(withOps)} /> : undefined}
+        to="/leave"
+      />
+      <ListRow title={copy.payslips} to="/payslips" />
       <LanguageRow />
       <AlertsRow />
       <ListRow
         title={copy.pending}
         to="/waiting"
-        end={<RowEnd value={unsent > 0 ? String(unsent) : none} />}
+        end={pending === null ? undefined : <RowEnd value={pending} />}
         endTone={pendingTone(stopped)}
       />
-      <ListRow title={copy.contact} end={<RowEnd value={null} />} onClick={props.onContact} />
+      <ListRow title={copy.contact} onClick={props.onContact} />
       <ListRow
         title={<span className={styles.signOut}>{copy.signOut}</span>}
         label={copy.signOut}
-        end={<RowEnd value={null} />}
+
         onClick={props.onSignOut}
       />
     </ListRows>

@@ -100,6 +100,7 @@ function OpenTask({ open, name, acting, now, to }: TaskProps) {
         meta={subOf(task, now)}
         end={<Left due={task.due} now={now} />}
         endTone="plain"
+        endFigure={false}
         rule={dueRule(task.due, now) ?? "attention"}
         to={to}
         action={leavesNone ? undefined : <Steps {...{ open, name, acting, onRefused }} />}

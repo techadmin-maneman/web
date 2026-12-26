@@ -8,8 +8,17 @@ import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  FIGURE,
+  givesWay,
+  RowActions,
+  RowHead,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import type { Success } from "@maneman/web-kit/api";

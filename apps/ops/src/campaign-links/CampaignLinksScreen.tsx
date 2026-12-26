@@ -13,9 +13,8 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal, type FootRow } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
@@ -120,7 +119,7 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
 /** A link by its name, the way its record opens. */
 function LinkHead({ link, onOpen }: { link: CampaignLink; onOpen: (id: string) => void }) {
   return (
-    <RowHead wraps>
+    <RowHead>
       <TextButton
         compact
         aria-label={copy.open(link.name)}

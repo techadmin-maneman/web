@@ -10,7 +10,6 @@ import { ProgressLine } from "@maneman/ui/Progress";
 import { StepMark, type MarkState } from "@maneman/ui/StepMark";
 import type { Job } from "../api.ts";
 import { guides, today, visit as copy } from "../content.ts";
-import { Chevron } from "../frame/Chevron.tsx";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
 import { CardFrame, nameOf } from "../frame/CardFrame.tsx";
@@ -142,7 +141,6 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
               mark={<StepMark state={state} n={index + 1} />}
               title={screen.title}
               meta={line && <span className={state === "fix" ? styles.fix : undefined}>{line}</span>}
-              end={opens ? <Chevron /> : undefined}
               to={opens ? stepPath(job.id, screen.event) : undefined}
             />
           );

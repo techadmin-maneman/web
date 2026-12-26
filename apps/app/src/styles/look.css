@@ -56,7 +56,6 @@
   --row-lead-align: flex-start;
   --row-lead-width: auto;
   --choice-rule-top: var(--hairline) solid var(--ui-line);
-  --row-title-weight: var(--weight-medium);
 
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;

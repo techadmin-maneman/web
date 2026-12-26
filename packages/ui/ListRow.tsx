@@ -6,13 +6,15 @@
 //     <ListRow title={task.kind} meta={task.client} end={task.due} endTone="warning" rule="warning" onClick={open} />
 //   </ListRows>
 
-import { GLYPHS } from "@maneman/brand/icons";
+import { ARROW_OUT, GLYPHS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { RuleTone } from "./Table.tsx";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
+import { NEW_TAB } from "./words.ts";
 import styles from "./list-row.module.css";
 
 /** The figure or state's colour: muted unless it says something is due, late or wrong. */
@@ -59,6 +61,7 @@ export function ListRow({
   meta,
   end,
   endTone = "muted",
+  endFigure = endTone === "plain",
   rule,
   to,
   href,
@@ -66,11 +69,12 @@ export function ListRow({
   label,
   action,
   current = false,
-  chevron = false,
+  chevron,
   opened,
   download = false,
   wrap = false,
   disabled = false,
+  waiting = false,
 }: {
   /** Before the words, in a column of its own down the list: a time, or what the row is. */
   readonly lead?: ReactNode;
@@ -83,6 +87,8 @@ export function ListRow({
   /** One figure or state: a time, an amount, a Badge. */
   readonly end?: ReactNode;
   readonly endTone?: EndTone;
+  /** Its end is an amount or a count, set larger and in tabular figures: a day or a state is not. A plain end is one. */
+  readonly endFigure?: boolean;
   /** Its first edge's rule: how pressing it is, or, `done`, that its thing is done with. */
   readonly rule?: RuleTone | "done" | undefined;
   /** The page the row opens. */
@@ -99,9 +105,9 @@ export function ListRow({
   readonly label?: string | undefined;
   /** The row's own action or steps, apart from what pressing the row opens: beside it at a desk, beneath it on a phone. */
   readonly action?: ReactNode;
-  /** The row whose thing is open beside the list, as a chat is: raised, ruled in the ink, and said to be current. */
+  /** The row whose thing is open beside the list, as a chat is: on the pressed ground, and said to be current. */
   readonly current?: boolean;
-  /** A chevron at the end, saying the row opens a page of its own. */
+  /** A chevron at the end, saying the row opens something here: drawn on every row that does, unless told not to. */
   readonly chevron?: boolean;
   /** With `onClick`: the row opens in place to those beneath it, and whether it has, by its chevron and aloud. */
   readonly opened?: boolean;
@@ -109,12 +115,47 @@ export function ListRow({
   readonly wrap?: boolean;
   /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
   readonly id?: string | undefined;
+  /** Its shape while what it lists is on its way: bars for its words, unread, and nothing to press. */
+  readonly waiting?: boolean;
 }) {
+  if (waiting) return <WaitingRow marked={mark !== undefined} />;
   const inside = (
     <>
       {lead !== undefined && <span className={typeLook("secondary", styles.lead)}>{lead}</span>}
       {icon !== undefined && <Icon className={styles.icon} d={icon} size="lg" />}
       {mark}
+      <Said {...{ title, meta, end, endTone, endFigure, wrap }} />
+      <Arrow
+        leaves={href !== undefined && !download}
+        opened={opened}
+        opens={chevron ?? (to !== undefined || (onClick !== undefined && href === undefined))}
+      />
+    </>
+  );
+  const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
+  return (
+    <li className={action === undefined ? undefined : classes(styles.acting, rule !== undefined && styles[rule])}>
+      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
+      {action !== undefined && <span className={styles.action}>{action}</span>}
+    </li>
+  );
+}
+
+/** The words and what stands at their end, which drops beneath them where both have no room on one line. */
+function Said(props: {
+  readonly title: ReactNode;
+  readonly meta: ReactNode;
+  readonly end: ReactNode;
+  readonly endTone: EndTone;
+  readonly endFigure: boolean;
+  readonly wrap: boolean;
+}) {
+  const { title, meta, end, wrap } = props;
+  const endLook = props.endFigure
+    ? typeLook("body", classes(strong, styles.end, styles.figure))
+    : typeLook("caption", styles.end);
+  return (
+    <span className={styles.said}>
       <span className={styles.words}>
         <span
           className={classes(typeLook("body", styles.title), wrap && styles.titleWraps)}
@@ -128,18 +169,36 @@ export function ListRow({
           </span>
         )}
       </span>
-      {end !== undefined && <span className={classes(typeLook("caption", styles.end), END_TONES[endTone])}>{end}</span>}
-      {chevron && <Icon className={styles.chevron} d={GLYPHS.chevron} size="sm" />}
-      {opened !== undefined && (
-        <Icon className={classes(styles.sign, opened && styles.signOpen)} d={GLYPHS.chevron} size="sm" />
-      )}
-    </>
+      {end !== undefined && <span className={classes(endLook, END_TONES[props.endTone])}>{end}</span>}
+    </span>
   );
-  const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
+}
+
+/** What pressing the row does, at its end: it leaves for another site, unfolds in place, or opens something here. */
+function Arrow(props: { readonly leaves: boolean; readonly opened: boolean | undefined; readonly opens: boolean }) {
+  if (props.leaves)
+    return (
+      <>
+        <Icon className={styles.out} d={ARROW_OUT} size="sm" />
+        <VisuallyHidden>{`, ${NEW_TAB}`}</VisuallyHidden>
+      </>
+    );
+  if (props.opened !== undefined)
+    return <Icon className={classes(styles.sign, props.opened && styles.signOpen)} d={GLYPHS.chevron} size="sm" />;
+  return props.opens ? <Icon className={styles.chevron} d={GLYPHS.chevron} size="md" /> : null;
+}
+
+function WaitingRow({ marked }: { readonly marked: boolean }) {
   return (
-    <li className={action === undefined ? undefined : classes(styles.acting, rule !== undefined && styles[rule])}>
-      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
-      {action !== undefined && <span className={styles.action}>{action}</span>}
+    <li aria-hidden="true">
+      <div className={styles.row}>
+        {marked && <span className={styles.waitingMark} />}
+        <span className={styles.waitingWords}>
+          <span className={styles.waitingTitle} />
+          <span className={styles.waitingMeta} />
+        </span>
+        <span className={styles.waitingEnd} />
+      </div>
     </li>
   );
 }
@@ -173,19 +232,26 @@ function RowBody({
   const now = current ? "true" : undefined;
   if (to !== undefined)
     return (
-      <Link className={classes(row, styles.opens)} to={to} label={label}>
+      <Link className={classes(row, styles.opens)} to={to} label={label} current={current ? "within" : false}>
         {children}
       </Link>
     );
   if (href !== undefined && download)
     return (
-      <a className={classes(row, styles.opens)} href={href} download aria-label={label}>
+      <a className={classes(row, styles.opens)} href={href} download aria-label={label} aria-current={now}>
         {children}
       </a>
     );
   if (href !== undefined)
     return (
-      <a className={classes(row, styles.opens)} href={href} target="_blank" rel="noopener" aria-label={label}>
+      <a
+        className={classes(row, styles.opens)}
+        href={href}
+        target="_blank"
+        rel="noopener"
+        aria-label={label === undefined ? undefined : `${label}, ${NEW_TAB}`}
+        aria-current={now}
+      >
         {children}
       </a>
     );

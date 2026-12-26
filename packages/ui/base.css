@@ -136,6 +136,8 @@
     --drawer-width: var(--app-column);
     --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
+    /* How far in a table's first column starts: in a fold, where the fold's name does (./Disclosure.tsx). */
+    --table-start: var(--sp-20);
     --check-row-height: var(--tap-row);
     --check-box-size: var(--sp-36);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
@@ -297,7 +299,7 @@
     /* How far a row's words sit from the list's sides: none where the list runs the column's width, as the client's;
        and from its rules above and below. */
     --row-pad-x: var(--sp-16);
-    --row-pad-y: var(--sp-12);
+    --row-pad-y: calc(var(--sp-8) + var(--sp-2));
     /* A row's least height: two lines' worth, unless a list of one-line rows sets less. */
     --row-min-height: var(--sp-64);
     /* Where one thing of a list stands (./StepMark.tsx): its disc or ring, which a list of steps sets larger. */

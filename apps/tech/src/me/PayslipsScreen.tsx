@@ -13,7 +13,6 @@ import { useState } from "react";
 import { api, payslipUrl, type Payslip } from "../api.ts";
 import { payslips as copy } from "../content.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
-import { RowEnd } from "../frame/RowEnd.tsx";
 import { Failed, Loading } from "../frame/States.tsx";
 import { sayNow } from "../lang/index.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -37,7 +36,8 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
           <ListRow
             key={slip.id}
             title={month}
-            end={<RowEnd value={rupees(slip.net)} />}
+            end={rupees(slip.net)}
+            endTone="plain"
             label={`${month}, ${rupees(slip.net)}, ${copy.newTab}`}
             onClick={() => {
               open(slip);

@@ -337,6 +337,14 @@ export const page: readonly Sample[] = [
       ),
     ],
     [
+      "On the site",
+      () => (
+        <Disclosure look="site" summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      ),
+    ],
+    [
       "Ruled",
       () => (
         <Disclosure look="ruled" summary={FRAME.older}>

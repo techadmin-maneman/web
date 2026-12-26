@@ -13,7 +13,6 @@
     border: 0;
     background: none;
     color: var(--ui-text);
-    font-weight: var(--weight-semibold);
     text-align: left;
     cursor: pointer;
   }
@@ -35,33 +34,40 @@
     color: var(--ui-text-muted);
   }
 
-  @media (hover: hover) {
-    .toggle:hover .name {
-      text-decoration: underline;
-      text-decoration-color: var(--ui-line);
-      text-underline-offset: var(--sp-4);
-    }
+  .over {
+    --table-row-height: calc(var(--sp-48) + var(--sp-4));
   }
 
-  /* Open, the row and those beneath it are one: the ground they stand on parts them, not a rule. */
+  .open > .over {
+    --row-ground: var(--ui-tint);
+  }
+
   .open > .over > * {
-    border-bottom-color: transparent;
+    background: var(--ui-tint);
   }
 
-  /* The table's column of buttons, kept in view, takes the row's ground too (./table.module.css), and a quiet button the
-     panel's, as on a row under the pointer: its own is the ground here. */
+  .over:has(.toggle:active) > * {
+    background: var(--ui-pressed);
+  }
+
+  /* The rows it opens to come down from under it. */
   .beneath {
-    --row-ground: var(--ui-ground);
-    --ui-quiet: var(--ui-raised);
+    --table-row-height: calc(var(--sp-40) + var(--sp-4));
+
+    animation: opens var(--duration-travel) var(--ease-house);
   }
 
-  .beneath > * {
-    background: var(--ui-ground);
-  }
-
-  /* In past the sign (18 px, the small icon's) and its gap, to where the name above starts. */
+  /* In past the sign and its gap, to where the name above starts. */
   .beneath > th[scope="row"]:first-child {
-    padding-left: calc(var(--sp-20) + var(--sp-16) + var(--sp-2) + var(--sp-8));
+    padding-left: calc(var(--sp-48) - var(--sp-2));
+    color: var(--ui-text-muted);
+  }
+
+  @keyframes opens {
+    from {
+      opacity: 0;
+      translate: 0 calc(-1 * var(--sp-8));
+    }
   }
 
   /* The list it opens to on a phone is flush with the row above and below it, so square; opened last, it turns the outer

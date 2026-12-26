@@ -149,6 +149,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
             meta: copy.phone.figures(partner.referred, partner.fitted),
             end: rupees(partner.owed),
             endTone: partner.owed > 0 ? "attention" : "muted",
+            endFigure: true,
             label: copy.open(partner.name),
             onClick: () => {
               onOpen(partner.id);

@@ -39,6 +39,7 @@ export const STATES = {
   icon: "With an icon",
   count: "With a count",
   viewOnly: "View only",
+  waiting: "On its way",
 } as const;
 
 /** Forty letters with no space, and a sentence that takes two lines: what each part must hold. */

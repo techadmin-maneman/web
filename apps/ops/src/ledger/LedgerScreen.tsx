@@ -19,6 +19,7 @@ import {
   type ColumnWidth,
   givesWay,
   type GivesWay,
+  RowHead,
   RowOpener,
   Table,
   TableScroll,
@@ -34,7 +35,6 @@ import { type ReactNode, useCallback, useState } from "react";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { MoneyFigures } from "./MoneyFigures.tsx";
-import { RowHead } from "@maneman/ui/RowHead";
 import { RefundPayment } from "../clients/index.ts";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";

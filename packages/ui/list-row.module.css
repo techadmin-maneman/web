@@ -52,8 +52,11 @@
   }
 
   .row {
-    --local-arrow: calc(var(--sp-12) + var(--sp-16) + var(--sp-2)); /* the gap before a small icon, and the icon */
+    --initials-small-size: calc(var(--sp-32) + var(--sp-4));
+    --initials-ground: var(--ui-pressed);
 
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--sp-12);
@@ -66,6 +69,15 @@
     text-align: left;
     text-decoration: none;
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
+  }
+
+  /* Its ground, under the pointer, pressed or open beside the list: it reaches past the words to either side. */
+  .row::before {
+    position: absolute;
+    z-index: calc(-1 * var(--z-raised));
+    inset: 0 calc(var(--row-pad-x) - var(--sp-8));
+    border-radius: var(--radius-control);
+    content: "";
   }
 
   /* A row with an action of its own: the row, then the action at the right, both on the row's rule. */
@@ -149,13 +161,6 @@
     outline-offset: var(--focus-inset);
   }
 
-  /* The row whose thing is open beside the list, on the page's ground, its rule in the ink unless its tone says more. */
-  .current {
-    --rule: var(--ui-strong);
-
-    background: var(--ui-ground);
-  }
-
   .attention {
     --rule: var(--status-attention);
   }
@@ -191,7 +196,15 @@
 
   .chevron {
     flex-shrink: 0;
+    width: var(--sp-20);
+    height: var(--sp-20);
     color: var(--ui-line-control);
+  }
+
+  /* On a row that leaves the app. */
+  .out {
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
   }
 
   /* A row that opens in place: its chevron pointing on while folded, and down once open. */
@@ -205,12 +218,23 @@
     transform: rotate(90deg);
   }
 
-  .words {
+  /* The words and the figure at their end, on one line where the title and the figure both fit it; the figure stands
+     under the words where they do not. */
+  .said {
     display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: var(--sp-2);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-12);
     min-width: 0;
+  }
+
+  .words {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: min(100%, var(--row-words-least));
+    max-width: 100%;
   }
 
   .title,
@@ -224,30 +248,6 @@
      runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's), and a word
      longer than a line, as an ID, breaks rather than run under the figure at the end. */
   @media (max-width: 600px), (pointer: coarse) {
-    /* Its figure drops beneath them where larger text leaves the words too little to be read. */
-    .row {
-      flex-wrap: wrap;
-    }
-
-    .words {
-      flex-basis: var(--row-words-least);
-    }
-
-    .end {
-      max-width: 100%;
-      margin-left: auto;
-    }
-
-    /* The end keeps its arrow's room, which the arrow stands back into: neither drops to the next line alone. */
-    .end:has(+ :is(.chevron, .sign)) {
-      max-width: calc(100% - var(--local-arrow));
-      margin-right: var(--local-arrow);
-    }
-
-    .end + :is(.chevron, .sign) {
-      margin-left: calc(-1 * var(--local-arrow));
-    }
-
     .title,
     .meta {
       overflow: visible;
@@ -268,15 +268,24 @@
     overflow-wrap: anywhere;
   }
 
+  /* The second line takes the width the title and the figure leave it, and never sets it. */
   .meta {
+    width: 0;
+    min-width: 100%;
     color: var(--ui-text-muted);
   }
 
   .end {
-    flex-shrink: 0;
+    flex: none;
+    max-width: 100%;
+    margin-left: auto;
     text-align: right;
     white-space: nowrap;
     color: inherit;
+  }
+
+  .figure {
+    font-variant-numeric: tabular-nums;
   }
 
   .endMuted {
@@ -300,8 +309,59 @@
   }
 
   @media (hover: hover) {
-    .opens:not(:disabled):hover {
-      background: var(--ui-ground);
+    .opens:not(:disabled):hover::before {
+      background: var(--ui-tint);
     }
+  }
+
+  .current::before,
+  .opens:not(:disabled):active::before {
+    background: var(--ui-pressed);
+  }
+
+  /* On that ground the mark's own would be lost. */
+  .current,
+  .opens:not(:disabled):active {
+    --initials-ground: var(--ui-raised);
+  }
+
+  /* ---- On its way: bars where the words will stand ------------------------------------------------------------- */
+
+  .waitingMark {
+    flex: none;
+    width: var(--initials-small-size);
+    height: var(--initials-small-size);
+    border-radius: 50%;
+    background: var(--loading-ground);
+  }
+
+  .waitingWords {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-8);
+    min-width: 0;
+  }
+
+  .waitingTitle,
+  .waitingMeta,
+  .waitingEnd {
+    height: var(--sp-12);
+    border-radius: var(--radius-pill);
+    background: var(--loading-ground);
+  }
+
+  .waitingTitle {
+    width: 52%;
+  }
+
+  .waitingMeta {
+    width: 34%;
+    height: calc(var(--sp-8) + var(--sp-2));
+  }
+
+  .waitingEnd {
+    flex: none;
+    width: var(--sp-64);
   }
 }

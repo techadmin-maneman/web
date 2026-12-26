@@ -138,6 +138,39 @@ export function TableScroll({ labelledBy, children }: { readonly labelledBy: str
 }
 
 /**
+ * A row's first cell, which names the row: a screen reader says it before each of the row's other cells. A line beneath
+ * the name, as a client's mobile, where it has one, and a mark before both, as their initials.
+ */
+export function RowHead({
+  meta,
+  mark,
+  children,
+}: {
+  readonly meta?: ReactNode;
+  readonly mark?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const named = (
+    <>
+      <span className={styles.rowName}>{children}</span>
+      {meta !== undefined && <span className={typeLook("caption", styles.rowHeadMeta)}>{meta}</span>}
+    </>
+  );
+  return (
+    <th scope="row">
+      {mark === undefined ? (
+        named
+      ) : (
+        <span className={styles.rowHeadMarked}>
+          {mark}
+          <span>{named}</span>
+        </span>
+      )}
+    </th>
+  );
+}
+
+/**
  * The words in a row's head cell that open what the row is about in a drawer, what it is over a line of detail. As a
  * row's name does, it reaches over the whole row, the row's other links and buttons above it (./table.module.css).
  */

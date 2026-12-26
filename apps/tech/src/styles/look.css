@@ -44,7 +44,6 @@
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
-  --row-title-weight: var(--weight-semibold);
 
   background: var(--ui-ground);
   color: var(--ui-text);

@@ -13,7 +13,7 @@ import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, RowHead, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -35,7 +35,6 @@ import { type Access, useAccess } from "../lib/access.ts";
 import { AskFoot } from "../lib/AskFirst.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { FormActions } from "@maneman/ui/FormActions";
-import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
 
 export type Quality = Success<paths["/api/recalls"]["get"]>;
@@ -61,7 +60,12 @@ function HeldRows({ recall }: { recall: Detail }) {
         <ViewRows
           rows={view.shown}
           label={copy.held}
-          row={(each) => ({ key: each.place_id, title: each.place, end: stock.held(each.quantity, recall) })}
+          row={(each) => ({
+            key: each.place_id,
+            title: each.place,
+            end: stock.held(each.quantity, recall),
+            endTone: "plain",
+          })}
         />
         <TableEnd view={view} />
       </>

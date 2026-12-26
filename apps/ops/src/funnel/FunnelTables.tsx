@@ -4,9 +4,8 @@
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, type ColumnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { roundRupees } from "@maneman/web-kit/money";
 import { quantity } from "@maneman/web-kit/figures";
 import { channelNamed } from "@rules/policy/channels.ts";

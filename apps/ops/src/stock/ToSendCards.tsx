@@ -105,6 +105,7 @@ export function ToSendCards(props: {
             {...(open || amount === null ? {} : { meta: amount })}
             {...(saidByCards || first === null ? {} : { end: dayWord(first, stock.today) })}
             endTone={isDue(first, stock.today) ? "error" : "plain"}
+            endFigure={false}
             opened={open}
             onClick={onToggle}
           />,

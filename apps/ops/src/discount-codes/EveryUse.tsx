@@ -129,6 +129,7 @@ function UsesRows({ uses }: { uses: readonly Use[] }) {
           title: use.client ?? <NoValue />,
           meta: copy.line(use.code, dateOf(use), visit ?? copy.notBooked),
           end: discountOf(use) ?? unpriced,
+          endFigure: discountOf(use) !== null,
           to: mayFollow(mayCall, to) ? to : undefined,
         };
       }}

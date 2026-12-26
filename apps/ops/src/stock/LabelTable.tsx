@@ -6,9 +6,18 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { ChooseHead, ChooseRow, ChosenPlace, useChoosingRows, type ChoosingRows } from "@maneman/ui/ChosenActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
-import { RowHead } from "@maneman/ui/RowHead";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  columnWidth,
+  FIGURE,
+  givesWay,
+  RowActions,
+  RowHead,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -122,6 +131,7 @@ function PhoneList({ view, may, onPrint }: Drawn) {
               ),
             )}
             end={row.held}
+            endTone="plain"
             chevron={may(row)}
             onClick={
               may(row)

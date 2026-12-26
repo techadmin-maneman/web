@@ -13,15 +13,14 @@ import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
 import { Pager, usePages } from "../Pager.tsx";
 import { RowGroupTitle } from "../RowGroupTitle.tsx";
-import { RowHead } from "../RowHead.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
-import { ACTIONS, CellDetail, RowActions, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
+import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { Kept, nothing, onCards, over, reached, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
@@ -126,15 +125,18 @@ const IN_PANELS = [
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
-    ...touched(() => row({ onClick: nothing, chevron: true })),
+    ...touched(() => row({ onClick: nothing })),
     ["With its time", () => row({ lead: LISTS.first.lead, onClick: nothing })],
     [STATES.icon, () => row({ icon: ACTION_ICONS.calendar, onClick: nothing })],
     ["With a mark", () => row({ mark: <Initials small name={PEOPLE.rohan} />, onClick: nothing })],
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
+    ["With a figure", () => row({ onClick: nothing, endTone: "plain" })],
+    ["A page elsewhere", () => row({ href: "https://maneman.in", end: undefined })],
     ["With its own action", () => row({ onClick: nothing, action: <RowButton>{ACTS.assign}</RowButton> })],
     [STATES.chosen, () => row({ current: true, onClick: nothing })],
     [STATES.off, () => row({ disabled: true, onClick: nothing })],
     [STATES.viewOnly, () => row({})],
+    [STATES.waiting, () => row({ waiting: true })],
     [STATES.long, () => row({ title: LONG_NAME, onClick: nothing })],
     [STATES.lines, () => row({ title: LONG_LINE, wrap: true, onClick: nothing })],
   ]),
@@ -206,6 +208,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
     over(() => <OrdersTable only={0} />),
+    pressed(() => <OrdersTable only={0} />),
     reached(() => <OrdersTable only={0} />),
   ]),
   ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable only={1} />]]),
@@ -230,7 +233,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
           </RowHead>,
         ),
     ],
-    [STATES.long, () => headed(<RowHead wraps>{LONG_NAME}</RowHead>)],
+    [STATES.long, () => headed(<RowHead>{LONG_NAME}</RowHead>)],
   ]),
   ...shown("RowActions", [
     [

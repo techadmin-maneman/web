@@ -76,9 +76,6 @@
   --ui-raised: transparent;
   --ui-ground: var(--ui-tint);
   --ui-line-control: var(--site-gold);
-  --row-title-text: var(--fs-16);
-  --row-title-weight: var(--weight-semibold);
-  --row-meta-text: var(--fs-14);
 
   margin-top: var(--sp-20);
   text-wrap: balance;

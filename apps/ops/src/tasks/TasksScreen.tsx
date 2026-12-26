@@ -109,6 +109,7 @@ function TaskList({ rows, now, onOpen, onBooked, actingOn }: Listed) {
             meta={<WholeWords text={dotted(subject, sub)} />}
             end={<Left due={row.task.due} now={now} />}
             endTone="plain"
+            endFigure={false}
             rule={dueRule(row.task.due, now)}
             onClick={() => {
               onOpen(row);
