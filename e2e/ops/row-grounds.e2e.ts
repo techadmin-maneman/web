@@ -104,7 +104,7 @@ const kits = async (page: Page, mayChange: boolean) => {
   await answer(page, {
     "GET /api/kit-templates": json(KITS),
     ...(!mayChange && {
-      "GET /api/whoami": allBut((call) => /kit/.test(call) && !call.startsWith("GET ")),
+      "GET /api/whoami": allBut((call) => call.includes("kit") && !call.startsWith("GET ")),
     }),
   });
   await page.goto("/kit-templates");

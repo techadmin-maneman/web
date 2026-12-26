@@ -450,8 +450,12 @@ for (const width of [390, 601, 640, 700, 760, 820, 1024]) {
         const held = list?.closest("li");
         const row = held?.previousElementSibling;
         if (!list || !held || !row) throw new Error("no row over the cards");
-        const [own, side, above] = [card, list, row].map((part) => part.getBoundingClientRect());
-        return [own.top - above.bottom, own.left - side.left, getComputedStyle(held).animationDuration];
+        const own = card.getBoundingClientRect();
+        return [
+          own.top - row.getBoundingClientRect().bottom,
+          own.left - list.getBoundingClientRect().left,
+          getComputedStyle(held).animationDuration,
+        ];
       });
     await expect.poll(room).toEqual([16, 16, "0.24s"]);
     // Those not needed by tomorrow are folded, their day and amount on their own row.
