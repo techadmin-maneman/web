@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { isFocusFree } from "./arrival.ts";
 import { leave } from "./overlay-leave.ts";
 
 /** The dialogs open now, in the order they were opened, which is not always the page's: a drawer is drawn at its end. */
@@ -39,7 +40,7 @@ const goesUnseen = (shown: Element): boolean =>
   [...first].some((each) => each !== shown && (each as HTMLDialogElement).open);
 
 /** What had the keyboard as each dialog opened. */
-const openers = new WeakMap<Element, Element>();
+const openers = new WeakMap<Element, Element | null>();
 
 const inClosed = (at: Element | null): Element | null => at?.closest("dialog:not([open])") ?? null;
 
@@ -48,8 +49,7 @@ const inClosed = (at: Element | null): Element | null => at?.closest("dialog:not
  * it while the upper is open, and the upper's stood in the lower. It goes to the opener of the lowest that went.
  */
 function handBack(closed: Element): void {
-  const { activeElement: at, body } = document;
-  if (at !== null && at !== body && inClosed(at) === null) return;
+  if (!isFocusFree() && inClosed(document.activeElement) === null) return;
   let to = openers.get(closed);
   for (let beneath = inClosed(to ?? null); beneath !== null; beneath = inClosed(to ?? null)) to = openers.get(beneath);
   if (to instanceof HTMLElement && to.isConnected) to.focus();
@@ -121,7 +121,7 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
     // As it is developed, React takes each part off the page and puts it back at once: that one was never leaving.
     takeBack.current?.();
     const watched = watchLeaving(shown);
-    if (document.activeElement !== null) openers.set(shown, document.activeElement);
+    openers.set(shown, document.activeElement);
     shown.showModal();
     opened.push(shown);
     tell();
