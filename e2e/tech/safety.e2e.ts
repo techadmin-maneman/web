@@ -228,6 +228,14 @@ async function room(page: Page): Promise<number> {
   return title.y - said.y - said.height;
 }
 
+/** How far the message stands above the SOS: the whole of it, not its middle alone. */
+async function clearOfSos(page: Page): Promise<number> {
+  const said = await page.locator("[data-messages]").getByRole("status").boundingBox();
+  const button = await sos(page).boundingBox();
+  if (said === null || button === null) throw new Error("no message, or no SOS");
+  return button.y - said.y - said.height;
+}
+
 for (const height of [844, 664, 568]) {
   test.describe(`with a message said, on a phone ${String(height)} px high`, () => {
     test.use({ viewport: { width: height === 568 ? 320 : 390, height }, reducedMotion: "no-preference" });
@@ -244,12 +252,13 @@ for (const height of [844, 664, 568]) {
       expect(await reached(page)).toBe(true);
       await expect(said).toBeVisible();
       expect(await room(page)).toBeGreaterThan(0);
-      // The sheet grows as it does where an SOS is refused, and the message goes up with it.
+      // Were the sheet to grow, the message would go up with it, or stand above its foot where the window has no room.
       await page.getByRole("dialog", { name: safety.title }).evaluate((sheet) => {
         const panel = sheet.firstElementChild;
         if (panel instanceof HTMLElement) panel.style.minHeight = `${String(panel.offsetHeight + 80)}px`;
       });
-      await expect.poll(() => room(page)).toBeGreaterThan(0);
+      if (height > 568) await expect.poll(() => room(page)).toBeGreaterThan(0);
+      await expect.poll(() => clearOfSos(page)).toBeGreaterThan(0);
       expect(await reached(page)).toBe(true);
     });
 
