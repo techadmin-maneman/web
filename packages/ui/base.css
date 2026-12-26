@@ -304,6 +304,13 @@
     --row-pad-y: calc(var(--sp-8) + var(--sp-2));
     /* A row's least height: two lines' worth, unless a list of one-line rows sets less. */
     --row-min-height: var(--sp-64);
+    /* What a list may set for its rows, unset here so that each falls back in ./list-row.module.css: where their words
+       start and where their own buttons do, their names' colour, their figures' weight, and the ground they light to. */
+    --row-pad-start: initial;
+    --row-action-start: initial;
+    --row-title-colour: initial;
+    --row-figure-weight: initial;
+    --row-over: initial;
     /* How far in from its box what unfolds stands, past the chevron and its gap: 46 px. */
     --fold-in: calc(var(--sp-48) - var(--sp-2));
     /* Where one thing of a list stands (./StepMark.tsx): its disc or ring, which a list of steps sets larger. */

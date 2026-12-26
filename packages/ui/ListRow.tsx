@@ -144,18 +144,23 @@ export function ListRow({
     </>
   );
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
-  const line = classes(
-    unfolds && styles.unfolds,
-    opened === true && styles.unfolded,
-    action !== undefined && styles.acting,
-    action !== undefined && rule !== undefined && styles[rule],
-  );
   return (
-    <li className={line === "" ? undefined : line}>
+    <li className={lineLook(opened, action !== undefined, rule)}>
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
+}
+
+/** The look of the line round a row: one that unfolds, on the tint once open, and one with an action, on the row's rule. */
+function lineLook(opened: boolean | undefined, acting: boolean, rule: RuleTone | "done" | undefined) {
+  const look = classes(
+    opened !== undefined && styles.unfolds,
+    opened === true && styles.unfolded,
+    acting && styles.acting,
+    acting && rule !== undefined && styles[rule],
+  );
+  return look === "" ? undefined : look;
 }
 
 /** The words and what stands at their end, which drops beneath them where both have no room on one line. */

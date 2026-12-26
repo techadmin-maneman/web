@@ -292,6 +292,10 @@
 
   .title {
     color: var(--row-title-colour, inherit);
+  }
+
+  .title,
+  .figure {
     font-weight: var(--row-title-weight);
   }
 
@@ -324,7 +328,8 @@
 
   /* An amount keeps its one line, where a state longer than the row may take two. */
   .figure {
-    font-weight: var(--row-figure-weight, var(--weight-semibold));
+    --row-title-weight: var(--row-figure-weight, var(--weight-semibold));
+
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
