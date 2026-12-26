@@ -251,7 +251,6 @@ function ContactBoxes(props: {
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             maxLength={CONTACT_NOTE_MAX}
             value={contact.note}
             disabled={busy}

@@ -57,7 +57,6 @@ function AlertForm(props: { clientId: string; onAdded: (alerts: readonly Alert[]
             <TextArea
               {...control}
               autoFocus
-              rows={3}
               value={body}
               maxLength={ALERT_MAX_CHARS}
               onChange={(event) => {

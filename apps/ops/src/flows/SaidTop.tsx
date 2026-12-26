@@ -88,7 +88,6 @@ export function WordsBox(props: {
         {...control}
         ref={box}
         lang={language}
-        rows={said.look === "read" ? 6 : 11}
         value={typed}
         onChange={(event) => {
           type(event.target.value);

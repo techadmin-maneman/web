@@ -133,7 +133,6 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
             <TextArea
               {...control}
               ref={box}
-              rows={3}
               maxLength={1000}
               value={text}
               onChange={(event) => {

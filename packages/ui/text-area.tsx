@@ -27,7 +27,7 @@ export function TextArea({
   count = false,
   ref,
   ...rest
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "rows"> & {
   readonly count?: boolean;
   readonly ref?: Ref<HTMLTextAreaElement>;
 }) {

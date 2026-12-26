@@ -40,7 +40,6 @@ function PincodeBoxes({ next, onChange }: { next: Row; onChange: (next: Row) => 
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             value={next.neighbourhoods}
             onChange={(event) => {
               onChange({ ...next, neighbourhoods: event.target.value });

@@ -135,7 +135,6 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
             <TextArea
               {...control}
               className={styles.box}
-              rows={word.surface === "message" ? 5 : 3}
               maxLength={word.longest}
               value={typed}
               onChange={(event) => {

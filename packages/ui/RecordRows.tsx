@@ -79,7 +79,6 @@ export function LinesRow(
       {(control, typed, type) => (
         <TextArea
           {...control}
-          rows={props.lines}
           maxLength={props.maxLength}
           value={typed}
           onChange={(event) => {

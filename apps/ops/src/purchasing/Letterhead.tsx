@@ -53,7 +53,6 @@ function LetterheadEntry(props: {
             {...control}
             value={props.value}
             maxLength={props.maxLength}
-            rows={props.lines}
             onChange={(event) => {
               given(event.target.value);
             }}

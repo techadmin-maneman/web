@@ -50,7 +50,6 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
           {(control) => (
             <TextArea
               {...control}
-              rows={3}
               maxLength={REASON_MAX_CHARS}
               value={note}
               onChange={(event) => {

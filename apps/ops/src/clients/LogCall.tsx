@@ -155,7 +155,6 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
             {(control) => (
               <TextArea
                 {...control}
-                rows={3}
                 maxLength={CONTACT_NOTE_MAX}
                 value={note}
                 disabled={busy}

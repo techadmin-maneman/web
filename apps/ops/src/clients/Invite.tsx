@@ -105,7 +105,6 @@ function InviteFields(props: {
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             maxLength={REASON_MAX_CHARS}
             value={props.reason}
             disabled={props.disabled}
