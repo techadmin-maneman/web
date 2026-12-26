@@ -56,13 +56,14 @@ describe("a push on the lock screen", () => {
 });
 
 describe("the worker's own modules", () => {
-  it("import only each other, never a module the console imports", () => {
+  it("import only each other and the kit's own for a worker, never a module the console imports", () => {
     const folder = "apps/ops/sw";
     const imports = readdirSync(folder)
       .filter((file) => file.endsWith(".ts"))
       .flatMap((file) =>
         [...readFileSync(`${folder}/${file}`, "utf8").matchAll(/from "([^"]+)"/g)].map((match) => match[1]),
       );
-    expect(imports.filter((path) => !/^\.\/[\w-]+\.ts$/.test(path ?? ""))).toEqual([]);
+    const forWorkers = /^(\.\/[\w-]+|\.\.\/\.\.\/\.\.\/packages\/web-kit\/sw-open)\.ts$/;
+    expect(imports.filter((path) => !forWorkers.test(path ?? ""))).toEqual([]);
   });
 });

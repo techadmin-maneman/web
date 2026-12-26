@@ -15,6 +15,7 @@ import { createClient } from "../../packages/web-kit/api.ts";
 import { loadOrReload } from "../../packages/web-kit/load-or-reload.ts";
 import { answerTheWorker, begin, isFree, isPaying, type Act } from "../../packages/web-kit/mid-act.ts";
 import { keepUpToDate, TAKE_OVER } from "../../packages/web-kit/sw-update.ts";
+import { contractChecked, notTheApi } from "./contract-fetch.ts";
 
 const copy = { line: "A new version is ready.", action: "Load it" };
 
@@ -246,15 +247,18 @@ describe("words typed", () => {
 
 it("every write is under way until it is answered, and a read is not", async () => {
   let answer: (response: Response) => void = () => undefined;
-  vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", () => new Promise<Response>((resolve) => (answer = resolve))),
+  );
   const client = createClient();
   const read = client.request("GET", "/api/me");
   expect(isFree()).toBe(true);
-  answer(Response.json({}));
+  answer(notTheApi());
   await read;
   const write = client.request("POST", "/api/visits/a/sign-off", { json: {} });
   expect(isFree()).toBe(false);
-  answer(Response.json({}));
+  answer(notTheApi());
   await write;
   expect(isFree()).toBe(true);
 });

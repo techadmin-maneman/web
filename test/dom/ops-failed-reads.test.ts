@@ -12,6 +12,7 @@ import { areas } from "../../apps/ops/src/content.ts";
 import { MoneyFigures } from "../../apps/ops/src/ledger/MoneyFigures.tsx";
 import { Storage } from "../../apps/ops/src/settings/Rules.tsx";
 import { states } from "../../packages/ui/words.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 const copy = areas.add;
@@ -44,10 +45,13 @@ beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   HTMLElement.prototype.scrollIntoView = () => undefined;
   called.mockClear();
-  vi.stubGlobal("fetch", (url: string) => {
-    called(new URL(url, "https://ops.maneman.test").pathname);
-    return Promise.resolve(Response.json({ error: { code: "internal_error", request_id: "r-1" } }, { status: 500 }));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url) => {
+      called(new URL(url, "https://ops.maneman.test").pathname);
+      return Response.json({ error: { code: "internal_error", request_id: "r-1" } }, { status: 500 });
+    }),
+  );
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);

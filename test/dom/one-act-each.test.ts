@@ -11,6 +11,7 @@ import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
 import { SignOffPanel } from "../../apps/app/src/home/SignOffPanel.tsx";
 import { IssueActions } from "../../apps/app/src/issues/IssueActions.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
+import { ARJUN } from "../../e2e/ops/fixtures/chats.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { useLaunch } from "../../apps/ops/src/areas/Waiting.tsx";
 import { StaffNotes } from "../../apps/ops/src/clients/StaffNotes.tsx";
@@ -24,6 +25,7 @@ import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
 import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
 import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
@@ -32,7 +34,11 @@ vi.mock("../../apps/app/src/issues/RaisePhotos.tsx", () => ({ small: (file: File
 
 const ANIL = "anil@maneman.in";
 const SUBJECT = "Manoj Iyer";
+const ID = (at: number) => `96000000-0000-4000-8000-00000000000${String(at)}`;
 const REFUSED = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
+
+/** Whose API a path is. */
+const SURFACE = (path: string) => (/^\/api\/(visits|me)\//.test(path) ? "client" : "ops");
 
 let page: HTMLDivElement;
 let root: Root;
@@ -62,10 +68,13 @@ beforeEach(() => {
   out = [];
   vi.stubGlobal(
     "fetch",
-    (url: string) =>
-      new Promise<Response>((resolve) => {
-        out.push({ path: new URL(url, "https://ops.maneman.test").pathname, answer: resolve });
-      }),
+    contractChecked(
+      SURFACE,
+      (url) =>
+        new Promise<Response>((resolve) => {
+          out.push({ path: new URL(url, "https://ops.maneman.test").pathname, answer: resolve });
+        }),
+    ),
   );
   page = document.createElement("div");
   document.body.append(page);
@@ -88,8 +97,10 @@ it.each(["taken", "refused"])("asks about the launch pressed last, the one befor
     void hook.current().preview(area("122001"));
     void hook.current().preview(area("122002"));
   });
-  await answer("122002", Response.json({ alerts: 2 }));
-  await answer("122001", how === "taken" ? Response.json({ alerts: 9 }) : REFUSED());
+  const looked = (pincode: string, alerts: number) =>
+    Response.json({ pincode, waiting: 1, in_city: 0, alerts, launched: false, city_off: false });
+  await answer("122002", looked("122002", 2));
+  await answer("122001", how === "taken" ? looked("122001", 9) : REFUSED());
   expect(hook.current().launching).toMatchObject({ area: { pincode: "122002" }, preview: { alerts: 2 } });
   expect(hook.current().refused).toBeNull();
 });
@@ -151,7 +162,7 @@ it("says a photograph's refusal beneath it, and an update that lands leaves it t
   expect(refusal?.textContent).toBe(issues.page.failed);
   expect((refusal?.compareDocumentPosition(box as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const update = out.find((each) => !each.path.includes("photo"));
-  await answer(update?.path ?? "", Response.json({}));
+  await answer(update?.path ?? "", new Response(null, { status: 204 }));
   expect(page.querySelectorAll("[role=alert]")).toHaveLength(1);
 });
 
@@ -209,14 +220,14 @@ it("keeps the note begun while a reply was on its way", async () => {
   act(() => {
     hook.current().setText("Prefers mornings");
   });
-  await answer("", Response.json({ conversation: { no_contact: false }, items: [] }));
+  await answer("", Response.json({ conversation: ARJUN, items: [], close_reason: null, piece_report: null }));
   expect(hook.current().busy).toBe(false);
   expect(hook.current().text).toBe("Prefers mornings");
 });
 
 it.each(["taken", "refused"])("keeps the note taken up since open, the one before it %s", async (how) => {
   const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
-  const notes = [note("n-1", "Parks at the back"), note("n-2", "Has a dog")];
+  const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
   act(() => {
     root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
   });
@@ -231,7 +242,7 @@ it.each(["taken", "refused"])("keeps the note taken up since open, the one befor
   await press(staffNotes.save);
   await press(staffNotes.change);
   expect(page.querySelector("textarea")?.value).toBe("Has a dog");
-  await answer("notes", how === "taken" ? Response.json({ notes }) : REFUSED());
+  await answer("notes", how === "taken" ? Response.json({ notes }, { status: 201 }) : REFUSED());
   expect(page.querySelector("textarea")?.value).toBe("Has a dog");
   const said = document.querySelector("[data-messages]")?.textContent ?? "";
   expect(said).toContain(how === "taken" ? "Saved" : `Parks at the back: ${staffNotes.errors.unknown}`);
@@ -271,19 +282,19 @@ it("keeps the custom order being raised as another's payment link is sent", asyn
 });
 
 it("keeps the number change opened since open, as the one before it is approved", async () => {
-  const change = (id: string, name: string) => ({
-    ...{ id, name, person_id: `22000000-0000-4000-8000-00000000003${id}`, new_number_held_by: null },
+  const change = (at: number, name: string) => ({
+    ...{ id: ID(at), name, person_id: `22000000-0000-4000-8000-00000000003${String(at)}`, new_number_held_by: null },
     ...{ old_mobile: "+919800000001", new_mobile: "+919800000002" },
     ...{ requested_at: "2027-03-01T05:00:00.000Z", due: "2027-03-03T05:00:00.000Z" },
   });
   act(() => {
     root.render(createElement(NumberChangesScreen));
   });
-  await answer("number-changes", Response.json({ changes: [change("1", SUBJECT), change("2", "Dev Rao")] }));
+  await answer("number-changes", Response.json({ changes: [change(1, SUBJECT), change(2, "Dev Rao")] }));
   await press(numberChanges.queue.confirm);
   await press("Dev Rao");
   expect(drawer()).toBe("Dev Rao");
-  await answer("1/decision", Response.json({ decided: true }));
+  await answer(`${ID(1)}/decision`, Response.json({ state: "confirmed" }));
   expect(messages()).toContain(numberChanges.queue.confirmed(SUBJECT));
   expect(drawer()).toBe("Dev Rao");
 });
@@ -308,22 +319,22 @@ it.each(["taken", "refused"])("keeps another client's call to make over the boar
 
 it("names the alert, and the note, that would not come off", async () => {
   const LONG = "Ring the bell at the side gate, as the front one has not worked since March";
-  const row = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+  const row = (at: number, body: string) => ({ id: ID(at), body, written_at: "2027-03-01T05:00:00.000Z" });
   const raised_by = { kind: "staff", staff: ANIL };
-  const [first, second] = [row("a-1", LONG), row("a-2", "Allergic to latex")];
+  const [first, second] = [row(1, LONG), row(2, "Allergic to latex")];
   act(() => {
     root.render(createElement(ClientAlerts, { clientId: CLIENT }));
   });
   await answer("alerts", Response.json({ alerts: [first, second].map((each) => ({ ...each, raised_by })) }));
   await press(clientAlerts.takeOff);
-  await answer("a-1", REFUSED());
+  await answer(ID(1), REFUSED());
   expect(messages()).toContain(`Ring the bell at the side gate, as the…: ${clientAlerts.errors.unknown}`);
 
   act(() => {
     root.render(createElement(StaffNotes, { clientId: CLIENT }));
   });
-  await answer("notes", Response.json({ notes: [row("n-1", "Has a dog")] }));
+  await answer("notes", Response.json({ notes: [{ ...row(3, "Has a dog"), written_by: ANIL }] }));
   await press(staffNotes.takeOff);
-  await answer("n-1", REFUSED());
+  await answer(ID(3), REFUSED());
   expect(messages()).toContain(`Has a dog: ${staffNotes.errors.unknown}`);
 });

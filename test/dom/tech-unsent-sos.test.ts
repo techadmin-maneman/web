@@ -205,13 +205,16 @@ it("never takes a later SOS for the one they said they were safe from", async ()
   on("today");
   const told = Promise.withResolvers<Response>();
   let raisedYet = 0;
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    if (url.endsWith("/safe")) return told.promise;
-    if (init?.method !== "POST") return Promise.resolve(notTheApi());
-    raisedYet += 1;
-    const id = `5e000000-0000-4000-8000-00000000000${String(raisedYet)}`;
-    return Promise.resolve(Response.json({ ...OWN, id }, { status: 201 }));
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", (url, init) => {
+      if (url.endsWith("/safe")) return told.promise;
+      if (init.method !== "POST") return notTheApi();
+      raisedYet += 1;
+      const id = `5e000000-0000-4000-8000-00000000000${String(raisedYet)}`;
+      return Response.json({ ...OWN, id }, { status: 201 });
+    }),
+  );
   const { current, unmount } = renderHook(() => useSos());
   raise();
   await wait(4000);
@@ -220,7 +223,7 @@ it("never takes a later SOS for the one they said they were safe from", async ()
   raise();
   await wait(4000);
   expect(raisedYet).toBe(2);
-  told.resolve(Response.json({ ...OWN, safe: true }));
+  told.resolve(new Response(null, { status: 204 }));
   await wait(0);
   expect(current().sos).toMatchObject({ state: "sent", safe: false });
   unmount();

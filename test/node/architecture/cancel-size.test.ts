@@ -43,7 +43,6 @@ const unevenIn = (all: readonly Row[]): string[] => [
 const APART: Readonly<Record<string, string>> = {
   "PincodeDrawer.tsx CancelButton control, PincodeDrawer.tsx Button control, PincodeDrawer.tsx DeleteAction small":
     "Delete is under the foot, on the record's own line",
-  "NotReady.tsx Button control, TableTools.tsx Button small": "a panel's act, over the table's tools",
   "TableTools.tsx Button small, Recall.tsx Button control": "a table's tools, over the act beneath it",
   "QuickReplies.tsx Button small, AddForm.tsx CancelButton control, AddForm.tsx Button control":
     "the names to put in the words, over the form's foot",

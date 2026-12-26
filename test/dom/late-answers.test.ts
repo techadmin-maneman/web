@@ -19,6 +19,7 @@ import { areas } from "../../apps/ops/src/content/areas.ts";
 import { AlertsScreen } from "../../apps/tech/src/alerts/AlertsScreen.tsx";
 import { signIn } from "../../apps/tech/src/content.ts";
 import { SignIn } from "../../apps/tech/src/login/SignIn.tsx";
+import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -33,10 +34,13 @@ vi.mock("../../apps/tech/src/store/device.ts", () => ({
 }));
 
 const REFUSED = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
-const CHALLENGE = {
-  ...{ challenge_id: "c4000000-0000-4000-8000-000000000001", channel: "whatsapp" },
-  ...{ expires_in_s: 600, resend_in_s: 0, sms_in_s: 0 },
-};
+const TECH_CODE = { challenge_id: "c4000000-0000-4000-8000-000000000001", expires_in_s: 600, resend_in_s: 0 };
+const CLIENT_CODE = { ...TECH_CODE, channel: "whatsapp", sms_in_s: 0 };
+const sent = (code: object) => Response.json(code, { status: 202 });
+
+/** Whose API a path is. */
+const SURFACE = (path: string) =>
+  path.startsWith("/api/tech/") ? "tech" : /^\/api\/(service-area|pincode)/.test(path) ? "ops" : "client";
 
 let page: HTMLDivElement;
 let root: Root;
@@ -49,10 +53,13 @@ beforeEach(() => {
   out = [];
   vi.stubGlobal(
     "fetch",
-    (url: string) =>
-      new Promise<Response>((resolve) => {
-        out.push({ path: new URL(url, "https://fake.maneman.test").pathname, answer: resolve });
-      }),
+    contractChecked(
+      SURFACE,
+      (url) =>
+        new Promise<Response>((resolve) => {
+          out.push({ path: new URL(url, "https://fake.maneman.test").pathname, answer: resolve });
+        }),
+    ),
   );
   window.history.replaceState(null, "");
   page = document.createElement("div");
@@ -113,7 +120,10 @@ it("leaves the referral cards' question open as another consent is recorded", as
   await press(switchOf("consent-whatsapp_launches"));
   await press(switchOf("consent-photos_referral_cards"));
   expect(button(profile.referralCards.confirm)).toBeDefined();
-  await answer("consents", Response.json({ purpose: "whatsapp_launches", granted: true, since: null }));
+  await answer(
+    "consents",
+    Response.json({ purpose: "whatsapp_launches", granted: true, since: "2027-03-01T08:00:00.000Z" }),
+  );
   expect(button(profile.referralCards.confirm)).toBeDefined();
 });
 
@@ -150,11 +160,11 @@ it("leaves Help open as a code asked for before it is sent", async () => {
   await show(createElement(Login, { ended: false, linked: { mobile: "", signIn: null }, onSignedIn: () => undefined }));
   type(page.querySelector("input"), "9800000001");
   await press(page.querySelector<HTMLElement>("button[type=submit]"));
-  await answer("auth/otp", Response.json(CHALLENGE));
+  await answer("auth/otp", sent(CLIENT_CODE));
   await press(button(login.code.resend));
   await press(button(login.code.noBooking));
   expect(page.textContent).toContain(login.help.hint);
-  await answer("auth/otp", Response.json(CHALLENGE));
+  await answer("auth/otp", sent(CLIENT_CODE));
   expect(page.textContent).toContain(login.help.hint);
 });
 
@@ -162,10 +172,10 @@ it("keeps a technician at the number they went back to change as a code comes fo
   await show(createElement(SignIn, { why: "signed_out" as never, onSignedIn: () => Promise.resolve() }));
   type(page.querySelector("input"), "9800000001");
   await press(page.querySelector<HTMLElement>("button[type=submit]"));
-  await answer("auth/otp", Response.json(CHALLENGE));
+  await answer("auth/otp", sent(TECH_CODE));
   await press(button(signIn.resend));
   await press(button(signIn.changeNumber));
-  await answer("auth/otp", Response.json(CHALLENGE));
+  await answer("auth/otp", sent(TECH_CODE));
   expect(page.textContent).toContain(signIn.mobileLabel);
   expect(button(signIn.changeNumber)).toBeUndefined();
 });
@@ -207,7 +217,7 @@ it("leaves a launch being scheduled open as the pause before it is made", async 
   await press(button(areas.launches.schedule));
   const day = page.querySelector("input[type=date]");
   expect(day).not.toBeNull();
-  await answer("pause", Response.json({ paused: ["400050"] }));
+  await answer("pause", Response.json({ changed: 1 }));
   expect(page.querySelector("input[type=date]") === day).toBe(true);
 });
 

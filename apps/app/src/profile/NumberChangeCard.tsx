@@ -51,8 +51,7 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
   );
 }
 
-/** Until ops decide it, the client can take the change back. */
-/** Takes the request back, and says beside its own button why it could not. */
+/** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
 function Withdrawal(props: {
   busy: boolean;
   once: (work: () => Promise<void>) => Promise<void>;

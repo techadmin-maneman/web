@@ -47,6 +47,7 @@ const DRAWS_NOTHING = [
   "sheetHistory",
   "target",
   "type",
+  "useAct",
   "useAskFocus",
   "useAsync",
   "useCamera",
