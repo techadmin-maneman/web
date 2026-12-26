@@ -4,7 +4,7 @@
 import { addDays, indiaDate, weekdayOf } from "../../lib/india-time.ts";
 import { worstKind } from "../../policy/call-reviews.ts";
 import { changesBetween, workedWhen, type KindChange } from "../../policy/call-kinds.ts";
-import { callKind, listCallKinds, newestOf, type CallKind, type KindVersion } from "./call-kinds.ts";
+import { callKind, listCallKinds, newestOf, versionShapes, type CallKind, type KindVersion } from "./call-kinds.ts";
 import { COUNTED, PLACED_BEFORE, type TeamSeen } from "./calls-counted.ts";
 
 /** The Monday of a day's week. */
@@ -13,11 +13,18 @@ export const thisWeek = (now: Date): string => weekOf(indiaDate(now));
 
 const MONDAY = "date(placed_on, '-' || ((strftime('%w', placed_on) + 6) % 7) || ' days')";
 
+/** How often calls came to one answer that says they worked, of those answered on a version it was chosen in. */
+interface Worked {
+  /** That answer in words. */
+  readonly when: string;
+  readonly yes: number;
+  readonly of: number;
+}
 export interface Figures {
   readonly placed: number;
   readonly answered: number;
-  /** Null where no version its calls went on has an answer that says one worked. */
-  readonly worked: number | null;
+  /** By each answer chosen, the newest first; none where no version its calls went on has one. */
+  readonly worked: Worked[];
   /** The average to 100, of the calls that were scored; null for none. */
   readonly score: number | null;
   readonly scored: number;
@@ -38,18 +45,67 @@ interface Days {
   readonly to: string;
 }
 
+interface WorkedRow {
+  readonly kind_id: string;
+  readonly version: number;
+  readonly week: string;
+  readonly yes: number;
+  readonly of: number;
+}
+/**
+ * Those that worked, each week's by the answer chosen in the version each call went on. An answer goes by the name its
+ * newest version here has for it, so that one renamed is one line and not two.
+ */
+async function workedIn(db: D1Database, rows: readonly WorkedRow[]) {
+  const versions = [
+    ...new Map(rows.map(({ kind_id: kind, version }) => [`${kind} ${String(version)}`, { kind, version }])).values(),
+  ];
+  const chosen = new Map<string, string>();
+  const names = new Map<string, string>();
+  const shapes = await versionShapes(db, versions);
+  for (const { kind, version, shape } of shapes.toSorted((one, other) => other.version - one.version)) {
+    const when = workedWhen(shape);
+    if (when === null) continue;
+    const answer = `${kind} ${JSON.stringify(shape.worked)}`;
+    if (!names.has(answer)) names.set(answer, when);
+    chosen.set(`${kind} ${String(version)}`, names.get(answer) ?? when);
+  }
+  return (kind: string, week: string): Worked[] => {
+    const lines = new Map<string, Worked>();
+    for (const row of rows) {
+      const when = chosen.get(`${kind} ${String(row.version)}`);
+      if (row.kind_id !== kind || row.week !== week || when === undefined) continue;
+      const { yes, of } = lines.get(when) ?? { yes: 0, of: 0 };
+      lines.set(when, { when, yes: yes + row.yes, of: of + row.of });
+    }
+    return [...lines.values()];
+  };
+}
+
 /** The figures of each kind in each week of the days given. */
 async function figuresOf(db: D1Database, { seen, from, to }: Days): Promise<WeekRow[]> {
-  const { results } = await db
-    .prepare(
-      `WITH ${COUNTED} SELECT kind_id, ${MONDAY} AS week, COUNT(*) AS placed, SUM(answered) AS answered,
-         SUM(worked) AS worked, CAST(ROUND(AVG(score)) AS INTEGER) AS score, COUNT(score) AS scored,
+  const bound = [JSON.stringify(seen), from, to];
+  const [figures, chosen] = await db.batch<Omit<WeekRow, "worked"> | WorkedRow>([
+    db
+      .prepare(
+        `WITH ${COUNTED} SELECT kind_id, ${MONDAY} AS week, COUNT(*) AS placed, SUM(answered) AS answered,
+         CAST(ROUND(AVG(score)) AS INTEGER) AS score, COUNT(score) AS scored,
          SUM(broken > 0) AS broken, SUM(low_waiting) AS low_waiting, SUM(cost_cents) AS cost_cents
        FROM counted GROUP BY kind_id, week`,
-    )
-    .bind(JSON.stringify(seen), from, to)
-    .all<WeekRow>();
-  return results;
+      )
+      .bind(...bound),
+    db
+      .prepare(
+        `WITH ${COUNTED} SELECT kind_id, kind_version AS version, ${MONDAY} AS week, SUM(worked) AS yes, SUM(answered) AS of
+         FROM counted WHERE worked IS NOT NULL GROUP BY kind_id, kind_version, week ORDER BY kind_version DESC`,
+      )
+      .bind(...bound),
+  ]);
+  const worked = await workedIn(db, (chosen?.results ?? []) as WorkedRow[]);
+  return ((figures?.results ?? []) as Omit<WeekRow, "worked">[]).map((row) => ({
+    ...row,
+    worked: worked(row.kind_id, row.week),
+  }));
 }
 
 /** How often a line of a kind's scorecard was a yes, of the calls it could be told on. */
@@ -97,8 +153,6 @@ async function kindsBefore(db: D1Database, seen: readonly TeamSeen[], day: strin
 export interface KindInWeek extends Figures {
   readonly id: string;
   readonly name: string;
-  /** The answer that says a call worked, by the name it has now; null where the kind has none. */
-  readonly worked_when: string | null;
   readonly low_below: number;
   readonly was: Figures | null;
   /** Whether it had no call before this week. */
@@ -138,12 +192,7 @@ export async function callWeek(
       const was = own.find((row) => row.week !== week);
       return [
         {
-          ...{
-            id: kind.id,
-            name: kind.name,
-            worked_when: workedWhen(shapeNow(kind)),
-            low_below: shapeNow(kind).low_below,
-          },
+          ...{ id: kind.id, name: kind.name, low_below: shapeNow(kind).low_below },
           ...{ ...figuresIn(now), was: was === undefined ? null : figuresIn(was), is_first: !before.has(kind.id) },
         },
       ];
@@ -190,13 +239,7 @@ export async function kindWeeks(
   const [now, was] = [of(week), of(addDays(week, -7))];
   const countOf = (monday: string, key: string) => lines.find((line) => line.week === monday && line.key === key);
   return {
-    ...{
-      id,
-      name: kind.name,
-      worked_when: workedWhen(shapeNow(kind)),
-      low_below: shapeNow(kind).low_below,
-      is_first: !before.has(id),
-    },
+    ...{ id, name: kind.name, low_below: shapeNow(kind).low_below, is_first: !before.has(id) },
     figures: now === undefined ? null : figuresIn(now),
     was: was === undefined ? null : figuresIn(was),
     weeks: Array.from({ length: WEEKS_SHOWN }, (_, nth) => addDays(from, 7 * nth)).map((monday) => ({

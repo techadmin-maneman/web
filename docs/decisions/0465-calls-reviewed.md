@@ -19,15 +19,19 @@ say whether a call went well, or whether a kind of call does what it is for.
 3. **Agreeing, or changing a line or the rules, is a review, and takes the call off the list.** A note, or a caller kept, does not. A
    reviewed call can be changed again by anyone in its team.
 4. **A review names how many it was made over.** Of two people at once the first counts, and the second is told and may still change it.
-   One sent again because its answer was lost is kept once.
+   One sent again because its answer was lost is kept once, and one that would change nothing is refused. Each write asks again that
+   the call is still its team's and in their cities.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
    given in. Whoever reviews for one team reads that team's alone, though their role looks at the other's clients; whoever only looks
    reads both. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
 6. **Where somebody else took the call it is not scored,** as nothing of their talk is kept
    ([0461](0461-what-a-call-is-told.md), point 13).
-7. **A week is Monday to Sunday in India, and a call counts once,** on the day of its last try. The average is of the scores as they
-   stand; a call not scored is left out.
-8. **"It worked" is one of the kind's own answers,** chosen on the kind and kept with its version. With none chosen it is blank.
+7. **A week is Monday to Sunday in India, and a call counts once,** on the day it was first placed, so another try never moves it out of
+   a week already told. The average is of the scores as they stand; a call not scored is left out.
+8. **"It worked" is one of the kind's own answers,** chosen on the kind and kept with its version. Each call goes by the answer chosen in
+   the version it was made on, and is counted among those alone: with none chosen it is blank, and a week in which the choice changed
+   has a line for each. It is kept beside the version's shape, not in it, as the release before reads that whole and refuses a key it
+   does not know.
 9. **The cost is as the provider reports it,** in US cents, all tries together. We turn it into rupees nowhere.
 10. **An erased person's calls and reviews go. A tally of each call stays:** its kind, day, city, answers, score and cost, and nothing of
     whose it was.
@@ -50,4 +54,4 @@ say whether a call went well, or whether a kind of call does what it is for.
   money: the first real call is to be held against the account.
 - Tests: `test/node/policy/call-reviews.test.ts`, `test/node/policy/kept-callers.test.ts`, `test/worker/calls/calls-reviewed.test.ts`,
   `test/worker/calls/call-reviews-routes.test.ts`, `test/worker/jobs/call-week-jobs.test.ts`,
-  `test/worker/calls/reviews-by-chance.test.ts`, `test/dom/ops-calls.test.ts`.
+  `test/worker/calls/reviews-by-chance.test.ts`, `test/worker/calls/many-calls.test.ts`, `test/dom/ops-calls.test.ts`.

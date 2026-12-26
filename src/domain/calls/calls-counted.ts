@@ -1,5 +1,5 @@
 // How an AI call is counted in its week (docs/decisions/0465-calls-reviewed.md): once whatever its tries, on the day in
-// India of the last, by the version of its kind it went on. Once its person is erased a tally stands in for it.
+// India of the first, by the version of its kind it went on. Once its person is erased a tally stands in for it.
 
 import { indiaDateSql } from "../../lib/india-time.ts";
 import { SAID_RESULTS } from "../../policy/calls.ts";
@@ -15,20 +15,22 @@ const placedSql = (c: string): string =>
 export const answeredSql = (c: string): string =>
   `(${c}.state = 'ended' AND (${c}.result IN (${SAID}) OR (${c}.result = 'failed' AND ${c}.seconds > 0)))`;
 
-/** What version `v`, the one call `c` went on, holds at a place in its shape. */
-const heldSql = (c: string, at: string): string =>
-  `(SELECT v.shape ->> '${at}' FROM call_kind_versions v WHERE v.kind_id = ${c}.kind_id AND v.version = ${c}.kind_version)`;
-export const lowBelowSql = (c: string): string => heldSql(c, "$.low_below");
+/** What the version of its kind that call `c` went on holds. */
+const heldSql = (c: string, what: string): string =>
+  `(SELECT ${what} FROM call_kind_versions v WHERE v.kind_id = ${c}.kind_id AND v.version = ${c}.kind_version)`;
+export const lowBelowSql = (c: string): string => heldSql(c, "v.shape ->> '$.low_below'");
+/** When call `c` was first placed: its week never changes for another try. The index calls_by_kind has it as written. */
+const firstPlacedSql = (c: string): string => `COALESCE(${c}.first_placed_at, ${c}.placed_at)`;
 
 /** Whether call `c` came to the answer its version is made for; NULL where that has none. */
 const workedSql = (c: string): string => {
-  const is = heldSql(c, "$.worked.is");
+  const is = heldSql(c, "v.worked ->> '$.is'");
   return `IIF(${is} IS NULL, NULL, ${answeredSql(c)}
-    AND COALESCE(${c}.answers -> ('$."' || ${heldSql(c, "$.worked.key")} || '"') IN (${is}, json_quote(${is})), 0))`;
+    AND COALESCE(${c}.answers -> ('$."' || ${heldSql(c, "v.worked ->> '$.key'")} || '"') IN (${is}, json_quote(${is})), 0))`;
 };
 
 /** What each call counts as, by the names a tally keeps it under. */
-const AS_COUNTED = `c.kind_id AS kind_id, c.kind_version AS kind_version, ${indiaDateSql("c.placed_at")} AS placed_on,
+const AS_COUNTED = `c.kind_id AS kind_id, c.kind_version AS kind_version, ${indiaDateSql(firstPlacedSql("c"))} AS placed_on,
   ${answeredSql("c")} AS answered, ${workedSql("c")} AS worked, c.score_now AS score, c.broken_now AS broken,
   COALESCE(c.judged -> '$.lines', '{}') AS lines, c.cost_cents AS cost_cents`;
 
@@ -70,8 +72,8 @@ export const COUNTED = `counted AS (
   SELECT ${AS_COUNTED},
     ${answeredSql("c")} AND c.reviewed_at IS NULL AND (c.broken_now > 0 OR c.score_now < ${lowBelowSql("c")}) AS low_waiting
   FROM call_kinds k CROSS JOIN calls c ON c.kind_id = k.id
-  WHERE c.placed_at >= ${begins("?2")}
-    AND c.placed_at < ${begins("?3")}
+  WHERE ${firstPlacedSql("c")} >= ${begins("?2")}
+    AND ${firstPlacedSql("c")} < ${begins("?3")}
     AND ${placedSql("c")} AND ${callSeenSql("c", "k.team", "?1")}
   UNION ALL
   SELECT t.kind_id, t.kind_version, t.placed_on, t.answered, t.worked, t.score, t.broken, t.lines, t.cost_cents, 0
@@ -81,6 +83,6 @@ export const COUNTED = `counted AS (
 
 /** That kind `k` has a call seen, or a tally, before the day ?2, found by its first; ?1 binds the teams. */
 export const PLACED_BEFORE = `(EXISTS (
-    SELECT 1 FROM calls c WHERE c.kind_id = k.id AND c.placed_at < ${begins("?2")}
+    SELECT 1 FROM calls c WHERE c.kind_id = k.id AND ${firstPlacedSql("c")} < ${begins("?2")}
       AND ${placedSql("c")} AND ${callSeenSql("c", "k.team", "?1")})
   OR EXISTS (SELECT 1 FROM call_tallies t WHERE t.kind_id = k.id AND t.placed_on < ?2 AND ${tallySeen}))`;

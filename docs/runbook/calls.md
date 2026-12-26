@@ -149,6 +149,20 @@ DELETE FROM calls WHERE person_id IN (SELECT id FROM people WHERE erased_at IS N
 DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL AND merged_into IS NULL);
 ```
 
+## Rolling back past the reviews
+
+A release from before migration 0335 reads the kinds and places calls as it always did: the answer that says a call worked is in a column it does not look at (`call_kind_versions.worked`), and a kind it changes has none until somebody chooses one again. A call it reads back has no score, and nobody can review it.
+
+It does not know of `call_reviews`. An erasure it makes deletes the calls and leaves what our team wrote of them, and a merge leaves that on the record let go. After any erasure or merge made by that release, and once more when the newer release is back, do both, in this order. The first gives each review to whoever has its call now:
+
+```sql
+UPDATE call_reviews SET person_id = (SELECT c.person_id FROM calls c WHERE c.id = call_reviews.call_id)
+WHERE call_id IN (SELECT id FROM calls);
+DELETE FROM call_reviews WHERE call_id NOT IN (SELECT id FROM calls);
+```
+
+The weeks lose the calls of whoever that release erased, as it leaves no count of them (`call_tallies`). Nothing brings that back.
+
 ## Calls that are not confirmed
 
 **Call not confirmed** on the Tasks board means one of two things. They answered and nobody can tell what they said, which may have been not to be called again: no other call of ours goes to them, and no message but one about a visit booked, their money or safety, or what they asked for, until Care have reached them. Or we asked for a call and cannot say what became of it: half an hour with no word that it was placed, or a day with no result. It is never placed again by itself, for the person may have been called, and until it is read or Care have reached them the same messages wait. In Workers Logs, `message_waits_for_call` is a message put off for this, looked at again each hour. One with no word is looked for among that agent's calls in Bolna for three days, every two minutes at first and then each hour, and read once it is found. Care calls them, and logging a call that reached them closes the task. Their Timeline has the first as **answered, result not known**, and the second as **not confirmed**, with its flow and when it was tried; that line changes by itself if the result comes later.

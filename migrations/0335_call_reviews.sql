@@ -20,9 +20,26 @@ ALTER TABLE calls ADD COLUMN reviewed_at TEXT;
 -- How many times it was agreed with or changed: a review names the number it was made over.
 ALTER TABLE calls ADD COLUMN reviews INTEGER NOT NULL DEFAULT 0;
 
-CREATE INDEX calls_by_kind ON calls (kind_id, placed_at) WHERE kind_id IS NOT NULL;
+-- When it was first placed, whatever its tries since: the week it counts in. NULL for one placed by a release that does
+-- not keep it, which counts by its last try.
+ALTER TABLE calls ADD COLUMN first_placed_at TEXT;
+UPDATE calls SET first_placed_at = placed_at WHERE result IS NOT NULL OR state = 'placed';
+
+CREATE INDEX calls_by_kind ON calls (kind_id, COALESCE(first_placed_at, placed_at)) WHERE kind_id IS NOT NULL;
 CREATE INDEX calls_to_review ON calls (kind_id) WHERE reviewed_at IS NULL AND kind_id IS NOT NULL;
 CREATE INDEX calls_reviewed ON calls (reviewed_at) WHERE reviewed_at IS NOT NULL;
+
+-- The answer that says a call of this version worked, as JSON: { key, is }, `is` being true or false in words for a yes or
+-- a no; NULL while none is chosen. Beside the shape, which the release before this one reads whole and would refuse.
+ALTER TABLE call_kind_versions ADD COLUMN worked TEXT;
+-- The kinds that came ready have theirs, in a draft that still finds it out.
+UPDATE call_kind_versions SET worked = CASE kind_id
+    WHEN 'demo_booking' THEN '{"key":"wants_demo","is":"true"}'
+    WHEN 'visit_reminder' THEN '{"key":"will_be_there","is":"true"}'
+    ELSE '{"key":"all_well","is":"true"}' END
+WHERE approved_at IS NULL AND EXISTS (SELECT 1 FROM json_each(shape, '$.finds') f
+  WHERE f.value ->> '$.type' = 'yes_no' AND (kind_id, f.value ->> '$.key') IN
+    (VALUES ('demo_booking', 'wants_demo'), ('visit_reminder', 'will_be_there'), ('check_after_fit', 'all_well')));
 
 -- Everything a team said of a call, each kept: agreed with it, changed a line or the rules, or wrote a note.
 CREATE TABLE call_reviews (

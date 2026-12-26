@@ -26,6 +26,8 @@ const asWords = (text: string): string =>
     .trim()} `;
 /** Set before or after a name, and said to anybody. */
 const TITLES: ReadonlySet<string> = new Set(["mr", "mrs", "ms", "dr", "ji", "sir"]);
+/** What a landmark is given with: "near Neem Arcade" is Neem Arcade. */
+const BESIDE = /^(?:near|opp(?:osite)?|behind|beside|next to|above|below)\b[\s.]*/i;
 const says = (text: string, phrase: string): boolean => {
   const words = asWords(phrase);
   return words.trim() !== "" && asWords(text).includes(words);
@@ -49,7 +51,11 @@ export function callerRefusal(
 ): CallerRefusal | null {
   // One letter is an initial, which is a word of its own in "I" and "a"; a building may be called "A" or "12".
   const names = person.name.split(/[^\p{L}\p{M}]+/u).filter((word) => word.length > 1 && !TITLES.has(nameKey(word)));
-  const places = person.places.filter((place) => place.trim().length > 2);
+  // A line of an address holds several things: "Tower 9, Neem Lane" is told by either.
+  const places = person.places
+    .flatMap((place) => place.split(/[,;/\n]+/))
+    .map((place) => place.trim().replace(BESIDE, ""))
+    .filter((place) => place.length > 2);
   for (const at of PARTS) {
     const text = caller[at];
     if (text.trim() === "") return { at, why: "empty" };

@@ -57,6 +57,7 @@ const listRoute = opsRoute({
         z
           .object({
             waiting: z.number().int().openapi({ description: "How many wait in all, whichever tab is asked." }),
+            more: z.boolean().openapi({ description: "Whether the tab has more than those given." }),
             calls: z.array(ListedSchema),
           })
           .strict()
@@ -70,7 +71,6 @@ const SaidSchema = { said: Text, by: z.string(), at: z.iso.datetime() };
 const CallSchema = z
   .object({
     ...ListedSchema.shape,
-    person_id: z.string(),
     kind_id: z.string(),
     team: z.enum(TEAMS),
     result: z.enum(CALL_RESULTS),
@@ -164,7 +164,9 @@ const reviewRoute = opsRoute({
   },
   responses: {
     200: answer,
-    400: errorResponse("invalid_request: verdict, for a line or a rule the call was not scored by"),
+    400: errorResponse(
+      "invalid_request: verdict, for a line or a rule the call was not scored by, or that changes nothing",
+    ),
     404: NO_CALL,
     409: errorResponse("superseded: somebody reviewed it since it was read, and it may be changed over theirs"),
   },
@@ -235,8 +237,8 @@ async function answerWith(c: Ops, id: string) {
 export function registerOpsCallReviews(app: App): void {
   app.openapi(listRoute, async (c) => {
     const { tab, city } = c.req.valid("query");
-    const { waiting, calls } = await callsToReview(c.env.DB, await teamsRead(c, city), tab);
-    return c.json({ waiting, calls: [...calls] }, 200);
+    const { waiting, more, calls } = await callsToReview(c.env.DB, await teamsRead(c, city), tab);
+    return c.json({ waiting, more, calls: [...calls] }, 200);
   });
 
   app.openapi(oneRoute, (c) => answerWith(c, c.req.valid("param").call));

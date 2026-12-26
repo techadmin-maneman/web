@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
-import { CallKindShape, READY_WORKED, workedStill, type Team } from "../../policy/call-kinds.ts";
+import { CallKindShape, workedStill, type Team } from "../../policy/call-kinds.ts";
 import type { Did } from "../messages/wordings.ts";
 
 export interface KindVersion {
@@ -40,28 +40,34 @@ export function newestOf({ draft, live }: Pick<CallKind, "draft" | "live">): Kin
 
 type Row = Pick<Rows["call_kinds"], "id" | "name" | "retired_by" | "retired_at"> & { readonly team: Team } & Pick<
     Rows["call_kind_versions"],
-    "version" | "revision" | "shape" | "set_by" | "set_at" | "approved_by" | "approved_at"
+    "version" | "revision" | "shape" | "worked" | "set_by" | "set_at" | "approved_by" | "approved_at"
   >;
 
 const did = (by: string | null, at: string | null): Did | null => (by === null || at === null ? null : { by, at });
 
-/** A version kept before kinds used the library has no files, and one before calls were reviewed no answer that says it worked. */
-const Stored = CallKindShape.extend({
-  library: z.array(z.string()).default([]),
-  worked: CallKindShape.shape.worked.default(null),
-});
+/** A version kept before kinds used the library has no files. */
+const Stored = CallKindShape.omit({ worked: true }).extend({ library: z.array(z.string()).default([]) });
+const { worked: Worked } = CallKindShape.shape;
 
-/** A draft as it is read: one that came ready, and that nobody has chosen for, has the answer it came with. */
-const Drafted = Stored.extend({ worked: CallKindShape.shape.worked.optional() });
-function draftOf({ id, shape }: Row): CallKindShape {
-  const { worked = READY_WORKED[id] ?? null, ...rest } = storedJson(Drafted, shape, "call_kind_versions.shape");
-  return { ...rest, worked: workedStill({ worked, finds: rest.finds }) };
+type Kept = Pick<Rows["call_kind_versions"], "shape" | "worked">;
+/**
+ * What a version holds, from its two columns: the answer that says a call worked is beside the shape, which a release from
+ * before it reads whole. That release may take the answer out of a draft and leave it named here.
+ */
+function shapeOf({ shape, worked }: Kept): CallKindShape {
+  const rest = storedJson(Stored, shape, "call_kind_versions.shape");
+  const chosen = worked === null ? null : storedJson(Worked, worked, "call_kind_versions.worked");
+  return { ...rest, worked: workedStill({ worked: chosen, finds: rest.finds }) };
+}
+/** The same two columns, to write. */
+export function asKept({ worked, ...shape }: CallKindShape): Kept {
+  return { shape: JSON.stringify(shape), worked: worked === null ? null : JSON.stringify(worked) };
 }
 
 const versionOf = (row: Row): KindVersion => ({
   version: row.version,
   revision: row.revision,
-  shape: row.approved_at === null ? draftOf(row) : storedJson(Stored, row.shape, "call_kind_versions.shape"),
+  shape: shapeOf(row),
   set: did(row.set_by, row.set_at),
   approved: did(row.approved_by, row.approved_at),
 });
@@ -81,7 +87,7 @@ function kindOf(first: Row, rows: readonly Row[]): CallKind & { readonly version
 }
 
 const FIELDS = `k.id, k.name, k.team, k.retired_by, k.retired_at,
-  v.version, v.revision, v.shape, v.set_by, v.set_at, v.approved_by, v.approved_at`;
+  v.version, v.revision, v.shape, v.worked, v.set_by, v.set_at, v.approved_by, v.approved_at`;
 
 /** What the versions given of kinds hold. One that is not there is left out. */
 export async function versionShapes(
@@ -91,12 +97,12 @@ export async function versionShapes(
   if (versions.length === 0) return [];
   const { results } = await db
     .prepare(
-      `SELECT v.kind_id AS kind, v.version, v.shape FROM json_each(?1) g
+      `SELECT v.kind_id AS kind, v.version, v.shape, v.worked FROM json_each(?1) g
        JOIN call_kind_versions v ON v.kind_id = g.value ->> '$.kind' AND v.version = g.value ->> '$.version'`,
     )
     .bind(JSON.stringify(versions))
-    .all<{ readonly kind: string; readonly version: number; readonly shape: string }>();
-  return results.map((row) => ({ ...row, shape: storedJson(Stored, row.shape, "call_kind_versions.shape") }));
+    .all<Kept & { readonly kind: string; readonly version: number }>();
+  return results.map(({ kind, version, ...kept }) => ({ kind, version, shape: shapeOf(kept) }));
 }
 
 /** Every kind, in the list's order, with the version calls go by and its draft. */

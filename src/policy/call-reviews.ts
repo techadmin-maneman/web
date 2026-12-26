@@ -88,6 +88,13 @@ export function changed({ scorecard, never }: Scorecard, stands: Judged, change:
   return broken.every((rule) => rule in never) ? { ...stands, broken } : null;
 }
 
+/** Whether a change leaves a call as it stands: the answer a line has, or the rules it broke already. */
+export function changesNothing(stands: Judged, change: Change): boolean {
+  if (change.what === "line") return (stands.lines[change.line] ?? "not_known") === change.answer;
+  const next = new Set(change.broken);
+  return next.size === new Set(stands.broken).size && stands.broken.every((rule) => next.has(rule));
+}
+
 /** Why a call is read when it is: a rule broken first, then a low score, one not scored, and the rest. */
 export const STANDINGS = ["rule_broken", "low", "not_scored", "fine"] as const;
 export type Standing = (typeof STANDINGS)[number];

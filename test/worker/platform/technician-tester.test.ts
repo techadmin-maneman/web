@@ -50,6 +50,21 @@ describe("clearing the technician tester", () => {
     expect([await left("technicians"), await left("appointments"), await left("people")]).toEqual([0, 0, 0]);
   });
 
+  it("clears the invented client's calls, and what was said of them", async () => {
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, result, seconds,
+           created_at) VALUES ('c-1', ?1, 'waitlist', 'first', 1, 'ended', 1, 1, ?2, 'done', 40, ?2)`,
+      ).bind(CLIENT, at),
+      env.DB.prepare(
+        "INSERT INTO call_reviews (id, call_id, person_id, what, said, by, at) VALUES ('r-1', 'c-1', ?1, 'note', 'Good.', 'neha', ?2)",
+      ).bind(CLIENT, at),
+    ]);
+    await clear();
+    expect([await left("call_reviews"), await left("calls"), await left("people")]).toEqual([0, 0, 0]);
+  });
+
   it("clears a report the invented client filed about their job, and the Care chat it opened", async () => {
     const report = {
       personId: CLIENT,

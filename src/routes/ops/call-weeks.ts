@@ -20,7 +20,11 @@ const FiguresSchema = z
   .object({
     placed: Count.openapi({ description: "Each call once, whatever its tries; one not called is not placed." }),
     answered: Count,
-    worked: CountOrNull.openapi({ description: "Those that came to `worked_when`; null where the kind has none." }),
+    worked: z
+      .array(z.object({ when: z.string(), yes: Count, of: Count }).strict())
+      .openapi({
+        description: "By each answer that says a call worked: how many came to it, of those it was chosen for.",
+      }),
     score: CountOrNull.openapi({ description: "The average to 100, as the scores stand." }),
     scored: Count,
     broken: Count.openapi({ description: "Those that broke a rule." }),
@@ -33,9 +37,6 @@ const FiguresOrNull = z.union([FiguresSchema, z.null()]);
 const kindShown = {
   id: z.string(),
   name: z.string(),
-  worked_when: z
-    .union([z.string(), z.null()])
-    .openapi({ description: "The answer that says a call worked, in words." }),
   low_below: z.number(),
   was: FiguresOrNull.openapi({ description: "The week before; null for none." }),
   is_first: z.boolean().openapi({ description: "Whether it had no call before this week." }),

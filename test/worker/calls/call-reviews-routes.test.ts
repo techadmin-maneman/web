@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { anAddress } from "../fixtures/people.ts";
 import { request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 import { aCallOfAKind, KIND } from "./a-kind-to-call-by.ts";
@@ -57,7 +58,7 @@ beforeEach(async () => {
   ringing.ends({ scored: SCORED, costCents: 4 });
   await ringing.minute(10);
   // In the week before the one the routes' clock is in.
-  await run("UPDATE calls SET placed_at = '2026-09-16T06:00:00.000Z'");
+  await run("UPDATE calls SET placed_at = '2026-09-16T06:00:00.000Z', first_placed_at = '2026-09-16T06:00:00.000Z'");
   id = (await env.DB.prepare("SELECT id FROM calls").first<string>("id")) ?? "";
 });
 
@@ -91,7 +92,7 @@ describe("whose calls a caller has", () => {
 
   it("is held to the cities their role is given in", async () => {
     const elsewhere = await holding("care_agent", "city:Nowhere");
-    expect((await get(elsewhere, "/calls")).body).toEqual({ waiting: 0, calls: [] });
+    expect((await get(elsewhere, "/calls")).body).toEqual({ waiting: 0, more: false, calls: [] });
     expect((await get(elsewhere, `/calls/${id}`)).status).toBe(404);
     expect((await send(elsewhere, "review", AGREED)).status).toBe(404);
     expect((await send(elsewhere, "note", { note: "Good." })).status).toBe(404);
@@ -130,11 +131,13 @@ describe("a review", () => {
     expect((await get(app, "/calls?tab=reviewed")).body).toMatchObject({ waiting: 0, calls: [{ id }] });
   });
 
-  it("refuses a line and a rule the call was not scored by", async () => {
+  it("refuses a line and a rule the call was not scored by, and one that changes nothing", async () => {
     const app = await holding("care_agent");
     for (const verdict of [
       { what: "line", line: "gone", answer: "yes" },
       { what: "rules", broken: [1] },
+      { what: "line", line: "asked", answer: "no", said: "It let the day go." },
+      { what: "rules", broken: [] },
     ]) {
       expect(await send(app, "review", { over: 0, verdict })).toMatchObject({
         status: 400,
@@ -147,6 +150,10 @@ describe("a review", () => {
     const app = await holding("care_agent");
     expect((await send(app, "note", { note: " " })).status).toBe(400);
     expect((await send(app, "note", { note: "Good." })).call?.notes).toMatchObject([{ note: "Good.", by: NEHA }]);
+    const entries = env.DB.prepare(
+      "SELECT action, subject_id FROM audit_log WHERE action IN ('call.note', 'call.review')",
+    );
+    expect((await entries.all()).results).toEqual([{ action: "call.note", subject_id: id }]);
   });
 });
 
@@ -182,6 +189,17 @@ describe("a caller kept from a call", () => {
       expect(said).toEqual(["invalid_request", `part.${why ?? ""}`]);
     }
     expect((await kept()).results).toEqual([]);
+  });
+
+  it.each(["line1", "line2", "building", "tower", "landmark"] as const)("says nothing of their %s", async (part) => {
+    const app = await holding("care_agent");
+    await anAddress(PERSON, { [part]: "Tower 9, near Neem Arcade" });
+    for (const words of ["You live in Tower 9.", "You are by the shop at Neem Arcade."]) {
+      expect((await send(app, "keep-caller", { ...CALLER, part: words })).said).toEqual([
+        "invalid_request",
+        "part.place",
+      ]);
+    }
   });
 });
 

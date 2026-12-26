@@ -7,6 +7,7 @@ import { storedJson } from "../../lib/stored-json.ts";
 import type { CallKindShape, Team } from "../../policy/call-kinds.ts";
 import {
   changed,
+  changesNothing,
   FirstScore,
   Judged,
   scoreOfJudged,
@@ -53,6 +54,9 @@ const FIELDS = `c.id, c.person_id, c.seconds, c.note, c.scored, c.judged, c.scor
 const REVIEWABLE = `calls c JOIN call_kinds k ON k.id = c.kind_id JOIN people p ON p.id = c.person_id
   WHERE c.kind_id IS NOT NULL AND ${answeredSql("c")} AND p.erased_at IS NULL AND ${callSeenSql("c", "k.team", "?1")}`;
 
+/** That the call bound at `id` is still one of those, for a write that was let in by that. ?1 binds the teams. */
+export const stillReviewable = (id: string): string => `EXISTS (SELECT 1 FROM ${REVIEWABLE} AND c.id = ${id})`;
+
 const judgedOf = (row: Pick<Row, "judged">): Judged =>
   row.judged === null ? { lines: {}, broken: [] } : storedJson(Judged, row.judged, "calls.judged");
 
@@ -98,7 +102,7 @@ export async function callsToReview(
   db: D1Database,
   seen: readonly TeamSeen[],
   tab: "waiting" | "reviewed",
-): Promise<{ readonly waiting: number; readonly calls: readonly ListedCall[] }> {
+): Promise<{ readonly waiting: number; readonly calls: readonly ListedCall[]; readonly more: boolean }> {
   const low = `(c.score_now < ${lowBelowSql("c")})`;
   const first = `CASE WHEN c.broken_now > 0 THEN 0 WHEN ${low} THEN 1 WHEN c.score_now IS NULL THEN 2 ELSE 3 END`;
   const order =
@@ -106,10 +110,13 @@ export async function callsToReview(
       ? `c.reviewed_at IS NULL ORDER BY ${first}, IIF(c.broken_now = 0 AND ${low}, c.score_now, NULL), c.placed_at DESC, c.id`
       : "c.reviewed_at IS NOT NULL ORDER BY c.reviewed_at DESC, c.id";
   const [rows, count] = await db.batch<Row | { waiting: number }>([
-    db.prepare(`SELECT ${FIELDS} FROM ${REVIEWABLE} AND ${order} LIMIT ${String(LISTED)}`).bind(JSON.stringify(seen)),
+    db
+      .prepare(`SELECT ${FIELDS} FROM ${REVIEWABLE} AND ${order} LIMIT ${String(LISTED + 1)}`)
+      .bind(JSON.stringify(seen)),
     db.prepare(`SELECT COUNT(*) AS waiting FROM ${REVIEWABLE} AND c.reviewed_at IS NULL`).bind(JSON.stringify(seen)),
   ]);
-  const calls = (rows?.results ?? []) as Row[];
+  const found = (rows?.results ?? []) as Row[];
+  const calls = found.slice(0, LISTED);
   const versions = [
     ...new Map(
       calls.map(({ kind_id: kind, kind_version: version }) => [`${kind} ${String(version)}`, { kind, version }]),
@@ -120,6 +127,7 @@ export async function callsToReview(
   );
   return {
     waiting: (count?.results[0] as { waiting: number } | undefined)?.waiting ?? 0,
+    more: found.length > LISTED,
     calls: calls.flatMap((row) => {
       const shape = shapes.get(`${row.kind_id} ${String(row.kind_version)}`);
       return shape === undefined ? [] : [listed(row, shape)];
@@ -180,7 +188,7 @@ export async function callToReview(
   const stands = judgedOf(row);
   const reviews = said?.results as Said[];
   return {
-    ...{ ...listed(row, shape), person_id: row.person_id, kind_id: row.kind_id, team: row.team, result: row.result },
+    ...{ ...listed(row, shape), kind_id: row.kind_id, team: row.team, result: row.result },
     ...{ low_below: shape.low_below, voice: shape.voice, reviews: row.reviews, mine: reached?.results.length === 1 },
     turns: JSON.parse(transcript ?? "[]") as Turn[],
     found: shape.finds.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null })),
@@ -209,7 +217,7 @@ export async function callToReview(
 }
 
 export type Verdict = ({ readonly what: "agreed" } | Change) & { readonly said?: string | undefined };
-/** `conflict`: somebody reviewed it first. `unknown`: a line or a rule its version does not have. */
+/** `conflict`: somebody reviewed it first. `unknown`: a line or a rule its version does not have, or one that is so already. */
 type Reviewed = "done" | "conflict" | "nothing" | "unknown";
 
 /** Whether the review after the one this was made over is this very one: it was kept, and its answer was lost. */
@@ -245,15 +253,20 @@ export async function reviewCall(
   const stands = verdict.what === "agreed" ? judgedOf(row) : changed(shape, judgedOf(row), verdict);
   if (stands === null) return "unknown";
   if (row.reviews !== over) return (await isKept(db, { id, nth: over + 1, verdict, by })) ? "done" : "conflict";
+  if (verdict.what !== "agreed" && changesNothing(judgedOf(row), verdict)) return "unknown";
   const score = scoreOfJudged(shape, stands);
   const at = written.now.toISOString();
   const [made] = await db.batch([
     db
       .prepare(
-        `UPDATE calls SET judged = IIF(?3 = 'agreed', judged, ?4), score_now = ?5, broken_now = ?6, reviewed_by = ?7,
-           reviewed_at = ?8, reviews = reviews + 1 WHERE id = ?1 AND reviews = ?2 AND state = 'ended'`,
+        `UPDATE calls SET judged = IIF(?4 = 'agreed', judged, ?5), score_now = ?6, broken_now = ?7, reviewed_by = ?8,
+           reviewed_at = ?9, reviews = reviews + 1
+         WHERE id = ?2 AND reviews = ?3 AND state = 'ended' AND ${stillReviewable("?2")}`,
       )
-      .bind(id, over, verdict.what, JSON.stringify(stands), score, stands.broken.length, by, at),
+      .bind(
+        ...[JSON.stringify(seen), id, over, verdict.what],
+        ...[JSON.stringify(stands), score, stands.broken.length, by, at],
+      ),
     db
       .prepare(
         `INSERT INTO call_reviews (id, call_id, person_id, nth, what, line, answer, broken, said, score, by, at)
@@ -275,7 +288,8 @@ export async function reviewCall(
     ),
   ]);
   if (made?.meta.changes === 1) return "done";
-  return (await isKept(db, { id, nth: over + 1, verdict, by })) ? "done" : "conflict";
+  if (await isKept(db, { id, nth: over + 1, verdict, by })) return "done";
+  return (await reviewable(db, seen, id)) === null ? "nothing" : "conflict";
 }
 
 /** Adds a note, which is no verdict: the call stays where it is. The same one sent again is kept once. */
@@ -286,20 +300,18 @@ export async function noteOnCall(
   written: Written,
 ): Promise<"done" | "nothing"> {
   if ((await reviewable(db, seen, id)) === null) return "nothing";
-  await db.batch([
+  const [kept] = await db.batch([
     db
       .prepare(
         `INSERT INTO call_reviews (id, call_id, person_id, what, said, by, at)
-         SELECT ?2, c.id, c.person_id, 'note', ?3, ?4, ?5 FROM calls c WHERE c.id = ?1 AND NOT EXISTS (
-           SELECT 1 FROM call_reviews n WHERE n.call_id = c.id AND n.what = 'note' AND n.said = ?3 AND n.by = ?4)`,
+         SELECT ?3, r.id, r.person_id, 'note', ?4, ?5, ?6 FROM calls r WHERE r.id = ?2 AND ${stillReviewable("?2")}
+           AND NOT EXISTS (
+             SELECT 1 FROM call_reviews n WHERE n.call_id = r.id AND n.what = 'note' AND n.said = ?4 AND n.by = ?5)`,
       )
-      .bind(id, crypto.randomUUID(), note, written.actor.id, written.now.toISOString()),
-    auditStatementWhen(
-      db,
-      opsEntry(written, "call.review", { kind: "call", id }, { what: "note" }),
-      written.now,
-      ITS_OWN,
-    ),
+      .bind(...[JSON.stringify(seen), id, crypto.randomUUID()], ...[note, written.actor.id, written.now.toISOString()]),
+    auditStatementWhen(db, opsEntry(written, "call.note", { kind: "call", id }), written.now, ITS_OWN),
   ]);
-  return "done";
+  if (kept?.meta.changes === 1) return "done";
+  // Written before, or no longer theirs to write on.
+  return (await reviewable(db, seen, id)) === null ? "nothing" : "done";
 }

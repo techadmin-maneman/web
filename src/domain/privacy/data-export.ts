@@ -204,7 +204,7 @@ export const EXPORT_QUERIES = {
       LEFT JOIN outbound_messages m ON m.id = s.made_id
     WHERE r.person_id = ?1 AND s.kind <> 'wait' AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
   calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript,
-      c.scored, c.score_now
+      c.scored, c.scored -> '$.broken' AS broken, c.score_now
     FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
   call_reviews: "SELECT at, what, said, score FROM call_reviews WHERE person_id = ?1 ORDER BY at, id",
   call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",
@@ -230,7 +230,10 @@ const CALLS_IN_WORDS = `SELECT
     (SELECT group_concat((q.value ->> '$.question') || ' ' || CASE l.value ->> '$.answer' WHEN 'yes' THEN 'Yes' WHEN 'partly' THEN 'Partly'
         WHEN 'no' THEN 'No' ELSE 'Not known' END || COALESCE('. ' || (l.value ->> '$.why'), ''), char(10))
       FROM json_each(c.scored, '$.lines') l JOIN call_kind_versions k ON k.kind_id = c.kind_id AND k.version = c.kind_version
-        JOIN json_each(k.shape, '$.scorecard') q ON q.value ->> '$.key' = l.value ->> '$.key') AS scored
+        JOIN json_each(k.shape, '$.scorecard') q ON q.value ->> '$.key' = l.value ->> '$.key') AS scored,
+    (SELECT group_concat(n.value || COALESCE('. ' || (b.value ->> '$.why'), ''), char(10))
+      FROM json_each(c.scored, '$.broken') b JOIN call_kind_versions k ON k.kind_id = c.kind_id AND k.version = c.kind_version
+        JOIN json_each(k.shape, '$.never') n ON n.key = b.value ->> '$.rule') AS broken
   FROM calls c WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`;
 
 type ExportQuery = keyof typeof EXPORT_QUERIES;

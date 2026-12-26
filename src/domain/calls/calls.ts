@@ -316,6 +316,7 @@ export function endTry(
          transcript = IIF(${rangNobody}, transcript, ?8), note = IIF(${rangNobody}, note, ?9),
          answers = IIF(${rangNobody}, answers, ?10),
          placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
+         first_placed_at = IIF(${rangNobody}, first_placed_at, COALESCE(first_placed_at, placed_at)),
          ended_at = IIF(${rangNobody} AND result IS NOT NULL AND ?4 = 'due', ended_at, ?11), ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
          missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}),
@@ -485,7 +486,8 @@ export async function callPlaced(
 ): Promise<boolean> {
   await db
     .prepare(
-      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6
+      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6,
+         first_placed_at = COALESCE(first_placed_at, placed_at)
        WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
     .bind(
@@ -520,7 +522,8 @@ export async function newsOfCall(
       .bind(provider, news.id, at),
     db
       .prepare(
-        `UPDATE OR IGNORE calls SET state = 'placed', provider_call_id = ?2, ask_at = ?3
+        `UPDATE OR IGNORE calls SET state = 'placed', provider_call_id = ?2, ask_at = ?3,
+           first_placed_at = COALESCE(first_placed_at, placed_at)
          WHERE provider = ?1 AND id = ?4 AND tries = ?5 AND state = 'placing'`,
       )
       .bind(provider, news.id, at, id, Number(tries)),

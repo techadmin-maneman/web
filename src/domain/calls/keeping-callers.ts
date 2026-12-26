@@ -5,22 +5,22 @@ import { callerAsKept, callerRefusal, type Caller, type CallerRefusal } from "..
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { TeamSeen } from "./calls-counted.ts";
-import { personOnCall } from "./reviewing-calls.ts";
+import { personOnCall, stillReviewable } from "./reviewing-calls.ts";
 
 export type CallerKept =
   { readonly outcome: "done" | "nothing" | "taken" } | { readonly outcome: "wrong"; readonly why: CallerRefusal };
 
-/** Our cities, and what the person's addresses name: a caller says none of them. */
+/** Our cities, and what the person's addresses name, those they left too: a caller says none of them. */
 async function placesOf(db: D1Database, person: string): Promise<string[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT name AS place FROM cities
-       UNION SELECT city FROM addresses WHERE person_id = ?1 UNION SELECT locality FROM addresses WHERE person_id = ?1
-       UNION SELECT building FROM addresses WHERE person_id = ?1 UNION SELECT landmark FROM addresses WHERE person_id = ?1`,
-    )
-    .bind(person)
-    .all<{ place: string | null }>();
-  return results.flatMap(({ place }) => place ?? []);
+  const [cities, homes] = await db.batch<Readonly<Record<string, string | null>>>([
+    db.prepare("SELECT name FROM cities"),
+    db
+      .prepare("SELECT line1, line2, building, tower, locality, city, landmark FROM addresses WHERE person_id = ?1")
+      .bind(person),
+  ]);
+  return [...(cities?.results ?? []), ...(homes?.results ?? [])]
+    .flatMap((row) => Object.values(row))
+    .flatMap((place) => place ?? []);
 }
 
 /** Keeps a caller for the kind a call was of. One sent again as it was is kept once; another of its name is `taken`. */
@@ -39,9 +39,13 @@ export async function keepCaller(
     db
       .prepare(
         `INSERT INTO call_callers (id, kind_id, name, part, goes_well, kept_by, kept_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING`,
+         SELECT ?3, r.kind_id, ?4, ?5, ?6, ?7, ?8 FROM calls r
+         WHERE r.id = ?2 AND r.person_id = ?9 AND ${stillReviewable("?2")} ON CONFLICT DO NOTHING`,
       )
-      .bind(crypto.randomUUID(), call.kind_id, name, part, goes_well, written.actor.id, written.now.toISOString()),
+      .bind(
+        ...[JSON.stringify(seen), id, crypto.randomUUID(), name, part, goes_well],
+        ...[written.actor.id, written.now.toISOString(), call.person_id],
+      ),
     auditStatementWhen(
       db,
       opsEntry(written, "call.keep_caller", { kind: "call_kind", id: call.kind_id }),
@@ -50,6 +54,7 @@ export async function keepCaller(
     ),
   ]);
   if (kept?.meta.changes === 1) return { outcome: "done" };
+  if ((await personOnCall(db, seen, id))?.person_id !== call.person_id) return { outcome: "nothing" };
   const same = await db
     .prepare(
       "SELECT 1 FROM call_callers WHERE kind_id = ?1 AND name = ?2 AND part = ?3 AND goes_well = ?4 AND kept_by = ?5",

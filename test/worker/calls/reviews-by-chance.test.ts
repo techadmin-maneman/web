@@ -16,7 +16,7 @@ import {
 import { mergeStatements } from "../../../src/domain/merging/merge-records.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
-import { Judged, scoreOfJudged } from "../../../src/policy/call-reviews.ts";
+import { changesNothing, Judged, scoreOfJudged } from "../../../src/policy/call-reviews.ts";
 import { LINE_ANSWERS } from "../../../src/policy/call-scores.ts";
 import type { EndedCall } from "../../../src/providers/calling/index.ts";
 import { fakeDependencies, fakeQueue } from "../basics.ts";
@@ -73,6 +73,9 @@ describe("a call reviewed over and over", () => {
     const first = await firstOf();
     const read = { neha: 0, arjun: 0 };
     let made = 0;
+    let stood: Judged = JSON.parse(
+      (await env.DB.prepare("SELECT judged FROM calls").first<string>("judged")) ?? '{"lines":{},"broken":[]}',
+    ) as Judged;
     for (let step = 1; step <= 14; step += 1) {
       const who = chance() < 0.5 ? "neha" : "arjun";
       // Half the time they act on what they read before, as somebody with the page left open does.
@@ -84,7 +87,8 @@ describe("a call reviewed over and over", () => {
       const isTwice = chance() < 0.3;
       const send = () => reviewCall(env.DB, CARE, { id, over: read[who], verdict }, by(who, 30 + step));
       const answers = await Promise.all(isTwice ? [send(), send()] : [send()]);
-      if (!isKnown) expect(new Set(answers)).toEqual(new Set(["unknown"]));
+      const isAsItWas = isKnown && verdict.what !== "agreed" && changesNothing(stood, verdict);
+      if (!isKnown || (isAsItWas && read[who] === made)) expect(new Set(answers)).toEqual(new Set(["unknown"]));
       else if (read[who] === made) {
         expect(new Set(answers)).toEqual(new Set(["done"]));
         made += 1;
@@ -100,6 +104,7 @@ describe("a call reviewed over and over", () => {
         reviewed_by: string | null;
       }>();
       const stands = typeof row?.judged !== "string" ? { lines: {}, broken: [] } : Judged.parse(JSON.parse(row.judged));
+      stood = stands;
       const { results } = await env.DB.prepare(
         "SELECT nth, score, by FROM call_reviews WHERE nth IS NOT NULL ORDER BY nth",
       ).all<{ nth: number; score: number | null; by: string }>();
@@ -123,7 +128,7 @@ describe("a week", () => {
     ["2026-10-11T18:30:00.000Z", "2026-10-12"],
   ])("has a call of %s in that of %s, by India's midnight", async (at, week) => {
     await ended();
-    await run("UPDATE calls SET placed_at = ?1", at);
+    await run("UPDATE calls SET first_placed_at = ?1", at);
     const [one, other] = [await theWeek("2026-10-05"), await theWeek("2026-10-12")];
     expect([one.length, other.length]).toEqual(week === "2026-10-05" ? [1, 0] : [0, 1]);
   });
@@ -139,13 +144,23 @@ describe("a week", () => {
     expect(await callToReview(env.DB, CARE, id)).toMatchObject({ kind: "Time for a service", score: 50 });
   });
 
-  it("counts a call tried twice once, on its last day, at what both tries cost", async () => {
+  it("counts a call tried twice once, in the week of its first try, at what both tries cost", async () => {
     await ended({ result: "no_answer", seconds: 0, transcript: [], costCents: 1.5 });
     expect(await count("calls WHERE state = 'due'")).toBe(1);
+    // First tried on the Sunday before, and again on the Monday.
+    await run("UPDATE calls SET first_placed_at = '2026-10-04T12:00:00.000Z', placed_at = '2026-10-04T12:00:00.000Z'");
     await ringing.minute(200);
     ringing.ends({ scored: SCORED, costCents: 3 });
     await ringing.minute(210);
-    expect(await theWeek()).toMatchObject([{ placed: 1, answered: 1, cost_cents: 4.5 }]);
+    expect(await env.DB.prepare("SELECT placed_at FROM calls").first("placed_at")).toMatch(/^2026-10-05/);
+    expect(await theWeek("2026-09-28")).toMatchObject([{ placed: 1, answered: 1, cost_cents: 4.5 }]);
+    expect(await theWeek("2026-10-05")).toEqual([]);
+  });
+
+  it("counts one placed by a release that did not keep its first try by its last", async () => {
+    await ended();
+    await run("UPDATE calls SET first_placed_at = NULL");
+    expect(await theWeek()).toMatchObject([{ placed: 1 }]);
   });
 });
 
@@ -171,13 +186,34 @@ describe("the person of a reviewed call", () => {
     expect(JSON.stringify(await env.DB.prepare("SELECT * FROM call_tallies").all())).not.toMatch(/Sunday|neha/);
   });
 
+  it("erased or merged by a release that knows of no reviews, is put right as docs/runbook/calls.md says", async () => {
+    const id = await ended();
+    await noteOnCall(env.DB, CARE, { id, note: "They said Sunday." }, by("neha", 30));
+    const kept = "55555555-5555-4555-8555-5555555555c8";
+    await insertPerson(kept, "+919810000078", "Nikhil Suri");
+    const putRight = () =>
+      env.DB.batch([
+        env.DB.prepare(
+          `UPDATE call_reviews SET person_id = (SELECT c.person_id FROM calls c WHERE c.id = call_reviews.call_id)
+           WHERE call_id IN (SELECT id FROM calls)`,
+        ),
+        env.DB.prepare("DELETE FROM call_reviews WHERE call_id NOT IN (SELECT id FROM calls)"),
+      ]);
+    await run("UPDATE calls SET person_id = ?1", kept);
+    await putRight();
+    expect(await count(`call_reviews WHERE person_id = '${kept}'`)).toBe(1);
+    await run("DELETE FROM calls");
+    await putRight();
+    expect(await count("call_reviews")).toBe(0);
+  });
+
   it("merged into another record, takes the call and its reviews there", async () => {
     const id = await ended();
     await reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, by("neha", 30));
     const kept = "55555555-5555-4555-8555-5555555555c8";
     await insertPerson(kept, "+919810000078", "Nikhil Suri");
     await env.DB.batch(mergeStatements(env.DB, { kept, merged: PERSON }, after(60)));
-    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ person_id: kept, person: "Nikhil Suri", score: 67 });
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ person: "Nikhil Suri", score: 67 });
     expect(await count(`call_reviews WHERE person_id = '${kept}'`)).toBe(1);
   });
 });

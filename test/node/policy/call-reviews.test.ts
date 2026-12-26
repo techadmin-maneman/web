@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   changed,
+  changesNothing,
   firstScored,
   isScored,
   judgedAtFirst,
@@ -58,6 +59,21 @@ describe("a change", () => {
     expect(changed(CARD, stands, { what: "line", line: "sing", answer: "yes" })).toBeNull();
     expect(changed(CARD, stands, { what: "rules", broken: [2] })).toBeNull();
   });
+});
+
+it("tells a change that leaves a call as it stands: a line's own answer, or the same rules in any order", () => {
+  const stands = { lines: { greet: "yes" }, broken: [1, 0] } as const;
+  const line = (key: string, answer: "yes" | "no" | "not_known") => ({ what: "line", line: key, answer }) as const;
+  expect(
+    [line("greet", "yes"), line("greet", "no")].map((each) => changesNothing({ ...stands, broken: [1, 0] }, each)),
+  ).toEqual([true, false]);
+  // A line nobody answered is not known already.
+  expect(changesNothing({ lines: {}, broken: [] }, line("ask", "not_known"))).toBe(true);
+  expect(
+    [[0, 1], [1, 0, 0], [0], [0, 2], []].map((broken) =>
+      changesNothing({ lines: {}, broken: [1, 0] }, { what: "rules", broken }),
+    ),
+  ).toEqual([true, true, false, false, false]);
 });
 
 it.each([

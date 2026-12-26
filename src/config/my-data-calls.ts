@@ -19,6 +19,7 @@ export const CALL_PARTS = {
       answers: text("What you told us"),
       transcript: text("What was said"),
       scored: text("How our assistant did"),
+      broken: text("Rules it broke"),
       score_now: text("Its score, to 100"),
     },
   },

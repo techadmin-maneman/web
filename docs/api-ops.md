@@ -28833,7 +28833,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: verdict, for a line or a rule the call was not scored by
+**400**: invalid_request: verdict, for a line or a rule the call was not scored by, or that changes nothing
 
 ```json
 {
@@ -91085,6 +91085,10 @@ Request body:
       "type": "integer",
       "description": "How many wait in all, whichever tab is asked."
     },
+    "more": {
+      "type": "boolean",
+      "description": "Whether the tab has more than those given."
+    },
     "calls": {
       "type": "array",
       "items": {
@@ -91094,6 +91098,7 @@ Request body:
   },
   "required": [
     "waiting",
+    "more",
     "calls"
   ],
   "additionalProperties": false
@@ -91391,9 +91396,6 @@ Request body:
           "type": "null"
         }
       ]
-    },
-    "person_id": {
-      "type": "string"
     },
     "kind_id": {
       "type": "string"
@@ -91747,7 +91749,6 @@ Request body:
     "at",
     "seconds",
     "reviewed",
-    "person_id",
     "kind_id",
     "team",
     "result",
@@ -92035,17 +92036,6 @@ Request body:
     "name": {
       "type": "string"
     },
-    "worked_when": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The answer that says a call worked, in words."
-    },
     "low_below": {
       "type": "number"
     },
@@ -92072,15 +92062,28 @@ Request body:
       "type": "integer"
     },
     "worked": {
-      "anyOf": [
-        {
-          "type": "integer"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string"
+          },
+          "yes": {
+            "type": "integer"
+          },
+          "of": {
+            "type": "integer"
+          }
         },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Those that came to `worked_when`; null where the kind has none."
+        "required": [
+          "when",
+          "yes",
+          "of"
+        ],
+        "additionalProperties": false
+      },
+      "description": "By each answer that says a call worked: how many came to it, of those it was chosen for."
     },
     "score": {
       "anyOf": [
@@ -92119,7 +92122,6 @@ Request body:
   "required": [
     "id",
     "name",
-    "worked_when",
     "low_below",
     "was",
     "is_first",
@@ -92150,15 +92152,28 @@ Request body:
       "type": "integer"
     },
     "worked": {
-      "anyOf": [
-        {
-          "type": "integer"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "type": "string"
+          },
+          "yes": {
+            "type": "integer"
+          },
+          "of": {
+            "type": "integer"
+          }
         },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Those that came to `worked_when`; null where the kind has none."
+        "required": [
+          "when",
+          "yes",
+          "of"
+        ],
+        "additionalProperties": false
+      },
+      "description": "By each answer that says a call worked: how many came to it, of those it was chosen for."
     },
     "score": {
       "anyOf": [
@@ -92229,17 +92244,6 @@ Request body:
     },
     "name": {
       "type": "string"
-    },
-    "worked_when": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The answer that says a call worked, in words."
     },
     "low_below": {
       "type": "number"
@@ -92418,7 +92422,6 @@ Request body:
     "this_week",
     "id",
     "name",
-    "worked_when",
     "low_below",
     "was",
     "is_first",
@@ -92807,6 +92810,7 @@ Request body:
         "call_kind.restore",
         "call_kind.try_again",
         "call.review",
+        "call.note",
         "call.keep_caller",
         "message_words.set",
         "message_words.approve",

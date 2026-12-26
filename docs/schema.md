@@ -794,7 +794,7 @@ Indexes:
 
 Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 
-Made by `0332_call_kinds.sql`.
+Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -807,6 +807,7 @@ Made by `0332_call_kinds.sql`.
 | `set_at` | TEXT | no |  |  |  |
 | `approved_by` | TEXT | yes |  |  | NULL until someone approves it. |
 | `approved_at` | TEXT | yes |  |  |  |
+| `worked` | TEXT | yes |  |  | The answer that says a call of this version worked, as JSON: { key, is }, `is` being true or false in words for a yes or a no; NULL while none is chosen. Beside the shape, which the release before this one reads whole and would refuse. |
 
 Indexes:
 
@@ -967,12 +968,13 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.s
 | `reviewed_by` | TEXT | yes |  |  | Who last agreed or changed it, and when; NULL while it waits for its team. |
 | `reviewed_at` | TEXT | yes |  |  |  |
 | `reviews` | INTEGER | no | `0` |  | How many times it was agreed with or changed: a review names the number it was made over. |
+| `first_placed_at` | TEXT | yes |  |  | When it was first placed, whatever its tries since: the week it counts in. NULL for one placed by a release that does not keep it, which counts by its last try. |
 
 Indexes:
 
 - `calls_answered_not_known`: on (`ended_at`), where `state = 'ended' AND result = 'failed' AND seconds > 0`
 - `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
-- `calls_by_kind`: on (`kind_id`, `placed_at`), where `kind_id IS NOT NULL`
+- `calls_by_kind`: on (`kind_id`, `null`), where `kind_id IS NOT NULL`
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_by_state`: on (`state`, `due_at`)

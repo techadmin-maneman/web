@@ -271,6 +271,7 @@ export interface Rows {
     readonly set_at: string;
     readonly approved_by: string | null;
     readonly approved_at: string | null;
+    readonly worked: string | null;
   };
   readonly call_kinds: {
     readonly id: string;
@@ -363,6 +364,7 @@ export interface Rows {
     readonly reviewed_by: string | null;
     readonly reviewed_at: string | null;
     readonly reviews: number;
+    readonly first_placed_at: string | null;
   };
   readonly campaign_links: {
     readonly id: string;

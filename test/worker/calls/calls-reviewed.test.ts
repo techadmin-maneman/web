@@ -5,11 +5,15 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { callWeek, weekOf } from "../../../src/domain/calls/call-weeks.ts";
 import { tallyCalls, type TeamSeen } from "../../../src/domain/calls/calls-counted.ts";
+import { keepCaller } from "../../../src/domain/calls/keeping-callers.ts";
 import { callsToReview, callToReview, noteOnCall, reviewCall } from "../../../src/domain/calls/reviewing-calls.ts";
+import { cityOf } from "../../../src/domain/clients/places.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
 import type { EndedCall } from "../../../src/providers/calling/index.ts";
+import { anAddress } from "../fixtures/people.ts";
 import { aCallOfAKind, KIND, type Ringing } from "./a-kind-to-call-by.ts";
-import { after, run } from "./someone-to-call.ts";
+import { after, PERSON, run } from "./someone-to-call.ts";
 
 const CARE: readonly TeamSeen[] = [{ team: "care", cities: null }];
 const GROWTH: readonly TeamSeen[] = [{ team: "growth", cities: null }];
@@ -60,7 +64,7 @@ describe("a call answered", () => {
       waiting: 1,
       calls: [{ score: 63, standing: "low", line: { question: "Did it do hinglish?", answer: "no" } }],
     });
-    expect(await listOf(GROWTH)).toEqual({ waiting: 0, calls: [] });
+    expect(await listOf(GROWTH)).toEqual({ waiting: 0, more: false, calls: [] });
     expect((await theWeek(GROWTH)).kinds).toEqual([]);
   });
 
@@ -164,11 +168,92 @@ describe("a review", () => {
   });
 });
 
+describe("a write let in by whose call it was", () => {
+  /** The database, with something done after all was read and just before the writes. */
+  const onceItWrites = (act: () => Promise<unknown>): D1Database => {
+    let isDone = false;
+    return {
+      prepare: env.DB.prepare.bind(env.DB),
+      batch: async (statements: D1PreparedStatement[]) => {
+        if (!isDone) await act();
+        isDone = true;
+        return env.DB.batch(statements);
+      },
+    } as D1Database;
+  };
+  /** Care, in the one city the call's person is in. */
+  const inTheirCity = async (id: string): Promise<readonly TeamSeen[]> => [
+    { team: "care", cities: JSON.stringify([await cityOf(env.DB, "call", id)]) },
+  ];
+  beforeEach(async () => {
+    await run(
+      "INSERT OR IGNORE INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122018', 'Sector 65', 'Gurgaon', 1)",
+    );
+    await anAddress(PERSON);
+  });
+  const CALLER = { name: "Asks at home", part: "You have two minutes.", goes_well: "It agrees" };
+  const WRITES = {
+    review: (db: D1Database, seen: readonly TeamSeen[], id: string) =>
+      reviewCall(db, seen, { id, over: 0, verdict: { what: "agreed" } }, NEHA),
+    note: (db: D1Database, seen: readonly TeamSeen[], id: string) => noteOnCall(db, seen, { id, note: "Good." }, NEHA),
+    caller: async (db: D1Database, seen: readonly TeamSeen[], id: string) =>
+      (await keepCaller(db, seen, { id, caller: CALLER }, NEHA)).outcome,
+  };
+  const MEANWHILE = {
+    "its kind went to another team": () => run("UPDATE call_kinds SET team = 'growth' WHERE id = ?1", KIND),
+    "they moved to another city": () => run("UPDATE addresses SET pincode = '000000'"),
+  };
+  const left = async () =>
+    env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM call_reviews) + (SELECT COUNT(*) FROM call_callers) + (SELECT SUM(reviews) FROM calls)
+         + (SELECT COUNT(*) FROM audit_log WHERE action LIKE 'call.%') AS n`,
+    ).first("n");
+
+  it.each(Object.keys(WRITES).flatMap((write) => Object.keys(MEANWHILE).map((what) => [write, what] as const)))(
+    "is not made, as a %s, where %s meanwhile",
+    async (write, what) => {
+      const id = await endedAs({});
+      const seen = await inTheirCity(id);
+      const make = WRITES[write as keyof typeof WRITES];
+      expect(await make(onceItWrites(MEANWHILE[what as keyof typeof MEANWHILE]), seen, id)).toBe("nothing");
+      expect(await left()).toBe(0);
+    },
+  );
+
+  it.each(Object.keys(WRITES))("is made, as a %s, where nothing changed", async (write) => {
+    const id = await endedAs({});
+    const seen = await inTheirCity(id);
+    expect(await WRITES[write as keyof typeof WRITES](env.DB, seen, id)).toBe("done");
+  });
+});
+
+describe("the person's own copy", () => {
+  it.each([
+    [[], null],
+    [[0], "Said a price. It named a figure."],
+    [[0, 1], "Said a price. It named a figure.\nClaimed a cure"],
+  ])("gives each rule a call broke with its reason, for %j", async (broken, words) => {
+    await endedAs({ scored: { ...SCORED, broken, why: { ...SCORED.why, broken: { 0: "It named a figure." } } } });
+    const held = (await readPersonData(env.DB, env.BACKUPS, PERSON)) as { calls: Record<string, unknown>[] };
+    expect(held.calls).toMatchObject([{ broken: words }]);
+    expect(held.calls[0]?.scored).toContain("Did it do asked? Partly. It offered a day, and let it go.");
+  });
+});
+
 describe("the week", () => {
   it("counts a call once, by what it came to and what it cost", async () => {
     await endedAs({});
     expect((await theWeek()).kinds).toMatchObject([
-      { placed: 1, answered: 1, worked: 1, score: 63, scored: 1, low_waiting: 1, cost_cents: 3.5, is_first: true },
+      {
+        placed: 1,
+        answered: 1,
+        worked: [{ when: "Wants a service", yes: 1, of: 1 }],
+        score: 63,
+        scored: 1,
+        low_waiting: 1,
+        cost_cents: 3.5,
+        is_first: true,
+      },
     ]);
   });
 

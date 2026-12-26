@@ -699,9 +699,9 @@ describe("the weeks of each kind of call", () => {
     expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
     // Nor by an index that holds every call of a kind: SQLite says a search, and reads them all.
     const steps = built.flatMap((sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]);
-    expect(steps.map(({ detail }) => detail).filter((detail) => detail.includes("calls_by_kind (kind_id>?)"))).toEqual(
-      [],
-    );
+    const byKind = steps.map(({ detail }) => detail).filter((detail) => detail.includes("calls_by_kind"));
+    expect(byKind.length).toBeGreaterThan(0);
+    expect(byKind.filter((detail) => !/kind_id=\? AND <expr>[<>]\?/.test(detail))).toEqual([]);
   });
 });
 
