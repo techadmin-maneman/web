@@ -43,4 +43,4 @@ say whether a call went well, or whether a kind of call does what it is for.
 - A kind approved before this has no answer that says it worked until somebody chooses one and approves it.
 - The provider's documentation gives rates in US dollars and costs in cents, and does not say in so many words that those are the same
   money: the first real call is to be held against the account.
-- Tests: `test/worker/calls/calls-reviewed.test.ts`.
+- Tests: `test/node/policy/call-reviews.test.ts`, `test/worker/calls/calls-reviewed.test.ts`.

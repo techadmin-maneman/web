@@ -375,6 +375,26 @@ describe("a kind of call's change", () => {
     expect(sent).toEqual([]);
   });
 
+  it("chooses the answer that says a call worked, of its yes-or-no answers and lists alone", async () => {
+    await open();
+    const row = () => [...page.querySelectorAll("tr")].find((each) => each.textContent.startsWith(copy.parts.worked));
+    expect(row()?.textContent).toBe(`${copy.parts.worked}${copy.notChosen}`);
+    await press(copy.parts.worked);
+    const list = [...top().querySelectorAll("select")].find((each) => each.labels[0]?.textContent === copy.parts.worked);
+    expect([...(list?.options ?? [])].map(({ text }) => text)).toEqual([
+      ...[copy.notChosen, "Wants a demo", "Wants a demo: No"],
+      ...["What holds them back: Time", "What holds them back: Family"],
+    ]);
+    act(() => {
+      if (list !== undefined) list.selectedIndex = 1;
+      list?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await press(copy.save);
+    const { revision: _, ...changes } = sent[0]?.body ?? {};
+    expect(changes).toEqual({ worked: { key: "wants_demo", is: "true" } });
+    expect(row()?.textContent).toContain("Wants a demo");
+  });
+
   it("of one answer keeps an answer somebody else added meanwhile", async () => {
     await open();
     await press("Wants a demo");
