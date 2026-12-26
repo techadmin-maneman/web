@@ -289,3 +289,19 @@ for (const size of [
     }
   });
 }
+
+test("keeps each figure of the week whole beside the longest names, and lets the answer's words wrap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await answer(page, { "GET /api/call-weeks": json(LONG_WEEK) });
+  await page.goto("/calls/weeks?week=2026-12-14");
+  await expect(page.getByRole("table")).toBeVisible();
+  for (const words of ["was 29 of 51", "was USD 3.36", weeks.notScored]) {
+    expect(await linesOf(page.getByRole("cell").getByText(words)), words).toBe(1);
+  }
+  const room = page.getByRole("table");
+  expect(
+    await room.evaluate((table) => table.scrollWidth - (table.parentElement?.clientWidth ?? 0)),
+  ).toBeLessThanOrEqual(0);
+});

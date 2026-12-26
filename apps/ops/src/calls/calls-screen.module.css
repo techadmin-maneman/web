@@ -27,6 +27,12 @@
 
 .figure {
   display: block;
+  white-space: nowrap;
+}
+
+/* An answer in words, which gives way so that the figures beside it stay whole. */
+.answer {
+  white-space: normal;
 }
 
 /* A column of words, the link after its last. */

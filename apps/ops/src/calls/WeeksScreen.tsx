@@ -46,7 +46,7 @@ function Worked({ kind, was }: { readonly kind: KindInWeek; readonly was: KindIn
     const before = was?.worked.find((each) => each.when === when);
     return (
       <Figure key={when} was={before === undefined ? null : copy.was(copy.of(before.yes, before.of))}>
-        {copy.worked(when, yes, of)}
+        <span className={styles.answer}>{copy.worked(when, yes, of)}</span>
       </Figure>
     );
   });
