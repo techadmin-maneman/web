@@ -1,11 +1,13 @@
 // A call that rings nobody comes to "Not called", whatever ended it (docs/decisions/0461-what-a-call-is-told.md): what its
-// step records, which path a check sends them by, and what their own data says of it. Everyone here is made up.
+// step records, which path a check sends them by, what their own data says of it, and that no team has it to review or to
+// count (docs/decisions/0465-calls-reviewed.md). Everyone here is made up.
 
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { STEP_RESULTS } from "../../../src/config/my-data-words.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { aCallOfAKind, KIND, kindSays, type Ringing } from "./a-kind-to-call-by.ts";
+import { reviewedOfAll } from "./reviewed-of-all.ts";
 import { aCallTo, after, FLOW, PERSON, run, theStep } from "./someone-to-call.ts";
 
 const DAY = 24 * 60;
@@ -84,7 +86,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 };
 
 it.each(Object.entries(WAYS))(
-  "comes to not called where %s",
+  "comes to not called, with nothing to review or to count, where %s",
   async (_way, { longest, ends, then, next = "thanks" }) => {
     const line = await due(longest);
     line.isReady = false;
@@ -97,6 +99,7 @@ it.each(Object.entries(WAYS))(
     expect(await theStep()).toEqual({ state: "done", result: "not_called" });
     expect(await comesTo()).toBe(next);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM calls WHERE result IS NOT NULL").first("n")).toBe(0);
+    expect(await reviewedOfAll(after(0))).toEqual({ waiting: 0, reviewed: 0, counted: 0 });
     expect(STEP_RESULTS.not_called).toBe("Not called");
   },
 );
@@ -169,6 +172,7 @@ it.each([
   await run("DELETE FROM flow_events");
   for (const at of [5, 6]) await line.minute(at);
   expect(await theStep()).toEqual({ state: "done", result });
+  expect(await reviewedOfAll(after(0))).toEqual({ waiting: result === "done" ? 1 : 0, reviewed: 0, counted: 1 });
   expect(await comesTo()).toBe("quiet");
 });
 

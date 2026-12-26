@@ -83,6 +83,14 @@ describe("a call answered", () => {
     expect(await env.DB.prepare("SELECT scored FROM calls").first("scored")).toBeNull();
   });
 
+  it("is in no list and no figure while nobody can say yet that it was placed", async () => {
+    await ringing.minute(1);
+    expect((await theWeek()).kinds).toMatchObject([{ placed: 1, answered: 0 }]);
+    await run("UPDATE calls SET state = 'placing'");
+    expect((await listOf()).waiting).toBe(0);
+    expect((await theWeek()).kinds).toEqual([]);
+  });
+
   it("keeps nothing of its score where somebody else spoke, and says so", async () => {
     await endedAs({ spoke: "somebody_else" });
     expect((await listOf()).calls).toMatchObject([{ standing: "not_scored", unscored: "somebody_else", score: null }]);
