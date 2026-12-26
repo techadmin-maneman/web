@@ -2,7 +2,7 @@
 // only draw what is typed into it. The client app's login, the technician app's and the site's number checks draw it,
 // all alike; its ground's roles (data-ground) colour the boxes. What is wrong with a code is its Field's line.
 
-import type { Ref } from "react";
+import { useLayoutEffect, useRef, type Ref, type RefObject } from "react";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { classes } from "./classes.ts";
@@ -11,6 +11,34 @@ import styles from "./code-field.module.css";
 
 /** What was typed, as a code: its digits alone, no more of them than a code has. */
 export const codeDigits = (typed: string): string => typed.replace(/\D/g, "").slice(0, ONE_TIME_CODE.digits);
+
+/** An edit takes something out, or puts something in without saying what: none of it counts as typed. */
+const PUTS_NOTHING = /^(?:delete|history|insertFrom)/;
+
+/** What an edit put in the box: a key's digit, what was pasted; all of it where the browser filled the box itself. */
+function putIn(box: HTMLInputElement, event: Event): string {
+  const { data, inputType } = event as Partial<InputEvent>;
+  if (typeof data === "string") return codeDigits(data);
+  return PUTS_NOTHING.test(inputType ?? "") ? "" : codeDigits(box.value);
+}
+
+/**
+ * Leaves the box with a code's digits alone, its caret by the digit it was at, and says what it holds. A whole code put
+ * in takes the place of the one there; of anything less only what there is room for goes in, so that a digit typed into
+ * a full box is refused. It is written to the box itself, as Preact leaves there what a form did not keep.
+ */
+function settle(box: HTMLInputElement, put: string): string {
+  const whole = put.length === ONE_TIME_CODE.digits;
+  const caret = box.selectionStart ?? box.value.length;
+  const after = whole ? "" : codeDigits(box.value.slice(caret));
+  const before = whole ? put : codeDigits(box.value.slice(0, caret)).slice(0, ONE_TIME_CODE.digits - after.length);
+  const code = before + after;
+  if (code !== box.value) {
+    box.value = code;
+    box.setSelectionRange(before.length, before.length);
+  }
+  return code;
+}
 
 interface Props {
   /** The input's id, where a visible label above it names it too. */
@@ -27,10 +55,35 @@ interface Props {
   readonly autoFocus?: boolean;
   readonly className?: string | undefined;
   readonly onChange: (value: string) => void;
-  /** The code once its last digit is typed or pasted, which both sign-ins send at once. */
+  /**
+   * The code once its last digit is typed or pasted, which both sign-ins send at once: never one with a digit left in
+   * it of a code refused, as each send is one of a few tries.
+   */
   readonly onComplete?: (code: string) => void;
   /** The input itself, so a screen can put focus back in it after a wrong code. */
   readonly ref?: Ref<HTMLInputElement>;
+}
+
+/** A whole code refused is marked, so that what is typed next begins another, and is known until none of it is left. */
+function useRefused(own: RefObject<HTMLInputElement | null>, wrong: boolean) {
+  const refused = useRef<string | null>(null);
+  const mark = (input: HTMLInputElement) => {
+    if (wrong && input.value === refused.current) input.setSelectionRange(0, input.value.length);
+  };
+  // Before the next key: Preact runs an ordinary effect only once the page is painted.
+  useLayoutEffect(() => {
+    const input = own.current;
+    if (!wrong || input?.value.length !== ONE_TIME_CODE.digits) return;
+    refused.current = input.value;
+    if (document.activeElement === input) input.setSelectionRange(0, input.value.length);
+  }, [own, wrong]);
+  return {
+    mark,
+    left: () => refused.current !== null,
+    replaced: () => {
+      refused.current = null;
+    },
+  };
 }
 
 export function CodeField(props: Props) {
@@ -49,10 +102,30 @@ export function CodeField(props: Props) {
     ref,
   } = props;
   const wrong = invalid && !checking;
+  const own = useRef<HTMLInputElement>(null);
+  const hold = (input: HTMLInputElement | null) => {
+    own.current = input;
+    if (typeof ref === "function") ref(input);
+    else if (ref) ref.current = input;
+  };
+  const { mark, left, replaced } = useRefused(own, wrong);
+
+  const typed = (input: HTMLInputElement, event: Event) => {
+    if (checking) {
+      input.value = value;
+      return;
+    }
+    const put = putIn(input, event);
+    const code = settle(input, put);
+    if (code === value) return;
+    if (code === put) replaced();
+    onChange(code);
+    if (code.length === ONE_TIME_CODE.digits && !left()) onComplete?.(code);
+  };
   return (
     <div className={classes(styles.field, className)} data-invalid={wrong} data-checking={checking}>
       <input
-        ref={ref}
+        ref={hold}
         id={id}
         className={typeLook("body", styles.input)}
         value={value}
@@ -60,10 +133,14 @@ export function CodeField(props: Props) {
         readOnly={checking}
         // The digits are taken out before they are counted, so a code pasted as "123 456" goes in whole.
         onChange={(event) => {
-          if (checking) return;
-          const typed = codeDigits(event.target.value);
-          onChange(typed);
-          if (typed.length === ONE_TIME_CODE.digits && typed !== value) onComplete?.(typed);
+          typed(event.target, event.nativeEvent);
+        }}
+        // Once the press is over: a browser takes the mark off words pressed on while marked, after their click.
+        onClick={(event) => {
+          setTimeout(mark, 0, event.currentTarget);
+        }}
+        onFocus={(event) => {
+          mark(event.currentTarget);
         }}
         inputMode="numeric"
         autoComplete="one-time-code"

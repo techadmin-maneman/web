@@ -8029,6 +8029,20 @@
    "added": "2026-12-25",
    "ref": "e2e/ops/areas-file.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M689",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a box that sends itself once full: tried full, refused and filled by the browser, with the caret at its start, middle and end, on Preact as on React, and pressed in a real browser; what it sends is what was typed, and nothing left of what was refused",
+   "source": "PR 69 audit 1",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-code-field.test.ts",
+   "automate": "test"
   }
  ]
 }

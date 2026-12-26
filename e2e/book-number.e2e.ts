@@ -360,6 +360,37 @@ test("opens the pincode only with the right WhatsApp code", async ({ page }) => 
   ]);
 });
 
+// Preact leaves in a box what its form did not keep: a seventh digit stood unseen in it, and the next edit went wrong.
+test("keeps six digits of a WhatsApp code, and begins the next one over a code refused", async ({ page }) => {
+  await mockApi(page);
+  const sent: string[] = [];
+  await page.route("**/api/number-code/verify", (route) => {
+    sent.push((route.request().postDataJSON() as { code: string }).code);
+    return route.fulfill({ json: { verified: false, attempts_left: 5 - sent.length } });
+  });
+  await visit(page, "/book");
+  await fillFirstStep(page);
+  await page.getByRole("button", { name: siteCopy.booking.next }).click();
+
+  const code = page.getByLabel(siteCopy.numberCode.label);
+  const confirm = page.getByRole("button", { name: siteCopy.booking.confirmNumber });
+  await code.click();
+  await page.keyboard.type("1234567");
+  await expect(code).toHaveValue("123456");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("9");
+  await expect(code).toHaveValue("123459");
+  await confirm.click();
+  await expect(page.getByText("That code didn’t match. 4 tries left.")).toBeVisible();
+
+  await code.click({ position: { x: 5, y: 20 } });
+  await page.keyboard.type("654321");
+  await expect(code).toHaveValue("654321");
+  await confirm.click();
+  await expect(page.getByText("That code didn’t match. 3 tries left.")).toBeVisible();
+  expect(sent).toEqual(["123459", "654321"]);
+});
+
 test("a wrong WhatsApp code on a friend's invite is said in the look of the form's other errors", async ({ page }) => {
   await mockApi(page);
   await page.route("**/api/number-code/verify", (route) =>

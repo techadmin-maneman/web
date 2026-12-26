@@ -178,6 +178,37 @@ test("a wrong code says so, in the design’s words, and the fifth voids it", as
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
 });
 
+// Each code sent is one of five tries, so what is sent is what was typed, and nothing left over from a code refused.
+test("a code typed over a refused one is sent as typed, and a refused one put right waits for Continue", async ({
+  page,
+}) => {
+  await sendCode(page, bookedNumber());
+  const sent: string[] = [];
+  await page.route("**/api/auth/verify", async (route) => {
+    sent.push((route.request().postDataJSON() as { code: string }).code);
+    await route.fulfill({ json: { verified: false, attempts_left: 5 - sent.length } });
+  });
+  const field = page.getByRole("textbox", { name: appCopy.login.code.label });
+  await enter(page, WRONG);
+  await expect(page.getByRole("alert")).toHaveText("That code didn’t match. 4 tries left.");
+
+  // Pressed on its first box, as a person starts again.
+  await field.click({ position: { x: 5, y: 20 } });
+  await page.keyboard.type("654321");
+  await expect(page.getByRole("alert")).toHaveText("That code didn’t match. 3 tries left.");
+  expect(sent).toEqual([WRONG, "654321"]);
+
+  // The last digit alone put right: the rest were refused, so it is the client who sends it.
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("29");
+  await expect(field).toHaveValue("654322");
+  expect(sent).toHaveLength(2);
+  await page.getByRole("button", { name: appCopy.login.code.submit }).click();
+  await expect(page.getByRole("alert")).toHaveText("That code didn’t match. 2 tries left.");
+  expect(sent).toEqual([WRONG, "654321", "654322"]);
+});
+
 test("asks for one fresh code when the client taps for one twice", async ({ page }) => {
   await sendCode(page, bookedNumber());
   for (let attempt = 0; attempt < 5; attempt += 1) await enter(page, WRONG);

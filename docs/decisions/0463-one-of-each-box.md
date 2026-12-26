@@ -38,6 +38,9 @@ pasted "123 456" lost its last digit in a code's boxes.
    as the box a label is typed in, so at a desk the box, what is said and Try again are in view together.
 8. **Suggestions belong to the box in use.** Leaving it closes them, an answer still to come included; coming back shows
    them again, or asks again what was not answered.
+9. **A code sent by itself is one that was typed.** Each is one of a few tries. A digit typed into a full code is refused
+   wherever the caret is, and a whole code pasted takes the place of the one there. One refused is marked whole, so that
+   typing begins the next; put right in part, it waits for the button.
 
 ## Consequences
 
