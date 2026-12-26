@@ -108,7 +108,7 @@ it("gives one that needs a reason to the page, its question gone", async () => {
   expect(hook.current().went.failed).toMatchObject([{ code: "not_ready", changes: BAR }]);
 });
 
-it.each([
+it.each<[string, Answered]>([
   ["both saved", SAVED],
   ["both refused", { ok: false, code: "offline" }],
 ])("names each of two rows sent close together: %s", async (_, how) => {
