@@ -10,10 +10,13 @@ import { stand } from "./say.ts";
 export function UpdateReady({
   copy: { line, action },
   resting,
+  held = false,
 }: {
   readonly copy: { readonly line: string; readonly action: string };
   /** Whether loading the app again here loses nothing. */
   readonly resting: boolean;
+  /** Whether it waits until the screen is left: one that is all controls, as the camera is, has no place for it. */
+  readonly held?: boolean;
 }) {
   const ready = useSyncExternalStore(onUpdateReady, updateReady);
   useEffect(() => {
@@ -23,8 +26,8 @@ export function UpdateReady({
     };
   }, [resting]);
   useEffect(
-    () => (ready ? stand({ words: line, action: { label: action, onPress: applyUpdate } }) : undefined),
-    [ready, line, action],
+    () => (ready && !held ? stand({ words: line, action: { label: action, onPress: applyUpdate } }) : undefined),
+    [ready, held, line, action],
   );
   return null;
 }

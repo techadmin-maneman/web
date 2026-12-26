@@ -10,7 +10,7 @@ import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeServiceInstead } from "./fake-service-instead.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
-import { startedThrough, stepAction } from "./steps-fixtures.ts";
+import { shots, startedThrough, stepAction } from "./steps-fixtures.ts";
 import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -294,6 +294,41 @@ for (const height of [844, 664, 568]) {
         .getByRole("button", { name: techCopy.steps.serviceInstead.action })
         .evaluate((button) => button.scrollHeight - button.clientHeight);
       expect(spills).toBeLessThanOrEqual(0);
+    });
+
+    test("a new version waits while the camera is open, its tiles and shutter clear", async ({ page }) => {
+      await versionWaiting(page);
+      await fakeTech(page);
+      await atTheDoor(page);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await page.goto(`/jobs/${JOB_ID}/before-photos`);
+      const shutter = page.getByRole("button", { name: techCopy.capture.take });
+      await expect(shutter).toBeEnabled();
+      // Seen on the plan, so the version is known to be waiting as the camera opens again.
+      await page.getByRole("button", { name: techCopy.capture.close }).click();
+      await expect(ready).toBeVisible();
+      await page.goBack();
+      await expect(shutter).toBeEnabled();
+      await expect(ready).toHaveCount(0);
+      await shutter.click();
+      await expect(page.getByText(shots(1), { exact: true })).toBeVisible();
+      await expect(ready).toHaveCount(0);
+    });
+
+    test("what was said at the door stands clear of the camera's shutter", async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      await atTheDoor(page);
+      await page.goto(`/jobs/${JOB_ID}`);
+      await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+      const said = page.locator("[data-messages]").getByRole("status");
+      await expect(said).toHaveText(techCopy.notHome.door.arrived("40 m"));
+      await page.getByRole("button", { name: techCopy.notHome.door.take, exact: true }).click();
+      const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
+      await expect(shutter).toBeVisible();
+      const [message, key] = [await said.boundingBox(), await shutter.boundingBox()];
+      if (message === null || key === null) throw new Error("no message, or no shutter");
+      expect(message.y + message.height).toBeLessThan(key.y);
     });
 
     test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {

@@ -72,6 +72,30 @@ it("is said once a build waits, comes back after a save's message, and loads the
   expect(build.taken).toHaveBeenCalledTimes(1);
 });
 
+it("waits while the screen is all controls, and is said once that is left", () => {
+  const drawn = (held: boolean) => {
+    act(() => {
+      root.render(
+        createElement(
+          Fragment,
+          null,
+          createElement(UpdateReady, { copy, resting: false, held }),
+          createElement(Messages),
+        ),
+      );
+    });
+  };
+  act(() => {
+    build.ready = true;
+    for (const listener of build.heard) listener();
+  });
+  expect(saidNow()?.words).toBe(copy.line);
+  drawn(true);
+  expect(saidNow()).toBeNull();
+  drawn(false);
+  expect(saidNow()?.words).toBe(copy.line);
+});
+
 it("says where the app loses nothing by loading again, and that it does once it is gone", () => {
   expect(build.rests).toHaveBeenLastCalledWith(true);
   act(() => {

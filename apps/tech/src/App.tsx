@@ -70,6 +70,10 @@ const GuidesScreen = lazyScreen(() => tabScreens().then((module) => module.Guide
 const GuideScreen = lazyScreen(() => tabScreens().then((module) => module.GuideScreen));
 const GuideTaskScreen = lazyScreen(() => tabScreens().then((module) => module.GuideTaskScreen));
 
+/** Whether the camera is the whole screen: the tiles and the shutter are pressed there one photograph after another. */
+const onCamera = (route: Route): boolean =>
+  route.page === "step" && (route.step === "before_photos" || route.step === "after_photos");
+
 function pageFor(route: Route) {
   switch (route.page) {
     case "today":
@@ -146,7 +150,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {session.offline && <NoSignal />}
         <StorageFull />
         <Unsaved />
-        <UpdateReady copy={update} resting={route.page === "today"} />
+        <UpdateReady copy={update} resting={route.page === "today"} held={onCamera(route)} />
         {/* A job's work stopped reaching us, said above every screen; the waiting screen says it job by job. */}
         {route.page !== "waiting" && <Stopped />}
         {/* A job cancelled or given away under the phone, said once over any screen but the one that says it job by
