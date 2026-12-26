@@ -123,8 +123,8 @@ test("finds clients by part of a name, and sends it in the body, never in the UR
   await page.goto("/clients");
 
   const sent = page.waitForRequest((request) => request.url().includes("/clients/find"));
-  await page.getByLabel(opsCopy.clients.find.label).fill("malhotra");
-  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("malhotra");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
 
   const request = await sent;
   expect(request.method()).toBe("POST");
@@ -170,8 +170,8 @@ test("says the number typed of a client found by their second one, on the page a
   const second = "+919810005521";
   await answer(page, { [FIND]: json({ clients: [{ ...FOUND, second_number: second }], more: false }) });
   await page.goto("/clients");
-  await page.getByLabel(opsCopy.clients.find.label).fill("98100 05521");
-  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("98100 05521");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
   const found = page.getByRole("region", { name: opsCopy.clients.find.found });
   await expect(found.getByRole("listitem")).toHaveText([`${CLIENT.name}${STANDING}${phoneWords(second)}`]);
   await page.getByRole("combobox", { name: opsCopy.shell.palette.label }).fill("98100 05521");
@@ -215,20 +215,20 @@ test("offers the clients opened this session, and forgets them on sign-out", asy
 test("says so when nobody matches, and when more match than are listed", async ({ page }) => {
   await answer(page, { [FIND]: json({ clients: [], more: false }) });
   await page.goto("/clients");
-  await page.getByLabel(opsCopy.clients.find.label).fill("98100 0441");
-  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("98100 0441");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
   await expect(page.getByRole("status")).toContainText("No match for “98100 0441”.");
 
   await answer(page, { [FIND]: json({ clients: [FOUND], more: true }) });
-  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
   await expect(page.getByText("Too many matches.")).toBeVisible();
 });
 
 test("asks for two letters or four digits when given fewer", async ({ page }) => {
   await answer(page, { [FIND]: fails(400, "invalid_request") });
   await page.goto("/clients");
-  await page.getByLabel(opsCopy.clients.find.label).fill("r");
-  await page.getByLabel(opsCopy.clients.find.label).press("Enter");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("r");
+  await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
   await expect(page.getByRole("alert")).toContainText(opsCopy.clients.find.errors.invalid_request);
 });
 

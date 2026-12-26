@@ -1,6 +1,7 @@
 // The site's booking page refusing what it cannot send, and its date strip, steps and folds, against a mocked API
 // (./book-fixtures.ts).
 
+import { expectBoxRooms } from "./box-rooms.ts";
 import { axeViolations } from "./a11y.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
@@ -132,7 +133,7 @@ test("the fields the API refuses are marked where they are, the first focused, a
   await expect(page.getByLabel(referralCopy.referral.address.pincode)).toHaveCount(0);
   await expect(page.getByText(/at our end/)).toHaveCount(0);
   await mobile.fill("9810000001");
-  await expect(mobile).toHaveAttribute("aria-invalid", "false");
+  await expect(mobile).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("the address the API refuses is marked where it is, focused, and not blamed on us", async ({ page }) => {
@@ -144,6 +145,7 @@ test("the address the API refuses is marked where it is, focused, and not blamed
   await expect(flat).toHaveAttribute("aria-invalid", "true");
   await expect(flat).toBeFocused();
   await expect(flat).toBeInViewport();
+  await expectBoxRooms(page, 6);
   await expect(page.getByText(/at our end/)).toHaveCount(0);
   expect(requests).toHaveLength(1);
 });
@@ -380,4 +382,6 @@ test("an empty pincode is asked for, and Change is a full-size target", async ({
   await change.click();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toBeFocused();
   await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveValue(SERVED.pincode);
+  // Typed in on white, its edge is navy, as in the apps; the hero's, on navy, is brass (./gurgaon.e2e.ts).
+  await expect(page.getByLabel(referralCopy.referral.pincode.label)).toHaveCSS("outline-color", "rgb(22, 35, 58)");
 });

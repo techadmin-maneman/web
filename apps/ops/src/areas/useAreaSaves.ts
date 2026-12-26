@@ -69,12 +69,19 @@ const refusedFor = (code: string | null) => (code === null ? null : errorText(ar
 /** Changes the pincodes the page shows, as a write left them, until they are read again. */
 export type ChangePincodes = (change: (now: readonly ServedPincode[]) => readonly ServedPincode[]) => void;
 
-export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: ChangePincodes, onSaved: () => void) {
+export function useAreaSaves(
+  pincodes: readonly ServedPincode[],
+  setPincodes: ChangePincodes,
+  /** Saved, and whether a question is still open, which what is chosen stays for. */
+  onSaved: (changes: readonly AreaChange[], isAsking: boolean) => void,
+) {
   const [went, setWent] = useState(NOTHING);
   const joins = useCrowd();
   const [asking, setAsking] = useState<Asking | null>(null);
   /** How the question's own changes stand: on their way, or refused. */
   const [answer, setAnswer] = useState<{ readonly code: string | null } | null>(null);
+  /** The saves not answered yet: one may be sent from a drawer while a file's is on its way. */
+  const [out, setOut] = useState<readonly (readonly AreaChange[])[]>([]);
   // The question open as an answer comes, which may be to another change than the one it asks about.
   const open = useRef<Asking | null>(null);
   const { off, switchedOn } = useContext(OffCities);
@@ -90,10 +97,16 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
   const send = async (changes: readonly AreaChange[], from: Asking | null, notReadyReason?: string) => {
     const switching = switchedOnBy(pincodes, changes, off);
     const serving = servedIn(pincodes, changes);
+    /** Whether this, once saved, leaves a question of old settings, or of people it has told itself. */
+    const outdates = (asked: Asking) =>
+      asked.changes.some((one) => changes.some((each) => each.pincode === one.pincode)) ||
+      servedIn(pincodes, asked.changes).some((city) => serving.includes(city));
     if (from === null) setWent(NOTHING);
     else setAnswer({ code: null });
     const leaves = joins(changes);
+    setOut((now) => [...now, changes]);
     const answered = await areasApi.setServiceArea(changes, notReadyReason);
+    setOut((now) => now.filter((each) => each !== changes));
     const of = leaves();
     const isAsked = from !== null && open.current === from;
     if (!answered.ok) {
@@ -106,14 +119,13 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
       setWent((now) => ({ ...now, failed: [...now.failed, { code: answered.code, changes, of }] }));
       return;
     }
-    if (isAsked) ask(null);
+    if (isAsked || (open.current !== null && outdates(open.current))) ask(null);
     setPincodes((held) => afterSave(held, changes));
     if (switching.length > 0) switchedOn(switching);
     if (serving.length > 0) told(serving);
     const { changed, alerted } = answered.body;
     setWent((now) => ({ ...now, saved: { nth: (now.saved?.nth ?? 0) + 1, changed, alerted, of } }));
-    // What is chosen, or read from a file, stays for the question still asking about it.
-    if (open.current === null) onSaved();
+    onSaved(changes, open.current !== null);
   };
 
   /**
@@ -134,12 +146,20 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     else void send(changes, null);
   };
 
+  /** What is given up goes with the question it waits on, and with the refusal it could be sent again from. */
+  const putAside = (given: (changes: readonly AreaChange[]) => boolean) => {
+    if (asking !== null && given(asking.changes)) ask(null);
+    setWent((now) => ({ ...now, failed: now.failed.filter((each) => !given(each.changes)) }));
+  };
+
   return {
     went,
+    out,
     asking,
     busy: answer !== null && answer.code === null,
     /** Why the changes asked about were refused, said in their question alone. */
     refused: refusedFor(answer?.code ?? null),
+    putAside,
     send,
     commit,
     cancel: () => {

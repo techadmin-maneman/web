@@ -4,7 +4,7 @@
 // A control is read from its selector: a field, an input, a select, a box, a tile or a choice. A disabled control
 // needs no contrast (WCAG's own exception), and the console's check panel is a panel, not a control.
 
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { hexOf, ratio, rolesIn, rulesOf, tokenRatio } from "../contrast.ts";
@@ -34,7 +34,6 @@ const EDGES: Readonly<Record<string, readonly string[]>> = {
 
 const CONTROL =
   /input|field|select|\.box\b|\.date\b|\.number\b|\.text\b|\.day\b|\.window\b|radio|switch|choice|picker|\.cell/i;
-const NOT_A_CONTROL = /:disabled|^\.check$/;
 
 function stylesheets(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -50,7 +49,7 @@ function controlEdges(): { where: string; edge: string }[] {
     stylesheets(dir).flatMap((file) =>
       rulesOf(file).flatMap(([selector, body]) => {
         const plain = selector.replace(/\s+/g, " ").trim();
-        if (!CONTROL.test(plain) || NOT_A_CONTROL.test(plain)) return [];
+        if (!CONTROL.test(plain) || plain.includes(":disabled")) return [];
         const edge = /border(?:-color)?\s*:[^;]*var\((--[\w-]+)\)/.exec(body)?.[1];
         if (edge === undefined || edge.startsWith("--code-box-")) return [];
         return [{ where: `${file.replace(/\\/g, "/")} ${plain}`, edge }];
@@ -83,6 +82,18 @@ describe("the controls' edges, in the client app, the console and the shared fie
     const page = rolesIn("packages/brand/tokens.css", ":root");
     const ink = rolesIn("packages/brand/tokens.css", '[data-ground="ink"]');
     expect([...page].filter(([role, named]) => ink.has(named) && !ink.has(role)).map(([role]) => role)).toEqual([]);
+  });
+
+  // The technician app's page is the ink and its screens are white: a role the ink alone sets is drawn white on white.
+  it("sets every role of the ink again on what is white on it", () => {
+    const css = readFileSync("packages/brand/tokens.css", "utf8");
+    const rolesOf = (opening: string) => {
+      const start = css.indexOf(opening);
+      expect(start, opening).toBeGreaterThan(-1);
+      return [...css.slice(start, css.indexOf("}", start)).matchAll(/^ {2}(--[\w-]+):/gm)].map(([, role]) => role);
+    };
+    const white = new Set(rolesOf(':where([data-ground="ink"]) :is([data-ground="card"], [data-look="light"]),'));
+    expect(rolesOf('\n[data-ground="ink"] {').filter((role) => !white.has(role))).toEqual([]);
   });
 
   it.each(["error", "warning", "done", "note"])("reads a badge that says %s on the ink", (state) => {

@@ -100,7 +100,7 @@ test("lists a technician's asks, for items and to move a visit, and declines the
   // The board finds a technician by name, as "Who" lists them, and then lets the rest back.
   const search = page
     .getByRole("search", { name: opsCopy.tasks.filters.label })
-    .getByLabel(opsCopy.tasks.filters.search);
+    .getByRole("searchbox", { name: opsCopy.tasks.filters.search });
   await search.fill("sameer");
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.kit_request]);
   await search.fill("");

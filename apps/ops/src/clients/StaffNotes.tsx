@@ -105,7 +105,6 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
             <TextArea
               {...control}
               autoFocus
-              rows={3}
               value={body}
               maxLength={STAFF_NOTE_MAX_CHARS}
               onChange={(event) => {

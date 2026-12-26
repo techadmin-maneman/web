@@ -434,7 +434,10 @@
   margin-block: var(--sp-8);
 }
 
-.error,
+.error {
+  margin-top: var(--field-gap);
+}
+
 .failure {
   margin-top: var(--sp-8);
 }

@@ -26,6 +26,7 @@ import { fieldDigits, formatMobileField, mobileDigits, typedDigits } from "../..
 import {
   amountOf,
   distance,
+  fileSize,
   inSkus,
   pluralOf,
   quantity,
@@ -105,6 +106,16 @@ describe("web-kit figures", () => {
   it("says a distance in metres under a kilometre, else in kilometres", () => {
     expect(distance(240.4)).toBe("240 m");
     expect(distance(1400)).toBe("1.4 km");
+  });
+
+  it("says a file's size in KB, then in MB, and never as nothing", () => {
+    expect([1, 48_900, 1_048_000, 1_300_000, 10_485_760].map(fileSize)).toEqual([
+      "1 KB",
+      "48 KB",
+      "1,023 KB",
+      "1.2 MB",
+      "10 MB",
+    ]);
   });
 });
 

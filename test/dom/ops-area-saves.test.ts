@@ -27,6 +27,8 @@ const pincodes = [
 ] as unknown as ServedPincode[];
 const ROW = [{ pincode: "122001", served: false }] as unknown as AreaChange[];
 const BAR = [{ pincode: "122002", served: false }] as unknown as AreaChange[];
+/** The row's own pincode, asked about as its change is on its way. */
+const ROW_AGAIN = [{ pincode: "122001", served: false }] as unknown as AreaChange[];
 const SAVED: Answered = { ok: true, body: { changed: 1, alerted: 0 } };
 
 const answer = (at: number, how: Answered) =>
@@ -76,7 +78,7 @@ it("leaves the question open, and what is chosen, as the row's change is saved",
   await answer(0, SAVED);
   expect(hook.current().asking).toMatchObject({ changes: BAR });
   expect(hook.current().went.saved).toMatchObject({ changed: 1 });
-  expect(onSaved).not.toHaveBeenCalled();
+  expect(onSaved.mock.calls).toEqual([[ROW, true]]);
 });
 
 it("says the question's own refusal in it alone, at work until then", async () => {
@@ -97,7 +99,7 @@ it("closes the question on its own answer, and keeps the row's refusal beside wh
   await answer(1, SAVED);
   expect(hook.current().asking).toBeNull();
   expect(hook.current().went).toMatchObject({ saved: { changed: 1 }, failed: [{ changes: ROW }] });
-  expect(onSaved).toHaveBeenCalledTimes(1);
+  expect(onSaved.mock.calls).toEqual([[BAR, false]]);
 });
 
 it("gives one that needs a reason to the page, its question gone", async () => {
@@ -129,4 +131,33 @@ it.each<[string, Answered]>([
   });
   await answer(2, SAVED);
   expect(hook.current().went.saved?.of).toBeNull();
+});
+
+it("lets go of what a file was asked or refused with the file, and of nothing else", async () => {
+  const hook = both();
+  const letGo = (of: AreaChange[]) => {
+    act(() => {
+      hook.current().putAside((changes) => changes === of);
+    });
+  };
+  await answer(0, { ok: false, code: "offline" });
+  letGo(ROW);
+  expect(hook.current().went.failed).toEqual([]);
+  expect(hook.current().asking).toMatchObject({ changes: BAR });
+  letGo(BAR);
+  expect(hook.current().asking).toBeNull();
+});
+
+it("closes a question about a pincode saved since, as its yes would send what was asked before", async () => {
+  const hook = renderHook(() => useAreaSaves(pincodes, () => undefined, onSaved));
+  act(() => {
+    hook.current().commit(ROW);
+  });
+  act(() => {
+    hook.current().commit(ROW_AGAIN, "Stop serving 1 pincode?");
+  });
+  expect(hook.current().out).toEqual([ROW]);
+  await answer(0, SAVED);
+  expect(hook.current().asking).toBeNull();
+  expect(hook.current().out).toEqual([]);
 });

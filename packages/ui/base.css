@@ -110,19 +110,24 @@
     --meter-track: var(--ui-tint);
     --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
-    /* A field's box, as tall as the main action beneath it. */
+    /* A field's box, as tall as the main action beneath it, the room at its sides, an icon's distance from its words,
+       and how far its label stands over it and its one line beneath. */
     --field-height: var(--btn-client);
+    --field-inset: calc(var(--sp-12) + var(--sp-2));
+    --field-icon-gap: var(--sp-8);
+    --field-icon: var(--icon-md);
+    --field-gap: calc(var(--sp-4) + var(--sp-2));
     /* A box of several lines: the room around its words. */
-    --area-pad: var(--sp-12) var(--sp-16);
-    /* A mobile number's box: the room at its figures' sides. */
-    --mobile-pad: var(--sp-16);
-    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
-       table row's height, a checklist row's and its box's. */
+    --area-pad: var(--sp-12) var(--field-inset);
+    --area-pad-y: var(--sp-24);
+    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, and a
+       table row's height. */
     --drawer-width: var(--app-column);
     --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
-    --check-row-height: var(--tap-row);
-    --check-box-size: var(--sp-36);
+    /* A box to tick, and the keys either side of a count (./Stepper.tsx). */
+    --check-box-size: var(--sp-24);
+    --step-key: var(--btn-lg);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
     --day-column-hour: 0;
     /* How far above the window's foot a toast sits (./Messages.tsx): an app with a bar there sets it higher. */
@@ -291,9 +296,8 @@
     --step-mark-size: var(--sp-24);
     /* A before and after opened large, under its slider (./ComparePair.tsx): 520 px. */
     --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
-    /* A scanner's aim (./ScanField.tsx): the frame a label is held in, the prototype's 230 by 66. */
-    --scan-frame-width: calc(var(--sp-72) * 3 + var(--sp-12) + var(--sp-2));
-    --scan-frame-height: calc(var(--sp-64) + var(--sp-2));
+    /* The frame a label is held in, over a camera's picture (./QrCamera.tsx): 84 px. */
+    --scan-frame: calc(var(--sp-72) + var(--sp-12));
     /* The picture's height and its ground before it shows: 4:3 on the ink, unless a screen sets its own. */
     --scan-height: auto;
     --scan-ground: var(--ink);
@@ -438,6 +442,7 @@
    */
   :root {
     --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
+    --box-typing: initial; /* the edge of a box typed in, where its page's ring is another colour */
   }
 
   /*

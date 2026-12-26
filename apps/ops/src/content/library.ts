@@ -3,7 +3,7 @@
 import { clockOf, indiaDate, listDate } from "@maneman/web-kit/dates";
 import type { components } from "../api-schema.ts";
 import type { WordPart } from "../library/unreadable.ts";
-import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { FAILED, FILE_UNREAD, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { atTime } from "./when.ts";
 
 type Role = components["schemas"]["LibraryItem"]["role"];
@@ -68,7 +68,7 @@ export const library = {
     old: "Save it as .docx or PDF first.",
     other: "This isn’t a text, Word or PDF file.",
     too_big: "This file is over 10 MB. Choose a smaller one.",
-    failed: "We couldn’t read this file. Choose it again.",
+    failed: FILE_UNREAD,
     too_long: (pages: number, most: number) =>
       `This file is too long: about ${String(pages)} pages of text, and ${String(most)} is the most.`,
     twice: "This file is here already",

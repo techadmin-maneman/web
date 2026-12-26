@@ -4,10 +4,9 @@
 // app. Each ask starts with nothing ticked: Home keys the panel by the ask.
 
 import { Button } from "@maneman/ui/Button";
-import { CheckRow } from "@maneman/ui/CheckRow";
 import { useAct } from "@maneman/ui/useAct";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
 import { useState } from "react";
@@ -39,7 +38,20 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
   const [words, setWords] = useState("");
   return (
     <>
-      <WordsField label={copy.whatsWrong} text={words} max={FLAG_MAX_CHARS} onText={setWords} />
+      <Field label={copy.whatsWrong}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={FLAG_MAX_CHARS}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       <Button
         variant="primary"
         size="action"
@@ -91,15 +103,15 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
       <AfterPhotos visitId={visit.id} />
       <div className={styles.checks}>
         {CHECKS.map((check) => (
-          <CheckRow
+          <Checkbox
             key={check}
-            done={checks[check]}
-            onToggle={() => {
+            row
+            label={copy.checks[check]}
+            checked={checks[check]}
+            onChange={() => {
               setChecks({ ...checks, [check]: !checks[check] });
             }}
-          >
-            {copy.checks[check]}
-          </CheckRow>
+          />
         ))}
       </div>
       {flagging ? (

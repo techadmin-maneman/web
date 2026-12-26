@@ -59,7 +59,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
   { text: "--ink-900", ground: "--cool-100", where: "what did not load, a list with nothing in it" },
-  { text: "--ink-500", ground: "--cool-100", where: "why a list has nothing in it" },
+  { text: "--ink-500", ground: "--cool-100", where: "why a list has nothing in it, a code being checked" },
   { text: "--ink-900", ground: "--red-wash", where: "a problem card’s title" },
   { text: "--ink-500", ground: "--red-wash", where: "a problem card’s words" },
   { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
@@ -123,10 +123,9 @@ const EDGE_PAIRINGS: readonly EdgePairing[] = [
 
 /**
  * The controls the edge pairings speak for, each by its stylesheet and its rule: the shared ones the app draws on the
- * ink (the sign-in number, a code's box, a field).
+ * ink (a code's box, a field, the sign-in number's among them).
  */
 const CONTROLS = [
-  { file: "packages/ui/mobile-input.module.css", selector: ".onInk" },
   { file: "packages/ui/code-field.module.css", selector: ".box" },
   { file: "packages/ui/field.module.css", selector: ".onInk" },
 ] as const;

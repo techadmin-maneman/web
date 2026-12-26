@@ -6,10 +6,9 @@
 import { InlineMessage } from "./InlineMessage.tsx";
 import { Notice } from "./Notice.tsx";
 import { Toast } from "./Toast.tsx";
-import { VisuallyHidden } from "./VisuallyHidden.tsx";
-import { boxError, errorText, formError, type Failure } from "@maneman/web-kit/refusal";
+import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
-import { markedNear } from "./marked.ts";
+import { goToMarked } from "./marked.ts";
 import { isChanged, isUnconfirmed, SAID } from "./words.ts";
 import { useLookAgain, useRefreshPage } from "./refresh.ts";
 import form from "./forms.module.css";
@@ -89,9 +88,8 @@ export function RefusedPress({
 
 /**
  * A form's refused write: said here, above its buttons, but for one that names a box among `boxes`, which that box's
- * Field says. That one is still told to a screen reader once, as the press it answers sent it, since a Field's own words
- * are read only when the box is reached, and a box's refusal that `changed` named reads the page again as one said here
- * does. Either is brought into view, as a long form's box may be far above the button pressed.
+ * Field says. That one takes the keyboard, and one that `changed` named reads the page again as one said here does.
+ * Either is brought into view, as a long form's box may be far above the button pressed.
  */
 export function Refused({
   failed,
@@ -105,17 +103,15 @@ export function Refused({
   readonly className?: string | undefined;
 }) {
   const id = useId();
-  const first = failed === null ? null : errorText(errors, failed);
+  const said = failed === null ? null : errorText(errors, failed);
   const atBox = failed !== null && formError(errors, failed, boxes) === null;
-  // Every box's own, in the order they stand.
-  const each = atBox ? boxes.flatMap((box) => boxError(errors, failed, box) ?? []) : [];
-  const said = each.length > 1 ? [...new Set(each)].join(" ") : first;
   useRereadOnChange(said);
   useEffect(() => {
     if (failed === null) return;
     const line = document.getElementById(id);
-    const box = atBox ? markedNear(line) : null;
-    (box ?? line)?.scrollIntoView({ block: "nearest" });
+    if (line === null) return;
+    if (atBox) goToMarked(line);
+    else line.scrollIntoView({ block: "nearest" });
   }, [atBox, failed, id]);
   if (said === null) return null;
   if (!atBox) {
@@ -125,11 +121,5 @@ export function Refused({
       </Notice>
     );
   }
-  return (
-    <VisuallyHidden>
-      <span role="alert" id={id}>
-        {said}
-      </span>
-    </VisuallyHidden>
-  );
+  return <span hidden id={id} />;
 }

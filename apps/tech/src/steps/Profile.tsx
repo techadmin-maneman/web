@@ -211,11 +211,10 @@ function AskFields({
           />
         </div>
       )}
-      <Field className={shared.field} label={copy.history.skin} look={{ label: shared.fieldLabel }}>
+      <Field className={shared.field} label={copy.history.skin}>
         {(control) => (
           <TextInput
             {...control}
-            className={shared.box64}
             value={history.skin}
             maxLength={200}
             autoComplete="off"

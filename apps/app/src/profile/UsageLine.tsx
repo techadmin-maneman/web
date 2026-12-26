@@ -66,7 +66,7 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
               </p>
               <p className={typeLook("secondary", shared.consentWhen)}>{copy.note}</p>
             </div>
-            <Switch checked={now} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
+            <Switch checked={now} busy={busy} labelledBy="usage-measured" onToggle={() => void switchTo(!now)} />
           </div>
           {failed && (
             <InlineMessage tone="error" className={shared.error}>

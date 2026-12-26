@@ -19,7 +19,7 @@ const camera: { opened: number; open: CameraProps | null; stopped: boolean } = {
   stopped: false,
 };
 
-vi.mock("@maneman/ui/ScanField", async () => {
+vi.mock("@maneman/ui/QrCamera", async () => {
   const { useEffect } = await import("react");
   return {
     QrCamera: (props: CameraProps) => {

@@ -125,7 +125,6 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           {(control) => (
             <TextArea
               {...control}
-              rows={3}
               maxLength={REASON_MAX_CHARS}
               value={note}
               onChange={(event) => {

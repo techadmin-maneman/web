@@ -253,14 +253,9 @@
 .left {
   display: grid;
   grid-template-columns: 1fr calc(2 * var(--tap) + var(--sp-48) + 2 * var(--sp-4));
-  gap: var(--sp-4) var(--sp-12);
+  gap: 0 var(--sp-12);
   align-items: center;
   margin-top: var(--sp-12);
-}
-
-.leftLabel {
-  font-size: var(--fs-15);
-  color: var(--ui-text);
 }
 
 .leftBox {
@@ -268,7 +263,7 @@
   text-align: center;
 }
 
-.leftError {
+.left > [data-told] {
   grid-column: 1 / -1;
 }
 

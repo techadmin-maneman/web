@@ -40,6 +40,8 @@ const READS = [
   "apps/ops/src/clients/BookVisit.tsx",
   "apps/ops/src/lib/useListKeyboard.ts",
   "packages/ui/PanelHead.tsx",
+  // No button gone: a refused code is marked in its own box, only while the keyboard is in it.
+  "packages/ui/CodeField.tsx",
   // What had it as a panel opened; as it closes, beside the shared question, whether it is in one closed under it.
   "packages/ui/useModal.ts",
   // A page just come to, whose heading is the one the page would give it to.

@@ -21,6 +21,9 @@ function watching(condition: string) {
   };
 }
 
+/** A mouse or a pen, not a finger, is what mostly points at this screen. */
+export const hasFinePointer = watching("(pointer: fine)").matches;
+
 const phone = watching(MEDIA.phone);
 const belowWide = watching(MEDIA.belowWide);
 const belowDesk = watching(MEDIA.belowDesk);

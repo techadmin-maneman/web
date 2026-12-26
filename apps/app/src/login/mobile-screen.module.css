@@ -13,11 +13,6 @@
   color: var(--ui-text-muted);
 }
 
-/* The number right under its label, as drawn. */
-.number {
-  margin-top: var(--sp-8);
-}
-
 .hint {
   margin: 0;
   text-align: center;

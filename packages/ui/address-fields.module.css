@@ -1,28 +1,14 @@
-/* An address's parts (./AddressFields.tsx): each the shared field's label, box, hint and error. */
+/* An address's pincode already checked (./AddressFields.tsx), shown in its box's place. */
 
 @layer base, ui;
 
 @layer ui {
   .label {
     margin: 0;
-    color: var(--ui-text-muted);
+    color: var(--ui-text);
   }
 
-  .hint,
-  .error {
-    margin: var(--sp-8) 0 0;
-  }
-
-  .hint {
-    color: var(--ui-text-muted);
-  }
-
-  .error {
-    color: var(--ui-error);
-  }
-
-  /* The pincode already checked, shown in its place. */
   .shown {
-    margin: var(--sp-8) 0 0;
+    margin: var(--field-gap) 0 0;
   }
 }

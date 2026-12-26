@@ -75,7 +75,7 @@ test("keeps the calendar's labels clear of its boxes on a phone", async ({ page 
   await page.goto("/ledger");
   await page.getByRole("button", { name: new RegExp(`^${copy.between}: `) }).click();
   const sheet = page.getByRole("dialog", { name: copy.between });
-  await expect(sheet.getByLabel(DATES.from, { exact: true })).toHaveCSS("margin-top", "8px");
+  await expect(sheet.getByLabel(DATES.from, { exact: true })).toHaveCSS("margin-top", "6px");
 });
 
 // The redesign's figures above the ledger: the UPI payments to record say what makes one, and open their task.

@@ -379,6 +379,8 @@ test("a loss needs its words, and a refusal names what was wrong", async ({ page
   await form.getByLabel(stock.record.lossNote).fill("Two burst in the heat");
   await form.getByRole("button", { name: stock.record.check }).click();
   await form.getByRole("button", { name: review.send }).click();
+  // The place had changed since the page opened, so the page is read again with no form open, and says why itself.
+  await expect(form).toHaveCount(0);
   await expect(page.getByText(stock.errors.place_id)).toBeVisible();
 });
 
@@ -436,10 +438,10 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
   await movements.getByRole("button", { name: opsCopy.tables.clear, exact: true }).click();
   await expect(rows).toHaveCount(3);
 
-  await movements.getByLabel(opsCopy.tables.search).fill("imran");
+  await movements.getByRole("searchbox", { name: opsCopy.tables.search }).fill("imran");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText(stock.movements.reasons.used);
-  await movements.getByLabel(opsCopy.tables.search).fill("nothing like it");
+  await movements.getByRole("searchbox", { name: opsCopy.tables.search }).fill("nothing like it");
   await expect(movements.getByText(opsCopy.tables.none)).toBeVisible();
 });
 

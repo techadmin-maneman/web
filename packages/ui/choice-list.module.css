@@ -7,7 +7,7 @@
 
 @layer ui {
   /* Twice the class, so its rows close up over the choices' own gap, and stand as rows over a choice's own line
-     (./field.module.css), whichever file the build sets first. */
+     (./ticks.module.css), whichever file the build sets first. */
   .ruled.ruled {
     gap: 0;
     border-top: var(--choice-rule-top);
@@ -27,7 +27,7 @@
   }
 
   /* At the row's middle, as its words are. */
-  .ruled input[type="radio"] {
+  .ruled :has(> input[type="radio"]) {
     margin-top: 0;
   }
 }

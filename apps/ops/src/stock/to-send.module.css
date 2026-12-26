@@ -290,9 +290,12 @@ li.beneath {
   white-space: nowrap;
 }
 
-.skus input {
+.skus :has(> * > input) {
   width: 100%;
   margin-top: 0;
+}
+
+.skus :is(input, input + span) {
   text-align: right;
 }
 

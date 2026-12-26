@@ -1,3 +1,4 @@
+import { states } from "@maneman/ui/words";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 // The Stock page's labels, and the pieces scanned by them (docs/decisions/0161-pieces-as-units.md,
 // 0162-scanning-labels.md). Only the Stock page reads it.
@@ -47,6 +48,7 @@ export const stockLabels = {
     stop: "Stop camera",
     opening: "Opening the camera…",
     refused: "No camera. Type the label.",
+    retry: states.retry,
   },
   scanned: (count: number) => keptWhole(`${items(count)} scanned`),
   remove: "Remove",

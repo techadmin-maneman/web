@@ -184,7 +184,11 @@ const failedLines = () => [...page.querySelectorAll("[role=alert]")].map((each) 
 it("holds Not right while Happy is on its way, and does not say one's refusal under the other", async () => {
   const copy = live.signOff;
   onHome(SignOffPanel, { sign_off: { state: "asked", asks: 1, flag_text: null, signed_at: null } });
-  for (const check of Object.values(copy.checks)) await press(check);
+  for (const box of page.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    act(() => {
+      box.click();
+    });
+  }
   await press(copy.happy);
   await press(copy.notRight);
   expect(page.querySelector("textarea")).toBeNull();

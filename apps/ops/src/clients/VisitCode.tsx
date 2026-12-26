@@ -128,7 +128,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
   return (
     <Drawer title={copy.drawerTitle(plainDate(visit.date))} busy={busy} onClose={onClose}>
       <form onSubmit={missing.press(apply)}>
-        <Field label={copy.label} error={missing.at("code")} announce>
+        <Field label={copy.label} error={missing.at("code")}>
           {(control) => (
             <TextInput
               {...control}

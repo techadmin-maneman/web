@@ -4,7 +4,7 @@
 
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Radio } from "../../packages/ui/Field.tsx";
 import { ProblemCard } from "../../packages/ui/ProblemCard.tsx";
@@ -95,6 +95,173 @@ describe("the stepper", () => {
     press("Two more tape strips");
     expect(page.textContent).toContain("Tape strips, 7");
     expect(key("Two more tape strips")?.getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("a key held down", () => {
+  const down = (label: string) => {
+    act(() => {
+      key(label)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+    });
+  };
+  /** The clock on by `ms`, the page drawn again after each step, as it is between two of them. */
+  const wait = (ms: number) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      act(() => {
+        vi.advanceTimersByTime(Math.min(20, end - Date.now()));
+      });
+    }
+  };
+  /** The key let go: the browser says so, then sends the press itself. */
+  const letGo = (label: string) => {
+    act(() => {
+      key(label)?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      key(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    });
+  };
+  const more = "Two more tape strips";
+  const said = () => page.querySelector('[role="status"]')?.textContent;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const start = (max: number) => {
+    act(() => {
+      root.render(createElement(Counted, { start: 0, max }));
+    });
+  };
+
+  it("steps again after 400 ms and every 120 ms after, and letting go adds nothing", () => {
+    start(100);
+    down(more);
+    wait(399);
+    expect(said()).toBe("Tape strips, 0");
+    wait(1);
+    expect(said()).toBe("Tape strips, 2");
+    wait(240);
+    expect(said()).toBe("Tape strips, 6");
+    letGo(more);
+    wait(2000);
+    expect(said()).toBe("Tape strips, 6");
+  });
+
+  it("stops at its limit", () => {
+    start(5);
+    down(more);
+    wait(5000);
+    expect(said()).toBe("Tape strips, 5");
+    letGo(more);
+    expect(said()).toBe("Tape strips, 5");
+  });
+
+  it("counts a short press once", () => {
+    start(100);
+    down(more);
+    wait(100);
+    letGo(more);
+    wait(2000);
+    expect(said()).toBe("Tape strips, 2");
+  });
+
+  it.each([
+    ["the pointer leaves it", () => key(more)?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }))],
+    [
+      "the browser takes the press",
+      () => key(more)?.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true })),
+    ],
+    ["the window is left", () => window.dispatchEvent(new Event("blur"))],
+    ["the page is hidden, as by a call", () => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("stops when %s", (_, away) => {
+    start(100);
+    down(more);
+    wait(400);
+    act(() => {
+      away();
+    });
+    wait(5000);
+    expect(said()).toBe("Tape strips, 2");
+  });
+
+  it("is a press again after a hold that ended elsewhere, and from the keyboard", () => {
+    start(100);
+    down(more);
+    wait(400);
+    act(() => {
+      key(more)?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    });
+    press(more);
+    expect(said()).toBe("Tape strips, 4");
+    down(more);
+    letGo(more);
+    expect(said()).toBe("Tape strips, 6");
+  });
+});
+
+describe("a count typed as well as stepped", () => {
+  const heard: number[] = [];
+  function Typed({ start }: { start: number }) {
+    const [count, setCount] = useState(start);
+    return createElement(Stepper, {
+      value: count,
+      onChange: setCount,
+      onType: (value: number) => {
+        heard.push(value);
+        setCount(value);
+      },
+      typeLabel: "Type how many",
+      min: 1,
+      max: 20,
+      lessLabel: "One fewer",
+      moreLabel: "One more",
+      said: `Tape strips, ${String(count)}`,
+    });
+  }
+  const box = () => page.querySelector<HTMLInputElement>('input[aria-label="Type how many"]');
+  const type = (words: string, end: string) => {
+    press("Type how many");
+    act(() => {
+      const input = box();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, words);
+      input?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      if (end === "leave") box()?.blur();
+      else box()?.dispatchEvent(new KeyboardEvent("keydown", { key: end, bubbles: true, cancelable: true }));
+    });
+  };
+
+  beforeEach(() => {
+    heard.length = 0;
+    act(() => {
+      root.render(createElement(Typed, { start: 4 }));
+    });
+  });
+
+  it.each([
+    ["12", "Enter", [12]],
+    ["12", "leave", [12]],
+    ["400", "Enter", [20]],
+    ["0", "Enter", [1]],
+    ["-3", "leave", [1]],
+    ["007", "Enter", [7]],
+    ["", "Enter", []],
+    ["4", "Enter", []],
+    ["12", "Escape", []],
+  ])("takes “%s” ended with %s as %j, once and in bounds", (typed, end, sent) => {
+    type(typed, end);
+    expect(heard).toEqual(sent);
+    expect(box()).toBeNull();
+    expect(key("Type how many")?.textContent).toBe(String(sent[0] ?? 4));
+  });
+
+  it("gives the keyboard back to the figure after Enter", () => {
+    type("12", "Enter");
+    expect(document.activeElement).toBe(key("Type how many"));
   });
 });
 

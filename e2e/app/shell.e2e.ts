@@ -302,7 +302,7 @@ test("edges fields and switches at 3:1 or more against the ground (WCAG 1.4.11)"
   const paper = rgbOf(await style(page.locator("body"), "background-color"));
   const off = page.getByRole("switch", { checked: false }).first();
   await expect(off).toBeVisible();
-  expect(contrast(rgbOf(await style(off, "border-top-color")), paper)).toBeGreaterThanOrEqual(3);
+  expect(contrast(rgbOf(await style(off, "background-color")), paper)).toBeGreaterThanOrEqual(3);
 
   // A switch is drawn small, as the design draws it, and answers a tap 44 px tall.
   const box = await off.boundingBox();

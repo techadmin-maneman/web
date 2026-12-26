@@ -156,7 +156,7 @@ test.describe("the service area", () => {
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110024")).toBeVisible();
     await narrow.getByLabel(opsCopy.areas.tabs.served).selectOption("");
-    await narrow.getByLabel(opsCopy.tables.search).fill("saket");
+    await narrow.getByRole("searchbox", { name: opsCopy.tables.search }).fill("saket");
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110017")).toBeVisible();
   });
@@ -686,6 +686,7 @@ test.describe("the service area", () => {
     await expect(row(page, "400050")).toHaveCount(1);
   });
 
+  // The box names the file whose rows wait beneath it, so no other is given while this one's are on their way.
   // Saving a file did nothing at all, and said nothing, where a colleague had made its changes first.
   test("says a file has no changes left once a colleague has made them", async ({ page }) => {
     const theirs = but("110024", { launch_on: "2026-11-01" }).filter((each) => each.pincode !== "122018");
@@ -749,6 +750,9 @@ test.describe("the service area", () => {
     await open(page, "/settings/areas");
     await upload(page, "pincode,launch_on\n110017,2026-09-01\n");
     await expect(page.getByRole("alert")).toContainText("Not the file from Download CSV");
+    // The box's own refusal: red, and heard with it.
+    await expect(page.getByLabel(served.upload.label)).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel(served.upload.label)).toHaveAccessibleDescription(new RegExp(served.upload.badHeader));
     await expect(page.getByRole("button", { name: opsCopy.areas.served.upload.apply })).toHaveCount(0);
   });
 });

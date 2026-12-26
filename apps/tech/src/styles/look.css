@@ -16,13 +16,11 @@
   --screen-gutter: var(--sp-20);
   --small-text: var(--fs-15);
   --radio-size: var(--sp-24);
-  --check-row-height: var(--tap-row);
   /* A ruled list's choice as the outcome's Result and the language sheet draw them: the prototype's 60 px from rule to
      rule; no rule over the first, its name in the medium weight. */
   --choice-row-height: calc(var(--btn-lg) + var(--sp-4));
   --choice-rule-top: 0;
   --choice-weight: var(--weight-medium);
-  --check-box-size: var(--sp-24);
 
   /* The tab bar on white: its current tab in navy, under a 2 px navy mark; and a sheet's panel on white. */
   --nav-ground: var(--ui-raised);

@@ -1,7 +1,7 @@
 // The account's change of mobile number: both numbers proved by a code each, then ops decide, each state in the
 // same card.
 
-import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -9,7 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
+import { mobileDigits } from "@maneman/web-kit/mobile";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
@@ -54,10 +54,12 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
 /** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
 function Withdrawal(props: {
   busy: boolean;
+  /** The codes are on their way, and this waits for them. */
+  checking: boolean;
   once: (work: () => Promise<void>) => Promise<void>;
   onChanged: () => void;
 }) {
-  const { busy, once, onChanged } = props;
+  const { busy, checking, once, onChanged } = props;
   const [problem, setProblem] = useState<string | null>(null);
   const withdraw = () =>
     once(async () => {
@@ -77,7 +79,8 @@ function Withdrawal(props: {
         size="small"
         inRow
         className={styles.withdraw}
-        busy={busy}
+        busy={busy && !checking}
+        settling={checking}
         onClick={() => void withdraw()}
       >
         {copy.withdraw}
@@ -91,6 +94,7 @@ function ProvingCodes({
   change,
   codes,
   notes,
+  checking,
   busy,
   onCode,
   onCheck,
@@ -99,12 +103,17 @@ function ProvingCodes({
   change: NumberChange;
   codes: Record<Which, string>;
   notes: Record<Which, string | null>;
+  /** While the codes are on their way: taking the change back holds the form too, and leaves the boxes as they are. */
+  checking: boolean;
   busy: boolean;
   onCode: (which: Which, code: string) => void;
   onCheck: (pending: readonly Which[]) => void;
   children: ReactNode;
 }) {
-  const proven = (which: Which) => (which === "old" ? change.old_verified : change.new_verified);
+  // Said as soon as its code is right, before the change is read again.
+  const proven = (which: Which) =>
+    notes[which] === copy.proven || (which === "old" ? change.old_verified : change.new_verified);
+  const labels = { old: copy.oldCode, new: copy.newCode(change.new_mobile) };
   return (
     <form
       noValidate
@@ -115,36 +124,73 @@ function ProvingCodes({
       }}
     >
       {(["old", "new"] as const).map((which) => (
-        <div key={which} className={styles.formField}>
-          <p className={typeLook("secondary", styles.formLabel)} aria-hidden="true">
-            {which === "old" ? copy.oldCode : copy.newCode(change.new_mobile)}
-          </p>
-          {proven(which) ? (
-            <span className={typeLook("secondary", styles.muted)}>{copy.proven}</span>
-          ) : (
-            <CodeField
-              label={which === "old" ? copy.oldCode : copy.newCode(change.new_mobile)}
-              value={codes[which]}
-              invalid={notes[which] !== null}
-              describedBy={notes[which] === null ? undefined : `${which}-code-error`}
-              onChange={(digits) => {
-                onCode(which, digits);
-              }}
-            />
-          )}
-          {!proven(which) && notes[which] !== null && (
-            <InlineMessage tone="error" className={styles.error} id={`${which}-code-error`}>
-              {notes[which]}
-            </InlineMessage>
-          )}
-        </div>
+        <Field
+          key={which}
+          className={styles.formField}
+          label={labels[which]}
+          error={proven(which) ? null : notes[which]}
+        >
+          {(control) =>
+            proven(which) ? (
+              <output id={control.id} className={typeLook("secondary", styles.muted)}>
+                {copy.proven}
+              </output>
+            ) : (
+              <CodeField
+                id={control.id}
+                label={labels[which]}
+                value={codes[which]}
+                invalid={notes[which] !== null}
+                describedBy={control["aria-describedby"]}
+                checking={checking}
+                onChange={(digits) => {
+                  onCode(which, digits);
+                }}
+              />
+            )
+          }
+        </Field>
       ))}
-      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
+      <Button
+        variant="primary"
+        size="control"
+        className={styles.primary}
+        type="submit"
+        busy={checking}
+        settling={busy && !checking}
+      >
         {copy.check}
       </Button>
       {children}
     </form>
   );
+}
+
+/** The code typed for each number, what the last check said of each until it is typed again, and the check itself. */
+function useCodes() {
+  const [codes, setCodes] = useState<Record<Which, string>>({ old: "", new: "" });
+  const [notes, setNotes] = useState<Record<Which, string | null>>({ old: null, new: null });
+  const [checking, setChecking] = useState(false);
+
+  const onCode = (which: Which, code: string) => {
+    setCodes({ ...codes, [which]: code });
+    setNotes({ ...notes, [which]: null });
+  };
+  const check = async (requestId: string, pending: readonly Which[]) => {
+    const next = { ...notes };
+    setChecking(true);
+    for (const which of pending) {
+      if (codes[which].length !== ONE_TIME_CODE.digits) continue;
+      next[which] = codeNote(await api.verifyNumberChange(requestId, which, codes[which]));
+    }
+    setChecking(false);
+    setNotes(next);
+  };
+  const clear = () => {
+    setCodes({ old: "", new: "" });
+    setNotes({ old: null, new: null });
+  };
+  return { codes, notes, checking, onCode, check, clear };
 }
 
 /** The new number to move to, under what ops decided about the last change, if anything. */
@@ -173,20 +219,14 @@ function StartChange({
       }}
     >
       {decided !== null && <Decided decided={decided} />}
-      <Field
-        labelHidden
-        announce
-        label={copy.newNumber}
-        error={problem}
-        look={{ error: messageLook({ tone: "error", className: styles.error }) }}
-      >
+      <Field labelHidden label={copy.newNumber} error={problem}>
         {(control) => (
           <MobileInput
             {...control}
             className={styles.numberField}
             prefix={copy.prefix}
             placeholder={copy.placeholder}
-            value={formatMobileField(typed)}
+            value={typed}
             onChange={(event) => {
               onTyped(event.target.value);
             }}
@@ -210,8 +250,7 @@ export function NumberChangeCard({
   onChanged: () => void;
 }) {
   const [typed, setTyped] = useState("");
-  const [codes, setCodes] = useState<Record<Which, string>>({ old: "", new: "" });
-  const [notes, setNotes] = useState<Record<Which, string | null>>({ old: null, new: null });
+  const { check: checkCodes, clear, ...proving } = useCodes();
   const [problem, setProblem] = useState<string | null>(null);
   // Starting again withdraws the request just made and sends a fresh pair of codes, and each
   // check spends one of a small budget of attempts. Either way, two taps cost twice for one intent.
@@ -227,8 +266,7 @@ export function NumberChangeCard({
       const answer = await api.startNumberChange(digits);
       if (answer.ok) {
         setProblem(null);
-        setCodes({ old: "", new: "" });
-        setNotes({ old: null, new: null });
+        clear();
         onChanged();
       } else {
         setProblem(startProblem(answer));
@@ -237,16 +275,11 @@ export function NumberChangeCard({
 
   const check = (requestId: string, pending: readonly Which[]) =>
     once(async () => {
-      const next = { ...notes };
-      for (const which of pending) {
-        if (codes[which].length !== ONE_TIME_CODE.digits) continue;
-        next[which] = codeNote(await api.verifyNumberChange(requestId, which, codes[which]));
-      }
-      setNotes(next);
+      await checkCodes(requestId, pending);
       onChanged();
     });
 
-  const withdrawal = <Withdrawal busy={busy} once={once} onChanged={onChanged} />;
+  const withdrawal = <Withdrawal busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />;
 
   return (
     <section className={styles.card} aria-labelledby="change">
@@ -262,12 +295,8 @@ export function NumberChangeCard({
       {change?.state === "verifying" && (
         <ProvingCodes
           change={change}
-          codes={codes}
-          notes={notes}
+          {...proving}
           busy={busy}
-          onCode={(which, code) => {
-            setCodes({ ...codes, [which]: code });
-          }}
           onCheck={(pending) => void check(change.request_id, pending)}
         >
           {withdrawal}

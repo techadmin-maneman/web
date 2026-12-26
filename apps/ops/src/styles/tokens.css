@@ -102,7 +102,7 @@
   --table-column-fit: var(--ops-column-fit);
   --table-column-name: var(--ops-column-state);
   /* The shared boxes' widths, by what each holds (packages/ui/Field.tsx's BoxWidth). */
-  --box-figure: var(--ops-figure);
+  --box-figure: calc(var(--ops-figure) + var(--sp-12)); /* its column's figures, and a box's room at their sides */
   --screen-max: var(--ops-list);
   --box-amount: var(--ops-column-wide);
   --box-date: var(--ops-date);

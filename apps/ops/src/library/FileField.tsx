@@ -83,7 +83,6 @@ export function FileField(props: {
       className={classes(form.field, form.wide)}
       box="file"
       hint={leftOut === "" ? undefined : <span role="status">{leftOut}</span>}
-      announce={chosen.state === "refused" || waits !== undefined}
       error={refused ?? waits}
     >
       {(control) => (
@@ -92,9 +91,8 @@ export function FileField(props: {
           words={copy.pick}
           accept=".txt,.docx,.pdf"
           disabled={sending}
-          onChange={(event) => {
-            choose(event.target.files?.[0] ?? null);
-          }}
+          reading={chosen.state === "reading"}
+          onFile={choose}
         />
       )}
     </Field>

@@ -6,7 +6,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { Field, FileInput } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
@@ -18,9 +19,11 @@ import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import type { Stock } from "../api.ts";
+import { FILE_UNREAD } from "../content/common.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
 import { saveFile } from "../lib/save-file.ts";
+import { useFileText } from "../lib/useFileText.ts";
 import {
   movementsTemplate,
   readMovements,
@@ -106,19 +109,25 @@ function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
   );
 }
 
+/** Why the file chosen gives no rows, beneath its box; null while it does, or none is chosen. */
+function fileError(unread: boolean, read: MovementsRead | null): string | null {
+  if (unread) return FILE_UNREAD;
+  return read === null || read.ok ? null : words[read.reason];
+}
+
 /** The template to download, and the file chosen, with why it is not a movements file where it is not. */
 function TemplateAndFile(props: {
   stock: Stock;
   read: MovementsRead | null;
   /** While its rows are being recorded, the file stays as it is. */
   busy: boolean;
-  onText: (text: string) => void;
-  /** As the picker opens: what was read is let go, so a cancelled pick shows no file and nothing to record. */
-  onPick: () => void;
+  /** What the file holds, or null once it is removed. */
+  onText: (text: string | null) => void;
   /** What a press found still needed of it. */
   missing: string | null;
 }) {
   const { read } = props;
+  const file = useFileText(props.onText);
   return (
     <>
       <div>
@@ -137,23 +146,15 @@ function TemplateAndFile(props: {
         label={words.file}
         hint={words.fileHint}
         className={form.field}
-        error={read === null || read.ok ? props.missing : words[read.reason]}
+        error={fileError(file.unread, read) ?? props.missing}
       >
         {(control) => (
-          <FileInput
+          <FilePick
             {...control}
-            className={form.file}
             accept=".csv,text/csv"
             disabled={props.busy}
-            // Emptied as it opens, so the same file, fixed, is read again.
-            onClick={(event) => {
-              event.currentTarget.value = "";
-              props.onPick();
-            }}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file !== undefined) void file.text().then(props.onText);
-            }}
+            reading={file.reading}
+            onFile={file.onFile}
           />
         )}
       </Field>
@@ -207,11 +208,12 @@ function MovementsForm(props: {
           read={read}
           busy={busy}
           missing={missing.at("file")}
-          onPick={() => {
-            // What landed and what stopped stay said until a file is read, should the pick be cancelled.
-            setRead(null);
-          }}
           onText={(text) => {
+            if (text === null) {
+              setRead(null);
+              return;
+            }
+            // What landed and what stopped stay said until another file is read.
             setStopped(null);
             setFailure(null);
             setRead(readMovements(text, props.stock, props.deliveries));

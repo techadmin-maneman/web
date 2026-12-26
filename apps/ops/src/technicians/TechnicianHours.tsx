@@ -83,7 +83,7 @@ const weekOf = (hours: readonly Day[]): Week => ({
 
 /**
  * The week's two ways, every box in view: the city's hours, or their own week, its days and when they start and end,
- * quieter while the city's are chosen. A day or a time changed chooses their own week; the city's chosen again keeps
+ * at rest while the city's are chosen. A day or a time changed chooses their own week; the city's chosen again keeps
  * what was typed, for a change of mind.
  */
 function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void }) {

@@ -6,6 +6,7 @@
 // the app offers chosen (ADR 0085, ADR 0086).
 
 import type { Page } from "@playwright/test";
+import { expectBoxRooms } from "../box-rooms.ts";
 import { expect, test } from "../support.ts";
 import { confirmedByRazorpay, fakeCheckout, noRealCheckout } from "./checkout-fakes.ts";
 import { continueToPayment, OPEN_TIMES } from "./picking.ts";
@@ -56,6 +57,8 @@ test("asks a client with no address for it first, then books", async ({ page }) 
   await expect(where.getByText(appCopy.booking.step(1, 3))).toBeAttached();
   // No rule above the form, where nothing stands over it to part from.
   await expect(where.locator("form")).toHaveCSS("border-top-width", "0px");
+  // Every label, and the notes' hint, a gap from its box, whatever the sheet's own paragraphs keep.
+  await expectBoxRooms(where, 10);
   await scanOf(page);
   await where.getByLabel(appCopy.profile.form.flat).fill("House 4417");
   await where.getByLabel(appCopy.profile.form.line1).fill("Tower C");

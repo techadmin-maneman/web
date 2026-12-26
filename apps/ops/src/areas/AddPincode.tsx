@@ -118,7 +118,7 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
     <div>
       <div className={form.fields}>
         {pincode === null && (
-          <Field label={copy.pincode} error={missing.at("pincode")} announce>
+          <Field label={copy.pincode} error={missing.at("pincode")}>
             {(control) => (
               <TextInput
                 {...control}
@@ -133,7 +133,7 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
             )}
           </Field>
         )}
-        <Field label={copy.area} error={missing.at("area")} announce>
+        <Field label={copy.area} error={missing.at("area")}>
           {(control) => (
             <TextInput
               {...control}

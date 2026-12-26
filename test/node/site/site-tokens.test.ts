@@ -9,6 +9,8 @@ import { rawValues } from "../raw-values.ts";
 
 const SOURCE = "site/src";
 const TOKENS = "packages/brand/tokens.css";
+/** The shared parts' own sizes, a field's gap among them, which the site takes with them (site/src/styles/global.css). */
+const SHARED_TOKENS = "packages/ui/base.css";
 /** The site's own layer, where its values are written, as tokens.css's are. */
 const SITE_TOKENS = "site/src/styles/tokens-site.css";
 
@@ -28,7 +30,7 @@ function cssOf(path: string): string {
 
 const styled = files(SOURCE).filter((path) => /\.(astro|css)$/.test(path) && path !== SITE_TOKENS);
 const defined = new Set(
-  [TOKENS, SITE_TOKENS].flatMap((file) =>
+  [TOKENS, SHARED_TOKENS, SITE_TOKENS].flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1] ?? ""),
   ),
 );

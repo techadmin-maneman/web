@@ -4,7 +4,7 @@
 
 import { isFocusFree } from "@maneman/ui/arrival";
 import type { Choice } from "@maneman/ui/Field";
-import { SelectField } from "@maneman/ui/FieldRows";
+import { SelectField } from "@maneman/ui/Field";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
 import { hasName } from "@rules/lib/person-name.ts";
 import { PeriodRange } from "@maneman/ui/TableTools";

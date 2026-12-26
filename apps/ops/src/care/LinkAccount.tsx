@@ -1,9 +1,9 @@
 // Beside an Instagram chat nobody is known by (docs/decisions/0414-instagram-in-the-inbox.md): the client it is linked
 // to, found as a name or a number is typed, or whoever writes there saved as someone new, under the number they give.
 
+import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
-import { Field } from "@maneman/ui/Field";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Note } from "@maneman/ui/Note";
@@ -102,11 +102,10 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
           {(control) => (
             <MobileInput
               {...control}
-              className={styles.mobile}
               prefix="+91"
               value={mobile}
               onChange={(event) => {
-                setMobile(event.target.value);
+                setMobile(fieldDigits(event.target.value));
               }}
             />
           )}

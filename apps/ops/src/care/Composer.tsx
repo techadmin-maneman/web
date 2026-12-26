@@ -69,7 +69,6 @@ function ReplyBox(props: {
           {...control}
           ref={props.ref}
           className={styles.box}
-          rows={3}
           maxLength={4096}
           value={text}
           onChange={(event) => {

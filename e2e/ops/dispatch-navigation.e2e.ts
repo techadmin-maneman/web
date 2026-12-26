@@ -42,7 +42,7 @@ test("opens on the week and the search a link asks for", async ({ page }) => {
   await answer(page, { [READ_BOARD]: json(BOARD), [READ_ROOM]: json(ROOM) });
   await page.goto("/dispatch?from=2025-09-19&find=Sohna");
 
-  await expect(page.getByLabel(opsCopy.dispatch.tools.find)).toHaveValue("Sohna");
+  await expect(page.getByRole("searchbox", { name: opsCopy.dispatch.tools.find })).toHaveValue("Sohna");
   await expect(page.getByRole("rowheader")).toHaveText(["Faizan AliSohna Rd"]);
   await expect.poll(() => asked[0]).toBe("?from=2025-09-19");
 });
@@ -66,7 +66,7 @@ test("keeps its week, city, search and open visit in the address, so Back from a
   await open(page, { "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]) });
   await page.getByRole("button", { name: opsCopy.dispatch.tools.next }).click();
   await chooseCity(page, "Delhi");
-  await page.getByLabel(opsCopy.dispatch.tools.find).fill("Rohit");
+  await page.getByRole("searchbox", { name: opsCopy.dispatch.tools.find }).fill("Rohit");
   await press(page, opsCopy.dispatch.board.found(ROHIT_BLOCK));
   const kept = `?from=2025-09-26&city=Delhi&find=Rohit&visit=${ROHIT_JOB?.appointment_id ?? ""}`;
   await expect.poll(() => new URL(page.url()).search).toBe(kept);
@@ -77,7 +77,7 @@ test("keeps its week, city, search and open visit in the address, so Back from a
 
   await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: opsCopy.shell.city.label("Delhi") })).toBeVisible();
-  await expect(page.getByLabel(opsCopy.dispatch.tools.find)).toHaveValue("Rohit");
+  await expect(page.getByRole("searchbox", { name: opsCopy.dispatch.tools.find })).toHaveValue("Rohit");
 });
 
 // 168 technicians made a board 15,000 px tall whose day headers scrolled away, with no way to find a row.
@@ -89,7 +89,7 @@ test("keeps its header row and technicians' column in place, and finds a row by 
   expect(await page.getByRole("columnheader").first().evaluate(position)).toBe("sticky");
   expect(await page.getByRole("rowheader").first().evaluate(position)).toBe("sticky");
 
-  const find = page.getByLabel(opsCopy.dispatch.tools.find);
+  const find = page.getByRole("searchbox", { name: opsCopy.dispatch.tools.find });
   await find.fill("Sohna");
   await expect(page.getByRole("rowheader")).toHaveText(["Faizan AliSohna Rd"]);
   await find.fill("kabir");
@@ -101,7 +101,7 @@ test("keeps its header row and technicians' column in place, and finds a row by 
 // An area on a block found nothing, and a client found left a row of eight with no sign of theirs.
 test("finds a visit by its area or its client, and outlines the blocks it found", async ({ page }) => {
   await open(page);
-  const find = page.getByLabel(opsCopy.dispatch.tools.find);
+  const find = page.getByRole("searchbox", { name: opsCopy.dispatch.tools.find });
   const found = page.locator("[data-match]");
 
   await find.fill("dlf 4");

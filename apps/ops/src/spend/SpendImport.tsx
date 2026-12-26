@@ -7,14 +7,17 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { Field, FileInput, Select } from "@maneman/ui/Field";
+import { Field, Select } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { roundRupees } from "@maneman/web-kit/money";
 import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
+import { FILE_UNREAD } from "../content/common.ts";
 import { spend as copy } from "../content/spend.ts";
+import { useFileText } from "../lib/useFileText.ts";
 import { readSpendCsv, type SpendRead } from "./spend-csv.ts";
 import { spendApi } from "./spend-api.ts";
 
@@ -39,6 +42,9 @@ export function SpendImport(props: {
   const unread = read === null || read.ok ? null : readWords(read);
   const missing = useMissing({ file: read === null ? copy.import.missing : unread }, () => unread);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const file = useFileText((text) => {
+    setRead(text === null ? null : readSpendCsv(text));
+  });
   const submit = () =>
     once(async () => {
       if (read?.ok !== true) return;
@@ -66,20 +72,9 @@ export function SpendImport(props: {
             </Select>
           )}
         </Field>
-        <Field label={copy.import.file} className={form.field} error={missing.at("file")}>
+        <Field label={copy.import.file} className={form.field} error={file.unread ? FILE_UNREAD : missing.at("file")}>
           {(control) => (
-            <FileInput
-              {...control}
-              className={form.file}
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                void file?.text().then((text) => {
-                  setRead(readSpendCsv(text));
-                });
-              }}
-            />
+            <FilePick {...control} accept=".csv,text/csv" disabled={busy} reading={file.reading} onFile={file.onFile} />
           )}
         </Field>
         {read?.ok === true && <Note>{readWords(read)}</Note>}

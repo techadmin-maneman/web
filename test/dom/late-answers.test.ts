@@ -14,7 +14,7 @@ import { SessionsCard } from "../../apps/app/src/profile/SessionsCard.tsx";
 import type { ServedPincode } from "../../apps/ops/src/api.ts";
 import { ChosenPincodes } from "../../apps/ops/src/areas/Chosen.tsx";
 import { OpenCity } from "../../apps/ops/src/areas/OpenCity.tsx";
-import { useUpload } from "../../apps/ops/src/areas/Served.tsx";
+import { useUpload } from "../../apps/ops/src/areas/FromFile.tsx";
 import { areas } from "../../apps/ops/src/content/areas.ts";
 import { AlertsScreen } from "../../apps/tech/src/alerts/AlertsScreen.tsx";
 import { signIn } from "../../apps/tech/src/content.ts";
@@ -249,10 +249,7 @@ it("leaves the pincodes of a district shown since as those before them are added
 
 it("keeps the file chosen since as the one before it is added", () => {
   const read = (says: string) => ({ step: "failed", says }) as const;
-  const hook = renderHook(() => {
-    const [upload, setUpload] = useUpload();
-    return { upload, setUpload };
-  });
+  const hook = renderHook(() => useUpload());
   const [before, since] = [read("before"), read("since")];
   act(() => {
     hook.current().setUpload(before);

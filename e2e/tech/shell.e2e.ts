@@ -227,6 +227,33 @@ test("a code the API has closed takes the sign-in back to sending one, not to a 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
 });
 
+test("a wrong code marks its boxes and says so beneath them, until the next one is typed", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.signedIn = false;
+  await page.goto("/");
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/tech/auth/verify", async (route) => {
+    await held;
+    await route.fulfill({ json: { verified: false, attempts_left: 4 } });
+  });
+  await page.getByRole("textbox", { name: techCopy.signIn.mobileLabel }).fill("9811000000");
+  await page.getByRole("button", { name: techCopy.signIn.sendCode }).click();
+  const code = page.getByRole("textbox", { name: techCopy.signIn.codeLabel });
+  await code.fill(LOCAL_LOGIN_CODE);
+  // On its way: the boxes hold what they have.
+  await expect(code).not.toBeEditable();
+  answer(undefined);
+
+  await expect(page.getByRole("alert")).toHaveText(techCopy.signIn.attemptsLeft(4));
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  await expect(code).toHaveAccessibleDescription(techCopy.signIn.attemptsLeft(4));
+  await expect(code).toHaveValue("");
+  expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.type("1");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(code).not.toHaveAttribute("aria-invalid", "true");
+});
+
 test("a screen that fails to draw says so and offers a reload, and the reload loses nothing", async ({ page }) => {
   const fake = await fakeTech(page);
   await page.goto("/");

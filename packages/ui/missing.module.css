@@ -7,4 +7,9 @@
     margin: var(--sp-8) 0 0;
     color: var(--ui-text-muted);
   }
+
+  /* Straight in a panel, which has no room at its sides of its own, it stands in from the edges as its button does. */
+  :where([data-panel]) > .missing {
+    margin-inline: var(--form-inset);
+  }
 }

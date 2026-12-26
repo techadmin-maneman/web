@@ -32,7 +32,7 @@ function DayBox(props: {
   readonly onTake: () => void;
 }) {
   return (
-    <Field label={props.name} error={props.why === null ? null : keptWhole(props.why)} announce>
+    <Field label={props.name} error={props.why === null ? null : keptWhole(props.why)}>
       {(control) => (
         <TextInput
           {...control}

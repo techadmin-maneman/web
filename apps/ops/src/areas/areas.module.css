@@ -175,7 +175,6 @@
 .launchDate {
   display: block;
   width: var(--ops-date);
-  margin-top: var(--sp-8);
 }
 
 .actions {

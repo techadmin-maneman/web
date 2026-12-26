@@ -2,14 +2,16 @@
 // number, amount and date is made up. Local builds alone carry them.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { states } from "../words.ts";
 
 export const LIBRARY = { title: "The library", open: "Open it", icons: "Every icon" } as const;
 
-/** The nine groups, in the page's order. */
+/** The ten groups, in the page's order. */
 export const GROUPS = {
   buttons: "Buttons and links",
   sheets: "Sheets, drawers, menus",
-  boxes: "Boxes and ticks",
+  boxes: "Boxes",
+  ticks: "Ticks, files, addresses",
   days: "Days, times, choices",
   messages: "Messages and questions",
   lists: "Lists and tables",
@@ -27,7 +29,10 @@ export const STATES = {
   focus: "Keyboard focus",
   chosen: "Chosen",
   busy: "Busy",
+  checking: "Checking",
+  finding: "Finding",
   off: "Not usable",
+  locked: "Can’t be changed",
   wrong: "Wrong",
   empty: "Empty",
   filled: "Filled",
@@ -113,12 +118,25 @@ export const FIELDS = {
   noBuilding: "Choose the building from the list.",
   every: "Service every",
   days: "days",
+  rupees: "Rs.",
   minutes: "min",
   metres: "metres",
   note: "Note for the technician",
+  noteLong: "Say what the technician should do.",
   noteText: "Please call from the lobby, the bell doesn’t work.",
   city: "City",
   cities: ["Gurgaon", "Delhi", "Noida"],
+  allCities: "All cities",
+  choose: "Choose",
+  noCity: "Choose a city.",
+  came: "Hair patches that came",
+  noDays: "Enter 1 to 90 days.",
+  before: "Before",
+  visits: [
+    ["2026-08-04", "Tue 4 Aug"],
+    ["2026-10-09", "Fri 9 Oct"],
+    ["2026-12-12", "Sat 12 Dec"],
+  ],
   day: "Day",
   mobile: "Mobile",
   noMobile: "Enter a 10-digit number.",
@@ -137,10 +155,14 @@ export const FIELDS = {
   find: "Name, number or area",
   strips: "Tape strips",
   stripsSaid: (count: number) => keptWhole(`${String(count)} strips`),
+  typeStrips: "Type how many tape strips",
   fewer: "One fewer",
   extra: "One more",
   share: "Grey hair",
-  file: "Choose a file",
+  report: "Report",
+  reportName: "Spends, December.csv",
+  reportLongName: "Spends by campaign and by city, December 2026, second copy.csv",
+  notReport: "This isn’t the ad account’s report.",
   photos: "Add photos",
   codeOf: "MM-2041",
   scan: {
@@ -150,6 +172,7 @@ export const FIELDS = {
     stop: "Stop scanning",
     opening: "Opening the camera…",
     refused: "The camera didn’t open. Type the label instead.",
+    retry: states.retry,
   },
   building: {
     label: "Building or street",
@@ -222,11 +245,6 @@ export const DAYS = {
   serviceTakes: keptWhole("1 h 30 min"),
   replacement: "Replacement",
   replacementTakes: keptWhole("2 h"),
-  shade: "Shade",
-  shades: [
-    { value: "1b", label: "Natural black" },
-    { value: "2", label: "Darkest brown" },
-  ],
   everyFew: "Every few days",
   setDay: "On a set day each month",
   howMany: "How many days",

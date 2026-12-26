@@ -3,13 +3,13 @@
 // and where they came from, which must be picked before it saves, since a call carries nothing else. A number
 // we hold is put on that client's record as a call, and their record is offered.
 
+import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { Field } from "@maneman/ui/Field";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Refused } from "@maneman/ui/Refusal";
@@ -25,7 +25,6 @@ import { foundUs } from "../content/found-us.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { clientPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
-import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 import type { CityDraft } from "./FindCity.tsx";
 
@@ -145,11 +144,10 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
           {(control) => (
             <MobileInput
               {...control}
-              className={styles.mobile}
               prefix="+91"
               value={mobile}
               onChange={(event) => {
-                setMobile(event.target.value);
+                setMobile(fieldDigits(event.target.value));
               }}
             />
           )}

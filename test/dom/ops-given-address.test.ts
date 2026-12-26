@@ -43,3 +43,17 @@ it("says a pincode is six digits, where five are typed", () => {
   expect(page.textContent).toContain(givenAddress.invalid);
   expect(givenAddress.invalid).toContain("6-digit");
 });
+
+it("says once what every box left out shows", () => {
+  const stay = () => undefined;
+  act(() => {
+    root.render(
+      createElement(GivenAddressForm, { clientId: "client-1", address: null, onSaved: stay, onCancel: stay }),
+    );
+  });
+  act(() => {
+    page.querySelector("form")?.requestSubmit();
+  });
+  expect(page.querySelectorAll("[aria-invalid]").length).toBeGreaterThan(1);
+  expect([...page.querySelectorAll('[role="alert"]')].map((each) => each.textContent)).toEqual([givenAddress.invalid]);
+});

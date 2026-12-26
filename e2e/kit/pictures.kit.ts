@@ -4,13 +4,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STILL } from "../../scripts/lib/still.ts";
 import { holds } from "../holds.ts";
-import { ringUnseen, spilt, stretched, unshown, widths } from "./judge.ts";
+import { ringUnseen, spilt, strayed, stretched, unshown, widths } from "./judge.ts";
 import { KNOWN, type Known } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
 import { PLANTED, PLANTED_IN } from "./planted.ts";
 import { undrawn } from "./rules.ts";
 
-const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
+const GROUPS = [
+  "buttons",
+  "sheets",
+  "boxes",
+  "ticks",
+  "days",
+  "messages",
+  "lists",
+  "facts",
+  "page",
+  "pictures",
+] as const;
 
 /** What each marked state turns on in the browser: a pressed control has the pointer over it, too. */
 const PSEUDO = {
@@ -202,6 +213,7 @@ for (const group of GROUPS) {
     const found = [
       ...(await spilt(page, "[data-state] > div")),
       ...(await stretched(page)),
+      ...(await strayed(page)),
       ...(await unshown(page, still)),
     ];
     const parts = await page
@@ -225,7 +237,7 @@ for (const { change, group, css, named } of PLANTED) {
     const compared = expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
     await expect(compared, "the comparison fails it").rejects.toThrow(/pixels \(ratio .+\) are different/);
     if (named === undefined) return;
-    const found = [...(await stretched(page)), ...(await unshown(page, still))];
+    const found = [...(await stretched(page)), ...(await strayed(page)), ...(await unshown(page, still))];
     expect(
       found.filter((each) => each.startsWith(named)),
       "the judge names it",

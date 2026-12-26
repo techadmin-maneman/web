@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0465. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0463 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0465. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -76,6 +76,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0423](0423-cohorts-by-the-day-they-joined.md) Cohorts by the day people joined, and where each stands
 - [0459](0459-one-page-for-every-part.md) Every shared part stands on one page, and its picture is compared
 - [0462](0462-one-sheet-one-drawer-one-menu.md) One sheet, one drawer, one menu
+- [0463](0463-one-of-each-box.md) One of each box, tick, dot, switch and count
 - [0464](0464-one-message-one-question.md) One message, one question, one notice
 
 ### Booking and visits
@@ -951,4 +952,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |
 | [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted |  |
+| [0463](0463-one-of-each-box.md) | One of each box, tick, dot, switch and count | 2026-12-25 | accepted |  |
 | [0464](0464-one-message-one-question.md) | One message, one question, one notice | 2026-12-25 | accepted |  |

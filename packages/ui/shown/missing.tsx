@@ -43,9 +43,8 @@ function StillToFill() {
         {(control) => (
           <FilePick
             {...control}
-            words={FIELDS.file}
-            onChange={(event) => {
-              setFile(event.target.files?.length === 1);
+            onFile={(given) => {
+              setFile(given !== null);
             }}
           />
         )}
