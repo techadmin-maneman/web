@@ -13,6 +13,9 @@ import { IssueActions } from "../../apps/app/src/issues/IssueActions.tsx";
 import { SessionContext } from "../../apps/app/src/session.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { useLaunch } from "../../apps/ops/src/areas/Waiting.tsx";
+import { StaffNotes } from "../../apps/ops/src/clients/StaffNotes.tsx";
+import { staffNotes } from "../../apps/ops/src/content/client-notes.ts";
+import { useWriting } from "../../apps/ops/src/care/Composer.tsx";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -186,4 +189,39 @@ it("does not say a payment failed while the hair patch is being sent back", asyn
   expect(failedLines()).toEqual([copy.failed]);
   await press(copy.notThisOne);
   expect(failedLines()).toEqual([]);
+});
+
+it("keeps the note begun while a reply was on its way", async () => {
+  const hook = renderHook(() => useWriting("c-1", false, () => undefined));
+  act(() => {
+    hook.current().setText("On our way.");
+  });
+  act(() => {
+    void hook.current().send();
+  });
+  await answered();
+  act(() => {
+    hook.current().setText("Prefers mornings");
+  });
+  await answer("", Response.json({ conversation: { no_contact: false }, items: [] }));
+  expect(hook.current().busy).toBe(false);
+  expect(hook.current().text).toBe("Prefers mornings");
+});
+
+it.each(["taken", "refused"])("keeps the note taken up since open, the one before it %s", async (how) => {
+  const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+  const notes = [note("n-1", "Parks at the back"), note("n-2", "Has a dog")];
+  act(() => {
+    root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+  });
+  await answer("notes", Response.json({ notes }));
+  await press(staffNotes.change);
+  out = [];
+  await press(staffNotes.save);
+  await press(staffNotes.change);
+  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
+  await answer("notes", how === "taken" ? Response.json({ notes }) : REFUSED());
+  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
+  const said = document.querySelector("[data-messages]")?.textContent ?? "";
+  expect(said).toContain(how === "taken" ? "Saved" : staffNotes.errors.unknown);
 });

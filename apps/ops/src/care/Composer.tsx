@@ -196,7 +196,7 @@ function tooLongWords(written: { text: string; isReply: boolean; onInstagram: bo
 }
 
 /** What is being written: its words, reply or note, its photograph, how Send stands, and why it was refused. */
-function useWriting(
+export function useWriting(
   conversationId: string,
   onInstagram: boolean,
   onThread: (thread: ChatThread, said: string) => void,

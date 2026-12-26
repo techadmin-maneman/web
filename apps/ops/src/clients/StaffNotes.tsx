@@ -21,7 +21,7 @@ import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
@@ -163,11 +163,20 @@ function NoteList(props: {
   setChanging: (changing: Changing | null) => void;
 }) {
   const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
-  const write = async (body: string, replaces: string | null) => {
+  const latest = useRef(changing);
+  useLayoutEffect(() => {
+    latest.current = changing;
+  });
+  const write = async (body: string, replaces: string) => {
     const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
-    if (!answer.ok) return { code: answer.code, fields: answer.fields };
+    // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
+    const isStill = latest.current?.note.id === replaces;
+    if (!answer.ok) {
+      if (!isStill) say({ words: errorText(copy.errors, answer), tone: "failed" });
+      return { code: answer.code, fields: answer.fields };
+    }
     onNotes(answer.body.notes);
-    setChanging(null);
+    if (isStill) setChanging(null);
     say({ words: SAID.saved });
     return null;
   };
