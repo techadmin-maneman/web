@@ -4,6 +4,8 @@ import { keepAddress } from "@maneman/ui/page-address";
 import { addDays } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { callWeeks as copy } from "../content/call-weeks.ts";
+import { PageActions } from "../frame/PageHead.tsx";
+import { useIsPhone } from "../lib/media.ts";
 import { Either, Place } from "./Either.tsx";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,11 +23,24 @@ export function useWeekAsked() {
   return [week, turnTo] as const;
 }
 
-export function WeekStepper(props: {
+interface Turning {
   readonly week: string;
   readonly thisWeek: string;
   readonly onWeek: (monday: string) => void;
-}) {
+}
+
+/** The stepper where the page has it: beside the title, and on a phone, whose title needs that line, above the page. */
+export function WeekTurn(props: Turning) {
+  const phone = useIsPhone();
+  if (phone) return <WeekStepper {...props} />;
+  return (
+    <PageActions>
+      <WeekStepper {...props} />
+    </PageActions>
+  );
+}
+
+export function WeekStepper(props: Turning) {
   const { week, thisWeek, onWeek } = props;
   return (
     <Either

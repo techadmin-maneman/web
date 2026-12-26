@@ -73,7 +73,7 @@ function ReviewDrawer(
   return (
     <FormDrawer title={props.title} sub={`${call.person}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
       {first !== null && (
-        <Notice tone="warning">
+        <Notice tone="warning" className={styles.came}>
           <span ref={seen} role="alert">
             {copy.first(first, {
               who: staffFirstName(first.by),
@@ -186,21 +186,23 @@ function RuleBoxes(props: {
   const { rules, broken, give } = props;
   useTyped("choices", [...broken].toSorted((one, other) => one - other).join());
   return (
-    <div className={form.fields}>
+    <div className={styles.rules}>
       {rules.map(({ rule }, nth) => (
-        <ChoiceGroup key={rule} legend={rule} inline className={wide}>
-          {[true, false].map((is) => (
-            <Radio
-              key={String(is)}
-              name={`rule ${String(nth)}`}
-              label={is ? copy.broken : copy.notBroken}
-              checked={broken.has(nth) === is}
-              onChange={() => {
-                give(new Set(is ? [...broken, nth] : [...broken].filter((each) => each !== nth)));
-              }}
-            />
-          ))}
-        </ChoiceGroup>
+        <div key={rule}>
+          <ChoiceGroup legend={rule} inline className={wide}>
+            {[true, false].map((is) => (
+              <Radio
+                key={String(is)}
+                name={`rule ${String(nth)}`}
+                label={is ? copy.broken : copy.notBroken}
+                checked={broken.has(nth) === is}
+                onChange={() => {
+                  give(new Set(is ? [...broken, nth] : [...broken].filter((each) => each !== nth)));
+                }}
+              />
+            ))}
+          </ChoiceGroup>
+        </div>
       ))}
     </div>
   );
@@ -224,6 +226,17 @@ export function RulesDrawer(props: DrawerProps) {
       line={null}
       verdict={{ what: "rules", broken: [...broken].toSorted((one, other) => one - other) }}
     >
+      {never.some(({ first: was, why }) => was && why !== null) && (
+        <div className={styles.first}>
+          {never.map(({ rule, first: was, why }) =>
+            was && why !== null ? (
+              <p key={rule} className={typeLook("body")}>
+                {why}
+              </p>
+            ) : null,
+          )}
+        </div>
+      )}
       <RuleBoxes rules={never} broken={broken} give={setBroken} />
       <p className={typeLook("body", styles.sum)} aria-live="polite">
         {copy.score} <strong>{scoreWords(score)}</strong>

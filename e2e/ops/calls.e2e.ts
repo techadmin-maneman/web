@@ -1,0 +1,270 @@
+// AI calls reviewed (docs/decisions/0465-calls-reviewed.md): the list, one call and its drawers, each kind's week and its
+// eight, at every size, with calls made up. Each test answers for a server of its own.
+
+import type { Locator, Page, Route } from "@playwright/test";
+import { calls as copy } from "../../apps/ops/src/content/calls.ts";
+import { callWeeks as weeks } from "../../apps/ops/src/content/call-weeks.ts";
+import { shell } from "../../apps/ops/src/content.ts";
+import { axeViolations } from "../a11y.ts";
+import { holds, named } from "../holds.ts";
+import { expect, test } from "../support.ts";
+import { answer, fails, json, type Answers } from "./fixtures.ts";
+import {
+  CHANGED_CALL,
+  GOOD_CALL,
+  KIND_WEEKS,
+  LAST_WEEK,
+  LONG_CALL,
+  LONG_KIND_WEEKS,
+  LONG_LIST,
+  LONG_WEEK,
+  LOW_CALL,
+  RULE_CALL,
+  WAITING,
+  type Reviewed,
+} from "./fixtures/calls.ts";
+
+const page390 = { width: 390, height: 844 };
+/** A phone with its browser's own bars drawn. */
+const SHORT_PHONE = { width: 390, height: 664 };
+const SCREEN = "main, dialog";
+const [LIST, CALL] = ["GET /api/calls", "GET /api/calls/{call}"] as const;
+const REVIEW = "POST /api/calls/{call}/review";
+const WEEK = "/calls/weeks?week=2026-12-14";
+const KIND = `/calls/weeks/${KIND_WEEKS.id}?week=2026-12-14`;
+const ASKED = "Did it ask for the booking?";
+
+const button = (at: Page | Locator, name: string) => at.getByRole("button", { name, exact: true });
+const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const pathOf = ({ id }: Pick<Reviewed, "id">) => `/calls/${id}`;
+const idOf = (route: Route) => new URL(route.request().url()).pathname.split("/")[3] ?? "";
+
+/** A server with these calls, each leaving the list as it is reviewed. */
+function serverOf(calls: readonly Reviewed[]) {
+  const held = new Map(calls.map((call) => [call.id, call]));
+  const sent: unknown[] = [];
+  const waiting = () => {
+    const left = WAITING.calls.filter(({ id }) => held.get(id)?.reviewed === null);
+    return { waiting: left.length, calls: left };
+  };
+  const answers: Answers = {
+    [LIST]: (route) => json(waiting())(route),
+    [CALL]: (route) => {
+      const call = held.get(idOf(route));
+      return (call === undefined ? fails(404, "not_found") : json({ call }))(route);
+    },
+    [REVIEW]: (route) => {
+      const call = held.get(idOf(route));
+      if (call === undefined) return fails(404, "not_found")(route);
+      sent.push(route.request().postDataJSON());
+      const by = { by: "ops@localhost", at: "2026-12-25T08:00:00.000Z" };
+      const after: Reviewed = {
+        ...{ ...call, reviews: call.reviews + 1, reviewed: by },
+        last: { what: "agreed", line: null, answer: null, said: null, ...by },
+      };
+      held.set(call.id, after);
+      return json({ call: after })(route);
+    },
+  };
+  return { answers, sent, set: (call: Reviewed) => held.set(call.id, call) };
+}
+
+/** How many lines of words a box shows. */
+const linesOf = (words: Locator): Promise<number> =>
+  words.evaluate((box) => {
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+  });
+
+test("agrees with the calls waiting, one after another, and comes back to the list after the last", async ({
+  page,
+}) => {
+  const server = serverOf([RULE_CALL, LOW_CALL]);
+  await answer(page, server.answers);
+  await page.goto("/calls");
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("navigation").getByRole("link", { name: shell.nav.calls }).last()).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.getByRole("link", { name: RULE_CALL.person, exact: true }).click();
+  await expect(title(page)).toHaveText(RULE_CALL.person);
+  await button(page, copy.page.agree).click();
+  await expect(title(page)).toHaveText(LOW_CALL.person);
+  await button(page, copy.page.agree).click();
+  await expect(page.getByText(copy.page.last, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.none.waiting, { exact: true })).toBeVisible();
+  expect(server.sent).toEqual([
+    { over: 0, verdict: { what: "agreed" } },
+    { over: 0, verdict: { what: "agreed" } },
+  ]);
+});
+
+test("stands the list under Calls in the trail, on a panel of its own", async ({ page }) => {
+  await answer(page, { [LIST]: json(WAITING) });
+  await page.goto("/calls");
+  const table = page.getByRole("table");
+  await expect(table).toBeVisible();
+  const trail = page.getByRole("navigation", { name: shell.crumbs });
+  await expect(trail).toContainText(shell.nav.calls);
+  const [behind, ground] = await table.evaluate((box) => {
+    const panel = box.closest("section");
+    const colourOf = (each: Element | null) => (each === null ? "" : getComputedStyle(each).backgroundColor);
+    return [colourOf(panel), colourOf(document.body)];
+  });
+  expect(behind).not.toBe(ground);
+  expect(behind).not.toBe("");
+});
+
+test("says who was first in sight on a short phone, and what is changed stands", async ({ page }) => {
+  await page.setViewportSize(SHORT_PHONE);
+  const server = serverOf([LOW_CALL]);
+  await answer(page, {
+    ...server.answers,
+    [REVIEW]: (route) => {
+      server.set(CHANGED_CALL);
+      return fails(409, "superseded")(route);
+    },
+  });
+  await page.goto(pathOf(LOW_CALL));
+  await button(page, copy.page.note.title).scrollIntoViewIfNeeded();
+  await button(page, copy.page.agree).click();
+  await expect(page.getByRole("alert").filter({ hasText: copy.page.still })).toBeInViewport({ ratio: 1 });
+
+  server.set(LOW_CALL);
+  await page.reload();
+  await button(page, copy.page.changeLabel(ASKED)).click();
+  const drawer = drawerOf(page, ASKED);
+  await drawer.getByLabel(copy.page.answers.no, { exact: true }).check();
+  await button(drawer, copy.page.line.save).click();
+  const said = drawer.getByRole("alert").filter({ hasText: "Neha changed this" });
+  await expect(said).toBeInViewport({ ratio: 1 });
+  await expect(drawer.getByLabel(copy.page.answers.no, { exact: true })).toBeChecked();
+  const [notice, first] = [
+    await said.locator("xpath=../..").boundingBox(),
+    await drawer.getByText(copy.page.line.first, { exact: true }).boundingBox(),
+  ];
+  if (notice === null || first === null) throw new Error("the notice or what follows it is not drawn");
+  expect(first.y - (notice.y + notice.height)).toBeGreaterThanOrEqual(12);
+});
+
+test("keeps the drawer a note is written in until the note is in, its button in words at the foot", async ({
+  page,
+}) => {
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
+  await answer(page, {
+    ...serverOf([LOW_CALL]).answers,
+    "POST /api/calls/{call}/note": async (route) => {
+      await arrived;
+      const note = { note: "Ask about daylight.", by: "ops@localhost", at: "2026-12-25T08:00:00.000Z" };
+      await json({ call: { ...LOW_CALL, notes: [note] } })(route);
+    },
+  });
+  await page.goto(pathOf(LOW_CALL));
+  await button(page, copy.page.note.title).click();
+  const drawer = drawerOf(page, copy.page.note.title);
+  await expect(button(drawer, copy.page.note.title)).toHaveText(copy.page.note.title);
+  await button(drawer, copy.page.note.title).click();
+  await expect(drawer.getByRole("paragraph").filter({ hasText: copy.page.errors.note })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByLabel(copy.page.note.box).fill("Ask about daylight.");
+  await button(drawer, copy.page.note.title).click();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeVisible();
+  arrive(null);
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText("Ask about daylight.", { exact: true })).toBeVisible();
+});
+
+for (const [name, call] of Object.entries({
+  low: LOW_CALL,
+  broken: RULE_CALL,
+  good: GOOD_CALL,
+  changed: CHANGED_CALL,
+})) {
+  test(`a ${name} call can be read by anyone, on a phone and a laptop`, async ({ page }) => {
+    await answer(page, { [LIST]: json(WAITING), [CALL]: json({ call }) });
+    await page.goto(pathOf(call));
+    await expect(title(page)).toBeVisible();
+    expect(await axeViolations(page), "a laptop").toEqual([]);
+    await page.setViewportSize(page390);
+    await page.locator("main summary").last().click();
+    expect(await axeViolations(page), "a phone").toEqual([]);
+  });
+}
+
+test("sets each rule's name clear of the line above it", async ({ page }) => {
+  await answer(page, serverOf([RULE_CALL]).answers);
+  await page.goto(pathOf(RULE_CALL));
+  await button(page, copy.page.changeLabel(RULE_CALL.rules[0] ?? "")).click();
+  const second = drawerOf(page, copy.page.rulesTitle).getByRole("group", { name: "Claimed a cure", exact: true });
+  await expect(second).toBeVisible();
+  const clear = await second.evaluate((choice) => {
+    const [line, name] = [choice.parentElement, choice.querySelector("legend")];
+    return line === null || name === null ? 0 : name.getBoundingClientRect().top - line.getBoundingClientRect().top;
+  });
+  expect(clear).toBeGreaterThanOrEqual(12);
+  expect(await second.evaluate((choice) => getComputedStyle(choice).borderTopWidth)).toBe("0px");
+});
+
+test("gives a phone's answers and titles the room to stand on their lines", async ({ page }) => {
+  await page.setViewportSize(page390);
+  await answer(page, {
+    ...serverOf([LOW_CALL]).answers,
+    "GET /api/call-weeks": json(LAST_WEEK),
+    "GET /api/call-weeks/{kind}": json(KIND_WEEKS),
+  });
+  await page.goto(pathOf(LOW_CALL));
+  const found = page.getByRole("region", { name: copy.page.found, exact: true });
+  await expect(found.getByRole("definition")).toHaveCount(LOW_CALL.found.length);
+  for (const each of await found.getByRole("definition").all()) expect(await linesOf(each)).toBe(1);
+
+  const agree = await button(page, copy.page.agree).boundingBox();
+  const bar = await page.getByRole("navigation").last().boundingBox();
+  if (agree === null || bar === null) throw new Error("the foot or the console's bar is not drawn");
+  expect(agree.y + agree.height).toBeLessThanOrEqual(bar.y);
+
+  for (const path of [WEEK, KIND]) {
+    await page.goto(path);
+    const week = page.getByText(weeks.week(LAST_WEEK.week, false), { exact: true });
+    await expect(week).toBeVisible();
+    expect(await linesOf(title(page)), path).toBe(1);
+    expect(await linesOf(week), path).toBe(1);
+  }
+});
+
+for (const size of [
+  { width: 320, zoom: 1 },
+  { width: 390, zoom: 1.3 },
+  { width: 1024, zoom: 1 },
+  { width: 1280, zoom: 1 },
+]) {
+  test(`holds calls and weeks of long words at ${named(size)}`, async ({ page }) => {
+    test.slow();
+    await answer(page, {
+      [LIST]: json(LONG_LIST),
+      [CALL]: json({ call: LONG_CALL }),
+      "GET /api/call-weeks": json(LONG_WEEK),
+      "GET /api/call-weeks/{kind}": json(LONG_KIND_WEEKS),
+    });
+    await page.setViewportSize({ width: size.width, height: 760 });
+    for (const path of ["/calls", WEEK, KIND, pathOf(LONG_CALL)]) {
+      await page.goto(path);
+      await expect(page.getByRole("main").getByRole("region").first()).toBeVisible();
+      await holds(page, size, path, SCREEN);
+    }
+    const [rule, line] = [LONG_CALL.rules[0] ?? "", LONG_CALL.lines[0]?.question ?? ""];
+    for (const [opens, drawer] of [
+      [copy.page.changeLabel(rule), copy.page.rulesTitle],
+      [copy.page.changeLabel(line), line],
+      [copy.page.keep.title, copy.page.keep.title],
+    ] as const) {
+      await button(page, opens).click();
+      await expect(drawerOf(page, drawer)).toBeVisible();
+      await holds(page, size, drawer, SCREEN);
+      await page.keyboard.press("Escape");
+      await expect(drawerOf(page, drawer)).toBeHidden();
+    }
+  });
+}

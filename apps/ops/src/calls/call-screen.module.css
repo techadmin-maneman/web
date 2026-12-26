@@ -99,6 +99,11 @@
   border-block: var(--hairline) solid var(--ui-line);
 }
 
+/* Ending the panel, whose edge is then its rule. */
+.rest:last-child {
+  border-bottom: 0;
+}
+
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -135,6 +140,25 @@
 }
 
 /* ---- The drawers -------------------------------------------------------- */
+
+.came {
+  margin-bottom: var(--sp-20);
+}
+
+.rules {
+  display: grid;
+  gap: var(--sp-20);
+}
+
+.first + .rules {
+  padding-top: var(--sp-20);
+}
+
+/* The line is a box's of its own: on the choice itself its name would stand across it. */
+.rules > * + * {
+  padding-top: var(--sp-20);
+  border-top: var(--hairline) solid var(--ui-line);
+}
 
 .first {
   display: grid;

@@ -85,7 +85,10 @@ function Found({ found }: { readonly found: Call["found"] }) {
   return (
     <Panel titleId="call-found" title={copy.found}>
       <div className={styles.inset}>
-        <DescriptionList layout="list" items={found.map((each) => ({ term: each.name, details: foundWords(each) }))} />
+        <DescriptionList
+          layout="beside"
+          items={found.map((each) => ({ term: each.name, details: foundWords(each) }))}
+        />
       </div>
     </Panel>
   );

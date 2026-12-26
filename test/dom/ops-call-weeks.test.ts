@@ -98,7 +98,7 @@ it("sets each kind beside the week before, a new one beside none, with the sente
     ["Check after a fit", "38 of 64", "", "69first week", "None", ""],
   ]);
   expect(plain(page.querySelector("p")?.textContent)).toBe(
-    "Check after a fit scored 69 in its first week. It lost most on “Were its facts right?”, on 4 of 9 calls.Read the 3 low calls",
+    "Check after a fit scored 69 in its first week. It lost most on “Were its facts right?”, on 4 of 9 calls. Read the 3 low calls",
   );
   expect(page.querySelector("tbody a")?.getAttribute("href")).toBe("/calls/weeks/demo_booking?week=2026-12-14");
 });

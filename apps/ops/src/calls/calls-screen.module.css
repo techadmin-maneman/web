@@ -5,6 +5,12 @@
   gap: var(--sp-4);
 }
 
+/* A long rule runs on beneath. */
+.rules > * {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .low {
   color: var(--ui-error);
 }
@@ -23,11 +29,19 @@
   display: block;
 }
 
+/* A column of words, the link after its last. */
 .sentence {
-  display: grid;
-  justify-items: start;
-  gap: var(--sp-4);
-  margin: 0 0 var(--sp-20);
+  max-width: calc(var(--call-words) + var(--sp-64) + var(--sp-16));
+  margin: 0;
+}
+
+/* A long name gives the other columns their room. */
+.long tbody th {
+  white-space: normal;
+}
+
+.long td {
+  min-width: var(--sp-64);
 }
 
 /* ---- One kind's weeks ---------------------------------------------------- */

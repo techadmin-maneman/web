@@ -15,14 +15,14 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useMemo } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { callWeeks as copy } from "../content/call-weeks.ts";
-import { PageActions, useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
+import { useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
 import { changeWords } from "../lib/kind-changes.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { staffFirstName } from "../lib/who.ts";
 import { weeksApi, type KindWeeks } from "./calls-api.ts";
 import styles from "./calls-screen.module.css";
-import { useWeekAsked, WeekStepper } from "./WeekStepper.tsx";
+import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
 
 function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
   const { figures, was: before, worked_when: when, low_below: low } = kind;
@@ -95,6 +95,13 @@ function Went({ kind: { weeks, approved, low_below: low } }: { readonly kind: Ki
   );
 }
 
+/** How often a line came to yes, red under the kind's own low mark. */
+function Yes({ line: { yes, known }, low }: { readonly line: KindWeeks["lines"][number]; readonly low: number }) {
+  if (known === 0) return <NoValue />;
+  const words = copy.of(yes, known);
+  return (100 * yes) / known < low ? <strong className={styles.low}>{words}</strong> : words;
+}
+
 function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
   const { lines, low_below: low } = kind;
   if (lines.length === 0 || kind.figures === null) return null;
@@ -102,7 +109,7 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
   return (
     <Panel titleId="kind-scorecard" title={copy.scorecard.title}>
       <TableScroll labelledBy="kind-scorecard">
-        <Table>
+        <Table className={styles.long}>
           <thead>
             <tr>
               {[question, yes, ...(isNow ? [] : [before])].map((column) => (
@@ -117,13 +124,7 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
               <tr key={line.question}>
                 <RowHead>{line.question}</RowHead>
                 <td data-label={yes}>
-                  {line.known === 0 ? (
-                    <NoValue />
-                  ) : (
-                    <span className={(100 * line.yes) / line.known < low ? styles.low : undefined}>
-                      {copy.of(line.yes, line.known)}
-                    </span>
-                  )}
+                  <Yes line={line} low={low} />
                 </td>
                 {!isNow && (
                   <td data-label={before} className={styles.quiet}>
@@ -152,9 +153,7 @@ function KindPage({ kind, onWeek }: { readonly kind: KindWeeks; readonly onWeek:
   );
   return (
     <div className={styles.column}>
-      <PageActions>
-        <WeekStepper week={week} thisWeek={thisWeek} onWeek={onWeek} />
-      </PageActions>
+      <WeekTurn week={week} thisWeek={thisWeek} onWeek={onWeek} />
       <Figures kind={kind} isNow={isNow} />
       <Went kind={kind} />
       <Scorecard kind={kind} isNow={isNow} />

@@ -6,8 +6,9 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { RowHead } from "@maneman/ui/RowHead";
 import { Segmented } from "@maneman/ui/Segmented";
+import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table } from "@maneman/ui/Table";
+import { Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -68,7 +69,7 @@ function Score({ call }: { readonly call: CallListed }): ReactNode {
 function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: CallTab; today: string }) {
   const { columns } = copy;
   return (
-    <Table>
+    <Table className={styles.long}>
       <thead>
         <tr>
           <th scope="col">{columns.person}</th>
@@ -126,7 +127,17 @@ function List({ calls, tab }: { readonly calls: readonly CallListed[]; readonly 
   const phone = useIsPhone();
   const today = todayInIndia(apiNow());
   if (calls.length === 0) return <EmptyState look="panel" line={copy.none[tab]} />;
-  return phone ? <CallRows calls={calls} today={today} /> : <CallTable calls={calls} tab={tab} today={today} />;
+  return (
+    <Panel titleId="calls" title={copy.label} titleHidden>
+      {phone ? (
+        <CallRows calls={calls} today={today} />
+      ) : (
+        <TableScroll labelledBy="calls">
+          <CallTable calls={calls} tab={tab} today={today} />
+        </TableScroll>
+      )}
+    </Panel>
+  );
 }
 
 export function CallsScreen() {

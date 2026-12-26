@@ -5,22 +5,22 @@ import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { RowHead } from "@maneman/ui/RowHead";
+import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table } from "@maneman/ui/Table";
+import { Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
 import { callWeeks as copy } from "../content/call-weeks.ts";
-import { PageActions } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { kindWeeksPath } from "./call-path.ts";
 import { weeksApi, type CallWeek, type KindInWeek } from "./calls-api.ts";
 import styles from "./calls-screen.module.css";
-import { useWeekAsked, WeekStepper } from "./WeekStepper.tsx";
+import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
 
 const isLow = ({ score, low_below: low }: KindInWeek): boolean => score !== null && score < low;
 
@@ -61,7 +61,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
           {isLow(kind) ? <strong className={styles.low}>{kind.score}</strong> : (kind.score ?? copy.notScored)}
         </Figure>
       </td>
-      <td>{copy.low(kind.low_waiting)}</td>
+      <td>{kind.low_waiting > 0 ? <strong>{copy.low(kind.low_waiting)}</strong> : copy.low(0)}</td>
       {!isNow && (
         <td>
           <Figure was={typeof was?.cost_cents === "number" ? before(copy.cost(was.cost_cents)) : null}>
@@ -76,7 +76,6 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
 function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: CallWeek }) {
   const phone = useIsPhone();
   const isNow = week === thisWeek;
-  if (kinds.length === 0) return <EmptyState look="panel" line={copy.none} />;
   if (phone)
     return (
       <ViewRows
@@ -100,23 +99,25 @@ function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: 
     );
   const { columns } = copy;
   return (
-    <Table>
-      <thead>
-        <tr>
-          {[columns.kind, columns.answered, columns.worked, columns.score, columns.low].map((column) => (
-            <th key={column} scope="col">
-              {column}
-            </th>
+    <TableScroll labelledBy="call-weeks">
+      <Table className={styles.long}>
+        <thead>
+          <tr>
+            {[columns.kind, columns.answered, columns.worked, columns.score, columns.low].map((column) => (
+              <th key={column} scope="col">
+                {column}
+              </th>
+            ))}
+            {!isNow && <th scope="col">{columns.cost}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {kinds.map((kind) => (
+            <KindRow key={kind.id} kind={kind} week={week} isNow={isNow} />
           ))}
-          {!isNow && <th scope="col">{columns.cost}</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {kinds.map((kind) => (
-          <KindRow key={kind.id} kind={kind} week={week} isNow={isNow} />
-        ))}
-      </tbody>
-    </Table>
+        </tbody>
+      </Table>
+    </TableScroll>
   );
 }
 
@@ -124,12 +125,10 @@ function Week({ week, onWeek }: { readonly week: CallWeek; readonly onWeek: (mon
   const { sentence } = week;
   return (
     <>
-      <PageActions>
-        <WeekStepper week={week.week} thisWeek={week.this_week} onWeek={onWeek} />
-      </PageActions>
+      <WeekTurn week={week.week} thisWeek={week.this_week} onWeek={onWeek} />
       {sentence !== null && (
         <p className={typeLook("body", styles.sentence)}>
-          {copy.sentence(sentence)}
+          {copy.sentence(sentence)}{" "}
           {sentence.low_waiting > 0 && (
             <OpsLink className={textLinkLook({ compact: true })} to="/calls">
               {copy.read(sentence.low_waiting)}
@@ -137,7 +136,13 @@ function Week({ week, onWeek }: { readonly week: CallWeek; readonly onWeek: (mon
           )}
         </p>
       )}
-      <Kinds week={week} />
+      {week.kinds.length === 0 ? (
+        <EmptyState look="panel" line={copy.none} />
+      ) : (
+        <Panel titleId="call-weeks" title={copy.label} titleHidden>
+          <Kinds week={week} />
+        </Panel>
+      )}
     </>
   );
 }

@@ -1,16 +1,15 @@
 // A caller kept from a call, to play when its kind is tried: what to say and when the call goes well, in words that
 // tell nothing of the person (@rules/policy/kept-callers.ts), as the card outlives the call.
 
-import { AddForm } from "@maneman/ui/AddForm";
 import { Field, TextArea, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { LONGEST_CALLER, type Caller, type CallerPart } from "@rules/policy/kept-callers.ts";
 import { useState } from "react";
 import { calls } from "../content/calls.ts";
 import { heardOfAdd } from "../lib/may-be-in.ts";
-import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
+import { useTyped } from "../lib/Unsaved.tsx";
+import { AddDrawer } from "./AddDrawer.tsx";
 import { callsApi } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
 
@@ -66,25 +65,22 @@ function Boxes({ caller, give }: { readonly caller: Caller; readonly give: (call
 
 export function KeepCaller({ call, onClose, onKept }: DrawerProps & { readonly onKept: () => void }) {
   const [caller, give] = useState<Caller>({ name: "", part: "", goes_well: "" });
-  const { close, within, question } = useUnsaved(onClose);
   return (
-    <FormDrawer title={copy.title} sub={call.kind} onClose={close}>
-      <AddForm
-        title={copy.title}
-        words={{ add: copy.add }}
-        errors={errors}
-        boxes={BOXES}
-        missing={BOXES.filter((box) => caller[box].trim() === "")}
-        send={async () => heardOfAdd(await callsApi.keepCaller(call.id, caller))}
-        onAdded={() => {
-          onKept();
-          onClose();
-        }}
-        onCancel={close}
-      >
-        {within(<Boxes caller={caller} give={give} />)}
-      </AddForm>
-      {question}
-    </FormDrawer>
+    <AddDrawer
+      title={copy.title}
+      sub={call.kind}
+      add={copy.add}
+      errors={errors}
+      boxes={BOXES}
+      missing={BOXES.filter((box) => caller[box].trim() === "")}
+      send={async () => heardOfAdd(await callsApi.keepCaller(call.id, caller))}
+      onAdded={() => {
+        onKept();
+        onClose();
+      }}
+      onClose={onClose}
+    >
+      <Boxes caller={caller} give={give} />
+    </AddDrawer>
   );
 }
