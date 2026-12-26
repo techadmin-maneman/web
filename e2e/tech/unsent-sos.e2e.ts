@@ -119,14 +119,16 @@ for (const over of ["today", "kit"] as const) {
 test("is said over a sheet that is open, which stays as it was", async ({ page }) => {
   const { answer } = await raisedAndLeft(page);
   await toToday(page);
-  // It says once that it is slow; out of the way, another sheet is opened.
+  const beneath = page.getByRole("dialog", { name: techCopy.me.language });
+  // It says once that it is slow; out of the way, another sheet is opened. A press may land as its time runs out, so
+  // what counts is the sheet, and one that is open is not asked for again.
   await expect(async () => {
     if (await sheet(page).isVisible()) await closeSheet(page);
     if (!page.url().endsWith("/me")) await tab(page, techCopy.tabs.me).click({ timeout: 500 });
-    await page.getByRole("button", { name: new RegExp(`^${techCopy.me.language}`) }).click({ timeout: 500 });
+    if (!(await beneath.isVisible()))
+      await page.getByRole("button", { name: new RegExp(`^${techCopy.me.language}`) }).click({ timeout: 500 });
+    await expect(beneath).toBeVisible({ timeout: 500 });
   }).toPass();
-  const beneath = page.getByRole("dialog", { name: techCopy.me.language });
-  await expect(beneath).toBeVisible();
   answer("lost");
   await expect(failed(page)).toBeVisible();
   // On top: what a finger in the middle of the sheet meets is the SOS.
