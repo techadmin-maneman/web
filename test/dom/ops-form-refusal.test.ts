@@ -5,8 +5,9 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Refused, RefusedPress } from "../../packages/ui/Refusal.tsx";
-import { changed } from "../../apps/ops/src/content/common.ts";
+import { changed, UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { drawMessages } from "./draw-messages.ts";
 
 const ERRORS = { place_id: changed("Unknown place."), note: "Say what happened.", failed: "That didn’t save." };
@@ -101,6 +102,28 @@ describe("one press refused, outside a form", () => {
       button?.click();
     });
     expect(again).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers a look at the page, never a second go, at one that may have gone through", () => {
+    const again = vi.fn();
+    const button = () => document.querySelector<HTMLElement>("[data-messages] button");
+    const press = createElement(RefusedPress, { said: UNCONFIRMED, row: "Store room", again });
+    act(() => {
+      root.render(createElement(PageRefresh.Provider, { value: refresh }, press));
+    });
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(UNCONFIRMED);
+    expect(button()?.textContent).toBe(SAID.check);
+    act(() => {
+      button()?.click();
+    });
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(null);
+    // Where nothing can read the page again, no button at all.
+    act(() => {
+      root.render(createElement(RefusedPress, { said: UNCONFIRMED, again }));
+    });
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(UNCONFIRMED);
+    expect(button()).toBeNull();
+    expect(again).not.toHaveBeenCalled();
   });
 
   it("goes as its row is pressed again, and outlives the page it was said on", () => {

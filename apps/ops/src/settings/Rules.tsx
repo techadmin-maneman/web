@@ -21,7 +21,7 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useTargetRow } from "@maneman/ui/target";
 import { settingsPath } from "../route.ts";
-import { PanelLoading } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { RuleRows, saveRule } from "./RuleFields.tsx";
 import { QcPoints } from "./QcPoints.tsx";
@@ -186,11 +186,11 @@ function Meter({ name, held, most }: { readonly name: string; readonly held: num
   );
 }
 
-/** What photographs and referral cards hold in R2, and the database, once read; nothing while they are not. */
-function Storage() {
-  const [loaded] = useLoad(settingsApi.storage);
+/** What photographs and referral cards hold in R2, and the database. */
+export function Storage() {
+  const [loaded, retry] = useLoad(settingsApi.storage);
   if (loaded.state === "loading") return <PanelLoading shape="text" />;
-  if (loaded.state === "failed") return null;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const storage = loaded.value;
   return (
     <div className={typeLook("body", styles.storage)} data-roomed="">

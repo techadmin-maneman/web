@@ -75,10 +75,10 @@ export function hush({ nth }: Said): void {
   tell();
 }
 
-/** Leaves one message up without its Try again, whose screen has gone and could not say what came of another press. */
+/** Leaves one message up without its button, whose screen has gone and could not say what came of another press. */
 export function offerNoMore({ nth }: Said): void {
-  if (last?.nth !== nth || last.again === undefined) return;
-  last = { ...last, again: undefined };
+  if (last?.nth !== nth || (last.again ?? last.action) === undefined) return;
+  last = { ...last, again: undefined, action: undefined };
   tell();
 }
 

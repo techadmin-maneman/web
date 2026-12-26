@@ -9,11 +9,14 @@ import { hush, offerNoMore, say, type Saying } from "./say.ts";
 export function Toast({
   tone,
   again,
+  as,
   children,
 }: {
   readonly tone?: Saying["tone"];
   /** Try again, for what failed: as the screen last gave it, and never a reason to say the words twice. */
   readonly again?: (() => void) | undefined;
+  /** What `again` is called, where it is not Try again. */
+  readonly as?: string | undefined;
   readonly children: string;
 }) {
   const latest = useRef(again);
@@ -22,7 +25,9 @@ export function Toast({
   });
   const offers = again !== undefined;
   useEffect(() => {
-    const said = say({ words: children, tone, again: offers ? () => latest.current?.() : undefined });
+    const press = offers ? () => latest.current?.() : undefined;
+    const does = as === undefined || press === undefined ? { again: press } : { action: { label: as, onPress: press } };
+    const said = say({ words: children, tone, ...does });
     if (tone !== "failed") return undefined;
     // Pressed again, what failed is no longer so; on a page left behind it still is, with nobody to try it again.
     const { pathname } = window.location;
@@ -30,6 +35,6 @@ export function Toast({
       if (window.location.pathname === pathname) hush(said);
       else offerNoMore(said);
     };
-  }, [children, tone, offers]);
+  }, [children, tone, offers, as]);
   return null;
 }

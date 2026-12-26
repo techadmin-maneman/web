@@ -39,6 +39,18 @@ export function changed(said: string): string {
 /** Whether a refusal's words are one `changed` named. */
 export const isChanged = (said: string): boolean => CHANGED.has(said);
 
+/** The refusals that say only that no answer came: the write may have been made. */
+const UNCONFIRMED = new Set<string>();
+
+/** A refusal whose write may have been made all the same, so it is looked at before it is sent again (./Refusal.tsx). */
+export function unconfirmed(said: string): string {
+  UNCONFIRMED.add(said);
+  return said;
+}
+
+/** Whether a refusal's words are ones `unconfirmed` named. */
+export const isUnconfirmed = (said: string): boolean => UNCONFIRMED.has(said);
+
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;
 
@@ -59,13 +71,14 @@ export const states = {
   ref: { label: "Ref", copy: "Copy", copied: "Copied" },
 } as const;
 
-/** What the message at the foot of the window says of a change (./say.ts), and its way back or its second try. */
+/** What the message at the foot of the window says of a change (./say.ts), and its way back, its second try or a look. */
 export const SAID = {
   saved: EDITING.saved,
   added: "Added",
   removed: "Removed",
   undo: "Undo",
   again: states.retry,
+  check: "Check again",
 } as const;
 
 /** A long table's search, its lists, its count and its next page (./TableTools.tsx). */

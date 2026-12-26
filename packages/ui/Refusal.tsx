@@ -10,8 +10,8 @@ import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
 import { markedNear } from "./marked.ts";
-import { isChanged } from "./words.ts";
-import { useRefreshPage } from "./refresh.ts";
+import { isChanged, isUnconfirmed, SAID } from "./words.ts";
+import { useLookAgain, useRefreshPage } from "./refresh.ts";
 import form from "./forms.module.css";
 
 /** Reads the page again when the refusal shown, if any, is one `changed` named. */
@@ -57,7 +57,8 @@ export function Refusal({
 /**
  * What one press outside a form was refused: the message at the window's foot, after the name of the row pressed, with
  * the way to send it again. One refused because its record had changed is not sent again unread: the page is read again,
- * as above, and the frame says it there, the row's name with it.
+ * as above, and the frame says it there, the row's name with it. One whose answer never came may have been done, so it
+ * offers a look at the page as it now is, not a second go.
  */
 export function RefusedPress({
   said,
@@ -70,7 +71,9 @@ export function RefusedPress({
   readonly again?: (() => void) | undefined;
 }) {
   const refresh = useRefreshPage();
+  const look = useLookAgain();
   const isOld = said !== null && isChanged(said);
+  const isUnsure = said !== null && isUnconfirmed(said);
   const words = said === null || row === undefined ? said : `${row}: ${said}`;
   useEffect(() => {
     if (isOld && words !== null) refresh(words);
@@ -78,7 +81,7 @@ export function RefusedPress({
   // One whose record had changed is said by the frame, over the page as it is read again: not a second time here.
   if (words === null || isOld) return null;
   return (
-    <Toast tone="failed" again={again}>
+    <Toast tone="failed" again={isUnsure ? look : again} as={isUnsure ? SAID.check : undefined}>
       {words}
     </Toast>
   );

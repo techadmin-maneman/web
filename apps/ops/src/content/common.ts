@@ -1,6 +1,7 @@
 // The console's words every screen may use: a refusal of access, an erased client, the loading and failure lines,
 // and the site's booking page a launch sends people to.
 
+import { unconfirmed } from "@maneman/ui/words";
 import type { EnvironmentName } from "@rules/config/environments.ts";
 
 /** The words of the shared parts (@maneman/ui/words), which every screen may use too. */
@@ -36,7 +37,7 @@ export const NOT_PERMITTED = "Your access doesn’t include this. Ask an admin."
 export const OFFLINE = "You’re offline. Reconnect and try again.";
 
 /** A change whose answer never came: it may have gone through, and the same change sent again is not made twice. */
-export const UNCONFIRMED = "We couldn’t confirm that went through. Check before trying again.";
+export const UNCONFIRMED = unconfirmed("We couldn’t confirm that went through. Check before trying again.");
 
 /** A figure's box, where what is typed is not one. */
 export const WHOLE_NUMBER = "A whole number.";

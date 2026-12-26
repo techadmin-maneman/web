@@ -2,6 +2,7 @@
 // view, a client called about a move they had not heard of, and a move to another day taken back.
 
 import { say } from "@maneman/ui/say";
+import { isUnconfirmed } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { api, type Board } from "../api.ts";
@@ -84,8 +85,10 @@ export function useClientCalls(refresh: () => Promise<Board | null>, setNotice: 
         if (answer.ok) say({ words: dispatch.landing.withdrawn(name) });
         else {
           const why = errorText(dispatch.landing.withdrawErrors, { code: answer.code });
-          // One the client has answered leaves nothing to try again.
-          const again = answer.code === "not_found" ? undefined : () => void send();
+          // One the client has answered leaves nothing to try again, and one that may have gone is seen on the board, read
+          // again now.
+          const isOver = answer.code === "not_found" || isUnconfirmed(why);
+          const again = isOver ? undefined : () => void send();
           say({ words: `${name}: ${why}`, tone: "failed", again });
         }
         await refresh();

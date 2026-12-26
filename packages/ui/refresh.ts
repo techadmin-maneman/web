@@ -3,6 +3,17 @@
 import { createContext, useContext } from "react";
 
 /** Reads the open page again, with a line for the frame to say above it, or none. */
-export const PageRefresh = createContext<(note: string | null) => void>(() => undefined);
+const NOWHERE = (_note: string | null) => undefined;
+
+export const PageRefresh = createContext<(note: string | null) => void>(NOWHERE);
 
 export const useRefreshPage = () => useContext(PageRefresh);
+
+/** What reads the open page again, or undefined where nothing here can. */
+export function useLookAgain(): (() => void) | undefined {
+  const refresh = useRefreshPage();
+  if (refresh === NOWHERE) return undefined;
+  return () => {
+    refresh(null);
+  };
+}

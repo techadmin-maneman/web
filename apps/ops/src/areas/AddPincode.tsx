@@ -85,13 +85,16 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
   const number = pincode ?? typed.trim();
   const name = area.trim();
   const refusals = boxRefusals(number, name);
+  // A box that holds what it should not waits as an empty one does: the press goes to it.
   const missing = useMissing(
-    { pincode: number === "" ? "" : null, area: name === "" ? "" : null, city: city === "" ? "" : null },
+    {
+      pincode: number === "" ? "" : refusals.pincode,
+      area: name === "" ? "" : refusals.area,
+      city: city === "" ? "" : null,
+    },
     (box) => new Map(Object.entries(refusals)).get(box) ?? null,
   );
-  const send = missing.press(() => {
-    if (refusals.pincode === null && refusals.area === null) void add();
-  });
+  const send = missing.press(() => add());
 
   const add = () =>
     once(async () => {

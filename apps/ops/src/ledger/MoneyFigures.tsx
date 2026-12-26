@@ -3,6 +3,7 @@
 // refunds still on their way back.
 
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
+import { PanelFailed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { roundRupees } from "@maneman/web-kit/money";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -28,12 +29,12 @@ const countOf = (board: Tasks | null, group: TaskGroup["group"]): number | null 
 export function MoneyFigures() {
   const { city } = useCity();
   const read = useCallback(() => ledgerApi.day(todayInIndia(apiNow()), city), [city]);
-  const [loaded] = useLoad(read);
+  const [loaded, retry] = useLoad(read);
   const mayCount = useAccess().mayCall("GET /api/tasks");
   const board = useTaskBoard(mayCount);
   const owed = countOf(board, "payment_owed");
   const upi = countOf(board, "upi_due");
-  if (loaded.state === "failed") return null;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const day = loaded.state === "loaded" ? loaded.value : null;
   // The board's own two keep their room while the day is read.
   const counted = board !== null || (mayCount && day === null);
