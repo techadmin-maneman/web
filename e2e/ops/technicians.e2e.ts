@@ -12,6 +12,7 @@ import {
   TECHNICIAN_WORK,
   TECHNICIANS,
 } from "./fixtures.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 import {
   IMRAN,
   SANDEEP,
@@ -364,6 +365,7 @@ test("says so when the phone is no longer that technician’s", async ({ page })
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
   await revokeAsked(page).getByRole("button", { name: opsCopy.technicians.phones.confirm }).click();
+  await expectNoPanel(page);
   await expect(page.getByText(opsCopy.technicians.phones.errors.not_found)).toBeVisible();
 });
 

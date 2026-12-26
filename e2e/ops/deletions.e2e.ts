@@ -16,6 +16,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { DISMISS, states } from "../../packages/ui/words.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 
 /** Someone who may read the deletion requests but not decide them: every call but the decision. */
 const READ_ONLY = json({
@@ -236,6 +237,7 @@ test("says so when someone has decided it already, reads the list again, and the
   );
   await erase(page);
   await reread;
+  await expectNoPanel(page);
   await expect(page.getByText(words.errors.not_found)).toBeVisible();
   await expect(row(page, "Rohit Malhotra")).toBeVisible();
 });

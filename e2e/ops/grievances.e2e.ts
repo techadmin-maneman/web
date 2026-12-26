@@ -26,6 +26,7 @@ const READ_ONLY = json({
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 import { expectTableFits } from "./table-fits.ts";
 
 const FIRST = GRIEVANCES.grievances[0];
@@ -133,6 +134,7 @@ test("says so when someone has answered it already", async ({ page }) => {
   const drawer = await opened(page, "Rohit Malhotra");
   await drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label }).fill("Answered on WhatsApp.");
   await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
+  await expectNoPanel(page);
   await expect(page.getByText(opsCopy.grievances.queue.errors.not_found)).toBeVisible();
 });
 

@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -541,7 +542,7 @@ test("stays on the classes as the page is read again, where the item has gone", 
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
   // The drawer says it too, until it has gone.
-  await expect(drawer).toBeHidden();
+  await expectNoPanel(page);
   await expect(page.getByText(copy.errors.not_found)).toBeVisible();
   await expect(chip(page, copy.classesTitle)).toBeChecked();
 });

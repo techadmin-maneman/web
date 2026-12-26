@@ -14,6 +14,7 @@ import { clientTab, FIND, NAME, openClient, READ_RECORD, RECORD_PATH, VIEW, VIEW
 import { changedBy, CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { MERGED, MERGED_INTO_OTHER, OTHER, OTHERS, TO_MERGE } from "./fixtures/merging.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 
 const { name: naming, merge: merging } = clientEdit;
 
@@ -396,12 +397,13 @@ test.describe("a client's other record", () => {
     await both(page, { [MERGE]: fails(404, "not_found") });
     await pressMerge(page);
     const said = page.getByText(merging.errors.not_found);
+    // The drawer says it too, until it has gone.
+    await expectNoPanel(page);
     await expect(said).toBeVisible();
-    await expect(drawer(page)).toHaveCount(0);
     await expect(page.getByRole("heading", NAME)).toBeVisible();
     await both(page, { [READ_TWO]: fails(404, "not_found") });
+    await expectNoPanel(page);
     await expect(said).toBeVisible();
-    await expect(drawer(page)).toHaveCount(0);
   });
 
   test("offers no merge until the two are read, and reads them again when asked", async ({ page }) => {
