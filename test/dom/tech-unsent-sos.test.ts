@@ -7,13 +7,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
-import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { onNewScreen, putAway, raiseSos, saySafe, signedOutSos, useSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { isFree } from "../../packages/web-kit/mid-act.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { renderHook } from "./render-hook.ts";
 
 /** 4:12 pm in India. */
 const TRIED = "2026-11-12T10:42:00.000Z";
@@ -184,6 +185,31 @@ it("holds the page until it has gone or is said not to have, and no longer", asy
   await wait();
   expect(said()).toBe(NOT_SENT);
   expect(isFree()).toBe(true);
+});
+
+it("never takes a later SOS for the one they said they were safe from", async () => {
+  on("today");
+  const told = Promise.withResolvers<Response>();
+  let raisedYet = 0;
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    if (url.endsWith("/safe")) return told.promise;
+    if (init?.method !== "POST") return Promise.resolve(notTheApi());
+    raisedYet += 1;
+    const id = `5e000000-0000-4000-8000-00000000000${String(raisedYet)}`;
+    return Promise.resolve(Response.json({ ...OWN, id }, { status: 201 }));
+  });
+  const { current, unmount } = renderHook(() => useSos());
+  raise();
+  await wait(4000);
+  void saySafe();
+  act(onNewScreen);
+  raise();
+  await wait(4000);
+  expect(raisedYet).toBe(2);
+  told.resolve(Response.json({ ...OWN, safe: true }));
+  await wait(0);
+  expect(current().sos).toMatchObject({ state: "sent", safe: false });
+  unmount();
 });
 
 describe("not said, as the API holds it", () => {

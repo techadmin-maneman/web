@@ -101,6 +101,8 @@ export function usePay(step: Step, context: Paying) {
     }
     // The client tapped Pay while the API was answering.
     if (isPaying()) return;
+    // What the payment was refused is not said of the next time picked.
+    context.setProblem(null);
     dispatch({ kind: "lapsed" });
     letGo(hold);
   };

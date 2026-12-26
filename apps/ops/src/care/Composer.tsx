@@ -229,7 +229,8 @@ function useWriting(
         if (answer.fields.includes("photo_id")) photo.clear();
         return;
       }
-      setText("");
+      // What was typed since is not what was sent.
+      setText((now) => (now === text ? "" : now));
       if (picked !== null) photo.clear();
       onThread(answer.body, saidOf(mode, answer.body));
     });
@@ -287,7 +288,7 @@ export function Composer(props: {
           error={tooLong ?? boxError(copy.errors, failure, "text")}
         />
         <div className={styles.composeFoot}>
-          <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} />
+          <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} disabled={busy} />
           <div className={styles.composeEnd}>
             {mode === "reply" && !props.onInstagram && (
               <PhotoPick

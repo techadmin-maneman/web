@@ -82,22 +82,36 @@ interface TaskActionsProps {
 /** Sets who has the task, one press at a time; why it could not be is said at the foot of the window. */
 function useOwning(
   { group, task, subject }: Pick<TaskActionsProps, "group" | "task" | "subject">,
-  onSet: (owner: string | null) => void,
+  /** `isLast`: nothing else was begun with the task meanwhile, so the page is still the press's own. */
+  onSet: (owner: string | null, isLast: boolean) => void,
 ) {
-  const [refused, setRefused] = useState<{ readonly said: string; readonly owner: string | null } | null>(null);
+  const [refused, setRefused] = useState<{
+    readonly said: string;
+    readonly owner: string | null;
+    readonly isLast: boolean;
+  } | null>(null);
   const [busy, once] = useOneAtATime();
+  /** Counts what else was begun with the task. */
+  const since = useRef(0);
   const setOwner = (owner: string | null) =>
     once(async () => {
       setRefused(null);
+      const begun = since.current;
       const answer = await tasksApi.setTaskOwner(group, task.id, owner);
-      if (answer.ok) onSet(answer.body.owner);
-      else setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner });
+      const isLast = since.current === begun;
+      if (answer.ok) onSet(answer.body.owner, isLast);
+      else setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner, isLast });
     });
   const refusal = refused !== null && (
-    <RefusedPress row={subject} said={refused.said} again={() => void setOwner(refused.owner)} />
+    <RefusedPress
+      row={subject}
+      said={refused.said}
+      again={refused.isLast ? () => void setOwner(refused.owner) : undefined}
+    />
   );
   /** Something else is being done with the task: trying the last press again would undo it. */
   const forget = () => {
+    since.current += 1;
     setRefused(null);
   };
   return { busy, setOwner, forget, refusal };
@@ -121,9 +135,9 @@ export function TaskActions(props: TaskActionsProps) {
     requestAnimationFrame(() => button.current?.focus());
   };
 
-  const { setOwner, forget, refusal } = useOwning(props, (next) => {
+  const { setOwner, forget, refusal } = useOwning(props, (next, isLast) => {
     onOwner(next);
-    backTo(mineButton);
+    if (isLast) backTo(mineButton);
   });
   const opens = (drawer: Open) => () => {
     forget();

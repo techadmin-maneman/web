@@ -152,9 +152,11 @@ export async function saySafe(): Promise<void> {
   if (ownId === null || sayingSafe) return;
   sayingSafe = true;
   const by = who;
-  const answer = await api.sosSafe(ownId);
+  const of = ownId;
+  const answer = await api.sosSafe(of);
   sayingSafe = false;
-  if (who !== by || account.sos.state !== "sent") return;
+  // Another raised since is not the one they were safe from.
+  if (who !== by || ownId !== of || account.sending || account.sos.state !== "sent") return;
   if (answer.ok) turn += 1;
   set({ safeFailed: !answer.ok, sos: answer.ok ? { ...account.sos, safe: true } : account.sos });
 }

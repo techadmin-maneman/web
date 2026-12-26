@@ -53,7 +53,7 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
         {copy.send(props.technician)}
       </Button>
       <Missing id="not-right-words" what={words.trim() === "" ? missing.notRightWords : null} />
-      <Button variant="secondary" size="control" onClick={props.onBack}>
+      <Button variant="secondary" size="control" settling={props.busy} onClick={props.onBack}>
         {copy.cancel}
       </Button>
     </>
@@ -75,10 +75,16 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
   const allTicked = CHECKS.every((check) => checks[check]);
   const answer = (body: Answer) =>
     once(async () => {
+      setFailed(false);
       const answered = await api.signOff(visit.id, body);
       setFailed(!answered.ok);
       if (answered.ok) refresh();
     });
+  /** To what isn't right, or back to the checks: what the other was refused is not said there. */
+  const turnTo = (flag: boolean) => () => {
+    setFlagging(flag);
+    setFailed(false);
+  };
   return (
     <div className={styles.panel} data-ground="card">
       <h3 className={typeLook("card", styles.panelTitle)}>{copy.check(technician)}</h3>
@@ -101,9 +107,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           technician={technician}
           busy={busy}
           onSend={(words) => void answer({ result: "flagged", checks, flag_text: words })}
-          onBack={() => {
-            setFlagging(false);
-          }}
+          onBack={turnTo(false)}
         />
       ) : (
         <>
@@ -118,13 +122,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
             {copy.happy}
           </Button>
           <Missing id="sign-off-checks" what={allTicked ? null : missing.signOffChecks} />
-          <Button
-            variant="secondary"
-            size="control"
-            onClick={() => {
-              setFlagging(true);
-            }}
-          >
+          <Button variant="secondary" size="control" settling={busy} onClick={turnTo(true)}>
             {copy.notRight}
           </Button>
         </>

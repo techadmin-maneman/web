@@ -142,6 +142,7 @@ function useAnswers(visitId: string) {
   const notThisOne = () =>
     once(async () => {
       setTapped("not_this_one");
+      setFailed(false);
       const answer = await api.fitNotThisOne(visitId);
       setFailed(!answer.ok);
       if (!answer.ok) return;

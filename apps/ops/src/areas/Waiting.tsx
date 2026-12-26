@@ -18,7 +18,7 @@ import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { useMissing } from "@maneman/ui/useMissing";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { type Area, type Launch, type ServedPincode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { areas, shell, waitlist } from "../content.ts";
@@ -304,16 +304,20 @@ function useCityPeople() {
 }
 
 /** The launch under way: what it would send, asked as a pincode is chosen, and the press that sends it. */
-function useLaunch(today: string, onLaunched: () => void) {
+export function useLaunch(today: string, onLaunched: () => void) {
   const [launching, setLaunching] = useState<Launching | null>(null);
   /** An error code from asking what a launch would send, before there is a panel to hold it. */
   const [refused, setRefused] = useState<string | null>(null);
   const [launchOn, setLaunchOn] = useState(today);
+  /** The pincode last pressed: an answer about one pressed before it is no longer asked for. */
+  const asked = useRef<InPincode | null>(null);
 
   const preview = async (area: InPincode) => {
+    asked.current = area;
     setRefused(null);
-    setLaunchOn(openingLaunchDay(area, today));
     const answer = await areasApi.launch(area.pincode, false);
+    if (asked.current !== area) return;
+    setLaunchOn(openingLaunchDay(area, today));
     if (answer.ok) setLaunching({ area, preview: answer.body });
     else setRefused(answer.code);
   };
@@ -333,6 +337,7 @@ function useLaunch(today: string, onLaunched: () => void) {
       setLaunching(null);
     },
     forget: () => {
+      asked.current = null;
       setLaunching(null);
       setRefused(null);
     },
