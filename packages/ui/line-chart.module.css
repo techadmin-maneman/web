@@ -1,0 +1,70 @@
+/* A figure as it went (./LineChart.tsx), set in from a panel's edges as a note is (./note.module.css). */
+
+@layer base, ui;
+
+@layer ui {
+  .chart {
+    margin: 0 var(--note-inset);
+  }
+
+  .box {
+    overflow: hidden;
+  }
+
+  .box svg {
+    display: block;
+  }
+
+  .box text {
+    fill: var(--ui-text);
+  }
+
+  .box .names text {
+    fill: var(--ui-text-muted);
+    text-anchor: middle;
+  }
+
+  .box .scale {
+    fill: var(--ui-text-muted);
+    text-anchor: end;
+  }
+
+  .box .end {
+    text-anchor: end;
+  }
+
+  .level {
+    stroke: var(--ui-line);
+  }
+
+  .mark {
+    stroke: var(--ui-text-muted);
+    stroke-dasharray: 2 3;
+  }
+
+  .low {
+    stroke: var(--ui-error);
+    stroke-dasharray: 4 4;
+  }
+
+  .box .lowName {
+    fill: var(--ui-error);
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--ui-text-soft);
+    stroke-width: 2;
+  }
+
+  .point {
+    fill: var(--ui-text-soft);
+    stroke: var(--ui-raised);
+    stroke-width: 2;
+  }
+
+  .box .last {
+    font-size: var(--fs-15);
+    font-weight: var(--weight-semibold);
+  }
+}
