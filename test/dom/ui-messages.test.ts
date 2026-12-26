@@ -156,6 +156,14 @@ describe("what is said", () => {
 });
 
 describe("the app that drew it gone", () => {
+  it("says what the first screen drawn after it says at once", () => {
+    act(() => {
+      root.render(null);
+    });
+    draw(createElement(Toast, { key: "said", children: "Saved" }));
+    expect(words()).toBe("Saved");
+  });
+
   it("keeps nothing said since for whoever signs in next", () => {
     act(() => {
       root.render(null);

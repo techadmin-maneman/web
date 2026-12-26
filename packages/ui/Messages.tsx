@@ -22,7 +22,7 @@ import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
-import { forgetSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
+import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { onTopmost, topmost } from "./useModal.ts";
 import { useSwipeAway } from "./useSwipeAway.ts";
@@ -77,6 +77,7 @@ function useHost() {
   const [moved, setMoved] = useState(0);
   const [covered, setCovered] = useState(false);
   useLayoutEffect(() => {
+    hearSaid();
     const made = document.createElement("div");
     made.className = styles.region ?? "";
     made.popover = "manual";

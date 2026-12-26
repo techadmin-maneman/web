@@ -92,8 +92,12 @@ export function forgetSaid(): void {
   tell();
 }
 
-export function onSaid(listener: () => void): () => void {
+/** Messages are drawn: called before any effect of the screen drawn with them, whose first words are then said. */
+export function hearSaid(): void {
   isGone = false;
+}
+
+export function onSaid(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
