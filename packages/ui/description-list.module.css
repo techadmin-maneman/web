@@ -68,8 +68,6 @@
   }
 
   .beside .term {
-    font-size: var(--facts-ends-size);
-    line-height: var(--facts-ends-line);
     overflow-wrap: anywhere;
   }
 
@@ -90,7 +88,8 @@
     color: var(--ui-text-soft);
   }
 
-  .ends .details {
+  .ends .details,
+  .beside .term {
     font-size: var(--facts-ends-size);
     line-height: var(--facts-ends-line);
     text-align: right;

@@ -1,6 +1,6 @@
 // AI calls as the console's Calls shows them (docs/decisions/0465-calls-reviewed.md): those a team has to review, one of
-// them in each way it may stand, and the weeks of each kind. They are read on Friday 25 December 2026, the day a console
-// test opens at (../../support.ts). Every person, word and figure is made up.
+// them in each way it may stand, and the weeks of each kind. They are read on the Friday a console test opens at
+// (../../support.ts). Every person, word and figure is made up.
 
 import type { OpsReply } from "../answer.ts";
 import { addDays } from "../../../packages/web-kit/dates.ts";
