@@ -556,6 +556,43 @@ describe("the session ending", () => {
     };
   };
 
+  it("gives another nothing the phone remembers of theirs, and them their own alarm again", async () => {
+    const fixes = (found: PositionCallback) => {
+      const { lat: latitude, lng: longitude, accuracy_m: accuracy } = PLACE;
+      found({ coords: { latitude, longitude, accuracy }, timestamp: Date.parse(TRIED) } as GeolocationPosition);
+    };
+    const none = (_: unknown, failed: () => void) => {
+      failed();
+    };
+    // A reading, an alarm, its mark, and a request on its way.
+    Reflect.set(navigator, "geolocation", { getCurrentPosition: fixes });
+    const fail = await signedOutAsItGoes();
+    Reflect.set(navigator, "geolocation", { getCurrentPosition: none });
+    on("today", MANOJ);
+    await wait(100);
+    // What is stored is all the app opened again would know.
+    expect(JSON.stringify(localStorage)).not.toMatch(new RegExp([RAVI, VISIT, PLACE.lat].join("|")));
+    const other = "a1000000-0000-4000-8000-000000000002";
+    act(() => {
+      void raiseSos({ on: "visit", jobId: other });
+    });
+    await wait(100);
+    fail();
+    await wait();
+    expect(bodies).toEqual([
+      { job_id: VISIT, position: PLACE },
+      { job_id: other, position: null },
+    ]);
+    expect(keptUnsentSos()).toMatchObject({ technician_id: MANOJ, job_id: other, place: null });
+    end();
+    on("today", RAVI);
+    act(() => {
+      void raiseSos({ on: "alarm", jobId: null });
+    });
+    await wait(100);
+    expect(bodies.at(-1)).toEqual({ job_id: VISIT, position: PLACE });
+  });
+
   it("while it goes, is said over the sign-in with the calls alone, and again as they sign in", async () => {
     const fail = await signedOutAsItGoes();
     fail();
