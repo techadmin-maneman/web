@@ -380,7 +380,9 @@ describe("a kind of call's change", () => {
     const row = () => [...page.querySelectorAll("tr")].find((each) => each.textContent.startsWith(copy.parts.worked));
     expect(row()?.textContent).toBe(`${copy.parts.worked}${copy.notChosen}`);
     await press(copy.parts.worked);
-    const list = [...top().querySelectorAll("select")].find((each) => each.labels[0]?.textContent === copy.parts.worked);
+    const list = [...top().querySelectorAll("select")].find(
+      (each) => each.labels[0]?.textContent === copy.parts.worked,
+    );
     expect([...(list?.options ?? [])].map(({ text }) => text)).toEqual([
       ...[copy.notChosen, "Wants a demo", "Wants a demo: No"],
       ...["What holds them back: Time", "What holds them back: Family"],
