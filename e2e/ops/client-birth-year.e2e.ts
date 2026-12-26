@@ -75,8 +75,9 @@ test("is refused outside the years we take, with nothing sent, and says so where
   const refusal = dialog(page).getByRole("alert");
   await expect(refusal.locator("svg")).toBeVisible();
   const under = await refusal.boundingBox();
-  const typed = await box(page).boundingBox();
-  expect((under?.y ?? 0) - (typed?.y ?? 0) - (typed?.height ?? 0)).toBeCloseTo(8, 0);
+  // The edge drawn is that of what holds the figure and its unit.
+  const typed = await box(page).locator("../..").boundingBox();
+  expect((under?.y ?? 0) - (typed?.y ?? 0) - (typed?.height ?? 0)).toBeCloseTo(6, 0);
   expect(sent).toEqual([]);
   cut = true;
   await box(page).fill("1984");

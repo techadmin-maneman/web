@@ -5,7 +5,7 @@ const MARKED = '[aria-invalid]:not([aria-invalid="false"]), [data-missing]';
 const TAKES_FOCUS = "input, select, textarea, button, [tabindex]";
 
 /** The first box marked wrong in the smallest part of the page that holds one and this, a <form> or not. */
-export function markedNear(from: Element | null): Element | null {
+function markedNear(from: Element | null): Element | null {
   const part = from?.parentElement ?? null;
   return part === null ? null : (part.querySelector(MARKED) ?? markedNear(part));
 }
