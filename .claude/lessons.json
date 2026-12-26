@@ -8138,6 +8138,32 @@
    "added": "2026-12-26",
    "ref": "test/node/front-ends/new-tab-arrow.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M697",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row's states taken together, as the pointer leaves them (open and still under it, open and held), one ground to the last cell in light and dark: a rule outside the layer wins over the part's own",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/kit-templates.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M698",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that passes a shared part's state itself (ListRow opened) and draws what follows on its own: found by the prop, not the wrapper's name, and its room and movement held beside the part's",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
   }
  ]
 }
