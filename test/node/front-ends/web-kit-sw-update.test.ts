@@ -48,7 +48,7 @@ async function opened(under: "worker" | "none", { waiting = false } = {}) {
   reload = vi.fn();
   vi.stubGlobal("navigator", { serviceWorker: container });
   vi.stubGlobal("document", page);
-  vi.stubGlobal("window", { location: { reload } });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { location: { reload } }));
   vi.resetModules();
   const kit = await import("../../../packages/web-kit/sw-update.ts");
   await kit.keepUpToDate();
