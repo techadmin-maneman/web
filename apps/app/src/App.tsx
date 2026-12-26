@@ -11,11 +11,11 @@
 
 import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { api, forgetHome, keptHome, onSessionEnded, type Me } from "./api.ts";
-import { titles, update } from "./content.ts";
+import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
-import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
 import { titled } from "./lib/arrival.ts";
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
 import { forgetSignedOut, rememberSignedOut, signedOutHere } from "./lib/signed-out.ts";
@@ -34,6 +34,8 @@ import styles from "./app.module.css";
 
 // Every page the client opens once signed in loads when first opened, so the sign-in screen, the first thing a new
 // phone draws, carries none of them; the service worker keeps them all, so they open offline too.
+sayPartsIn(() => errors.load);
+
 const HomeScreen = lazyScreen(() => import("./home/HomeScreen.tsx").then((module) => module.HomeScreen));
 const HairSystemScreen = lazyScreen(() =>
   import("./home/HairSystemScreen.tsx").then((module) => module.HairSystemScreen),

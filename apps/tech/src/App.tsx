@@ -2,7 +2,7 @@
 // (docs/decisions/0052-technician-sessions.md). A 401 from any call wipes the phone and shows the sign-in. The
 // session's lifecycle is ./lib/useSessionLifecycle.ts, and when the phone sends what it holds ./lib/useReplayTriggers.ts.
 
-import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
 import { Suspense, useEffect } from "react";
 import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
@@ -11,7 +11,7 @@ import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { UnsentSos } from "./frame/Safety.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
-import { kit, session as sessionCopy, today, update } from "./content.ts";
+import { kit, me, session as sessionCopy, today, update } from "./content.ts";
 import { useLanguage } from "./lang/index.ts";
 import { alertsBack, guideBack } from "./lib/opened-from.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
@@ -182,6 +182,8 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
     </SessionContext>
   );
 }
+
+sayPartsIn(() => me.incentives.failed);
 
 export function App() {
   // Every screen draws again in a language chosen, keeping its place (./lang/words.ts).

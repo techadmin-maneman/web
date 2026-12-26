@@ -42,7 +42,7 @@ const GOES_MS = 160;
 const HEARD_MS = 1000;
 
 function staysFor(said: Said): number | null {
-  if (said.stays) return null;
+  if (said.stays || said.lasts === true) return null;
   if (said.tone === "failed") return STAYS_FAILED_MS;
   const toPress = said.undo ?? said.again ?? said.action;
   return toPress === undefined ? STAYS_MS : STAYS_TO_PRESS_MS;
@@ -207,7 +207,7 @@ function Act({
  * the box that press marks, why it was refused, or what is being typed. One with Undo stays, its only way back.
  */
 function useGivesWay(box: RefObject<HTMLElement | null>, said: Said): void {
-  const gives = !said.stays && said.undo === undefined;
+  const gives = !said.stays && said.lasts !== true && said.undo === undefined;
   useEffect(() => {
     if (!gives) return undefined;
     const toPress = ({ target }: Event) => {

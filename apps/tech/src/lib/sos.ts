@@ -58,11 +58,10 @@ let turn = 0;
 let letGo: (() => void) | null = null;
 
 function hold(now: boolean): void {
-  if (now) letGo ??= begin("sos");
-  else {
-    letGo?.();
-    letGo = null;
-  }
+  const before = letGo;
+  // Taken afresh at each change, so one raised late in the last one's time has its own.
+  letGo = now ? begin("sos") : null;
+  before?.();
 }
 
 function set(change: Partial<Account>): void {

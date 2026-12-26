@@ -10,20 +10,39 @@
  */
 export type Act = "paying" | "sos" | "camera" | "signOff" | "keeping" | "sending";
 
+const MINUTE_MS = 60_000;
+
+/**
+ * The longest each may hold the page: one whose end never comes, as a payment window that says nothing, lets it go then.
+ * A payment closes itself well before (apps/app/src/booking/checkout.ts). Words typed hold it for as long as they stand
+ * in their box.
+ */
+const LONGEST_MS: Readonly<Record<Act, number>> = {
+  paying: 60 * MINUTE_MS,
+  sos: 60 * MINUTE_MS,
+  camera: 60 * MINUTE_MS,
+  signOff: 60 * MINUTE_MS,
+  keeping: 10 * MINUTE_MS,
+  sending: 5 * MINUTE_MS,
+};
+
 const under = new Map<symbol, Act>();
 const listeners = new Set<() => void>();
 const tell = () => {
   for (const listener of listeners) listener();
 };
 
-/** Says an act is under way, until what this gives back is called. */
+/** Says an act is under way, until what this gives back is called, or its longest time is up. */
 export function begin(act: Act): () => void {
   const mine = Symbol(act);
   under.set(mine, act);
   tell();
-  return () => {
+  const end = () => {
+    clearTimeout(limit);
     if (under.delete(mine)) tell();
   };
+  const limit = setTimeout(end, LONGEST_MS[act]);
+  return end;
 }
 
 /** `work` with the act under way for as long as it takes, however it ends. */

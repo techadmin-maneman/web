@@ -2,12 +2,14 @@
 // list against each thing that could break it off. A new version pressed for, taken by itself, or taken by another
 // window; a part of the app a release removed; Access's sign-in; a tap on the phone's notification; and what is said.
 
-import { act, createElement, Fragment } from "react";
+import { act, createElement, Fragment, Suspense } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { lazyScreen } from "../../packages/ui/lazyScreen.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { hush, say, saidNow } from "../../packages/ui/say.ts";
 import { UpdateReady } from "../../packages/ui/UpdateReady.tsx";
+import { SAID, states } from "../../packages/ui/words.ts";
 import { signInAgain } from "../../packages/web-kit/access.ts";
 import { createClient } from "../../packages/web-kit/api.ts";
 import { loadOrReload } from "../../packages/web-kit/load-or-reload.ts";
@@ -147,15 +149,18 @@ describe.each(BEGUN)("in the middle of: %s", (what, begun) => {
     expect(reload).toHaveBeenCalled();
   });
 
-  it("a part a release removed goes on loading, and the page loads again once it is done", async () => {
+  it("a part that did not load says so, what is open stays, and the page loads again once it is done", async () => {
     const end = begun();
-    const settled = vi.fn();
-    void loadOrReload(() => Promise.reject(new TypeError("Failed to fetch"))).then(settled, settled);
+    const [unsaid, settled] = [vi.fn(), vi.fn()];
+    const says = vi.fn((_again: () => void) => unsaid);
+    void loadOrReload(() => Promise.reject(new TypeError("Failed to fetch")), says).then(settled, settled);
     await vi.advanceTimersByTimeAsync(1000);
     expect(reload).not.toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
+    expect(says).toHaveBeenCalledTimes(1);
     end();
     pass();
+    expect(unsaid).toHaveBeenCalled();
     expect(reload).toHaveBeenCalled();
   });
 
@@ -263,4 +268,45 @@ it("answers no other message, and counts two payments as two", () => {
   expect(isPaying()).toBe(true);
   second();
   expect(isPaying()).toBe(false);
+});
+
+it.each(ACTS)("an act whose end never comes lets the page go all the same: %s", (what) => {
+  under(what);
+  expect(isFree()).toBe(false);
+  pass(60 * 60_000);
+  expect(isFree()).toBe(true);
+});
+
+it("a part tried again comes where it was asked for, its line gone, the words typed still there", async () => {
+  const box = typing();
+  let isThere = false;
+  const Part = lazyScreen(() =>
+    isThere ? Promise.resolve(() => "The part") : Promise.reject(new TypeError("Failed to fetch")),
+  );
+  act(() => {
+    root.render(
+      createElement(
+        Fragment,
+        null,
+        createElement(Suspense, { fallback: null }, createElement(Part)),
+        createElement(Messages),
+      ),
+    );
+  });
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(message()).toContain(states.failed);
+  // Said again once what was said over it has gone.
+  act(() => {
+    hush(say({ words: "Saved" }));
+  });
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  expect(message()).toContain(states.failed);
+  isThere = true;
+  const again = [...document.querySelectorAll("button")].find((each) => each.textContent === SAID.again);
+  again?.click();
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(page.textContent).toContain("The part");
+  expect(message()).not.toContain(states.failed);
+  expect(box.value).not.toBe("");
+  expect(reload).not.toHaveBeenCalled();
 });

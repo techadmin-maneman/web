@@ -15,6 +15,8 @@ export interface Saying {
   readonly again?: (() => void) | undefined;
   /** Any other thing to do about it, in the app's own words. */
   readonly action?: { readonly label: string; readonly onPress: () => void } | undefined;
+  /** It stays until it is answered or sent away: what was pressed for has not come. */
+  readonly lasts?: boolean | undefined;
   /** What it is about: one said under the key of the one showing changes its words where it stands. */
   readonly key?: string | undefined;
 }

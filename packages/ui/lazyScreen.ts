@@ -5,6 +5,39 @@
 
 import { loadOrReload } from "@maneman/web-kit/load-or-reload";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { hush, onSaid, saidNow, say } from "./say.ts";
+import { states } from "./words.ts";
+
+let words = (): string => states.failed;
+
+/** What an app says in its own words where a part of it did not load. */
+export function sayPartsIn(own: () => string): void {
+  words = own;
+}
+
+/** Says a part did not load until it has, is tried again or is sent away; back once what was said over it has gone. */
+function saysStuck(again: () => void): () => void {
+  const saying = () => say({ words: words(), tone: "failed", again, lasts: true });
+  let mine = saying();
+  let isOver = false;
+  let isDone = false;
+  const stop = onSaid(() => {
+    const now = saidNow();
+    if (now?.nth === mine.nth) return;
+    if (now !== null && !now.stays) isOver = true;
+    else if (isOver) {
+      isOver = false;
+      queueMicrotask(() => {
+        if (!isDone && saidNow()?.stays !== false) mine = saying();
+      });
+    } else stop();
+  });
+  return () => {
+    isDone = true;
+    stop();
+    hush(mine);
+  };
+}
 
 /** Each lazy part made so far, by its load, for preloadScreens. */
 const made = new Set<() => Promise<unknown>>();
@@ -14,7 +47,7 @@ export function lazyScreen<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): LazyExoticComponent<ComponentType<Props>> {
   made.add(load);
-  return lazy(async () => ({ default: await loadOrReload(load) }));
+  return lazy(async () => ({ default: await loadOrReload(load, saysStuck) }));
 }
 
 /** How many parts are fetched at once. */
