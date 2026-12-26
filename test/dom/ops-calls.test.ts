@@ -1,0 +1,132 @@
+// The AI calls a team reviews, as the console lists them (apps/ops/src/calls/). Every person and word is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CallListed, CallTab } from "../../apps/ops/src/calls/calls-api.ts";
+import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
+import { calls as copy } from "../../apps/ops/src/content/calls.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { answered } from "./render-hook.ts";
+
+const TODAY = "2026-12-23";
+const listed = (changes: Partial<CallListed>): CallListed => ({
+  ...{ id: "c-1", person: "Rohan Bedi", kind: "Demo booking", standing: "low", rules: [], unscored: null },
+  line: { question: "Did it keep to Hinglish?", answer: "no" },
+  ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
+  ...changes,
+});
+const WAITING = [
+  listed({ id: "c-0", person: "Kabir Anand", standing: "rule_broken", rules: ["Said a price"], score: 0 }),
+  listed({}),
+  listed({ id: "c-2", person: "Dev Malhotra", standing: "not_scored", unscored: "too_short", score: null, line: null }),
+];
+const REVIEWED = [
+  listed({ standing: "fine", score: 75, reviewed: { by: "neha.kapoor@team.test", at: "2026-12-23T10:50:00.000Z" } }),
+];
+
+let page: HTMLDivElement;
+let root: Root;
+let asked: string[];
+let calls: Record<CallTab, CallListed[]>;
+let isDown: boolean;
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(`${TODAY}T11:00:00Z`), toFake: ["Date"] });
+  window.history.replaceState(null, "", "/calls");
+  [asked, calls, isDown] = [[], { waiting: WAITING, reviewed: REVIEWED }, false];
+  page = document.body.appendChild(document.createElement("div"));
+  root = createRoot(page);
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string) => {
+      const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
+      if (pathname !== "/api/calls") return Promise.reject(new TypeError("offline"));
+      asked.push(searchParams.toString());
+      if (isDown) return Promise.reject(new TypeError("offline"));
+      const own = calls[searchParams.get("tab") === "reviewed" ? "reviewed" : "waiting"];
+      return Promise.resolve(Response.json({ waiting: calls.waiting.length, calls: own }));
+    }),
+  );
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const settle = async () => {
+  for (let turn = 0; turn < 4; turn += 1) await answered();
+};
+const open = async () => {
+  act(() => {
+    root.render(createElement(CallsScreen));
+  });
+  await settle();
+};
+/** Each row's cells, their spaces plain. */
+const rows = (): string[][] =>
+  [...page.querySelectorAll("tbody tr")].map((row) =>
+    [...row.children].map((cell) => cell.textContent.replaceAll(/\s/g, " ")),
+  );
+
+describe("the calls to review", () => {
+  it("lists those waiting with why, the score, when and how long, each a link to its own page", async () => {
+    await open();
+    expect(rows()).toEqual([
+      ["Kabir Anand", "Said a price", "0, was 63", "Demo booking", "Today, 11:15 am", "2 min 10 sec"],
+      ["Rohan Bedi", "Didn’t keep to Hinglish", "63", "Demo booking", "Today, 11:15 am", "2 min 10 sec"],
+      ["Dev Malhotra", "Too short to score", copy.notScored, "Demo booking", "Today, 11:15 am", "2 min 10 sec"],
+    ]);
+    expect(page.querySelector("tbody a")?.getAttribute("href")).toBe("/calls/c-0");
+  });
+
+  it("shows those reviewed with the score before and who, and keeps how many wait", async () => {
+    await open();
+    act(() => {
+      [...page.querySelectorAll<HTMLElement>("[role=radio]")].at(1)?.click();
+    });
+    await settle();
+    expect(rows()[0]?.slice(2, 3)).toEqual(["75, was 63"]);
+    expect(rows()[0]?.at(-1)).toBe("Neha");
+    expect(page.querySelector("[role=radio]")?.textContent).toBe("Waiting3");
+    expect(asked).toEqual(["tab=waiting", "tab=reviewed"]);
+  });
+
+  it("says so where none waits, and offers to try again where it could not be read", async () => {
+    calls = { waiting: [], reviewed: [] };
+    await open();
+    expect(page.textContent).toContain(copy.none.waiting);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    isDown = true;
+    window.history.replaceState(null, "", "/calls?show=reviewed");
+    await open();
+    expect(page.querySelector("[role=alert]")).not.toBeNull();
+    expect(page.textContent).not.toContain(copy.none.reviewed);
+  });
+});
+
+describe("why a call lost points", () => {
+  it.each([
+    ["Did it ask for the booking?", "no", "Didn’t ask for the booking"],
+    ["Were its facts right?", "partly", "Facts partly right"],
+    ["Were its facts right?", "no", "Facts not right"],
+    ["Did it ask for the booking?", "partly", "Did it ask for the booking? Partly"],
+    ["क्या उसने दिन पूछा?", "no", "क्या उसने दिन पूछा? No"],
+  ] as const)("is %s %s: %s", (question, answer, words) => {
+    expect(copy.lostOn({ question, answer })).toBe(words);
+  });
+
+  it("says a call's length and day as they read", () => {
+    expect([14, 60, 180.4, 130].map((seconds) => copy.length(seconds).replaceAll(/\s/g, " "))).toEqual([
+      ...["14 sec", "1 min", "3 min", "2 min 10 sec"],
+    ]);
+    expect(copy.when("2026-12-22T19:00:00.000Z", TODAY)).toMatch(/^Today/);
+    expect(copy.when("2026-12-22T18:00:00.000Z", TODAY)).toMatch(/^Yesterday/);
+  });
+});

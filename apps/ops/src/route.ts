@@ -41,6 +41,7 @@ export const SECTIONS = [
   { page: "grievances", path: "/grievances", reads: "GET /api/grievances" },
   { page: "number-changes", path: "/number-changes", reads: "GET /api/number-changes" },
   { page: "deletion-requests", path: "/deletion-requests", reads: "GET /api/deletion-requests" },
+  { page: "calls", path: "/calls", reads: "GET /api/calls" },
   { page: "ledger", path: "/ledger", reads: "GET /api/payments/ledger" },
   { page: "payments", path: "/payments", reads: "GET /api/no-shows" },
   { page: "technician-pay", path: "/technician-pay", reads: "GET /api/technician-pay" },
@@ -89,6 +90,7 @@ export const NAV = [
     ],
   },
   { entry: "requests", pages: ["grievances", "number-changes", "deletion-requests"] },
+  { entry: "calls", pages: ["calls"] },
   { entry: "money", pages: ["ledger", "payments", "technician-pay", "partner-commission"] },
   { entry: "growth", pages: ["marketing", "funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
   { entry: "reports", pages: ["care-numbers", "activity", "driving"] },
@@ -104,7 +106,7 @@ export type NavKey = NavEntry["entry"];
 export const NAV_GROUPS = [
   { group: "work", entries: ["today", "tasks", "dispatch", "messages"] },
   { group: "people", entries: ["leads", "clients", "technicians"] },
-  { group: "business", entries: ["inventory", "requests", "money", "growth", "reports"] },
+  { group: "business", entries: ["inventory", "requests", "calls", "money", "growth", "reports"] },
   { group: "admin", entries: [] },
 ] as const satisfies readonly { group: string; entries: readonly NavKey[] }[];
 

@@ -1,0 +1,155 @@
+// Calls · To review: the AI calls of the caller's own team, those waiting first, the worst at the top
+// (docs/decisions/0465-calls-reviewed.md). Each opens on a page of its own.
+
+import { Badge } from "@maneman/ui/Badge";
+import { classes } from "@maneman/ui/classes";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { ViewRows } from "@maneman/ui/ListRow";
+import { RowHead } from "@maneman/ui/RowHead";
+import { Segmented } from "@maneman/ui/Segmented";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { Table } from "@maneman/ui/Table";
+import { textLinkLook } from "@maneman/ui/TextLink";
+import { Toolbar } from "@maneman/ui/Toolbar";
+import { typeLook } from "@maneman/ui/type";
+import { failedRequestId, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { dotted } from "@maneman/web-kit/kept-whole";
+import { useCallback, type ReactNode } from "react";
+import { calls as copy } from "../content/calls.ts";
+import { OpsLink } from "../frame/Shell.tsx";
+import { useCity } from "../lib/city.ts";
+import { useIsPhone } from "../lib/media.ts";
+import { useViewAsked } from "../lib/view-asked.ts";
+import { staffName } from "../lib/who.ts";
+import { callPath } from "./call-path.ts";
+import { callsApi, type CallListed, type CallTab } from "./calls-api.ts";
+import styles from "./calls-screen.module.css";
+
+const TABS = ["waiting", "reviewed"] as const satisfies readonly CallTab[];
+
+const isBad = ({ standing }: CallListed): boolean => standing === "rule_broken" || standing === "low";
+const firstName = (email: string): string => staffName(email).split(" ")[0] ?? email;
+
+/** Why it is where it is in the list: the rules it broke, why it has no score, or the line it lost most on. */
+function whyOf({ rules, unscored, line }: CallListed): string {
+  if (rules.length > 0) return rules.join(", ");
+  if (unscored !== null) return copy.unscored[unscored];
+  return line === null ? "" : copy.lostOn(line);
+}
+
+function Why({ call }: { readonly call: CallListed }) {
+  if (call.rules.length === 0) return whyOf(call);
+  return (
+    <span className={styles.rules}>
+      {call.rules.map((rule) => (
+        <Badge key={rule} tone="error">
+          {rule}
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
+function Score({ call }: { readonly call: CallListed }): ReactNode {
+  const { score, first_score: first } = call;
+  if (score === null) return <span className={typeLook("secondary", styles.quiet)}>{copy.notScored}</span>;
+  return (
+    <>
+      <span className={classes(isBad(call) && styles.low)}>{score}</span>
+      {first !== null && first !== score && (
+        <span className={typeLook("secondary", styles.quiet)}>, {copy.was(first)}</span>
+      )}
+    </>
+  );
+}
+
+function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: CallTab; today: string }) {
+  const { columns } = copy;
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <th scope="col">{columns.person}</th>
+          <th scope="col">{columns.why}</th>
+          <th scope="col">{columns.score}</th>
+          <th scope="col">{columns.kind}</th>
+          <th scope="col">{columns.when}</th>
+          <th scope="col">{tab === "waiting" ? columns.length : columns.by}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {calls.map((call) => (
+          <tr key={call.id}>
+            <RowHead>
+              <OpsLink className={textLinkLook({ compact: true })} to={callPath(call.id)}>
+                {call.person}
+              </OpsLink>
+            </RowHead>
+            <td>
+              <Why call={call} />
+            </td>
+            <td>
+              <Score call={call} />
+            </td>
+            <td>{call.kind}</td>
+            <td>{copy.when(call.at, today)}</td>
+            <td>{call.reviewed === null ? copy.length(call.seconds) : firstName(call.reviewed.by)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+function CallRows({ calls, today }: { calls: readonly CallListed[]; today: string }) {
+  return (
+    <ViewRows
+      rows={calls}
+      label={copy.label}
+      row={(call) => ({
+        key: call.id,
+        title: call.person,
+        meta: dotted(whyOf(call) || null, call.kind, copy.when(call.at, today)),
+        end: call.score ?? copy.notScored,
+        endTone: isBad(call) ? "error" : "muted",
+        to: callPath(call.id),
+        chevron: false,
+        wrap: true,
+      })}
+    />
+  );
+}
+
+function List({ calls, tab }: { readonly calls: readonly CallListed[]; readonly tab: CallTab }) {
+  const phone = useIsPhone();
+  const today = todayInIndia(apiNow());
+  if (calls.length === 0) return <EmptyState look="panel" line={copy.none[tab]} />;
+  return phone ? <CallRows calls={calls} today={today} /> : <CallTable calls={calls} tab={tab} today={today} />;
+}
+
+export function CallsScreen() {
+  const { city } = useCity();
+  const [tab, setTab] = useViewAsked(TABS, "waiting");
+  const [loaded, retry] = useLoad(useCallback(() => callsApi.calls(tab, city), [tab, city]));
+  const waiting = valueOfLoad(loaded)?.waiting ?? 0;
+  return (
+    <>
+      <Toolbar label={copy.label}>
+        <Segmented
+          label={copy.show}
+          value={tab}
+          onChange={setTab}
+          options={[
+            ["waiting", copy.tabs.waiting, waiting],
+            ["reviewed", copy.tabs.reviewed],
+          ]}
+        />
+      </Toolbar>
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
+      {loaded.state === "loaded" && <List calls={loaded.value.calls} tab={tab} />}
+    </>
+  );
+}

@@ -1,0 +1,15 @@
+/* The rules a call broke, each a badge, on as many lines as they need. */
+.rules {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+.low {
+  color: var(--ui-error);
+  font-weight: var(--weight-semibold);
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+}

@@ -57,6 +57,7 @@ describe("the ops console’s routes", () => {
       "Technicians",
       "Inventory",
       "Requests",
+      "Calls",
       "Money",
       "Growth",
       "Reports",

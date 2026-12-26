@@ -50,6 +50,7 @@ export const NAV_ICONS: Readonly<Record<NavKey, string>> = {
   technicians: ACTION_ICONS.users,
   inventory: ACTION_ICONS.package,
   requests: ACTION_ICONS.inbox,
+  calls: ACTION_ICONS.phone,
   money: ACTION_ICONS.indianRupee,
   growth: ACTION_ICONS.trendingUp,
   reports: ACTION_ICONS.chartColumn,

@@ -102,6 +102,7 @@ const CampaignLinksScreen = lazyScreen(() =>
   import("./campaign-links/CampaignLinksScreen.tsx").then((module) => module.CampaignLinksScreen),
 );
 const CohortsScreen = lazyScreen(() => import("./cohorts/CohortsScreen.tsx").then((module) => module.CohortsScreen));
+const CallsScreen = lazyScreen(() => import("./calls/CallsScreen.tsx").then((module) => module.CallsScreen));
 const LedgerScreen = lazyScreen(() => import("./ledger/LedgerScreen.tsx").then((module) => module.LedgerScreen));
 const CareNumbersScreen = lazyScreen(() =>
   import("./care/CareNumbersScreen.tsx").then((module) => module.CareNumbersScreen),
@@ -129,6 +130,7 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   grievances: GrievancesScreen,
   "number-changes": NumberChangesScreen,
   "deletion-requests": DeletionsScreen,
+  calls: CallsScreen,
   ledger: LedgerScreen,
   payments: NoShowsScreen,
   "technician-pay": TechnicianPayScreen,
