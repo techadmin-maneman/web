@@ -20,8 +20,8 @@ ALTER TABLE calls ADD COLUMN reviewed_at TEXT;
 -- How many times it was agreed with or changed: a review names the number it was made over.
 ALTER TABLE calls ADD COLUMN reviews INTEGER NOT NULL DEFAULT 0;
 
--- When it was first placed, whatever its tries since: the week it counts in. NULL for one placed by a release that does
--- not keep it, which counts by its last try.
+-- When it was first placed, whatever its tries since: the week it counts in, kept as its first try ends. NULL until then,
+-- and for one placed by a release that does not keep it, which count by the last try.
 ALTER TABLE calls ADD COLUMN first_placed_at TEXT;
 UPDATE calls SET first_placed_at = placed_at WHERE result IS NOT NULL OR state = 'placed';
 

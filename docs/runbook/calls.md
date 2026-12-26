@@ -151,7 +151,7 @@ DELETE FROM call_stops WHERE person_id IN (SELECT id FROM people WHERE erased_at
 
 ## Rolling back past the reviews
 
-A release from before migration 0335 reads the kinds and places calls as it always did: the answer that says a call worked is in a column it does not look at (`call_kind_versions.worked`), and a kind it changes has none until somebody chooses one again. A call it reads back has no score, and nobody can review it.
+A release from before migration 0335 reads the kinds and places calls as it always did: the answer that says a call worked is in a column it does not look at (`call_kind_versions.worked`), and a draft it starts has none until somebody chooses one again. A call it reads back has no score, and nobody can review it.
 
 It does not know of `call_reviews`. An erasure it makes deletes the calls and leaves what our team wrote of them, and a merge leaves that on the record let go. After any erasure or merge made by that release, and once more when the newer release is back, do both, in this order. The first gives each review to whoever has its call now:
 
