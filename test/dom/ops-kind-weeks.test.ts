@@ -154,7 +154,10 @@ it("keeps its name and its week, with no figure, while another week is read", as
   window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-11-16");
   answer = { ...KIND, week: "2026-11-16" };
   await open();
-  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => new Promise<Response>(() => undefined)),
+  );
   const before = [...actions.querySelectorAll("button")].find(
     (each) => each.getAttribute("aria-label") === copy.previous,
   );

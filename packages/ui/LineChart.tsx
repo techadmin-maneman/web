@@ -160,7 +160,8 @@ export function LineChart({
   const right = width - FIGURE;
   const drawn: Drawn = { x: (at) => LEFT + EDGE + at * pitch, y, pitch, right, foot: TOP + size.tall, roomy };
   const levels = Array.from({ length: (100 - floor) / STEP + 1 }, (_, nth) => 100 - nth * STEP);
-  const last = values.at(-1);
+  // None where the newest point has none: an older one would be read as its.
+  const last = points.at(-1)?.value ?? null;
   return (
     <figure className={styles.chart} aria-label={label}>
       <ul className={hiddenLook}>
@@ -190,7 +191,7 @@ export function LineChart({
               ({ key, value }, nth) =>
                 value !== null && <circle key={key} className={styles.point} cx={drawn.x(nth)} cy={y(value)} r={5} />,
             )}
-            {last !== undefined && (
+            {last !== null && (
               <text className={typeLook("card", styles.end)} x={width} y={y(last) + 5}>
                 {last}
               </text>

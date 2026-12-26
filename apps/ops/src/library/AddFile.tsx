@@ -9,7 +9,7 @@ import type { Failure } from "@maneman/web-kit/refusal";
 import { LIBRARY_ROLES, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
-import { AddDrawer } from "../lib/AddDrawer.tsx";
+import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
 import { nameFrom, useChosenFile, type ChosenFile } from "./chosen-file.ts";
@@ -103,7 +103,7 @@ export function AddFile(props: {
   const name = nameOf(given, file).trim();
   const unnamed = name === "" ? ["name"] : [];
   return (
-    <AddDrawer
+    <AddFormDrawer
       title={copy.add}
       add={copy.add}
       errors={{ ...copy.addErrors, file: fileError(chosen) }}
@@ -147,6 +147,6 @@ export function AddFile(props: {
           )}
         </>
       )}
-    </AddDrawer>
+    </AddFormDrawer>
   );
 }

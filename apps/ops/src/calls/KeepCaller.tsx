@@ -9,7 +9,7 @@ import { useState } from "react";
 import { calls } from "../content/calls.ts";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
-import { AddDrawer } from "../lib/AddDrawer.tsx";
+import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { callsApi } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
 
@@ -66,7 +66,7 @@ function Boxes({ caller, give }: { readonly caller: Caller; readonly give: (call
 export function KeepCaller({ call, onClose, onKept }: DrawerProps & { readonly onKept: () => void }) {
   const [caller, give] = useState<Caller>({ name: "", part: "", goes_well: "" });
   return (
-    <AddDrawer
+    <AddFormDrawer
       title={copy.title}
       sub={call.kind}
       add={copy.add}
@@ -81,6 +81,6 @@ export function KeepCaller({ call, onClose, onKept }: DrawerProps & { readonly o
       onClose={onClose}
     >
       <Boxes caller={caller} give={give} />
-    </AddDrawer>
+    </AddFormDrawer>
   );
 }

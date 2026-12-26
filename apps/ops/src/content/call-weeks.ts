@@ -32,7 +32,7 @@ export const callWeeks = {
     low: "Low to review",
     cost: "Cost",
   },
-  none: "No call was placed this week.",
+  none: "No calls this week.",
   of: (some: number, all: number) => keptWhole(`${String(some)} of ${String(all)}`),
   worked: (when: string, some: number, all: number) => keptWhole(`${when}: ${String(some)} of ${String(all)}`),
   was: (before: string) => keptWhole(`was ${before}`),

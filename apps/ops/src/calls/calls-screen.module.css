@@ -7,7 +7,7 @@
 
 /* A long rule runs on beneath, its corners those of one on one line, so they cut into none of its words. */
 .rules > * {
-  border-radius: calc(var(--badge-height) / 2);
+  border-radius: var(--radius-control);
   white-space: normal;
   overflow-wrap: anywhere;
 }

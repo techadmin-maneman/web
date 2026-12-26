@@ -2,11 +2,12 @@
 // what somebody says of it. A caller has the calls of their own team's kinds, in their own places (../../http/call-teams.ts).
 
 import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { keepCaller } from "../../domain/calls/keeping-callers.ts";
 import { callsToReview, callToReview, noteOnCall, reviewCall, UNSCORED } from "../../domain/calls/reviewing-calls.ts";
 import { written } from "../../http/audit.ts";
 import { teamsRead, teamsReviewed } from "../../http/call-teams.ts";
-import type { App } from "../../http/context.ts";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -14,7 +15,6 @@ import { FIND_TYPES, TEAMS, VOICES } from "../../policy/call-kinds.ts";
 import { STANDINGS } from "../../policy/call-reviews.ts";
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { CALL_RESULTS } from "../../policy/calls.ts";
-import type { Ops } from "./call-kinds.ts";
 import { CityAsked } from "../schemas/city.ts";
 
 /** The longest a reason or a note may be, in characters. */
@@ -228,13 +228,13 @@ const keepRoute = opsRoute({
 });
 
 /** A call as its page shows it, and whether the caller may review it; null for one they may not read. */
-async function asItStands(c: Ops, id: string) {
+async function asItStands(c: Context<AppEnv>, id: string) {
   const [seen, own] = await Promise.all([teamsRead(c), teamsReviewed(c)]);
   const call = await callToReview(c.env.DB, seen, id, own);
   return call === null ? null : { call };
 }
 
-async function answerWith(c: Ops, id: string) {
+async function answerWith(c: Context<AppEnv>, id: string) {
   const stands = await asItStands(c, id);
   return stands === null ? refuse(c, "not_found") : c.json(stands, 200);
 }

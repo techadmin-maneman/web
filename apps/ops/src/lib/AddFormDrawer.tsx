@@ -15,7 +15,7 @@ import { useUnsaved } from "./Unsaved.tsx";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
 
-export function AddDrawer<Body>(props: {
+export function AddFormDrawer<Body>(props: {
   readonly title: string;
   readonly sub?: string;
   readonly add: string;

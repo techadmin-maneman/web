@@ -177,6 +177,7 @@ describe("restoring the whole database", () => {
       "flow_events",
       "calls",
       "call_asks",
+      "call_reviews",
     ]);
   });
 

@@ -2,6 +2,7 @@
 
 import { clockOf, indiaDate, addDays } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { lengthShort } from "@maneman/web-kit/visit-length";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
@@ -112,10 +113,7 @@ export const calls = {
   length: (seconds: number): string => {
     const all = Math.round(seconds);
     const [min, sec] = [Math.floor(all / 60), all % 60];
-    const parts = [
-      ...(min === 0 ? [] : [`${String(min)} min`]),
-      ...(sec === 0 && min > 0 ? [] : [`${String(sec)} sec`]),
-    ];
+    const parts = [...(min === 0 ? [] : [lengthShort(min)]), ...(sec === 0 && min > 0 ? [] : [`${String(sec)} sec`])];
     return keptWhole(parts.join(" "));
   },
   /** One call's own page. */

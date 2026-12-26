@@ -7,7 +7,7 @@ import { useState } from "react";
 import { calls } from "../content/calls.ts";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
-import { AddDrawer } from "../lib/AddDrawer.tsx";
+import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { callsApi, nameOf } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
 
@@ -37,7 +37,7 @@ function NoteBox({ note, type }: { readonly note: string; readonly type: (note: 
 export function NoteDrawer({ call, onCall, onClose }: DrawerProps) {
   const [note, type] = useState("");
   return (
-    <AddDrawer
+    <AddFormDrawer
       title={copy.note.title}
       sub={`${nameOf(call)}, ${call.kind}`}
       add={copy.note.title}
@@ -52,6 +52,6 @@ export function NoteDrawer({ call, onCall, onClose }: DrawerProps) {
       onClose={onClose}
     >
       <NoteBox note={note} type={type} />
-    </AddDrawer>
+    </AddFormDrawer>
   );
 }

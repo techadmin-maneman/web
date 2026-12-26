@@ -439,17 +439,26 @@ for (const width of [320, 390, 1024, 1440]) {
       ...KIND_WEEKS,
       weeks: KIND_WEEKS.weeks.map((each, nth) => ({ ...each, score: nth % 2 === 0 ? 100 - score : score })),
     }));
+    const noneAtLast = {
+      ...KIND_WEEKS,
+      weeks: KIND_WEEKS.weeks.map((each, nth, all) => (nth === all.length - 1 ? { ...each, score: null } : each)),
+    };
     const byChance = Array.from({ length: 30 }, (_, nth) => weeksByChance(nth + 1));
-    for (const [nth, kind] of [...ends, ...byChance].entries()) {
+    for (const [nth, kind] of [...ends, noneAtLast, ...byChance].entries()) {
       await answer(page, { "GET /api/call-weeks/{kind}": json(kind) });
       await page.goto(KIND);
       const chart = page.getByRole("figure").locator("svg");
       await expect(chart).toBeVisible();
       const what = `${String(nth)}: ${kind.weeks.map(({ score }) => score ?? "none").join(" ")}`;
       expect.soft(await crossed(chart), what).toEqual([]);
-      const last = kind.weeks.findLast(({ score }) => score !== null)?.score;
-      if (last !== undefined)
-        await expect.soft(chart.locator("text").getByText(String(last), { exact: true }).last()).toBeVisible();
+      // The column at the end is the newest week's alone: empty where that has no score.
+      const atTheEnd = await chart.evaluate((drawn) =>
+        [...drawn.querySelectorAll("text")]
+          .filter((each) => each.getBoundingClientRect().right > drawn.getBoundingClientRect().right - 2)
+          .map((each) => each.textContent),
+      );
+      const last = kind.weeks.at(-1)?.score ?? null;
+      expect.soft(atTheEnd, what).toEqual(last === null ? [] : [String(last)]);
     }
   });
 }

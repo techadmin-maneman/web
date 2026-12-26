@@ -2,15 +2,15 @@
 // of the caller's own teams, counted over the calls of their own places.
 
 import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { callWeek, kindWeeks, thisWeek, weekOf } from "../../domain/calls/call-weeks.ts";
 import { teamsRead } from "../../http/call-teams.ts";
-import type { App } from "../../http/context.ts";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { addDays } from "../../lib/india-time.ts";
-import type { Ops } from "./call-kinds.ts";
-import { ChangeSchema, params } from "./call-kinds.ts";
+import { ChangeSchema, params } from "../schemas/call-kinds.ts";
 import { CityAsked } from "../schemas/city.ts";
 
 const Count = z.number().int();
@@ -126,7 +126,7 @@ const kindRoute = opsRoute({
 });
 
 /** The week asked, never one to come. */
-function weekAsked(c: Ops, day: string | undefined): { week: string; this_week: string } {
+function weekAsked(c: Context<AppEnv>, day: string | undefined): { week: string; this_week: string } {
   const now = thisWeek(c.var.deps.now());
   const asked = day === undefined ? addDays(now, -7) : weekOf(day);
   return { week: asked > now ? now : asked, this_week: now };
