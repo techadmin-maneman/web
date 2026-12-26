@@ -1,7 +1,7 @@
 // Returned pieces handed in, to settle (docs/decisions/0169-supplier-claims.md): each with its supplier's warranty,
 // claimed while inside it, or written off with why.
 
-import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -231,7 +231,7 @@ export function ReturnedPieces({
           <tbody>
             {view.shown.map((piece) => (
               <tr key={piece.id}>
-                <RowHead>{piece.piece_code}</RowHead>
+                <RowHead>{codeWhole(piece.piece_code)}</RowHead>
                 <td>{piece.name === null ? <NoValue /> : keptWhole(piece.name)}</td>
                 <td>
                   {plainDay(indiaDate(piece.returned_at))}

@@ -107,7 +107,6 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
       <ListRow
         title={<span className={styles.signOut}>{copy.signOut}</span>}
         label={copy.signOut}
-
         onClick={props.onSignOut}
       />
     </ListRows>

@@ -161,6 +161,7 @@ function TechnicianPhone({ view, opened }: TechniciansDrawn) {
                   title={keptWhole(item.name)}
                   meta={copy.phone.usedOf(copy.amount(item.used, item.unit), copy.amount(item.expected, item.unit))}
                   end={overOf(item.over_percent)}
+                  endFigure={item.over_percent !== null}
                 />
               ))}
             </ExpandListRow>

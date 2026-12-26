@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -183,7 +183,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
         <tbody>
           {view.shown.map((each) => (
             <tr key={each.piece_id}>
-              <RowHead>{named ? (each.person ?? <NoValue />) : each.piece_code}</RowHead>
+              <RowHead>{named ? (each.person ?? <NoValue />) : codeWhole(each.piece_code)}</RowHead>
               {named && <td>{each.piece_code}</td>}
               <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
               {books && <td className={ACTIONS}>{bookingOf(each)}</td>}

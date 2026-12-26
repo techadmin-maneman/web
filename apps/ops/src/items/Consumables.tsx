@@ -99,6 +99,7 @@ function ConsumableTable(props: {
             meta: metaOf(consumable),
             end: consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost),
             endTone: "plain",
+            endFigure: consumable.sku_cost > 0,
             label: copy.open(consumable.name),
             onClick: () => {
               props.onOpen(consumable.code);

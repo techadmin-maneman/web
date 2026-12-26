@@ -39,6 +39,7 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
             end={rupees(slip.net)}
             endTone="plain"
             label={`${month}, ${rupees(slip.net)}, ${copy.newTab}`}
+            leaves
             onClick={() => {
               open(slip);
             }}

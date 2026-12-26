@@ -24,7 +24,7 @@ export function InvoiceLine({ invoice }: { invoice: NonNullable<Me["invoice"]> }
           meta={meta}
           onClick={open}
           label={`${copy.invoiceReady}, ${meta}, ${visits.detail.invoice.newTab}`}
-          chevron
+          leaves
         />
       </ListRows>
       {refusal !== null && (
