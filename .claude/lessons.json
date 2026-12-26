@@ -8337,6 +8337,20 @@
    "added": "2026-12-26",
    "ref": "test/dom/ui-beside.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M711",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be told is held from the moment it is known to be unsaid, not from when it is said: a page that may load itself again (a new build, a missing file) waits while the question of what became of it is on its way",
+   "source": "PR 68, the master's audit of 2ac427b1f",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -3,7 +3,8 @@
 // technician as the real one does. After every step no two opposite things are said and no request carried another's visit
 // or place, and while one is on its way that is in sight and nothing says ops know they are safe; at the end nothing is
 // still sending, and what became of each has been said to whoever raised it: that one went within 20 seconds of reaching
-// ops, though they never look. A failure names its seed: put it alone in SEEDS to run it again.
+// ops, though they never look. An app opened again has a reload waiting, as a new build's or a missing file's does, which
+// never comes while one is unsaid. A failure names its seed: put it alone in SEEDS to run it again.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -62,7 +63,9 @@ async function opened() {
   const frame = await import("../../apps/tech/src/frame/Safety.tsx");
   const sos = await import("../../apps/tech/src/lib/sos.ts");
   const { api } = await import("../../apps/tech/src/api.ts");
-  return { ...frame, ...sos, api };
+  const { whenLetGo } = await import("../../packages/web-kit/page-hold.ts");
+  const { unreadSos } = await import("../../apps/tech/src/store/unsent-sos.ts");
+  return { ...frame, ...sos, api, whenLetGo, unreadSos };
 }
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
@@ -326,6 +329,10 @@ async function run(seed: number): Promise<void> {
       app = await opened();
       root = createRoot(page);
       draw();
+      const { whenLetGo, unreadSos } = app;
+      whenLetGo(() => {
+        if (unreadSos() !== null) wrong.push("loaded again with one unsaid");
+      });
     },
   };
   const often = ["raise", "raise", "raise", "safe", "safe", "online", "front", "share", "look", "look", "shut", "shut"];

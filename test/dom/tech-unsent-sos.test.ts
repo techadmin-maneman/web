@@ -356,6 +356,25 @@ describe("said to have gone, as the API holds it", () => {
   });
 });
 
+it("holds the page as the app opens, from before ops are asked what became of it until its sheet is closed", async () => {
+  keepUnsentSos(MARK);
+  const { promise, reject } = Promise.withResolvers<Response>();
+  held = () => promise;
+  on("today");
+  const loadedAgain = vi.fn();
+  whenLetGo(loadedAgain);
+  await wait(3000);
+  expect(sheets()).toHaveLength(0);
+  expect(loadedAgain).not.toHaveBeenCalled();
+  reject(new TypeError("Failed to fetch"));
+  // Past the moment a press on a sheet that has just opened does not count.
+  await wait(1000);
+  expect(said()).toBe(NOT_SENT);
+  expect(loadedAgain).not.toHaveBeenCalled();
+  close();
+  expect(loadedAgain).toHaveBeenCalledTimes(1);
+});
+
 it("is said still where the API holds only one they said they are safe after", async () => {
   held = holds({ ...OWN, safe: true });
   on("today");
