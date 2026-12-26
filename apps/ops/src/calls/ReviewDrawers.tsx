@@ -42,6 +42,8 @@ function ReviewDrawer(
     /** The line it changes; null for the rules. */
     readonly line: string | null;
     readonly verdict: Verdict;
+    /** What to do first, where it would leave the call as it stands; null where it changes it. */
+    readonly unchanged: string | null;
     readonly children: ReactNode;
   },
 ) {
@@ -49,11 +51,15 @@ function ReviewDrawer(
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [came, setCame] = useState<Came | null>(null);
+  const [pressed, setPressed] = useState(false);
+  const unchanged = pressed ? props.unchanged : null;
   const first = came?.what === "first" ? came.last : null;
   const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
     once(async () => {
+      setPressed(true);
+      if (props.unchanged !== null) return;
       setCame(null);
       const sent = await sendReview(call, verdict, onCall);
       if (sent.what === "kept") {
@@ -67,7 +73,10 @@ function ReviewDrawer(
       <Button variant="primary" type="submit" form={formId} busy={busy}>
         {copy.line.save}
       </Button>
-      {came?.what === "refused" && <InlineMessage tone="error">{errorText(copy.errors, came.failure)}</InlineMessage>}
+      {unchanged !== null && <InlineMessage tone="error">{unchanged}</InlineMessage>}
+      {unchanged === null && came?.what === "refused" && (
+        <InlineMessage tone="error">{errorText(copy.errors, came.failure)}</InlineMessage>
+      )}
     </>
   );
   return (
@@ -153,6 +162,7 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       title={line.question}
       line={line.key}
       verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
+      unchanged={answer === line.answer ? copy.line.unchanged : null}
     >
       <div className={styles.first}>
         <p className={typeLook("secondary")}>{copy.line.first}</p>
@@ -218,6 +228,7 @@ export function RulesDrawer(props: DrawerProps) {
     false,
   );
   const score = broken.size > 0 ? 0 : without;
+  const isAsItWas = never.every((rule, nth) => rule.broken === broken.has(nth));
   const isMoved = broken.size === 0 && first !== null && first !== score;
   return (
     <ReviewDrawer
@@ -225,6 +236,7 @@ export function RulesDrawer(props: DrawerProps) {
       title={copy.rulesTitle}
       line={null}
       verdict={{ what: "rules", broken: [...broken].toSorted((one, other) => one - other) }}
+      unchanged={isAsItWas ? copy.rulesUnchanged : null}
     >
       {never.some(({ first: was, why }) => was && why !== null) && (
         <div className={styles.first}>

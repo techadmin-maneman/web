@@ -10,12 +10,27 @@ import { addDays } from "../../packages/web-kit/dates.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
-const figures = { placed: 64, answered: 38, worked: 14, score: 78, scored: 36, broken: 0, low_waiting: 2 };
+const figures = {
+  placed: 64,
+  answered: 38,
+  worked: [{ when: "Wants a demo", yes: 14, of: 38 }],
+  score: 78,
+  scored: 36,
+  broken: 0,
+  low_waiting: 2,
+};
 const KIND: KindWeeks = {
   ...{ week: "2026-12-14", this_week: "2026-12-21", id: "demo_booking", name: "Demo booking" },
-  ...{ worked_when: "Wants a demo", low_below: 70, is_first: false },
+  ...{ low_below: 70, is_first: false },
   figures: { ...figures, cost_cents: 412 },
-  was: { ...figures, placed: 51, answered: 29, worked: 13, score: 82, cost_cents: 336 },
+  was: {
+    ...figures,
+    placed: 51,
+    answered: 29,
+    worked: [{ when: "Wants a demo", yes: 13, of: 29 }],
+    score: 82,
+    cost_cents: 336,
+  },
   weeks: [71, 73, null, 81, 83, 82, 82, 78].map((score, nth) => ({
     ...{ week: addDays("2026-10-26", nth * 7), score, answered: score === null ? 0 : 12 + nth },
   })),
@@ -92,6 +107,25 @@ it("sets the week's figures beside the week before, and its lines the worst firs
     ["Were its facts right?", "33 of 38"],
     ["Did it understand them?", expect.not.stringContaining("0 of 0")],
   ]);
+});
+
+it("has a figure for each answer chosen in the week, and a blank one where none was", async () => {
+  const worked = [
+    { when: "Wants a visit", yes: 3, of: 9 },
+    { when: "Wants a demo", yes: 2, of: 2 },
+  ];
+  answer = { ...KIND, figures: { ...figures, worked, cost_cents: 412 } };
+  await open();
+  expect(plain(page.textContent)).toContain("Wants a visit3 of 9Wants a demo2 of 2was 13 of 29");
+  act(() => {
+    root.unmount();
+  });
+  root = createRoot(page);
+  window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-12-07");
+  answer = { ...KIND, week: "2026-12-07", figures: { ...figures, worked: [], cost_cents: 412 } };
+  await open();
+  expect(page.textContent).toContain(copy.columns.worked);
+  expect(page.textContent).not.toContain("Wants a demo");
 });
 
 it("draws each week, breaks the line where one had no score, and says what was approved between", async () => {

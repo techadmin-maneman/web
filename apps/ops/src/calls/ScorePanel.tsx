@@ -111,7 +111,8 @@ function Lost({ title, pencil, children }: { title: string; pencil: ReactNode; c
 
 function LostLine({ line, onOpen }: Changes & { readonly line: Line }) {
   const { key, question, answer, first, why, change } = line;
-  const isChanged = change !== null && answer !== first;
+  // Changed back, it stands as it was first answered, for the reason given then where they gave none of their own.
+  const isBack = answer === first;
   return (
     <Lost
       title={question}
@@ -128,9 +129,9 @@ function LostLine({ line, onOpen }: Changes & { readonly line: Line }) {
     >
       <Stands
         now={copy.answers[answer]}
-        was={isChanged ? copy.answers[first] : null}
+        was={isBack ? null : copy.answers[first]}
         bad={isBad(answer)}
-        why={isChanged ? change.said : why}
+        why={isBack ? (change?.said ?? why) : (change?.said ?? null)}
       />
     </Lost>
   );
@@ -295,8 +296,8 @@ export function ScorePanel(props: {
       focusHead();
     },
   };
-  // What somebody changed stays beside what was lost, however it now stands.
-  const isShown = ({ answer, first }: Line) => isBad(answer) || (answer !== first && isBad(first));
+  // What somebody changed stays beside what was lost, whatever the two answers are.
+  const isShown = ({ answer, change }: Line) => isBad(answer) || change !== null;
   const line = open?.what === "line" ? call.lines.find(({ key }) => key === open.key) : undefined;
   return (
     <Panel titleId="call-score" title={copy.score}>

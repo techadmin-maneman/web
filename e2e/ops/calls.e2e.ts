@@ -46,7 +46,7 @@ function serverOf(calls: readonly Reviewed[]) {
   const sent: unknown[] = [];
   const waiting = () => {
     const left = WAITING.calls.filter(({ id }) => held.get(id)?.reviewed === null);
-    return { waiting: left.length, calls: left };
+    return { waiting: left.length, more: false, calls: left };
   };
   const answers: Answers = {
     [LIST]: (route) => json(waiting())(route),

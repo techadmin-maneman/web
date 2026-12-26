@@ -25,11 +25,15 @@ import styles from "./calls-screen.module.css";
 import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
 
 function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
-  const { figures, was: before, worked_when: when, low_below: low } = kind;
+  const { figures, was: before, low_below: low } = kind;
   if (figures === null) return <EmptyState look="panel" line={copy.none} />;
   const was = isNow ? null : before;
   const note = (words: string | null) => (words === null ? "" : copy.was(words));
   const { worked, score, cost_cents: cost } = figures;
+  const workedWas = (when: string): string | null => {
+    const then = was?.worked.find((each) => each.when === when);
+    return then === undefined ? null : copy.of(then.yes, then.of);
+  };
   return (
     <StatTiles>
       <StatTile
@@ -37,11 +41,10 @@ function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: bo
         value={copy.of(figures.answered, figures.placed)}
         note={note(was && copy.of(was.answered, was.placed))}
       />
-      <StatTile
-        label={when ?? copy.columns.worked}
-        value={worked === null ? <NoValue /> : copy.of(worked, figures.answered)}
-        note={note(typeof was?.worked === "number" ? copy.of(was.worked, was.answered) : null)}
-      />
+      {worked.length === 0 && <StatTile label={copy.columns.worked} value={<NoValue />} note="" />}
+      {worked.map(({ when, yes, of }) => (
+        <StatTile key={when} label={when} value={copy.of(yes, of)} note={note(workedWas(when))} />
+      ))}
       <StatTile
         label={copy.columns.score}
         value={score ?? <NoValue />}

@@ -26,7 +26,7 @@ const line = (key: string, question: string, answer: "yes" | "partly" | "no" | "
 });
 
 const CALL: Call = {
-  ...{ id: "c-1", person: "Rohan Bedi", person_id: "p-1", kind: "Demo booking", kind_id: "demo_booking" },
+  ...{ id: "c-1", person: "Rohan Bedi", kind: "Demo booking", kind_id: "demo_booking" },
   ...{ team: "growth", result: "done", standing: "low", rules: [], unscored: null, low_below: 70, voice: "asha" },
   ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
   ...{ reviews: 0, mine: true, notes: [], last: null },
@@ -152,7 +152,7 @@ beforeEach(() => {
         if (pathname === "/api/calls/c-1") return Promise.resolve(Response.json({ call }));
         if (pathname !== "/api/calls") return Promise.reject(new TypeError("offline"));
         const shown = searchParams.get("tab") === "reviewed" ? [] : waiting.map(listed);
-        return Promise.resolve(Response.json({ waiting: waiting.length, calls: shown }));
+        return Promise.resolve(Response.json({ waiting: waiting.length, more: false, calls: shown }));
       }
       const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
       sent.push({ path: pathname, body: { ...body } });
@@ -349,7 +349,43 @@ describe("a call to review", () => {
   });
 });
 
+describe("a line somebody changed", () => {
+  const ANSWERS = ["yes", "partly", "no", "not_known"] as const;
+  it.each(ANSWERS.flatMap((from) => ANSWERS.map((to) => [from, to] as const)))(
+    "from %s to %s stands above the fold with the reason, beside what it was",
+    async (from, to) => {
+      call = {
+        ...CALL,
+        lines: CALL.lines.map((each) => (each.key === "asked" ? { ...each, answer: from, first: from } : each)),
+      };
+      review({ what: "line", line: "asked", answer: to, said: "That is my reading." }, NEHA);
+      await show();
+      const shown = [...page.querySelectorAll("h3")].find((each) => each.textContent === ASKED)?.parentElement;
+      const was = from === to ? "" : `, was ${copy.answers[from]}`;
+      expect(plain(shown?.textContent)).toContain(`${copy.answers[to]}${was}. That is my reading.`);
+      expect(page.querySelector("details")?.textContent ?? "").not.toContain(ASKED);
+    },
+  );
+});
+
 describe("a call's score changed", () => {
+  it("sends nothing where nothing was changed, and says what to do", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    type("That is asking.");
+    await press(copy.line.save);
+    expect(top().textContent).toContain(copy.line.unchanged);
+    choose("Yes");
+    expect(top().textContent).not.toContain(copy.line.unchanged);
+    choose("Partly");
+    await press(CLOSE);
+    await press(said.unsaved.yes);
+    await press(copy.changeLabel(copy.rules));
+    await press(copy.line.save);
+    expect(top().textContent).toContain(copy.rulesUnchanged);
+    expect(sent).toEqual([]);
+  });
+
   it("saves a line with why, over the call as it was read, and shows the score it makes first", async () => {
     await show();
     await press(copy.changeLabel(ASKED));

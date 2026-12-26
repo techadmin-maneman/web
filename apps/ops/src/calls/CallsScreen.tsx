@@ -165,6 +165,9 @@ export function CallsScreen() {
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
       {loaded.state === "loaded" && <List calls={loaded.value.calls} tab={tab} />}
+      {loaded.state === "loaded" && loaded.value.more && (
+        <p className={typeLook("body", styles.more)}>{copy.more[tab](loaded.value.calls.length, waiting)}</p>
+      )}
     </>
   );
 }

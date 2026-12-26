@@ -13,15 +13,22 @@ import { answered } from "./render-hook.ts";
 const figures = {
   placed: 64,
   answered: 38,
-  worked: 14,
+  worked: [{ when: "Wants a demo", yes: 14, of: 38 }],
   score: 78,
   scored: 38,
   broken: 0,
   low_waiting: 2,
   cost_cents: 412.4,
 };
-const kind = { id: "demo_booking", name: "Demo booking", worked_when: "Wants a demo", low_below: 70, is_first: false };
-const before = { ...figures, placed: 51, answered: 29, worked: 13, score: 82, cost_cents: 336 };
+const kind = { id: "demo_booking", name: "Demo booking", low_below: 70, is_first: false };
+const before = {
+  ...figures,
+  placed: 51,
+  answered: 29,
+  worked: [{ when: "Wants a demo", yes: 13, of: 29 }],
+  score: 82,
+  cost_cents: 336,
+};
 const LAST: CallWeek = {
   ...{ week: "2026-12-14", this_week: "2026-12-21" },
   kinds: [
@@ -31,8 +38,7 @@ const LAST: CallWeek = {
       id: "after_fit",
       name: "Check after a fit",
       ...figures,
-      worked: null,
-      worked_when: null,
+      worked: [],
       score: 69,
       was: null,
       is_first: true,
@@ -101,6 +107,16 @@ it("sets each kind beside the week before, a new one beside none, with the sente
     "Check after a fit scored 69 in its first week. It lost most on “Were its facts right?”, on 4 of 9 calls. Read the 3 low calls",
   );
   expect(page.querySelector("tbody a")?.getAttribute("href")).toBe("/calls/weeks/demo_booking?week=2026-12-14");
+});
+
+it("gives each answer chosen in the week a line of its own, beside the same one the week before", async () => {
+  const worked = [
+    { when: "Wants a visit: No", yes: 3, of: 9 },
+    { when: "Wants a demo", yes: 2, of: 2 },
+  ];
+  answer = { ...LAST, kinds: [{ ...kind, ...figures, worked, was: before }], sentence: null };
+  await open();
+  expect(rows()[1]?.[2]).toBe("Wants a visit: No: 3 of 9Wants a demo: 2 of 2was 13 of 29");
 });
 
 it("shows the week so far alone, with no cost and nothing it was", async () => {

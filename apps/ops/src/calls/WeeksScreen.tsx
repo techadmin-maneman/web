@@ -38,8 +38,19 @@ function Figure({ was, children }: { readonly was: string | null; readonly child
   );
 }
 
-const workedOf = ({ worked, answered, worked_when: when }: KindInWeek): string =>
-  worked === null || when === null ? "" : copy.worked(when, worked, answered);
+const workedOf = ({ worked }: KindInWeek): string[] => worked.map(({ when, yes, of }) => copy.worked(when, yes, of));
+
+/** A line for each answer chosen, beside how often its calls came to the same one the week before. */
+function Worked({ kind, was }: { readonly kind: KindInWeek; readonly was: KindInWeek["was"] }) {
+  return kind.worked.map(({ when, yes, of }) => {
+    const before = was?.worked.find((each) => each.when === when);
+    return (
+      <Figure key={when} was={before === undefined ? null : copy.was(copy.of(before.yes, before.of))}>
+        {copy.worked(when, yes, of)}
+      </Figure>
+    );
+  });
+}
 
 function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly week: string; readonly isNow: boolean }) {
   const was = isNow ? null : kind.was;
@@ -56,9 +67,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
         <Figure was={before(was && copy.of(was.answered, was.placed))}>{copy.of(kind.answered, kind.placed)}</Figure>
       </td>
       <td>
-        <Figure was={typeof was?.worked === "number" ? before(copy.of(was.worked, was.answered)) : null}>
-          {workedOf(kind)}
-        </Figure>
+        <Worked kind={kind} was={was} />
       </td>
       <td>
         <Figure was={scoreWas}>
@@ -89,7 +98,7 @@ function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: 
           key: kind.id,
           title: kind.name,
           meta: dotted(
-            workedOf(kind) || null,
+            ...workedOf(kind),
             kind.low_waiting > 0 ? copy.lowShort(kind.low_waiting) : null,
             !isNow && typeof kind.was?.score === "number" ? copy.was(String(kind.was.score)) : null,
           ),

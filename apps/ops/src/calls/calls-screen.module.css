@@ -61,3 +61,10 @@
   color: var(--ui-text);
   overflow-wrap: anywhere;
 }
+
+/* Under a list that stops before the last of them. */
+.more {
+  margin: 0;
+  text-wrap: balance;
+  color: var(--ui-text-muted);
+}

@@ -30,10 +30,13 @@ let root: Root;
 let asked: string[];
 let calls: Record<CallTab, CallListed[]>;
 let isDown: boolean;
+/** How many wait beyond those given. */
+let beyond: number;
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(`${TODAY}T11:00:00Z`), toFake: ["Date"] });
   window.history.replaceState(null, "", "/calls");
   [asked, calls, isDown] = [[], { waiting: WAITING, reviewed: REVIEWED }, false];
+  beyond = 0;
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
@@ -44,7 +47,7 @@ beforeEach(() => {
       asked.push(searchParams.toString());
       if (isDown) return Promise.reject(new TypeError("offline"));
       const own = calls[searchParams.get("tab") === "reviewed" ? "reviewed" : "waiting"];
-      return Promise.resolve(Response.json({ waiting: calls.waiting.length, calls: own }));
+      return Promise.resolve(Response.json({ waiting: calls.waiting.length + beyond, more: beyond > 0, calls: own }));
     }),
   );
 });
@@ -107,6 +110,18 @@ describe("the calls to review", () => {
     expect(rows()[0]?.at(-1)).toBe("Neha");
     expect(page.querySelector("[role=radio]")?.textContent).toBe("Waiting3");
     expect(asked).toEqual(["tab=waiting", "tab=reviewed"]);
+  });
+
+  it("says where it stops, and how to reach the rest", async () => {
+    beyond = 43;
+    await open();
+    const said = () => page.textContent.replaceAll(/\s/g, " ");
+    expect(said()).toContain("Showing the first 3 of 46. Review these to see the rest.");
+    act(() => {
+      [...page.querySelectorAll<HTMLElement>("[role=radio]")].at(1)?.click();
+    });
+    await settle();
+    expect(said()).toContain("Showing the latest 1. Choose a city for older ones.");
   });
 
   it("says so where none waits, and offers to try again where it could not be read", async () => {

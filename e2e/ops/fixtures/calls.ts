@@ -26,6 +26,7 @@ const listed = (id: string, person: string, at: string, more: Partial<Listed>): 
 /** Those waiting, in the order the API gives them. */
 export const WAITING: CallList = {
   waiting: 6,
+  more: false,
   calls: [
     listed(callId(1), "Kabir Anand", "2026-12-25T07:10:00.000Z", {
       ...{ standing: "rule_broken", rules: ["Said a price"], score: 0, first_score: 0 },
@@ -48,10 +49,11 @@ export const WAITING: CallList = {
   ],
 };
 
-export const NONE_WAITING: CallList = { waiting: 0, calls: [] };
+export const NONE_WAITING: CallList = { waiting: 0, more: false, calls: [] };
 
 export const REVIEWED_LIST: CallList = {
   waiting: 6,
+  more: false,
   calls: [
     listed(callId(7), "Aman Khurana", "2026-12-25T04:30:00.000Z", {
       ...{ score: 75, first_score: 63, reviewed: { by: NEHA, at: "2026-12-25T06:00:00.000Z" } },
@@ -70,6 +72,7 @@ const LONG_RULE = "Promised that nobody would ever notice it, in any light, from
 
 export const LONG_LIST: CallList = {
   waiting: 3,
+  more: false,
   calls: [
     listed(callId(11), LONG_NAME, "2026-12-22T11:40:00.000Z", {
       ...{
@@ -100,7 +103,6 @@ export const LOW_CALL: Reviewed = {
   ...{
     id: callId(2),
     person: "Rohan Bedi",
-    person_id: "person-rohan",
     kind: "Demo booking",
     kind_id: "demo_booking",
   },
@@ -230,13 +232,13 @@ export const LONG_CALL: Reviewed = {
 };
 
 const figures = { broken: 0, low_waiting: 0 };
-const weekKind = (
-  id: string,
-  name: string,
-  when: string | null,
-  more: Omit<Week["kinds"][number], "id" | "name" | "worked_when" | "low_below">,
-) => ({
-  ...{ id, name, worked_when: when, low_below: 70 },
+const cameTo = (when: string) => (yes: number, of: number) => [{ when, yes, of }];
+const [allWell, wantsDemo, willBe] = [cameTo("All well"), cameTo("Wants a demo"), cameTo("Will be there")];
+/** The answer that says it worked was changed inside the week. */
+const TWO_ANSWERS = [...cameTo("Wants to be called again after the wedding season")(3, 9), ...wantsDemo(12, 29)];
+const LONG_FIGURES = { placed: 64, answered: 38, score: 78, scored: 36, low_waiting: 2, cost_cents: 412 };
+const weekKind = (id: string, name: string, more: Omit<Week["kinds"][number], "id" | "name" | "low_below">) => ({
+  ...{ id, name, low_below: 70 },
   ...more,
 });
 
@@ -244,18 +246,36 @@ const weekKind = (
 export const LAST_WEEK: Week = {
   ...{ week: "2026-12-14", this_week: "2026-12-21" },
   kinds: [
-    weekKind("after_fit", "Check after a fit", "All well", {
-      ...{ ...figures, placed: 12, answered: 9, worked: 6, score: 69, scored: 9, low_waiting: 3, cost_cents: 71 },
+    weekKind("after_fit", "Check after a fit", {
+      ...{
+        ...figures,
+        placed: 12,
+        answered: 9,
+        worked: allWell(6, 9),
+        score: 69,
+        scored: 9,
+        low_waiting: 3,
+        cost_cents: 71,
+      },
       ...{ was: null, is_first: true },
     }),
-    weekKind("demo_booking", "Demo booking", "Wants a demo", {
-      ...{ ...figures, placed: 64, answered: 38, worked: 14, score: 78, scored: 36, low_waiting: 2, cost_cents: 412 },
-      was: { ...figures, placed: 51, answered: 29, worked: 13, score: 82, scored: 28, cost_cents: 336 },
+    weekKind("demo_booking", "Demo booking", {
+      ...{
+        ...figures,
+        placed: 64,
+        answered: 38,
+        worked: wantsDemo(14, 38),
+        score: 78,
+        scored: 36,
+        low_waiting: 2,
+        cost_cents: 412,
+      },
+      was: { ...figures, placed: 51, answered: 29, worked: wantsDemo(13, 29), score: 82, scored: 28, cost_cents: 336 },
       is_first: false,
     }),
-    weekKind("reminder", "Visit reminder", "Will be there", {
-      ...{ ...figures, placed: 47, answered: 40, worked: 36, score: 86, scored: 40, cost_cents: 188 },
-      was: { ...figures, placed: 42, answered: 35, worked: 31, score: 85, scored: 35, cost_cents: 170 },
+    weekKind("reminder", "Visit reminder", {
+      ...{ ...figures, placed: 47, answered: 40, worked: willBe(36, 40), score: 86, scored: 40, cost_cents: 188 },
+      was: { ...figures, placed: 42, answered: 35, worked: willBe(31, 35), score: 85, scored: 35, cost_cents: 170 },
       is_first: false,
     }),
   ],
@@ -272,8 +292,8 @@ export const LONG_WEEK: Week = {
   ...LAST_WEEK,
   kinds: LAST_WEEK.kinds.map((kind, nth) => ({
     ...kind,
-    ...(nth === 1 ? { name: LONG_KIND_NAME, worked_when: "Wants to be called again after the wedding season" } : {}),
-    ...(nth === 2 ? { worked: null, worked_when: null, score: null, scored: 0, cost_cents: null, was: null } : {}),
+    ...(nth === 1 ? { name: LONG_KIND_NAME, worked: TWO_ANSWERS } : {}),
+    ...(nth === 2 ? { worked: [], score: null, scored: 0, cost_cents: null, was: null } : {}),
   })),
   sentence: {
     ...{ kind: "demo_booking", name: LONG_KIND_NAME, score: 78, was: 82, is_first: false, low_waiting: 2 },
@@ -285,9 +305,18 @@ const answeredWeekly = [12, 18, 21, 26, 24, 31, 29, 38];
 /** One kind's eight weeks to the last whole one, two versions of it approved in them. */
 export const KIND_WEEKS: KindWeeks = {
   ...{ week: "2026-12-14", this_week: "2026-12-21", id: "demo_booking", name: "Demo booking" },
-  ...{ worked_when: "Wants a demo", low_below: 70, is_first: false },
-  figures: { ...figures, placed: 64, answered: 38, worked: 14, score: 78, scored: 36, low_waiting: 2, cost_cents: 412 },
-  was: { ...figures, placed: 51, answered: 29, worked: 13, score: 82, scored: 28, cost_cents: 336 },
+  ...{ low_below: 70, is_first: false },
+  figures: {
+    ...figures,
+    placed: 64,
+    answered: 38,
+    worked: wantsDemo(14, 38),
+    score: 78,
+    scored: 36,
+    low_waiting: 2,
+    cost_cents: 412,
+  },
+  was: { ...figures, placed: 51, answered: 29, worked: wantsDemo(13, 29), score: 82, scored: 28, cost_cents: 336 },
   weeks: [71, 73, 70, 81, 83, 82, 82, 78].map((score, nth) => ({
     ...{ week: addDays("2026-10-26", nth * 7), score, answered: answeredWeekly[nth] ?? 0 },
   })),
@@ -307,7 +336,8 @@ export const KIND_WEEKS: KindWeeks = {
 /** One of long words, with a week that placed none, two versions approved a day apart, and one at each end. */
 export const LONG_KIND_WEEKS: KindWeeks = {
   ...KIND_WEEKS,
-  ...{ name: LONG_KIND_NAME, worked_when: "Wants to be called again after the wedding season" },
+  name: LONG_KIND_NAME,
+  figures: { ...figures, ...LONG_FIGURES, worked: TWO_ANSWERS },
   weeks: KIND_WEEKS.weeks.map((each, nth) => (nth === 2 ? { ...each, score: null, answered: 0 } : each)),
   approved: ["2026-10-26", "2026-11-14", "2026-11-15", "2026-12-20"].map((on) => ({
     ...{ on, by: NEHA },

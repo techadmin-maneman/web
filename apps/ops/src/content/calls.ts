@@ -72,6 +72,12 @@ export const calls = {
     by: "Reviewed by",
   },
   none: { waiting: "Every call is reviewed.", reviewed: "No call is reviewed yet." },
+  /** Under a list that stops before the last of them, and how to reach those. */
+  more: {
+    waiting: (shown: number, all: number) =>
+      keptWhole(`Showing the first ${String(shown)} of ${String(all)}. Review these to see the rest.`),
+    reviewed: (shown: number) => keptWhole(`Showing the latest ${String(shown)}. Choose a city for older ones.`),
+  },
   notScored: "Not scored",
   unscored: {
     somebody_else: "Somebody else answered",
@@ -141,8 +147,10 @@ export const calls = {
       yours: "Your answer",
       why: "Why, if you want to say",
       save: "Save",
+      unchanged: "Choose another answer.",
     },
     rulesTitle: "Rules broken",
+    rulesUnchanged: "Change a rule.",
     without: (score: string) => `Without a broken rule: ${score}`,
     note: { title: "Add note", box: "Note" },
     keep: {
