@@ -158,8 +158,11 @@ describe("the person of a reviewed call", () => {
     const week = await theWeek();
     const { payments, alertOnce } = fakeDependencies();
     const audit = {
-      ...{ surface: "ops", actor: { kind: "system", id: "test" }, action: "person.erase", requestId: null },
+      surface: "ops",
+      actor: { kind: "system", id: "test" },
+      action: "person.erase",
       subject: { kind: "person", id: PERSON },
+      requestId: null,
     } as const;
     const options = { audit, payments, alertOnce, calling: null, requestId: "r", now: after(60), log: createLogger() };
     expect(await eraseAndQueue({ ...env, CRM_QUEUE: fakeQueue() }, PERSON, options)).not.toBeNull();
