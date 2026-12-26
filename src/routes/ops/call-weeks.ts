@@ -20,11 +20,9 @@ const FiguresSchema = z
   .object({
     placed: Count.openapi({ description: "Each call once, whatever its tries; one not called is not placed." }),
     answered: Count,
-    worked: z
-      .array(z.object({ when: z.string(), yes: Count, of: Count }).strict())
-      .openapi({
-        description: "By each answer that says a call worked: how many came to it, of those it was chosen for.",
-      }),
+    worked: z.array(z.object({ when: z.string(), yes: Count, of: Count }).strict()).openapi({
+      description: "By each answer that says a call worked: how many came to it, of those it was chosen for.",
+    }),
     score: CountOrNull.openapi({ description: "The average to 100, as the scores stand." }),
     scored: Count,
     broken: Count.openapi({ description: "Those that broke a rule." }),
