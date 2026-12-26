@@ -14,6 +14,7 @@
 //
 // What each holds is ./records.ts, and how the database reaches each version ./upgrades.ts.
 
+import { during } from "@maneman/web-kit/mid-act";
 import { connectionTo, GivenUp, isNoRoom, StoreSilent, within, type Asked, type Connection } from "./connection.ts";
 import { answered, failed, forgetFailures } from "./failing.ts";
 import type { DeviceRecord, Records } from "./records.ts";
@@ -152,7 +153,16 @@ export function clearing(): void {
  * goes once more on a fresh one, after every ask begun before it: each leaves the store the same asked twice. Ended by
  * another's refusal, it is asked again as if for the first time.
  */
-async function ask<T>(
+function ask<T>(
+  name: StoreName,
+  mode: "readonly" | "readwrite",
+  act: (target: IDBObjectStore, transaction: IDBTransaction) => Promise<T>,
+): Promise<T> {
+  const asked = () => askUntilAnswered(name, mode, act);
+  return name === "frames" && mode === "readwrite" ? during("keeping", asked) : asked();
+}
+
+async function askUntilAnswered<T>(
   name: StoreName,
   mode: "readonly" | "readwrite",
   act: (target: IDBObjectStore, transaction: IDBTransaction) => Promise<T>,

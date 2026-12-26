@@ -153,11 +153,11 @@ describe("site/src", () => {
 // import too, it would load the app's chunk with an import statement and fail to install. So it takes nothing from the
 // packages but the workers' own kit, which imports nothing and which nothing but a worker imports, so it is bundled into
 // each sw.js whole.
-const WORKER_KIT = ["packages/web-kit/sw-shell.ts", "packages/web-kit/sw-requests.ts"];
+const WORKER_KIT = ["packages/web-kit/sw-shell.ts", "packages/web-kit/sw-requests.ts", "packages/web-kit/sw-open.ts"];
 const importsOf = (path: string) =>
   [...read(path).matchAll(/^import [^;]*? from "([^"]+)";/gms)].map((match) => match[1] ?? "");
 
-describe.each(["apps/app", "apps/tech"])("%s’s service worker", (app) => {
+describe.each(["apps/app", "apps/tech", "apps/ops"])("%s’s service worker", (app) => {
   it("imports only its own files and the workers' kit", () => {
     const imports = filesUnder(`${app}/sw`)
       .filter((path) => path.endsWith(".ts"))
@@ -176,8 +176,10 @@ describe("the workers' kit", () => {
     const source = ["apps", "packages", "site/src"]
       .flatMap(filesUnder)
       .filter((path) => /\.(ts|tsx)$/.test(path) && !/\/(node_modules|dist)\//.test(path));
-    const importers = source.filter((path) => importsOf(path).some((from) => /\/sw-(shell|requests)\.ts$/.test(from)));
-    expect(importers.filter((path) => !/^apps\/(app|tech)\/sw\//.test(path))).toEqual([]);
+    const importers = source.filter((path) =>
+      importsOf(path).some((from) => /\/sw-(shell|requests|open)\.ts$/.test(from)),
+    );
+    expect(importers.filter((path) => !/^apps\/(app|tech|ops)\/sw\//.test(path))).toEqual([]);
   });
 });
 

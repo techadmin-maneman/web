@@ -13,7 +13,8 @@ import {
   test,
 } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { fakeCheckout } from "./checkout-fakes.ts";
+import { checkoutLeftOpen, checkoutOpened, closedCheckout, fakeCheckout, seenOverCheckout } from "./checkout-fakes.ts";
+import { awayAndBack, sameLoad, takenOver, takenOverElsewhere, versionWaiting } from "../version-waiting.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
@@ -105,6 +106,33 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await recordedOnward(page, usage);
   expectNothingPersonalSent(usage, ["Rohit Malhotra", CHECKOUT.prefill.contact]);
   expectNoPictureRecorded(usage);
+});
+
+test("draws nothing over Checkout opened from Home, and loads no new version, until it is answered", async ({
+  page,
+}) => {
+  await versionWaiting(page);
+  const visit = await onTheDay(page, asked());
+  const offered = page.locator("[data-messages]").getByText(appCopy.update.line);
+  await expect(offered).toBeVisible();
+  await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
+  await checkoutLeftOpen(page);
+  await page.getByRole("button", { name: copy.pay("Rs. 26,200") }).click();
+  await checkoutOpened(page);
+  await awayAndBack(page);
+  await takenOverElsewhere(page);
+  // Past the message's own going, and the page's next look at whether it may load again.
+  await page.waitForTimeout(1200);
+  expect(await seenOverCheckout(page)).toEqual([]);
+  expect(await takenOver(page)).toBe(0);
+  expect(await sameLoad(page)).toBe(true);
+
+  await closedCheckout(page);
+  // Asked again where the load itself cuts the question short.
+  await expect(async () => {
+    expect(await sameLoad(page)).toBe(false);
+  }).toPass({ timeout: 10_000 });
+  await expect(offered).toBeVisible();
 });
 
 test("names each add-on booked with the demo as its own part of the price, paid with the fit", async ({ page }) => {

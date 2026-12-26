@@ -6,8 +6,10 @@ import type { Page } from "@playwright/test";
 /** Has the browser say, from the first page on, that a new version is waiting. */
 export async function versionWaiting(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    const asked: unknown[] = [];
+    Object.assign(window, { __askedToTakeOver: asked });
     const registration = Object.assign(new EventTarget(), {
-      waiting: { postMessage: () => undefined },
+      waiting: { postMessage: (what: unknown) => asked.push(what) },
       update: () => Promise.resolve(),
     });
     const worker = Object.assign(new EventTarget(), {
@@ -18,6 +20,32 @@ export async function versionWaiting(page: Page): Promise<void> {
     Object.defineProperty(navigator, "serviceWorker", { value: worker });
   });
 }
+
+/** How often the new version was told to take over, which loads the page again. */
+export const takenOver = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as unknown as { __askedToTakeOver: unknown[] }).__askedToTakeOver.length);
+
+/** The page out of sight and back, as while a payment is approved in another app. */
+export async function awayAndBack(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+}
+
+/** Another window has the new version take over, which loads this one again when it may be. */
+export async function takenOverElsewhere(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.assign(window, { __sameLoad: true });
+    navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+  });
+}
+
+/** Whether the page is still the one `takenOverElsewhere` was called on. */
+export const sameLoad = (page: Page): Promise<boolean> => page.evaluate(() => "__sameLoad" in window);
 
 /** How far the message stands above the page's own foot, in pixels: under 0, it lies over it. */
 export async function aboveFoot(page: Page): Promise<number> {

@@ -10,6 +10,7 @@ import { safety } from "../../apps/tech/src/content.ts";
 import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { isFree } from "../../packages/web-kit/mid-act.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -173,6 +174,16 @@ describe("said", () => {
     await wait(0);
     expect(said()).toBe(NOT_SENT);
   });
+});
+
+it("holds the page until it has gone or is said not to have, and no longer", async () => {
+  on("today");
+  expect(isFree()).toBe(true);
+  raise();
+  expect(isFree()).toBe(false);
+  await wait();
+  expect(said()).toBe(NOT_SENT);
+  expect(isFree()).toBe(true);
 });
 
 describe("not said, as the API holds it", () => {

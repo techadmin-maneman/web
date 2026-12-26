@@ -1,0 +1,266 @@
+// What a page is never loaded again, left or covered in the middle of (packages/web-kit/mid-act.ts): each act of the one
+// list against each thing that could break it off. A new version pressed for, taken by itself, or taken by another
+// window; a part of the app a release removed; Access's sign-in; a tap on the phone's notification; and what is said.
+
+import { act, createElement, Fragment } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Messages } from "../../packages/ui/Messages.tsx";
+import { hush, say, saidNow } from "../../packages/ui/say.ts";
+import { UpdateReady } from "../../packages/ui/UpdateReady.tsx";
+import { signInAgain } from "../../packages/web-kit/access.ts";
+import { createClient } from "../../packages/web-kit/api.ts";
+import { loadOrReload } from "../../packages/web-kit/load-or-reload.ts";
+import { answerTheWorker, begin, isFree, isPaying, type Act } from "../../packages/web-kit/mid-act.ts";
+import { keepUpToDate, TAKE_OVER } from "../../packages/web-kit/sw-update.ts";
+
+const copy = { line: "A new version is ready.", action: "Load it" };
+
+const reload = vi.fn();
+const assign = vi.fn();
+const taken = vi.fn();
+const container = Object.assign(new EventTarget(), {
+  controller: {},
+  register: () => Promise.resolve(Object.assign(new EventTarget(), { waiting: { postMessage: taken }, update })),
+});
+const update = () => Promise.resolve();
+
+let page: HTMLElement;
+let root: Root;
+
+const message = () => document.querySelector("[data-messages]")?.textContent ?? "";
+const pass = (ms = 1000) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+const under = (what: Act) => {
+  let end: () => void = () => undefined;
+  act(() => {
+    end = begin(what);
+  });
+  return () => {
+    act(end);
+  };
+};
+const hide = () => {
+  Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  Reflect.deleteProperty(document, "visibilityState");
+};
+
+/** A box of `kind` on the page with words typed in it; what this gives back takes its form off the page. */
+function typing(kind: "input" | "textarea" | "search" = "textarea") {
+  const box = document.createElement(kind === "search" ? "input" : kind);
+  if (kind === "search") box.setAttribute("type", "search");
+  document.body.append(box);
+  box.value = "A little tight behind the left ear";
+  act(() => {
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  return box;
+}
+
+/** What the page answers a worker that asks whether it may be sent elsewhere. */
+function mayLeave(): Promise<unknown> {
+  return new Promise((resolve) => {
+    const ports = [{ postMessage: resolve }];
+    container.dispatchEvent(Object.assign(new Event("message"), { data: { kind: "mm-may-leave" }, ports }));
+  });
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("location", { href: "https://app.maneman.test/", pathname: "/", reload, assign });
+  Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
+  sessionStorage.clear();
+  vi.clearAllMocks();
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+  await keepUpToDate();
+  act(() => {
+    root.render(
+      createElement(Fragment, null, createElement(UpdateReady, { copy, resting: true }), createElement(Messages)),
+    );
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    const said = saidNow();
+    if (said !== null) hush(said);
+    root.unmount();
+  });
+  document.body.replaceChildren();
+  pass();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const ACTS = ["paying", "sos", "camera", "signOff", "keeping", "sending"] as const satisfies readonly Act[];
+
+/** Each act, and words typed, begun; what each gives back ends it. */
+const BEGUN: readonly (readonly [string, () => () => void])[] = [
+  ...ACTS.map((what) => [what, () => under(what)] as const),
+  [
+    "words typed",
+    () => {
+      const box = typing();
+      return () => {
+        box.remove();
+      };
+    },
+  ],
+];
+
+describe.each(BEGUN)("in the middle of: %s", (what, begun) => {
+  it("a new version pressed for is taken once it is done", () => {
+    const load = [...document.querySelectorAll("button")].find((each) => each.textContent === copy.action);
+    const end = begun();
+    load?.click();
+    pass();
+    expect(taken).not.toHaveBeenCalled();
+    end();
+    pass();
+    expect(taken).toHaveBeenCalledExactlyOnceWith(TAKE_OVER);
+  });
+
+  it("a new version is not taken by itself while the page is out of sight", () => {
+    const end = begun();
+    hide();
+    expect(taken).not.toHaveBeenCalled();
+    end();
+    pass();
+    hide();
+    expect(taken).toHaveBeenCalled();
+  });
+
+  it("the page is not loaded again as another window takes the new version, until it is done", () => {
+    const end = begun();
+    container.dispatchEvent(new Event("controllerchange"));
+    pass();
+    expect(reload).not.toHaveBeenCalled();
+    end();
+    pass();
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it("a part a release removed goes on loading, and the page loads again once it is done", async () => {
+    const end = begun();
+    const settled = vi.fn();
+    void loadOrReload(() => Promise.reject(new TypeError("Failed to fetch"))).then(settled, settled);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(reload).not.toHaveBeenCalled();
+    expect(settled).not.toHaveBeenCalled();
+    end();
+    pass();
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it("a tap on a notification leaves the page as it is, but for a write that goes on without it", async () => {
+    expect(await mayLeave()).toBe(true);
+    const end = begun();
+    expect(await mayLeave()).toBe(what === "sending");
+    end();
+    expect(await mayLeave()).toBe(true);
+  });
+
+  it("a new version is not offered, but beside what is over in a moment, and is again once it is done", () => {
+    expect(message()).toContain(copy.line);
+    const end = begun();
+    pass();
+    expect(message().includes(copy.line)).toBe(what === "sending" || what === "keeping");
+    end();
+    pass();
+    expect(message()).toContain(copy.line);
+  });
+});
+
+it("a window another took the new version for waits until its sheet closes", () => {
+  const sheet = document.createElement("dialog");
+  sheet.setAttribute("open", "");
+  document.body.append(sheet);
+  container.dispatchEvent(new Event("controllerchange"));
+  pass();
+  expect(reload).not.toHaveBeenCalled();
+  sheet.remove();
+  pass();
+  expect(reload).toHaveBeenCalled();
+});
+
+describe("over a payment", () => {
+  it("nothing is drawn: what was said before is over, and what is said during it comes with its answer", () => {
+    act(() => {
+      say({ words: "Reminders on", undo: () => Promise.resolve(null) });
+    });
+    expect(message()).toContain("Reminders on");
+    const end = under("paying");
+    act(() => {
+      say({ words: "Not saved", tone: "failed" });
+    });
+    pass();
+    expect(message()).toBe("");
+    end();
+    expect(message()).toContain("Not saved");
+  });
+
+  it("the page is not sent through Access's sign-in", () => {
+    const end = under("paying");
+    signInAgain();
+    pass();
+    expect(assign).not.toHaveBeenCalled();
+    end();
+    pass();
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("a new version sent away in the camera's place stays away", () => {
+  act(() => {
+    const said = saidNow();
+    if (said !== null) hush(said);
+  });
+  under("camera")();
+  pass();
+  expect(message()).toBe("");
+});
+
+describe("words typed", () => {
+  it("are over as the box is emptied, and a search's are never work to lose", () => {
+    const box = typing("input");
+    expect(isFree()).toBe(false);
+    box.value = "";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(isFree()).toBe(true);
+    typing("search");
+    expect(isFree()).toBe(true);
+  });
+});
+
+it("every write is under way until it is answered, and a read is not", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+  const client = createClient();
+  const read = client.request("GET", "/api/me");
+  expect(isFree()).toBe(true);
+  answer(Response.json({}));
+  await read;
+  const write = client.request("POST", "/api/visits/a/sign-off", { json: {} });
+  expect(isFree()).toBe(false);
+  answer(Response.json({}));
+  await write;
+  expect(isFree()).toBe(true);
+});
+
+it("answers no other message, and counts two payments as two", () => {
+  answerTheWorker();
+  container.dispatchEvent(Object.assign(new Event("message"), { data: { kind: "mm-alerts" }, ports: [] }));
+  const [first, second] = [under("paying"), under("paying")];
+  first();
+  first();
+  expect(isPaying()).toBe(true);
+  second();
+  expect(isPaying()).toBe(false);
+});

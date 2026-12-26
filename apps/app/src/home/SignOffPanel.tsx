@@ -5,6 +5,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { CheckRow } from "@maneman/ui/CheckRow";
+import { useAct } from "@maneman/ui/useAct";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
 import { clockOf } from "@maneman/web-kit/dates";
@@ -67,6 +68,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const signOff = visit.sign_off;
+  useAct("signOff", signOff?.state === "asked" && (busy || flagging || CHECKS.some((check) => checks[check])));
   if (signOff === null) return null;
   if (signOff.state === "flagged") return <Flagged technician={technician} words={signOff.flag_text} />;
   if (signOff.state !== "asked") return null;

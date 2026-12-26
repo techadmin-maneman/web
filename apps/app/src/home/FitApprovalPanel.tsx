@@ -6,6 +6,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { during } from "@maneman/web-kit/mid-act";
 import { rupees } from "@maneman/web-kit/money";
 import { useEffect, useRef, useState } from "react";
 import { api, type PriceParts, type VisitSummary } from "../api.ts";
@@ -115,29 +116,29 @@ function useAnswers(visitId: string) {
   const [failed, setFailed] = useState(false);
   const [answered, setAnswered] = useState<Answered | null>(null);
   useReadWhilePaying(answered === "paid");
-  const approve = () =>
-    once(async () => {
-      setTapped("approve");
-      setFailed(false);
-      const answer = await api.payForFit(visitId);
-      if (!answer.ok) {
-        setFailed(true);
-        refresh();
-        return;
-      }
-      if (answer.body.kind !== "pay") {
-        usage({ name: "fit_approved" });
-        setAnswered(answer.body.kind);
-        refresh();
-        return;
-      }
-      const outcome = await throughCheckout(answer.body.checkout);
-      if (outcome === "paid") {
-        usage({ name: "fit_approved" });
-        setAnswered("paid");
-      }
-      setFailed(outcome === "failed");
-    });
+  const askAndPay = async () => {
+    setTapped("approve");
+    setFailed(false);
+    const answer = await api.payForFit(visitId);
+    if (!answer.ok) {
+      setFailed(true);
+      refresh();
+      return;
+    }
+    if (answer.body.kind !== "pay") {
+      usage({ name: "fit_approved" });
+      setAnswered(answer.body.kind);
+      refresh();
+      return;
+    }
+    const outcome = await throughCheckout(answer.body.checkout);
+    if (outcome === "paid") {
+      usage({ name: "fit_approved" });
+      setAnswered("paid");
+    }
+    setFailed(outcome === "failed");
+  };
+  const approve = () => once(() => during("paying", askAndPay));
   const notThisOne = () =>
     once(async () => {
       setTapped("not_this_one");

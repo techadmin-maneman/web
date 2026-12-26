@@ -1,11 +1,19 @@
+import { isFree, whenFree } from "./mid-act.ts";
+
 /**
  * Fetches a part of an app's code that loads when it is first opened. A page left open across a release asks for a
  * file that release removed, so the page loads again, on the new release; once only, so a file that fails for any
- * other reason is not asked for in a loop.
+ * other reason is not asked for in a loop. In the middle of something (./mid-act.ts) the part goes on loading, and the
+ * page loads again as soon as that is done.
  */
 export function loadOrReload<Module>(load: () => Promise<Module>): Promise<Module> {
   return load().catch((error: unknown) => {
-    if (!reloadedLately()) window.location.reload();
+    if (reloadedLately()) throw error;
+    const goesOn = !isFree();
+    whenFree(() => {
+      window.location.reload();
+    });
+    if (goesOn) return new Promise<Module>(() => undefined);
     throw error;
   });
 }

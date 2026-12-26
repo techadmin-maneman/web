@@ -21,6 +21,7 @@
 // Origin matches (docs/decisions/0026-hosts-and-surfaces.md).
 
 import { pageBuild } from "./build.ts";
+import { begin } from "./mid-act.ts";
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
@@ -412,12 +413,14 @@ function sharedCalls<A extends { readonly ok: boolean }>(
   const lastWrite = new Map<string, Promise<A>>();
   const write = async (method: string, url: string, init: Asking): Promise<A> => {
     const answered = onSending?.();
+    const ended = begin("sending");
     try {
       const answer = await send(method, url, init);
       reads.clear();
       if (answer.ok) onWrite?.();
       return answer;
     } finally {
+      ended();
       answered?.();
     }
   };

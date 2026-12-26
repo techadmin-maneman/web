@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { addDays, clockOf, indiaDate } from "../../packages/web-kit/dates.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { awayAndBack, takenOver, versionWaiting } from "../version-waiting.ts";
 import { answerAgain, onTheDay, type Visit } from "./on-the-day.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
@@ -127,6 +128,22 @@ test("asks the client to sign off the fit in their own app, once every check is 
   expect(await axeViolations(page)).toEqual([]);
   await happy.click();
   await expect.poll(sent).toEqual({ result: "signed", checks: { hairline: true, blend: true, secure: true } });
+});
+
+test("offers no new version, and loads none, over a sign-off begun", async ({ page }) => {
+  await versionWaiting(page);
+  await askedToSignOff(page);
+  const offered = page.locator("[data-messages]").getByText(appCopy.update.line);
+  await expect(offered).toBeVisible();
+  const check = page.getByRole("button", { name: live.signOff.checks.hairline });
+  await check.click();
+  await expect(offered).toHaveCount(0);
+  await awayAndBack(page);
+  expect(await takenOver(page)).toBe(0);
+  await check.click();
+  await expect(offered).toBeVisible();
+  await awayAndBack(page);
+  expect(await takenOver(page)).toBe(1);
 });
 
 test("sends what isn't right to the technician, in the client's words", async ({ page }) => {

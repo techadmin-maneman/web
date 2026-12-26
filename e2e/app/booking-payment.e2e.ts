@@ -16,7 +16,9 @@ import {
   noRealCheckout,
   paidInCheckout,
   refundedAfterPaying,
+  seenOverCheckout,
 } from "./checkout-fakes.ts";
+import { awayAndBack, sameLoad, takenOver, takenOverElsewhere, versionWaiting } from "../version-waiting.ts";
 import { PORTS } from "../../scripts/lib/local-stack.ts";
 import { continueToPayment, HELD_FOR, OPEN_TIMES, TAKEN, windowsAskedAgain } from "./picking.ts";
 import { toPayment, toWindows, holdAs, AGREE_TERMS } from "./booking-fixtures.ts";
@@ -425,6 +427,28 @@ test("keeps the hold while Checkout is open past the countdown, and books the pa
     page.getByRole("dialog").getByRole("status").getByText(appCopy.booking.confirmed.label.service),
   ).toBeVisible();
   expect(released).toEqual([]);
+});
+
+test("draws nothing over Checkout, and loads no new version, until the payment is answered", async ({ page }) => {
+  await versionWaiting(page);
+  await checkoutLeftOpen(page);
+  await confirmedByRazorpay(page);
+  await toPayment(page);
+  await page.getByRole("checkbox", { name: AGREE_TERMS }).check();
+  await page.getByRole("button", { name: PAY_SERVICE }).click();
+  await checkoutOpened(page);
+  await awayAndBack(page);
+  await takenOverElsewhere(page);
+  // Past the message's own rising, and the page's next look at whether it may load again.
+  await page.waitForTimeout(1200);
+  expect(await seenOverCheckout(page)).toEqual([]);
+  expect(await takenOver(page)).toBe(0);
+  await paidInCheckout(page);
+  await expect(
+    page.getByRole("dialog").getByRole("status").getByText(appCopy.booking.confirmed.label.service),
+  ).toBeVisible();
+  // What was booked is still being read.
+  expect(await sameLoad(page)).toBe(true);
 });
 
 test("says the slot has gone back, and lets the API let it go, when Checkout closes after the countdown", async ({

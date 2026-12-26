@@ -39,7 +39,10 @@ interface LeftOpen {
   close(): void;
 }
 
-/** Checkout that stays open until the test pays in it (paidInCheckout) or closes it (closedCheckout). */
+/**
+ * Checkout that stays open, over the whole window as Razorpay's own is, until the test pays in it (paidInCheckout) or
+ * closes it (closedCheckout).
+ */
 export async function checkoutLeftOpen(page: Page): Promise<void> {
   await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) =>
     route.fulfill({
@@ -47,16 +50,36 @@ export async function checkoutLeftOpen(page: Page): Promise<void> {
       body: `window.Razorpay = function (options) {
         this.on = () => {};
         this.open = () => {
+          const own = document.createElement("div");
+          own.dataset.checkout = "";
+          own.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#000";
+          document.body.append(own);
+          const then = (does) => () => { own.remove(); does(); };
           window.__checkout = {
             timeout: options.timeout,
             openedAt: Date.now(),
-            pay: () => options.handler({ razorpay_payment_id: "pay_fake" }),
-            close: () => options.modal.ondismiss(),
+            pay: then(() => options.handler({ razorpay_payment_id: "pay_fake" })),
+            close: then(() => options.modal.ondismiss()),
           };
         };
       };`,
     }),
   );
+}
+
+/** What of the page is seen or pressed through an open Checkout, looked for every 20 px over the whole window. */
+export function seenOverCheckout(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const seen = new Set<string>();
+    for (let y = 1; y < innerHeight; y += 20) {
+      for (let x = 1; x < innerWidth; x += 20) {
+        const top = document.elementFromPoint(x, y);
+        const own = top?.closest("[data-checkout]") ?? null;
+        if (own === null) seen.add(top?.outerHTML.slice(0, 120) ?? "nothing");
+      }
+    }
+    return [...seen];
+  });
 }
 
 /** Waits for Checkout to open; its timeout, and when it opened. */

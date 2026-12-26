@@ -6,6 +6,7 @@ import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { WordsField } from "@maneman/ui/WordsField";
+import { during } from "@maneman/web-kit/mid-act";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
 import { api, type Issue } from "../api.ts";
@@ -43,13 +44,12 @@ function AddPhoto(props: { reference: string; onSent: () => void; onFailed: (cod
   const send = (file: File | undefined) =>
     once(async () => {
       if (file === undefined) return;
-      const photo = await readable(file);
-      if (photo === null) {
-        props.onFailed("unread");
-        return;
-      }
-      const sent = await api.problemPhoto(props.reference, photo).catch(() => null);
-      if (sent?.ok === true) props.onSent();
+      const sent = await during("keeping", async () => {
+        const photo = await readable(file);
+        return photo === null ? "unread" : api.problemPhoto(props.reference, photo).catch(() => null);
+      });
+      if (sent === "unread") props.onFailed("unread");
+      else if (sent?.ok === true) props.onSent();
       else props.onFailed(sent?.code ?? null);
     });
   return (

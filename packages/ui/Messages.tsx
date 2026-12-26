@@ -8,6 +8,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS, ICONS } from "@maneman/brand/icons";
+import { isOccupied, isPaying, onActs } from "@maneman/web-kit/mid-act";
 import {
   useEffect,
   useLayoutEffect,
@@ -323,14 +324,29 @@ function Message(props: {
   );
 }
 
+/**
+ * What may be drawn now of what is said. A new version waits until nothing is open and nothing under way: never over an
+ * SOS, the camera, a question or a form with words in it. Over a payment nothing is drawn at all: what was said before it
+ * is over, and what is said during it waits for its answer.
+ */
+function useDrawable(said: Said | null, covered: boolean): Said | null {
+  const paying = useSyncExternalStore(onActs, isPaying, isPaying);
+  const occupied = useSyncExternalStore(onActs, isOccupied, isOccupied);
+  useLayoutEffect(() => {
+    const before = saidNow();
+    if (paying && before?.stays === false) hush(before);
+  }, [paying]);
+  if (paying) return null;
+  return said?.stays === true && (covered || occupied) ? null : said;
+}
+
 const OWN_WORDS: MessagesWords = { undo: SAID.undo, again: SAID.again };
 
 /** `words` where the app says its Undo and Try again itself, in the reader's language. */
 export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords }) {
   const said = useSyncExternalStore(onSaid, saidNow, saidNow);
   const { host, moved, covered } = useHost();
-  // A new version waits until nothing is open: never over an SOS, a payment or a question.
-  const now = covered && said?.stays === true ? null : said;
+  const now = useDrawable(said, covered);
   // What was said last, seen going once nothing is.
   const [shown, setShown] = useState(now);
   if (now !== null && now !== shown) setShown(now);

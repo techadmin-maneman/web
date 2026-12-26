@@ -123,6 +123,7 @@
     "./type": "./type.ts",
     "./UpdateReady": "./UpdateReady.tsx",
     "./media": "./media.ts",
+    "./useAct": "./useAct.ts",
     "./useAskFocus": "./useAskFocus.ts",
     "./useAsync": "./useAsync.ts",
     "./useCamera": "./useCamera.ts",

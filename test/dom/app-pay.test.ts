@@ -12,12 +12,16 @@ import { booking } from "../../apps/app/src/content.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered, renderHook } from "./render-hook.ts";
+import { isPaying } from "../../packages/web-kit/mid-act.ts";
 
-const checkout = vi.hoisted((): { outcome: Paid } => ({ outcome: "paid" }));
+const checkout = vi.hoisted((): { outcome: Paid; held: boolean[] } => ({ outcome: "paid", held: [] }));
 
 vi.mock("../../apps/app/src/booking/checkout.ts", () => ({
   loadCheckout: () => Promise.resolve(),
-  pay: () => Promise.resolve(checkout.outcome),
+  pay: () => {
+    checkout.held.push(isPaying());
+    return Promise.resolve(checkout.outcome);
+  },
 }));
 
 /** What the app tells PostHog (apps/app/src/lib/usage.ts). */
@@ -44,6 +48,7 @@ let problems: (string | null)[];
 
 beforeEach(() => {
   checkout.outcome = "paid";
+  checkout.held = [];
   counted.mockClear();
   events = [];
   problems = [];
@@ -88,6 +93,29 @@ async function pay(hold: Hold): Promise<ReturnType<typeof usePay>> {
   rendered.unmount();
   return paying;
 }
+
+describe("the page while the client pays", () => {
+  it.each(["paid", "failed", "dismissed"] as const)(
+    "is held from the press on Pay until Checkout says %s",
+    async (how) => {
+      checkout.outcome = how;
+      let whileBooking = false;
+      const booked = answers.booked;
+      answers.booked = () => {
+        whileBooking = isPaying();
+        return booked();
+      };
+      await pay(holdOf());
+      expect([whileBooking, ...checkout.held, isPaying()]).toEqual([true, true, false]);
+    },
+  );
+
+  it("is let go where the booking is refused", async () => {
+    answers.booked = () => error("hold_expired", 409);
+    await pay(holdOf());
+    expect(isPaying()).toBe(false);
+  });
+});
 
 describe("a visit moved", () => {
   /** The hook as the sheet runs it, from the pay step on: a visit moved when `movingId` names one, else a new visit. */

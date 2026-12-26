@@ -6,6 +6,7 @@ import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useEffect } from "react";
 import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
+import { useAct } from "@maneman/ui/useAct";
 import { NoSignal, Stopped, StorageFull, Unsaved } from "./frame/Banners.tsx";
 import { Interrupted } from "./frame/Interrupted.tsx";
 import { UnsentSos } from "./frame/Safety.tsx";
@@ -142,6 +143,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
   const waiting = useOutboxSubscription();
   const route = routeOf(path);
   notePage(path);
+  useAct("camera", onCamera(route));
   const tabbed = hasTabs(route.page);
   return (
     <SessionContext value={session}>
@@ -150,7 +152,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {session.offline && <NoSignal />}
         <StorageFull />
         <Unsaved />
-        <UpdateReady copy={update} resting={route.page === "today"} held={onCamera(route)} />
+        <UpdateReady copy={update} resting={route.page === "today"} />
         {/* A job's work stopped reaching us, said above every screen; the waiting screen says it job by job. */}
         {route.page !== "waiting" && <Stopped />}
         {/* A job cancelled or given away under the phone, said once over any screen but the one that says it job by

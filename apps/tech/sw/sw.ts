@@ -8,6 +8,7 @@
 //
 // It shows each push as the phone's own notification (./notice.ts), and a tap opens the app where the alert points.
 
+import { openAt } from "../../../packages/web-kit/sw-open.ts";
 import { serveTheShell } from "../../../packages/web-kit/sw-shell.ts";
 import { noticesOf, WORDS, type Notice, type PushedAlert } from "./notice.ts";
 import { answerFor } from "./requests.ts";
@@ -97,25 +98,12 @@ self.addEventListener("push", (event) => {
   );
 });
 
-/** Opens the app on `path`, in the window already open where there is one. */
-async function openApp(path: string): Promise<void> {
-  const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const app = open.find((client) => new URL(client.url).origin === self.location.origin);
-  if (app === undefined) {
-    await self.clients.openWindow(path);
-    return;
-  }
-  await app.focus();
-  // A window the worker does not control yet cannot be sent elsewhere; a new one opens instead.
-  await app.navigate(path).catch(() => self.clients.openWindow(path));
-}
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data as { open: string; navigate: string | null };
   event.waitUntil(
     event.action === "navigate" && data.navigate !== null
       ? self.clients.openWindow(data.navigate).then(() => undefined)
-      : openApp(data.open),
+      : openAt(self, data.open),
   );
 });

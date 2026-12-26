@@ -4,6 +4,7 @@
 // not to have gone; what the API holds is never called unsent. It is told to whoever raised it, and to nobody who signs
 // in on the phone after them.
 
+import { during } from "@maneman/web-kit/mid-act";
 import { useSyncExternalStore } from "react";
 import { api } from "../api.ts";
 import type { components } from "../api-schema.ts";
@@ -112,8 +113,11 @@ function signedOutMeanwhile(went: boolean, failed: SosState, raised: Pick<Accoun
 }
 
 /** Raises it, with the visit and a quick reading of where the phone is. One at a time, whichever screen asks. */
-export async function raiseSos(jobId: string | null): Promise<void> {
-  if (account.sending) return;
+export function raiseSos(jobId: string | null): Promise<void> {
+  return account.sending ? Promise.resolve() : during("sos", () => sendSos(jobId));
+}
+
+async function sendSos(jobId: string | null): Promise<void> {
   const by = who;
   const mine = { by };
   going = mine;

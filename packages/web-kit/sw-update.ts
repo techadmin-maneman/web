@@ -5,6 +5,8 @@
 // which loads the page again on the new build: when the person taps to, or by itself while the app is out of sight on
 // its first screen with nothing open over it, where nothing is lost.
 
+import { answerTheWorker, isFree, whenFree } from "./mid-act.ts";
+
 /** What the waiting worker is told to take over with (TAKE_OVER in ./sw-shell.ts, which imports nothing). */
 export const TAKE_OVER = "mm-take-over";
 
@@ -30,13 +32,13 @@ export function onUpdateReady(listener: () => void): () => void {
   };
 }
 
-/** Has the waiting build take over; the page loads again on it once it has. */
+/** Has the waiting build take over, once nothing is broken off by it; the page loads again on it once it has. */
 export function applyUpdate(): void {
-  waiting?.postMessage(TAKE_OVER);
+  whenFree(() => waiting?.postMessage(TAKE_OVER));
 }
 
-/** No sheet or dialog over the screen, as a booking and its payment are: the client may be paying in another app. */
-const nothingOpen = (): boolean => document.querySelector("dialog[open]") === null;
+/** Nothing under way (./mid-act.ts), and no sheet or dialog over the screen. */
+const nothingOpen = (): boolean => isFree() && document.querySelector("dialog[open]") === null;
 
 function nowWaiting(worker: ServiceWorker): void {
   waiting = worker;
@@ -49,14 +51,17 @@ function nowWaiting(worker: ServiceWorker): void {
  */
 export async function keepUpToDate(): Promise<void> {
   const { serviceWorker } = navigator;
+  answerTheWorker();
   // A page that opened under a worker is reloaded when another takes over, whichever page told it to, since the old
-  // build's files go with the old worker. A first worker taking over a page that had none changes nothing.
+  // build's files go with the old worker; once what is under way or open there is done. A first worker taking over a page that had none changes nothing.
   const opened = serviceWorker.controller !== null;
   let reloading = false;
   serviceWorker.addEventListener("controllerchange", () => {
     if (!opened || reloading) return;
     reloading = true;
-    window.location.reload();
+    whenFree(() => {
+      window.location.reload();
+    }, nothingOpen);
   });
 
   const registration = await serviceWorker.register("/sw.js");

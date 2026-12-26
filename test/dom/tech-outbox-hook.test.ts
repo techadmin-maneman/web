@@ -9,6 +9,7 @@ import { useReplayTriggers } from "../../apps/tech/src/lib/useReplayTriggers.ts"
 import { get, wipe } from "../../apps/tech/src/store/db.ts";
 import { isStoreSilent } from "../../apps/tech/src/store/failing.ts";
 import { keepFrame, queue, replay } from "../../apps/tech/src/store/outbox.ts";
+import { isFree, onActs } from "../../packages/web-kit/mid-act.ts";
 import { JOB_ID, NOTHING_DONE } from "../../e2e/tech/fixtures.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { renderHook, settled } from "./render-hook.ts";
@@ -54,6 +55,17 @@ describe("the outbox’s one reader", () => {
     expect(hook.current().events).toHaveLength(1);
     expect(hook.current().frames).toHaveLength(1);
     hook.unmount();
+  });
+
+  it("holds the page while a photograph is being kept, and lets it go once it is", async () => {
+    const free: boolean[] = [];
+    const stop = onActs(() => {
+      free.push(isFree());
+    });
+    await keepFrame({ jobId: "a", angle: "left", phase: "before", frame: new Blob(["frame"]) });
+    stop();
+    expect(free.slice(0, 1)).toEqual([false]);
+    expect(isFree()).toBe(true);
   });
 
   it("has changed for the screens that watch it once a write has landed, though none was seen to wait", async () => {
