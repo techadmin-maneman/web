@@ -185,7 +185,6 @@
   /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do, and still does while
      the table is narrowed and the rows are gone. */
   .table .footOver .openerMeta {
-    font-weight: var(--weight-medium);
     color: var(--ui-text);
   }
 
@@ -229,10 +228,10 @@
   }
 
   /* A row's rule (Table.tsx's rowRule): a line down its first cell's edge in the tone of how pressing it is. */
-  /* A row's name that opens a drawer (RowOpener): what it is over a line of detail. */
   /* The cell that names its row: a long name runs on between its words. */
   .rowName,
-  .openerTitle {
+  .openerTitle,
+  .table .footOver .openerMeta {
     font-weight: var(--weight-medium);
   }
 
@@ -253,6 +252,7 @@
     color: var(--ui-text-muted);
   }
 
+  /* A row's name that opens a drawer (RowOpener): what it is over a line of detail. */
   .opener {
     display: block;
     width: 100%;
