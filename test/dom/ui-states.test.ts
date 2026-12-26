@@ -34,7 +34,7 @@ describe("a failure", () => {
   it("is said at once, with a way to try again", () => {
     expect(markup).toMatch(/^<div[^>]* role="alert"/);
     expect(markup).toContain("That did not load.");
-    expect(markup).toMatch(/<button[^>]*>Try again<\/button>/);
+    expect(markup).toMatch(/<button[^>]*><span[^>]*>Try again<\/span><\/button>/);
   });
 });
 
