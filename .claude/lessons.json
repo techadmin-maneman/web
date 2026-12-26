@@ -7858,6 +7858,21 @@
    "added": "2026-12-26",
    "ref": "e2e/tech/safety.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M677",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a message that stays until it is answered, over a screen that is all controls and never scrolls (the camera): it waits until that screen is left; every page of the phone apps marks its end or its foot, or is named as clear with why, and a passing message stands above the shutter",
+   "source": "PR 71 round 3, logic and ui FAIL",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/message-room.test.ts",
+   "automate": "test"
   }
  ]
 }
