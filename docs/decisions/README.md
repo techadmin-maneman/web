@@ -739,7 +739,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0244](0244-the-visit-engine.md) | The visit engine, its plan, and the photographs | 2026-11-11 | accepted | [0245](0245-the-steps.md) |
 | [0245](0245-the-steps.md) | The visit's steps in the new look | 2026-11-12 | accepted | [0246](0246-closed-and-sent-back.md), [0258](0258-the-technician-design-pass.md), [0296](0296-no-empty-reference-photograph.md), [0404](0404-two-profile-pages-and-a-silent-store.md) |
 | [0246](0246-closed-and-sent-back.md) | Closed, and a step sent back | 2026-11-11 | accepted |  |
-| [0247](0247-the-steps-left.md) | The steps left from PR 7 | 2026-11-11 | accepted |  |
+| [0247](0247-the-steps-left.md) | The steps left from PR 7 | 2026-11-11 | accepted | [0462](0462-one-sheet-one-drawer-one-menu.md) |
 | [0248](0248-safety.md) | A technician's safety on a visit | 2026-11-11 | accepted |  |
 | [0249](0249-schedule-kit-and-me.md) | Schedule, Kit and Me | 2026-11-11 | accepted | [0258](0258-the-technician-design-pass.md), [0298](0298-past-weeks-on-schedule.md), [0378](0378-tools-and-kits.md) |
 | [0250](0250-guides-and-alerts.md) | Guides and alerts | 2026-11-11 | accepted | [0378](0378-tools-and-kits.md) |

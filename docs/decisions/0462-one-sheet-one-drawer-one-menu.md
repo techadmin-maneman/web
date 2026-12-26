@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Topic: Platform
 - Amends [0225](0225-the-console-on-a-desk-and-a-phone.md) on the console's drawer on a phone, which filled the window
+- Amends [0247](0247-the-steps-left.md) on the technician app's JavaScript budget, 200 KB
 - Amends [0284](0284-the-first-screen-and-the-precache.md) on what the technician app's first screen loads, and its budget
 
 ## Context
