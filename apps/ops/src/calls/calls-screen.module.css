@@ -5,8 +5,9 @@
   gap: var(--sp-4);
 }
 
-/* A long rule runs on beneath. */
+/* A long rule runs on beneath, its corners those of one on one line, so they cut into none of its words. */
 .rules > * {
+  border-radius: calc(var(--badge-height) / 2);
   white-space: normal;
   overflow-wrap: anywhere;
 }

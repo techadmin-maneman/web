@@ -296,6 +296,30 @@ for (const size of [
   });
 }
 
+test("keeps a long rule's words clear of its badge's corners, on a tablet", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 760 });
+  await answer(page, { [LIST]: json(LONG_LIST) });
+  await page.goto("/calls");
+  const badge = page.getByRole("cell").getByText(LONG_CALL.rules[0] ?? "", { exact: true });
+  expect(await linesOf(badge)).toBeGreaterThan(2);
+  const cut = await badge.evaluate((box) => {
+    const { left, right, top, bottom } = box.getBoundingClientRect();
+    const round = parseFloat(getComputedStyle(box).borderTopLeftRadius);
+    const corner = Math.min(round, (right - left) / 2, (bottom - top) / 2);
+    const words = document.createRange();
+    words.selectNodeContents(box);
+    // The ends of each line's letters, a little in from its top and foot.
+    return [...words.getClientRects()].filter((line) =>
+      [line.top + 4, line.bottom - 4].some((y) => {
+        const into = Math.max(top + corner - y, y - (bottom - corner), 0);
+        const edge = corner - Math.sqrt(Math.max(corner ** 2 - into ** 2, 0));
+        return line.left < left + edge || line.right > right - edge;
+      }),
+    ).length;
+  });
+  expect(cut, "lines a corner cuts").toBe(0);
+});
+
 test("keeps a score, a line's figures and the way back on one line each, on a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 760 });
   const { person, kind } = LONG_CALL;
