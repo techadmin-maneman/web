@@ -29,7 +29,7 @@ export function JobFailed({
       <header className={classes(frame.head, light.paperHead)}>
         <IconButton d={ICONS.back} label={copy.backToToday} onClick={toToday} />
       </header>
-      <div className={styles.body}>
+      <div className={styles.body} data-page-end="">
         {failed.gone ? (
           <Failed message={copy.gone} retry={copy.backToToday} onRetry={toToday} />
         ) : (

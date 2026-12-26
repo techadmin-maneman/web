@@ -370,6 +370,66 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
+  /** Each named element's top and foot in the window, the message 60 px high and 40 px up. */
+  const placed = (at: Readonly<Record<string, readonly [top: number, bottom: number]>>) => {
+    const { innerHeight } = window;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const isMessage = this.closest("[data-messages]") !== null;
+      const [top, bottom] = isMessage ? [innerHeight - 100, innerHeight - 40] : (at[this.id] ?? [24, innerHeight]);
+      return { top, bottom, left: 0, right: 400, height: bottom - top } as DOMRect;
+    });
+  };
+  const rowIn = (id: string, children?: ReactNode) =>
+    createElement("div", { "data-panel-foot": "", id, key: id }, children ?? createElement("button"));
+
+  it("stands clear of the whole of a foot, with why it was refused above the row of its buttons", () => {
+    const { innerHeight } = window;
+    laid(innerHeight - 24);
+    placed({ foot: [innerHeight - 140, innerHeight], row: [innerHeight - 60, innerHeight] });
+    draw(sheetOf(rowIn("foot", [createElement("p", { key: "why" }, "Refused"), rowIn("row")])));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(lift()).toBe("140px");
+    vi.restoreAllMocks();
+  });
+
+  it("stands clear of the row it would lie over once lifted", () => {
+    const { innerHeight } = window;
+    laid(innerHeight - 24);
+    placed({ form: [innerHeight - 190, innerHeight - 130], answers: [innerHeight - 72, innerHeight] });
+    draw(sheetOf([rowIn("form"), rowIn("answers")]));
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(lift()).toBe("190px");
+    vi.restoreAllMocks();
+  });
+
+  it("gives the page room at its end while one stays, and takes it back as it goes", () => {
+    const { innerHeight } = window;
+    placed({ end: [0, innerHeight - 73] });
+    const end = () => document.querySelector<HTMLElement>("#end");
+    const body = createElement("div", { "data-page-end": "", id: "end", style: { overflowY: "auto" } });
+    draw(body);
+    tell(() => {
+      say({ words: "Saved" });
+    });
+    expect(end()?.style.paddingBottom).toBe("");
+    pass(6200);
+    let down: () => void = () => undefined;
+    tell(() => {
+      down = stand({ words: "New version ready" });
+    });
+    // From the message's top, 100 px up, to the page's foot, 73 px up, and the gap between.
+    expect(end()?.style.paddingBottom).toBe("39px");
+    expect(end()?.style.scrollPaddingBottom).toBe("39px");
+    tell(down);
+    expect(end()?.style.paddingBottom).toBe("");
+    expect(end()?.style.scrollPaddingBottom).toBe("");
+    vi.restoreAllMocks();
+  });
+
   it("stands clear of a page's own foot, and of the line it gains", async () => {
     const { innerHeight } = window;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {

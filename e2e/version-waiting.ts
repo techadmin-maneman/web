@@ -26,3 +26,16 @@ export async function aboveFoot(page: Page): Promise<number> {
   if (said === null || foot === null) throw new Error("no message, or no foot");
   return foot.y - said.y - said.height;
 }
+
+/** Whether a press on the page's last control reaches it, with the page scrolled to its end, and not the message. */
+export function lastReached(page: Page): Promise<boolean> {
+  const last = page.locator("[data-page-end] :is(a, button, input, textarea)").last();
+  return last.evaluate((shown) => {
+    for (let at = shown.parentElement; at !== null; at = at.parentElement) at.scrollTop = at.scrollHeight;
+    const { left, top, width, height } = shown.getBoundingClientRect();
+    // Its last line too, which a message would lie over first.
+    return [top + height / 2, top + height - 2].every((y) =>
+      shown.contains(document.elementFromPoint(left + width / 2, y)),
+    );
+  });
+}

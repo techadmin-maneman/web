@@ -399,7 +399,7 @@ export function CloseOut({ id }: { id: string }) {
 
   return (
     <main className={classes(frame.screen, light.paperScreen)} data-look="light">
-      <section className={styles.closed}>
+      <section className={styles.closed} data-page-end="">
         <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
           <Icon d={ICONS.tick} size="lg" />
         </span>
@@ -429,7 +429,7 @@ export function CloseOut({ id }: { id: string }) {
         <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />
       </section>
 
-      <div className={classes(frame.foot, light.paperFoot, styles.foot)}>
+      <div className={classes(frame.foot, light.paperFoot, styles.foot)} data-page-foot="">
         <Button
           variant={later?.address === null || later === null ? "primary" : "secondary"}
           size="action"

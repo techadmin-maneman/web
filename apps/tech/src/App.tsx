@@ -159,7 +159,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         {/* Keyed by the path, so each screen opens at its top with its own data, and one that failed stays behind. */}
         {tabbed ? (
           <>
-            <div className={styles.tabbed} data-look={drawnLight(route.page) ? "light" : undefined}>
+            <div className={styles.tabbed} data-look={drawnLight(route.page) ? "light" : undefined} data-page-end="">
               <ErrorBoundary key={path}>
                 <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
               </ErrorBoundary>

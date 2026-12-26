@@ -21,6 +21,7 @@ import { createPortal } from "react-dom";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
 import { forgetSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { onTopmost, topmost } from "./useModal.ts";
@@ -38,19 +39,6 @@ const GOES_MS = 160;
 
 /** A message moved to another dialog this soon after it was said may not have been read out yet, so it is read there. */
 const HEARD_MS = 1000;
-
-/** A drawer's or a sheet's own buttons, which the message stands clear of: its foot's, or a form's in its body. */
-const FOOT = "[data-panel-foot]";
-const ACTS = `${FOOT} :is(a, button), dialog [type="submit"]`;
-
-/** A page's own foot, its action and the line that says what it waits for: stood clear of with no panel open. */
-const PAGE_FOOT = "[data-page-foot]";
-
-/** What a panel is typed or chosen in. */
-const BOXES = "input, select, textarea";
-
-/** The message's own gap from a sheet beneath it, and from the window's top. */
-const ROOM_PX = 24;
 
 function staysFor(said: Said): number | null {
   if (said.stays) return null;
@@ -77,44 +65,6 @@ function lower(host: HTMLElement): void {
   if (host.dataset.up === undefined) return;
   host.hidePopover();
   delete host.dataset.up;
-}
-
-/**
- * What the message must not lie over: with no panel open, the page's own foot; else the whole of a sheet with room for it
- * above, whose buttons are anywhere in it, as the SOS and a question's answers are, or a panel's own buttons.
- */
-function beneath(on: HTMLElement, height: number): readonly Element[] {
-  if (on.localName !== "dialog") return [...on.querySelectorAll(PAGE_FOOT)];
-  if (on.offsetTop > height + ROOM_PX) return [on];
-  return [...on.querySelectorAll(ACTS)].map((act) => act.closest(FOOT) ?? act);
-}
-
-/** Lifts the message clear of what is beneath it, each taken where it comes to rest and not where it is on its way in. */
-function standClear(host: HTMLElement): void {
-  host.style.removeProperty("--local-foot");
-  const on = host.parentElement;
-  const box = host.firstElementChild?.getBoundingClientRect();
-  if (on === null || box === undefined) return;
-  const now = on.getBoundingClientRect();
-  const slides = on.localName === "dialog";
-  const aside = slides ? on.offsetLeft - now.left : 0;
-  const down = slides ? on.offsetTop - now.top : 0;
-  const lifts = beneath(on, box.height).flatMap((each) => {
-    const { top, bottom, left, right, height } = each.getBoundingClientRect();
-    const beside = box.right <= left + aside || box.left >= right + aside;
-    return height === 0 || beside || box.top >= bottom + down ? [] : [window.innerHeight - top - down];
-  });
-  if (lifts.length > 0) host.style.setProperty("--local-foot", `${String(Math.max(...lifts))}px`);
-}
-
-/** Whether the message lies over a box of the panel. */
-function liesOverBox(message: Element | null, panel: Element): boolean {
-  const over = message?.getBoundingClientRect();
-  if (over === undefined) return false;
-  return [...panel.querySelectorAll(BOXES)].some((each) => {
-    const { top, bottom, left, right } = each.getBoundingClientRect();
-    return over.top < bottom && over.bottom > top && over.left < right && over.right > left;
-  });
 }
 
 /**
@@ -400,6 +350,7 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     if (now === null || on === null) return undefined;
     const place = () => {
       standClear(host);
+      if (now.stays) makeRoom(host);
     };
     place();
     // A sheet grows as what it holds is read, or a refusal is said in it; a page's foot comes, goes and says what it waits
@@ -411,6 +362,7 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     return () => {
       sized?.disconnect();
       changed.disconnect();
+      takeRoomBack();
     };
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;

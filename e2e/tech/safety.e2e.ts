@@ -4,9 +4,10 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { aboveFoot, versionWaiting } from "../version-waiting.ts";
+import { aboveFoot, lastReached, versionWaiting } from "../version-waiting.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { fakeServiceInstead } from "./fake-service-instead.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
 import { startedThrough, stepAction } from "./steps-fixtures.ts";
@@ -262,6 +263,28 @@ for (const height of [844, 664, 568]) {
       await expect(ready).toHaveCount(0);
       await page.getByRole("button", { name: safety.close }).click();
       await expect(ready).toBeVisible();
+    });
+
+    test("a new version leaves the page's last control to be scrolled to and pressed", async ({ page }) => {
+      await versionWaiting(page);
+      const fake = await fakeTech(page);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+      await expect(ready).toBeVisible();
+      await expect.poll(() => lastReached(page)).toBe(true);
+
+      fake.type = "consultation";
+      fake.mayBeService = true;
+      await fakeServiceInstead(page, fake, {
+        offer: { minutes: 60, ends_at: "2026-12-21T05:10:00.000Z", price: 120_000 },
+        refusal: null,
+      });
+      startedThrough(fake, "before_photos");
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+      await expect(page.getByRole("button", { name: techCopy.steps.serviceInstead.action })).toBeVisible();
+      await expect(ready).toBeVisible();
+      await expect.poll(() => lastReached(page)).toBe(true);
     });
 
     test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {
