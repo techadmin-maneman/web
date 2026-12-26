@@ -176,6 +176,48 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
         ] as const,
     ),
   ]),
+  ...shown("DecisionQueue", [
+    ["Three to decide", () => deciding("no-show")],
+    // Its row: a link from a task leads there.
+    reached(() => deciding("no-show-reached", PAYMENTS.slice(0, 1)), 1),
+    [
+      STATES.empty,
+      () => (
+        <DecisionQueue
+          titleId="library-decided"
+          title={LISTS.decisions}
+          items={[]}
+          rowKind={LISTS.kind}
+          empty={LISTS.decided}
+        >
+          {() => <Badge>{SAID.answered}</Badge>}
+        </DecisionQueue>
+      ),
+    ],
+  ]),
+  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
+  ...shown("NumberedSteps", [
+    [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
+    [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
+  ]),
+  ...shown("BulletList", [
+    [STATES.rest, () => <BulletList points={LISTS.points} />],
+    [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
+  ]),
+  ...shown("WholeWords", [
+    [
+      STATES.lines,
+      () => (
+        <p>
+          <WholeWords text={LISTS.hyphened} />
+        </p>
+      ),
+    ],
+  ]),
+]);
+
+/** Tables, and what stands over, beneath and in them. */
+export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Table", [
     [STATES.rest, () => <WithView>{paymentsTable}</WithView>],
     [
@@ -329,44 +371,6 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
             {ACTS.send}
           </Button>
         </SelectionBar>
-      ),
-    ],
-  ]),
-  ...shown("DecisionQueue", [
-    ["Three to decide", () => deciding("no-show")],
-    // Its row: a link from a task leads there.
-    reached(() => deciding("no-show-reached", PAYMENTS.slice(0, 1)), 1),
-    [
-      STATES.empty,
-      () => (
-        <DecisionQueue
-          titleId="library-decided"
-          title={LISTS.decisions}
-          items={[]}
-          rowKind={LISTS.kind}
-          empty={LISTS.decided}
-        >
-          {() => <Badge>{SAID.answered}</Badge>}
-        </DecisionQueue>
-      ),
-    ],
-  ]),
-  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
-  ...shown("NumberedSteps", [
-    [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
-    [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
-  ]),
-  ...shown("BulletList", [
-    [STATES.rest, () => <BulletList points={LISTS.points} />],
-    [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
-  ]),
-  ...shown("WholeWords", [
-    [
-      STATES.lines,
-      () => (
-        <p>
-          <WholeWords text={LISTS.hyphened} />
-        </p>
       ),
     ],
   ]),

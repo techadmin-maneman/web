@@ -344,6 +344,13 @@ export const page: readonly Sample[] = [
         </Disclosure>
       ),
     ],
+    ...named("On the site", [
+      over(() => (
+        <Disclosure look="site" summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      )),
+    ]),
     [
       "Ruled",
       () => (

@@ -279,12 +279,13 @@
     max-width: 100%;
     margin-left: auto;
     text-align: right;
-    white-space: nowrap;
     color: inherit;
   }
 
+  /* An amount keeps its one line, where a state longer than the row may take two. */
   .figure {
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .endMuted {
