@@ -72,11 +72,14 @@ export const calls = {
     by: "Reviewed by",
   },
   none: { waiting: "Every call is reviewed.", reviewed: "No call is reviewed yet." },
-  /** Under a list that stops before the last of them, and how to reach those. */
+  /** Under a list that stops before the last of them, and how to reach those where this person can. */
   more: {
-    waiting: (shown: number, all: number) =>
-      keptWhole(`Showing the first ${String(shown)} of ${String(all)}. Review these to see the rest.`),
-    reviewed: (shown: number) => keptWhole(`Showing the latest ${String(shown)}. Choose a city for older ones.`),
+    waiting: (shown: number, all: number, mayReview: boolean) =>
+      keptWhole(
+        `Showing the first ${String(shown)} of ${String(all)}.${mayReview ? " Review these to see the rest." : ""}`,
+      ),
+    reviewed: (shown: number, mayChooseCity: boolean) =>
+      keptWhole(`Showing the latest ${String(shown)}.${mayChooseCity ? " Choose a city for older ones." : ""}`),
   },
   notScored: "Not scored",
   unscored: {

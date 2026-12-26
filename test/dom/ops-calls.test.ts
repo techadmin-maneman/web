@@ -6,8 +6,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallListed, CallTab } from "../../apps/ops/src/calls/calls-api.ts";
 import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { calls as copy } from "../../apps/ops/src/content/calls.ts";
+import type * as Signed from "../../apps/ops/src/lib/access.ts";
+import { useCity } from "../../apps/ops/src/lib/city.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { answered } from "./render-hook.ts";
+import { answered, renderHook } from "./render-hook.ts";
+
+type Whoami = Extract<Awaited<ReturnType<typeof Signed.whoami>>, { ok: true }>["body"];
+/** Who is signed in: the console asks once and keeps the answer, so each test gives its own. */
+const signedIn = vi.hoisted((): { who: Whoami } => ({
+  who: {
+    ...{ signed_in_as: "neha.kapoor@team.test", sign_out: null, cities: ["Gurgaon", "Delhi"], every_city: true },
+    staff: { enforced: true, listed: true, roles: [], may_call: [] },
+  },
+}));
+vi.mock("../../apps/ops/src/lib/access.ts", async (real) => {
+  const access = await real<typeof Signed>();
+  return {
+    ...access,
+    whoami: () => Promise.resolve({ ok: true, body: signedIn.who }),
+    useAccess: () => access.accessOf(signedIn.who.staff),
+  };
+});
+const REVIEWS = "POST /api/calls/{call}/review";
+const signIn = (may_call: string[], cities = ["Gurgaon", "Delhi"], every_city = true) => {
+  signedIn.who = { ...signedIn.who, cities, every_city, staff: { ...signedIn.who.staff, may_call } };
+};
 
 const TODAY = "2026-12-23";
 const listed = (changes: Partial<CallListed>): CallListed => ({
@@ -37,6 +60,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/calls");
   [asked, calls, isDown] = [[], { waiting: WAITING, reviewed: REVIEWED }, false];
   beyond = 0;
+  signIn([REVIEWS]);
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
@@ -112,16 +136,36 @@ describe("the calls to review", () => {
     expect(asked).toEqual(["tab=waiting", "tab=reviewed"]);
   });
 
-  it("says where it stops, and how to reach the rest", async () => {
+  interface Who {
+    readonly may?: string[];
+    readonly cities?: string[];
+    readonly every?: boolean;
+    readonly chosen?: string;
+  }
+  const [REVIEW, CHOOSE] = [" Review these to see the rest.", " Choose a city for older ones."];
+  it.each<[string, Who, string, string]>([
+    ["may review in every city", {}, REVIEW, CHOOSE],
+    ["may only look", { may: [] }, "", CHOOSE],
+    ["has a city chosen", { chosen: "Delhi" }, REVIEW, ""],
+    ["has one city", { cities: ["Delhi"], every: false }, REVIEW, ""],
+    ["has every city, where there is one", { cities: ["Delhi"] }, REVIEW, ""],
+  ])("says where it stops, and the way on that is open to one who %s", async (_who, given, review, choose) => {
+    signIn(given.may ?? [REVIEWS], given.cities, given.every);
     beyond = 43;
+    const header = renderHook(useCity);
+    await answered();
+    act(() => {
+      header.current().choose(given.chosen ?? null);
+    });
+    header.unmount();
     await open();
-    const said = () => page.textContent.replaceAll(/\s/g, " ");
-    expect(said()).toContain("Showing the first 3 of 46. Review these to see the rest.");
+    const line = () => [...page.querySelectorAll("p")].at(-1)?.textContent.replaceAll(/\s/g, " ");
+    expect(line()).toBe(`Showing the first 3 of 46.${review}`);
     act(() => {
       [...page.querySelectorAll<HTMLElement>("[role=radio]")].at(1)?.click();
     });
     await settle();
-    expect(said()).toContain("Showing the latest 1. Choose a city for older ones.");
+    expect(line()).toBe(`Showing the latest 1.${choose}`);
   });
 
   it("says so where none waits, and offers to try again where it could not be read", async () => {

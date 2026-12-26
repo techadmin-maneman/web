@@ -486,8 +486,7 @@ export async function callPlaced(
 ): Promise<boolean> {
   await db
     .prepare(
-      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6,
-         first_placed_at = COALESCE(first_placed_at, placed_at)
+      `UPDATE calls SET state = 'placed', provider_call_id = ?3, ask_at = ?4, kind_id = ?5, kind_version = ?6
        WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
     .bind(
@@ -522,8 +521,7 @@ export async function newsOfCall(
       .bind(provider, news.id, at),
     db
       .prepare(
-        `UPDATE OR IGNORE calls SET state = 'placed', provider_call_id = ?2, ask_at = ?3,
-           first_placed_at = COALESCE(first_placed_at, placed_at)
+        `UPDATE OR IGNORE calls SET state = 'placed', provider_call_id = ?2, ask_at = ?3
          WHERE provider = ?1 AND id = ?4 AND tries = ?5 AND state = 'placing'`,
       )
       .bind(provider, news.id, at, id, Number(tries)),

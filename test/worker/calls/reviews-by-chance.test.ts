@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { callWeek } from "../../../src/domain/calls/call-weeks.ts";
+import { newsOfCall } from "../../../src/domain/calls/calls.ts";
 import type { TeamSeen } from "../../../src/domain/calls/calls-counted.ts";
 import {
   callsToReview,
@@ -144,17 +145,30 @@ describe("a week", () => {
     expect(await callToReview(env.DB, CARE, id)).toMatchObject({ kind: "Time for a service", score: 50 });
   });
 
-  it("counts a call tried twice once, in the week of its first try, at what both tries cost", async () => {
-    await ended({ result: "no_answer", seconds: 0, transcript: [], costCents: 1.5 });
+  /** Sunday 11 October at 5:30 pm in India, too late for another try that day, and the Monday at 11:30 am. */
+  const [SUNDAY, MONDAY] = [(6 * 24 + 6) * 60, 7 * 24 * 60];
+  it.each([
+    ["placed", false],
+    ["whose placing was never answered, found by its news", true],
+  ])("counts one %s on a Sunday and again on the Monday in the Sunday's, at what both cost", async (_how, isLost) => {
+    if (isLost) ringing.meanwhile = () => Promise.reject(new TypeError("offline"));
+    await ringing.minute(SUNDAY);
+    ringing.ends({ result: "no_answer", seconds: 0, transcript: [], costCents: 1.5 });
+    if (isLost) {
+      expect(await count("calls WHERE state = 'placing'")).toBe(1);
+      const reference = ringing.asked[0]?.reference ?? "";
+      const news = { id: `sparrow/${reference}`, reference };
+      expect(await newsOfCall(env.DB, "sparrow", news, after(SUNDAY + 5))).toBe(true);
+      ringing.meanwhile = () => Promise.resolve();
+    }
+    await ringing.minute(SUNDAY + 10);
     expect(await count("calls WHERE state = 'due'")).toBe(1);
-    // First tried on the Sunday before, and again on the Monday.
-    await run("UPDATE calls SET first_placed_at = '2026-10-04T12:00:00.000Z', placed_at = '2026-10-04T12:00:00.000Z'");
-    await ringing.minute(200);
+    await ringing.minute(MONDAY);
     ringing.ends({ scored: SCORED, costCents: 3 });
-    await ringing.minute(210);
-    expect(await env.DB.prepare("SELECT placed_at FROM calls").first("placed_at")).toMatch(/^2026-10-05/);
-    expect(await theWeek("2026-09-28")).toMatchObject([{ placed: 1, answered: 1, cost_cents: 4.5 }]);
-    expect(await theWeek("2026-10-05")).toEqual([]);
+    await ringing.minute(MONDAY + 10);
+    expect(ringing.asked).toHaveLength(2);
+    expect(await theWeek("2026-10-05")).toMatchObject([{ placed: 1, answered: 1, cost_cents: 4.5 }]);
+    expect(await theWeek("2026-10-12")).toEqual([]);
   });
 
   it("counts one placed by a release that did not keep its first try by its last", async () => {

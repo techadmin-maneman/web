@@ -58,7 +58,7 @@ function ReviewDrawer(
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
     once(async () => {
-      setPressed(true);
+      setPressed(props.unchanged !== null);
       if (props.unchanged !== null) return;
       setCame(null);
       const sent = await sendReview(call, verdict, onCall);

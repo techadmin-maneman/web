@@ -20,6 +20,7 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
 import { calls as copy } from "../content/calls.ts";
 import { OpsLink } from "../frame/Shell.tsx";
+import { useAccess } from "../lib/access.ts";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
@@ -139,6 +140,20 @@ function List({ calls, tab }: { readonly calls: readonly CallListed[]; readonly 
   );
 }
 
+/** Where a list stops, and the way to the rest where the person has one: a review, or a city not yet chosen. */
+function Stops({ tab, shown, waiting }: { readonly tab: CallTab; readonly shown: number; readonly waiting: number }) {
+  const { city, cities } = useCity();
+  const { mayCall } = useAccess();
+  const { more } = copy;
+  return (
+    <p className={typeLook("body", styles.more)}>
+      {tab === "waiting"
+        ? more.waiting(shown, waiting, mayCall("POST /api/calls/{call}/review"))
+        : more.reviewed(shown, city === null && cities.length > 1)}
+    </p>
+  );
+}
+
 export function CallsScreen() {
   const { city } = useCity();
   const [tab, setTab] = useViewAsked(TABS, "waiting");
@@ -166,7 +181,7 @@ export function CallsScreen() {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
       {loaded.state === "loaded" && <List calls={loaded.value.calls} tab={tab} />}
       {loaded.state === "loaded" && loaded.value.more && (
-        <p className={typeLook("body", styles.more)}>{copy.more[tab](loaded.value.calls.length, waiting)}</p>
+        <Stops tab={tab} shown={loaded.value.calls.length} waiting={waiting} />
       )}
     </>
   );

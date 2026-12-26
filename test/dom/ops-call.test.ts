@@ -418,6 +418,29 @@ describe("a call's score changed", () => {
     expect(call.reviews).toBe(2);
   });
 
+  it.each<[string, string, string, Verdict, string]>([
+    ["answer", ASKED, "Yes", { what: "line", line: "asked", answer: "yes" }, "Arjun changed this to Yes at 4:32 pm."],
+    ["rules", copy.rules, copy.broken, { what: "rules", broken: [0] }, "Arjun changed the rules it broke at 4:32 pm."],
+  ])(
+    "asks for nothing where somebody first gave the same %s, until Save again",
+    async (_what, row, mark, same, says) => {
+      const nothing = same.what === "line" ? copy.line.unchanged : copy.rulesUnchanged;
+      await show();
+      await press(copy.changeLabel(row));
+      choose(mark);
+      first = () => {
+        review(same, ARJUN);
+      };
+      await press(copy.line.save);
+      expect(alertSaid()).toBe(says);
+      expect(top().textContent).not.toContain(nothing);
+      await press(copy.line.save);
+      expect(top().textContent).toContain(nothing);
+      expect(sent).toHaveLength(1);
+      expect(call.reviews).toBe(1);
+    },
+  );
+
   it("takes the score to nothing for a rule broken, and brings it back", async () => {
     await show();
     await press(copy.changeLabel(copy.rules));
