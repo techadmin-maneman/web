@@ -7,7 +7,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import type { AreaChange } from "../api.ts";
 import { useAccess } from "../lib/access.ts";
 import type { Refused } from "./useAreaSaves.ts";

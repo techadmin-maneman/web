@@ -24,6 +24,7 @@ import {
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 import { cities } from "../../apps/ops/src/content/cities.ts";
 import { pressTwice } from "./twice.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
@@ -32,7 +33,7 @@ import { rolesOf } from "./fixtures/whoami.ts";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
 
 test.describe("the service area", () => {
-  const served = opsCopy.areas.served;
+  const served = areasCopy.areas.served;
   const row = (page: Page, pincode: string) =>
     page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: pincode, exact: true }) });
 
@@ -138,12 +139,12 @@ test.describe("the service area", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/settings/areas");
-    const words = page.locator("thead").getByText(opsCopy.areas.served.chosen.all);
+    const words = page.locator("thead").getByText(areasCopy.areas.served.chosen.all);
     await expect(page.locator("thead input[type=checkbox]")).toBeVisible();
     await expect(page.getByRole("combobox", { name: tables.sortBy })).toBeVisible();
     for (const sort of await page.locator("thead button").all()) await expect(sort).toBeHidden();
     await words.click();
-    await expect(page.getByRole("checkbox", { name: opsCopy.areas.served.chosen.all })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: areasCopy.areas.served.chosen.all })).toBeChecked();
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(words).toBeHidden();
   });
@@ -151,11 +152,11 @@ test.describe("the service area", () => {
   test("narrows a city’s pincodes to those served or not, or by a search", async ({ page }) => {
     await open(page, "/settings/areas");
     const rows = page.getByRole("table").getByRole("row");
-    const narrow = page.getByRole("search", { name: opsCopy.areas.served.narrow });
-    await narrow.getByLabel(opsCopy.areas.tabs.served).selectOption("No");
+    const narrow = page.getByRole("search", { name: areasCopy.areas.served.narrow });
+    await narrow.getByLabel(areasCopy.areas.tabs.served).selectOption("No");
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110024")).toBeVisible();
-    await narrow.getByLabel(opsCopy.areas.tabs.served).selectOption("");
+    await narrow.getByLabel(areasCopy.areas.tabs.served).selectOption("");
     await narrow.getByRole("searchbox", { name: opsCopy.tables.search }).fill("saket");
     await expect(rows).toHaveCount(2);
     await expect(row(page, "110017")).toBeVisible();
@@ -226,7 +227,7 @@ test.describe("the service area", () => {
         ],
       }),
     });
-    await page.getByRole("button", { name: opsCopy.areas.reach.chooseUnreached(["110017"]) }).click();
+    await page.getByRole("button", { name: areasCopy.areas.reach.chooseUnreached(["110017"]) }).click();
     await expect(page.getByRole("button", { name: served.chosen.clear })).toBeFocused();
     await expect(page.getByRole("button", { name: served.chosen.clear })).toBeInViewport();
     await expect(page.getByText(served.chosen.count(1), { exact: true })).toBeVisible();
@@ -294,7 +295,7 @@ test.describe("the service area", () => {
 
   // A launch could only be today: ops served a city's pincodes on the morning they meant to open it.
   test("schedules unserved pincodes for a later day, saying what the city still needs first", async ({ page }) => {
-    const words = opsCopy.areas;
+    const words = areasCopy.areas;
     await open(page, "/settings/areas", {
       "GET /api/pincode-launches/readiness": json({
         checks: [
@@ -336,7 +337,7 @@ test.describe("the service area", () => {
 
   // Stopping was the only way to take no new clients, which stopped everyone already booked too.
   test("pauses a served pincode till a day, and shows it paused", async ({ page }) => {
-    const words = opsCopy.areas.pause;
+    const words = areasCopy.areas.pause;
     const left = but("110017", { paused_until: "2026-11-05" });
     await open(page, "/settings/areas", areaAfter("POST /api/service-area/pause", json({ changed: 1 }), left));
     await page.getByRole("checkbox", { name: served.chosen.one("110017") }).check();
@@ -373,7 +374,7 @@ test.describe("the service area", () => {
     await expect(check.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
     await expect(check).toContainText("Messages 3 people");
     await expect(check).toContainText("110024, Lajpat Nagar: 3 opted in.");
-    await expect(check).toContainText(opsCopy.areas.launch.note(2));
+    await expect(check).toContainText(areasCopy.areas.launch.note(2));
 
     const sent = posted(page, "/api/service-area");
     await check.getByRole("button", { name: "Save and send to 3" }).click();
@@ -404,8 +405,8 @@ test.describe("the service area", () => {
 
     const check = page.getByRole("dialog", { name: "Mark 400050 live" });
     await expect(check).toContainText("Messages 3 people");
-    await expect(check.getByRole("listitem")).toHaveText([opsCopy.areas.launch.cityLine("Mumbai", 3)]);
-    await expect(check).toContainText(opsCopy.areas.launch.note(1));
+    await expect(check.getByRole("listitem")).toHaveText([areasCopy.areas.launch.cityLine("Mumbai", 3)]);
+    await expect(check).toContainText(areasCopy.areas.launch.note(1));
     await check.getByRole("button", { name: "Save and send to 3" }).click();
     await expect(page.getByRole("status").filter({ hasText: "3 WhatsApp messages sending." })).toBeVisible();
   });
@@ -415,7 +416,7 @@ test.describe("the service area", () => {
       "POST /api/service-area": fails(400, "no_service_area"),
     });
     await change(page, "110017", { served: false });
-    await expect(page.getByRole("alert")).toContainText(opsCopy.areas.served.errors.no_service_area);
+    await expect(page.getByRole("alert")).toContainText(areasCopy.areas.served.errors.no_service_area);
     await expect(row(page, "110017")).toContainText(served.yes);
   });
 
@@ -442,8 +443,8 @@ test.describe("the service area", () => {
     await serveLajpatNagar(page);
     await expect(row(page, "110024")).toContainText(served.no);
 
-    const anyway = page.getByRole("button", { name: opsCopy.areas.notReady.launch });
-    const why = page.getByLabel(opsCopy.areas.notReady.label);
+    const anyway = page.getByRole("button", { name: areasCopy.areas.notReady.launch });
+    const why = page.getByLabel(areasCopy.areas.notReady.label);
     // Pressed without why, it goes to the box and the launch stays held.
     await anyway.click();
     await expect(why).toBeFocused();
@@ -477,12 +478,12 @@ test.describe("the service area", () => {
       "POST /api/service-area": fails(409, "not_ready", ["110024"]),
     });
     await serveLajpatNagar(page);
-    await expect(page.getByLabel(opsCopy.areas.notReady.label)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: opsCopy.areas.notReady.launch })).toHaveCount(0);
+    await expect(page.getByLabel(areasCopy.areas.notReady.label)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: areasCopy.areas.notReady.launch })).toHaveCount(0);
   });
 
   const upload = (page: Page, csv: string) =>
-    page.getByLabel(opsCopy.areas.served.upload.label).setInputFiles({
+    page.getByLabel(areasCopy.areas.served.upload.label).setInputFiles({
       name: "service-area.csv",
       mimeType: "text/csv",
       buffer: Buffer.from(csv),
@@ -499,12 +500,12 @@ test.describe("the service area", () => {
     await expect(preview).toContainText("Not served, launch 2026-11-01");
 
     const sent = posted(page, "/api/service-area");
-    await page.getByRole("button", { name: opsCopy.areas.served.upload.apply }).click();
+    await page.getByRole("button", { name: areasCopy.areas.served.upload.apply }).click();
     expect((await sent).postDataJSON()).toEqual({
       changes: [{ pincode: "110024", served: false, launch_on: "2026-11-01" }],
     });
     // The file's own table stays until the save is answered: the list's row is read once it has gone.
-    await expect(page.getByRole("button", { name: opsCopy.areas.served.upload.apply })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: areasCopy.areas.served.upload.apply })).toHaveCount(0);
     await expect(row(page, "110024")).toContainText("1 Nov");
   });
 
@@ -521,20 +522,20 @@ test.describe("the service area", () => {
     const left = [...SERVICE_AREA.pincodes, BANDRA];
     await open(page, "/settings/areas", areaAfter("POST /api/pincodes", json(BANDRA, 201), left));
     // From the page's head, as the redesign draws it.
-    await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
-    const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
-    await form.getByRole("button", { name: opsCopy.areas.add.add }).click();
-    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toBeFocused();
-    await form.getByLabel(opsCopy.areas.add.pincode).fill("400050");
-    await form.getByLabel(opsCopy.areas.add.area).fill("Bandra West");
-    await form.getByLabel(opsCopy.areas.add.city).selectOption("Mumbai");
+    await page.getByRole("button", { name: areasCopy.areas.add.title }).click();
+    const form = page.getByRole("dialog", { name: areasCopy.areas.add.title });
+    await form.getByRole("button", { name: areasCopy.areas.add.add }).click();
+    await expect(form.getByLabel(areasCopy.areas.add.pincode)).toBeFocused();
+    await form.getByLabel(areasCopy.areas.add.pincode).fill("400050");
+    await form.getByLabel(areasCopy.areas.add.area).fill("Bandra West");
+    await form.getByLabel(areasCopy.areas.add.city).selectOption("Mumbai");
     const sent = posted(page, "/api/pincodes");
     let adds = 0;
     page.on("request", (request) => {
       if (request.method() === "POST" && request.url().endsWith("/api/pincodes")) adds += 1;
     });
     // However fast Add is pressed twice, the pincode is sent once.
-    await pressTwice(form.getByRole("button", { name: opsCopy.areas.add.add }));
+    await pressTwice(form.getByRole("button", { name: areasCopy.areas.add.add }));
     expect((await sent).postDataJSON()).toEqual({ pincode: "400050", area: "Bandra West", city: "Mumbai" });
 
     await expect(page.getByRole("status").filter({ hasText: "400050 added to Mumbai." })).toHaveText(
@@ -548,7 +549,7 @@ test.describe("the service area", () => {
 
   // Opening a city meant typing each of its pincodes, and a name for each, one at a time.
   test("adds a district's pincodes from India Post's list, leaving out those held", async ({ page }) => {
-    const directory = opsCopy.areas.directory;
+    const directory = areasCopy.areas.directory;
     const bandra = {
       pincode: "400050",
       district: "MUMBAI",
@@ -598,7 +599,7 @@ test.describe("the service area", () => {
   test("shows the pincodes of a state's districts at once, and leaves nothing to tick where all are held", async ({
     page,
   }) => {
-    const directory = opsCopy.areas.directory;
+    const directory = areasCopy.areas.directory;
     const districts = Array.from({ length: 11 }, (_, at) => `DISTRICT ${String(at + 1)}`);
     const fort = {
       pincode: "400001",
@@ -631,7 +632,7 @@ test.describe("the service area", () => {
   test("adds a file's new pincodes first, naming any India Post does not list, then shows its changes", async ({
     page,
   }) => {
-    const words = opsCopy.areas.served.upload;
+    const words = areasCopy.areas.served.upload;
     await open(page, "/settings/areas", {
       "POST /api/pincodes/from-directory": json(
         {
@@ -660,7 +661,7 @@ test.describe("the service area", () => {
 
   // Added city by city, the list was read again between two of them, and the file's were then added to it once more.
   test("lists a file's new pincodes once each, the list read again before the last city's are in", async ({ page }) => {
-    const words = opsCopy.areas.served.upload;
+    const words = areasCopy.areas.served.upload;
     const fort = { ...BANDRA, pincode: "122099", area: "Sector 99", city: "Gurgaon" };
     const area = keeping(SERVICE_AREA);
     let reads = 0;
@@ -729,19 +730,21 @@ test.describe("the service area", () => {
   test("refuses a pincode the API could not hold before it is sent", async ({ page }) => {
     await open(page, "/settings/areas");
     // From the page's head, as the redesign draws it.
-    await page.getByRole("button", { name: opsCopy.areas.add.title }).click();
-    const form = page.getByRole("dialog", { name: opsCopy.areas.add.title });
-    await form.getByLabel(opsCopy.areas.add.pincode).fill("012345");
-    await expect(form.getByRole("alert")).toHaveText(opsCopy.areas.add.badPincode);
+    await page.getByRole("button", { name: areasCopy.areas.add.title }).click();
+    const form = page.getByRole("dialog", { name: areasCopy.areas.add.title });
+    await form.getByLabel(areasCopy.areas.add.pincode).fill("012345");
+    await expect(form.getByRole("alert")).toHaveText(areasCopy.areas.add.badPincode);
     // The refusal is the box's own: a screen reader hears it with the box.
-    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toHaveAccessibleDescription(opsCopy.areas.add.badPincode);
-    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toHaveAttribute("aria-invalid", "true");
+    await expect(form.getByLabel(areasCopy.areas.add.pincode)).toHaveAccessibleDescription(
+      areasCopy.areas.add.badPincode,
+    );
+    await expect(form.getByLabel(areasCopy.areas.add.pincode)).toHaveAttribute("aria-invalid", "true");
     const sent: string[] = [];
     page.on("request", (request) => {
       if (request.method() === "POST") sent.push(request.url());
     });
-    await form.getByRole("button", { name: opsCopy.areas.add.add }).click();
-    await expect(form.getByLabel(opsCopy.areas.add.pincode)).toBeFocused();
+    await form.getByRole("button", { name: areasCopy.areas.add.add }).click();
+    await expect(form.getByLabel(areasCopy.areas.add.pincode)).toBeFocused();
     expect(sent).toEqual([]);
   });
 
@@ -753,6 +756,6 @@ test.describe("the service area", () => {
     // The box's own refusal: red, and heard with it.
     await expect(page.getByLabel(served.upload.label)).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByLabel(served.upload.label)).toHaveAccessibleDescription(new RegExp(served.upload.badHeader));
-    await expect(page.getByRole("button", { name: opsCopy.areas.served.upload.apply })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: areasCopy.areas.served.upload.apply })).toHaveCount(0);
   });
 });

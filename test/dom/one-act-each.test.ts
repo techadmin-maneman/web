@@ -19,7 +19,8 @@ import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-note
 import { useWriting } from "../../apps/ops/src/care/Composer.tsx";
 import { ClientAlerts } from "../../apps/ops/src/clients/ClientAlerts.tsx";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
-import { dispatch, numberChanges, tasks } from "../../apps/ops/src/content.ts";
+import { dispatch, tasks } from "../../apps/ops/src/content.ts";
+import { numberChanges } from "../../apps/ops/src/content/decisions.ts";
 import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
 import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
 import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";

@@ -23,7 +23,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { type NumberChange } from "../api.ts";
-import { numberChanges } from "../content.ts";
+import { numberChanges } from "../content/decisions.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./number-changes.module.css";

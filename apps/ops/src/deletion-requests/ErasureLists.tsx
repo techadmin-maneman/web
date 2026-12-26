@@ -1,7 +1,7 @@
 // What an erasure destroys and what it keeps, which ops read before they erase anyone: from a deletion request, or
 // from a client's page.
 
-import { deletions } from "../content.ts";
+import { deletions } from "../content/decisions.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./erasure-lists.module.css";
 

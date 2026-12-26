@@ -2,7 +2,7 @@
 // (docs/decisions/0088-every-policy-in-the-console.md). Each shows what is still booked on a day before it is closed.
 
 import type { Page } from "@playwright/test";
-import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
@@ -161,7 +161,7 @@ test.describe("the blackout days", () => {
     await open(page, "/settings/closed-days", { "GET /api/blackouts": days.read, "POST /api/blackouts": days.write });
     const form = await closeDays(page);
     await chooseDays(form, { from: "2028-03-10", to: "2028-03-10" });
-    await form.getByLabel(opsCopy.areas.add.city).selectOption("Gurgaon");
+    await form.getByLabel(areasCopy.areas.add.city).selectOption("Gurgaon");
     await form.getByLabel(settingsCopy.blackouts.reason).fill("Holi");
     const request = posted(page, "/api/blackouts");
     await form.getByRole("button", { name: settingsCopy.blackouts.add, exact: true }).click();

@@ -1,13 +1,13 @@
 // The app's words in Hindi (docs/technician-redesign/PLAN.md, decision 10), derived from the prototype's catalog
-// (design/tech-redesign/strings-hi.json) as the prototype derives them: an exact string; then each pattern, in order,
-// then each template; "Next: …" and "Compare with …" around a translated rest; a line of parts joined by " · ", part by
-// part; and weekdays and months where the line holds a figure. Names, sectors, codes, product names, amounts and am/pm
-// are never in the catalog, so they stay as they are. The app's own lines, which the prototype does not draw, are in
-// ./app-hi.json, read after the catalog in the same way; where both word a line or a template, the app's wins, as its
-// corrections to the catalog's draft (docs/decisions/0280-the-technician-apps-hindi-corrected.md). A line neither
-// words stays English.
+// (design/tech-redesign/strings-hi.json; the lines of it the app can say are in ./catalog-hi.json) as the prototype
+// derives them: an exact string; then each pattern, in order, then each template; "Next: …" and "Compare with …" around
+// a translated rest; a line of parts joined by " · ", part by part; and weekdays and months where the line holds a
+// figure. Names, sectors, codes, product names, amounts and am/pm are never in the catalog, so they stay as they are.
+// The app's own lines, which the prototype does not draw, are in ./app-hi.json, read after the catalog in the same way;
+// where both word a line or a template, the app's wins, as its corrections to the catalog's draft
+// (docs/decisions/0280-the-technician-apps-hindi-corrected.md). A line neither words stays English.
 
-import catalog from "../../../../design/tech-redesign/strings-hi.json" with { type: "json" };
+import catalog from "./catalog-hi.json" with { type: "json" };
 import app from "./app-hi.json" with { type: "json" };
 
 const STRINGS: Readonly<Record<string, string>> = { ...catalog.strings, ...app.strings };

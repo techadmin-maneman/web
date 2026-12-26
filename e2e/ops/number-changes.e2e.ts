@@ -26,6 +26,7 @@ const READ_ONLY = json({
 } satisfies OpsReply<"/api/whoami">);
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as decisionsCopy from "../../apps/ops/src/content/decisions.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { expectTableFits } from "./table-fits.ts";
 
@@ -37,12 +38,12 @@ async function open(page: Page, decision = json({ state: "confirmed" }), path = 
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, { "GET /api/number-changes": json(NUMBER_CHANGES), [DECIDE]: decision });
   await page.goto(path);
-  await expect(page.getByRole("heading", { level: 1, name: opsCopy.numberChanges.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: decisionsCopy.numberChanges.title })).toBeVisible();
 }
 
-const words = opsCopy.numberChanges.queue;
+const words = decisionsCopy.numberChanges.queue;
 // The list's panel is titled as its page, its heading read rather than shown again.
-const queue = (page: Page) => page.getByRole("region", { name: opsCopy.numberChanges.title });
+const queue = (page: Page) => page.getByRole("region", { name: decisionsCopy.numberChanges.title });
 const row = (page: Page) => queue(page).getByRole("row").filter({ hasText: "Rohit Malhotra" });
 
 /** Opens the change from the client's name, in a drawer by their name. */
@@ -152,7 +153,7 @@ test("moves the keyboard into the reason as it opens, and to the heading once de
   await expect(reason).toBeFocused();
   await reason.fill("The client says they did not ask.");
   await drawer.getByRole("button", { name: words.reason.confirm }).click();
-  await expect(page.getByRole("heading", { level: 2, name: opsCopy.numberChanges.title })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2, name: decisionsCopy.numberChanges.title })).toBeFocused();
 });
 
 // The Tasks board links a number change to its row here.

@@ -19,6 +19,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 
@@ -68,7 +69,7 @@ test("takes the day a technician started coming, and sends it only when ops chos
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
-  await panel.getByLabel(opsCopy.waitlist.date).fill("2027-02-01");
+  await panel.getByLabel(areasCopy.waitlist.date).fill("2027-02-01");
 
   // The preview was the first call; the next is the launch.
   const sent = page.waitForRequest((request) => request.url().endsWith(BANDRA) && request.method() === "POST");
@@ -86,10 +87,10 @@ test("sends no launch dated to a day still to come", async ({ page }) => {
   page.on("request", (request) => {
     if (request.method() === "POST") sent += 1;
   });
-  await panel.getByLabel(opsCopy.waitlist.date).fill("2027-02-20");
+  await panel.getByLabel(areasCopy.waitlist.date).fill("2027-02-20");
   await panel.getByRole("button", { name: "Send to 84" }).click();
-  await expect(panel.getByLabel(opsCopy.waitlist.date)).toBeFocused();
-  await expect(panel.getByLabel(opsCopy.waitlist.date)).toHaveAttribute("aria-invalid", "true");
+  await expect(panel.getByLabel(areasCopy.waitlist.date)).toBeFocused();
+  await expect(panel.getByLabel(areasCopy.waitlist.date)).toHaveAttribute("aria-invalid", "true");
   expect(sent).toBe(0);
 });
 
@@ -104,7 +105,7 @@ test("says a city is not ready to go live, and where an Admin launches it anyway
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await panel.getByRole("button", { name: "Send to 84" }).click();
-  await expect(panel.getByRole("alert")).toHaveText(opsCopy.areas.launch.errors.not_ready);
+  await expect(panel.getByRole("alert")).toHaveText(areasCopy.areas.launch.errors.not_ready);
 });
 
 // "Send to 0" only marked the pincode live, and "The 1 who did not opt in are".
@@ -114,7 +115,7 @@ test("says what the press does when nobody asked to be told, in words that agree
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await expect(panel).toContainText("No one will be messaged");
-  await expect(panel).toContainText(opsCopy.areas.launch.note(1));
+  await expect(panel).toContainText(areasCopy.areas.launch.note(1));
   await panel.getByRole("button", { name: "Mark live" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Live." })).toHaveText("Live.");
 });
@@ -126,7 +127,7 @@ test("tells those still waiting in a pincode already live", async ({ page }) => 
   await page.getByRole("button", { name: "Tell those waiting in 122018, Sector 65" }).click();
   const panel = page.getByRole("dialog", { name: "Tell those waiting in 122018" });
   await expect(panel).toContainText("Messages 2 people");
-  await expect(panel.getByLabel(opsCopy.waitlist.date)).toHaveCount(0);
+  await expect(panel.getByLabel(areasCopy.waitlist.date)).toHaveCount(0);
   await panel.getByRole("button", { name: "Send to 2" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Live. 2 messages on their way." })).toHaveText(
     "Live. 2 messages on their way.",
@@ -146,7 +147,7 @@ test("offers nothing to send where everyone in a live pincode has been told", as
 test("says where the message’s name for the area comes from, and leads there", async ({ page }) => {
   await open(page, { [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
-  await page.getByRole("link", { name: opsCopy.waitlist.rename }).click();
+  await page.getByRole("link", { name: areasCopy.waitlist.rename }).click();
   await expect(page).toHaveURL(/\/settings\/areas$/);
 });
 
@@ -168,7 +169,7 @@ test("leads to the area’s name only those whose access reaches Service area", 
   await open(page, { "GET /api/whoami": growthInMumbai, [LAUNCH_BANDRA]: launchRoute(PREVIEW, LAUNCHED) });
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
-  await expect(panel.getByRole("link", { name: opsCopy.waitlist.rename })).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: areasCopy.waitlist.rename })).toHaveCount(0);
 });
 
 // Every pincode on staging's waitlist was outside the service area, so
@@ -184,18 +185,18 @@ test("adds a pincode the service area does not hold, then marks it live in the s
     { ...AREAS, areas: [...AREAS.areas, UNHELD] },
   );
   const row = page.getByRole("row").filter({ hasText: "560001" });
-  await expect(row).toContainText(opsCopy.waitlist.notHeld);
+  await expect(row).toContainText(areasCopy.waitlist.notHeld);
   await row.getByRole("button", { name: "Add 560001, then mark live" }).click();
 
   const adding = page.getByRole("region", { name: "Add 560001" });
   await expect(adding).toBeFocused();
-  await adding.getByRole("button", { name: opsCopy.areas.add.add }).click();
-  await expect(adding.getByLabel(opsCopy.areas.add.area)).toBeFocused();
-  await expect(adding.getByLabel(opsCopy.areas.add.city)).toHaveAttribute("aria-invalid", "true");
-  await adding.getByLabel(opsCopy.areas.add.area).fill("MG Road");
-  await adding.getByLabel(opsCopy.areas.add.city).selectOption("Bengaluru");
+  await adding.getByRole("button", { name: areasCopy.areas.add.add }).click();
+  await expect(adding.getByLabel(areasCopy.areas.add.area)).toBeFocused();
+  await expect(adding.getByLabel(areasCopy.areas.add.city)).toHaveAttribute("aria-invalid", "true");
+  await adding.getByLabel(areasCopy.areas.add.area).fill("MG Road");
+  await adding.getByLabel(areasCopy.areas.add.city).selectOption("Bengaluru");
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/pincodes") && request.method() === "POST");
-  await adding.getByRole("button", { name: opsCopy.areas.add.add }).click();
+  await adding.getByRole("button", { name: areasCopy.areas.add.add }).click();
   expect((await sent).postDataJSON()).toEqual({ pincode: "560001", area: "MG Road", city: "Bengaluru" });
 
   const panel = page.getByRole("dialog", { name: "Mark 560001 live" });
@@ -211,10 +212,10 @@ test("says so when the pincode is held already, and adds nothing", async ({ page
   await open(page, { "POST /api/pincodes": fails(409, "pincode_held") }, { ...AREAS, areas: [...AREAS.areas, UNHELD] });
   await page.getByRole("button", { name: "Add 560001, then mark live" }).click();
   const adding = page.getByRole("region", { name: "Add 560001" });
-  await adding.getByLabel(opsCopy.areas.add.area).fill("MG Road");
-  await adding.getByLabel(opsCopy.areas.add.city).selectOption("Bengaluru");
-  await adding.getByRole("button", { name: opsCopy.areas.add.add }).click();
-  await expect(adding.getByRole("alert")).toHaveText(opsCopy.areas.add.errors.pincode_held);
+  await adding.getByLabel(areasCopy.areas.add.area).fill("MG Road");
+  await adding.getByLabel(areasCopy.areas.add.city).selectOption("Bengaluru");
+  await adding.getByRole("button", { name: areasCopy.areas.add.add }).click();
+  await expect(adding.getByRole("alert")).toHaveText(areasCopy.areas.add.errors.pincode_held);
   await expect(page.getByRole("dialog", { name: "Mark 560001 live" })).toHaveCount(0);
 });
 
@@ -235,6 +236,6 @@ test("offers no way to add a pincode to one whose access does not reach it, and 
   });
   await open(page, { "GET /api/whoami": viewer }, { ...AREAS, areas: [...AREAS.areas, UNHELD] });
   const row = page.getByRole("row").filter({ hasText: "560001" });
-  await expect(row).toContainText(opsCopy.waitlist.notHeld);
+  await expect(row).toContainText(areasCopy.waitlist.notHeld);
   await expect(row.getByRole("button")).toHaveCount(0);
 });

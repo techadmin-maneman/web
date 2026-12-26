@@ -20,7 +20,7 @@ import { Suppliers } from "../../apps/ops/src/suppliers/Suppliers.tsx";
 import { TargetsScreen } from "../../apps/ops/src/targets/TargetsScreen.tsx";
 import { TechniciansScreen } from "../../apps/ops/src/technicians/TechniciansScreen.tsx";
 import { DeletionsScreen } from "../../apps/ops/src/deletion-requests/DeletionsScreen.tsx";
-import { deletions } from "../../apps/ops/src/content.ts";
+import { deletions } from "../../apps/ops/src/content/decisions.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 import { TechnicianPay } from "../../apps/ops/src/technician-pay/TechnicianPay.tsx";

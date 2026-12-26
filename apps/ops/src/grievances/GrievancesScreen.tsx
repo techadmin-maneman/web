@@ -27,7 +27,7 @@ import { type Grievance } from "../api.ts";
 import { Reach } from "../clients/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useHeaderSub } from "../frame/PageHead.tsx";
-import { grievances } from "../content.ts";
+import { grievances } from "../content/decisions.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { useHeadingAfter } from "../lib/heading-after.ts";

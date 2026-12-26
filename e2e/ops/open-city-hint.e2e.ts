@@ -4,9 +4,9 @@ import { expect, test } from "../support.ts";
 import { json } from "./fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { open } from "./settings-fixtures.ts";
-import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 
-const { directory } = opsCopy.areas;
+const { directory } = areasCopy.areas;
 const pin = (pincode: string, area: string) => ({
   pincode,
   district: "GHAZIABAD",

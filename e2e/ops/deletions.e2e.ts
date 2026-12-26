@@ -13,6 +13,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, DELETION_REQUESTS, fails, json, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as decisionsCopy from "../../apps/ops/src/content/decisions.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { DISMISS, states } from "../../packages/ui/words.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -35,8 +36,8 @@ const READ_ONLY = json({
 const FIRST = DELETION_REQUESTS.requests[0];
 const DECISION = `/api/deletion-requests/${FIRST?.id ?? ""}/decision` as const;
 const DECIDE: Call = `POST ${DECISION}`;
-const DELETE = opsCopy.deletions.queue.deleteLabel("Rohit Malhotra");
-const ERASE = opsCopy.deletions.queue.confirm("Rohit Malhotra");
+const DELETE = decisionsCopy.deletions.queue.deleteLabel("Rohit Malhotra");
+const ERASE = decisionsCopy.deletions.queue.confirm("Rohit Malhotra");
 
 /** The API's refusal while the client still has a visit booked, naming it (src/routes/ops/profile.ts). */
 const VISIT_BOOKED = {
@@ -53,19 +54,19 @@ const VISIT_BOOKED = {
   payments: [],
   links: [],
 } satisfies OpsReply<"/api/deletion-requests/{id}/decision", "post", 409>;
-const CHECKED = opsCopy.deletions.queue.checked;
-const CHAT_DELETED = opsCopy.deletions.queue.chatDeleted;
+const CHECKED = decisionsCopy.deletions.queue.checked;
+const CHAT_DELETED = decisionsCopy.deletions.queue.chatDeleted;
 
 async function open(page: Page, decision = json({ state: "done" })): Promise<void> {
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, { "GET /api/deletion-requests": json(DELETION_REQUESTS), [DECIDE]: decision });
   await page.goto("/deletion-requests");
-  await expect(page.getByRole("heading", { level: 1, name: opsCopy.deletions.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: decisionsCopy.deletions.title })).toBeVisible();
 }
 
-const words = opsCopy.deletions.queue;
+const words = decisionsCopy.deletions.queue;
 // The list's panel is titled as its page, its heading read rather than shown again.
-const queue = (page: Page) => page.getByRole("region", { name: opsCopy.deletions.title });
+const queue = (page: Page) => page.getByRole("region", { name: decisionsCopy.deletions.title });
 const row = (page: Page, name: string) => queue(page).getByRole("row").filter({ hasText: name });
 const drawer = (page: Page, name = "Rohit Malhotra") => page.getByRole("dialog", { name });
 /** The erasure's question, at the end of the request's drawer. */
@@ -191,7 +192,7 @@ test("moves the keyboard to the list’s heading once a request is decided", asy
   await open(page);
   await ask(page);
   await erase(page);
-  await expect(page.getByRole("heading", { level: 2, name: opsCopy.deletions.title })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2, name: decisionsCopy.deletions.title })).toBeFocused();
 });
 
 // The Tasks board links an erasure request to its row here.

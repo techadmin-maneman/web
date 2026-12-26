@@ -9,7 +9,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { type ReactNode, useState } from "react";
 import { type ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import form from "@maneman/ui/forms.module.css";

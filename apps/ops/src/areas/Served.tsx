@@ -15,7 +15,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { useMemo, useRef, useState } from "react";
 import { type AreaChange, type ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { saveFile } from "../lib/save-file.ts";

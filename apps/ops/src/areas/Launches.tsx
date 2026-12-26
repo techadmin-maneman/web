@@ -18,7 +18,7 @@ import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
 import type { LaunchReadiness, PincodeLaunch } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";

@@ -5,7 +5,7 @@ import { act } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AreaChange, ServedPincode } from "../../apps/ops/src/api.ts";
 import { useAreaSaves } from "../../apps/ops/src/areas/useAreaSaves.ts";
-import { areas } from "../../apps/ops/src/content.ts";
+import { areas } from "../../apps/ops/src/content/areas.ts";
 import { errorText } from "../../packages/web-kit/refusal.ts";
 import { renderHook } from "./render-hook.ts";
 

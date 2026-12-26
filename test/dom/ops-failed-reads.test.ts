@@ -8,7 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { forgetKept } from "@maneman/ui/useLoad";
 import { AddPincode } from "../../apps/ops/src/areas/AddPincode.tsx";
-import { areas } from "../../apps/ops/src/content.ts";
+import { areas } from "../../apps/ops/src/content/areas.ts";
 import { MoneyFigures } from "../../apps/ops/src/ledger/MoneyFigures.tsx";
 import { Storage } from "../../apps/ops/src/settings/Rules.tsx";
 import { states } from "../../packages/ui/words.ts";

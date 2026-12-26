@@ -25,6 +25,7 @@ const READ_ONLY = json({
 } satisfies OpsReply<"/api/whoami">);
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as decisionsCopy from "../../apps/ops/src/content/decisions.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { expectNoPanel } from "./panel-leaving.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -37,17 +38,17 @@ async function open(page: Page, resolve = json({ state: "resolved" })): Promise<
   await page.clock.setFixedTime(TASKS_READ_ON);
   await answer(page, { "GET /api/grievances": json(GRIEVANCES), [ANSWER_IT]: resolve });
   await page.goto("/grievances");
-  await expect(page.getByRole("heading", { level: 1, name: opsCopy.grievances.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: decisionsCopy.grievances.title })).toBeVisible();
 }
 
 // The list's panel is titled as its page, its heading read rather than shown again.
-const queue = (page: Page) => page.getByRole("region", { name: opsCopy.grievances.title });
+const queue = (page: Page) => page.getByRole("region", { name: decisionsCopy.grievances.title });
 const row = (page: Page, name: string) => queue(page).getByRole("row").filter({ hasText: name });
 
 /** Opens a concern from its row, in a drawer by the client's name. */
 async function opened(page: Page, name: string) {
   await queue(page)
-    .getByRole("button", { name: opsCopy.grievances.queue.openLabel(name) })
+    .getByRole("button", { name: decisionsCopy.grievances.queue.openLabel(name) })
     .click();
   return page.getByRole("dialog", { name });
 }
@@ -55,7 +56,9 @@ async function opened(page: Page, name: string) {
 test("lists every open concern a row each, says how many beside the title, and opens one whole", async ({ page }) => {
   await open(page);
   await expect(queue(page).getByRole("rowheader")).toHaveCount(2);
-  await expect(page.getByRole("main").getByText(opsCopy.grievances.queue.openCount(2), { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(decisionsCopy.grievances.queue.openCount(2), { exact: true }),
+  ).toBeVisible();
 
   const drawer = await opened(page, "Rohit Malhotra");
   await expect(drawer).toContainText("+91 98100 04417 · raised Tue 14 Sep");
@@ -96,8 +99,8 @@ test("will not close a concern with no answer written", async ({ page }) => {
     if (request.method() === "POST" && request.url().endsWith(RESOLVE)) sent += 1;
   });
   const drawer = await opened(page, "Rohit Malhotra");
-  await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
-  const written = drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label });
+  await drawer.getByRole("button", { name: decisionsCopy.grievances.queue.send }).click();
+  const written = drawer.getByRole("textbox", { name: decisionsCopy.grievances.queue.label });
   await expect(written).toBeFocused();
   await expect(written).toHaveAttribute("aria-invalid", "true");
   expect(sent).toBe(0);
@@ -106,19 +109,23 @@ test("will not close a concern with no answer written", async ({ page }) => {
 test("records the answer, and the concern leaves the list", async ({ page }) => {
   await open(page);
   const drawer = await opened(page, "Rohit Malhotra");
-  await drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label }).fill("Taken off the launch list today.");
+  await drawer
+    .getByRole("textbox", { name: decisionsCopy.grievances.queue.label })
+    .fill("Taken off the launch list today.");
 
   const sent = page.waitForRequest((request) => request.url().endsWith(RESOLVE) && request.method() === "POST");
-  await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
+  await drawer.getByRole("button", { name: decisionsCopy.grievances.queue.send }).click();
   expect((await sent).postDataJSON()).toEqual({ response: "Taken off the launch list today." });
   await expect(drawer).toBeHidden();
   await expect(row(page, "Rohit Malhotra")).toHaveCount(0);
   await expect(
-    page.getByRole("status").filter({ hasText: opsCopy.grievances.queue.closed("Rohit Malhotra") }),
+    page.getByRole("status").filter({ hasText: decisionsCopy.grievances.queue.closed("Rohit Malhotra") }),
   ).toBeVisible();
   // The row is gone, so the keyboard goes to the list's heading and not to the top of the page.
-  await expect(page.getByRole("heading", { level: 2, name: opsCopy.grievances.title })).toBeFocused();
-  await expect(page.getByRole("main").getByText(opsCopy.grievances.queue.openCount(1), { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: decisionsCopy.grievances.title })).toBeFocused();
+  await expect(
+    page.getByRole("main").getByText(decisionsCopy.grievances.queue.openCount(1), { exact: true }),
+  ).toBeVisible();
 });
 
 // Grievances are a group on the Tasks board, which links each to its row here.
@@ -132,10 +139,10 @@ test("opens the concern a task named", async ({ page }) => {
 test("says so when someone has answered it already", async ({ page }) => {
   await open(page, fails(404, "not_found"));
   const drawer = await opened(page, "Rohit Malhotra");
-  await drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label }).fill("Answered on WhatsApp.");
-  await drawer.getByRole("button", { name: opsCopy.grievances.queue.send }).click();
+  await drawer.getByRole("textbox", { name: decisionsCopy.grievances.queue.label }).fill("Answered on WhatsApp.");
+  await drawer.getByRole("button", { name: decisionsCopy.grievances.queue.send }).click();
   await expectNoPanel(page);
-  await expect(page.getByText(opsCopy.grievances.queue.errors.not_found)).toBeVisible();
+  await expect(page.getByText(decisionsCopy.grievances.queue.errors.not_found)).toBeVisible();
 });
 
 test("says when more are open than the list holds", async ({ page }) => {
@@ -148,8 +155,10 @@ test("says when more are open than the list holds", async ({ page }) => {
 test("says so when no concern is open, and nothing beside the title", async ({ page }) => {
   await answer(page, { "GET /api/grievances": json({ grievances: [], more: false }) });
   await page.goto("/grievances");
-  await expect(page.getByText(opsCopy.grievances.queue.empty)).toBeVisible();
-  await expect(page.getByRole("main").getByText(opsCopy.grievances.queue.openCount(0), { exact: true })).toHaveCount(0);
+  await expect(page.getByText(decisionsCopy.grievances.queue.empty)).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(decisionsCopy.grievances.queue.openCount(0), { exact: true }),
+  ).toHaveCount(0);
 });
 
 test("offers no answer to someone who may only read the concerns", async ({ page }) => {
@@ -158,8 +167,8 @@ test("offers no answer to someone who may only read the concerns", async ({ page
   await page.goto("/grievances");
   const drawer = await opened(page, "Rohit Malhotra");
   await expect(drawer.getByText(FIRST?.text ?? "")).toBeVisible();
-  await expect(drawer.getByRole("textbox", { name: opsCopy.grievances.queue.label })).toHaveCount(0);
-  await expect(drawer.getByRole("button", { name: opsCopy.grievances.queue.send })).toHaveCount(0);
+  await expect(drawer.getByRole("textbox", { name: decisionsCopy.grievances.queue.label })).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: decisionsCopy.grievances.queue.send })).toHaveCount(0);
 });
 
 test("holds the list's room while it is read", async ({ page }) => {

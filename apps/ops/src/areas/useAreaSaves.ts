@@ -7,7 +7,7 @@ import { useContext, useRef, useState } from "react";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { CitiesWaiting } from "./cities-waiting.ts";
 import { newlyServed, OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 

@@ -2,7 +2,7 @@
 // is sent from one it no longer names. The rest of the section is in settings-areas.e2e.ts.
 
 import type { Page } from "@playwright/test";
-import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { DISMISS, files } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
@@ -11,7 +11,7 @@ import { heldBack } from "./form-drawer.ts";
 import { open, posted } from "./settings-fixtures.ts";
 
 test.describe("a file of pincodes", () => {
-  const served = opsCopy.areas.served;
+  const served = areasCopy.areas.served;
 
   /** One we do not hold yet. */
   const BANDRA: OpsReply<"/api/service-area">["pincodes"][number] = {
@@ -47,7 +47,7 @@ test.describe("a file of pincodes", () => {
   }
 
   test("holds a file's box while its new pincodes are added, then while its changes are saved", async ({ page }) => {
-    const words = opsCopy.areas.served.upload;
+    const words = areasCopy.areas.served.upload;
     const area = keeping(SERVICE_AREA);
     const withBandra = { ...SERVICE_AREA, pincodes: [...SERVICE_AREA.pincodes, BANDRA] };
     const adding = heldBack(area.to(withBandra, json({ added: [BANDRA], held: [], unlisted: [] }, 201)));
@@ -163,7 +163,7 @@ test.describe("a file of pincodes", () => {
       await upload(page, "pincode,served,launch_on\n110024,yes,\n");
       await page.getByRole("button", { name: served.upload.apply }).click();
       await page.getByRole("button", { name: "Save and send to 3" }).click();
-      const anyway = page.getByRole("button", { name: opsCopy.areas.notReady.launch });
+      const anyway = page.getByRole("button", { name: areasCopy.areas.notReady.launch });
       await expect(anyway).toBeVisible();
       await putAside(page);
       await expect(anyway).toHaveCount(0);
@@ -175,7 +175,7 @@ test.describe("a file of pincodes", () => {
     await upload(page, "pincode,served,launch_on\n110024,yes,\n");
     await page.getByRole("button", { name: served.upload.apply }).click();
     await page.getByRole("button", { name: "Save and send to 3" }).click();
-    const button = await page.getByRole("button", { name: opsCopy.areas.notReady.launch }).boundingBox();
+    const button = await page.getByRole("button", { name: areasCopy.areas.notReady.launch }).boundingBox();
     const waits = await page.getByText(WAITING_FOR.reason, { exact: true }).boundingBox();
     expect(waits?.x).toBe(button?.x);
   });
@@ -184,11 +184,11 @@ test.describe("a file of pincodes", () => {
     await open(page, "/settings/areas", { "POST /api/service-area": fails(409, "not_ready", ["110024"]) });
     await inDrawer(page, "110024", (drawer) => drawer.getByLabel(served.columns[2]).setChecked(true));
     await page.getByRole("button", { name: "Save and send to 3" }).click();
-    await expect(page.getByRole("button", { name: opsCopy.areas.notReady.launch })).toBeVisible();
+    await expect(page.getByRole("button", { name: areasCopy.areas.notReady.launch })).toBeVisible();
     await upload(page, "pincode,served,launch_on\n110017,no,\n");
     await page.getByRole("button", { name: files.remove }).click();
     await expect(page.getByRole("button", { name: served.upload.apply })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: opsCopy.areas.notReady.launch })).toBeVisible();
+    await expect(page.getByRole("button", { name: areasCopy.areas.notReady.launch })).toBeVisible();
   });
 
   // Its answer would have sent the launch date the file was read beside, over the one just saved.

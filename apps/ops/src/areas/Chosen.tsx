@@ -20,7 +20,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState, type ReactNode } from "react";
 import type { ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";

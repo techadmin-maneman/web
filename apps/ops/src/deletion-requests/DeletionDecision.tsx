@@ -9,7 +9,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useMissing } from "@maneman/ui/useMissing";
 import { type RefObject } from "react";
-import { deletions } from "../content.ts";
+import { deletions } from "../content/decisions.ts";
 import styles from "./deletions-screen.module.css";
 import shared from "./erasure.module.css";
 

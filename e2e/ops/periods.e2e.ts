@@ -23,7 +23,8 @@ import { open as openCharges } from "./no-shows-fixtures.ts";
 import { between, expectDaysNarrow } from "./period.ts";
 import { open as openStock, showView } from "./stock-fixtures.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
-import { clients, deletions, grievances, noShows, numberChanges } from "../../apps/ops/src/content.ts";
+import { clients, noShows } from "../../apps/ops/src/content.ts";
+import { deletions, grievances, numberChanges } from "../../apps/ops/src/content/decisions.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { firstShown, states, tables } from "../../packages/ui/words.ts";
 

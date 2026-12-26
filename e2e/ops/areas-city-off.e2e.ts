@@ -16,10 +16,10 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
-import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as areasCopy from "../../apps/ops/src/content/areas.ts";
 import { review } from "../../packages/ui/words.ts";
 
-const { served, launch, launches, add } = opsCopy.areas;
+const { served, launch, launches, add } = areasCopy.areas;
 
 /** A second Gurgaon pincode, not served, beside SERVICE_AREA's 122018. */
 const SECTOR_66 = { ...ADDED, pincode: "122019", area: "Sector 66", city: "Gurgaon", waiting: 0, to_alert: 0 };

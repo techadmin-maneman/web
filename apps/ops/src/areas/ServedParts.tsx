@@ -17,7 +17,7 @@ import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/u
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { FILE_UNREAD } from "../content/common.ts";
 import type { useFileText } from "../lib/useFileText.ts";
 import form from "@maneman/ui/forms.module.css";

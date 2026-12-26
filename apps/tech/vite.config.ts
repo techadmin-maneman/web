@@ -14,7 +14,7 @@ const output = {
     groups: [
       {
         name: "kit",
-        test: /[\\/]packages[\\/](?:ui[\\/](?:Sheet|PanelHead|ToggleButton|useWaysOut|useDragShut|useModal|useLoad|States)|brand[\\/](?:action-)?icons)\.tsx?$/,
+        test: /[\\/]packages[\\/](?:ui[\\/](?:CodeField|ConfirmSheet|Field|ListRow|Notice|Sheet|PanelHead|ToggleButton|useWaysOut|useDragShut|useModal|useLoad|States|figure-box|lazyScreen|say|text-area|text-box|ticks)|brand[\\/](?:action-)?icons)\.tsx?$/,
       },
     ],
   },

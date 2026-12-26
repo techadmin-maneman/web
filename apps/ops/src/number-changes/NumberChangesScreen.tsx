@@ -24,7 +24,7 @@ import { useHeadingAfter } from "../lib/heading-after.ts";
 import { type NumberChange } from "../api.ts";
 import { Reach } from "../clients/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { numberChanges } from "../content.ts";
+import { numberChanges } from "../content/decisions.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";

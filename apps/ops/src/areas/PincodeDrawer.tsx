@@ -8,7 +8,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import type { ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { useAccess } from "../lib/access.ts";
 import form from "@maneman/ui/forms.module.css";
 import { rowOf, type Row } from "./served-draft.ts";

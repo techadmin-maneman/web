@@ -23,7 +23,7 @@ import type { PickItem } from "./PickList.tsx";
 import { typeLook } from "./type.ts";
 import styles from "./field.module.css";
 
-const longList = pressedPart(() => import("./long-list.tsx").then((module) => module.LongList));
+const longList = /* @__PURE__ */ pressedPart(() => import("./long-list.tsx").then((module) => module.LongList));
 
 /** The longest list that is read at a glance. */
 const GLANCE = 10;
