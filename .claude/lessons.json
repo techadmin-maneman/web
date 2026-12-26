@@ -8225,7 +8225,7 @@
    "automate": "test"
   },
   {
-   "id": "M701",
+   "id": "M703",
    "class": "form",
    "triggers": [
     "form",
@@ -8239,7 +8239,7 @@
    "automate": "test"
   },
   {
-   "id": "M702",
+   "id": "M704",
    "class": "logic",
    "triggers": [
     "list",
@@ -8254,7 +8254,7 @@
    "automate": "test"
   },
   {
-   "id": "M703",
+   "id": "M705",
    "class": "async",
    "triggers": [
     "async",
@@ -8268,7 +8268,7 @@
    "automate": "test"
   },
   {
-   "id": "M704",
+   "id": "M706",
    "class": "async",
    "triggers": [
     "search",
@@ -8282,7 +8282,7 @@
    "automate": "test"
   },
   {
-   "id": "M705",
+   "id": "M707",
    "class": "async",
    "triggers": [
     "async",
@@ -8296,7 +8296,7 @@
    "automate": "test"
   },
   {
-   "id": "M706",
+   "id": "M708",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8311,7 +8311,7 @@
    "automate": "visual"
   },
   {
-   "id": "M707",
+   "id": "M709",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8325,7 +8325,7 @@
    "automate": "test"
   },
   {
-   "id": "M708",
+   "id": "M710",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8339,7 +8339,7 @@
    "automate": "test"
   },
   {
-   "id": "M709",
+   "id": "M711",
    "class": "ui",
    "triggers": [
     "style"
@@ -8352,7 +8352,7 @@
    "automate": "test"
   },
   {
-   "id": "M710",
+   "id": "M712",
    "class": "form",
    "triggers": [
     "form",
@@ -8366,7 +8366,7 @@
    "automate": "test"
   },
   {
-   "id": "M711",
+   "id": "M713",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8381,7 +8381,7 @@
    "automate": "visual"
   },
   {
-   "id": "M712",
+   "id": "M714",
    "class": "form",
    "triggers": [
     "form",
@@ -8395,7 +8395,7 @@
    "automate": "test"
   },
   {
-   "id": "M713",
+   "id": "M715",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8410,7 +8410,7 @@
    "automate": "test"
   },
   {
-   "id": "M714",
+   "id": "M716",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8425,7 +8425,7 @@
    "automate": "test"
   },
   {
-   "id": "M715",
+   "id": "M717",
    "class": "form",
    "triggers": [
     "form",
@@ -8439,7 +8439,7 @@
    "automate": "test"
   },
   {
-   "id": "M716",
+   "id": "M718",
    "class": "form",
    "triggers": [
     "form",
