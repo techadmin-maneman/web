@@ -87,6 +87,21 @@ test("opens a template to its lines, each beside what the warehouse holds, marki
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("lights a template's row to its last cell while it is held down", async ({ page }) => {
+  await open(page);
+  const grounds = () =>
+    row(page, "Starter kit").evaluate((element) => [
+      ...new Set([...element.children].map((cell) => getComputedStyle(cell).backgroundColor)),
+    ]);
+  await opener(page, "Starter kit").hover();
+  const over = await grounds();
+  await page.mouse.down();
+  const held = await grounds();
+  await page.mouse.up();
+  expect(held).toHaveLength(1);
+  expect(held).not.toEqual(over);
+});
+
 test("marks nothing short where the warehouse can fill a kit for all who wait, or none waits", async ({ page }) => {
   await open(page, { "GET /api/kit-templates": json(PLENTY) });
   await expect(row(page, "Senior kit")).toContainText(copy.kits(15));
