@@ -8112,6 +8112,32 @@
    "added": "2026-12-26",
    "ref": "e2e/kit/pictures.kit.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M695",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen's own look left over a shared part's state (chosen, open, pressed): the part draws it alone, its words read at 4.5:1 on every ground it stands on, and each ground lights to another",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M696",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that opens a new tab has the arrow out, however it opens it",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
   }
  ]
 }
