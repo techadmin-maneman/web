@@ -186,11 +186,8 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
           <span ref={line} role="alert">
             {came.what === "first"
               ? `${copy.first(came.last, {
-                  who: staffFirstName(came.last.by),
-                  today: todayInIndia(apiNow()),
-                  question: call.lines.find(({ key }) => key === came.last.line)?.question ?? null,
-                  own: false,
-                  rules: came.rules,
+                  ...{ who: staffFirstName, today: todayInIndia(apiNow()), own: null },
+                  ...{ lines: came.lines, rules: came.rules },
                 })} ${copy.still}`
               : errorText(copy.errors, came.failure)}
           </span>

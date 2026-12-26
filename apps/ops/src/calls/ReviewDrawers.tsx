@@ -53,8 +53,7 @@ function ReviewDrawer(
   const [came, setCame] = useState<Came | null>(null);
   const [pressed, setPressed] = useState(false);
   const unchanged = pressed ? props.unchanged : null;
-  const first = came?.what === "first" ? came.last : null;
-  const rules = came?.what === "first" ? came.rules : [];
+  const first = came?.what === "first" ? came : null;
   const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
@@ -85,12 +84,9 @@ function ReviewDrawer(
       {first !== null && (
         <Notice tone="warning" className={styles.came}>
           <span ref={seen} role="alert">
-            {copy.first(first, {
-              who: staffFirstName(first.by),
-              today: todayInIndia(apiNow()),
-              question: call.lines.find(({ key }) => key === first.line)?.question ?? null,
-              own: first.what === "line" && first.line === line,
-              rules,
+            {copy.first(first.last, {
+              ...{ who: staffFirstName, today: todayInIndia(apiNow()), own: line },
+              ...{ lines: first.lines, rules: first.rules },
             })}
           </span>
         </Notice>

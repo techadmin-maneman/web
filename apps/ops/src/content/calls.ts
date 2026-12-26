@@ -41,39 +41,46 @@ const ANSWERS: Readonly<Record<Answer, string>> = { yes: "Yes", partly: "Partly"
 
 const [BROKEN, NOT_BROKEN] = ["Broken", "Not broken"];
 
-/** What somebody did to a call while it was being read: `own` where the line open is theirs, `rules` those they changed. */
+type Line = Call["lines"][number];
+
+/**
+ * All that others did to a call while it was being read: each line that stands otherwise, the one open (`own`) first,
+ * then the rules; and that somebody agreed, where that came last.
+ */
 function first(
   last: Last,
   {
     who,
     today,
-    question,
     own,
+    lines,
     rules,
   }: {
-    who: string;
+    who: (by: string) => string;
     today: string;
-    question: string | null;
-    own: boolean;
+    own: string | null;
+    lines: readonly Line[];
     rules: readonly { readonly rule: string; readonly broken: boolean }[];
   },
 ): string {
-  const at = indiaDate(last.at) === today ? `at ${clockOf(last.at)}` : `on ${moment(last.at, today)}`;
-  const why = last.said === null ? "." : `: “${last.said}”`;
-  switch (last.what) {
-    case "line": {
-      const what = own || question === null ? "this" : `“${question}”`;
-      return `${who} changed ${what} to ${ANSWERS[last.answer ?? "not_known"]} ${at}${why}`;
-    }
-    case "rules":
-      return [
-        `${who} changed the rules it broke ${at}${why}`,
-        ...rules.map(({ rule, broken }) => `${rule}: ${broken ? BROKEN : NOT_BROKEN}.`),
-      ].join(" ");
-    case "agreed":
-    case "note":
-      return `${who} agreed with this score ${at}, while you were reading.`;
-  }
+  const at = (when: string) => (indiaDate(when) === today ? `at ${clockOf(when)}` : `on ${moment(when, today)}`);
+  const why = (said: string | null) => (said === null ? "." : `: “${said}”`);
+  const ownFirst = [...lines.filter(({ key }) => key === own), ...lines.filter(({ key }) => key !== own)];
+  const isRules = last.what === "rules";
+  return [
+    ...ownFirst.flatMap(({ key, question, answer, change }) =>
+      change === null
+        ? []
+        : [
+            `${who(change.by)} changed ${key === own ? "this" : `“${question}”`} to ${ANSWERS[answer]} ${at(change.at)}${why(change.said)}`,
+          ],
+    ),
+    ...(isRules ? [`${who(last.by)} changed the rules it broke ${at(last.at)}${why(last.said)}`] : []),
+    ...rules.map(({ rule, broken }) => `${rule}: ${broken ? BROKEN : NOT_BROKEN}.`),
+    ...(last.what === "agreed"
+      ? [`${who(last.by)} agreed with this score ${at(last.at)}, while you were reading.`]
+      : []),
+  ].join(" ");
 }
 
 export const calls = {

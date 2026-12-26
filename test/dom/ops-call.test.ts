@@ -473,6 +473,23 @@ describe("a call's score changed", () => {
     },
   );
 
+  it("tells each change somebody made first, this line's before the one they made after it", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    choose(copy.answers.no);
+    const other = call.lines.find(({ key }) => key !== "asked");
+    if (other === undefined) throw new Error("the call has one line");
+    first = () => {
+      review({ what: "line", line: "asked", answer: "yes", said: "It did offer Saturday." }, ARJUN);
+      review({ what: "line", line: other.key, answer: "not_known" }, ARJUN);
+      review({ what: "rules", broken: [0] }, ARJUN);
+    };
+    await press(copy.line.save);
+    expect(alertSaid()).toBe(
+      `Arjun changed this to Yes at 4:32 pm: “It did offer Saturday.” Arjun changed “${other.question}” to Not known at 4:32 pm. Arjun changed the rules it broke at 4:32 pm. Said a price: Broken.`,
+    );
+  });
+
   /** Arjun's rules, saved while Neha chooses `mine` of the second: Arjun's are drawn, and both stand on Neha's next save. */
   it.each<[string, readonly number[], readonly number[], readonly number[], string]>([
     ["marks another broken", [], [0], [0, 1], "Said a price: Broken."],
