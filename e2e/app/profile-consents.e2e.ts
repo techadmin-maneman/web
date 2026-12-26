@@ -115,11 +115,27 @@ test("a wrong code of a number change is said beneath its own boxes, until it is
   await expect(old).toHaveAccessibleDescription(wrong);
   await expect(old).toHaveAttribute("aria-invalid", "true");
   await expect(fresh).not.toHaveAttribute("aria-invalid", "true");
+  const label = page.getByText(appCopy.profile.change.oldCode, { exact: true });
+  const ink = await label.evaluate((words) => getComputedStyle(words).color);
 
   await old.click({ position: { x: 5, y: 20 } });
   await page.keyboard.type("2");
   await expect(old).toHaveValue("2");
   await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Right, the other still to come: accepted, under its label as it was. One press has one spinner.
+  await old.fill(CODE);
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/number-change/verify", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
+  await expect(page.getByRole("button", { name: appCopy.profile.change.withdraw })).toHaveAttribute("data-settling");
+  await expect(page.locator("button[aria-busy='true']")).toHaveCount(1);
+  answer(undefined);
+  await expect(page.getByText(appCopy.profile.change.proven)).toBeVisible();
+  await expect(label).toHaveCSS("color", ink);
 });
 
 // A switch the API did not answer stays as it was, and says so: a switch that looks off while the consent stands

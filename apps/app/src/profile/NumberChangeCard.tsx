@@ -52,7 +52,14 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
 }
 
 /** Until ops decide it, the client can take the change back. */
-function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; busy: boolean; onWithdraw: () => void }) {
+function Withdrawal(props: {
+  problem: string | null;
+  busy: boolean;
+  /** The codes are on their way, and this waits for them. */
+  checking: boolean;
+  onWithdraw: () => void;
+}) {
+  const { problem, busy, checking, onWithdraw } = props;
   return (
     <>
       {problem !== null && (
@@ -60,7 +67,15 @@ function Withdrawal({ problem, busy, onWithdraw }: { problem: string | null; bus
           {problem}
         </InlineMessage>
       )}
-      <Button variant="secondary" size="small" inRow className={styles.withdraw} busy={busy} onClick={onWithdraw}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.withdraw}
+        busy={busy && !checking}
+        settling={checking}
+        onClick={onWithdraw}
+      >
         {copy.withdraw}
       </Button>
     </>
@@ -104,7 +119,7 @@ function ProvingCodes({
       {(["old", "new"] as const).map((which) =>
         proven(which) ? (
           <div key={which} className={styles.formField}>
-            <p className={typeLook("secondary", strong)}>{labels[which]}</p>
+            <p className={typeLook("secondary", classes(strong, styles.codeLabel))}>{labels[which]}</p>
             <span className={typeLook("secondary", styles.muted)}>{copy.proven}</span>
           </div>
         ) : (
@@ -125,7 +140,14 @@ function ProvingCodes({
           </Field>
         ),
       )}
-      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
+      <Button
+        variant="primary"
+        size="control"
+        className={styles.primary}
+        type="submit"
+        busy={checking}
+        settling={busy && !checking}
+      >
         {copy.check}
       </Button>
       {children}
@@ -253,7 +275,9 @@ export function NumberChangeCard({
       onChanged();
     });
 
-  const withdrawal = <Withdrawal problem={problem} busy={busy} onWithdraw={() => void withdraw()} />;
+  const withdrawal = (
+    <Withdrawal problem={problem} busy={busy} checking={proving.checking} onWithdraw={() => void withdraw()} />
+  );
 
   return (
     <section className={styles.card} aria-labelledby="change">
