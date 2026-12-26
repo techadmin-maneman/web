@@ -31,7 +31,9 @@ const READS = [
   "apps/ops/src/tasks/AskDecision.tsx",
   "apps/tech/src/steps/ProfileFields.tsx",
   "packages/ui/DateRangePanel.tsx",
+  "packages/ui/Messages.tsx",
   "packages/ui/hold-open.ts",
+  "packages/ui/useFocusOnMount.ts",
   "packages/ui/useMenuKeys.ts",
   "packages/ui/useScrollStop.ts",
   // Beside the shared question: a button of its own let go of first; a press that has the keyboard still.
@@ -44,7 +46,8 @@ const READS = [
   "apps/ops/src/frame/Shell.tsx",
   // A box held while its drawer sends: the page moves nothing while it stands, and once it goes the drawer is first.
   "packages/ui/Dialog.tsx",
-  // The next frame, before the page's third.
+  // The next frame, before the page's third; a question's own buttons have gone by then.
+  "packages/ui/QuestionDrawer.tsx",
   "packages/ui/States.tsx",
   "packages/ui/arrival.ts",
 ].sort();
