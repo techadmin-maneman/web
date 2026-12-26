@@ -46,6 +46,11 @@
     background: var(--ui-tint);
   }
 
+  /* The table's column of buttons, kept in view, stands on --row-ground (./table.module.css). */
+  .over:has(.toggle:active) {
+    --row-ground: var(--ui-pressed);
+  }
+
   .over:has(.toggle:active) > * {
     background: var(--ui-pressed);
   }
@@ -53,8 +58,13 @@
   /* The rows it opens to come down from under it. */
   .beneath {
     --table-row-height: calc(var(--sp-40) + var(--sp-4));
+    --row-ground: var(--ui-raised);
 
     animation: opens var(--duration-travel) var(--ease-house);
+  }
+
+  .beneath > * {
+    background: var(--ui-raised);
   }
 
   /* In past the sign and its gap, to where the name above starts. */

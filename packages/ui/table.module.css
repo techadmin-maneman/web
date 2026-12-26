@@ -669,9 +669,9 @@
   background: var(--ui-ground);
 }
 
-/* A row pointed at is lit to its last cell. */
+/* A row pointed at is lit to its last cell; one that unfolds, while pressed, by its own ground (./ExpandRows.tsx). */
 @media (hover: hover) {
-  .scroll .table:has(td:last-child :is(button, a)) tbody tr:hover > :last-child {
+  .scroll .table:has(td:last-child :is(button, a)) tbody tr:hover:not(:has([aria-expanded]:active)) > :last-child {
     background: var(--ui-ground);
   }
 }
