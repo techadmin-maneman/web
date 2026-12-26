@@ -58,7 +58,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
       </td>
       <td>
         <Figure was={scoreWas}>
-          <span className={classes(isLow(kind) && styles.low)}>{kind.score ?? copy.notScored}</span>
+          {isLow(kind) ? <strong className={styles.low}>{kind.score}</strong> : (kind.score ?? copy.notScored)}
         </Figure>
       </td>
       <td>{copy.low(kind.low_waiting)}</td>

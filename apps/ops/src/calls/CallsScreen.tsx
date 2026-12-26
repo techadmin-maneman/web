@@ -2,7 +2,6 @@
 // (docs/decisions/0465-calls-reviewed.md). Each opens on a page of its own.
 
 import { Badge } from "@maneman/ui/Badge";
-import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -57,7 +56,7 @@ function Score({ call }: { readonly call: CallListed }): ReactNode {
   if (score === null) return <span className={typeLook("secondary", styles.quiet)}>{copy.notScored}</span>;
   return (
     <>
-      <span className={classes(isBad(call) && styles.low)}>{score}</span>
+      {isBad(call) ? <strong className={styles.low}>{score}</strong> : score}
       {first !== null && first !== score && (
         <span className={typeLook("secondary", styles.quiet)}>, {copy.was(first)}</span>
       )}

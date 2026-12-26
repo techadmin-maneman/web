@@ -7,7 +7,6 @@
 
 .low {
   color: var(--ui-error);
-  font-weight: var(--weight-semibold);
 }
 
 .quiet {
