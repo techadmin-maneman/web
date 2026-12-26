@@ -503,6 +503,52 @@ describe("a call's score changed", () => {
     expect(call.never.flatMap(({ broken }, nth) => (broken ? [nth] : []))).toEqual(both);
   });
 
+  it.each([1, 2, 3, 4, 5, 6])("loses no change of either of two people unseen, by chance: seed %i", async (seed) => {
+    let at = seed;
+    /** A number below `most`, the same for the same seed. */
+    const pick = (most: number): number => {
+      at = (at * 48_271) % 2_147_483_647;
+      return at % most;
+    };
+    const rules = ["Said a price", "Claimed a cure", "Named a client"];
+    const some = () => rules.map(() => pick(2) === 1);
+    const stands = () => call.never.map(({ broken }) => broken);
+    const words = (broken: boolean) => (broken ? copy.broken : copy.notBroken);
+    const start = some();
+    call = {
+      ...{ ...call, rules: [] },
+      never: rules.map((rule, nth) => ({ rule, broken: start[nth] ?? false, first: false, why: null })),
+    };
+    await show();
+    for (let round = 0; round < 4; round += 1) {
+      const [before, his, hers] = [stands(), some(), some()];
+      const hasFirst = his.some((is, nth) => is !== before[nth]);
+      const opens = [...top().querySelectorAll("button")].map((each) => plain(each.getAttribute("aria-label")));
+      await press(opens.find((name) => [copy.rules, ...rules].some((of) => name === copy.changeLabel(of))) ?? "");
+      hers.forEach((is, nth) => {
+        choose(words(is), nth);
+      });
+      const isChanged = hers.some((is, nth) => is !== before[nth]);
+      first = () => {
+        if (hasFirst) review({ what: "rules", broken: his.flatMap((is, nth) => (is ? [nth] : [])) }, ARJUN);
+      };
+      await press(copy.line.save);
+      // What she changed is hers; what she left alone is as he left it.
+      const both = isChanged && hasFirst ? hers.map((is, nth) => (is === before[nth] ? his[nth] : is)) : hers;
+      if (isChanged && hasFirst) {
+        for (const [nth, rule] of rules.entries()) {
+          const told = `${rule}: ${words(his[nth] ?? false)}.`;
+          expect(alertSaid().includes(told), told).toBe(his[nth] !== before[nth]);
+        }
+        await press(copy.line.save);
+      }
+      expect(stands(), `round ${String(round)}`).toEqual(both);
+      first = null;
+      if (document.querySelector("dialog") !== null) await press(CLOSE);
+      expect(document.querySelector("dialog")).toBeNull();
+    }
+  });
+
   it("names the rule each reason is of, where more than one was broken", async () => {
     const broken = (rule: string, why: string) => ({ ...{ rule, why }, broken: true, first: true });
     const [price, cure] = [broken("Said a price", "It said 9."), broken("Claimed a cure", "It said cured.")];
