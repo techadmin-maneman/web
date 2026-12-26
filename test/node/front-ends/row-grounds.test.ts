@@ -83,6 +83,18 @@ it("takes the pressed ground's inks wherever a row, a fold or a table's row is o
   expect(without).toEqual([]);
 });
 
+it("stands a person's initials on the pressed ground in a row at rest, where the app's look sets none", () => {
+  const bodyOf = (sheet: string, name: string) =>
+    rulesOf(`packages/ui/${sheet}.module.css`)
+      .filter(([selector]) => selector === name)
+      .map(([, body]) => body)
+      .join(" ");
+  expect(bodyOf("list-row", ".row")).toContain("--row-mark-ground: var(--ui-pressed)");
+  expect(bodyOf("initials", ".initials")).toContain(
+    "background: var(--initials-ground, var(--row-mark-ground, var(--ui-shade)))",
+  );
+});
+
 it("paints a row in a state from --row-ground alone, its last column in view too", () => {
   const STATE = /:hover|:active|\[open\]|\.(?:open|over|current|unfolded|tint|beneath)\b/;
   const own = [...SHEETS, "packages/ui/table.module.css"].flatMap((sheet) =>

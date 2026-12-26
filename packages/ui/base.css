@@ -315,6 +315,8 @@
     --row-over: initial;
     /* What a row stands on in the state it is in, set on the row and read by every cell of it (./table.module.css). */
     --row-ground: initial;
+    /* A person's initials in a row, where the app's look sets no --initials-ground. */
+    --row-mark-ground: initial;
     /* How far in from its box what unfolds stands, past the chevron and its gap: 46 px. */
     --fold-in: calc(var(--sp-48) - var(--sp-2));
     /* Where one thing of a list stands (./StepMark.tsx): its disc or ring, which a list of steps sets larger. */

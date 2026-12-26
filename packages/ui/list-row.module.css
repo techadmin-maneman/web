@@ -61,6 +61,7 @@
 
   .row {
     --row-ground: transparent;
+    --row-mark-ground: var(--ui-pressed);
     --initials-small-size: calc(var(--sp-32) + var(--sp-4));
 
     position: relative;
