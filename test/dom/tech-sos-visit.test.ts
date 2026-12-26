@@ -49,7 +49,7 @@ it("is the one under way, held where no visit is on the screen", async () => {
   // Read from the phone's store, in its own time.
   await vi.waitFor(async () => {
     named = [];
-    await raiseSos(null);
+    await raiseSos({ on: "alarm", jobId: null });
     expect(named).toEqual([second.id]);
   });
   act(() => {

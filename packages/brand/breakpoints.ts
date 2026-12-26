@@ -52,6 +52,8 @@ export const CONTAINER = {
   pageTitleShort: "(width < 5.25rem)",
   /** Under it, on the smallest phones, a title of several short words takes three lines: a smaller title, then. */
   pageTitleSmallPhone: "(width < 7rem)",
+  /** Under it, on the smallest phone with its text drawn larger, the Safety sheet's words need all the room between its cross and the SOS: less about them, then. */
+  safetyWords: "(width < 14.5rem)",
   /** The city hero's code step: its name and the number the code went to, on one line or two. */
   heroCode: "(width < 19.5rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */

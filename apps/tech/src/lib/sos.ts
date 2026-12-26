@@ -99,11 +99,19 @@ let raised = 0;
 const later = (one: Position | null, other: Position | null): Position | null =>
   one === null || (other !== null && other.at > one.at) ? other : one;
 
-/** The visit one held now names: the screen's, or the alarm's, where that is under way, else the one that is. */
-function visitOf(by: string | null, heldOn: string | null): string | null {
+/** Where one is held: on a visit's own screen, or on the sheet that opens by itself to speak of an alarm, on any screen. */
+export type HeldOn =
+  { readonly on: "visit"; readonly jobId: string } | { readonly on: "alarm"; readonly jobId: string | null };
+
+/**
+ * The visit one held now names. A visit's own screen names its own, whatever the phone knows to be under way. Anywhere
+ * else it is the alarm's, one that is over only while its visit is under way still, else the visit that is.
+ */
+function visitOf(by: string | null, heldOn: HeldOn): string | null {
+  if (heldOn.on === "visit") return heldOn.jobId;
   const last = alarms.get(by);
-  const known = heldOn ?? (last?.over === false ? last.visit : null);
-  return known !== null && underWay.includes(known) ? known : (underWay[0] ?? heldOn);
+  const visit = last?.visit ?? null;
+  return visit !== null && (last?.over === false || underWay.includes(visit)) ? visit : (underWay[0] ?? null);
 }
 
 /** The alarm one held now is of: the last, unless it is over or was raised on another visit. */
@@ -258,7 +266,7 @@ function signedOutMeanwhile(sent: OwnSos | null, at: string, raised: Pick<Accoun
  * Raises it, with the alarm's visit and a quick reading of where the phone is, or the last place known, whatever became
  * of one before it: the API keeps one open SOS a technician, however many reach it.
  */
-export async function raiseSos(heldOn: string | null): Promise<void> {
+export async function raiseSos(heldOn: HeldOn): Promise<void> {
   const by = who;
   const alarm = alarmOf(by, visitOf(by, heldOn));
   const jobId = alarm.visit;

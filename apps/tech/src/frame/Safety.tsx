@@ -26,6 +26,7 @@ import { ops, safety as copy } from "../content.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
 import {
+  type HeldOn,
   backInFront,
   onNewScreen,
   putAway,
@@ -152,7 +153,7 @@ function Words() {
 }
 
 /** The SOS to hold. */
-function Raise({ jobId }: { readonly jobId: string | null }) {
+function Raise({ heldOn }: { readonly heldOn: HeldOn }) {
   const holdId = useId();
   const { sending } = useSos();
   return (
@@ -166,7 +167,7 @@ function Raise({ jobId }: { readonly jobId: string | null }) {
         onTick={() => {
           buzz();
         }}
-        onHeld={() => void raiseSos(jobId)}
+        onHeld={() => void raiseSos(heldOn)}
       >
         {copy.sos}
       </HoldButton>
@@ -179,7 +180,7 @@ function Raise({ jobId }: { readonly jobId: string | null }) {
 const nothing = () => undefined;
 
 /** The SOS's own place: the SOS to hold, and once ops have it, that it was sent. */
-function SosPlace({ jobId, mayRaise }: { readonly jobId: string | null; readonly mayRaise: boolean }) {
+function SosPlace({ heldOn, mayRaise }: { readonly heldOn: HeldOn; readonly mayRaise: boolean }) {
   const { sos } = useSos();
   return (
     <div className={styles.place}>
@@ -194,22 +195,22 @@ function SosPlace({ jobId, mayRaise }: { readonly jobId: string | null; readonly
           {copy.sos}
         </HoldButton>
       </div>
-      {mayRaise && <Raise jobId={jobId} />}
+      {mayRaise && <Raise heldOn={heldOn} />}
       {!mayRaise && sos.state === "sent" && <Sent sent={sos} />}
     </div>
   );
 }
 
 function SafetySheet({
-  jobId,
+  heldOn,
   signedOut = false,
   onClose,
 }: {
-  readonly jobId: string | null;
+  readonly heldOn: HeldOn;
   readonly signedOut?: boolean;
   readonly onClose: () => void;
 }) {
-  const sharing = useSharing(jobId);
+  const sharing = useSharing(heldOn.jobId);
   const { sos, sending, safeFailed } = useSos();
   useLayoutEffect(sheetDrawn, []);
   const withOps = sos.state === "sent" && !sos.safe;
@@ -224,7 +225,7 @@ function SafetySheet({
       foot={
         <div className={styles.foot}>
           {/* Said safe, and in need again: it is there to raise again. Signed out it cannot go. */}
-          <SosPlace jobId={jobId} mayRaise={!withOps && !signedOut} />
+          <SosPlace heldOn={heldOn} mayRaise={!withOps && !signedOut} />
           <div className={styles.calls}>
             <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
               <Icon d={GLYPHS.phone} size="sm" />
@@ -268,13 +269,7 @@ function SafetySheet({
 }
 
 /** The shield in a visit's header, and the sheet it opens. */
-export function Safety({
-  jobId,
-  className,
-}: {
-  readonly jobId: string | null;
-  readonly className?: string | undefined;
-}) {
+export function Safety({ jobId, className }: { readonly jobId: string; readonly className?: string | undefined }) {
   const [open, setOpen] = useState(false);
   useEffect(onNewScreen, []);
   return (
@@ -290,7 +285,7 @@ export function Safety({
       />
       {open && (
         <SafetySheet
-          jobId={jobId}
+          heldOn={{ on: "visit", jobId }}
           onClose={() => {
             setOpen(false);
           }}
@@ -356,7 +351,7 @@ export function UnsentSos({ technician }: { readonly technician: string | null }
     // Over anything, in the look of the visit's, whose sheet it is.
     <div data-look="light">
       <SafetySheet
-        jobId={jobId}
+        heldOn={{ on: "alarm", jobId }}
         signedOut={technician === null}
         onClose={() => {
           setOpen(false);

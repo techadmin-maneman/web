@@ -89,16 +89,13 @@
   border-radius: var(--radius-card);
 }
 
-.sentAt {
+.sentAt,
+.failedLine {
   margin: 0;
   color: var(--ui-error);
 }
 
-.sentBody {
-  margin: 0;
-  color: var(--ui-text);
-}
-
+.sentBody,
 .sending {
   margin: 0;
   color: var(--ui-text);
@@ -108,11 +105,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-}
-
-.failedLine {
-  margin: 0;
-  color: var(--ui-error);
 }
 
 /* Side by side, or one above the other where a label would break. */

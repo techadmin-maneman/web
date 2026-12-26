@@ -8,7 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
-import { nowOnVisits, putAway, raiseSos, readSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { type HeldOn, nowOnVisits, putAway, raiseSos, readSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -130,13 +130,32 @@ afterEach(async () => {
 
 const said = () => document.querySelector("dialog[open]")?.textContent ?? "";
 
-async function raise(times: number, jobId: string | null = VISIT): Promise<void> {
+/** What a visit's own screen passes, and the sheet that opens by itself. */
+const ON_VISIT: HeldOn = { on: "visit", jobId: VISIT };
+const BY_ITSELF: HeldOn = { on: "alarm", jobId: null };
+
+async function raise(times: number, heldOn = ON_VISIT): Promise<void> {
   for (let at = 0; at < times; at += 1) {
     act(() => {
-      void raiseSos(jobId);
+      void raiseSos(heldOn);
     });
     await pass(100);
   }
+}
+
+/** The SOS held its three seconds in the sheet that is open. */
+async function holdInTheSheet(): Promise<void> {
+  const button = document.querySelector<HTMLButtonElement>("dialog[open] button[aria-describedby]");
+  if (button === null) throw new Error("no SOS");
+  button.setPointerCapture = () => undefined;
+  act(() => {
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1 }));
+  });
+  await pass(3_000);
+  act(() => {
+    button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  });
+  await pass(100);
 }
 
 type End = "answered" | "fails";
@@ -285,7 +304,7 @@ describe("what one names", () => {
 
   it("held outside a visit, the alarm's own visit", async () => {
     await raise(1);
-    await raise(1, null);
+    await raise(1, BY_ITSELF);
     expect(bodies).toEqual([CARRIED, CARRIED]);
   });
 
@@ -293,30 +312,59 @@ describe("what one names", () => {
     await raise(1);
     ends.answered(0);
     await saySafe();
-    await raise(1, null);
+    await raise(1, BY_ITSELF);
     ends.answered(1);
     await saySafe();
     nowOnVisits([OTHER]);
-    await raise(1, null);
+    await raise(1, BY_ITSELF);
     expect(bodies.slice(1)).toEqual([
       { ...CARRIED, job_id: null },
       { ...CARRIED, job_id: OTHER },
     ]);
   });
 
-  it("the visit it is held on, though one before it was never closed", async () => {
-    nowOnVisits([OTHER, VISIT]);
-    await raise(1);
+  it.each([
+    ["not known to be under way yet", []],
+    ["missing from the day the phone keeps, with another under way", [OTHER]],
+    ["with one before it never closed", [OTHER, VISIT]],
+  ])("the visit whose screen it is held on, %s", async (_, underWay) => {
+    nowOnVisits(underWay);
+    await holdInTheSheet();
     expect(bodies).toEqual([CARRIED]);
   });
 
-  it("another visit, where they have gone on to it", async () => {
+  it("another visit, held on its screen once they have gone on to it", async () => {
     await raise(1);
     ends.fails(0);
     await pass(100);
-    nowOnVisits([OTHER]);
-    await raise(1);
+    await raise(1, { on: "visit", jobId: OTHER });
     expect(bodies).toEqual([CARRIED, { ...CARRIED, job_id: OTHER }]);
+  });
+
+  it.each([
+    ["another under way", [OTHER]],
+    ["that visit never closed and another under way", [OTHER, VISIT]],
+    ["none under way", []],
+  ])("the failed alarm's, held in the sheet that opens by itself to say so, with %s", async (_, underWay) => {
+    act(() => {
+      root.render(createElement(Fragment, null, createElement(UnsentSos, { key: "sos", technician: RAVI })));
+    });
+    await raise(1);
+    nowOnVisits(underWay);
+    ends.fails(0);
+    await pass(600);
+    expect(said()).toContain(safety.failed);
+    await holdInTheSheet();
+    expect(bodies).toEqual([CARRIED, CARRIED]);
+  });
+
+  it("the alarm's, held in that sheet after they said they are safe, with its visit under way still", async () => {
+    await raise(1);
+    ends.answered(0);
+    await saySafe();
+    nowOnVisits([OTHER, VISIT]);
+    await raise(1, BY_ITSELF);
+    expect(bodies).toEqual([CARRIED, CARRIED]);
   });
 
   it("the last place known, where the phone gives none now", async () => {

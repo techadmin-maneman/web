@@ -103,7 +103,7 @@ const NOT_SENT = `${safety.notSent("4:12 pm")}${safety.failed}`;
 
 const raise = () => {
   act(() => {
-    void raiseSos(VISIT);
+    void raiseSos({ on: "visit", jobId: VISIT });
   });
 };
 const close = (sheet: Element | undefined = sheets()[0]) => {
