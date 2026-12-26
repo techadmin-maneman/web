@@ -78,8 +78,8 @@ sent every two minutes.
   says it did not go, only its cross closes it, by a press begun half a second or more after it says so: a tap outside,
   a drag or Back would lose it unread. The mark goes once ops have the SOS or the technician closes the sheet. It names
   whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, opens there too where
-  the app was closed and its session ended since, and goes, unsaid, as another technician signs in. An answer can be lost and the SOS still have
-  reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
+  the app was closed and its session ended since, and goes, unsaid, as another technician signs in. Whoever holds the
+  phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
   cannot be asked.
 - Migration 0207 adds two tables and a trigger that writes only to one of them, so the Worker already deployed is
   unaffected.

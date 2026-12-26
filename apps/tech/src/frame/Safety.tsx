@@ -225,9 +225,9 @@ function useSlow({ sos, sending, sheets }: ReturnType<typeof useSos>): boolean {
 }
 
 /**
- * An SOS that did not go, or is slow to, said over whatever screen or panel is showing, and after the app was closed: the
- * same sheet, opened by the app's frame, until it has gone or the technician closes it. What stands beneath is left as
- * it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
+ * An SOS that did not go, or is slow to, said over whatever screen or panel is showing, and after the app was closed:
+ * the same sheet, opened by the app's frame, until it has gone or the technician closes it. What stands beneath is left
+ * as it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
  */
 export function UnsentSos({ technician }: { readonly technician: string | null }) {
   const account = useSos();
