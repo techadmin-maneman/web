@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CodeField } from "../../packages/ui/CodeField.tsx";
 import { NOT_RECORDED } from "../../packages/web-kit/usage.ts";
+import { answered } from "./render-hook.ts";
 
 /** The code field's rules, as their selectors and their declarations. */
 const rules = [
@@ -119,7 +120,7 @@ function form(start = "") {
         input.click();
         input.setSelectionRange(0, 0);
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await answered();
     },
     edit: ({ from, to = from, text = "", by = "insertText" }: Edit) => {
       act(() => {
