@@ -29,8 +29,8 @@ const page390 = { width: 390, height: 844 };
 /** A phone with its browser's own bars drawn. */
 const SHORT_PHONE = { width: 390, height: 664 };
 const SCREEN = "main, dialog";
-const [LIST, CALL] = ["GET /api/calls", "GET /api/calls/{call}"] as const;
-const REVIEW = "POST /api/calls/{call}/review";
+const [LIST, CALL] = ["GET /api/calls", "GET /api/calls/{id}"] as const;
+const REVIEW = "POST /api/calls/{id}/review";
 const WEEK = "/calls/weeks?week=2026-12-14";
 const KIND = `/calls/weeks/${KIND_WEEKS.id}?week=2026-12-14`;
 const ASKED = "Did it ask for the booking?";
@@ -161,7 +161,7 @@ test("keeps the drawer a note is written in until the note is in, its button in 
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
   await answer(page, {
     ...serverOf([LOW_CALL]).answers,
-    "POST /api/calls/{call}/note": async (route) => {
+    "POST /api/calls/{id}/note": async (route) => {
       await arrived;
       const note = { note: "Ask about daylight.", by: "ops@localhost", at: "2026-12-25T08:00:00.000Z" };
       await json({ call: { ...LOW_CALL, notes: [note] } })(route);
@@ -353,4 +353,88 @@ test("keeps each figure of the week whole beside the longest names, and lets the
   expect(
     await room.evaluate((table) => table.scrollWidth - (table.parentElement?.clientWidth ?? 0)),
   ).toBeLessThanOrEqual(0);
+});
+
+/** What passes through a word of the chart, or beside it too close to tell: each named, none being right. */
+const crossed = (chart: Locator): Promise<string[]> =>
+  chart.evaluate((drawn) => {
+    interface Box {
+      readonly left: number;
+      readonly right: number;
+      readonly top: number;
+      readonly bottom: number;
+    }
+    const meet = (one: Box, other: Box) =>
+      one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
+    const words = [...drawn.querySelectorAll("text")].map((each) => {
+      const { left, right, top, bottom } = each.getBoundingClientRect();
+      // A line of letters is less tall than its box.
+      const box = { left, right, top: top + 3, bottom: bottom - 3 };
+      return { says: each.textContent, box, stands: getComputedStyle(each).paintOrder.startsWith("stroke") };
+    });
+    const path = drawn.querySelector("path");
+    const at = drawn.getBoundingClientRect();
+    const along = Array.from({ length: 1500 }, (_, nth) => {
+      const { x = 0, y = 0 } = path?.getPointAtLength((path.getTotalLength() * nth) / 1499) ?? {};
+      return { left: at.left + x - 1, right: at.left + x + 1, top: at.top + y - 1, bottom: at.top + y + 1 };
+    });
+    const lines = [...drawn.querySelectorAll("line")].map((each) => each.getBoundingClientRect());
+    const thick = lines.map(({ left, right, top, bottom }) => ({
+      ...{ left: left - 0.5, right: right + 0.5, top: top - 0.5, bottom: bottom + 0.5 },
+    }));
+    const points = [...drawn.querySelectorAll("circle")].map((each) => each.getBoundingClientRect());
+    return words.flatMap(({ says, box, stands }, nth) => [
+      ...(words.some((other, at) => at > nth && meet(box, other.box)) ? [`${says}: other words`] : []),
+      ...(points.some((point) => meet(box, point)) ? [`${says}: a point`] : []),
+      ...(along.some((part) => meet(box, part)) ? [`${says}: the score's line`] : []),
+      // The last figure has its own ground, over a line that passes behind it.
+      ...(!stands && thick.some((line) => meet(box, line)) ? [`${says}: a line`] : []),
+    ]);
+  });
+
+for (const width of [320, 390, 1024, 1440]) {
+  test(`keeps the chart's words clear of its lines, points and marks at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const scores = {
+      "under the low line at first": [66, 64, 69, 71, 83, 82, 82, 78],
+      "up and down": [60, 90, 50, 100, 55, 95, 65, 100],
+      "at the low line last": [82, 80, 75, 73, 72, 71, 70, 70],
+      "nothing at last": [100, 98, 97, 99, 96, 98, 97, 0],
+    };
+    const [first, last] = [KIND_WEEKS.weeks[0]?.week ?? "", KIND_WEEKS.weeks.at(-1)?.week ?? ""];
+    // On a phone a name needs the room of two weeks: one approved in each of the first two, and one near the end.
+    const days = [first, "2026-11-04", last, "2026-12-15", "2026-12-20"];
+    for (const [what, all] of Object.entries(scores)) {
+      for (const on of days) {
+        const weeksOf = KIND_WEEKS.weeks.map((each, nth) => ({ ...each, score: all[nth] ?? null }));
+        const approved = [...new Set([first, on])].map((day) => ({ on: day, by: "neha@team.test", changes: [] }));
+        await answer(page, { "GET /api/call-weeks/{kind}": json({ ...KIND_WEEKS, weeks: weeksOf, approved }) });
+        await page.goto(KIND);
+        const chart = page.getByRole("figure").locator("svg");
+        await expect(chart).toBeVisible();
+        expect.soft(await crossed(chart), `${what}, approved ${on}`).toEqual([]);
+      }
+    }
+  });
+}
+
+test("leaves no empty room beside the last of five figures", async ({ page }) => {
+  await answer(page, { "GET /api/call-weeks/{kind}": json(LONG_KIND_WEEKS) });
+  for (const width of [390, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(KIND);
+    const names = Object.values(weeks.columns);
+    const cost = page
+      .getByRole("main")
+      .getByText(names.at(-1) ?? "", { exact: true })
+      .first();
+    await expect(cost).toBeVisible();
+    const room = await cost.evaluate((words) => {
+      const tile = words.parentElement;
+      const strip = tile?.parentElement;
+      const [end, edge] = [tile?.getBoundingClientRect().right ?? 0, strip?.getBoundingClientRect().right ?? 0];
+      return { tiles: strip?.childElementCount, left: Math.round(edge - end) };
+    });
+    expect(room, String(width)).toEqual({ tiles: 5, left: 0 });
+  }
 });

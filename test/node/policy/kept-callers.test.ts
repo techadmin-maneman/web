@@ -30,6 +30,47 @@ describe("a caller kept", () => {
     expect(refusal({ part })).toEqual({ at: "part", why });
   });
 
+  it.each<[string, string, string]>([
+    ["Rohan Bedi", "आप रोहन हैं।", "person"],
+    ["Rohan Bedi", "मिस्टर बेदी घर पर हैं।", "person"],
+    ["रोहन बेदी", "You are Rohan.", "person"],
+    ["रोहन बेदी", "Say Bedi's wife is asking.", "person"],
+    ["रोहन बेदी", "आप रोहनजी हैं।", "person"],
+    ["Aman Jain", "आप अमन हैं।", "person"],
+    ["Aman Jain", "आप जैन साहब हैं।", "person"],
+    ["अमन जैन", "Ask for Mr Jain.", "person"],
+    ["Asha Rao", "आप आशा हैं।", "person"],
+    ["Karan Bhatia", "Say karanji calls back.", "person"],
+    ["Karan Bhatia", "You are Bhatiaji.", "person"],
+  ])("is refused for %s told in either script, or with a ji joined: %s", (name, part, why) => {
+    expect(callerRefusal({ ...CALLER, part }, { name, places: [] })).toEqual({ at: "part", why });
+  });
+
+  it.each<[string, string]>([
+    ["Gurugram", "आप गुरुग्राम में रहते हैं।"],
+    ["Gurugram", "आप गुड़गांव में रहते हैं।"],
+    ["Gurugram", "You live in Gurgaon."],
+    ["गुरुग्राम", "You live in Gurugram."],
+    ["New Delhi", "आप दिल्ली से हैं।"],
+    ["Navi Mumbai", "आप मुंबई में हैं।"],
+    ["Saket", "आप साकेत में रहते हैं।"],
+    ["साकेत", "You are in Saket."],
+  ])("is refused for %s told in either script or by its other name: %s", (place, part) => {
+    expect(callerRefusal({ ...CALLER, part }, { name: "Rohan Bedi", places: [place] })).toEqual({
+      at: "part",
+      why: "place",
+    });
+  });
+
+  it.each<[string, string]>([
+    ["Amit Rana", "Say you will meet him later."],
+    ["Aman Rana", "आपका मन नहीं है।"],
+    ["Naina Rana", "कहिए, मैं घर में हूँ।"],
+    ["नैना राणा", "Say main baat karunga."],
+  ])("of %s may say an everyday word that only sounds as their name: %s", (name, part) => {
+    expect(callerRefusal({ ...CALLER, part }, { name, places: ["Gurugram"] })).toBeNull();
+  });
+
   it("is refused empty, too long, or with a second line where one is asked", () => {
     expect(refusal({ name: " " })).toEqual({ at: "name", why: "empty" });
     expect(refusal({ goes_well: "x".repeat(LONGEST_CALLER.goes_well + 1) })).toEqual({

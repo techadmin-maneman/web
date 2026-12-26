@@ -5,7 +5,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { go } from "@maneman/ui/router";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
-import { calls } from "../content/calls.ts";
+import { library } from "../content/library.ts";
 import { AddFile, libraryApi } from "../library/index.ts";
 import { settingsPath } from "../route.ts";
 
@@ -13,7 +13,7 @@ export function AddToLibrary({ onAdded, onClose }: { readonly onAdded: () => voi
   const [loaded, retry] = useLoad(libraryApi.items);
   if (loaded.state !== "loaded") {
     return (
-      <FormDrawer title={calls.page.library} onClose={onClose}>
+      <FormDrawer title={library.add} onClose={onClose}>
         {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       </FormDrawer>
     );

@@ -28692,7 +28692,7 @@ The AI calls the caller's teams review: those waiting, the worst first, or those
 }
 ```
 
-### GET /api/calls/{call}
+### GET /api/calls/{id}
 
 One AI call: what was said, what it found out, its score, and what its team said of it
 
@@ -28813,7 +28813,7 @@ One AI call: what was said, what it found out, its score, and what its team said
 }
 ```
 
-### POST /api/calls/{call}/review
+### POST /api/calls/{id}/review
 
 Agree with a call's score, or change a line or the rules it broke, which takes it off the list
 
@@ -28978,7 +28978,7 @@ Request body:
 }
 ```
 
-### POST /api/calls/{call}/note
+### POST /api/calls/{id}/note
 
 Add a note to a call, which leaves it where it is
 
@@ -28998,7 +28998,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: a note that is empty, or longer than a thousand characters
 
 ```json
 {
@@ -29107,7 +29107,7 @@ Request body:
 }
 ```
 
-### POST /api/calls/{call}/keep-caller
+### POST /api/calls/{id}/keep-caller
 
 Keep a caller to try the call's kind with, naming nobody
 

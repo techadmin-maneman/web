@@ -10,7 +10,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
-import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
+import { failedRequestId } from "@maneman/ui/useLoad";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { useCallback, type ReactNode } from "react";
 import { callWeeks as copy } from "../content/call-weeks.ts";
@@ -20,7 +20,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { kindWeeksPath } from "./call-path.ts";
 import { weeksApi, type CallWeek, type KindInWeek } from "./calls-api.ts";
 import styles from "./calls-screen.module.css";
-import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
+import { useWeekAsked, useWeekOf, WeekTurn } from "./WeekStepper.tsx";
 
 const isLow = ({ score, low_below: low }: KindInWeek): boolean => score !== null && score < low;
 
@@ -133,11 +133,10 @@ function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: 
   );
 }
 
-function Week({ week, onWeek }: { readonly week: CallWeek; readonly onWeek: (monday: string) => void }) {
+function Week({ week }: { readonly week: CallWeek }) {
   const { sentence } = week;
   return (
     <>
-      <WeekTurn week={week.week} thisWeek={week.this_week} onWeek={onWeek} />
       {sentence !== null && (
         <p className={typeLook("body", styles.sentence)}>
           {copy.sentence(sentence)}{" "}
@@ -162,8 +161,13 @@ function Week({ week, onWeek }: { readonly week: CallWeek; readonly onWeek: (mon
 export function WeeksScreen() {
   const { city } = useCity();
   const [asked, turnTo] = useWeekAsked();
-  const [loaded, retry] = useLoad(useCallback(() => weeksApi.week(asked, city), [asked, city]));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
-  return <Week week={loaded.value} onWeek={turnTo} />;
+  const read = useCallback(() => weeksApi.week(asked, city), [asked, city]);
+  const { loaded, retry, value, week, thisWeek } = useWeekOf(read, asked);
+  return (
+    <>
+      <WeekTurn week={week} thisWeek={thisWeek} onWeek={turnTo} />
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
+      {loaded.state !== "failed" && (value === null ? <PanelLoading /> : <Week week={value} />)}
+    </>
+  );
 }

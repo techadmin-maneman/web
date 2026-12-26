@@ -17,10 +17,10 @@ const REVIEWING_CALLS: RouteNeed = inOwnPlaces(["growth", "clients_care"], "act"
 
 export const WORDS_ROUTES = {
   "GET /api/calls": READING_CALLS,
-  "GET /api/calls/{call}": READING_CALLS,
-  "POST /api/calls/{call}/review": REVIEWING_CALLS,
-  "POST /api/calls/{call}/note": REVIEWING_CALLS,
-  "POST /api/calls/{call}/keep-caller": REVIEWING_CALLS,
+  "GET /api/calls/{id}": READING_CALLS,
+  "POST /api/calls/{id}/review": REVIEWING_CALLS,
+  "POST /api/calls/{id}/note": REVIEWING_CALLS,
+  "POST /api/calls/{id}/keep-caller": REVIEWING_CALLS,
   "GET /api/call-weeks": READING_CALLS,
   "GET /api/call-weeks/{kind}": READING_CALLS,
   "GET /api/call-kinds": READING_FLOWS,

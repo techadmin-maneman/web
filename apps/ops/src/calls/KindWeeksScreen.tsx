@@ -12,7 +12,6 @@ import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { Table, TableScroll } from "@maneman/ui/Table";
 import { strong, typeLook } from "@maneman/ui/type";
-import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useMemo } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { callWeeks as copy } from "../content/call-weeks.ts";
@@ -23,7 +22,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { staffFirstName } from "../lib/who.ts";
 import { weeksApi, type KindWeeks } from "./calls-api.ts";
 import styles from "./calls-screen.module.css";
-import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
+import { useWeekAsked, useWeekOf, WeekTurn } from "./WeekStepper.tsx";
 
 function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
   const { figures, was: before, low_below: low } = kind;
@@ -144,10 +143,16 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
   );
 }
 
-function KindPage({ kind, onWeek }: { readonly kind: KindWeeks; readonly onWeek: (monday: string) => void }) {
+/** A kind's page, its figures on their way while another week is turned to. */
+function KindPage(props: {
+  readonly kind: KindWeeks;
+  readonly week: string;
+  readonly isNow: boolean;
+  readonly isRead: boolean;
+}) {
   const phone = useIsPhone();
-  const { name, week, this_week: thisWeek } = kind;
-  const isNow = week === thisWeek;
+  const { kind, week, isNow } = props;
+  const { name } = kind;
   useRecordTitle(name);
   useRecordHead(
     useMemo(
@@ -155,27 +160,31 @@ function KindPage({ kind, onWeek }: { readonly kind: KindWeeks; readonly onWeek:
       [phone, week, isNow],
     ),
   );
+  if (!props.isRead) return <PanelLoading />;
   return (
-    <div className={styles.column}>
-      <WeekTurn week={week} thisWeek={thisWeek} onWeek={onWeek} />
+    <>
       <Figures kind={kind} isNow={isNow} />
       <Went kind={kind} />
       <Scorecard kind={kind} isNow={isNow} />
-    </div>
+    </>
   );
 }
 
 export function KindWeeksScreen({ kindId }: { readonly kindId: string }) {
   const { city } = useCity();
   const [asked, turnTo] = useWeekAsked();
-  const [loaded, retry] = useLoad(
+  const { loaded, retry, last, value, week, thisWeek } = useWeekOf(
     useCallback(() => weeksApi.kind(kindId, asked, city), [kindId, asked, city]),
+    asked,
     `weeks of ${kindId} ${asked ?? ""} ${city ?? ""}`,
   );
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") {
-    if (loaded.notFound) return <PanelMissing line={callKinds.missing} />;
-    return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  }
-  return <KindPage kind={loaded.value} onWeek={turnTo} />;
+  if (loaded.state === "failed" && loaded.notFound) return <PanelMissing line={callKinds.missing} />;
+  return (
+    <div className={styles.column}>
+      <WeekTurn week={week} thisWeek={thisWeek} onWeek={turnTo} />
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {last !== null && <KindPage kind={last} week={week} isNow={week === thisWeek} isRead={value !== null} />}
+    </div>
+  );
 }

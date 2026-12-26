@@ -295,7 +295,8 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
 /**
  * What a try came to, kept: due again in so many hours, or, with none, the end of the call. One placed that nobody took
  * counts among those of the day it was placed. One asked about that was not placed rang nobody, so it keeps what the try
- * before came to, with what was said on that and when it ended, and is dropped at its end where there was none.
+ * before came to, with what was said on that and when it ended, and is dropped at its end where there was none. One its
+ * provider would not take was never placed, so it is not the call's first.
  */
 export function endTry(
   db: D1Database,
@@ -316,7 +317,7 @@ export function endTry(
          transcript = IIF(${rangNobody}, transcript, ?8), note = IIF(${rangNobody}, note, ?9),
          answers = IIF(${rangNobody}, answers, ?10),
          placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
-         first_placed_at = IIF(${rangNobody}, first_placed_at, COALESCE(first_placed_at, placed_at)),
+         first_placed_at = IIF(?3 = 'placing', first_placed_at, COALESCE(first_placed_at, placed_at)),
          ended_at = IIF(${rangNobody} AND result IS NOT NULL AND ?4 = 'due', ended_at, ?11), ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
          missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}),

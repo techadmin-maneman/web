@@ -6,7 +6,7 @@ import type { OpsReply } from "../answer.ts";
 import { addDays } from "../../../packages/web-kit/dates.ts";
 
 export type CallList = OpsReply<"/api/calls">;
-export type Reviewed = OpsReply<"/api/calls/{call}">["call"];
+export type Reviewed = OpsReply<"/api/calls/{id}">["call"];
 export type Week = OpsReply<"/api/call-weeks">;
 export type KindWeeks = OpsReply<"/api/call-weeks/{kind}">;
 type Listed = CallList["calls"][number];

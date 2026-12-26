@@ -85307,7 +85307,7 @@
         }
       }
     },
-    "/api/calls/{call}": {
+    "/api/calls/{id}": {
       "get": {
         "summary": "One AI call: what was said, what it found out, its score, and what its team said of it",
         "parameters": [
@@ -85318,7 +85318,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "call",
+            "name": "id",
             "in": "path"
           }
         ],
@@ -85451,7 +85451,7 @@
         }
       }
     },
-    "/api/calls/{call}/review": {
+    "/api/calls/{id}/review": {
       "post": {
         "summary": "Agree with a call's score, or change a line or the rules it broke, which takes it off the list",
         "parameters": [
@@ -85462,7 +85462,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "call",
+            "name": "id",
             "in": "path"
           }
         ],
@@ -85643,7 +85643,7 @@
         }
       }
     },
-    "/api/calls/{call}/note": {
+    "/api/calls/{id}/note": {
       "post": {
         "summary": "Add a note to a call, which leaves it where it is",
         "parameters": [
@@ -85654,7 +85654,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "call",
+            "name": "id",
             "in": "path"
           }
         ],
@@ -85680,7 +85680,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: a note that is empty, or longer than a thousand characters",
             "content": {
               "application/json": {
                 "schema": {
@@ -85797,7 +85797,7 @@
         }
       }
     },
-    "/api/calls/{call}/keep-caller": {
+    "/api/calls/{id}/keep-caller": {
       "post": {
         "summary": "Keep a caller to try the call's kind with, naming nobody",
         "parameters": [
@@ -85808,7 +85808,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "call",
+            "name": "id",
             "in": "path"
           }
         ],

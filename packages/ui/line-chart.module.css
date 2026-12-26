@@ -29,6 +29,14 @@
     text-anchor: end;
   }
 
+  /* The last figure stands clear of what passes behind it: a level, the low line or a mark. */
+  .last {
+    stroke: var(--ui-raised);
+    stroke-width: var(--sp-4);
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
   .box .end {
     text-anchor: end;
   }

@@ -21008,7 +21008,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/calls/{call}": {
+    "/api/calls/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -21021,7 +21021,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    call: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -21100,7 +21100,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/calls/{call}/review": {
+    "/api/calls/{id}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -21115,7 +21115,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    call: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -21214,7 +21214,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/calls/{call}/note": {
+    "/api/calls/{id}/note": {
         parameters: {
             query?: never;
             header?: never;
@@ -21229,7 +21229,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    call: string;
+                    id: string;
                 };
                 cookie?: never;
             };
@@ -21248,7 +21248,7 @@ export interface paths {
                         "application/json": components["schemas"]["ReviewedCallAnswer"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: a note that is empty, or longer than a thousand characters */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -21310,7 +21310,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/calls/{call}/keep-caller": {
+    "/api/calls/{id}/keep-caller": {
         parameters: {
             query?: never;
             header?: never;
@@ -21325,7 +21325,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    call: string;
+                    id: string;
                 };
                 cookie?: never;
             };

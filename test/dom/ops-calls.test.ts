@@ -28,7 +28,7 @@ vi.mock("../../apps/ops/src/lib/access.ts", async (real) => {
     useAccess: () => access.accessOf(signedIn.who.staff),
   };
 });
-const REVIEWS = "POST /api/calls/{call}/review";
+const REVIEWS = "POST /api/calls/{id}/review";
 const signIn = (may_call: string[], cities = ["Gurgaon", "Delhi"], every_city = true) => {
   signedIn.who = { ...signedIn.who, cities, every_city, staff: { ...signedIn.who.staff, may_call } };
 };

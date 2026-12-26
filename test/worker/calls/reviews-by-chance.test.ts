@@ -171,6 +171,25 @@ describe("a week", () => {
     expect(await theWeek("2026-10-12")).toEqual([]);
   });
 
+  it("counts one its provider refused on a Sunday and rang on the Monday in the Monday's, and one never taken in none", async () => {
+    ringing.isRefused = true;
+    await ringing.minute(SUNDAY);
+    expect(await count("calls WHERE state = 'due' AND result = 'failed'")).toBe(1);
+    expect(await theWeek("2026-10-05")).toEqual([]);
+    ringing.isRefused = false;
+    await ringing.minute(MONDAY);
+    ringing.ends({ scored: SCORED, costCents: 3 });
+    await ringing.minute(MONDAY + 10);
+    expect(ringing.asked).toHaveLength(2);
+    expect(await theWeek("2026-10-05")).toEqual([]);
+    expect(await theWeek("2026-10-12")).toMatchObject([{ placed: 1, answered: 1, is_first: true }]);
+  });
+
+  it("counts none low that waits with no score", async () => {
+    await ended({ scored: { lines: {}, broken: [] } });
+    expect(await theWeek()).toMatchObject([{ answered: 1, scored: 0, score: null, low_waiting: 0 }]);
+  });
+
   it("counts one placed by a release that did not keep its first try by its last", async () => {
     await ended();
     await run("UPDATE calls SET first_placed_at = NULL");

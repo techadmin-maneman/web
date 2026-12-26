@@ -1,6 +1,7 @@
 // The first name somebody gave on a call (docs/decisions/0461-what-a-call-is-told.md): kept only where they are heard giving
 // it in answer to our asking, and where it is no ordinary word. In any doubt none is, and the next call asks again.
 
+import { CITY_WORDS } from "./city-words.ts";
 import { EVERYDAY } from "./everyday-words.ts";
 import { soundAlike } from "./names-in-text.ts";
 
@@ -17,22 +18,30 @@ const RELATIONS = wordsOf(
   "driver cook maid guard watchman servant secretary receptionist assistant manager",
   "पत्नी पति पापा मम्मी माँ मां पिता भाई भैया बहन दीदी भाभी बेटा बेटी दोस्त ड्राइवर गार्ड चाचा चाची मैनेजर",
 );
-/** What is no first name in an answer, and is a surname all the same: other words, communities and trades. */
-const SURNAMES_TOO = wordsOf(
-  "acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee complaint",
-  "complaints crown curly cut dance dark darker date didi diwali down dried dry dye early edge fall fallen fast fell",
-  "felt fine fit fits friday friend gaye gone greying hai hairline hanji hate head ho hoon issue issues ive kal kam",
-  "karke keen kitchen late light link low mahina manager many means mein mera mom nai nice papa hair patch hair patches pati patni",
-  "place post process quick sample save saw sessions shedding small smell still stock straight subah sure tak take tape",
-  "than thin thinner thinning tight tighter till trouble uncomfortable waits way weeks wig word",
+/** Communities and trades, which are surnames as they stand. */
+export const COMMUNITIES = wordsOf(
   "indian punjabi gujarati marathi bengali tamil telugu malayali kannada rajasthani bihari hindu muslim sikh christian jain",
   "engineer teacher lawyer plumber electrician carpenter mechanic student businessman accountant banker nurse chef painter farmer",
   "shopkeeper salesman builder contractor broker dealer agent barber stylist tailor officer soldier pilot journalist designer",
 );
+/** What is no first name in an answer, and is a surname all the same: other words, communities and trades. */
+const SURNAMES_TOO: ReadonlySet<string> = new Set([
+  ...COMMUNITIES,
+  ...wordsOf(
+    "acha along bag bata bathe beard bed beti bhai bhaiya bola bole box bunch call case cat chance coffee complaint",
+    "complaints crown curly cut dance dark darker date didi diwali down dried dry dye early edge fall fallen fast fell",
+    "felt fine fit fits friday friend gaye gone greying hai hairline hanji hate head ho hoon issue issues ive kal kam",
+    "karke keen kitchen late light link low mahina manager many means mein mera mom nai nice papa hair patch hair patches pati patni",
+    "place post process quick sample save saw sessions shedding small smell still stock straight subah sure tak take tape",
+    "than thin thinner thinning tight tighter till trouble uncomfortable waits way weeks wig word",
+  ),
+]);
 /** What is no name beside the everyday words, those of a call that gave none and Hindi as it is written among them. */
 export const NOT_NAMES: ReadonlySet<string> = new Set([
   ...RELATIONS,
   ...SURNAMES_TOO,
+  // What somebody is, or where, after "I am".
+  ...CITY_WORDS.flat(),
   ...wordsOf(
     "none unspecified undisclosed unidentified unintelligible inaudible unclear unavailable withheld redacted omitted hidden",
     "unknown anonymous unnamed null undefined nil na blank empty secret private refused refuses refuse declined declines decline",
@@ -46,9 +55,6 @@ export const NOT_NAMES: ReadonlySet<string> = new Set([
     "samjha samjhe phirse dobara chhodo chodo mat batana pata later nope nah yep yup alright fine correct exactly bye",
     "arre arrey yaar yar achha accha acchha theek thik bilkul zaroor jaroor kaam kam bimar beemar busy vyast courier delivery",
     "अरे यार बिल्कुल बिलकुल ज़रूर जरूर काम बिज़ी बिजी कूरियर कोरियर डिलीवरी",
-    // What somebody is, or where, after "I am".
-    "delhi dilli gurgaon gurugram noida ghaziabad faridabad mumbai pune bangalore bengaluru hyderabad chennai kolkata jaipur",
-    "दिल्ली गुड़गांव गुड़गाँव गुरुग्राम नोएडा गाजियाबाद ग़ाज़ियाबाद फरीदाबाद फ़रीदाबाद मुंबई पुणे बेंगलुरु हैदराबाद चेन्नई कोलकाता जयपुर",
     "unwell sick ill fine tired asleep awake outside inside bahar andar out office travelling abroad retired married single bald",
     "नहीं नही ना हाँ हां हांजी जी क्या क्यों कौन कब कहाँ कहां नाम मेरा मेरी मैं हूँ हूं बस बाद में कोई रहने दो है हैं था थी",
     "कंपनी लिमिटेड सर मैडम हेलो हैलो हलो हाय नमस्ते नमस्कार बोलिए बोलो बोल कहिए ठीक अच्छा माफ़ माफ सॉरी थैंक्स धन्यवाद शुक्रिया",

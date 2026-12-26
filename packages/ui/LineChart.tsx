@@ -3,6 +3,7 @@
 // page, so its words are never scaled; read aloud as a list of its points.
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import { hiddenLook } from "./VisuallyHidden.tsx";
 import styles from "./line-chart.module.css";
@@ -27,8 +28,10 @@ export interface LineMark {
   readonly short: string;
 }
 
-const [TOP, STEP, LETTER] = [36, 25, 6.4];
+const [STEP, LETTER] = [25, 6.4];
 const [LEFT, EDGE] = [34, 14];
+/** Each has a line to itself, over all that is drawn: the low level's name, then the marks' words, then the scale. */
+const [LOW_NAME, MARK_WORDS, TOP] = [12, 32, 62];
 /** How tall it is, and the room kept past its last point, with room and without. */
 const [WIDE, NARROW] = [
   { tall: 152, past: 60 },
@@ -86,9 +89,13 @@ function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly
     if (isRead) taken = start + wide + LETTER;
     return (
       <g key={key}>
-        <line className={styles.mark} x1={line} x2={line} y1={TOP - 8} y2={foot} />
+        <line className={styles.mark} x1={line} x2={line} y1={MARK_WORDS + 8} y2={foot} />
         {isRead && (
-          <text className={start > line ? undefined : styles.end} x={start > line ? start : line - LETTER} y={TOP - 16}>
+          <text
+            className={start > line ? undefined : styles.end}
+            x={start > line ? start : line - LETTER}
+            y={MARK_WORDS}
+          >
             {words}
           </text>
         )}
@@ -158,7 +165,8 @@ export function LineChart({
               </g>
             ))}
             <line className={styles.low} x1={LEFT} x2={width} y1={y(low.value)} y2={y(low.value)} />
-            <text className={styles.lowName} x={LEFT} y={y(low.value) + 14}>
+            <line className={styles.low} x1={LEFT} x2={LEFT + 20} y1={LOW_NAME - 4} y2={LOW_NAME - 4} />
+            <text className={styles.lowName} x={LEFT + 26} y={LOW_NAME}>
               {low.label}
             </text>
             <Marks marks={marks} drawn={drawn} />
@@ -169,7 +177,7 @@ export function LineChart({
             )}
             {last >= 0 && (
               <text
-                className={typeLook("card", last === points.length - 1 && !roomy ? styles.end : undefined)}
+                className={typeLook("card", classes(styles.last, last === points.length - 1 && !roomy && styles.end))}
                 x={last === points.length - 1 && !roomy ? width : drawn.x(last) + 10}
                 y={y(points[last]?.value ?? 0) - 8}
               >

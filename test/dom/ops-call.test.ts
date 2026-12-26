@@ -467,6 +467,53 @@ describe("a call's score changed", () => {
     },
   );
 
+  /** Arjun's rules, saved while Neha chooses `mine` of the second: his are drawn, and both stand once she saves again. */
+  it.each<[string, readonly number[], readonly number[], readonly number[]]>([
+    ["marks another broken", [], [0], [0, 1]],
+    ["clears the one the provider gave", [0], [], [1]],
+    ["marks the same and another", [], [0, 1], [0, 1]],
+  ])("keeps both people's rules where somebody first %s", async (_what, was, his, both) => {
+    call = {
+      ...call,
+      never: call.never.map((rule, nth) => ({ ...rule, broken: was.includes(nth), first: was.includes(nth) })),
+      ...(was.length > 0
+        ? { score: 0, first_score: 0, standing: "rule_broken" as const, rules: ["Said a price"] }
+        : {}),
+    };
+    const marked = () =>
+      [...top().querySelectorAll("label")].flatMap((label, nth) =>
+        plain(label.textContent) === copy.broken && label.querySelector("input")?.checked === true ? [nth / 2] : [],
+      );
+    await show();
+    await press(copy.changeLabel(was.length > 0 ? "Said a price" : copy.rules));
+    choose(copy.broken, 1);
+    first = () => {
+      review({ what: "rules", broken: [...his] }, ARJUN);
+    };
+    await press(copy.line.save);
+    expect(alertSaid()).toBe("Arjun changed the rules it broke at 4:32 pm.");
+    expect(marked()).toEqual(both);
+    await press(copy.line.save);
+    expect(call.never.flatMap(({ broken }, nth) => (broken ? [nth] : []))).toEqual(both);
+  });
+
+  it("names the rule each reason is of, where more than one was broken", async () => {
+    const broken = (rule: string, why: string) => ({ ...{ rule, why }, broken: true, first: true });
+    const [price, cure] = [broken("Said a price", "It said 9."), broken("Claimed a cure", "It said cured.")];
+    call = {
+      ...call,
+      never: [price, cure],
+      score: 0,
+      first_score: 0,
+      standing: "rule_broken",
+      rules: [price.rule, cure.rule],
+    };
+    await show();
+    await press(copy.changeLabel(price.rule));
+    const said = [...top().querySelectorAll("p")].map((each) => plain(each.textContent));
+    expect(said).toEqual(expect.arrayContaining(["Said a price. It said 9.", "Claimed a cure. It said cured."]));
+  });
+
   it("takes the score to nothing for a rule broken, and brings it back", async () => {
     await show();
     await press(copy.changeLabel(copy.rules));

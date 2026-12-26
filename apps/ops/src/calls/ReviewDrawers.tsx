@@ -191,10 +191,11 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
 function RuleBoxes(props: {
   readonly rules: Call["never"];
   readonly broken: ReadonlySet<number>;
-  readonly give: (broken: ReadonlySet<number>) => void;
+  readonly give: (nth: number, isBroken: boolean) => void;
 }) {
   const { rules, broken, give } = props;
-  useTyped("choices", [...broken].toSorted((one, other) => one - other).join());
+  const changed = rules.flatMap((rule, nth) => (rule.broken === broken.has(nth) ? [] : [nth]));
+  useTyped("choices", changed.join());
   return (
     <div className={styles.rules}>
       {rules.map(({ rule }, nth) => (
@@ -207,7 +208,7 @@ function RuleBoxes(props: {
                 label={is ? copy.broken : copy.notBroken}
                 checked={broken.has(nth) === is}
                 onChange={() => {
-                  give(new Set(is ? [...broken, nth] : [...broken].filter((each) => each !== nth)));
+                  give(nth, is);
                 }}
               />
             ))}
@@ -218,11 +219,12 @@ function RuleBoxes(props: {
   );
 }
 
+/** The rules this person changed, over the call as it now stands: what somebody else marked first is shown, and kept. */
 export function RulesDrawer(props: DrawerProps) {
   const { never, lines, first_score: first } = props.call;
-  const [broken, setBroken] = useState<ReadonlySet<number>>(
-    () => new Set(never.flatMap((rule, nth) => (rule.broken ? [nth] : []))),
-  );
+  const [changed, setChanged] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const broken = new Set(never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : [])));
+  const reasons = never.filter((rule) => rule.first && rule.why !== null);
   const without = scoreOf(
     lines.map(({ answer }) => answer),
     false,
@@ -238,18 +240,27 @@ export function RulesDrawer(props: DrawerProps) {
       verdict={{ what: "rules", broken: [...broken].toSorted((one, other) => one - other) }}
       unchanged={isAsItWas ? copy.rulesUnchanged : null}
     >
-      {never.some(({ first: was, why }) => was && why !== null) && (
+      {reasons.length > 0 && (
         <div className={styles.first}>
-          {never.map(({ rule, first: was, why }) =>
-            was && why !== null ? (
-              <p key={rule} className={typeLook("body")}>
-                {why}
-              </p>
-            ) : null,
-          )}
+          {reasons.map(({ rule, why }) => (
+            <p key={rule} className={typeLook("body")}>
+              {reasons.length > 1 && <span className={strong}>{rule}. </span>}
+              {why}
+            </p>
+          ))}
         </div>
       )}
-      <RuleBoxes rules={never} broken={broken} give={setBroken} />
+      <RuleBoxes
+        rules={never}
+        broken={broken}
+        give={(nth, isBroken) => {
+          const { [nth]: rule } = never;
+          const mine = new Map(changed);
+          if (rule?.broken === isBroken) mine.delete(nth);
+          else mine.set(nth, isBroken);
+          setChanged(mine);
+        }}
+      />
       <p className={typeLook("body", styles.sum)} aria-live="polite">
         {copy.score} <strong>{scoreWords(score)}</strong>
         {broken.size > 0 && <span className={styles.quiet}>. {copy.without(scoreWords(without))}</span>}

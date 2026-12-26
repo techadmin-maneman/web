@@ -7,9 +7,10 @@ import { cityOfId, withinReach } from "../clients/places.ts";
 
 const SAID = SAID_RESULTS.map((result) => `'${result}'`).join(", ");
 
-/** That call `c` went to its provider and it is known to: one never placed is not called. */
+/** That its provider took call `c`, on this try or one before: one it refused, or never answered of, is not placed. */
 const placedSql = (c: string): string =>
-  `(${c}.kind_id IS NOT NULL AND ${c}.placed_at IS NOT NULL AND (${c}.result IS NOT NULL OR ${c}.state = 'placed'))`;
+  `(${c}.kind_id IS NOT NULL AND ${c}.placed_at IS NOT NULL
+    AND (${c}.first_placed_at IS NOT NULL OR ${c}.provider_call_id IS NOT NULL))`;
 
 /** That somebody took call `c`: voicemail, no answer, and a call that failed before anybody spoke are nobody. */
 export const answeredSql = (c: string): string =>
@@ -70,7 +71,7 @@ const begins = (day: string): string => `strftime('%Y-%m-%dT%H:%M:%fZ', ${day}, 
  */
 export const COUNTED = `counted AS (
   SELECT ${AS_COUNTED},
-    ${answeredSql("c")} AND c.reviewed_at IS NULL AND (c.broken_now > 0 OR c.score_now < ${lowBelowSql("c")}) AS low_waiting
+    ${answeredSql("c")} AND c.reviewed_at IS NULL AND (c.broken_now > 0 OR COALESCE(c.score_now < ${lowBelowSql("c")}, 0)) AS low_waiting
   FROM call_kinds k CROSS JOIN calls c ON c.kind_id = k.id
   WHERE ${firstPlacedSql("c")} >= ${begins("?2")}
     AND ${firstPlacedSql("c")} < ${begins("?3")}

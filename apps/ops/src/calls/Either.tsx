@@ -13,13 +13,14 @@ interface Way {
   readonly go: (() => void) | null;
 }
 
+/** One that leads nowhere stays where the keyboard is, as the last press may have brought the page to its end. */
 function Arrow(props: { readonly d: string; readonly way: Way; readonly settling: boolean }) {
   const { label, go } = props.way;
   return (
     <IconButton
       d={props.d}
       label={label}
-      disabled={go === null}
+      aria-disabled={go === null ? true : undefined}
       settling={props.settling && go !== null}
       onClick={go ?? undefined}
     />

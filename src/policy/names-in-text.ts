@@ -55,19 +55,17 @@ const LATIN_SOUNDS = [
   [/x/g, "ks"],
   [/C/g, "c"],
 ] as const;
-/**
- * A word by how it sounds, whichever script it is in: "कबीर" and "Kabir" are one. An "a" is dropped, as Hindi writes only
- * some, and "n" is "m", as one dot is both.
- */
-function soundOf(word: string): string {
-  const said = HINDI.test(word)
+/** A word's sounds in English letters, with no "a", as Hindi writes only some. */
+const soundsOf = (word: string): string =>
+  (HINDI.test(word)
     ? Array.from(word.replace(FLAPPED, "र"), (letter) => SOUNDS.get(letter) ?? "").join("")
-    : LATIN_SOUNDS.reduce((all, [from, to]) => all.replace(from, to), word);
-  return said
-    .replace(/a/g, "")
-    .replace(/n/g, "m")
-    .replace(/(.)\1+/g, "$1");
-}
+    : LATIN_SOUNDS.reduce((all, [from, to]) => all.replace(from, to), word)
+  ).replace(/a/g, "");
+const once = (sounds: string): string => sounds.replace(/(.)\1+/g, "$1");
+/** A word by how it sounds, whichever script it is in: "कबीर" and "Kabir" are one. "n" is "m", as one dot is both. */
+const soundOf = (word: string): string => once(soundsOf(word).replace(/n/g, "m"));
+/** The same with an "n" and the "a" it begins with kept, which is all that some have: "अमन" and "Aman", "आशा" and "Asha". */
+const closeSoundOf = (word: string): string => (/^[aअआ]/u.test(word) ? "a" : "") + once(soundsOf(word));
 
 /** Names to look for: as they are written, and those we hold in Hindi by how they sound. */
 export interface Names {
@@ -87,5 +85,6 @@ export const isNamed = ({ words, sounds }: Names, word: string): boolean =>
 export function soundAlike(one: string, other: string): boolean {
   const [first, second] = [one, other].map((word) => wordsIn(word).join(""));
   if (first === undefined || second === undefined || first === "" || second === "") return false;
-  return first === second || (soundOf(first).length > 1 && soundOf(first) === soundOf(second));
+  if (first === second) return true;
+  return [soundOf, closeSoundOf].some((heard) => heard(first).length > 1 && heard(first) === heard(second));
 }

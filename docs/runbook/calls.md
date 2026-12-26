@@ -161,6 +161,8 @@ WHERE call_id IN (SELECT id FROM calls);
 DELETE FROM call_reviews WHERE call_id NOT IN (SELECT id FROM calls);
 ```
 
+The newer release runs the second by itself each hour (`retention` in Workers Logs), so nothing written of an erased person's call outlives its return. The first is only ever run by hand.
+
 The weeks lose the calls of whoever that release erased, as it leaves no count of them (`call_tallies`). Nothing brings that back.
 
 ## Calls that are not confirmed

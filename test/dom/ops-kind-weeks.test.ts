@@ -1,12 +1,13 @@
 // One kind of call over its eight weeks (apps/ops/src/calls/KindWeeksScreen.tsx). Every figure and name is made up.
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { KindWeeks } from "../../apps/ops/src/calls/calls-api.ts";
 import { KindWeeksScreen } from "../../apps/ops/src/calls/KindWeeksScreen.tsx";
 import { callWeeks as copy } from "../../apps/ops/src/content/call-weeks.ts";
 import { addDays } from "../../packages/web-kit/dates.ts";
+import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
@@ -49,6 +50,7 @@ const KIND: KindWeeks = {
 };
 
 let page: HTMLDivElement;
+let actions: HTMLDivElement;
 let root: Root;
 let answer: KindWeeks;
 let asked: string[];
@@ -65,6 +67,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-12-14");
   [answer, asked] = [KIND, []];
   page = document.body.appendChild(document.createElement("div"));
+  actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
     "fetch",
@@ -81,15 +84,22 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  actions.remove();
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+/** The page's head, which holds the week and its arrows, drawn in the page. */
+const HEAD = {
+  ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
+  ...{ setRecordHead: () => undefined, aside: null },
+};
+const inHead = (screen: ReactElement) => createElement(PageHead, { value: { ...HEAD, actions } }, screen);
 const open = async () => {
   act(() => {
-    root.render(createElement(KindWeeksScreen, { kindId: "demo_booking" }));
+    root.render(inHead(createElement(KindWeeksScreen, { kindId: "demo_booking" })));
   });
-  for (let turn = 0; turn < 4; turn += 1) await answered();
+  for (let turn = 0; turn < 6; turn += 1) await answered();
 };
 const plain = (words: string | null | undefined) => (words ?? "").replaceAll(/\s+/g, " ");
 const rows = () =>
@@ -137,6 +147,22 @@ it("draws each week, breaks the line where one had no score, and says what was a
   const words = plain(page.textContent);
   expect(words).toContain("14 Nov First version, Neha");
   expect(words).toContain("12 Dec Brief, Scorecard: Did it ask for the booking?, Arjun");
+});
+
+it("keeps its name and its week, with no figure, while another week is read", async () => {
+  // A week no other test reads: one never answered is still waited for.
+  window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-11-16");
+  answer = { ...KIND, week: "2026-11-16" };
+  await open();
+  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+  const before = [...actions.querySelectorAll("button")].find(
+    (each) => each.getAttribute("aria-label") === copy.previous,
+  );
+  act(() => before?.click());
+  await answered();
+  expect(plain(actions.textContent)).toContain("9 to 15 Nov");
+  expect(page.querySelector("figure")).toBeNull();
+  expect(rows()).toEqual([]);
 });
 
 it("shows the week so far with nothing it was, and one with no call without its figures", async () => {

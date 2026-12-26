@@ -191,6 +191,40 @@ describe("a caller kept from a call", () => {
     expect((await kept()).results).toEqual([]);
   });
 
+  it.each<[string, string, string]>([
+    ["the city staff set", "UPDATE people SET said_city = 'Jaipur', created_at = ?2 WHERE id = ?1", "जयपुर"],
+    [
+      "the city they wait for",
+      "INSERT INTO waitlist_entries (id, person_id, contact_consent_at, created_at, city) VALUES ('w', ?1, ?2, ?2, 'Jaipur')",
+      "जयपुर",
+    ],
+    [
+      "the area of a pincode of ours",
+      "UPDATE people SET pincode = '302001', created_at = ?2 WHERE id = ?1",
+      "Moti Bagh",
+    ],
+    ["the district of a pincode", "UPDATE people SET pincode = '302099', created_at = ?2 WHERE id = ?1", "Tonk"],
+    [
+      "the post office of a pincode",
+      "UPDATE people SET pincode = '302099', created_at = ?2 WHERE id = ?1",
+      "Lal Kothi",
+    ],
+  ])("says nothing of %s, with no address", async (_what, sql, said) => {
+    const app = await holding("care_agent");
+    await run(
+      "INSERT INTO serviceable_pincodes (pincode, area, city) SELECT '302001', 'Moti Bagh', name FROM cities LIMIT 1",
+    );
+    await run(
+      `INSERT INTO pincode_directory (pincode, district, state, office_names, refreshed_on)
+       VALUES ('302099', 'TONK', 'RAJASTHAN', 'Lal Kothi S.O;Civil Lines HO', '2026-10-01')`,
+    );
+    const part = `You are near ${said}.`;
+    expect((await send(app, "keep-caller", { ...CALLER, part })).status).toBe(200);
+    await run("DELETE FROM call_callers");
+    await run(sql, PERSON, "2026-10-01T06:00:00.000Z");
+    expect((await send(app, "keep-caller", { ...CALLER, part })).said).toEqual(["invalid_request", "part.place"]);
+  });
+
   it.each(["line1", "line2", "building", "tower", "landmark"] as const)("says nothing of their %s", async (part) => {
     const app = await holding("care_agent");
     await anAddress(PERSON, { [part]: "Tower 9, near Neem Arcade" });

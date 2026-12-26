@@ -20,13 +20,13 @@ export const nameOf = ({ person, mobile }: Pick<CallListed, "person" | "mobile">
 export const callsApi = {
   calls: (tab: CallTab, city: string | null) =>
     client.get("/api/calls", { query: { tab, ...(city === null ? {} : { city }) } }),
-  call: (call: string) => client.get("/api/calls/{call}", { path: { call } }),
+  call: (id: string) => client.get("/api/calls/{id}", { path: { id } }),
   /** `over` is how many reviews of it the page has read, so somebody else's is never passed over unseen. */
-  review: (call: string, over: number, verdict: Verdict) =>
-    client.post("/api/calls/{call}/review", { path: { call }, body: { over, verdict } }),
-  note: (call: string, note: string) => client.post("/api/calls/{call}/note", { path: { call }, body: { note } }),
-  keepCaller: (call: string, caller: Schemas["CallerKept"]) =>
-    client.post("/api/calls/{call}/keep-caller", { path: { call }, body: caller }),
+  review: (id: string, over: number, verdict: Verdict) =>
+    client.post("/api/calls/{id}/review", { path: { id }, body: { over, verdict } }),
+  note: (id: string, note: string) => client.post("/api/calls/{id}/note", { path: { id }, body: { note } }),
+  keepCaller: (id: string, caller: Schemas["CallerKept"]) =>
+    client.post("/api/calls/{id}/keep-caller", { path: { id }, body: caller }),
 };
 
 /** What the list of those waiting is kept under, for the list itself and for a call's place in it. */

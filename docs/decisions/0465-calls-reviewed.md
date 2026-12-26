@@ -20,14 +20,14 @@ say whether a call went well, or whether a kind of call does what it is for.
    reviewed call can be changed again by anyone in its team.
 4. **A review names how many it was made over.** Of two people at once the first counts, and the second is told and may still change it.
    One sent again because its answer was lost is kept once, and one that would change nothing is refused. Each write asks again that
-   the call is still its team's and in their cities.
+   the call is still its team's and in their cities. The log of who opened what names each call opened, and so its person.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
    given in. Whoever reviews for one team reads that team's alone, though their role looks at the other's clients; whoever only looks
    reads both. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
 6. **Where somebody else took the call it is not scored,** as nothing of their talk is kept
    ([0461](0461-what-a-call-is-told.md), point 13).
 7. **A week is Monday to Sunday in India, and a call counts once,** on the day it was first placed, so another try never moves it out of
-   a week already told. The average is of the scores as they stand; a call not scored is left out.
+   a week already told. One the provider would not take is not placed. The average is of the scores as they stand; a call not scored is left out.
 8. **"It worked" is one of the kind's own answers,** chosen on the kind and kept with its version. Each call goes by the answer chosen in
    the version it was made on, and is counted among those alone: with none chosen it is blank, and a week in which the choice changed
    has a line for each. It is kept beside the version's shape, not in it, as the release before reads that whole and refuses a key it
@@ -36,7 +36,7 @@ say whether a call went well, or whether a kind of call does what it is for.
 10. **An erased person's calls and reviews go. A tally of each call stays:** its kind, day, city, answers, score and cost, and nothing of
     whose it was.
 11. **A caller kept from a call is a card of its kind's,** in words of ours. One with the person's name, a long number, a city of ours or
-    where they live is refused, and the card names no call, so it outlives it.
+    any place we have of them is refused, in English letters or Hindi, and the card names no call, so it outlives it.
 12. **Each Monday morning the team that reviews a kind is told its week in a line:** calls, average score and rules broken, the kind by
     its ID and nobody by name. The next Monday's closes it.
 13. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.

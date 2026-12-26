@@ -148,7 +148,7 @@ function Stops({ tab, shown, waiting }: { readonly tab: CallTab; readonly shown:
   return (
     <p className={typeLook("body", styles.more)}>
       {tab === "waiting"
-        ? more.waiting(shown, waiting, mayCall("POST /api/calls/{call}/review"))
+        ? more.waiting(shown, waiting, mayCall("POST /api/calls/{id}/review"))
         : more.reviewed(shown, city === null && cities.length > 1)}
     </p>
   );

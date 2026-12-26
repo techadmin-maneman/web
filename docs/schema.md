@@ -968,7 +968,7 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.s
 | `reviewed_by` | TEXT | yes |  |  | Who last agreed or changed it, and when; NULL while it waits for its team. |
 | `reviewed_at` | TEXT | yes |  |  |  |
 | `reviews` | INTEGER | no | `0` |  | How many times it was agreed with or changed: a review names the number it was made over. |
-| `first_placed_at` | TEXT | yes |  |  | When it was first placed, whatever its tries since: the week it counts in, kept as its first try ends. NULL until then, and for one placed by a release that does not keep it, which count by the last try. |
+| `first_placed_at` | TEXT | yes |  |  | When it was first placed, whatever its tries since: the week it counts in, kept as that try ends. NULL while the first is under way, where the provider took none of them, and for one placed by a release that does not keep it, which counts by its last try. |
 
 Indexes:
 

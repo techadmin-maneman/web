@@ -120,8 +120,8 @@ const CallSchema = z
   .strict()
   .openapi("ReviewedCall");
 
-const params = z.object({ call: z.string().min(1).max(64) });
-const PATH = "/api/calls/{call}";
+const params = z.object({ id: z.string().min(1).max(64) });
+const PATH = "/api/calls/{id}";
 const answer = {
   description: "The call as it now stands",
   ...json(z.object({ call: CallSchema }).strict().openapi("ReviewedCallAnswer")),
@@ -189,7 +189,11 @@ const noteRoute = opsRoute({
       ),
     },
   },
-  responses: { 200: answer, 404: NO_CALL },
+  responses: {
+    200: answer,
+    400: errorResponse("invalid_request: a note that is empty, or longer than a thousand characters"),
+    404: NO_CALL,
+  },
 });
 
 const keepRoute = opsRoute({
@@ -242,10 +246,10 @@ export function registerOpsCallReviews(app: App): void {
     return c.json({ waiting, more, calls: [...calls] }, 200);
   });
 
-  app.openapi(oneRoute, (c) => answerWith(c, c.req.valid("param").call));
+  app.openapi(oneRoute, (c) => answerWith(c, c.req.valid("param").id));
 
   app.openapi(reviewRoute, async (c) => {
-    const id = c.req.valid("param").call;
+    const id = c.req.valid("param").id;
     const { over, verdict } = c.req.valid("json");
     const said = verdict.what === "agreed" || verdict.said === "" ? undefined : verdict.said;
     const review = { id, over, verdict: { ...verdict, said } };
@@ -256,14 +260,14 @@ export function registerOpsCallReviews(app: App): void {
   });
 
   app.openapi(noteRoute, async (c) => {
-    const id = c.req.valid("param").call;
+    const id = c.req.valid("param").id;
     const noted = { id, note: c.req.valid("json").note };
     const kept = await noteOnCall(c.env.DB, await teamsReviewed(c), noted, written(c));
     return kept === "nothing" ? refuse(c, "not_found") : answerWith(c, id);
   });
 
   app.openapi(keepRoute, async (c) => {
-    const id = c.req.valid("param").call;
+    const id = c.req.valid("param").id;
     const kept = { id, caller: c.req.valid("json") };
     const done = await keepCaller(c.env.DB, await teamsReviewed(c), kept, written(c));
     if (done.outcome === "wrong") return refuse(c, "invalid_request", [`${done.why.at}.${done.why.why}`]);

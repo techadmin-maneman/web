@@ -1,12 +1,13 @@
 // The week of each kind of AI call, as the console shows it (apps/ops/src/calls/WeeksScreen.tsx). All of it is made up.
 
-import { act, createElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CallWeek } from "../../apps/ops/src/calls/calls-api.ts";
 import { useWeekAsked, WeekStepper } from "../../apps/ops/src/calls/WeekStepper.tsx";
 import { WeeksScreen } from "../../apps/ops/src/calls/WeeksScreen.tsx";
 import { callWeeks as copy } from "../../apps/ops/src/content/call-weeks.ts";
+import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
@@ -53,14 +54,19 @@ const LAST: CallWeek = {
 };
 
 let page: HTMLDivElement;
+let actions: HTMLDivElement;
 let root: Root;
 let answer: CallWeek;
 let asked: string[];
+/** What the next read of a week waits for, where it is slow; and whether it fails. */
+let slow: Promise<unknown> | null;
+let isDown: boolean;
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-23T11:00:00Z"), toFake: ["Date"] });
   window.history.replaceState(null, "", "/calls/weeks");
-  [answer, asked] = [LAST, []];
+  [answer, asked, slow, isDown] = [LAST, [], null, false];
   page = document.body.appendChild(document.createElement("div"));
+  actions = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
     "fetch",
@@ -68,7 +74,9 @@ beforeEach(() => {
       const { pathname, search } = new URL(url, "https://ops.maneman.test");
       if (pathname !== "/api/call-weeks") return Promise.reject(new TypeError("offline"));
       asked.push(search);
-      return Promise.resolve(Response.json(answer));
+      if (isDown) return Promise.reject(new TypeError("offline"));
+      const week = new URLSearchParams(search).get("week") ?? answer.week;
+      return Promise.resolve(slow).then(() => Response.json({ ...answer, week }));
     }),
   );
 });
@@ -77,12 +85,19 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  actions.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+/** The page's head, which holds the week and its arrows, drawn in the page. */
+const HEAD = {
+  ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
+  ...{ setRecordHead: () => undefined, aside: null },
+};
+const inHead = (screen: ReactElement) => createElement(PageHead, { value: { ...HEAD, actions } }, screen);
 const open = async () => {
   act(() => {
-    root.render(createElement(WeeksScreen));
+    root.render(inHead(createElement(WeeksScreen)));
   });
   for (let turn = 0; turn < 4; turn += 1) await answered();
 };
@@ -147,5 +162,40 @@ it("steps a week at a time, in the address too, and never to one to come", () =>
   act(() => next()?.click());
   expect(plain(page.textContent)).toBe("21 to 27 Dec, so far");
   expect(window.location.search).toBe("?week=2026-12-21");
-  expect(next()?.disabled).toBe(true);
+  expect(next()?.getAttribute("aria-disabled")).toBe("true");
+  act(() => next()?.click());
+  expect(window.location.search).toBe("?week=2026-12-21");
+});
+
+const press = async (name: string) => {
+  const found = [...actions.querySelectorAll("button")].find((each) => each.getAttribute("aria-label") === name);
+  act(() => found?.click());
+  await answered();
+};
+
+it("goes back two weeks on two presses, and shows no figure of the week left meanwhile", async () => {
+  await open();
+  let come: (value: unknown) => void = () => undefined;
+  slow = new Promise((resolve) => {
+    come = resolve;
+  });
+  await press(copy.previous);
+  await press(copy.previous);
+  expect(plain(actions.textContent)).toContain("30 Nov to 6 Dec");
+  expect(rows()).toEqual([]);
+  come(null);
+  for (let turn = 0; turn < 4; turn += 1) await answered();
+  expect(asked).toEqual(["", "?week=2026-12-07", "?week=2026-11-30"]);
+  expect(rows()).toHaveLength(3);
+});
+
+it("keeps the week and its arrows where it was not read", async () => {
+  isDown = true;
+  await open();
+  expect(plain(actions.textContent)).toContain("14 to 20 Dec");
+  isDown = false;
+  await press(copy.previous);
+  for (let turn = 0; turn < 4; turn += 1) await answered();
+  expect(plain(actions.textContent)).toContain("7 to 13 Dec");
+  expect(rows()).toHaveLength(3);
 });
