@@ -346,7 +346,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const changed = (next: CustomOrders, words: string) => {
     setCustomOrders(next);
     say(words);
-    setRaising(false);
   };
   const answered = (answer: Answer, words: string) => {
     if (answer.ok) changed(answer.body, words);
@@ -366,7 +365,10 @@ export function CustomOrders({ clientId }: { clientId: string }) {
           <RaiseCustomOrder
             clientId={clientId}
             customOrders={current}
-            onRaised={changed}
+            onRaised={(next, words) => {
+              changed(next, words);
+              setRaising(false);
+            }}
             onReread={setCustomOrders}
             onClose={() => {
               setRaising(false);
