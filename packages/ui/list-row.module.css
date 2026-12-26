@@ -5,13 +5,15 @@
 
 @layer ui {
   .list {
+    --row-ground: var(--ui-raised);
+
     margin: 0;
     padding: 0;
     border: var(--list-edge);
     /* Its rules above the first row and below the last, which a look with no box may draw on their own: read on the
        list itself, so a look set on a screen rather than the page is the one that counts. */
     border-block: var(--list-edge-block, var(--list-edge));
-    background: var(--ui-raised);
+    background: var(--row-ground);
     list-style: none;
   }
 
@@ -26,10 +28,9 @@
   }
 
   .tint {
+    --row-ground: var(--ui-tint);
     --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
     --ui-quiet: var(--ui-raised);
-
-    background: var(--ui-tint);
   }
 
   .inPanel:not(:last-child) {
@@ -59,8 +60,8 @@
   }
 
   .row {
+    --row-ground: transparent;
     --initials-small-size: calc(var(--sp-32) + var(--sp-4));
-    --initials-ground: var(--ui-pressed);
 
     position: relative;
     isolation: isolate;
@@ -78,12 +79,14 @@
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
   }
 
-  /* Its ground, under the pointer, pressed or open beside the list: it reaches past the words to either side. */
+  /* Its ground, under the pointer, pressed or open beside the list: it reaches past the words to either side. At rest it
+     is the list's, seen through. A state sets --row-ground, and nothing else paints a row. */
   .row::before {
     position: absolute;
     z-index: calc(-1 * var(--z-raised));
     inset: 0 calc(var(--row-pad-x) - var(--sp-8)) 0 calc(var(--row-pad-start, var(--row-pad-x)) - var(--sp-8));
     border-radius: var(--radius-control);
+    background: var(--row-ground);
     outline-offset: var(--focus-inset);
     content: "";
   }
@@ -198,7 +201,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: var(--row-lead-wrap);
-    color: var(--row-lead-colour);
+    color: var(--row-lead-colour, var(--ui-text-muted));
   }
 
   /* What the row is, at the start, in the strong colour; and the chevron at the end, in the controls' edge. */
@@ -236,10 +239,11 @@
   }
 
   .unfolded {
+    --row-ground: var(--ui-tint);
     --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
     --ui-quiet: var(--ui-raised);
 
-    background: var(--ui-tint);
+    background: var(--row-ground);
   }
 
   .sign {
@@ -355,21 +359,21 @@
   }
 
   @media (hover: hover) {
-    .opens:not(:disabled, .current):hover::before {
-      background: var(--row-over, var(--ui-tint));
+    .opens:not(:disabled, .current):hover {
+      --row-ground: var(--row-over, var(--ui-tint));
     }
   }
 
-  .current::before,
-  .opens:not(:disabled):active::before {
-    background: var(--ui-pressed);
-  }
-
-  /* On that ground the mark's own would be lost, and the words beneath words take the ink that reads on it. */
+  /* On this ground the mark's own would be lost, and quiet words and late ones take the inks that read on it. */
   .current,
   .opens:not(:disabled):active {
+    --row-ground: var(--ui-pressed);
     --initials-ground: var(--ui-raised);
     --ui-text-muted: var(--ui-text-pressed);
+    --ui-text-soft: var(--ui-text-pressed);
+    --status-note: var(--ui-text-pressed);
+    --status-error: var(--status-error-pressed);
+    --ui-error: var(--status-error-pressed);
   }
 
   /* ---- On its way: bars where the words will stand ------------------------------------------------------------- */

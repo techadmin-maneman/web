@@ -38,13 +38,16 @@
     --figure-weight: var(--weight-semibold);
   }
 
+  /* A state sets --row-ground, and every cell reads it, the column of buttons kept in view too (./table.module.css). */
+  .open > .over > *,
+  .over:has(.toggle:active) > *,
+  .beneath > * {
+    background: var(--row-ground);
+  }
+
   .open > .over {
     --row-ground: var(--ui-tint);
     --ui-quiet: var(--ui-raised);
-  }
-
-  .open > .over > * {
-    background: var(--ui-tint);
   }
 
   /* Open, it stands on the ground a row lights to, so under the pointer it goes a step darker. */
@@ -52,20 +55,15 @@
     .open > .over:hover {
       --row-ground: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
     }
-
-    .open > .over:hover > * {
-      background: var(--row-ground);
-    }
   }
 
-  /* The table's column of buttons, kept in view, stands on --row-ground (./table.module.css). */
   .over:has(.toggle:active) {
     --row-ground: var(--ui-pressed);
     --ui-text-muted: var(--ui-text-pressed);
-  }
-
-  .over:has(.toggle:active) > * {
-    background: var(--ui-pressed);
+    --ui-text-soft: var(--ui-text-pressed);
+    --status-note: var(--ui-text-pressed);
+    --status-error: var(--status-error-pressed);
+    --ui-error: var(--status-error-pressed);
   }
 
   /* The rows it opens to come down from under it. */
@@ -77,10 +75,6 @@
   .beneath,
   .opens {
     animation: opens var(--duration-travel) var(--ease-house);
-  }
-
-  .beneath > * {
-    background: var(--ui-raised);
   }
 
   /* In past the sign and its gap, to where the name above starts. */

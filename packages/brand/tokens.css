@@ -288,6 +288,7 @@
 
   /* A state's words, and its wash behind them. Gold is never a state. */
   --status-error: var(--red-700); /* wrong, late, failed, out */
+  --status-error-pressed: var(--status-error); /* the same on --ui-pressed */
   --status-warning: var(--amber-700); /* waiting, held, low */
   --status-done: var(--green-700); /* done, paid */
   --status-saved: var(--status-done);
@@ -354,6 +355,7 @@
   --border-subtle: var(--ink-line);
   --border-control: var(--white-055);
   --status-error: var(--error-on-ink);
+  --status-error-pressed: var(--status-error);
   --status-warning: var(--error-on-ink);
   --status-saved: var(--white);
   --status-done: var(--white);

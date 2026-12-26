@@ -305,10 +305,12 @@
     /* A row's least height: two lines' worth, unless a list of one-line rows sets less. */
     --row-min-height: var(--sp-64);
     /* What a list may set for its rows, unset here so that each falls back in ./list-row.module.css: where their words
-       start and where their own buttons do, their names' colour, their figures' weight, and the ground they light to. */
+       start and where their own buttons do, their names' colour and their lead's, their figures' weight, and the ground
+       they light to. */
     --row-pad-start: initial;
     --row-action-start: initial;
     --row-title-colour: initial;
+    --row-lead-colour: initial;
     --row-figure-weight: initial;
     --row-over: initial;
     /* How far in from its box what unfolds stands, past the chevron and its gap: 46 px. */
@@ -324,7 +326,6 @@
     --scan-height: auto;
     --scan-ground: var(--ink);
     /* A list row's lead column (./list-row.module.css), and the weight of its title. */
-    --row-lead-colour: var(--ui-text-muted);
     --row-lead-wrap: nowrap;
     --row-lead-align: auto;
     --row-lead-width: calc(var(--sp-64) + var(--sp-16));

@@ -17,13 +17,17 @@
     border-radius: inherit;
   }
 
+  /* Its state sets --row-ground, and it alone paints it, as a row does (./list-row.module.css). */
   .foldSummary {
+    --row-ground: transparent;
+
     display: flex;
     align-items: center;
     gap: var(--sp-12);
     min-height: calc(var(--sp-48) + var(--sp-4));
     padding: var(--sp-8) var(--sp-16);
     border-radius: calc(var(--radius-card) - var(--hairline));
+    background: var(--row-ground);
     color: var(--ui-text);
     list-style: none;
     cursor: pointer;
@@ -50,9 +54,10 @@
   }
 
   .fold[open] > .foldSummary {
+    --row-ground: var(--ui-tint);
+
     border-bottom-right-radius: 0;
     border-bottom-left-radius: 0;
-    background: var(--ui-tint);
   }
 
   .fold[open] > .foldSummary > .turns {
@@ -61,19 +66,22 @@
 
   @media (hover: hover) {
     .foldSummary:hover {
-      background: var(--ui-tint);
+      --row-ground: var(--ui-tint);
     }
 
     .fold[open] > .foldSummary:hover {
-      background: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+      --row-ground: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
     }
   }
 
   .fold > .foldSummary:active,
   .fold[open] > .foldSummary:active {
+    --row-ground: var(--ui-pressed);
     --ui-text-muted: var(--ui-text-pressed);
-
-    background: var(--ui-pressed);
+    --ui-text-soft: var(--ui-text-pressed);
+    --status-note: var(--ui-text-pressed);
+    --status-error: var(--status-error-pressed);
+    --ui-error: var(--status-error-pressed);
   }
 
   .foldSummary:focus-visible {

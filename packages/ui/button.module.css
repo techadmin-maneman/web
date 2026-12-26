@@ -251,6 +251,10 @@
     transition: none;
   }
 
+  .secondary.danger:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    color: var(--status-error-pressed);
+  }
+
   /* ---- Not usable ----------------------------------------------------------- */
 
   .primary:disabled,

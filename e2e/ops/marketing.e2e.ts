@@ -462,6 +462,23 @@ test("keeps each Meta ad's row as high at 1024 as at 1440", async ({ page }) => 
   await expect.poll(heights).toEqual(wide);
 });
 
+test("lights a row to the last of the columns kept in view, at 1024", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page);
+  const row = page.getByRole("region", { name: copy.meta.title }).locator("table").first().locator("tbody tr").first();
+  const grounds = () =>
+    row.evaluate((element) => [...element.children].map((cell) => getComputedStyle(cell).backgroundColor));
+  await expect(row).toBeVisible();
+  // At rest a kept one hides the figures that pass beneath it.
+  const [, kept = ""] = (await grounds()).slice(-2);
+  expect((await grounds()).slice(-2)).toEqual([kept, kept]);
+  expect(kept).not.toMatch(/, 0\)$/);
+  await row.hover();
+  const lit = new Set(await grounds());
+  expect(lit.size).toBe(1);
+  expect(lit).not.toContain(kept);
+});
+
 // 1280: the side menu is in full, and Meta's ads run past their panel.
 for (const width of [1024, 1280]) {
   test(`keeps what holds each row back, and Meta's rating, in view at ${String(width)} as the figures scroll`, async ({

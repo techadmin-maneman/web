@@ -764,7 +764,7 @@
     .table[data-cards] tbody tr:hover {
       --ui-quiet: var(--ui-raised);
 
-      background: var(--ui-ground);
+      background: var(--row-ground);
     }
   }
 

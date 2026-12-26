@@ -341,7 +341,7 @@
   .why:not(.places) :is(th, td).after {
     position: sticky;
     padding-left: var(--sp-16);
-    background: var(--ui-raised);
+    background: var(--row-ground);
   }
   .why:not(.places) :is(th, td).after:last-child {
     right: 0;
@@ -353,11 +353,6 @@
     right: var(--ops-column-state);
   }
   .why:not(.places) thead th.after {
-    background: var(--ui-ground);
-  }
-}
-@media (min-width: 601px) and (max-width: 1419px) and (hover: hover) {
-  .why:not(.places) tbody tr:hover > .after {
     background: var(--ui-ground);
   }
 }
