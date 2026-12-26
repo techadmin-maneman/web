@@ -132,6 +132,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
     ["With a day", () => row({ onClick: nothing, end: LISTS.third.meta, endTone: "muted" })],
     ["A page elsewhere", () => row({ href: "https://maneman.in", end: undefined })],
+    ["A document, in a tab of its own", () => row({ leaves: true, onClick: nothing })],
     ["With its own action", () => row({ onClick: nothing, action: <RowButton>{ACTS.assign}</RowButton> })],
     [STATES.chosen, () => row({ current: true, onClick: nothing })],
     [STATES.off, () => row({ disabled: true, onClick: nothing })],
@@ -158,6 +159,23 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
         </ListRows>
       ),
     ],
+    [
+      "On a tint, one chosen",
+      () => (
+        <ListRows label={LISTS.visits} tint>
+          {[LISTS.first, LISTS.second].map((each) => (
+            <ListRow
+              key={each.title}
+              title={each.title}
+              meta={each.meta}
+              end={each.end}
+              current={each === LISTS.first}
+              onClick={nothing}
+            />
+          ))}
+        </ListRows>
+      ),
+    ],
   ]),
   ...shown("ViewRows", [[STATES.rest, () => viewRows(PAYMENTS)]]),
   ...shown("ExpandListRow", [
@@ -175,7 +193,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
                 label={LISTS.orders[1].name}
               >
                 {LISTS.orders[1].pieces.map((piece) => (
-                  <ListRow key={piece.name} title={piece.name} end={piece.count} />
+                  <ListRow key={piece.name} title={piece.name} end={piece.count} endTone="plain" />
                 ))}
               </ExpandListRow>
             </ListRows>

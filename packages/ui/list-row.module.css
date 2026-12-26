@@ -27,6 +27,7 @@
 
   .tint {
     --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    --ui-quiet: var(--ui-raised);
 
     background: var(--ui-tint);
   }
@@ -148,7 +149,7 @@
     .action {
       flex: 1 1 100%;
       min-width: 0;
-      padding: 0 var(--row-pad-x) var(--sp-12);
+      padding: 0 var(--row-pad-x) var(--sp-12) var(--row-action-start, var(--row-pad-x));
     }
   }
 
@@ -229,8 +230,14 @@
     gap: calc(var(--fold-in) - var(--row-pad-x) - var(--icon-sm));
   }
 
+  /* Its own buttons stand where its name does. */
+  .unfolds > .action {
+    --row-action-start: var(--fold-in);
+  }
+
   .unfolded {
     --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    --ui-quiet: var(--ui-raised);
 
     background: var(--ui-tint);
   }
@@ -343,7 +350,7 @@
   }
 
   @media (hover: hover) {
-    .opens:not(:disabled):hover::before {
+    .opens:not(:disabled, .current):hover::before {
       background: var(--row-over, var(--ui-tint));
     }
   }
