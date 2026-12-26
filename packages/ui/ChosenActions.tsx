@@ -8,6 +8,7 @@
 //   <tr><ChooseHead choosing={choosing} />…</tr>
 //   <tr><ChooseRow choosing={choosing} row={code} name={code.code} />…</tr>
 
+import { isFocusFree } from "./arrival.ts";
 import { VERBS } from "@maneman/brand/action-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
@@ -329,7 +330,7 @@ export function ChosenPlace({ count, children }: { readonly count: number; reado
   const place = useRef<HTMLDivElement>(null);
   const inside = useRef(false);
   useEffect(() => {
-    if (inside.current && document.activeElement === document.body) place.current?.focus({ preventScroll: true });
+    if (inside.current && isFocusFree()) place.current?.focus({ preventScroll: true });
   }, [count]);
   return (
     <div

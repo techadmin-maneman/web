@@ -3,6 +3,7 @@
 // task is a row in a queue the database keeps (src/policy/tasks.ts), so it leaves when that row is decided. A row opens
 // its drawer (./TaskDetail.tsx) and ends with its step (./RowStep.tsx); on a phone the rows are a list.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -379,7 +380,7 @@ function useView(alerts: number | null, tasksHeading: RefObject<HTMLHeadingEleme
   useEffect(() => {
     if (view !== "alerts" || alerts !== 0) return;
     setView("tasks");
-    if (document.activeElement === document.body) tasksHeading.current?.focus();
+    if (isFocusFree()) tasksHeading.current?.focus();
   }, [view, alerts, tasksHeading, setView]);
   return [alerts === 0 && view === "alerts" ? "tasks" : view, setView] as const;
 }

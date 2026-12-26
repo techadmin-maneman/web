@@ -2,6 +2,7 @@
 // chosen, on Activity's bar and above a client's own entries; Clear takes them all off. A client is found by name and
 // picked (FindClient), and shown beside them, as what only a link narrows to is, as a filter to take off.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import type { Choice } from "@maneman/ui/Field";
 import { SelectField } from "@maneman/ui/Field";
 import { SearchMenu } from "@maneman/ui/SearchMenu";
@@ -80,7 +81,7 @@ export function Narrow({
     // A chip's cross goes with what it took off, as Clear does under a finger: the focus goes to the first list, not to
     // the page's top. A choice made by a finger may leave nothing focused too, and moves nothing.
     const takenOff = Object.keys(askedOf(filters)).length < Object.keys(askedOf(before)).length;
-    if (takenOff && document.activeElement === document.body) first.current?.querySelector("select")?.focus();
+    if (takenOff && isFocusFree()) first.current?.querySelector("select")?.focus();
   }, [filters]);
   const picked = staffPicked(filters);
   const who = useWho(picked);

@@ -8088,6 +8088,35 @@
    "id": "M693",
    "class": "ui",
    "triggers": [
+    "focus",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page-wide helper that acts after a few frames where a screen has not: a screen drawn later than that, on a busy machine, still gets its own way",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "test/node/architecture/keyboard-handed-on.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M694",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a browser fake set after another (page.clock after a stubbed timer) puts its own back: ask the page that the fake still holds before the picture",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "e2e/kit/pictures.kit.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M695",
+   "class": "ui",
+   "triggers": [
     "style",
     "shared"
    ],
@@ -8099,7 +8128,7 @@
    "automate": "test"
   },
   {
-   "id": "M694",
+   "id": "M696",
    "class": "ui",
    "triggers": [
     "shared"
@@ -8112,7 +8141,7 @@
    "automate": "test"
   },
   {
-   "id": "M695",
+   "id": "M697",
    "class": "async",
    "triggers": [
     "async",
@@ -8126,7 +8155,7 @@
    "automate": "test"
   },
   {
-   "id": "M696",
+   "id": "M698",
    "class": "async",
    "triggers": [
     "async",
@@ -8140,7 +8169,7 @@
    "automate": "test"
   },
   {
-   "id": "M697",
+   "id": "M699",
    "class": "a11y",
    "triggers": [
     "ui",
@@ -8154,7 +8183,7 @@
    "automate": "test"
   },
   {
-   "id": "M698",
+   "id": "M700",
    "class": "async",
    "triggers": [
     "async",
@@ -8168,7 +8197,7 @@
    "automate": "test"
   },
   {
-   "id": "M699",
+   "id": "M701",
    "class": "async",
    "triggers": [
     "async",
@@ -8182,7 +8211,7 @@
    "automate": "test"
   },
   {
-   "id": "M700",
+   "id": "M702",
    "class": "async",
    "triggers": [
     "async",
