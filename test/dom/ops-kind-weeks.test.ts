@@ -1,0 +1,121 @@
+// One kind of call over its eight weeks (apps/ops/src/calls/KindWeeksScreen.tsx). Every figure and name is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { KindWeeks } from "../../apps/ops/src/calls/calls-api.ts";
+import { KindWeeksScreen } from "../../apps/ops/src/calls/KindWeeksScreen.tsx";
+import { callWeeks as copy } from "../../apps/ops/src/content/call-weeks.ts";
+import { addDays } from "../../packages/web-kit/dates.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { answered } from "./render-hook.ts";
+
+const figures = { placed: 64, answered: 38, worked: 14, score: 78, scored: 36, broken: 0, low_waiting: 2 };
+const KIND: KindWeeks = {
+  ...{ week: "2026-12-14", this_week: "2026-12-21", id: "demo_booking", name: "Demo booking" },
+  ...{ worked_when: "Wants a demo", low_below: 70, is_first: false },
+  figures: { ...figures, cost_cents: 412 },
+  was: { ...figures, placed: 51, answered: 29, worked: 13, score: 82, cost_cents: 336 },
+  weeks: [71, 73, null, 81, 83, 82, 82, 78].map((score, nth) => ({
+    ...{ week: addDays("2026-10-26", nth * 7), score, answered: score === null ? 0 : 12 + nth },
+  })),
+  approved: [
+    { on: "2026-11-14", by: "neha.kapoor@team.test", changes: [] },
+    {
+      ...{ on: "2026-12-12", by: "arjun.rao@team.test" },
+      changes: [{ part: "brief" }, { part: "scorecard", name: "Did it ask for the booking?", how: "added" }],
+    },
+  ],
+  lines: [
+    { question: "Did it keep to Hinglish?", yes: 21, known: 36, was: { yes: 22, known: 28 } },
+    { question: "Were its facts right?", yes: 33, known: 38, was: null },
+    { question: "Did it understand them?", yes: 0, known: 0, was: null },
+  ],
+};
+
+let page: HTMLDivElement;
+let root: Root;
+let answer: KindWeeks;
+let asked: string[];
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-23T11:00:00Z"), toFake: ["Date"] });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1100);
+  window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-12-14");
+  [answer, asked] = [KIND, []];
+  page = document.body.appendChild(document.createElement("div"));
+  root = createRoot(page);
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string) => {
+      const { pathname, search } = new URL(url, "https://ops.maneman.test");
+      if (pathname !== "/api/call-weeks/demo_booking") return Promise.reject(new TypeError("offline"));
+      asked.push(search);
+      return Promise.resolve(Response.json(answer));
+    }),
+  );
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+const open = async () => {
+  act(() => {
+    root.render(createElement(KindWeeksScreen, { kindId: "demo_booking" }));
+  });
+  for (let turn = 0; turn < 4; turn += 1) await answered();
+};
+const plain = (words: string | null | undefined) => (words ?? "").replaceAll(/\s+/g, " ");
+const rows = () =>
+  [...page.querySelectorAll("tbody tr")].map((row) => [...row.children].map((cell) => plain(cell.textContent)));
+
+it("sets the week's figures beside the week before, and its lines the worst first", async () => {
+  await open();
+  expect(asked).toEqual(["?week=2026-12-14"]);
+  const words = plain(page.textContent);
+  for (const tile of ["Answered38 of 64was 29 of 51", "Wants a demo14 of 38was 13 of 29", "Score78was 82"])
+    expect(words).toContain(tile);
+  expect(words).toContain("CostUSD 4.12was USD 3.36");
+  expect(rows().map((row) => row.slice(0, 2))).toEqual([
+    ["Did it keep to Hinglish?", "21 of 36"],
+    ["Were its facts right?", "33 of 38"],
+    ["Did it understand them?", expect.not.stringContaining("0 of 0")],
+  ]);
+});
+
+it("draws each week, breaks the line where one had no score, and says what was approved between", async () => {
+  await open();
+  expect(page.querySelectorAll("circle")).toHaveLength(7);
+  expect(page.querySelector("path")?.getAttribute("d")?.match(/M/g)).toHaveLength(2);
+  const read = [...(page.querySelector("figure ul")?.children ?? [])].map((each) => plain(each.textContent));
+  expect(read.slice(0, 3)).toEqual(["26 Oct: 71, 12 calls", "2 Nov: 73, 13 calls", "9 Nov: 0 calls"]);
+  const words = plain(page.textContent);
+  expect(words).toContain("14 Nov First version, Neha");
+  expect(words).toContain("12 Dec Brief, Scorecard: Did it ask for the booking?, Arjun");
+});
+
+it("shows the week so far with nothing it was, and one with no call without its figures", async () => {
+  answer = { ...KIND, week: KIND.this_week };
+  await open();
+  expect(plain(page.textContent)).not.toMatch(/was |Week before/);
+  act(() => {
+    root.unmount();
+  });
+  root = createRoot(page);
+  window.history.replaceState(null, "", "/calls/weeks/demo_booking?week=2026-12-07");
+  answer = { ...KIND, week: "2026-12-07", figures: null };
+  await open();
+  expect(page.textContent).toContain(copy.none);
+  expect(rows()).toEqual([]);
+});

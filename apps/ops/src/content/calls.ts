@@ -3,6 +3,13 @@
 import { clockOf, indiaDate, addDays } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
+import type { components } from "../api-schema.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { timeline } from "./timeline.ts";
+
+type Call = components["schemas"]["ReviewedCall"];
+type Last = NonNullable<Call["last"]>;
+type Answer = Call["lines"][number]["answer"];
 
 const upper = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
@@ -17,6 +24,38 @@ function lostOn({ question, answer }: { readonly question: string; readonly answ
   if (were?.[1] !== undefined && were[2] !== undefined)
     return `${upper(were[1])} ${answer === "no" ? "not" : "partly"} ${were[2]}`;
   return `${question} ${upper(answer)}`;
+}
+
+/** A moment in a sentence: "today, 4:20 pm", "yesterday, 6:05 pm", "22 Dec, 5:10 pm". */
+function moment(at: string, today: string): string {
+  const date = indiaDate(at);
+  const near = new Map([
+    [today, "today"],
+    [addDays(today, -1), "yesterday"],
+  ]);
+  return `${near.get(date) ?? plainDate(date)}, ${clockOf(at)}`;
+}
+
+const ANSWERS: Readonly<Record<Answer, string>> = { yes: "Yes", partly: "Partly", no: "No", not_known: "Not known" };
+
+/** What somebody did to a call while it was being read, `own` being the question of the line that is open. */
+function first(
+  last: Last,
+  { who, today, question, own }: { who: string; today: string; question: string | null; own: boolean },
+): string {
+  const at = indiaDate(last.at) === today ? `at ${clockOf(last.at)}` : `on ${moment(last.at, today)}`;
+  const why = last.said === null ? "." : `: “${last.said}”`;
+  switch (last.what) {
+    case "line": {
+      const what = own || question === null ? "this" : `“${question}”`;
+      return `${who} changed ${what} to ${ANSWERS[last.answer ?? "not_known"]} ${at}${why}`;
+    }
+    case "rules":
+      return `${who} changed the rules it broke ${at}${why}`;
+    case "agreed":
+    case "note":
+      return `${who} agreed with this score ${at}, while you were reading.`;
+  }
 }
 
 export const calls = {
@@ -42,14 +81,7 @@ export const calls = {
   lostOn,
   was: (score: number) => `was ${String(score)}`,
   /** "Today, 12:40 pm", "Yesterday, 6:05 pm", or "22 Dec, 5:10 pm". */
-  when: (at: string, today: string): string => {
-    const date = indiaDate(at);
-    const near = new Map([
-      [today, "Today"],
-      [addDays(today, -1), "Yesterday"],
-    ]);
-    return keptWhole(`${near.get(date) ?? plainDate(date)}, ${clockOf(at)}`);
-  },
+  when: (at: string, today: string): string => keptWhole(upper(moment(at, today))),
   /** "2 min 10 sec", "14 sec" or "3 min". */
   length: (seconds: number): string => {
     const all = Math.round(seconds);
@@ -59,5 +91,88 @@ export const calls = {
       ...(sec === 0 && min > 0 ? [] : [`${String(sec)} sec`]),
     ];
     return keptWhole(parts.join(" "));
+  },
+  /** One call's own page. */
+  page: {
+    missing: "This call isn’t here any more.",
+    badges: { rule_broken: "Rule broken", low: "Low", reviewed: "Reviewed" },
+    cameTo: timeline.call.cameTo,
+    /** Who spoke for us, on a call with no voice chosen. */
+    assistant: timeline.call.assistant,
+    place: (nth: number, all: number) => keptWhole(`${String(nth)} of ${String(all)}`),
+    previous: "The call before",
+    next: "The call after",
+    agree: "Agree and next",
+    leave: "Leave unscored, next",
+    last: "Reviewed. That was the last one.",
+    said: "What was said",
+    whole: (length: string) => `Whole call, ${length}`,
+    noWords: "No words were kept.",
+    found: "Found out",
+    score: "Score",
+    of: "of 100",
+    low: (below: number) => keptWhole(`Low is below ${String(below)}`),
+    was: (score: string) => `was ${score}`,
+    unscored: { somebody_else: "Somebody else answered", too_short: "Too short to judge", none_came: "No score came" },
+    reviewedBy: (who: string, at: string, today: string) => keptWhole(`Reviewed by ${who}, ${moment(at, today)}`),
+    answers: ANSWERS,
+    rule: (rule: string) => `Rule broken: ${rule}`,
+    rules: "Rules",
+    noneBroken: "None broken",
+    broken: "Broken",
+    notBroken: "Not broken",
+    rest: (passed: number, unknown: number) =>
+      keptWhole(
+        [
+          ...(passed > 0 ? [`${String(passed)} passed`] : []),
+          ...(unknown > 0 ? [`${String(unknown)} not known`] : []),
+        ].join(", "),
+      ) || "No rule broken",
+    change: "Change",
+    changeLabel: (what: string) => `Change: ${what}`,
+    noteBy: (who: string, at: string, today: string) => keptWhole(`${who}, ${moment(at, today)}`),
+    brief: "Fix the brief",
+    library: "Add to the library",
+    added: "Added to the library.",
+    first,
+    still: "You can still change it.",
+    line: {
+      first: "First answer",
+      yours: "Your answer",
+      why: "Why, if you want to say",
+      save: "Save",
+    },
+    rulesTitle: "Rules broken",
+    without: (score: string) => `Without a broken rule: ${score}`,
+    note: { title: "Add note", box: "Note" },
+    keep: {
+      title: "Keep as a test caller",
+      name: "Name",
+      part: "Your part",
+      hint: "A line each. Leave out names, numbers and places.",
+      goesWell: "Goes well when",
+      add: "Keep caller",
+      done: "Test caller kept.",
+    },
+    errors: {
+      note: "Write the note.",
+      name: "Name the caller.",
+      part: "Say what the caller says.",
+      goes_well: "Say when it goes well.",
+      empty: "Fill this in.",
+      length: "Say it in fewer words.",
+      line_break: "Keep it to one line.",
+      person: "Leave out their name.",
+      number: "Leave out long numbers.",
+      place: "Leave out where they are.",
+      name_taken: "This kind has a caller of that name.",
+      not_found: "This call isn’t here any more.",
+      superseded: FAILED,
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      internal_error: UNCONFIRMED,
+      unknown: FAILED,
+    } as Readonly<Record<string, string>>,
   },
 };

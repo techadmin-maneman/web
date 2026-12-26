@@ -8,26 +8,17 @@ import form from "@maneman/ui/forms.module.css";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { clockAt } from "@maneman/web-kit/dates";
-import { quantity } from "@maneman/web-kit/figures";
 import { useCallback } from "react";
 import { timeline } from "../content/timeline.ts";
 import { useAccess } from "../lib/access.ts";
+import { foundWords } from "../lib/found-answer.ts";
 import styles from "./call-drawer.module.css";
 import { clientsApi } from "./clients-api.ts";
-import { dayOf, momentOf, noteOf, shortOf, type About, type Of } from "./timeline-words.ts";
+import { momentOf, noteOf, shortOf, type About, type Of } from "./timeline-words.ts";
 
 const copy = timeline.call;
 
 type Call = Of<"call">;
-
-function answerWords({ type, answer }: Call["found"][number]): string {
-  if (answer === null) return copy.answers.notKnown;
-  if (typeof answer === "boolean") return answer ? copy.answers.yes : copy.answers.no;
-  if (typeof answer === "number") return quantity(answer);
-  if (type === "time") return clockAt(answer);
-  return type === "day" ? dayOf(answer) : answer;
-}
 
 function Transcript({ call, about }: { readonly call: Call; readonly about: About }) {
   const { clientId } = about;
@@ -79,7 +70,7 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
           <h3 className={typeLook("card", form.ruleTitle)}>{copy.found}</h3>
           <div className={form.record}>
             {found.map((each) => (
-              <ReadRow key={each.name} label={each.name} value={answerWords(each)} />
+              <ReadRow key={each.name} label={each.name} value={foundWords(each)} />
             ))}
           </div>
         </section>

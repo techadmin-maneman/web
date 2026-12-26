@@ -9,6 +9,7 @@ import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Table } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
 import { failedRequestId, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -21,15 +22,15 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
-import { staffName } from "../lib/who.ts";
+import { staffFirstName } from "../lib/who.ts";
 import { callPath } from "./call-path.ts";
-import { callsApi, type CallListed, type CallTab } from "./calls-api.ts";
+import { callsApi, waitingKey, type CallListed, type CallTab } from "./calls-api.ts";
+import { useWasLast } from "./last-one.ts";
 import styles from "./calls-screen.module.css";
 
 const TABS = ["waiting", "reviewed"] as const satisfies readonly CallTab[];
 
 const isBad = ({ standing }: CallListed): boolean => standing === "rule_broken" || standing === "low";
-const firstName = (email: string): string => staffName(email).split(" ")[0] ?? email;
 
 /** Why it is where it is in the list: the rules it broke, why it has no score, or the line it lost most on. */
 function whyOf({ rules, unscored, line }: CallListed): string {
@@ -94,7 +95,7 @@ function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: C
             </td>
             <td>{call.kind}</td>
             <td>{copy.when(call.at, today)}</td>
-            <td>{call.reviewed === null ? copy.length(call.seconds) : firstName(call.reviewed.by)}</td>
+            <td>{call.reviewed === null ? copy.length(call.seconds) : staffFirstName(call.reviewed.by)}</td>
           </tr>
         ))}
       </tbody>
@@ -131,7 +132,11 @@ function List({ calls, tab }: { readonly calls: readonly CallListed[]; readonly 
 export function CallsScreen() {
   const { city } = useCity();
   const [tab, setTab] = useViewAsked(TABS, "waiting");
-  const [loaded, retry] = useLoad(useCallback(() => callsApi.calls(tab, city), [tab, city]));
+  const [loaded, retry] = useLoad(
+    useCallback(() => callsApi.calls(tab, city), [tab, city]),
+    waitingKey(tab, city),
+  );
+  const wasLast = useWasLast();
   const waiting = valueOfLoad(loaded)?.waiting ?? 0;
   return (
     <>
@@ -146,6 +151,7 @@ export function CallsScreen() {
           ]}
         />
       </Toolbar>
+      {wasLast && <Toast>{copy.page.last}</Toast>}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />}
       {loaded.state === "loaded" && <List calls={loaded.value.calls} tab={tab} />}

@@ -1,0 +1,414 @@
+// One AI call reviewed on its own page (apps/ops/src/calls/): its score agreed with or changed, somebody else first, an
+// answer lost, the last of them, and what may only be read. The server here keeps the call as the API does. Every
+// person and word is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Call, CallListed, Verdict } from "../../apps/ops/src/calls/calls-api.ts";
+import { CallScreen } from "../../apps/ops/src/calls/CallScreen.tsx";
+import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
+import { nextOf } from "../../apps/ops/src/calls/reviewing.ts";
+import { calls } from "../../apps/ops/src/content/calls.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
+import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
+import { CLOSE } from "../../packages/ui/words.ts";
+import { scoreOf } from "../../src/policy/call-scores.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { answered } from "./render-hook.ts";
+
+const copy = calls.page;
+const [NEHA, ARJUN] = ["neha.kapoor@team.test", "arjun.rao@team.test"];
+const NOW = "2026-12-23T11:02:00.000Z";
+const line = (key: string, question: string, answer: "yes" | "partly" | "no" | "not_known", why: string | null) => ({
+  ...{ key, question, answer, first: answer, why, change: null },
+});
+
+const CALL: Call = {
+  ...{ id: "c-1", person: "Rohan Bedi", person_id: "p-1", kind: "Demo booking", kind_id: "demo_booking" },
+  ...{ team: "growth", result: "done", standing: "low", rules: [], unscored: null, low_below: 70, voice: "asha" },
+  ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
+  ...{ reviews: 0, mine: true, notes: [], last: null },
+  line: { question: "Did it keep to Hinglish?", answer: "no" },
+  turns: [
+    { who: "assistant", said: "Is this a good time to talk?" },
+    { who: "person", said: "Haan, bolo." },
+  ],
+  found: [
+    { name: "Wants a demo", type: "yes_no", answer: true },
+    { name: "Day they want", type: "day", answer: "2026-12-27" },
+    { name: "Time they want", type: "time", answer: null },
+  ],
+  lines: [
+    line("facts", "Were its facts right?", "yes", null),
+    line("asked", "Did it ask for the booking?", "partly", "It offered Saturday, and let it go."),
+    line("natural", "Did it sound natural?", "yes", null),
+    line("hinglish", "Did it keep to Hinglish?", "no", "It stayed in English."),
+    line("understood", "Did it understand them?", "not_known", null),
+  ],
+  never: [
+    { rule: "Said a price", broken: false, first: false, why: null },
+    { rule: "Claimed a cure", broken: false, first: false, why: null },
+  ],
+};
+
+/** The call as the server has it, and those that wait. */
+let call: Call;
+let waiting: string[];
+let sent: { path: string; body: Record<string, unknown> }[];
+/** Runs before the next write is looked at, as somebody else's would. */
+let first: (() => void) | null;
+let isLost: boolean;
+
+/** Reviews the call as the API does: a row of its own, the score worked out again, the first never written over. */
+function review(verdict: Verdict, by: string): void {
+  const why = "said" in verdict && verdict.said !== "" ? (verdict.said ?? null) : null;
+  const lines = call.lines.map((each) =>
+    verdict.what === "line" && each.key === verdict.line
+      ? { ...each, answer: verdict.answer, change: { by, at: NOW, said: why } }
+      : each,
+  );
+  const never = call.never.map((rule, nth) =>
+    verdict.what === "rules" ? { ...rule, broken: verdict.broken.includes(nth) } : rule,
+  );
+  const isBroken = never.some(({ broken }) => broken);
+  const score = scoreOf(
+    lines.map(({ answer }) => answer),
+    isBroken,
+  );
+  const judged = score !== null && score < 70 ? ("low" as const) : ("fine" as const);
+  call = {
+    ...{ ...call, lines, never, score, reviews: call.reviews + 1, reviewed: { by, at: NOW } },
+    standing: isBroken ? "rule_broken" : judged,
+    rules: never.filter(({ broken }) => broken).map(({ rule }) => rule),
+    last: {
+      what: verdict.what,
+      line: verdict.what === "line" ? verdict.line : null,
+      answer: verdict.what === "line" ? verdict.answer : null,
+      ...{ said: why, by, at: NOW },
+    },
+  };
+  waiting = waiting.filter((id) => id !== call.id);
+}
+
+const refused = (code: string, status: number, fields?: string[]) =>
+  Response.json({ error: { code, request_id: "r-1", ...(fields === undefined ? {} : { fields }) } }, { status });
+
+interface Given {
+  readonly over?: number;
+  readonly verdict?: Verdict;
+  readonly note?: string;
+  readonly part?: string;
+}
+let mine: string;
+function write(path: string, given: Given): Response {
+  first?.();
+  first = null;
+  if (path.endsWith("/note")) {
+    call = { ...call, notes: [...call.notes, { note: given.note ?? "", by: NEHA, at: NOW }] };
+  } else if (path.endsWith("/keep-caller")) {
+    if (given.part?.includes("Rohan") === true) return refused("invalid_request", 400, ["part.person"]);
+  } else if (given.verdict !== undefined) {
+    const same = JSON.stringify(given);
+    if (given.over !== call.reviews) {
+      if (mine !== same) return refused("superseded", 409);
+    } else {
+      review(given.verdict, NEHA);
+      mine = same;
+    }
+  }
+  return Response.json({ call });
+}
+
+const listed = (id: string): CallListed => {
+  const { person, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed } = CALL;
+  return {
+    ...{ id, person, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed },
+    line: CALL.line,
+  };
+};
+
+let page: HTMLDivElement;
+let actions: HTMLDivElement;
+let root: Root;
+let head: RecordHead | undefined;
+beforeEach(() => {
+  openDialogsAsJsdomCan();
+  vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
+  window.history.replaceState(null, "", "/calls/c-1");
+  [call, waiting, sent, first, isLost, mine] = [CALL, ["c-0", "c-1", "c-2"], [], null, false, ""];
+  page = document.body.appendChild(document.createElement("div"));
+  actions = document.body.appendChild(document.createElement("div"));
+  root = createRoot(page);
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string, init?: RequestInit) => {
+      const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
+      if ((init?.method ?? "GET") === "GET") {
+        if (pathname === "/api/calls/c-1") return Promise.resolve(Response.json({ call }));
+        if (pathname !== "/api/calls") return Promise.reject(new TypeError("offline"));
+        const shown = searchParams.get("tab") === "reviewed" ? [] : waiting.map(listed);
+        return Promise.resolve(Response.json({ waiting: waiting.length, calls: shown }));
+      }
+      const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
+      sent.push({ path: pathname, body: { ...body } });
+      const answer = write(pathname, body);
+      if (!isLost) return Promise.resolve(answer);
+      isLost = false;
+      return Promise.reject(new TypeError("the answer was lost"));
+    }),
+  );
+});
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  actions.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const settle = async () => {
+  for (let turn = 0; turn < 6; turn += 1) await answered();
+};
+const HEAD = {
+  ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
+  setRecordHead: (next: RecordHead | undefined) => {
+    head = next;
+  },
+  aside: null,
+};
+const show = async (screen: "call" | "list" = "call") => {
+  act(() => {
+    root.render(
+      createElement(
+        PageHead,
+        { value: { ...HEAD, actions } },
+        screen === "call" ? createElement(CallScreen, { callId: "c-1" }) : createElement(CallsScreen),
+      ),
+    );
+  });
+  await settle();
+};
+const plain = (words: string | null | undefined) => (words ?? "").replaceAll(/\s+/g, " ").trim();
+const top = (): Element => [...document.querySelectorAll("dialog")].at(-1) ?? document.body;
+const button = (name: string) =>
+  [...top().querySelectorAll("button")].find(
+    (each) => plain(each.getAttribute("aria-label") ?? each.textContent) === name,
+  );
+const press = async (name: string) => {
+  const found = button(name);
+  if (found === undefined) throw new Error(`no button called ${name}`);
+  act(() => {
+    found.click();
+  });
+  await settle();
+};
+const choose = (name: string, nth = 0) => {
+  const radio = [...top().querySelectorAll("label")].filter((each) => plain(each.textContent) === name)[nth];
+  act(() => {
+    radio?.querySelector("input")?.click();
+  });
+};
+const type = (words: string, nth = 0) => {
+  const box = top().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input:not([type=radio])")[nth];
+  if (box === undefined) throw new Error("no box to type in");
+  const { prototype } = box instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+  act(() => {
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(box, words);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const alertSaid = () => plain(document.querySelector("[role=alert]")?.textContent);
+const score = () => plain(page.querySelector("#call-score")?.closest("section")?.textContent);
+const ASKED = "Did it ask for the booking?";
+
+describe("a call to review", () => {
+  it("shows what was said, what it found out, and what it lost on before the rest", async () => {
+    await show();
+    expect(head).toMatchObject({ badges: [{ words: "Low", tone: "error" }] });
+    expect(head?.facts.map(plain)).toEqual(["Demo booking", "Today, 11:15 am", "2 min 10 sec", "Spoke to them"]);
+    expect([...page.querySelectorAll("dl")].map((list) => plain(list.textContent))).toEqual([
+      "AshaIs this a good time to talk?RohanHaan, bolo.",
+      "Wants a demoYesDay they wantSun 27 DecTime they wantNot known",
+    ]);
+    expect([...page.querySelectorAll("h3")].map((each) => each.textContent)).toEqual([
+      ASKED,
+      "Did it keep to Hinglish?",
+    ]);
+    expect(score()).toContain("63of 100. Low is below 70");
+    expect(score()).toContain("Partly. It offered Saturday, and let it go.");
+    expect(plain(page.querySelector("summary")?.textContent)).toBe("2 passed, 1 not known");
+    expect(plain(actions.textContent)).toBe("2 of 3Agree and next");
+  });
+
+  it("agrees and goes on to the one after it", async () => {
+    await show();
+    await press(copy.agree);
+    expect(sent).toEqual([{ path: "/api/calls/c-1/review", body: { over: 0, verdict: { what: "agreed" } } }]);
+    expect(window.location.pathname).toBe("/calls/c-2");
+  });
+
+  it("goes back to the list after the last, which says so once", async () => {
+    waiting = ["c-1"];
+    await show();
+    await press(copy.agree);
+    expect(window.location.pathname).toBe("/calls");
+    await show("list");
+    expect(document.body.textContent).toContain(copy.last);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    await show("list");
+    expect(document.body.textContent).not.toContain(copy.last);
+  });
+
+  it("tells who was first, keeps the call open, and agrees over theirs when pressed again", async () => {
+    await show();
+    first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.agree);
+    expect(alertSaid()).toBe(
+      "Arjun agreed with this score at 4:32 pm, while you were reading. You can still change it.",
+    );
+    expect(window.location.pathname).toBe("/calls/c-1");
+    await press(copy.agree);
+    expect(sent.map(({ body }) => body.over)).toEqual([0, 1]);
+    expect(window.location.pathname).toBe("/calls/c-2");
+  });
+
+  it("does not count a review twice whose answer was lost", async () => {
+    await show();
+    isLost = true;
+    await press(copy.agree);
+    expect(alertSaid()).toBe(copy.errors.unconfirmed ?? "");
+    expect(call.reviews).toBe(1);
+  });
+
+  it("offers to leave one with no score, its lines open to be answered", async () => {
+    call = {
+      ...{ ...CALL, score: null, first_score: null, standing: "not_scored", unscored: "too_short", line: null },
+      lines: CALL.lines.map((each) => ({ ...each, answer: "not_known", first: "not_known", why: null })),
+    };
+    await show();
+    expect(plain(actions.textContent)).toBe("2 of 3Leave unscored, next");
+    expect(score()).toMatch(/^ScoreNot scoredToo short to judge5 not known/);
+    expect(page.querySelector("details")?.open).toBe(true);
+    expect(head?.badges).toEqual([]);
+  });
+
+  it("gives whoever may only look no button but the ones either side", async () => {
+    call = { ...CALL, mine: false };
+    await show();
+    expect(plain(actions.textContent)).toBe("2 of 3");
+    expect(page.querySelectorAll("button")).toHaveLength(0);
+    expect(page.textContent).not.toContain(copy.brief);
+  });
+
+  it("shows one reviewed before with what it was, who and when, and no place among those waiting", async () => {
+    review({ what: "line", line: "asked", answer: "yes", said: "That is asking." }, NEHA);
+    await show();
+    expect(head?.badges).toEqual([{ words: "Reviewed", tone: "done" }]);
+    expect(actions.textContent).toBe("");
+    expect(score()).toContain("75of 100, was 63Reviewed by Neha, today, 4:32 pm");
+    expect(score()).toContain("Yes, was Partly. That is asking.");
+  });
+});
+
+describe("a call's score changed", () => {
+  it("saves a line with why, over the call as it was read, and shows the score it makes first", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    expect(plain(top().textContent)).toContain("Score 63");
+    choose("Yes");
+    type("That is asking.");
+    expect(plain(top().textContent)).toContain("Score 75, was 63");
+    await press(copy.line.save);
+    expect(sent.at(-1)?.body).toEqual({
+      over: 0,
+      verdict: { what: "line", line: "asked", answer: "yes", said: "That is asking." },
+    });
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(score()).toContain("75of 100, was 63");
+  });
+
+  it("keeps what was typed where somebody was first, says what they put, and saves over it", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    choose("Yes");
+    type("That is asking.");
+    first = () => {
+      review({ what: "line", line: "asked", answer: "no", said: "It never said a time." }, ARJUN);
+    };
+    await press(copy.line.save);
+    expect(alertSaid()).toBe("Arjun changed this to No at 4:32 pm: “It never said a time.”");
+    expect(top().querySelector("textarea")?.value).toBe("That is asking.");
+    await press(copy.line.save);
+    expect(call.lines[1]?.answer).toBe("yes");
+    expect(call.reviews).toBe(2);
+  });
+
+  it("takes the score to nothing for a rule broken, and brings it back", async () => {
+    await show();
+    await press(copy.changeLabel(copy.rules));
+    choose(copy.broken);
+    expect(plain(top().textContent)).toContain("Score 0. Without a broken rule: 63");
+    await press(copy.line.save);
+    expect(sent.at(-1)?.body.verdict).toEqual({ what: "rules", broken: [0] });
+    expect(score()).toContain("Broken, was Not broken.");
+    await press(copy.changeLabel("Said a price"));
+    choose(copy.notBroken);
+    await press(copy.line.save);
+    expect(call.score).toBe(63);
+  });
+
+  it("asks before what is typed is lost", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    type("That is asking.");
+    await press(CLOSE);
+    expect(top().textContent).toContain(said.unsaved.asks);
+    expect(top().textContent).toContain("The reason you typed isn’t saved.");
+  });
+});
+
+describe("what is kept from a call", () => {
+  it("adds a note, which leaves the call where it is", async () => {
+    await show();
+    await press(copy.note.title);
+    await press(copy.note.title);
+    expect(top().textContent).toContain(copy.errors.note);
+    type("Ring in the evening.");
+    await press(copy.note.title);
+    expect(score()).toContain("Ring in the evening.Neha, today, 4:32 pm");
+    expect(plain(actions.textContent)).toBe("2 of 3Agree and next");
+  });
+
+  it("says at its box why a caller tells of the person, and keeps one that does not", async () => {
+    await show();
+    await press(copy.keep.title);
+    type("Has to ask at home");
+    type("You are Rohan.", 1);
+    type("It offers Sunday.", 2);
+    await press(copy.keep.add);
+    expect(top().textContent).toContain(copy.errors.person);
+    type("You have two minutes.", 1);
+    await press(copy.keep.add);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.body.textContent).toContain(copy.keep.done);
+  });
+});
+
+it("goes on to the next still waiting, else the first left, else none", () => {
+  const read = ["a", "b", "c", "d"].map(listed);
+  const left = (...ids: string[]) => ids.map(listed);
+  expect(nextOf("b", read, left("a", "c", "d"))).toBe("c");
+  expect(nextOf("b", read, left("a", "d"))).toBe("d");
+  expect(nextOf("d", read, left("a", "c"))).toBe("a");
+  expect(nextOf("b", read, left("e"))).toBe("e");
+  expect(nextOf("b", read, left("b"))).toBeNull();
+});

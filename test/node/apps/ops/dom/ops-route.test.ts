@@ -31,6 +31,7 @@ import {
   technicianPath,
   titleOf,
 } from "../../../../../apps/ops/src/route.ts";
+import { callPath } from "../../../../../apps/ops/src/calls/call-path.ts";
 import { RULE_GROUPS } from "../../../../../apps/ops/src/settings/rule-groups.ts";
 import { ROUTE_NEEDS } from "../../../../../src/policy/console-routes.ts";
 
@@ -186,6 +187,20 @@ describe("the ops console’s routes", () => {
     expect(routeOf(`/suppliers/${SUPPLIER}/nowhere`)).toEqual({ page: "today" });
     expect(keyOf(routeOf(supplierPath(SUPPLIER, "orders")))).toBe(keyOf(routeOf(supplierPath(SUPPLIER))));
     expect(keyOf(routeOf("/suppliers"))).not.toBe(keyOf(routeOf(supplierPath(SUPPLIER))));
+  });
+
+  it("opens a call and a kind's weeks each at its own path, and never reads the weeks as a call", () => {
+    const CALL = "33333333-3333-4333-8333-333333333333";
+    expect(routeOf("/calls")).toEqual({ page: "calls", callId: null });
+    expect(routeOf(callPath(CALL))).toEqual({ page: "calls", callId: CALL });
+    expect(routeOf("/calls/weeks")).toEqual({ page: "call-weeks", kindId: null });
+    expect(routeOf("/calls/weeks/demo_booking")).toEqual({ page: "call-weeks", kindId: "demo_booking" });
+    expect(routeOf(`/calls/${CALL}/nowhere`)).toEqual({ page: "today" });
+    expect(
+      new Set(["/calls", callPath(CALL), "/calls/weeks", "/calls/weeks/a"].map((path) => keyOf(routeOf(path)))).size,
+    ).toBe(4);
+    // Never the person's name, which would sit in the browser's history.
+    expect(titleOf(routeOf(callPath(CALL)))).toBe("Call · To review · Mane Man Ops");
   });
 
   it("links to the dispatch board on a week, a city, a search and a visit, and reads every part back", () => {

@@ -216,6 +216,10 @@
   --kind-test: 28.5rem;
   --kind-test-narrow: 24rem;
   --kind-words: 68ch;
+  /* A call's page: its score beside what was said, as wide as the drawer that changes it, and a line of the talk. */
+  --call-score: 27.5rem;
+  --call-score-narrow: 22rem;
+  --call-words: 35rem;
   /* Its words that a draft adds: blue, in either theme. */
   --kind-new-ground: var(--notice-info-ground);
   --kind-new-edge: var(--visit-consultation-edge);

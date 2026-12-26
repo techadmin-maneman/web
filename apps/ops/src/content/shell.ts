@@ -180,6 +180,9 @@ export const shell = {
   skip: "Skip to content",
   /** A page opened by its address that the person's access does not reach. */
   closed: "You don’t have access. Ask an admin.",
+  /** A page beneath Calls in the browser tab, which never holds a name. */
+  oneCall: "Call",
+  oneKind: "Kind of call",
   /** The browser tab's title: "Blackout days · Settings · Mane Man Ops". */
   documentTitle: (parts: readonly string[]) => [...parts, "Mane Man Ops"].join(" · "),
   /** The header's list of the tasks given to the person signed in, with how many are new to them. */

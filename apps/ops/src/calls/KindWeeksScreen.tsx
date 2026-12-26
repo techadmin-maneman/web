@@ -1,0 +1,178 @@
+// One kind of AI call over the eight weeks up to one (docs/decisions/0465-calls-reviewed.md): the week's figures beside
+// the week before, its score as it went with what was approved meanwhile, and its scorecard, the worst line first.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { LineChart } from "@maneman/ui/LineChart";
+import { NoValue } from "@maneman/ui/NoValue";
+import { Panel } from "@maneman/ui/Panel";
+import { RowHead } from "@maneman/ui/RowHead";
+import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
+import { Table, TableScroll } from "@maneman/ui/Table";
+import { strong, typeLook } from "@maneman/ui/type";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useCallback, useMemo } from "react";
+import { callKinds } from "../content/call-kinds.ts";
+import { callWeeks as copy } from "../content/call-weeks.ts";
+import { PageActions, useRecordHead, useRecordTitle } from "../frame/PageHead.tsx";
+import { useCity } from "../lib/city.ts";
+import { changeWords } from "../lib/kind-changes.ts";
+import { useIsPhone } from "../lib/media.ts";
+import { staffFirstName } from "../lib/who.ts";
+import { weeksApi, type KindWeeks } from "./calls-api.ts";
+import styles from "./calls-screen.module.css";
+import { useWeekAsked, WeekStepper } from "./WeekStepper.tsx";
+
+function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
+  const { figures, was: before, worked_when: when, low_below: low } = kind;
+  if (figures === null) return <EmptyState look="panel" line={copy.none} />;
+  const was = isNow ? null : before;
+  const note = (words: string | null) => (words === null ? "" : copy.was(words));
+  const { worked, score, cost_cents: cost } = figures;
+  return (
+    <StatTiles>
+      <StatTile
+        label={copy.columns.answered}
+        value={copy.of(figures.answered, figures.placed)}
+        note={note(was && copy.of(was.answered, was.placed))}
+      />
+      <StatTile
+        label={when ?? copy.columns.worked}
+        value={worked === null ? <NoValue /> : copy.of(worked, figures.answered)}
+        note={note(typeof was?.worked === "number" ? copy.of(was.worked, was.answered) : null)}
+      />
+      <StatTile
+        label={copy.columns.score}
+        value={score ?? <NoValue />}
+        tone={score !== null && score < low ? "error" : "plain"}
+        note={kind.is_first && !isNow ? copy.first : note(was?.score?.toString() ?? null)}
+      />
+      <StatTile
+        label={copy.columns.cost}
+        value={cost === null ? <NoValue /> : copy.cost(cost)}
+        note={note(typeof was?.cost_cents === "number" ? copy.cost(was.cost_cents) : null)}
+      />
+    </StatTiles>
+  );
+}
+
+const DAY_MS = 86_400_000;
+const daysFrom = (from: string, to: string): number => (Date.parse(to) - Date.parse(from)) / DAY_MS;
+
+/** Its score week by week, with each version approved meanwhile marked where it fell, and what it changed beneath. */
+function Went({ kind: { weeks, approved, low_below: low } }: { readonly kind: KindWeeks }) {
+  const from = weeks[0]?.week ?? "";
+  const words = approved.map(({ on, by, changes }) => ({
+    ...{ on, who: staffFirstName(by) },
+    what: changes.length === 0 ? callKinds.history.first : changes.map(changeWords).join(", "),
+  }));
+  return (
+    <Panel titleId="kind-went" title={copy.went}>
+      <LineChart
+        label={copy.went}
+        points={weeks.map(({ week, score, answered }) => ({
+          ...{ key: week, label: copy.day(week), value: score },
+          ...{ of: copy.calls(answered), ofShort: String(answered) },
+        }))}
+        marks={words.map(({ on, who }, nth) => ({
+          ...{ key: `${on} ${String(nth)}`, at: daysFrom(from, on) / 7 },
+          ...{ label: copy.approved(on, who), short: copy.day(on) },
+        }))}
+        low={{ value: low, label: copy.lowBelow(low) }}
+      />
+      {words.length > 0 && (
+        <ul className={typeLook("secondary", styles.approved)}>
+          {words.map(({ on, who, what }, nth) => (
+            <li key={`${on} ${String(nth)}`}>
+              <span className={strong}>{copy.day(on)}</span> {what}
+              <span className={styles.quiet}>, {who}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
+  const { lines, low_below: low } = kind;
+  if (lines.length === 0 || kind.figures === null) return null;
+  const { question, yes, before } = copy.scorecard;
+  return (
+    <Panel titleId="kind-scorecard" title={copy.scorecard.title}>
+      <TableScroll labelledBy="kind-scorecard">
+        <Table>
+          <thead>
+            <tr>
+              {[question, yes, ...(isNow ? [] : [before])].map((column) => (
+                <th key={column} scope="col">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.question}>
+                <RowHead>{line.question}</RowHead>
+                <td data-label={yes}>
+                  {line.known === 0 ? (
+                    <NoValue />
+                  ) : (
+                    <span className={(100 * line.yes) / line.known < low ? styles.low : undefined}>
+                      {copy.of(line.yes, line.known)}
+                    </span>
+                  )}
+                </td>
+                {!isNow && (
+                  <td data-label={before} className={styles.quiet}>
+                    {line.was === null ? <NoValue /> : copy.of(line.was.yes, line.was.known)}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+    </Panel>
+  );
+}
+
+function KindPage({ kind, onWeek }: { readonly kind: KindWeeks; readonly onWeek: (monday: string) => void }) {
+  const phone = useIsPhone();
+  const { name, week, this_week: thisWeek } = kind;
+  const isNow = week === thisWeek;
+  useRecordTitle(name);
+  useRecordHead(
+    useMemo(
+      () => ({ icon: ACTION_ICONS.phone, badges: [], facts: phone ? [] : [copy.beside(week, isNow)] }),
+      [phone, week, isNow],
+    ),
+  );
+  return (
+    <div className={styles.column}>
+      <PageActions>
+        <WeekStepper week={week} thisWeek={thisWeek} onWeek={onWeek} />
+      </PageActions>
+      <Figures kind={kind} isNow={isNow} />
+      <Went kind={kind} />
+      <Scorecard kind={kind} isNow={isNow} />
+    </div>
+  );
+}
+
+export function KindWeeksScreen({ kindId }: { readonly kindId: string }) {
+  const { city } = useCity();
+  const [asked, turnTo] = useWeekAsked();
+  const [loaded, retry] = useLoad(
+    useCallback(() => weeksApi.kind(kindId, asked, city), [kindId, asked, city]),
+    `weeks of ${kindId} ${asked ?? ""} ${city ?? ""}`,
+  );
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") {
+    if (loaded.notFound) return <PanelMissing line={callKinds.missing} />;
+    return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  }
+  return <KindPage kind={loaded.value} onWeek={turnTo} />;
+}

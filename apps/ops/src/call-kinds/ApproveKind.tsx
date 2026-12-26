@@ -20,7 +20,7 @@ import { APPROVE_LOOK } from "./approve-look.ts";
 import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
 import type { Compared, Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
-import { useInSight } from "./in-sight.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import styles from "./kind-changes.module.css";
 import { PartRead } from "./KindChanges.tsx";
 import { retiredOf } from "./kind-files.ts";

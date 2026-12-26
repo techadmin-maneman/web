@@ -29,3 +29,25 @@
   gap: var(--sp-4);
   margin: 0 0 var(--sp-20);
 }
+
+/* ---- One kind's weeks ---------------------------------------------------- */
+
+.column {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+.approved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-24);
+  margin: var(--sp-8) var(--note-inset) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approved li {
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}

@@ -1,13 +1,10 @@
 // The week shown, and the ones either side: never one to come.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { IconButton } from "@maneman/ui/IconButton";
 import { keepAddress } from "@maneman/ui/page-address";
-import { typeLook } from "@maneman/ui/type";
 import { addDays } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { callWeeks as copy } from "../content/call-weeks.ts";
-import styles from "./calls-screen.module.css";
+import { Either, Place } from "./Either.tsx";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -31,27 +28,24 @@ export function WeekStepper(props: {
 }) {
   const { week, thisWeek, onWeek } = props;
   return (
-    <div className={styles.stepper}>
-      <IconButton
-        d={ACTION_ICONS.chevronLeft}
-        size="md"
-        label={copy.previous}
-        onClick={() => {
+    <Either
+      before={{
+        label: copy.previous,
+        go: () => {
           onWeek(addDays(week, -7));
-        }}
-      />
-      <span className={typeLook("secondary", styles.quiet)} aria-live="polite">
-        {copy.week(week, week === thisWeek)}
-      </span>
-      <IconButton
-        d={ACTION_ICONS.chevronRight}
-        size="md"
-        label={copy.next}
-        disabled={week >= thisWeek}
-        onClick={() => {
-          onWeek(addDays(week, 7));
-        }}
-      />
-    </div>
+        },
+      }}
+      after={{
+        label: copy.next,
+        go:
+          week >= thisWeek
+            ? null
+            : () => {
+                onWeek(addDays(week, 7));
+              },
+      }}
+    >
+      <Place>{copy.week(week, week === thisWeek)}</Place>
+    </Either>
   );
 }

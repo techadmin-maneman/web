@@ -31,6 +31,9 @@ const WHATS = [
   "list",
   "number",
   "tries",
+  "why",
+  "note",
+  "part",
   "choices",
 ] as const satisfies readonly What[];
 

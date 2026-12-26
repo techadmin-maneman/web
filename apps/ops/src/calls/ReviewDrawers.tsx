@@ -1,0 +1,235 @@
+// The drawers that change a call's score (./ScorePanel.tsx): one line's answer, or the rules it broke. The score they
+// would make is shown as they are chosen, worked out as the API does (@rules/policy/call-reviews.ts).
+
+import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Notice } from "@maneman/ui/Notice";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { classes } from "@maneman/ui/classes";
+import form from "@maneman/ui/forms.module.css";
+import { strong, typeLook } from "@maneman/ui/type";
+import { apiNow } from "@maneman/web-kit/clock";
+import { todayInIndia } from "@maneman/web-kit/dates";
+import { errorText } from "@maneman/web-kit/refusal";
+import { LINE_ANSWERS, scoreOf } from "@rules/policy/call-scores.ts";
+import { useId, useState, type ReactNode } from "react";
+import { calls } from "../content/calls.ts";
+import { useInSight } from "../lib/in-sight.ts";
+import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
+import { staffFirstName } from "../lib/who.ts";
+import type { Call, Line, LineAnswer, Verdict } from "./calls-api.ts";
+import { sendReview, type Came } from "./reviewing.ts";
+import styles from "./call-screen.module.css";
+
+const copy = calls.page;
+const wide = classes(form.field, form.wide);
+
+export interface DrawerProps {
+  readonly call: Call;
+  readonly onCall: (call: Call) => void;
+  readonly onClose: () => void;
+}
+
+const scoreWords = (score: number | null): string => (score === null ? calls.notScored : String(score));
+
+/** Saves a verdict over the call as it was read, saying who was first where somebody was. */
+function ReviewDrawer(
+  props: DrawerProps & {
+    readonly title: string;
+    /** The line it changes; null for the rules. */
+    readonly line: string | null;
+    readonly verdict: Verdict;
+    readonly children: ReactNode;
+  },
+) {
+  const { call, onCall, onClose, line, verdict } = props;
+  const formId = useId();
+  const [busy, once] = useOneAtATime();
+  const [came, setCame] = useState<Came | null>(null);
+  const first = came?.what === "first" ? came.last : null;
+  const seen = useInSight(first);
+  const { close, within, question } = useUnsaved(onClose);
+  const save = () =>
+    once(async () => {
+      setCame(null);
+      const sent = await sendReview(call, verdict, onCall);
+      if (sent.what === "kept") {
+        onCall(sent.call);
+        onClose();
+      } else setCame(sent);
+    });
+  const foot = (
+    <>
+      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+        {copy.line.save}
+      </Button>
+      <CancelButton disabled={busy} onClick={close} />
+      {came?.what === "refused" && <InlineMessage tone="error">{errorText(copy.errors, came.failure)}</InlineMessage>}
+    </>
+  );
+  return (
+    <FormDrawer title={props.title} sub={`${call.person}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
+      {first !== null && (
+        <Notice tone="warning">
+          <span ref={seen} role="alert">
+            {copy.first(first, {
+              who: staffFirstName(first.by),
+              today: todayInIndia(apiNow()),
+              question: call.lines.find(({ key }) => key === first.line)?.question ?? null,
+              own: first.what === "line" && first.line === line,
+            })}
+          </span>
+        </Notice>
+      )}
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        {within(props.children)}
+      </form>
+      {question}
+    </FormDrawer>
+  );
+}
+
+function LineBoxes(props: {
+  readonly answer: LineAnswer;
+  readonly why: string;
+  readonly give: (answer: LineAnswer, why: string) => void;
+}) {
+  const { answer, why, give } = props;
+  useTyped("choices", answer);
+  useTyped("why", why);
+  return (
+    <div className={form.fields}>
+      <ChoiceGroup legend={copy.line.yours} inline className={wide}>
+        {LINE_ANSWERS.map((each) => (
+          <Radio
+            key={each}
+            name="answer"
+            label={copy.answers[each]}
+            checked={answer === each}
+            onChange={() => {
+              give(each, why);
+            }}
+          />
+        ))}
+      </ChoiceGroup>
+      <Field label={copy.line.why} className={wide}>
+        {(control) => (
+          <TextArea
+            {...control}
+            rows={3}
+            maxLength={1000}
+            value={why}
+            onChange={(event) => {
+              give(answer, event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    </div>
+  );
+}
+
+export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Line }) {
+  const { call } = props;
+  const [{ answer, why }, setGiven] = useState({ answer: line.answer, why: "" });
+  const score = scoreOf(
+    call.lines.map((each) => (each.key === line.key ? answer : each.answer)),
+    call.never.some(({ broken }) => broken),
+  );
+  const first = call.first_score;
+  return (
+    <ReviewDrawer
+      {...props}
+      title={line.question}
+      line={line.key}
+      verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
+    >
+      <div className={styles.first}>
+        <p className={typeLook("secondary")}>{copy.line.first}</p>
+        <p className={typeLook("body")}>
+          <span className={classes(strong, (line.first === "no" || line.first === "partly") && styles.bad)}>
+            {copy.answers[line.first]}.
+          </span>
+          {line.why !== null && ` ${line.why}`}
+        </p>
+      </div>
+      <LineBoxes
+        answer={answer}
+        why={why}
+        give={(next, said) => {
+          setGiven({ answer: next, why: said });
+        }}
+      />
+      <p className={typeLook("body", styles.sum)} aria-live="polite">
+        {copy.score} <strong>{scoreWords(score)}</strong>
+        {first !== null && first !== score && <span className={styles.quiet}>, {copy.was(String(first))}</span>}
+      </p>
+    </ReviewDrawer>
+  );
+}
+
+function RuleBoxes(props: {
+  readonly rules: Call["never"];
+  readonly broken: ReadonlySet<number>;
+  readonly give: (broken: ReadonlySet<number>) => void;
+}) {
+  const { rules, broken, give } = props;
+  useTyped("choices", [...broken].toSorted((one, other) => one - other).join());
+  return (
+    <div className={form.fields}>
+      {rules.map(({ rule }, nth) => (
+        <ChoiceGroup key={rule} legend={rule} inline className={wide}>
+          {[true, false].map((is) => (
+            <Radio
+              key={String(is)}
+              name={`rule ${String(nth)}`}
+              label={is ? copy.broken : copy.notBroken}
+              checked={broken.has(nth) === is}
+              onChange={() => {
+                give(new Set(is ? [...broken, nth] : [...broken].filter((each) => each !== nth)));
+              }}
+            />
+          ))}
+        </ChoiceGroup>
+      ))}
+    </div>
+  );
+}
+
+export function RulesDrawer(props: DrawerProps) {
+  const { never, lines, first_score: first } = props.call;
+  const [broken, setBroken] = useState<ReadonlySet<number>>(
+    () => new Set(never.flatMap((rule, nth) => (rule.broken ? [nth] : []))),
+  );
+  const without = scoreOf(
+    lines.map(({ answer }) => answer),
+    false,
+  );
+  const score = broken.size > 0 ? 0 : without;
+  const isMoved = broken.size === 0 && first !== null && first !== score;
+  return (
+    <ReviewDrawer
+      {...props}
+      title={copy.rulesTitle}
+      line={null}
+      verdict={{ what: "rules", broken: [...broken].toSorted((one, other) => one - other) }}
+    >
+      <RuleBoxes rules={never} broken={broken} give={setBroken} />
+      <p className={typeLook("body", styles.sum)} aria-live="polite">
+        {copy.score} <strong>{scoreWords(score)}</strong>
+        {broken.size > 0 && <span className={styles.quiet}>. {copy.without(scoreWords(without))}</span>}
+        {isMoved && <span className={styles.quiet}>, {copy.was(String(first))}</span>}
+      </p>
+    </ReviewDrawer>
+  );
+}

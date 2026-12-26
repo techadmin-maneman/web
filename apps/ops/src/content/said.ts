@@ -79,6 +79,9 @@ export const said = {
       list: "list",
       number: "number",
       tries: "change to the tries",
+      why: "reason",
+      note: "note",
+      part: "part",
     },
     /** Of what is chosen, not typed. */
     choices: "The choices you made aren’t saved.",
