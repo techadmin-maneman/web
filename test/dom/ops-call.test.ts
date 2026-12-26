@@ -285,7 +285,7 @@ describe("a call to review", () => {
     await show();
     isLost = true;
     await press(copy.agree);
-    expect(alertSaid()).toBe(copy.errors.unconfirmed ?? "");
+    expect(alertSaid()).toBe(copy.errors.unconfirmed);
     expect(call.reviews).toBe(1);
   });
 

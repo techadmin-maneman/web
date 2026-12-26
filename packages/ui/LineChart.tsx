@@ -158,7 +158,7 @@ export function LineChart({
                 value !== null && <circle key={key} className={styles.point} cx={drawn.x(nth)} cy={y(value)} r={5} />,
             )}
             {last >= 0 && (
-              <text className={styles.last} x={drawn.x(last) + 10} y={y(points[last]?.value ?? 0) - 8}>
+              <text className={typeLook("card")} x={drawn.x(last) + 10} y={y(points[last]?.value ?? 0) - 8}>
                 {points[last]?.value}
               </text>
             )}

@@ -54,17 +54,12 @@
   .line {
     fill: none;
     stroke: var(--ui-text-soft);
-    stroke-width: 2;
+    stroke-width: var(--sp-2);
   }
 
   .point {
     fill: var(--ui-text-soft);
     stroke: var(--ui-raised);
-    stroke-width: 2;
-  }
-
-  .box .last {
-    font-size: var(--fs-15);
-    font-weight: var(--weight-semibold);
+    stroke-width: var(--sp-2);
   }
 }

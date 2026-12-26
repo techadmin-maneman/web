@@ -173,6 +173,6 @@ export const calls = {
       unconfirmed: UNCONFIRMED,
       internal_error: UNCONFIRMED,
       unknown: FAILED,
-    } as Readonly<Record<string, string>>,
+    },
   },
 };

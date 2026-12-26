@@ -79,6 +79,9 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "call-kinds/EditKind.tsx": 1,
   "call-kinds/KindActions.tsx": 2,
   "call-kinds/KindRows.tsx": 1,
+  "calls/CallScreen.tsx": 1,
+  "calls/ReviewDrawers.tsx": 1,
+  "calls/ScorePanel.tsx": 1,
   // A library file's name, which opens it, the rest of its text, and it said to be right, replaced, retired and
   // brought back in words, as approved.
   "library/FileField.tsx": 1,
