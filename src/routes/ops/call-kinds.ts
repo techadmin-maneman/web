@@ -52,7 +52,7 @@ const VersionSchema = z
   .strict()
   .openapi("CallKindVersion");
 
-const ChangeSchema = z
+export const ChangeSchema = z
   .object({
     part: z.enum([
       ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),

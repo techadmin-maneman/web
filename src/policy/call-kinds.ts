@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { Area } from "./areas.ts";
 import { ASK_TYPES } from "./flow-asks.ts";
-import { need, type RouteNeed } from "./route-need.ts";
+import { inOwnPlaces, need, type RouteNeed } from "./route-need.ts";
 
 const Key = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 
@@ -16,6 +16,8 @@ export type Team = (typeof TEAMS)[number];
 const AREA_OF: Readonly<Record<Team, Area>> = { growth: "growth", care: "clients_care" };
 /** What changing or approving a team's kind asks: managing that team's area, everywhere. */
 export const managingKindsOf = (team: Team): RouteNeed => need(AREA_OF[team], "manage");
+/** What reading or reviewing the calls of a team's kinds asks, in each of the caller's own places. */
+export const callsOf = (team: Team, level: "view" | "act"): RouteNeed => inOwnPlaces(AREA_OF[team], level);
 
 /** What an answer may be: what a step's own copy of it may. */
 export const FIND_TYPES = ASK_TYPES;
@@ -117,8 +119,8 @@ export function workedStill({ worked, finds }: Pick<CallKindShape, "worked" | "f
 /** Every answer that may say a call worked, of those a kind finds out: a yes, a no, or one of a list. */
 export const workedChoices = (finds: CallKindShape["finds"]): NonNullable<CallKindShape["worked"]>[] =>
   finds.flatMap((find) => {
-    const answers = find.type === "yes_no" ? ["true", "false"] : find.type === "one_of" ? find.options : [];
-    return answers.map((is) => ({ key: find.key, is }));
+    const listed = find.type === "one_of" ? find.options : [];
+    return (find.type === "yes_no" ? ["true", "false"] : listed).map((is) => ({ key: find.key, is }));
   });
 
 /** The same in words: "Wants a demo", "Wants to move it: No", or "What they needed: Service"; null for none. */

@@ -4,7 +4,7 @@
 
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
-import type { CallKindShape } from "../../policy/call-kinds.ts";
+import type { CallKindShape, Team } from "../../policy/call-kinds.ts";
 import {
   changed,
   FirstScore,
@@ -42,7 +42,7 @@ type Row = Pick<
   readonly kind_id: string;
   readonly kind_version: number;
   readonly kind: string;
-  readonly team: string;
+  readonly team: Team;
   readonly person: string;
 };
 
@@ -68,7 +68,7 @@ export interface ListedCall {
   readonly kind: string;
   readonly standing: Standing;
   /** What it lost most by: the rules it broke, else its worst line; none where it lost nothing. */
-  readonly rules: readonly string[];
+  readonly rules: string[];
   readonly line: { readonly question: string; readonly answer: "no" | "partly" } | null;
   readonly unscored: Unscored | null;
   readonly score: number | null;
@@ -138,38 +138,55 @@ async function reviewable(db: D1Database, seen: readonly TeamSeen[], id: string)
   return found === undefined ? null : { row, shape: found.shape };
 }
 
+/** Who a call was with and which kind it was of; null for one its team may not see. */
+export async function personOnCall(db: D1Database, seen: readonly TeamSeen[], id: string) {
+  return db
+    .prepare(`SELECT c.person_id, p.name AS person, c.kind_id, k.name AS kind FROM ${REVIEWABLE} AND c.id = ?2`)
+    .bind(JSON.stringify(seen), id)
+    .first<Pick<Row, "person_id" | "person" | "kind_id" | "kind">>();
+}
+
 type Said = Pick<Rows["call_reviews"], "nth" | "line" | "said" | "score" | "by" | "at"> & {
   readonly what: "agreed" | "line" | "rules" | "note";
   readonly answer: LineAnswer | null;
   readonly broken: string | null;
 };
 
-/** One call whole: what was said, what it found out, how it was first scored and how it stands, and all its team said. */
-export async function callToReview(db: D1Database, seen: readonly TeamSeen[], id: string) {
+/**
+ * One call whole: what was said, what it found out, how it was first scored and how it stands, and all its team said.
+ * It is `mine` to review where those who may (`own`) reach it too.
+ */
+export async function callToReview(
+  db: D1Database,
+  seen: readonly TeamSeen[],
+  id: string,
+  own: readonly TeamSeen[] = seen,
+) {
   const found = await reviewable(db, seen, id);
   if (found === null) return null;
   const { row, shape } = found;
-  const [words, said] = await db.batch<{ transcript: string | null; answers: string | null } | Said>([
+  const [words, said, reached] = await db.batch<{ transcript: string | null; answers: string | null } | Said>([
     db.prepare("SELECT transcript, answers FROM calls WHERE id = ?1").bind(id),
     db
       .prepare(
         "SELECT nth, what, line, answer, broken, said, score, by, at FROM call_reviews WHERE call_id = ?1 ORDER BY at, nth",
       )
       .bind(id),
+    db.prepare(`SELECT c.id FROM ${REVIEWABLE} AND c.id = ?2`).bind(JSON.stringify(own), id),
   ]);
   const { transcript = null, answers = null } = (words?.results[0] ?? {}) as { transcript?: string; answers?: string };
   const first = row.scored === null ? null : storedJson(FirstScore, row.scored, "calls.scored");
   const given = JSON.parse(answers ?? "{}") as Answers;
   const stands = judgedOf(row);
-  const own = said?.results as Said[];
+  const reviews = said?.results as Said[];
   return {
     ...{ ...listed(row, shape), person_id: row.person_id, kind_id: row.kind_id, team: row.team, result: row.result },
-    ...{ low_below: shape.low_below, voice: shape.voice, reviews: row.reviews },
+    ...{ low_below: shape.low_below, voice: shape.voice, reviews: row.reviews, mine: reached?.results.length === 1 },
     turns: JSON.parse(transcript ?? "[]") as Turn[],
     found: shape.finds.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null })),
     lines: shape.scorecard.map(({ key, question }) => {
       const at = first?.lines.find((line) => line.key === key);
-      const change = own.findLast((each) => each.what === "line" && each.line === key);
+      const change = reviews.findLast((each) => each.what === "line" && each.line === key);
       return {
         ...{ key, question, answer: stands.lines[key] ?? ("not_known" as const) },
         ...{ first: at?.answer ?? ("not_known" as const), why: at?.why ?? null },
@@ -180,9 +197,11 @@ export async function callToReview(db: D1Database, seen: readonly TeamSeen[], id
       const at = first?.broken.find((each) => each.rule === place);
       return { rule, broken: stands.broken.includes(place), first: at !== undefined, why: at?.why ?? null };
     }),
-    notes: own.flatMap(({ what, said: note, by, at }) => (what === "note" && note !== null ? [{ note, by, at }] : [])),
+    notes: reviews.flatMap(({ what, said: note, by, at }) =>
+      what === "note" && note !== null ? [{ note, by, at }] : [],
+    ),
     last:
-      own
+      reviews
         .filter(({ nth }) => nth !== null)
         .map(({ what, line, answer, said: why, by, at }) => ({ what, line, answer, said: why, by, at }))
         .at(-1) ?? null,

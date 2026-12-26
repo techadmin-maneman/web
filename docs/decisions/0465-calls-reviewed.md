@@ -21,7 +21,8 @@ say whether a call went well, or whether a kind of call does what it is for.
 4. **A review names how many it was made over.** Of two people at once the first counts, and the second is told and may still change it.
    One sent again because its answer was lost is kept once.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
-   given in. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
+   given in. Whoever reviews for one team reads that team's alone, though their role looks at the other's clients; whoever only looks
+   reads both. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
 6. **Where somebody else took the call it is not scored,** as nothing of their talk is kept
    ([0461](0461-what-a-call-is-told.md), point 13).
 7. **A week is Monday to Sunday in India, and a call counts once,** on the day of its last try. The average is of the scores as they
@@ -30,7 +31,9 @@ say whether a call went well, or whether a kind of call does what it is for.
 9. **The cost is as the provider reports it,** in US cents, all tries together. We turn it into rupees nowhere.
 10. **An erased person's calls and reviews go. A tally of each call stays:** its kind, day, city, answers, score and cost, and nothing of
     whose it was.
-11. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.
+11. **A caller kept from a call is a card of its kind's,** in words of ours. One with the person's name, a long number, a city of ours or
+    where they live is refused, and the card names no call, so it outlives it.
+12. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.
 
 ## Alternatives
 
@@ -43,4 +46,5 @@ say whether a call went well, or whether a kind of call does what it is for.
 - A kind approved before this has no answer that says it worked until somebody chooses one and approves it.
 - The provider's documentation gives rates in US dollars and costs in cents, and does not say in so many words that those are the same
   money: the first real call is to be held against the account.
-- Tests: `test/node/policy/call-reviews.test.ts`, `test/worker/calls/calls-reviewed.test.ts`.
+- Tests: `test/node/policy/call-reviews.test.ts`, `test/node/policy/kept-callers.test.ts`, `test/worker/calls/calls-reviewed.test.ts`,
+  `test/worker/calls/call-reviews-routes.test.ts`.

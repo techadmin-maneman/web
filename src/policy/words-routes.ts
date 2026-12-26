@@ -3,7 +3,7 @@
 // docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
 import { CHANGING_THE_LIBRARY } from "./library.ts";
-import { need, type RouteNeed } from "./route-need.ts";
+import { inOwnPlaces, need, type RouteNeed } from "./route-need.ts";
 
 /** Growth's to read, and a Care manager's, who may change nothing of them; never a Care agent's (ADR 0444). */
 const READING_FLOWS: RouteNeed = { ...need(["growth", "clients_care"], "view"), levelIn: { clients_care: "manage" } };
@@ -11,7 +11,18 @@ const READING_FLOWS: RouteNeed = { ...need(["growth", "clients_care"], "view"), 
 /** Whoever manages either team's kinds of call; the route then asks for the one that has the kind (managingKindsOf). */
 const CHANGING_KINDS: RouteNeed = need(["growth", "clients_care"], "manage");
 
+/** The calls of either team's kinds, each held to the caller's own team and places by the route (callsOf). */
+const READING_CALLS: RouteNeed = inOwnPlaces(["growth", "clients_care"], "view");
+const REVIEWING_CALLS: RouteNeed = inOwnPlaces(["growth", "clients_care"], "act");
+
 export const WORDS_ROUTES = {
+  "GET /api/calls": READING_CALLS,
+  "GET /api/calls/{call}": READING_CALLS,
+  "POST /api/calls/{call}/review": REVIEWING_CALLS,
+  "POST /api/calls/{call}/note": REVIEWING_CALLS,
+  "POST /api/calls/{call}/keep-caller": REVIEWING_CALLS,
+  "GET /api/call-weeks": READING_CALLS,
+  "GET /api/call-weeks/{kind}": READING_CALLS,
   "GET /api/call-kinds": READING_FLOWS,
   "GET /api/call-kinds/{kind}": READING_FLOWS,
   "POST /api/call-kinds": CHANGING_KINDS,

@@ -20932,6 +20932,672 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The AI calls the caller's teams review: those waiting, the worst first, or those reviewed, the last first */
+        get: {
+            parameters: {
+                query?: {
+                    tab?: "waiting" | "reviewed";
+                    /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
+                    city?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The calls, 200 at most */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallsToReview"];
+                    };
+                };
+                /** @description invalid_request: tab, for no such tab */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One AI call: what was said, what it found out, its score, and what its team said of it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    call: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The call as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewedCallAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of a kind of the caller's teams, within their cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree with a call's score, or change a line or the rules it broke, which takes it off the list */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    call: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallReview"];
+                };
+            };
+            responses: {
+                /** @description The call as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewedCallAnswer"];
+                    };
+                };
+                /** @description invalid_request: verdict, for a line or a rule the call was not scored by */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of a kind of the caller's teams, within their cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description superseded: somebody reviewed it since it was read, and it may be changed over theirs */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to a call, which leaves it where it is */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    call: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallNote"];
+                };
+            };
+            responses: {
+                /** @description The call as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewedCallAnswer"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of a kind of the caller's teams, within their cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call}/keep-caller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a caller to try the call's kind with, naming nobody */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    call: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallerKept"];
+                };
+            };
+            responses: {
+                /** @description The call as it now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewedCallAnswer"];
+                    };
+                };
+                /** @description invalid_request: fields names the part and why, as part.person, part.number or part.place where it tells of the person; or name.empty, name.length or name.line_break */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such call of a kind of the caller's teams, within their cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description name_taken: the kind has another caller of that name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "name_taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/call-weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each kind of AI call came to in a week, Monday to Sunday in India, beside the week before */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any day of the week; the week before this one if none. */
+                    week?: string;
+                    /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
+                    city?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The kinds that had a call, and the one the week's sentence is about */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallWeek"];
+                    };
+                };
+                /** @description invalid_request: week, for no day */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/call-weeks/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One kind of AI call over the eight weeks up to one */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any day of the week; the week before this one if none. */
+                    week?: string;
+                    /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
+                    city?: string;
+                };
+                header?: never;
+                path: {
+                    kind: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Its figures, each week's score, what was approved meanwhile, and its scorecard, the worst first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CallKindWeeks"];
+                    };
+                };
+                /** @description invalid_request: week, for no day */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: there is no such kind of the caller's teams */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/words": {
         parameters: {
             query?: never;
@@ -48568,6 +49234,290 @@ export interface components {
             /** Format: uuid */
             revision: string;
             version: number;
+        };
+        CallsToReview: {
+            /** @description How many wait in all, whichever tab is asked. */
+            waiting: number;
+            calls: components["schemas"]["CallToReview"][];
+        };
+        CallToReview: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @enum {string} */
+            standing: "rule_broken" | "low" | "not_scored" | "fine";
+            /** @description The rules it broke, as it stands. */
+            rules: string[];
+            /** @description The line that cost it most; null where none did. */
+            line: {
+                question: string;
+                /** @enum {string} */
+                answer: "no" | "partly";
+            } | null;
+            /** @description Why it has no score. */
+            unscored: ("somebody_else" | "too_short" | "none_came") | null;
+            /** @description To 100, as it stands. */
+            score: number | null;
+            /** @description As it was first scored, which nothing changes. */
+            first_score: number | null;
+            /** Format: date-time */
+            at: string;
+            seconds: number;
+            reviewed: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+        };
+        ReviewedCallAnswer: {
+            call: components["schemas"]["ReviewedCall"];
+        };
+        ReviewedCall: {
+            id: string;
+            person: string;
+            kind: string;
+            /** @enum {string} */
+            standing: "rule_broken" | "low" | "not_scored" | "fine";
+            /** @description The rules it broke, as it stands. */
+            rules: string[];
+            /** @description The line that cost it most; null where none did. */
+            line: {
+                question: string;
+                /** @enum {string} */
+                answer: "no" | "partly";
+            } | null;
+            /** @description Why it has no score. */
+            unscored: ("somebody_else" | "too_short" | "none_came") | null;
+            /** @description To 100, as it stands. */
+            score: number | null;
+            /** @description As it was first scored, which nothing changes. */
+            first_score: number | null;
+            /** Format: date-time */
+            at: string;
+            seconds: number;
+            reviewed: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            person_id: string;
+            kind_id: string;
+            /** @enum {string} */
+            team: "growth" | "care";
+            /** @enum {string} */
+            result: "done" | "asked_for_person" | "asked_not_to_be_called" | "call_later" | "wrong_number" | "no_answer" | "busy" | "voicemail" | "failed";
+            /** @description Under what its kind's score was low as it was made. */
+            low_below: number;
+            voice: ("asha" | "meera") | null;
+            /** @description How many times it was reviewed, which a review names. */
+            reviews: number;
+            /** @description Whether the caller may review it. */
+            mine: boolean;
+            turns: {
+                /** @enum {string} */
+                who: "assistant" | "person";
+                said: string;
+            }[];
+            found: {
+                name: string;
+                /** @enum {string} */
+                type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
+                answer: string | number | boolean | null;
+            }[];
+            lines: {
+                key: string;
+                question: string;
+                /** @enum {string} */
+                answer: "yes" | "partly" | "no" | "not_known";
+                /**
+                 * @description Its answer as it was first scored.
+                 * @enum {string}
+                 */
+                first: "yes" | "partly" | "no" | "not_known";
+                /** @description Why it was first scored so, where the reader said. */
+                why: string | null;
+                /** @description Who last changed it. */
+                change: {
+                    said: string | null;
+                    by: string;
+                    /** Format: date-time */
+                    at: string;
+                } | null;
+            }[];
+            never: {
+                rule: string;
+                broken: boolean;
+                first: boolean;
+                why: string | null;
+            }[];
+            notes: {
+                note: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            /** @description The last review of it. */
+            last: {
+                /** @enum {string} */
+                what: "agreed" | "line" | "rules" | "note";
+                line: string | null;
+                answer: ("yes" | "partly" | "no" | "not_known") | null;
+                said: string | null;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+        };
+        CallReview: {
+            /** @description The `reviews` of the call as it was read. */
+            over: number;
+            verdict: {
+                /** @enum {string} */
+                what: "agreed";
+            } | {
+                /** @enum {string} */
+                what: "line";
+                line: string;
+                /** @enum {string} */
+                answer: "yes" | "partly" | "no" | "not_known";
+                /** @description Why, where they say. */
+                said?: string;
+            } | {
+                /** @enum {string} */
+                what: "rules";
+                broken: number[];
+                /** @description Why, where they say. */
+                said?: string;
+            };
+        };
+        CallNote: {
+            note: string;
+        };
+        CallerKept: {
+            name: string;
+            /** @description What to say, a line each. */
+            part: string;
+            /** @description When a call with this caller goes well. */
+            goes_well: string;
+        };
+        CallWeek: {
+            /**
+             * Format: date
+             * @description Its Monday.
+             */
+            week: string;
+            /**
+             * Format: date
+             * @description The Monday of the week that is not over yet, in India.
+             */
+            this_week: string;
+            kinds: components["schemas"]["CallKindInWeek"][];
+            /** @description Of a kind under its low mark, else the one that fell most; null for neither, or this week. */
+            sentence: {
+                kind: string;
+                name: string;
+                score: number;
+                was: number | null;
+                is_first: boolean;
+                /** @description The line that cost it most, and on how many of the calls it could be told on. */
+                line: {
+                    question: string;
+                    lost: number;
+                    known: number;
+                } | null;
+                low_waiting: number;
+            } | null;
+        };
+        CallKindInWeek: {
+            id: string;
+            name: string;
+            /** @description The answer that says a call worked, in words. */
+            worked_when: string | null;
+            low_below: number;
+            /** @description The week before; null for none. */
+            was: components["schemas"]["CallFigures"] | null;
+            /** @description Whether it had no call before this week. */
+            is_first: boolean;
+            /** @description Each call once, whatever its tries; one not called is not placed. */
+            placed: number;
+            answered: number;
+            /** @description Those that came to `worked_when`; null where the kind has none. */
+            worked: number | null;
+            /** @description The average to 100, as the scores stand. */
+            score: number | null;
+            scored: number;
+            /** @description Those that broke a rule. */
+            broken: number;
+            /** @description Low, or with a rule broken, and still to review. */
+            low_waiting: number;
+            /** @description In US cents, as the provider reports it. */
+            cost_cents: number | null;
+        };
+        CallFigures: {
+            /** @description Each call once, whatever its tries; one not called is not placed. */
+            placed: number;
+            answered: number;
+            /** @description Those that came to `worked_when`; null where the kind has none. */
+            worked: number | null;
+            /** @description The average to 100, as the scores stand. */
+            score: number | null;
+            scored: number;
+            /** @description Those that broke a rule. */
+            broken: number;
+            /** @description Low, or with a rule broken, and still to review. */
+            low_waiting: number;
+            /** @description In US cents, as the provider reports it. */
+            cost_cents: number | null;
+        };
+        CallKindWeeks: {
+            /**
+             * Format: date
+             * @description Its Monday.
+             */
+            week: string;
+            /**
+             * Format: date
+             * @description The Monday of the week that is not over yet, in India.
+             */
+            this_week: string;
+            id: string;
+            name: string;
+            /** @description The answer that says a call worked, in words. */
+            worked_when: string | null;
+            low_below: number;
+            /** @description The week before; null for none. */
+            was: components["schemas"]["CallFigures"] | null;
+            /** @description Whether it had no call before this week. */
+            is_first: boolean;
+            figures: components["schemas"]["CallFigures"] | null;
+            weeks: {
+                /** Format: date */
+                week: string;
+                score: number | null;
+                answered: number;
+            }[];
+            approved: {
+                /** Format: date */
+                on: string;
+                by: string;
+                changes: {
+                    /** @enum {string} */
+                    part: "opening_en" | "opening_hi" | "brief" | "finds" | "scorecard" | "never" | "low_below" | "worked" | "told" | "library" | "books" | "model" | "voice" | "team";
+                    /** @description The answer or the line, for finds and scorecard. */
+                    name?: string;
+                    /** @enum {string} */
+                    how?: "added" | "changed" | "removed";
+                }[];
+            }[];
+            lines: {
+                question: string;
+                yes: number;
+                known: number;
+                was: {
+                    yes: number;
+                    known: number;
+                } | null;
+            }[];
         };
         Words: {
             words: components["schemas"]["Word"][];

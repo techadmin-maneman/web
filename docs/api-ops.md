@@ -28607,6 +28607,877 @@ Bring a retired kind back as it was
 }
 ```
 
+### GET /api/calls
+
+The AI calls the caller's teams review: those waiting, the worst first, or those reviewed, the last first
+
+**200**: The calls, 200 at most
+
+```json
+{
+  "$ref": "#/components/schemas/CallsToReview"
+}
+```
+
+**400**: invalid_request: tab, for no such tab
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/calls/{call}
+
+One AI call: what was said, what it found out, its score, and what its team said of it
+
+**200**: The call as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/ReviewedCallAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such call of a kind of the caller's teams, within their cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/calls/{call}/review
+
+Agree with a call's score, or change a line or the rules it broke, which takes it off the list
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallReview"
+}
+```
+
+**200**: The call as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/ReviewedCallAnswer"
+}
+```
+
+**400**: invalid_request: verdict, for a line or a rule the call was not scored by
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such call of a kind of the caller's teams, within their cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: somebody reviewed it since it was read, and it may be changed over theirs
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/calls/{call}/note
+
+Add a note to a call, which leaves it where it is
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallNote"
+}
+```
+
+**200**: The call as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/ReviewedCallAnswer"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such call of a kind of the caller's teams, within their cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/calls/{call}/keep-caller
+
+Keep a caller to try the call's kind with, naming nobody
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallerKept"
+}
+```
+
+**200**: The call as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/ReviewedCallAnswer"
+}
+```
+
+**400**: invalid_request: fields names the part and why, as part.person, part.number or part.place where it tells of the person; or name.empty, name.length or name.line_break
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such call of a kind of the caller's teams, within their cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: the kind has another caller of that name
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/call-weeks
+
+What each kind of AI call came to in a week, Monday to Sunday in India, beside the week before
+
+**200**: The kinds that had a call, and the one the week's sentence is about
+
+```json
+{
+  "$ref": "#/components/schemas/CallWeek"
+}
+```
+
+**400**: invalid_request: week, for no day
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/call-weeks/{kind}
+
+One kind of AI call over the eight weeks up to one
+
+**200**: Its figures, each week's score, what was approved meanwhile, and its scorecard, the worst first
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindWeeks"
+}
+```
+
+**400**: invalid_request: week, for no day
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind of the caller's teams
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/words
 
 Every line of the site and the after-hours reply, with the wording in force
@@ -90199,6 +91070,1362 @@ Request body:
   "required": [
     "revision",
     "version"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallsToReview
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "waiting": {
+      "type": "integer",
+      "description": "How many wait in all, whichever tab is asked."
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/CallToReview"
+      }
+    }
+  },
+  "required": [
+    "waiting",
+    "calls"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallToReview
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "person": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "standing": {
+      "type": "string",
+      "enum": [
+        "rule_broken",
+        "low",
+        "not_scored",
+        "fine"
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The rules it broke, as it stands."
+    },
+    "line": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "string",
+              "enum": [
+                "no",
+                "partly"
+              ]
+            }
+          },
+          "required": [
+            "question",
+            "answer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The line that cost it most; null where none did."
+    },
+    "unscored": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "somebody_else",
+            "too_short",
+            "none_came"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why it has no score."
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "To 100, as it stands."
+    },
+    "first_score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "As it was first scored, which nothing changes."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "seconds": {
+      "type": "number"
+    },
+    "reviewed": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "person",
+    "kind",
+    "standing",
+    "rules",
+    "line",
+    "unscored",
+    "score",
+    "first_score",
+    "at",
+    "seconds",
+    "reviewed"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ReviewedCallAnswer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "call": {
+      "$ref": "#/components/schemas/ReviewedCall"
+    }
+  },
+  "required": [
+    "call"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ReviewedCall
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "person": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "standing": {
+      "type": "string",
+      "enum": [
+        "rule_broken",
+        "low",
+        "not_scored",
+        "fine"
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The rules it broke, as it stands."
+    },
+    "line": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "string",
+              "enum": [
+                "no",
+                "partly"
+              ]
+            }
+          },
+          "required": [
+            "question",
+            "answer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The line that cost it most; null where none did."
+    },
+    "unscored": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "somebody_else",
+            "too_short",
+            "none_came"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why it has no score."
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "To 100, as it stands."
+    },
+    "first_score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "As it was first scored, which nothing changes."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "seconds": {
+      "type": "number"
+    },
+    "reviewed": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "person_id": {
+      "type": "string"
+    },
+    "kind_id": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "growth",
+        "care"
+      ]
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "done",
+        "asked_for_person",
+        "asked_not_to_be_called",
+        "call_later",
+        "wrong_number",
+        "no_answer",
+        "busy",
+        "voicemail",
+        "failed"
+      ]
+    },
+    "low_below": {
+      "type": "number",
+      "description": "Under what its kind's score was low as it was made."
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "asha",
+            "meera"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviews": {
+      "type": "integer",
+      "description": "How many times it was reviewed, which a review names."
+    },
+    "mine": {
+      "type": "boolean",
+      "description": "Whether the caller may review it."
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "person"
+            ]
+          },
+          "said": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "said"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "found": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "yes_no",
+              "day",
+              "number",
+              "words",
+              "one_of",
+              "time"
+            ]
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "partly",
+              "no",
+              "not_known"
+            ]
+          },
+          "first": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "partly",
+              "no",
+              "not_known"
+            ],
+            "description": "Its answer as it was first scored."
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was first scored so, where the reader said."
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "said": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "said",
+                  "by",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who last changed it."
+          }
+        },
+        "required": [
+          "key",
+          "question",
+          "answer",
+          "first",
+          "why",
+          "change"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "broken": {
+            "type": "boolean"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "broken",
+          "first",
+          "why"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "note",
+          "by",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "last": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "what": {
+              "type": "string",
+              "enum": [
+                "agreed",
+                "line",
+                "rules",
+                "note"
+              ]
+            },
+            "line": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "answer": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "partly",
+                    "no",
+                    "not_known"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "said": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "what",
+            "line",
+            "answer",
+            "said",
+            "by",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The last review of it."
+    }
+  },
+  "required": [
+    "id",
+    "person",
+    "kind",
+    "standing",
+    "rules",
+    "line",
+    "unscored",
+    "score",
+    "first_score",
+    "at",
+    "seconds",
+    "reviewed",
+    "person_id",
+    "kind_id",
+    "team",
+    "result",
+    "low_below",
+    "voice",
+    "reviews",
+    "mine",
+    "turns",
+    "found",
+    "lines",
+    "never",
+    "notes",
+    "last"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallReview
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "over": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The `reviews` of the call as it was read."
+    },
+    "verdict": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "what": {
+              "type": "string",
+              "enum": [
+                "agreed"
+              ]
+            }
+          },
+          "required": [
+            "what"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "what": {
+              "type": "string",
+              "enum": [
+                "line"
+              ]
+            },
+            "line": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "partly",
+                "no",
+                "not_known"
+              ]
+            },
+            "said": {
+              "type": "string",
+              "maxLength": 1000,
+              "description": "Why, where they say."
+            }
+          },
+          "required": [
+            "what",
+            "line",
+            "answer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "what": {
+              "type": "string",
+              "enum": [
+                "rules"
+              ]
+            },
+            "broken": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maxItems": 50
+            },
+            "said": {
+              "type": "string",
+              "maxLength": 1000,
+              "description": "Why, where they say."
+            }
+          },
+          "required": [
+            "what",
+            "broken"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "over",
+    "verdict"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallNote
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallerKept
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "part": {
+      "type": "string",
+      "description": "What to say, a line each."
+    },
+    "goes_well": {
+      "type": "string",
+      "description": "When a call with this caller goes well."
+    }
+  },
+  "required": [
+    "name",
+    "part",
+    "goes_well"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallWeek
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "week": {
+      "type": "string",
+      "format": "date",
+      "description": "Its Monday."
+    },
+    "this_week": {
+      "type": "string",
+      "format": "date",
+      "description": "The Monday of the week that is not over yet, in India."
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/CallKindInWeek"
+      }
+    },
+    "sentence": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "score": {
+              "type": "integer"
+            },
+            "was": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "is_first": {
+              "type": "boolean"
+            },
+            "line": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "lost": {
+                      "type": "integer"
+                    },
+                    "known": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "lost",
+                    "known"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The line that cost it most, and on how many of the calls it could be told on."
+            },
+            "low_waiting": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "score",
+            "was",
+            "is_first",
+            "line",
+            "low_waiting"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Of a kind under its low mark, else the one that fell most; null for neither, or this week."
+    }
+  },
+  "required": [
+    "week",
+    "this_week",
+    "kinds",
+    "sentence"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindInWeek
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "worked_when": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The answer that says a call worked, in words."
+    },
+    "low_below": {
+      "type": "number"
+    },
+    "was": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallFigures"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The week before; null for none."
+    },
+    "is_first": {
+      "type": "boolean",
+      "description": "Whether it had no call before this week."
+    },
+    "placed": {
+      "type": "integer",
+      "description": "Each call once, whatever its tries; one not called is not placed."
+    },
+    "answered": {
+      "type": "integer"
+    },
+    "worked": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Those that came to `worked_when`; null where the kind has none."
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The average to 100, as the scores stand."
+    },
+    "scored": {
+      "type": "integer"
+    },
+    "broken": {
+      "type": "integer",
+      "description": "Those that broke a rule."
+    },
+    "low_waiting": {
+      "type": "integer",
+      "description": "Low, or with a rule broken, and still to review."
+    },
+    "cost_cents": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In US cents, as the provider reports it."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "worked_when",
+    "low_below",
+    "was",
+    "is_first",
+    "placed",
+    "answered",
+    "worked",
+    "score",
+    "scored",
+    "broken",
+    "low_waiting",
+    "cost_cents"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallFigures
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "placed": {
+      "type": "integer",
+      "description": "Each call once, whatever its tries; one not called is not placed."
+    },
+    "answered": {
+      "type": "integer"
+    },
+    "worked": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Those that came to `worked_when`; null where the kind has none."
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The average to 100, as the scores stand."
+    },
+    "scored": {
+      "type": "integer"
+    },
+    "broken": {
+      "type": "integer",
+      "description": "Those that broke a rule."
+    },
+    "low_waiting": {
+      "type": "integer",
+      "description": "Low, or with a rule broken, and still to review."
+    },
+    "cost_cents": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "In US cents, as the provider reports it."
+    }
+  },
+  "required": [
+    "placed",
+    "answered",
+    "worked",
+    "score",
+    "scored",
+    "broken",
+    "low_waiting",
+    "cost_cents"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindWeeks
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "week": {
+      "type": "string",
+      "format": "date",
+      "description": "Its Monday."
+    },
+    "this_week": {
+      "type": "string",
+      "format": "date",
+      "description": "The Monday of the week that is not over yet, in India."
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "worked_when": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The answer that says a call worked, in words."
+    },
+    "low_below": {
+      "type": "number"
+    },
+    "was": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallFigures"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The week before; null for none."
+    },
+    "is_first": {
+      "type": "boolean",
+      "description": "Whether it had no call before this week."
+    },
+    "figures": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/CallFigures"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "weeks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answered": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "week",
+          "score",
+          "answered"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "by": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "enum": [
+                    "opening_en",
+                    "opening_hi",
+                    "brief",
+                    "finds",
+                    "scorecard",
+                    "never",
+                    "low_below",
+                    "worked",
+                    "told",
+                    "library",
+                    "books",
+                    "model",
+                    "voice",
+                    "team"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The answer or the line, for finds and scorecard."
+                },
+                "how": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "changed",
+                    "removed"
+                  ]
+                }
+              },
+              "required": [
+                "part"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "on",
+          "by",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "yes": {
+            "type": "integer"
+          },
+          "known": {
+            "type": "integer"
+          },
+          "was": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "yes": {
+                    "type": "integer"
+                  },
+                  "known": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "yes",
+                  "known"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "question",
+          "yes",
+          "known",
+          "was"
+        ],
+        "additionalProperties": false,
+        "description": "How often it was a yes, of the calls it could be told on."
+      }
+    }
+  },
+  "required": [
+    "week",
+    "this_week",
+    "id",
+    "name",
+    "worked_when",
+    "low_below",
+    "was",
+    "is_first",
+    "figures",
+    "weeks",
+    "approved",
+    "lines"
   ],
   "additionalProperties": false
 }
