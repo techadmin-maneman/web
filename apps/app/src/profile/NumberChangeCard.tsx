@@ -116,15 +116,19 @@ function ProvingCodes({
         onCheck((["old", "new"] as const).filter((which) => !proven(which)));
       }}
     >
-      {(["old", "new"] as const).map((which) =>
-        proven(which) ? (
-          <div key={which} className={styles.formField}>
-            <div className={typeLook("secondary", strong)}>{labels[which]}</div>
-            <span className={typeLook("secondary", styles.muted)}>{copy.proven}</span>
-          </div>
-        ) : (
-          <Field key={which} className={styles.formField} label={labels[which]} error={notes[which]}>
-            {(control) => (
+      {(["old", "new"] as const).map((which) => (
+        <Field
+          key={which}
+          className={styles.formField}
+          label={labels[which]}
+          error={proven(which) ? null : notes[which]}
+        >
+          {(control) =>
+            proven(which) ? (
+              <output id={control.id} className={typeLook("secondary", styles.muted)}>
+                {copy.proven}
+              </output>
+            ) : (
               <CodeField
                 id={control.id}
                 label={labels[which]}
@@ -136,10 +140,10 @@ function ProvingCodes({
                   onCode(which, digits);
                 }}
               />
-            )}
-          </Field>
-        ),
-      )}
+            )
+          }
+        </Field>
+      ))}
       <Button
         variant="primary"
         size="control"
