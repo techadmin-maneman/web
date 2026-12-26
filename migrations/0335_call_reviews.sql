@@ -21,6 +21,8 @@ ALTER TABLE calls ADD COLUMN reviewed_at TEXT;
 ALTER TABLE calls ADD COLUMN reviews INTEGER NOT NULL DEFAULT 0;
 
 CREATE INDEX calls_by_kind ON calls (kind_id, placed_at) WHERE kind_id IS NOT NULL;
+CREATE INDEX calls_to_review ON calls (kind_id) WHERE reviewed_at IS NULL AND kind_id IS NOT NULL;
+CREATE INDEX calls_reviewed ON calls (reviewed_at) WHERE reviewed_at IS NOT NULL;
 
 -- Everything a team said of a call, each kept: agreed with it, changed a line or the rules, or wrote a note.
 CREATE TABLE call_reviews (

@@ -32,6 +32,8 @@ import { attributionStatements } from "../../../src/domain/merging/merge-attribu
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { NO_PLACE, placeSet, stepOf } from "../../../src/domain/flows/run-places.ts";
+import { callWeek, kindWeeks } from "../../../src/domain/calls/call-weeks.ts";
+import { callsToReview } from "../../../src/domain/calls/reviewing-calls.ts";
 import { figuresOf, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
@@ -323,6 +325,9 @@ const UNPLANNED = [
   { file: "src/domain/ops/tasks.ts", source: "read(arms, kept)" },
   // One reason list's row, by its code (docs/decisions/0149-lost-reasons.md).
   { file: "src/domain/field/job-sheet-settings.ts", source: "INSERT INTO ${REASON_LISTS[which.list].table}" },
+  // A week of each kind of call, over the calls and the counts a team sees (./calls-counted.ts): planned as it is read, below.
+  { file: "src/domain/calls/call-weeks.ts", source: "WITH ${COUNTED}" },
+  { file: "src/domain/calls/call-weeks.ts", source: "FROM call_kinds k WHERE ${PLACED_BEFORE}" },
   // One kind's agent, by its key, while the job has it: the columns a step came to.
   { file: "src/domain/calls/keeping-agents.ts", source: "UPDATE call_agents SET ${sets} WHERE kind_id = ?1" },
   // A person written once for their number, by its key, or left as they are.
@@ -489,6 +494,7 @@ function pointsAtWritten(db: DatabaseSync, sql: string, table: string): boolean 
 function fullReads(db: DatabaseSync, sql: string): string[] {
   const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[];
   const tables = tablesOf(sql);
+  const made = new Set([...sql.matchAll(/(?:\bWITH|,)\s+(\w+) AS \(\s*SELECT\b/g)].map(([, name]) => name));
   return plan
     .map((step) => step.detail)
     .filter((detail) => {
@@ -498,7 +504,7 @@ function fullReads(db: DatabaseSync, sql: string): string[] {
       // A constant, a JSON value taken apart, or a result SQLite made itself from a subquery.
       if (name === "CONSTANT" || name === "json_each" || name.startsWith("(")) return false;
       // JSON under an alias, the only virtual tables there are; and rows a statement makes as it goes, each read once.
-      if (detail.startsWith(`SCAN ${name} VIRTUAL TABLE`)) return false;
+      if (/^SCAN \S+ (?:EXISTS )?VIRTUAL TABLE/.test(detail) || made.has(tables.get(name) ?? name)) return false;
       if (new RegExp(`\\bWITH RECURSIVE ${name}\\b`).test(sql)) return false;
       if (!tables.has(name) && new RegExp(`\\)\\s+(?:AS\\s+)?${name}\\b`, "i").test(sql)) return false;
       if (SMALL_TABLES.has(tables.get(name) ?? name)) return false;
@@ -628,7 +634,8 @@ function recording(db: DatabaseSync, built: string[]): D1Database {
       return Promise.resolve(db.prepare(sql).run(...values));
     },
   });
-  return { prepare } as unknown as D1Database;
+  const batch = (asked: readonly { all: () => unknown }[]) => Promise.all(asked.map((each) => each.all()));
+  return { prepare, batch } as unknown as D1Database;
 }
 
 describe("a pass of the timed flows", () => {
@@ -671,6 +678,31 @@ describe("a pass of the timed flows", () => {
       expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
     },
   );
+});
+
+describe("the weeks of each kind of call", () => {
+  it("and the calls to review read no growing table from end to end, for a team everywhere or in its cities", async () => {
+    const built: string[] = [];
+    const db = databaseThrough();
+    const read = recording(db, built);
+    const seen = [
+      { team: "growth", cities: null },
+      { team: "care", cities: JSON.stringify(["delhi"]) },
+    ];
+    const kinds = db.prepare("SELECT id, team FROM call_kinds").all() as { id: string; team: string }[];
+    const id = kinds.find(({ team }) => team === "growth")?.id ?? "";
+    await callWeek(read, seen, { week: "2026-12-14", now: new Date("2026-12-21T03:58:00.000Z") });
+    expect(await kindWeeks(read, seen, { id, week: "2026-12-14" })).not.toBeNull();
+    await callsToReview(read, seen, "waiting");
+    await callsToReview(read, seen, "reviewed");
+    expect(built.filter((sql) => /\bcalls c\b/.test(sql)).length).toBeGreaterThanOrEqual(9);
+    expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
+    // Nor by an index that holds every call of a kind: SQLite says a search, and reads them all.
+    const steps = built.flatMap((sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]);
+    expect(steps.map(({ detail }) => detail).filter((detail) => detail.includes("calls_by_kind (kind_id>?)"))).toEqual(
+      [],
+    );
+  });
 });
 
 describe("the statements let through", () => {

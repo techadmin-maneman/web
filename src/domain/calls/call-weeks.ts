@@ -5,7 +5,7 @@ import { addDays, indiaDate, weekdayOf } from "../../lib/india-time.ts";
 import { worstKind } from "../../policy/call-reviews.ts";
 import { changesBetween, workedWhen, type KindChange } from "../../policy/call-kinds.ts";
 import { callKind, listCallKinds, newestOf, type CallKind, type KindVersion } from "./call-kinds.ts";
-import { COUNTED, type TeamSeen } from "./calls-counted.ts";
+import { COUNTED, PLACED_BEFORE, type TeamSeen } from "./calls-counted.ts";
 
 /** The Monday of a day's week. */
 export const weekOf = (date: string): string => addDays(date, -((weekdayOf(date) + 6) % 7));
@@ -88,8 +88,8 @@ async function linesOf(db: D1Database, kind: string, { seen, from, to }: Days) {
 /** Whether any call of each kind was placed before a day. */
 async function kindsBefore(db: D1Database, seen: readonly TeamSeen[], day: string): Promise<ReadonlySet<string>> {
   const { results } = await db
-    .prepare(`WITH ${COUNTED} SELECT DISTINCT kind_id FROM counted`)
-    .bind(JSON.stringify(seen), "2000-01-01", day)
+    .prepare(`SELECT k.id AS kind_id FROM call_kinds k WHERE ${PLACED_BEFORE}`)
+    .bind(JSON.stringify(seen), day)
     .all<{ kind_id: string }>();
   return new Set(results.map(({ kind_id }) => kind_id));
 }

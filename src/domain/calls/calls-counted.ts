@@ -54,16 +54,33 @@ const seenBy = (team: string, seen: string, cityIn: (cities: string) => string):
 export const callSeenSql = (c: string, team: string, seen: string): string =>
   seenBy(team, seen, (cities) => withinReach("call", c, cities));
 
-/** Every call seen, and each tally, of the days from ?2 up to ?3, as `counted`; ?1 binds the teams (TeamSeen, as JSON). */
+const tallySeen = seenBy(
+  "k.team",
+  "?1",
+  (cities) => `(${cities} IS NULL OR t.city IN (SELECT value FROM json_each(${cities})))`,
+);
+/** When a day bound at `day` begins in India. */
+const begins = (day: string): string => `strftime('%Y-%m-%dT%H:%M:%fZ', ${day}, '-330 minutes')`;
+
+/**
+ * Every call seen, and each tally, of the days from ?2 up to ?3, as `counted`; ?1 binds the teams (TeamSeen, as JSON).
+ * The cross joins keep each kind first, so its calls are found by its days and no others are read.
+ */
 export const COUNTED = `counted AS (
   SELECT ${AS_COUNTED},
     ${answeredSql("c")} AND c.reviewed_at IS NULL AND (c.broken_now > 0 OR c.score_now < ${lowBelowSql("c")}) AS low_waiting
-  FROM calls c JOIN call_kinds k ON k.id = c.kind_id
-  WHERE c.placed_at >= strftime('%Y-%m-%dT%H:%M:%fZ', ?2, '-330 minutes')
-    AND c.placed_at < strftime('%Y-%m-%dT%H:%M:%fZ', ?3, '-330 minutes')
+  FROM call_kinds k CROSS JOIN calls c ON c.kind_id = k.id
+  WHERE c.placed_at >= ${begins("?2")}
+    AND c.placed_at < ${begins("?3")}
     AND ${placedSql("c")} AND ${callSeenSql("c", "k.team", "?1")}
   UNION ALL
   SELECT t.kind_id, t.kind_version, t.placed_on, t.answered, t.worked, t.score, t.broken, t.lines, t.cost_cents, 0
-  FROM call_tallies t JOIN call_kinds k ON k.id = t.kind_id
+  FROM call_kinds k CROSS JOIN call_tallies t ON t.kind_id = k.id
   WHERE t.placed_on >= ?2 AND t.placed_on < ?3
-    AND ${seenBy("k.team", "?1", (cities) => `(${cities} IS NULL OR t.city IN (SELECT value FROM json_each(${cities})))`)})`;
+    AND ${tallySeen})`;
+
+/** That kind `k` has a call seen, or a tally, before the day ?2, found by its first; ?1 binds the teams. */
+export const PLACED_BEFORE = `(EXISTS (
+    SELECT 1 FROM calls c WHERE c.kind_id = k.id AND c.placed_at < ${begins("?2")}
+      AND ${placedSql("c")} AND ${callSeenSql("c", "k.team", "?1")})
+  OR EXISTS (SELECT 1 FROM call_tallies t WHERE t.kind_id = k.id AND t.placed_on < ?2 AND ${tallySeen}))`;

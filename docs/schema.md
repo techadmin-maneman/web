@@ -976,6 +976,8 @@ Indexes:
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_by_state`: on (`state`, `due_at`)
+- `calls_reviewed`: on (`reviewed_at`), where `reviewed_at IS NOT NULL`
+- `calls_to_review`: on (`kind_id`), where `reviewed_at IS NULL AND kind_id IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
 Triggers: `calls_left_with_their_record`.
