@@ -14,6 +14,7 @@ import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
 import { DISMISS, states, tables } from "../../packages/ui/words.ts";
+import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
@@ -452,15 +453,17 @@ for (const width of [390, 1440]) {
     await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
     const drawer = page.getByRole("dialog");
     await expect(drawer).toContainText(copy.reach({ amount: "2 pieces", places: 1 }, 1));
-    for (const { piece_code } of unnamed) await expect(drawer.getByText(piece_code)).toHaveCount(1);
+    // In the desk's table a code is drawn with no place to break.
+    const codes = unnamed.map(({ piece_code }) => (width === 1440 ? codeWhole(piece_code) : piece_code));
+    for (const code of codes) await expect(drawer.getByText(code)).toHaveCount(1);
     const [client, piece] = copy.wornColumns;
     await expect(drawer.getByRole("columnheader", { name: client })).toHaveCount(0);
     if (width === 1440) {
       await expect(drawer.getByRole("columnheader", { name: piece })).toHaveCount(1);
       // With nobody to book for, no empty column stands at the end.
-      const wornTable = drawer.getByRole("table").filter({ hasText: unnamed[0]?.piece_code });
+      const wornTable = drawer.getByRole("table").filter({ hasText: codes[0] ?? "" });
       await expect(wornTable.locator("thead th")).toHaveText([piece, copy.wornColumns[2]]);
-      await expect(drawer.getByRole("rowheader", { name: unnamed[0]?.piece_code ?? "" })).toHaveCount(1);
+      await expect(drawer.getByRole("rowheader", { name: codes[0] ?? "" })).toHaveCount(1);
     }
     await expect(drawer.getByRole("button", { name: /^Book/ })).toHaveCount(0);
   });

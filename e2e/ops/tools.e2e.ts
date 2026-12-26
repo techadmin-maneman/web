@@ -117,12 +117,14 @@ test("sets those lost or retired under their panel's title, and a kind's pieces 
   await expect(clipper).toHaveAttribute("aria-expanded", "false");
   await expect(clipper).toContainText(copy.meta(2, "1 lost · 1 retired", "Rs. 12,000"));
   const start = async (words: Locator) => (await words.boundingBox())?.x ?? 0;
-  expect(await start(clipper.getByText("Cordless clipper"))).toBe(await start(title));
+  // The row's arrow stands under the title, its name past it.
+  expect(await start(clipper.locator("svg"))).toBe(await start(title));
+  const name = await start(clipper.getByText("Cordless clipper"));
   await clipper.click();
   await expect(clipper).toHaveAttribute("aria-expanded", "true");
   const piece = page.getByText("T-0007");
   await expect(piece).toBeVisible();
-  expect(await start(piece)).toBeGreaterThan(await start(title));
+  expect(await start(piece)).toBe(name);
   expect(await axeViolations(page)).toEqual([]);
 });
 

@@ -128,6 +128,7 @@ export function ListRow({
   const arrow = (
     <Arrow
       leaves={leaves || (href !== undefined && !download)}
+      said={label !== undefined}
       opened={opened}
       opens={chevron ?? (to !== undefined || (onClick !== undefined && href === undefined))}
     />
@@ -197,12 +198,18 @@ function Said(props: {
 }
 
 /** What pressing the row does: it leaves the app, unfolds in place (its arrow first), or opens something here. */
-function Arrow(props: { readonly leaves: boolean; readonly opened: boolean | undefined; readonly opens: boolean }) {
+function Arrow(props: {
+  readonly leaves: boolean;
+  /** The row has a name of its own read out, which says where it opens. */
+  readonly said: boolean;
+  readonly opened: boolean | undefined;
+  readonly opens: boolean;
+}) {
   if (props.leaves)
     return (
       <>
         <Icon className={styles.out} d={ARROW_OUT} size="sm" />
-        <VisuallyHidden>{`, ${NEW_TAB}`}</VisuallyHidden>
+        {!props.said && <VisuallyHidden>{`, ${NEW_TAB}`}</VisuallyHidden>}
       </>
     );
   if (props.opened !== undefined)
