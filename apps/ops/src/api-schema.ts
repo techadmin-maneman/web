@@ -49244,7 +49244,10 @@ export interface components {
         };
         CallToReview: {
             id: string;
+            /** @description Their name; empty where we have none. */
             person: string;
+            /** @description Their number, where we have no name; else null. */
+            mobile: string | null;
             kind: string;
             /** @enum {string} */
             standing: "rule_broken" | "low" | "not_scored" | "fine";
@@ -49276,7 +49279,10 @@ export interface components {
         };
         ReviewedCall: {
             id: string;
+            /** @description Their name; empty where we have none. */
             person: string;
+            /** @description Their number, where we have no name; else null. */
+            mobile: string | null;
             kind: string;
             /** @enum {string} */
             standing: "rule_broken" | "low" | "not_scored" | "fine";

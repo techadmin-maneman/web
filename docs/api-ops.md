@@ -91115,7 +91115,19 @@ Request body:
       "type": "string"
     },
     "person": {
-      "type": "string"
+      "type": "string",
+      "description": "Their name; empty where we have none."
+    },
+    "mobile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their number, where we have no name; else null."
     },
     "kind": {
       "type": "string"
@@ -91237,6 +91249,7 @@ Request body:
   "required": [
     "id",
     "person",
+    "mobile",
     "kind",
     "standing",
     "rules",
@@ -91279,7 +91292,19 @@ Request body:
       "type": "string"
     },
     "person": {
-      "type": "string"
+      "type": "string",
+      "description": "Their name; empty where we have none."
+    },
+    "mobile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their number, where we have no name; else null."
     },
     "kind": {
       "type": "string"
@@ -91739,6 +91764,7 @@ Request body:
   "required": [
     "id",
     "person",
+    "mobile",
     "kind",
     "standing",
     "rules",

@@ -17,6 +17,8 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
+import { firstNameOf } from "@rules/lib/names.ts";
+import { hasName } from "@rules/lib/person-name.ts";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
@@ -27,7 +29,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { staffFirstName } from "../lib/who.ts";
 import { callPath } from "./call-path.ts";
-import { callsApi, waitingKey, type Call, type CallListed } from "./calls-api.ts";
+import { callsApi, nameOf, waitingKey, type Call, type CallListed } from "./calls-api.ts";
 import { Either, Place } from "./Either.tsx";
 import { useAgree } from "./reviewing.ts";
 import { ScorePanel } from "./ScorePanel.tsx";
@@ -46,7 +48,7 @@ function badgesOf({ standing }: Call, isRead: boolean): RecordHead["badges"] {
 function useCallHead(call: Call, isRead: boolean, place: string | null): void {
   const phone = useIsPhone();
   const today = todayInIndia(apiNow());
-  useRecordTitle(call.person);
+  useRecordTitle(nameOf(call));
   useRecordHead(
     useMemo(
       () => ({
@@ -67,7 +69,7 @@ function useCallHead(call: Call, isRead: boolean, place: string | null): void {
 function Said({ call }: { readonly call: Call }) {
   if (call.turns.length === 0) return <EmptyState look="line" line={copy.noWords} />;
   const agent = call.voice === null ? copy.assistant : callKinds.voices[call.voice];
-  const person = call.person.split(" ")[0] ?? call.person;
+  const person = hasName(call.person) ? firstNameOf(call.person) : nameOf(call);
   return (
     <dl className={styles.said}>
       {call.turns.map(({ who, said }, nth) => (

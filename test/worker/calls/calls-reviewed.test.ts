@@ -13,7 +13,7 @@ import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
 import type { EndedCall } from "../../../src/providers/calling/index.ts";
 import { anAddress } from "../fixtures/people.ts";
 import { aCallOfAKind, KIND, type Ringing } from "./a-kind-to-call-by.ts";
-import { after, PERSON, run } from "./someone-to-call.ts";
+import { after, MOBILE, PERSON, run } from "./someone-to-call.ts";
 
 const CARE: readonly TeamSeen[] = [{ team: "care", cities: null }];
 const GROWTH: readonly TeamSeen[] = [{ team: "growth", cities: null }];
@@ -66,6 +66,17 @@ describe("a call answered", () => {
     });
     expect(await listOf(GROWTH)).toEqual({ waiting: 0, more: false, calls: [] });
     expect((await theWeek(GROWTH)).kinds).toEqual([]);
+  });
+
+  it("goes with the number of somebody whose name we do not have, and of nobody else", async () => {
+    const id = await endedAs({});
+    const shown = async () => [
+      (await callsToReview(env.DB, CARE, "waiting")).calls[0],
+      await callToReview(env.DB, CARE, id),
+    ];
+    expect(await shown()).toMatchObject(Array(2).fill({ person: "Karan Bhatia", mobile: null }));
+    await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+    expect(await shown()).toMatchObject(Array(2).fill({ person: "", mobile: MOBILE }));
   });
 
   it("is seen by those of its cities alone, and with no city by those of every city", async () => {

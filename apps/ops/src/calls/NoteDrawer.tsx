@@ -8,7 +8,7 @@ import { calls } from "../content/calls.ts";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
 import { AddDrawer } from "./AddDrawer.tsx";
-import { callsApi } from "./calls-api.ts";
+import { callsApi, nameOf } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
 
 const copy = calls.page;
@@ -39,7 +39,7 @@ export function NoteDrawer({ call, onCall, onClose }: DrawerProps) {
   return (
     <AddDrawer
       title={copy.note.title}
-      sub={`${call.person}, ${call.kind}`}
+      sub={`${nameOf(call)}, ${call.kind}`}
       add={copy.note.title}
       errors={copy.errors}
       boxes={["note"]}

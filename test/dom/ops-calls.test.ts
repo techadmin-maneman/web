@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallListed, CallTab } from "../../apps/ops/src/calls/calls-api.ts";
 import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { calls as copy } from "../../apps/ops/src/content/calls.ts";
+import { NO_NAME_OR_NUMBER } from "../../apps/ops/src/content/common.ts";
 import type * as Signed from "../../apps/ops/src/lib/access.ts";
 import { useCity } from "../../apps/ops/src/lib/city.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -34,7 +35,15 @@ const signIn = (may_call: string[], cities = ["Gurgaon", "Delhi"], every_city = 
 
 const TODAY = "2026-12-23";
 const listed = (changes: Partial<CallListed>): CallListed => ({
-  ...{ id: "c-1", person: "Rohan Bedi", kind: "Demo booking", standing: "low", rules: [], unscored: null },
+  ...{
+    id: "c-1",
+    person: "Rohan Bedi",
+    mobile: null,
+    kind: "Demo booking",
+    standing: "low",
+    rules: [],
+    unscored: null,
+  },
   line: { question: "Did it keep to Hinglish?", answer: "no" },
   ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
   ...changes,
@@ -122,6 +131,14 @@ describe("the calls to review", () => {
       ["Dev Malhotra", "Too short to score", copy.notScored, "Demo booking", "Today, 11:15 am", "2 min 10 sec"],
     ]);
     expect(page.querySelector("tbody a")?.getAttribute("href")).toBe("/calls/c-0");
+  });
+
+  it("names somebody whose name we do not have by their number, and one with neither in words", async () => {
+    const nobody = { person: "", mobile: "+919810000062" };
+    calls = { ...calls, waiting: [listed(nobody), listed({ ...nobody, id: "c-9", mobile: null })] };
+    await open();
+    const links = [...page.querySelectorAll("tbody a")].map((link) => link.textContent.replaceAll(/\s/g, " "));
+    expect(links).toEqual(["+91 98100 00062", NO_NAME_OR_NUMBER.replaceAll(/\s/g, " ")]);
   });
 
   it("shows those reviewed with the score before and who, and keeps how many wait", async () => {

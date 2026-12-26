@@ -27,7 +27,8 @@ const ScoreSchema = z.union([z.number().int(), z.null()]);
 const ListedSchema = z
   .object({
     id: z.string(),
-    person: z.string(),
+    person: z.string().openapi({ description: "Their name; empty where we have none." }),
+    mobile: z.union([z.string(), z.null()]).openapi({ description: "Their number, where we have no name; else null." }),
     kind: z.string(),
     standing: z.enum(STANDINGS),
     rules: z.array(z.string()).openapi({ description: "The rules it broke, as it stands." }),

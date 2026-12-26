@@ -12,6 +12,7 @@ import { nextOf } from "../../apps/ops/src/calls/reviewing.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
+import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { scoreOf } from "../../src/policy/call-scores.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -26,7 +27,7 @@ const line = (key: string, question: string, answer: "yes" | "partly" | "no" | "
 });
 
 const CALL: Call = {
-  ...{ id: "c-1", person: "Rohan Bedi", kind: "Demo booking", kind_id: "demo_booking" },
+  ...{ id: "c-1", person: "Rohan Bedi", mobile: null, kind: "Demo booking", kind_id: "demo_booking" },
   ...{ team: "growth", result: "done", standing: "low", rules: [], unscored: null, low_below: 70, voice: "asha" },
   ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
   ...{ reviews: 0, mine: true, notes: [], last: null },
@@ -124,9 +125,9 @@ function write(path: string, given: Given): Response {
 }
 
 const listed = (id: string): CallListed => {
-  const { person, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed } = CALL;
+  const { person, mobile, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed } = CALL;
   return {
-    ...{ id, person, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed },
+    ...{ id, person, mobile, kind, standing, rules, unscored, score, first_score, at, seconds, reviewed },
     line: CALL.line,
   };
 };
@@ -247,6 +248,18 @@ describe("a call to review", () => {
     expect(plain(actions.textContent)).toBe("2 of 3Agree and next");
   });
 
+  it("goes by the number of somebody whose name we do not have, in its title, their words and each drawer", async () => {
+    call = { ...call, person: "", mobile: "+919810000062" };
+    await show();
+    const number = "+91 98100 00062";
+    expect([...page.querySelectorAll("dt")].map((who) => plain(who.textContent)).slice(0, 2)).toEqual(["Asha", number]);
+    for (const name of [copy.changeLabel(ASKED), copy.note.title]) {
+      await press(name);
+      expect(plain(top().textContent)).toContain(`${number}, Demo booking`);
+      await press(CLOSE);
+    }
+  });
+
   it("agrees and goes on to the one after it", async () => {
     await show();
     await press(copy.agree);
@@ -308,6 +321,19 @@ describe("a call to review", () => {
     expect(window.location.pathname).toBe("/calls/c-1");
     await press(copy.agree);
     expect(sent.map(({ body }) => body.over)).toEqual([0, 1]);
+    expect(window.location.pathname).toBe("/calls/c-2");
+  });
+
+  it("goes on to the one after it though the list was read again without it meanwhile", async () => {
+    await show();
+    first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.agree);
+    dataChanged();
+    await act(() => new Promise((read) => setTimeout(read, 400)));
+    await settle();
+    await press(copy.agree);
     expect(window.location.pathname).toBe("/calls/c-2");
   });
 

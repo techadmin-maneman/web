@@ -26,7 +26,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { useViewAsked } from "../lib/view-asked.ts";
 import { staffFirstName } from "../lib/who.ts";
 import { callPath } from "./call-path.ts";
-import { callsApi, waitingKey, type CallListed, type CallTab } from "./calls-api.ts";
+import { callsApi, nameOf, waitingKey, type CallListed, type CallTab } from "./calls-api.ts";
 import { useWasLast } from "./last-one.ts";
 import styles from "./calls-screen.module.css";
 
@@ -86,7 +86,7 @@ function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: C
           <tr key={call.id}>
             <RowHead wraps>
               <OpsLink className={textLinkLook({ compact: true })} to={callPath(call.id)}>
-                {call.person}
+                {nameOf(call)}
               </OpsLink>
             </RowHead>
             <td>
@@ -112,7 +112,7 @@ function CallRows({ calls, today }: { calls: readonly CallListed[]; today: strin
       label={copy.label}
       row={(call) => ({
         key: call.id,
-        title: call.person,
+        title: nameOf(call),
         meta: dotted(whyOf(call) || null, call.kind, copy.when(call.at, today)),
         end: <Score call={call} inRow />,
         to: callPath(call.id),

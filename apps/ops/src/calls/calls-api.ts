@@ -2,6 +2,7 @@
 
 import type { components } from "../api-schema.ts";
 import { client } from "../api.ts";
+import { calledOf } from "../lib/called.ts";
 
 type Schemas = components["schemas"];
 type CallList = Schemas["CallsToReview"];
@@ -12,6 +13,9 @@ export type Line = Call["lines"][number];
 export type LineAnswer = Line["answer"];
 export type LastSaid = NonNullable<Call["last"]>;
 export type Verdict = Schemas["CallReview"]["verdict"];
+
+/** What the person of a call is called: their name, else their number, as wherever the console names somebody. */
+export const nameOf = ({ person, mobile }: Pick<CallListed, "person" | "mobile">): string => calledOf(person, mobile);
 
 export const callsApi = {
   calls: (tab: CallTab, city: string | null) =>

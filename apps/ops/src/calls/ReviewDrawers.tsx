@@ -20,7 +20,7 @@ import { calls } from "../content/calls.ts";
 import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
-import type { Call, Line, LineAnswer, Verdict } from "./calls-api.ts";
+import { nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
 import { sendReview, type Came } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
@@ -80,7 +80,7 @@ function ReviewDrawer(
     </>
   );
   return (
-    <FormDrawer title={props.title} sub={`${call.person}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
+    <FormDrawer title={props.title} sub={`${nameOf(call)}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
       {first !== null && (
         <Notice tone="warning" className={styles.came}>
           <span ref={seen} role="alert">

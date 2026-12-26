@@ -2,6 +2,7 @@
 // what somebody says of it. The first score is never written over: a review is a row of its own, and the call keeps how
 // it stands after the last. Each names how many reviews it was made over, so of two people at once the second is told.
 
+import { hasName } from "../../lib/person-name.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { CallKindShape, Team } from "../../policy/call-kinds.ts";
@@ -45,11 +46,12 @@ type Row = Pick<
   readonly kind: string;
   readonly team: Team;
   readonly person: string;
+  readonly mobile: string | null;
 };
 
 const FIELDS = `c.id, c.person_id, c.seconds, c.note, c.scored, c.judged, c.score, c.score_now, c.broken_now,
   c.reviewed_by, c.reviewed_at, c.reviews, c.result, c.placed_at AS at, c.kind_id, c.kind_version,
-  k.name AS kind, k.team, p.name AS person`;
+  k.name AS kind, k.team, p.name AS person, p.mobile_e164 AS mobile`;
 /** The calls a team has to review or did, of those bound at ?1 (TeamSeen, as JSON). */
 const REVIEWABLE = `calls c JOIN call_kinds k ON k.id = c.kind_id JOIN people p ON p.id = c.person_id
   WHERE c.kind_id IS NOT NULL AND ${answeredSql("c")} AND p.erased_at IS NULL AND ${callSeenSql("c", "k.team", "?1")}`;
@@ -69,6 +71,8 @@ function unscoredOf({ score_now: score, scored, note, seconds }: Row): Unscored 
 export interface ListedCall {
   readonly id: string;
   readonly person: string;
+  /** Their number, where we have no name to call them by. */
+  readonly mobile: string | null;
   readonly kind: string;
   readonly standing: Standing;
   /** What it lost most by: the rules it broke, else its worst line; none where it lost nothing. */
@@ -89,7 +93,8 @@ function listed(row: Row, shape: CallKindShape): ListedCall {
   const line = worstLine(shape, stands);
   const question = shape.scorecard.find(({ key }) => key === line?.key)?.question;
   return {
-    ...{ id: row.id, person: row.person, kind: row.kind, at: row.at, seconds: row.seconds ?? 0 },
+    ...{ id: row.id, person: row.person, mobile: hasName(row.person) ? null : row.mobile },
+    ...{ kind: row.kind, at: row.at, seconds: row.seconds ?? 0 },
     standing: standingOf(row.score_now, row.broken_now, shape.low_below),
     rules: stands.broken.flatMap((rule) => shape.never[rule] ?? []),
     line: line === null || question === undefined ? null : { question, answer: line.answer },

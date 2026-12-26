@@ -18,7 +18,7 @@ const [NEHA, ARJUN] = ["neha.kapoor@maneman.test", "arjun.rao@maneman.test"];
 const callId = (nth: number): string => `ca110000-0000-4000-8000-${String(nth).padStart(12, "0")}`;
 
 const listed = (id: string, person: string, at: string, more: Partial<Listed>): Listed => ({
-  ...{ id, person, at, kind: "Demo booking", standing: "fine", rules: [], line: null, unscored: null },
+  ...{ id, person, mobile: null, at, kind: "Demo booking", standing: "fine", rules: [], line: null, unscored: null },
   ...{ score: 90, first_score: 90, seconds: 130, reviewed: null },
   ...more,
 });
@@ -103,6 +103,7 @@ export const LOW_CALL: Reviewed = {
   ...{
     id: callId(2),
     person: "Rohan Bedi",
+    mobile: null,
     kind: "Demo booking",
     kind_id: "demo_booking",
   },
