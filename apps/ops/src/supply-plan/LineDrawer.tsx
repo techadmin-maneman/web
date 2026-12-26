@@ -2,7 +2,7 @@
 // the quantity left in its box, or rejected with why. Someone who may only look, or a line decided since, has the
 // figures alone.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { skusOf } from "@maneman/web-kit/figures";
 import { inCurrency } from "@maneman/web-kit/money";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -15,7 +15,6 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -99,10 +98,10 @@ function Reject(props: {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.circleX} variant="danger" busy={busy} disabled={why === ""}>
-          {copy.confirmReject}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onKeep} />
+        <Button type="submit" variant="secondary" words busy={busy} disabled={why === ""}>
+          {copy.confirmReject}
+        </Button>
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
     </form>
@@ -157,18 +156,17 @@ function Approve(props: {
         </Field>
       </div>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.circleCheck} busy={busy} disabled={!sound}>
-          {copy.approve}
-        </SubmitButton>
         <Button
           ref={props.rejectButton}
-          icon={ACTION_ICONS.circleX}
-          variant="outline"
-          size="small"
+          icon={VERBS.decline}
+          variant="secondary"
           disabled={busy}
           onClick={props.onReject}
         >
           {copy.reject}
+        </Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={!sound}>
+          {copy.approve}
         </Button>
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />

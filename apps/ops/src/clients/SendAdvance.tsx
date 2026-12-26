@@ -2,7 +2,7 @@
 // the share in Settings and what is left, read only, as the server will work them out; nothing is typed
 // (docs/decisions/0432-an-advance-on-the-fit.md). The drawer copies Raise a custom order's buttons.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -74,17 +74,16 @@ function AdvanceForm({
     <div>
       {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
       <FormActions>
+        <CancelButton disabled={busy} onClick={onCancel} />
         <Button
-          icon={ACTION_ICONS.send}
           variant="primary"
-          size="small"
           busy={busy}
+          busyLabel={copy.sending}
           disabled={state !== "ready"}
           onClick={() => void send()}
         >
-          {busy ? copy.sending : copy.send}
+          {copy.send}
         </Button>
-        <CancelButton disabled={busy} onClick={onCancel} />
       </FormActions>
       {refused !== null && <Refusal className={form.error} said={refused} />}
     </div>
@@ -94,7 +93,7 @@ function AdvanceForm({
 /** The head button of the Payment links panel, and its drawer; the caller shows it only while one may be sent. */
 export function SendAdvance({ clientId, offer, onSent }: { clientId: string; offer: Offer; onSent: () => void }) {
   return (
-    <DrawerButton icon={ACTION_ICONS.send} label={copy.open} title={copy.title}>
+    <DrawerButton size="small" icon={VERBS.send} label={copy.open} title={copy.title}>
       {(close) => (
         <AdvanceForm
           clientId={clientId}

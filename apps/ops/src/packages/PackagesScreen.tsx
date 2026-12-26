@@ -5,7 +5,6 @@
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -200,7 +199,7 @@ function NewPackage(props: {
 }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton variant="primary" label={copy.add}>
         {(close) => (
           <AddPackage
             today={props.today}

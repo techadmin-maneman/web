@@ -155,7 +155,6 @@ function WayIn({ notes }: { notes: string }) {
       <IconButton
         className={styles.copy}
         d={GLYPHS.copy}
-        size="lg"
         label={copy.copyWayIn}
         onClick={() => {
           void navigator.clipboard.writeText(notes).then(() => {

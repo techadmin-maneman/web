@@ -146,7 +146,7 @@ export function FlowsScreen() {
       </Panel>
       {mayAdd && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={making.add}>
+          <DrawerButton icon={ACTION_ICONS.plus} variant="primary" label={making.add}>
             {(close) => <AddFlow flows={flows} onCancel={close} />}
           </DrawerButton>
         </PageActions>

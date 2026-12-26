@@ -143,10 +143,10 @@ test("keeps the erase unusable until ops say they have checked the request", asy
   await ask(page);
   const send = drawer(page).getByRole("button", { name: ERASE });
   await expect(send).toBeDisabled();
-  // Drawn as its icon, it still says what it is and what it waits for: on the page, and above it on a pointer's rest.
+  // In words, it says what it waits for on the page, and above it on a pointer's rest.
   await expect(drawer(page).getByText(WAITING_FOR.ticks)).toBeVisible();
   await send.hover();
-  await expect(page.locator("[popover]")).toHaveText(`${ERASE}${WAITING_FOR.ticks}`);
+  await expect(page.locator("[popover]")).toHaveText(WAITING_FOR.ticks);
   await drawer(page).getByRole("checkbox", { name: CHECKED }).check();
   // The number is blanked by the erasure, so the chat on the phone goes first.
   await expect(send).toBeDisabled();

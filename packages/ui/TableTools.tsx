@@ -2,15 +2,15 @@
 // that shows the next page (./useTableView.ts). A head sorts on a press and reverses on the next; aria-sort says which
 // way it runs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { Button } from "./Button.tsx";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { DateRange } from "./DateRange.tsx";
 import { EmptyState } from "./EmptyState.tsx";
-import { TextButton } from "./TextLink.tsx";
 import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
-import { ClearButton, Toolbar } from "./Toolbar.tsx";
+import { Toolbar } from "./Toolbar.tsx";
 import { CellDetail, columnWidth, FIGURE, FOOT, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
@@ -182,14 +182,8 @@ export function Narrowing<Row, Sorting = Row>({
     <Toolbar
       label={label}
       className={classes(styles.bar, forDesk ? undefined : styles.phoneBar, className)}
-      end={
-        view.narrowed ? (
-          <>
-            {counted && copy.count(view.matching, view.total)}
-            <ClearButton onClear={view.clear} />
-          </>
-        ) : undefined
-      }
+      end={view.narrowed && counted ? copy.count(view.matching, view.total) : undefined}
+      onClear={view.narrowed ? view.clear : undefined}
     >
       {finding}
       {view.searchable && <SearchInput label={search ?? copy.search} value={view.search} onChange={view.setSearch} />}
@@ -396,9 +390,9 @@ export function TableEnd<Row>({
   if (view.more === null) return null;
   return (
     <p className={classes(typeLook("secondary", styles.end), className)}>
-      <TextButton tone="muted" compact icon={ACTION_ICONS.chevronDown} onClick={view.more}>
+      <Button variant="secondary" size="small" icon={VERBS.showMore} onClick={view.more}>
         {copy.more}
-      </TextButton>
+      </Button>
     </p>
   );
 }

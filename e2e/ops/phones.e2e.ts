@@ -20,6 +20,7 @@ import {
   type OpsReply,
 } from "./fixtures.ts";
 import { AFTER_THE_DEMO } from "./fixtures/flows.ts";
+import { leadsFound, LEADS_READ_AT, OPEN_LEADS } from "./fixtures/leads.ts";
 import { openVisits, panel } from "./book-visit-fixtures.ts";
 import { READ_HAIR_PROFILE, READ_RECORD, openClient } from "./clients-fixtures.ts";
 import { pageWidth } from "./page-width.ts";
@@ -28,6 +29,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { EDITING, tables } from "../../packages/ui/words.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { quality } from "../../apps/ops/src/content/quality.ts";
 import { partners } from "../../apps/ops/src/content/partners.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
@@ -324,6 +326,31 @@ test("keeps a page's title on one line beside its button at text a third larger"
   expect(broken).toEqual([]);
 });
 
+test("keeps the line under a title clear of the page's button at larger text", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.clock.setFixedTime(LEADS_READ_AT);
+  await answer(page, { "POST /api/leads/find": json(leadsFound(OPEN_LEADS)) });
+  await page.goto("/leads");
+  const add = page.getByRole("main").getByRole("button", { name: foundUs.call.open, exact: true });
+  await expect(add).toBeVisible();
+  const covered: string[] = [];
+  for (const text of [100, 130])
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 650 });
+      const over = await add.evaluate((button, size) => {
+        document.documentElement.style.fontSize = `${String(size)}%`;
+        const own = button.getBoundingClientRect();
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector("h1")?.parentElement ?? document.body);
+        return [...words.getClientRects()].some(
+          (line) => line.left < own.right && line.right > own.left && line.top < own.bottom && line.bottom > own.top,
+        );
+      }, text);
+      if (over) covered.push(`${String(width)} px, text at ${String(text)}%`);
+    }
+  expect(covered).toEqual([]);
+});
+
 // A record's one button takes a line of its own there; a Settings page's, whose arrow back is narrow, does not.
 test("keeps a Settings page's one button on its title's line at text a third larger", async ({ page }) => {
   await page.setViewportSize({ width: 340, height: 650 });
@@ -333,6 +360,26 @@ test("keeps a Settings page's one button on its title's line at text a third lar
   const add = await page.getByRole("main").getByRole("button", { name: settings.discountCodes.make }).boundingBox();
   if (title === null || add === null) throw new Error("the head is not drawn");
   expect(add.y).toBeLessThan(title.y + title.height);
+
+  // Nor does its title break inside a word there, or on the narrowest phone.
+  const broken: string[] = [];
+  for (let width = 390; width >= 320; width -= 5) {
+    await page.setViewportSize({ width, height: 650 });
+    const words = await page.getByRole("heading", { level: 1 }).evaluate((heading) => {
+      const found: string[] = [];
+      const texts = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node !== null; node = texts.nextNode())
+        for (const { 0: word, index } of (node.textContent ?? "").matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + word.length);
+          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) found.push(word);
+        }
+      return found;
+    });
+    broken.push(...words.map((word) => `${word} at ${String(width)}`));
+  }
+  expect(broken).toEqual([]);
 });
 
 // Each visit was a card, a value to a line under its column's name.

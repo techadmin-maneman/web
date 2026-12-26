@@ -3,8 +3,9 @@
 // no-show's evidence. No board draws it.
 
 import { WAITING_FOR } from "../content/common.ts";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -55,13 +56,17 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
         )}
       </Field>
       <FormActions>
-        <SubmitButton
+        <CancelButton />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={copy.sending}
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("let-in-waits", reason.trim() === "")}
         >
-          {busy ? copy.sending : copy.confirm}
-        </SubmitButton>
+          {copy.confirm}
+        </Button>
       </FormActions>
       <Missing id="let-in-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}

@@ -1,9 +1,10 @@
 // The foot of a package's record (./PackageRecord.tsx): its place in the order, retiring it or selling it again, and
 // deleting one never sold, each asking in place first where it cannot simply be put back.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { addDays } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -40,6 +41,7 @@ function Order(props: {
   readonly onChanged: (body: Packages) => void;
 }) {
   const { busy, refused, send } = useSend(props.onChanged);
+  const pressed = usePressed(busy);
   const codes = props.packages.packages.map((each) => each.code);
   const at = codes.indexOf(props.chosen.code);
   const moved = (by: number) => {
@@ -51,22 +53,18 @@ function Order(props: {
   return (
     <div className={styles.order}>
       <Button
-        icon={ACTION_ICONS.arrowUp}
-        variant="quiet"
+        icon={VERBS.moveUp}
+        variant="secondary"
         size="small"
-        busy={busy}
-        disabled={at <= 0}
-        onClick={() => void send(() => packagesApi.order(moved(-1)))}
+        {...pressed("up", () => send(() => packagesApi.order(moved(-1))), at <= 0)}
       >
         {copy.foot.up}
       </Button>
       <Button
-        icon={ACTION_ICONS.arrowDown}
-        variant="quiet"
+        icon={VERBS.moveDown}
+        variant="secondary"
         size="small"
-        busy={busy}
-        disabled={at >= codes.length - 1}
-        onClick={() => void send(() => packagesApi.order(moved(1)))}
+        {...pressed("down", () => send(() => packagesApi.order(moved(1))), at >= codes.length - 1)}
       >
         {copy.foot.down}
       </Button>
@@ -81,8 +79,8 @@ function SellAgain(props: { readonly chosen: Package; readonly onChanged: (body:
   return (
     <>
       <Button
-        icon={ACTION_ICONS.archiveArrowUp}
-        variant="outline"
+        icon={VERBS.restore}
+        variant="secondary"
         size="small"
         busy={busy}
         onClick={() => void send(() => packagesApi.restore(props.chosen.code))}
@@ -123,7 +121,7 @@ export function PackageFoot(props: {
       {!retired && access.mayCall("POST /api/packages/{code}/retire") && (
         <DeleteAction
           beside
-          icon={ACTION_ICONS.archive}
+          icon={VERBS.retire}
           name={chosen.name}
           tone="danger"
           words={asked(copy.foot.retire, chosen.name, copy.foot.retireAsk)}

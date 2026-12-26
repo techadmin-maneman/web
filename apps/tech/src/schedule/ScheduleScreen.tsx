@@ -11,7 +11,7 @@ import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { classes } from "@maneman/ui/classes";
 import { IconButton } from "@maneman/ui/IconButton";
 import { GLYPHS } from "@maneman/brand/icons";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { addDays, clockAt, indiaTimeOf, minutesBetween, weekdayName } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -197,7 +197,9 @@ function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry:
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
-      <TextButton onClick={onRetry}>{copy.retry}</TextButton>
+      <Button variant="secondary" size="small" inRow onClick={onRetry}>
+        {copy.retry}
+      </Button>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
     </div>
   );
@@ -250,7 +252,6 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
       <IconButton
         className={classes(styles.week, styles.earlier)}
         d={GLYPHS.chevron}
-        size="md"
         label={copy.earlier}
         onClick={() => {
           redirect(`/week/${addDays(from, -SCHEDULE_DAYS)}`);
@@ -262,7 +263,6 @@ function Weeks({ from, today, jobs }: { readonly from: string; readonly today: s
       <IconButton
         className={styles.week}
         d={GLYPHS.chevron}
-        size="md"
         label={copy.later}
         disabled={from === today}
         onClick={() => {

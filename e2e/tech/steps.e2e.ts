@@ -2,7 +2,7 @@
 // checked before it can strand the close-out, the piece step takes what the
 // pieces tab needs, and every step says where the technician is.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { dayAfter, JOB_ID, jobsToday, ONE_VISIT_CHECKLIST, ROHITS_PIECE, todayInIndia } from "./fixtures.ts";
@@ -11,6 +11,10 @@ import { atTheDoor, deviceRecordOnPhone, heldOnPhone, pageScrolls, queuedOnPhone
 import { holding, startedThrough, writesTo, brassMarks, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
+
+/** How much of the screen's width a button takes: beneath a step's words it is as wide as its own, at their left. */
+const widthOfColumn = (button: Locator): Promise<number> =>
+  button.evaluate((drawn) => drawn.getBoundingClientRect().width / document.documentElement.clientWidth);
 
 /** A step's one action, in the foot below its body. */
 const footAction = (page: Page) => page.locator("main > div").last().getByRole("button");
@@ -306,6 +310,7 @@ test.describe("the consumables step", () => {
 
     const another = page.getByRole("button", { name: techCopy.steps.consumables.add });
     await expect(another).toHaveAttribute("aria-expanded", "false");
+    expect(await widthOfColumn(another)).toBeLessThan(0.6);
     await another.click();
     await expect(page.getByRole("button", { name: "Add Shampoo sachet" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
@@ -314,6 +319,14 @@ test.describe("the consumables step", () => {
     await expect(page.getByRole("status").filter({ hasText: "Bonding glue: 1" })).toBeAttached();
     await expect(page.getByRole("button", { name: "Add Bonding glue" })).toHaveCount(0);
     await expect(stepAction(page)).toBeVisible();
+  });
+
+  test("asks after a client who declined to sign in a button no wider than its words", async ({ page }) => {
+    const fake = await fakeTech(page);
+    startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+    await page.goto(`/jobs/${JOB_ID}/sign-off`);
+    const declined = page.getByRole("button", { name: techCopy.signOff.declineOpen });
+    expect(await widthOfColumn(declined)).toBeLessThan(0.7);
   });
 
   // A count stepped below what the service expects closed the job at no cost, and nobody was told (ADR 0222).

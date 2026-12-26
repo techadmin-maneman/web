@@ -94,7 +94,7 @@ const trail = [
       <ol>
         {guide.sections.map((section) => (
           <li>
-            <a class={textLinkLook({ tone: "strong", className: "to" })} href={`#${anchorOf(section.heading)}`}>
+            <a class={textLinkLook({ className: "to" })} href={`#${anchorOf(section.heading)}`}>
               {section.heading}
             </a>
           </li>
@@ -195,6 +195,10 @@ const trail = [
     color: var(--site-navy);
   }
   .to {
+    --link-text: var(--site-navy);
+    --link-weight: var(--weight-medium);
+    --link-underline: currentcolor;
+
     padding-block: var(--sp-8);
   }
   .in-short {

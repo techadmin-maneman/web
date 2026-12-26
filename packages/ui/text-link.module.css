@@ -1,4 +1,4 @@
-/* Words that act or go somewhere (./TextLink.tsx): underlined in the tone of their ground. */
+/* Words that go somewhere, or a record's name that opens it (./TextLink.tsx): underlined in the tone of their ground. */
 
 @layer base, ui;
 
@@ -27,41 +27,32 @@
     min-width: var(--sp-24);
   }
 
-  /* An action drawn as its icon alone (./icon-actions.ts): no underline, a square tap with the icon at its middle. */
-  .iconOnly {
-    justify-content: center;
-    min-width: var(--tap);
-    max-width: var(--tap);
-    text-decoration: none;
-    border-radius: var(--radius-control);
+  /* Holds the words only read out in their place: with nothing to hold them they stand past the page's own scroll, and
+     the window scrolls to reach them. */
+  .out {
+    position: relative;
   }
 
-  .iconOnly.compact {
-    min-width: var(--sp-24);
-    max-width: var(--sp-24);
+  /* The arrow has room of its own inside its box, so the link's gap is half as wide before it. Never a pull back: where
+     a screen's own class sets the link in a sentence there is no gap to pull it over, and it would stand on the words. */
+  .words:has(> .out) {
+    column-gap: var(--sp-4);
   }
 
-  /* On a phone, or under a finger, every icon is a finger's square however compact its row, and a long press shows
-     its words (./ActionTips.tsx) without selecting anything. */
-  @media (max-width: 760px), (pointer: coarse) {
-    .iconOnly,
-    .iconOnly.compact {
-      min-width: var(--tap);
-      max-width: var(--tap);
-      min-height: var(--tap);
-      user-select: none;
-    }
+  /* The arrow out of a page, after the words of a link that opens a new tab, but on the site. */
+  .mark {
+    display: var(--link-mark, inline);
+    white-space: nowrap;
+  }
 
-    :where(.iconOnly:not(th *)) {
-      position: relative;
-    }
+  .mark svg {
+    display: inline-block;
+    vertical-align: middle;
+  }
 
-    .iconOnly:not(th *)::after {
-      content: "";
-      position: absolute;
-      inset-block: var(--reach-y);
-      inset-inline: var(--reach-x);
-    }
+  /* The icon's own empty side taken back, so what follows in a sentence, a full stop, stands against the arrow. */
+  .inline .mark svg {
+    margin-inline-end: calc(var(--sp-4) * -1);
   }
 
   /* Under a finger, words alone answer across a finger's reach, however short. Not in a sentence, nor in a table, whose
@@ -79,19 +70,6 @@
     }
   }
 
-  /* Lit as an icon button is (./button.module.css), on white and on the canvas alike: under a pointer that rests, so a
-     tap leaves no mark behind; while pressed, and for the keyboard, everywhere. */
-  @media (hover: hover) {
-    .iconOnly:hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--ui-shade);
-    }
-  }
-
-  .iconOnly:focus-visible,
-  .iconOnly:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--ui-shade);
-  }
-
   .words:disabled,
   .words[aria-disabled="true"] {
     color: var(--ui-text-quiet);
@@ -105,45 +83,40 @@
   }
 
   .plain {
-    color: var(--ui-text);
-    text-decoration-color: var(--link-underline, var(--ui-line));
+    color: var(--link-text, var(--ui-title));
+    text-decoration-color: var(--link-underline, currentcolor);
   }
 
   .muted {
     color: var(--ui-text-muted);
-    text-decoration-color: var(--link-underline, var(--ui-line));
+    text-decoration-color: var(--link-underline, currentcolor);
   }
 
-  .ink {
+  .plain:not(.quiet),
+  .muted {
+    font-weight: var(--link-weight, var(--weight-medium));
+  }
+
+  .onNavy {
     color: var(--ink-soft);
     text-decoration-color: var(--ink-line);
-  }
-
-  .brass {
-    color: var(--ui-text);
-    text-decoration-color: var(--ui-accent);
-  }
-
-  .danger {
-    color: var(--ui-error);
-    text-decoration-color: currentcolor;
-  }
-
-  .strong {
-    color: var(--ui-title);
-    font-weight: var(--weight-medium);
-    text-decoration-color: currentcolor;
   }
 
   .inline {
     display: inline;
     min-height: 0;
+  }
+
+  .inline.onNavy {
     color: inherit;
-    font-weight: inherit;
   }
 
   .quiet {
     text-decoration-line: none;
+  }
+
+  .plain.quiet {
+    color: var(--ui-text);
   }
 
   @media (hover: hover) {
@@ -171,13 +144,13 @@
   }
 
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */
-  :where(table) .words:not(.danger) {
+  :where(table) .words {
     font-weight: var(--weight-medium);
     text-decoration-line: none;
   }
 
   /* At a table's foot a figure that opens what it counts has no row's name beside it to open, so it keeps its line. */
-  :where(table tfoot) .words:not(.danger) {
+  :where(table tfoot) .words {
     text-decoration-line: underline;
   }
 
@@ -198,19 +171,14 @@
 
   @media (hover: hover) {
     .plain:hover:not(:disabled, [aria-disabled="true"]),
-    .muted:hover:not(:disabled, [aria-disabled="true"]),
-    .brass:hover:not(:disabled, [aria-disabled="true"]) {
+    .muted:hover:not(:disabled, [aria-disabled="true"]) {
       color: var(--ui-text);
       text-decoration-color: currentcolor;
     }
 
-    .ink:hover:not(:disabled, [aria-disabled="true"]) {
+    .onNavy:hover:not(:disabled, [aria-disabled="true"]) {
       color: var(--on-ink);
       text-decoration-color: currentcolor;
-    }
-
-    .danger:hover:not(:disabled, [aria-disabled="true"]) {
-      text-decoration-thickness: var(--rule-strong);
     }
   }
 }

@@ -29,7 +29,7 @@ const { title, heading, body, chat, greeting } = Astro.props;
         {chat}
       </a>
       {isShown(call) && (
-        <a class={buttonLook({ variant: "outline", size: "action" })} href={call.href}>
+        <a class={buttonLook({ variant: "secondary", size: "action" })} href={call.href}>
           {call.action}
         </a>
       )}

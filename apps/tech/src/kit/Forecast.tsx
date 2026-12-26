@@ -106,7 +106,7 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
         </Table>
       )}
       <div className={styles.buttons}>
-        <Link to="/kit/request" className={buttonLook({ variant: short ? "primary" : "outline", size: "action" })}>
+        <Link to="/kit/request" className={buttonLook({ variant: short ? "primary" : "secondary", size: "action" })}>
           {kitCopy.request.title}
         </Link>
       </div>

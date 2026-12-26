@@ -2,7 +2,7 @@
 // the launches ops have scheduled, each cancelled once asked; the chosen pincodes scheduled for a later day, with what
 // their city still needs; and served ones paused, taking no new clients till a day, or resumed.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Badge } from "@maneman/ui/Badge";
 import { BackButton } from "@maneman/ui/CancelButton";
@@ -11,6 +11,7 @@ import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
@@ -66,10 +67,9 @@ function LaunchRow({ launch, onCancel }: { launch: PincodeLaunch; onCancel: (() 
       {launch.held_because !== null && <p className={shared.error}>{heldWhy(launch.held_because)}</p>}
       {onCancel !== null && (
         <Button
-          icon={ACTION_ICONS.calendarX}
-          variant="outline"
+          words
+          variant="secondary"
           size="small"
-          narrow
           aria-label={copy.cancelLabel(launch.city, day)}
           onClick={onCancel}
         >
@@ -206,16 +206,16 @@ function ScheduleForm(props: {
         </Field>
       </div>
       <FormActions>
+        <BackButton onClick={props.onBack} />
         <Button
-          icon={ACTION_ICONS.calendarPlus}
           variant="primary"
-          size="small"
-          disabled={busy || day === ""}
+          busy={busy}
+          busyLabel={copy.scheduling}
+          disabled={day === ""}
           onClick={() => void schedule()}
         >
-          {busy ? copy.scheduling : copy.schedule}
+          {copy.schedule}
         </Button>
-        <BackButton onClick={props.onBack} />
       </FormActions>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </Fieldset>
@@ -244,6 +244,7 @@ function PauseForm(props: {
       const count = props.pincodes.length;
       props.onDone(until, until === null ? words.resumed(count) : words.paused(count, plainDay(until)));
     });
+  const pressed = usePressed(busy);
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
@@ -261,28 +262,15 @@ function PauseForm(props: {
         </Field>
       </div>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.pause}
-          variant="primary"
-          size="small"
-          disabled={busy || day === ""}
-          onClick={() => void send(day)}
-        >
-          {busy ? words.pausing : words.pause}
-        </Button>
+        <BackButton onClick={props.onBack} />
         {props.anyPaused && (
-          <Button
-            icon={ACTION_ICONS.play}
-            variant="outline"
-            size="small"
-            narrow
-            disabled={busy}
-            onClick={() => void send(null)}
-          >
+          <Button icon={VERBS.resume} variant="secondary" {...pressed("resume", () => send(null))}>
             {words.resume}
           </Button>
         )}
-        <BackButton onClick={props.onBack} />
+        <Button variant="primary" busyLabel={words.pausing} {...pressed("pause", () => send(day), day === "")}>
+          {words.pause}
+        </Button>
       </FormActions>
       {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
     </Fieldset>

@@ -34,7 +34,7 @@ export function PageFailed({ onRetry, offlineLine = states.waiting }: { onRetry:
       retryClassName={styles.retry}
       also={
         offline ? null : (
-          <ButtonLink variant="outline" size="small" href={whatsappChat(whatsapp.number)} rel="noopener">
+          <ButtonLink variant="secondary" size="small" href={whatsappChat(whatsapp.number)} rel="noopener">
             {errors.message}
           </ButtonLink>
         )

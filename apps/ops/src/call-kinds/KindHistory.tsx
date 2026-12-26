@@ -1,6 +1,6 @@
 // The versions of a kind of call approved so far, newest first: who approved each, and what it changed.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
@@ -43,7 +43,7 @@ export function KindHistory({ history: past, onBack }: Props) {
                 <span className={history.said}>{saysChanges(each)}</span>
                 {at === 1 && onBack !== null && (
                   <RowButton
-                    icon={ACTION_ICONS.check}
+                    icon={VERBS.restore}
                     beside
                     aria-label={copy.history.useLabel(by)}
                     onClick={() => {

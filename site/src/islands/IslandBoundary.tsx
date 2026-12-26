@@ -23,7 +23,7 @@ export function IslandBoundary({ children, top }: { readonly children: ReactNode
             {words.action}
           </ButtonLink>
           {isShown(call) && (
-            <ButtonLink variant="outline" size="action" href={call.href}>
+            <ButtonLink variant="secondary" size="action" href={call.href}>
               {call.action}
             </ButtonLink>
           )}

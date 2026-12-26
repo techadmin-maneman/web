@@ -2,7 +2,6 @@
 // client owes it; and when the free service visits they hold must be used by.
 
 import { TextLink } from "@maneman/ui/TextLink";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -43,9 +42,8 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
       {owed.url === null ? (
         <p className={typeLook("secondary", styles.owedWait)}>{copy.onItsWay}</p>
       ) : (
-        <TextLink tone="brass" className={styles.promptLink} href={owed.url} newTab>
+        <TextLink className={styles.promptLink} href={owed.url} newTab>
           <span>{copy.pay}</span>
-          <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
         </TextLink>
       )}
     </section>

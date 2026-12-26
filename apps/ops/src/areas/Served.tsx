@@ -3,7 +3,7 @@
 // file once its changes are shown. One that would message people waiting opens the launch panel first
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -177,7 +177,7 @@ function AddInHead(props: { cities: readonly string[]; onAdded: (rows: readonly 
   return (
     <>
       <PageActions>
-        <DrawerButton icon={ACTION_ICONS.mapPinPlus} primary label={areas.add.title}>
+        <DrawerButton variant="primary" label={areas.add.title}>
           {(close) => (
             <AddPincode
               pincode={null}
@@ -223,10 +223,9 @@ function rowRefusal(pincodes: readonly ServedPincode[], change: AreaChange, next
 function DownloadCsv({ pincodes }: { pincodes: readonly ServedPincode[] }) {
   return (
     <Button
-      icon={ACTION_ICONS.download}
-      variant="outline"
+      icon={VERBS.download}
+      variant="secondary"
       size="small"
-      narrow
       onClick={() => {
         saveFile(copy.downloadName, serviceAreaCsv(pincodes), "text/csv");
       }}

@@ -1,7 +1,7 @@
 // A new record's few boxes and its Add (docs/decisions/0212-editing-in-place.md): Enter or Add sends it, Cancel puts
 // it away. A refusal is said on the box it names, else under the form, and nothing typed is lost.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { Fieldset, RefusedBoxes } from "./Field.tsx";
@@ -73,10 +73,10 @@ export function AddForm<Body>(props: {
           {props.children}
         </RefusedBoxes.Provider>
         <FormActions>
-          <Button variant="primary" size="small" type="submit" busy={busy} icon={ACTION_ICONS.plus}>
+          {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
+          <Button variant="primary" type="submit" busy={busy} icon={VERBS.add}>
             {props.words.add}
           </Button>
-          {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
         </FormActions>
         <FormRefusal className={form.error} errors={props.errors} failure={failed} boxes={props.boxes} />
       </Fieldset>

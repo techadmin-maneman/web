@@ -1,5 +1,6 @@
 // What a person should know or do about a kind's agent, over the page's words; nothing where all is well or on its way.
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Notice, type NoticeTone } from "@maneman/ui/Notice";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -48,7 +49,14 @@ function Fault({ agent, acts, kind: { mine, draft } }: { agent: Agent } & Pick<P
       return (
         <Says tone="bad" words={`${refused(fault.since, today, draft !== null)}${meanwhile}`}>
           {mine && (
-            <Button variant="outline" size="small" busy={acts.busy} onClick={() => void acts.tryAgain()}>
+            <Button
+              variant="secondary"
+              size="small"
+              icon={VERBS.retry}
+              busy={acts.trying}
+              settling={acts.busy && !acts.trying}
+              onClick={() => void acts.tryAgain()}
+            >
               {copy.agent.tryAgain}
             </Button>
           )}
@@ -97,8 +105,9 @@ export function AgentSays({ kind, acts, onKind }: Props) {
           >
             {partsOutside(wordsOutside(changed)).length > 0 && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="small"
+                words
                 onClick={() => {
                   acts.setCame(null);
                   setSeen(kind);

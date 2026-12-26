@@ -62,9 +62,9 @@ export function ChangedOutside(props: Props) {
   );
   const foot = mine ? (
     <>
+      <CancelButton disabled={busy} onClick={onClose} />
       <Button
         variant="primary"
-        size="small"
         busy={busy}
         onClick={() => {
           if (lost.length > 0) setAsked(true);
@@ -73,7 +73,6 @@ export function ChangedOutside(props: Props) {
       >
         {outside.use}
       </Button>
-      <CancelButton disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   ) : undefined;

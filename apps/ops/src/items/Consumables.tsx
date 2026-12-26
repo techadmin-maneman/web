@@ -3,7 +3,7 @@
 // carries a consumable, so its cost is read only here. A row opens its record beside the list, where each value changes
 // where it reads (docs/decisions/0212-editing-in-place.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -174,7 +174,7 @@ function ItemPanel(props: {
 function AddAction({ current, onAdded }: { current: ConsumableList; onAdded: (next: ConsumableList) => void }) {
   return (
     <PageActions>
-      <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+      <DrawerButton variant="primary" label={copy.add}>
         {(done) => (
           <AddConsumable
             maxUnitCost={current.max_unit_cost}
@@ -193,7 +193,7 @@ function AddAction({ current, onAdded }: { current: ConsumableList; onAdded: (ne
 /** Add a tool, from the head of the tools' panel. */
 function AddToolAction({ current, onAdded }: { current: ConsumableList; onAdded: (next: ConsumableList) => void }) {
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} label={copy.form.addTool}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.form.addTool}>
       {(done) => (
         <AddTool
           maxUnitCost={current.max_unit_cost}

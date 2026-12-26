@@ -11,7 +11,7 @@ import { LINKS_FRESH_MS, PhotoRow, type OpenPhoto, PhotoSheet, type Relink, useR
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -22,7 +22,7 @@ import { issues, messages, ONE_VISIT, payments, visitLength, visits } from "../c
 import { AddToCalendar } from "./AddToCalendar.tsx";
 import { RateVisit } from "./RateVisit.tsx";
 import { OpenDocument } from "../payments/index.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { invoiceState, oneVisitOf, visitName, visitTitle } from "../lib/visit.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
@@ -51,7 +51,13 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   return (
     <div className={styles.late}>
       <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
-      <ButtonLink variant="outline" size="small" className={styles.message} href={whatsappWith(message)} rel="noopener">
+      <ButtonLink
+        variant="secondary"
+        size="small"
+        className={styles.message}
+        href={whatsappWith(message)}
+        rel="noopener"
+      >
         {visits.detail.invoice.message}
       </ButtonLink>
     </div>
@@ -80,7 +86,6 @@ function Invoice({ visit }: { visit: VisitDetail }) {
         <OpenDocument url={documentUrl(visit.document_id)} notReady={payments.unavailable.invoice}>
           <span>{copy.open}</span>
           <VisuallyHidden>{copy.newTab}</VisuallyHidden>
-          <Icon className={styles.invoiceIcon} d={ICONS.download} size="sm" />
         </OpenDocument>
       );
   }
@@ -139,7 +144,7 @@ function Dispute({ visitId, note, onDisputed }: { visitId: string; note: NoShowN
       )}
       {note.disputable && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="action"
           className={styles.dispute}
           onClick={() => {
@@ -176,12 +181,9 @@ function FitFacts({ visit }: { visit: VisitDetail }) {
           <dd>
             {copy.guaranteeUntil(plainDate(until))}
             {todayInIndia(apiNow()) <= until && (
-              <AppLink
-                className={textLinkLook({ className: styles.claim })}
-                to={`/visits/issues/new?about=fit_guarantee&visit=${visit.id}`}
-              >
+              <TextLink className={styles.claim} to={`/visits/issues/new?about=fit_guarantee&visit=${visit.id}`}>
                 {copy.notRight}
-              </AppLink>
+              </TextLink>
             )}
           </dd>
         </div>
@@ -253,9 +255,9 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
         <Invoice visit={visit} />
       </div>
       {visit.status === "completed" && (
-        <AppLink className={textLinkLook({ className: styles.report })} to={`/visits/issues/new?visit=${visit.id}`}>
+        <TextLink className={styles.report} to={`/visits/issues/new?visit=${visit.id}`}>
           {issues.page.reportVisit}
-        </AppLink>
+        </TextLink>
       )}
     </div>
   );
@@ -279,7 +281,6 @@ function Receipt({ paid }: { paid: VisitDetail["paid"] }) {
     <OpenDocument url={receiptUrl(receipt)} notReady={payments.unavailable.receipt}>
       <span>{visits.detail.receipt}</span>
       <VisuallyHidden>{visits.detail.invoice.newTab}</VisuallyHidden>
-      <Icon className={styles.invoiceIcon} d={ICONS.download} size="sm" />
     </OpenDocument>
   );
 }

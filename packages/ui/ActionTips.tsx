@@ -14,8 +14,10 @@ import styles from "./action-tips.module.css";
 const REST = 350;
 /** How long a finger holds an action before its words show instead of it acting, in milliseconds. */
 const HOLD = 500;
+/** After one action's words go, how long the next one's show without a rest, in milliseconds. */
+const NEXT = 500;
 /** The gap between an action and its words, and the least room kept from the window's edge, in pixels. */
-const GAP = 8;
+const GAP = 6;
 
 /** The element whose words show: an action that names them in `data-tip`. */
 const tipped = (target: EventTarget | null): HTMLElement | null =>
@@ -58,20 +60,27 @@ const WORDS_FROM = ["data-tip", "aria-disabled", "aria-describedby"];
 /** The one label: shown for an action, with what it waits for on a line beneath, and hidden. */
 function labelOf(element: HTMLElement) {
   let shownFor: HTMLElement | null = null;
+  let leftAt = -Infinity;
   const changed = new MutationObserver(() => {
     if (shownFor !== null) label.show(shownFor);
   });
   const label = {
     showing: (at: HTMLElement | null) => at === shownFor,
+    /** How long the pointer rests before the words show: not at all beside one whose words have only just gone. */
+    rest: () => (performance.now() - leftAt < NEXT ? 0 : REST),
     hide() {
+      if (shownFor !== null) leftAt = performance.now();
       shownFor = null;
       changed.disconnect();
       if (element.matches(":popover-open")) element.hidePopover();
     },
     show(at: HTMLElement) {
-      const words = at.dataset.tip ?? "";
-      if (words === "" || at.matches(":disabled") || saysItself(at)) return;
-      const lines = [words, waitsFor(at)].filter((line) => line !== "");
+      if (at.matches(":disabled") || saysItself(at)) return;
+      const keys = at.getAttribute("aria-keyshortcuts") ?? "";
+      // A button in its own words has an empty tip: only what it waits for is left to say.
+      const name = [at.dataset.tip ?? "", keys].filter((part) => part !== "").join("  ");
+      const lines = [name, waitsFor(at)].filter((line) => line !== "");
+      if (lines.length === 0) return;
       element.replaceChildren(
         ...lines.map((line) => Object.assign(document.createElement("span"), { textContent: line })),
       );
@@ -100,7 +109,7 @@ interface Hold {
 }
 
 /** What the pointer and the finger do to the label: a rest shows the words, a hold shows them instead of acting. */
-function pointerHandlers(label: Label, hold: Hold, hide: () => void): Handler[] {
+function pointerHandlers(label: Label, hold: Hold, hide: () => void, held: boolean): Handler[] {
   const later = (at: HTMLElement, wait: number, holding: boolean) => {
     hold.timer = setTimeout(() => {
       label.show(at);
@@ -114,7 +123,7 @@ function pointerHandlers(label: Label, hold: Hold, hide: () => void): Handler[] 
     const at = tipped(event.target);
     if ((event as PointerEvent).pointerType === "touch" || (at !== null && label.showing(at))) return;
     hide();
-    if (at !== null) later(at, REST, false);
+    if (at !== null) later(at, label.rest(), false);
   };
   const down = (event: Event) => {
     hide();
@@ -122,14 +131,14 @@ function pointerHandlers(label: Label, hold: Hold, hide: () => void): Handler[] 
     hold.touch = (event as PointerEvent).pointerType === "touch";
     const at = tipped(event.target);
     // A list opens under a finger however long it is held, and shows its choice itself.
-    if (hold.touch && at !== null && !(at instanceof HTMLSelectElement)) later(at, HOLD, true);
+    if (held && hold.touch && at !== null && !(at instanceof HTMLSelectElement)) later(at, HOLD, true);
   };
   const tap = (event: Event) => {
-    const { held } = hold;
-    if (held === null) return;
+    const { held: shown } = hold;
+    if (shown === null) return;
     hold.held = null;
     // A click from the keyboard (no pointer, detail 0) is always the person's own.
-    if ((event as MouseEvent).detail === 0 || !(event.target instanceof Node) || !held.contains(event.target)) return;
+    if ((event as MouseEvent).detail === 0 || !(event.target instanceof Node) || !shown.contains(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
   };
@@ -176,14 +185,14 @@ function otherHandlers(label: Label, hide: () => void): Handler[] {
 }
 
 /** The label following the page's actions; the cleanup that stops it. */
-function follow(element: HTMLElement): () => void {
+function follow(element: HTMLElement, held: boolean): () => void {
   const label = labelOf(element);
   const hold: Hold = { held: null, touch: false };
   const hide = () => {
     clearTimeout(hold.timer);
     label.hide();
   };
-  const handlers = [...pointerHandlers(label, hold, hide), ...otherHandlers(label, hide)];
+  const handlers = [...pointerHandlers(label, hold, hide, held), ...otherHandlers(label, hide)];
   for (const [target, type, handler, capture] of handlers) target.addEventListener(type, handler, capture);
   return () => {
     hide();
@@ -191,12 +200,17 @@ function follow(element: HTMLElement): () => void {
   };
 }
 
-export function ActionTips() {
+export function ActionTips({
+  held = true,
+}: {
+  /** Whether a finger's hold shows the words instead of acting: not in a phone's app, whose icons act however pressed. */
+  readonly held?: boolean;
+}) {
   const tip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = tip.current;
     if (element === null || typeof element.showPopover !== "function") return;
-    return follow(element);
-  }, []);
-  return <div ref={tip} popover="manual" className={typeLook("secondary", styles.tip)} aria-hidden="true" />;
+    return follow(element, held);
+  }, [held]);
+  return <div ref={tip} popover="manual" className={typeLook("caption", styles.tip)} aria-hidden="true" />;
 }

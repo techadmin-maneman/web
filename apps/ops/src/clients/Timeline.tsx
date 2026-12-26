@@ -2,7 +2,7 @@
 // happened with them, newest first, a day at a time, narrowed to one kind by the row of filters above. It is read whole
 // at once; a long story is shown a part at a time.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -83,8 +83,8 @@ function Story({ about }: { readonly about: About }) {
         foot={
           shown.length < asked.length && (
             <Button
-              icon={ACTION_ICONS.chevronDown}
-              variant="outline"
+              icon={VERBS.showMore}
+              variant="secondary"
               size="small"
               onClick={() => {
                 setParts(parts + 1);

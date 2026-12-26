@@ -118,7 +118,16 @@
   }
 
   .row:not(.editing) .change {
-    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
+    --change-height: var(--small-height);
+
+    margin-block: calc((var(--sp-20) - var(--change-height)) / 2);
+  }
+
+  /* An icon's square under a finger, on a wide screen too (./button.module.css). */
+  @media (pointer: coarse) {
+    .row:not(.editing) .change {
+      --change-height: var(--tap);
+    }
   }
 
   /* At the value's middle and no taller than its words, so the two share a line and the row keeps its height. */
@@ -169,13 +178,34 @@
     margin: 0;
   }
 
-  /* Short of a desk Change is a finger's square: the row's room above and below is as deep as its square reaches past
-     its line, so the square stays within the row's rules. */
+  /* Short of a desk the name stands above the value, and Change, a finger's square, beside the two at their middle. */
   @media (max-width: 760px) {
     .row {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--sp-4);
       padding-block: calc((var(--tap) - var(--sp-20)) / 2);
+    }
+
+    /* The value, "Saved" and Change each a part of the row: the name wraps before it reaches Change. */
+    .row:not(.editing) .reading {
+      display: contents;
+    }
+
+    .row:not(.editing) > :first-child {
+      grid-area: 1 / 1;
+    }
+
+    .row:not(.editing) .shown {
+      grid-area: 2 / 1;
+    }
+
+    .row:not(.editing) .saved {
+      grid-row: 2;
+    }
+
+    .row:not(.editing) .change {
+      grid-row: 1 / span 2;
+      align-self: center;
     }
 
     /* Over its box, not beside it: where it stood as it was read, and as far from the box as any field's name. */

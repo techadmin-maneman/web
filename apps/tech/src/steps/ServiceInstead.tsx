@@ -1,5 +1,5 @@
 // A demo changed into a service of the hair patch the client came with (docs/decisions/0425-clients-who-wear-their-own-
-// hair-patch.md): a link beneath the demo's first task and under All steps, then a light sheet with how long it takes and
+// hair-patch.md): a button beneath the demo's first task and under All steps, then a light sheet with how long it takes and
 // what it costs, and one question, as it cannot be changed back. Both the offer and the change need signal, and what the
 // phone still holds of the demo goes first, as its steps are not the service's (./service-change.ts).
 
@@ -9,7 +9,6 @@ import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -44,8 +43,8 @@ function Offer(props: {
         {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
       </dl>
       {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-      <Button variant="primary" size="action" busy={busy} onClick={onChange}>
-        {busy ? copy.changing : copy.change}
+      <Button variant="primary" size="action" busy={busy} busyLabel={copy.changing} onClick={onChange}>
+        {copy.change}
       </Button>
     </>
   );
@@ -86,7 +85,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
   const [said, setSaid] = useState<Said | null>(null);
   const [sure, setSure] = useState(false);
   const [busy, once] = useOneAtATime();
-  // The link, which the keyboard is on, goes once the card read again says the visit is no demo to change.
+  // The button, which the keyboard is on, goes once the card read again says the visit is no demo to change.
   const goes = useRef(false);
   useEffect(
     () => () => {
@@ -124,9 +123,17 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
   const offer = said?.offer ?? null;
   return (
     <>
-      <TextButton className={styles.action} busy={busy} onClick={() => void open()}>
-        {busy && said === null ? copy.checking : copy.action}
-      </TextButton>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.action}
+        busy={busy}
+        busyLabel={said === null ? copy.checking : undefined}
+        onClick={() => void open()}
+      >
+        {copy.action}
+      </Button>
       {said !== null && !sure && (
         <InsteadSheet
           said={said}
@@ -141,7 +148,6 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
         <ConfirmSheet
           onPaper
           safeLast
-          quietYes
           title={copy.sure.title}
           body={offer.price === 0 ? copy.sure.free : copy.sure.body(rupees(offer.price))}
           yes={copy.change}

@@ -6,7 +6,6 @@
 // something else -- a new tab, a new window, a download -- which is left to the
 // browser.
 
-import { ActionContent, useTipOf } from "./ActionContent.tsx";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterSheets, atSheetEntry } from "./sheetHistory.ts";
 
@@ -96,6 +95,13 @@ export interface Click {
 export const followsHere = (click: Click): boolean =>
   click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey;
 
+/** Takes a click on a link within the app to its page in place, or leaves it to the browser. */
+export function followLink(event: Click & { preventDefault: () => void }, to: string): void {
+  if (!followsHere(event)) return;
+  event.preventDefault();
+  go(to);
+}
+
 /**
  * Said to a screen reader of a link that is current: "page" for the page shown; "true" for one that holds it, as a
  * navigation entry whose pages are listed beneath it.
@@ -115,7 +121,6 @@ export function Link({
   current,
   label,
   title,
-  icon,
   children,
 }: {
   to: string;
@@ -123,8 +128,6 @@ export function Link({
   current?: boolean | "within";
   /** Its name, where the words inside it are not enough: an icon alone, or a back arrow. */
   label?: string;
-  /** Its icon, from @maneman/brand/action-icons: in the console it is drawn alone, its words its name. */
-  icon?: string;
   /** Shown to a pointer resting on it, where its words are folded away. */
   title?: string;
   children: ReactNode;
@@ -136,14 +139,11 @@ export function Link({
       title={title}
       aria-current={ariaCurrent(current)}
       aria-label={label}
-      data-tip={useTipOf(icon, label, children)}
       onClick={(event) => {
-        if (!followsHere(event)) return;
-        event.preventDefault();
-        go(to);
+        followLink(event, to);
       }}
     >
-      <ActionContent icon={icon}>{children}</ActionContent>
+      {children}
     </a>
   );
 }

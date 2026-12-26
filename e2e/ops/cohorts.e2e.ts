@@ -519,7 +519,7 @@ for (const size of [
     const before = await check.boundingBox();
 
     await check.getByRole("button", { name: review.send }).click();
-    await expect(check.getByRole("button", { name: review.sending })).toBeDisabled();
+    await expect(check.getByRole("button", { name: review.sending })).toHaveAttribute("aria-busy", "true");
     await expect(choice(check, copy.whom.both)).toBeDisabled();
     await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
     expect(await check.boundingBox()).toEqual(before);

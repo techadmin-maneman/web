@@ -21,12 +21,12 @@ export function ReachOps({
 }) {
   return (
     <div className={classes(styles.reach, className)}>
-      <ButtonLink variant={named ? "primary" : "outline"} size="action" href={`tel:+${OPS_NUMBER}`}>
+      <ButtonLink variant={named ? "primary" : "secondary"} size="action" href={`tel:+${OPS_NUMBER}`}>
         <Icon d={GLYPHS.phone} size="sm" />
         <span>{named ? copy.callShort : copy.call}</span>
       </ButtonLink>
       <ButtonLink
-        variant="outline"
+        variant="secondary"
         size="action"
         href={whatsappChat(OPS_NUMBER)}
         target="_blank"

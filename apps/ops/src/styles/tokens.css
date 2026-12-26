@@ -84,10 +84,10 @@
   --ops-settings-menu: 216px; /* Settings' own menu */
   --ops-setting-label: 280px; /* a setting's label beside its box, and a list's search */
   /* The phone's tab bar as drawn (packages/ui/tab-bar.module.css), less the home indicator's room: its rule, a tab's
-     padding, the md icon's 21 px (@maneman/brand/icons), the gap and the name's line. A toast stands above it, held
+     padding, the md icon's 22 px (@maneman/brand/icons), the gap and the name's line. A toast stands above it, held
      there by e2e/ops/campaign-links.e2e.ts. */
   --ops-tab-bar: calc(
-    var(--hairline) + var(--sp-8) * 2 + 21px + var(--sp-4) + var(--type-caption-size) * var(--lh-115)
+    var(--hairline) + var(--sp-8) * 2 + 22px + var(--sp-4) + var(--type-caption-size) * var(--lh-115)
   );
 
   /* The shared parts' room, as the console draws them. */
@@ -195,7 +195,6 @@
   --nav-count-text: var(--white);
   --nav-urgent-ground: var(--red-700);
   --nav-urgent-text: var(--white);
-  --link-underline: var(--ui-line-control); /* a text link's rule, at a control edge's 3:1 */
   /* The flows' own names for the shared corners (../flows/). */
   --ui-radius-button: var(--radius-control);
   --ui-radius-box: var(--radius-control);

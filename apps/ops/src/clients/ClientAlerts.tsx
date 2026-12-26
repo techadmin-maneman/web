@@ -2,7 +2,7 @@
 // start (docs/decisions/0242-client-record.md), each with who raised it and when, and taken off where it stands. Add,
 // in the card's head, opens a drawer to raise one. A technician's raised at a visit's close shows with theirs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { ALERT_MAX_CHARS } from "@rules/policy/client-record.ts";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -12,7 +12,7 @@ import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -101,7 +101,7 @@ function AlertList(props: {
             </span>
             {mayWrite && (
               <span className={styles.noteActions}>
-                <RowButton icon={ACTION_ICONS.trash} onClick={() => void takeOff(alert.id)}>
+                <RowButton icon={VERBS.delete} onClick={() => void takeOff(alert.id)}>
                   {copy.takeOff}
                 </RowButton>
               </span>
@@ -149,18 +149,16 @@ function Strip({ clientId }: { clientId: string }) {
       actions={
         mayWrite &&
         loaded.state === "loaded" && (
-          <TextButton
-            icon={ACTION_ICONS.plus}
-            compact
+          <IconButton
+            size="small"
+            d={VERBS.add}
+            label={copy.add}
             ref={opener}
-            aria-label={copy.add}
             onClick={() => {
               setAdded(false);
               setAdding(true);
             }}
-          >
-            {copy.open}
-          </TextButton>
+          />
         )
       }
     >

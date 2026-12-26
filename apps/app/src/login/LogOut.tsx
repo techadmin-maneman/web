@@ -6,7 +6,6 @@
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { Icon } from "@maneman/ui/Icon";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { profile } from "../content.ts";
@@ -21,17 +20,19 @@ export function LogOut({ className }: { className?: string }) {
   return (
     <>
       <Button
-        variant="quiet"
+        variant="secondary"
         size="control"
         className={classes(styles.row, className)}
-        disabled={offline || busy}
+        busy={busy}
+        disabled={offline}
+        icon={CLIENT_ICONS.logout}
+        iconSize="lg"
         onClick={() =>
           void once(async () => {
             setFailed(!(await logOut()));
           })
         }
       >
-        <Icon className={styles.icon} d={CLIENT_ICONS.logout} size="lg" />
         {profile.logout}
       </Button>
       {failed && (

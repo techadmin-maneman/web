@@ -2,7 +2,6 @@
 // has delivered over the scorecard's window (docs/decisions/0172-supplier-scorecard.md) and its terms; each retired
 // rather than deleted. A row opens the supplier's own page (./SupplierScreen.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Apart } from "@maneman/ui/Apart";
 import { Badge } from "@maneman/ui/Badge";
@@ -301,7 +300,7 @@ export function Suppliers() {
     <>
       <PageActions>
         {mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.form.addTitle}>
+          <DrawerButton variant="primary" label={copy.form.addTitle}>
             {(close) => (
               <AddSupplier
                 onAdded={(next) => {

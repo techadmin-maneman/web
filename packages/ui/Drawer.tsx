@@ -11,7 +11,7 @@ import { Dialog } from "./Dialog.tsx";
 import { ChangeInDialog } from "./change-in-dialog.ts";
 import { classes } from "./classes.ts";
 import { IconButton } from "./IconButton.tsx";
-import { Held, HoldOpen, useHolds } from "./hold-open.ts";
+import { CloseDrawer, Held, HoldOpen, useHolds } from "./hold-open.ts";
 import styles from "./drawer.module.css";
 import { typeLook } from "./type.ts";
 
@@ -110,14 +110,16 @@ export function Drawer(props: {
             {close === null ? (
               <span className={styles.crossRoom} />
             ) : (
-              <IconButton d={ICONS.cross} size="md" label={close} onClick={props.onDismiss} />
+              <IconButton d={ICONS.cross} label={close} onClick={props.onDismiss} />
             )}
           </div>
         </div>
         <Held value={close === null}>
-          <Body onSubmit={props.onSubmit} foot={props.foot}>
-            <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
-          </Body>
+          <CloseDrawer value={props.onDismiss}>
+            <Body onSubmit={props.onSubmit} foot={props.foot}>
+              <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
+            </Body>
+          </CloseDrawer>
         </Held>
       </HoldOpen>
     </Dialog>

@@ -2,19 +2,18 @@
 // again, as the board's payment links are (../tasks/PaymentLinkActions.tsx), and, where it stands in the way of
 // booking another of its kind, let go so that one can be booked.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { classes } from "@maneman/ui/classes";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { clockOf, indiaDate } from "@maneman/web-kit/dates";
+import { indiaDate, clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -41,6 +40,40 @@ const untilOf = (instant: string, visitDate: string) =>
 
 const named = (type: VisitType) => dispatch.typeNames[type].toLowerCase();
 
+/** What a press came to, counted, so a second press says it again. */
+interface Said {
+  readonly text: string;
+  readonly count: number;
+}
+
+/** What copying or sending came to, on a line of its own, brought into view as it is said. */
+function CameTo({ said, failed }: { said: Said | null; failed: Said | null }) {
+  const line = useRef<HTMLSpanElement>(null);
+  const refused = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (said !== null) line.current?.scrollIntoView({ block: "nearest" });
+  }, [said]);
+  useEffect(() => {
+    if (failed !== null) refused.current?.scrollIntoView({ block: "nearest" });
+  }, [failed]);
+  return (
+    <>
+      <span role="status" ref={line} className={styles.said}>
+        {said !== null && (
+          <InlineMessage key={said.count} tone="note" inline className={styles.link}>
+            {said.text}
+          </InlineMessage>
+        )}
+      </span>
+      {failed !== null && (
+        <span key={failed.count} ref={refused} className={classes(styles.said, styles.link)}>
+          <Refusal inline said={failed.text} />
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
  * Copy a held booking's link, or have Razorpay text it again. `subject` names the booking to a screen reader where
  * several are listed; `shown` says the link is written out above already; `lead` goes first in the row, as letting
@@ -60,18 +93,10 @@ export function HeldLinkActions({
   shown?: boolean;
   lead?: ReactNode;
 }) {
-  const [said, setSaid] = useState<{ readonly text: string; readonly count: number } | null>(null);
-  const [failed, setFailed] = useState<{ readonly text: string; readonly count: number } | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
+  const [failed, setFailed] = useState<Said | null>(null);
   const [busy, once] = useOneAtATime();
-  const line = useRef<HTMLSpanElement>(null);
-  const refused = useRef<HTMLSpanElement>(null);
   const maySend = useAccess().mayCall("POST /api/holds/{id}/send-link");
-  useEffect(() => {
-    if (said !== null) line.current?.scrollIntoView({ block: "nearest" });
-  }, [said]);
-  useEffect(() => {
-    if (failed !== null) refused.current?.scrollIntoView({ block: "nearest" });
-  }, [failed]);
   const say = (text: string) => {
     setFailed(null);
     setSaid((last) => ({ text, count: (last?.count ?? 0) + 1 }));
@@ -97,34 +122,23 @@ export function HeldLinkActions({
       if (answer.ok) say(linkCopy.outcomes[answer.body.outcome]);
       else refuse(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
     });
-  const about = subject === "" ? null : <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>;
+  const about = subject === "" ? "" : ` · ${subject}`;
   return (
     <div>
       <span className={styles.heldActions}>
         {lead}
-        <TextButton icon={ACTION_ICONS.copy} tone="muted" onClick={() => void copyLink()}>
-          {linkCopy.copy}
-          {about}
-        </TextButton>
+        <IconButton size="small" d={VERBS.copy} label={`${linkCopy.copy}${about}`} onClick={() => void copyLink()} />
         {maySend && (
-          <TextButton icon={ACTION_ICONS.send} tone="muted" busy={busy} onClick={() => void send()}>
-            {busy ? linkCopy.sending : linkCopy.resend}
-            {about}
-          </TextButton>
+          <IconButton
+            size="small"
+            d={VERBS.send}
+            label={`${busy ? linkCopy.sending : linkCopy.resend}${about}`}
+            busy={busy}
+            onClick={() => void send()}
+          />
         )}
       </span>
-      <span role="status" ref={line} className={styles.said}>
-        {said !== null && (
-          <InlineMessage key={said.count} tone="note" inline className={styles.link}>
-            {said.text}
-          </InlineMessage>
-        )}
-      </span>
-      {failed !== null && (
-        <span key={failed.count} ref={refused} className={classes(styles.said, styles.link)}>
-          <Refusal inline said={failed.text} />
-        </span>
-      )}
+      <CameTo said={said} failed={failed} />
     </div>
   );
 }
@@ -155,17 +169,18 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
       setFailed(errorText(copy.errors, { code: answer.code }));
     });
   const letGoButton = mayLetGo ? (
-    <TextButton
-      icon={ACTION_ICONS.lockOpen}
+    <Button
+      variant="secondary"
+      size="small"
+      words
+      aria-label={`${copy.letGo} · ${subject}`}
       ref={opener}
-      tone="muted"
       onClick={() => {
         setAsking(true);
       }}
     >
       {copy.letGo}
-      <VisuallyHidden>{` · ${subject}`}</VisuallyHidden>
-    </TextButton>
+    </Button>
   ) : null;
   // A link still being made has nothing to copy or send yet.
   const actions =
@@ -181,15 +196,6 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
         <div ref={question} role="group" aria-label={copy.letGoAsk} className={styles.asking}>
           <p>{copy.letGoAsk}</p>
           <FormActions>
-            <Button
-              icon={ACTION_ICONS.lockOpen}
-              variant="destructive"
-              size="small"
-              busy={busy}
-              onClick={() => void letGo()}
-            >
-              {busy ? copy.lettingGo : copy.letGo}
-            </Button>
             <CancelButton
               ref={safe}
               keep
@@ -198,6 +204,9 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
                 setAsking(false);
               }}
             />
+            <Button variant="destructive" busy={busy} busyLabel={copy.lettingGo} onClick={() => void letGo()}>
+              {copy.letGo}
+            </Button>
           </FormActions>
         </div>
       ) : (

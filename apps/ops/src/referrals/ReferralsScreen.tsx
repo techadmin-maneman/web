@@ -2,7 +2,7 @@
 // reason (docs/decisions/0048-referrals.md, src/policy/decision-reasons.ts), over every referrer's figures. The
 // partners who refer on their own code are Settings' (./Partners.tsx). Releasing a grant gives its credits.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -68,11 +68,11 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
   return (
     <div className={styles.grantHead}>
       <span className={styles.pair}>
-        <OpsLink className={styles.person} to={clientPath(grant.referrer.person_id, "visits")}>
+        <OpsLink className={textLinkLook({ inline: true })} to={clientPath(grant.referrer.person_id, "visits")}>
           {grant.referrer.name}
         </OpsLink>{" "}
         {copy.arrow}{" "}
-        <OpsLink className={styles.person} to={clientPath(grant.referred.person_id, "referrals")}>
+        <OpsLink className={textLinkLook({ inline: true })} to={clientPath(grant.referred.person_id, "referrals")}>
           {grant.referred.name}
         </OpsLink>
       </span>
@@ -112,17 +112,17 @@ function RefuseReason(props: {
         )}
       </Field>
       <div className={styles.actions}>
+        <CancelButton disabled={props.sending} onClick={props.onCancel} />
         <Button
-          variant="danger"
-          size="small"
-          icon={ACTION_ICONS.circleX}
-          disabled={props.sending || props.reason.trim() === ""}
+          variant="destructive"
+          busy={props.sending}
+          busyLabel={copy.deciding}
+          disabled={props.reason.trim() === ""}
           aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
           onClick={props.onKeep}
         >
-          {props.sending ? copy.deciding : copy.reason.confirm}
+          {copy.reason.confirm}
         </Button>
-        <CancelButton disabled={props.sending} onClick={props.onCancel} />
       </div>
       <Missing
         id={`keep-waits-${props.id}`}
@@ -174,17 +174,18 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       {!asking && mayDecide && (
         <div className={styles.actions}>
           <Button
-            icon={ACTION_ICONS.circleCheck}
             variant="primary"
             size="small"
             busy={sending}
+            busyLabel={copy.deciding}
             onClick={() => void decide("approve")}
           >
-            {sending ? copy.deciding : copy.release}
+            {copy.release}
           </Button>
           <Button
-            icon={ACTION_ICONS.circleX}
-            variant="outline"
+            icon={VERBS.decline}
+            variant="secondary"
+            tone="danger"
             size="small"
             ref={refuseButton}
             disabled={sending}
@@ -238,13 +239,14 @@ function More(props: {
       {props.failed !== null && <PanelFailed onRetry={props.onMore} requestId={props.failed.requestId} />}
       <div className={form.recordFoot}>
         <Button
-          icon={ACTION_ICONS.chevronDown}
-          variant="outline"
+          icon={VERBS.showMore}
+          variant="secondary"
           size="small"
-          disabled={props.loading}
+          busy={props.loading}
+          busyLabel={referrals.table.loading}
           onClick={props.onMore}
         >
-          {props.loading ? referrals.table.loading : referrals.table.more}
+          {referrals.table.more}
         </Button>
       </div>
     </>

@@ -13,7 +13,7 @@ export function NotFound({ message, back, to }: { message: string; back: string;
   return (
     <div className={classes(failedLook, typeLook("body"))} role="alert">
       <p className={failedLineLook}>{message}</p>
-      <Link className={buttonLook({ variant: "outline", size: "small", className: styles.message })} to={to}>
+      <Link className={buttonLook({ variant: "secondary", size: "small", className: styles.message })} to={to}>
         {back}
       </Link>
     </div>

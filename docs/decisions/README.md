@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0462. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0460 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0462. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -448,7 +448,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) The Growth and Reports screens, to the 22 November redesign
 - [0313](0313-the-settings-screens-to-the-22-november-redesign.md) The Settings screens, to the 22 November redesign
 - [0314](0314-change-everywhere-and-forms-in-a-grid.md) Change everywhere, and forms in a grid
-- [0316](0316-every-console-action-an-icon.md) Every console action an icon
+- [0316](0316-every-console-action-an-icon.md) Every console action an icon (superseded)
 - [0317](0317-targets-progress.md) Targets progress
 - [0318](0318-care-team-beside-messages.md) Care team beside Messages
 - [0319](0319-rules-that-hold-together.md) Rules that hold together
@@ -488,6 +488,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0434](0434-task-exits.md) Each task that leaves the board is recorded, with how and who
 - [0438](0438-the-buying-screens-by-what-waits.md) Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits
 - [0450](0450-one-design-standard.md) One design standard
+- [0460](0460-the-main-act-in-words.md) The main act in words, the rest one icon a verb
 
 ## Every decision, oldest first
 
@@ -568,7 +569,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0073](0073-prices-from-the-price-book.md) | Prices from the price book, on the site and in FSM's catalogue | 2026-09-26 | accepted | [0085](0085-services-ops-can-edit.md), [0087](0087-consumables-and-stock.md), [0103](0103-the-home-pages-first-copy-round.md), [0204](0204-the-sites-price-pipeline-removed.md), [0274](0274-gst-on.md) |
 | [0074](0074-hand-offs-and-messages.md) | What each person learns when something changes for them | 2026-09-26 | accepted | [0092](0092-task-owners.md), [0096](0096-a-no-shows-charge-and-its-dispute.md), [0099](0099-the-clients-note-in-fsm.md) |
 | [0075](0075-tests-held-to-the-contract-and-the-local-stack.md) | Tests held to the API's contract, and the whole system on a laptop | 2026-09-27 | accepted |  |
-| [0076](0076-one-ui-layer-and-one-api-client.md) | One component layer and one API client for the front ends | 2026-09-27 | accepted | [0121](0121-the-site-and-the-app-book-with-the-same-parts.md) |
+| [0076](0076-one-ui-layer-and-one-api-client.md) | One component layer and one API client for the front ends | 2026-09-27 | accepted | [0121](0121-the-site-and-the-app-book-with-the-same-parts.md), [0460](0460-the-main-act-in-words.md) |
 | [0077](0077-a-token-scale-written-once.md) | A token scale written once, and names for what a value is for | 2026-09-27 | accepted | [0262](0262-the-sites-typeface-and-palette.md), [0450](0450-one-design-standard.md) |
 | [0078](0078-the-queues-no-board-draws.md) | The console's queues that no board draws | 2026-09-27 | accepted |  |
 | [0079](0079-an-address-before-a-slot.md) | An address before any slot | 2026-09-27 | accepted |  |
@@ -806,7 +807,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0313](0313-the-settings-screens-to-the-22-november-redesign.md) | The Settings screens, to the 22 November redesign | 2026-11-24 | accepted | [0374](0374-the-consoles-phone-screens.md), [0450](0450-one-design-standard.md) |
 | [0314](0314-change-everywhere-and-forms-in-a-grid.md) | Change everywhere, and forms in a grid | 2026-11-24 | accepted | [0316](0316-every-console-action-an-icon.md), [0374](0374-the-consoles-phone-screens.md), [0450](0450-one-design-standard.md) |
 | [0315](0315-a-remedy-past-the-limit-given-by-one-who-may-approve-it.md) | A remedy past the limit, given by one who may approve it | 2026-11-24 | accepted |  |
-| [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | accepted, on the owner's ruling of 24 November 2026 | [0450](0450-one-design-standard.md) |
+| [0316](0316-every-console-action-an-icon.md) | Every console action an icon | 2026-11-25 | superseded by 0460 on 25 December 2026: the main act is in words, the rest one icon a verb | [0450](0450-one-design-standard.md), [0460](0460-the-main-act-in-words.md) |
 | [0317](0317-targets-progress.md) | Targets progress | 2026-11-25 | accepted |  |
 | [0318](0318-care-team-beside-messages.md) | Care team beside Messages | 2026-11-25 | accepted |  |
 | [0319](0319-rules-that-hold-together.md) | Rules that hold together | 2026-11-25 | accepted | [0439](0439-the-flow-engine.md) |
@@ -945,4 +946,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
 | [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted |  |
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
+| [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |

@@ -3,7 +3,7 @@
 // Opening the step asks them, where this visit has not yet; the ask goes through the outbox, and the card is read again
 // while it waits, as ./SignOff.tsx does.
 
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useRef } from "react";
@@ -70,9 +70,17 @@ export function OwnPatchAsk(props: {
       <div role="status">
         <AskWaiting jobId={job.id} title={copy.waiting} line={copy.waitingLine} unsent={unsent} />
       </div>
-      <TextButton className={styles.again} disabled={held || busy} onClick={() => void once(askAgain)}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.again}
+        busy={busy}
+        disabled={held}
+        onClick={() => void once(askAgain)}
+      >
         {copy.sendAgain}
-      </TextButton>
+      </Button>
       <h2 className={typeLook("card", styles.title)}>{copy.accepts}</h2>
       <p className={typeLook("body", styles.line)}>{copy.line}</p>
       {price !== null && (

@@ -3,12 +3,13 @@
 // still sends what the API understands. A checklist's item also has the words the client's record shows, empty for a
 // step only the technician needs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useId, useRef, useState, type Ref } from "react";
@@ -213,7 +214,13 @@ function AddItem(props: {
 }
 
 /** What is off the list, each able to go back on while there is room. */
-function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (item: ListItem) => void }) {
+function Removed(props: {
+  off: readonly ListItem[];
+  full: boolean;
+  busy: boolean;
+  onPutBack: (item: ListItem) => void;
+}) {
+  const pressed = usePressed(props.busy);
   return (
     <div className={styles.retired}>
       <p className={typeLook("body", styles.retiredTitle)}>{copy.retired}</p>
@@ -222,14 +229,17 @@ function Removed(props: { off: readonly ListItem[]; shut: boolean; onPutBack: (i
           <li className={typeLook("body", styles.retiredItem)} key={item.code}>
             <span>{item.label}</span>
             <Button
-              icon={ACTION_ICONS.undo2}
-              variant="outline"
+              icon={VERBS.restore}
+              variant="secondary"
               size="small"
               aria-label={copy.putBack(item.label)}
-              disabled={props.shut}
-              onClick={() => {
-                props.onPutBack(item);
-              }}
+              {...pressed(
+                item.code,
+                () => {
+                  props.onPutBack(item);
+                },
+                props.full,
+              )}
             >
               {copy.putBackButton}
             </Button>
@@ -272,10 +282,9 @@ function AddButton(props: { editor: Props; adding: boolean; onAdd: () => void; r
   return (
     <Button
       ref={props.ref}
-      icon={ACTION_ICONS.plus}
-      variant="outline"
+      icon={VERBS.add}
+      variant="secondary"
       size="small"
-      narrow
       disabled={props.adding || props.editor.list.items.length >= props.editor.most}
       onClick={props.onAdd}
     >
@@ -377,7 +386,12 @@ export function ListEditor(props: Props) {
           />
         )}
         {off.length > 0 && (
-          <Removed off={off} shut={lines.length >= most || busy} onPutBack={(item) => void press([...lines, item])} />
+          <Removed
+            off={off}
+            full={lines.length >= most}
+            busy={busy}
+            onPutBack={(item) => void press([...lines, item])}
+          />
         )}
       </div>
     </Panel>

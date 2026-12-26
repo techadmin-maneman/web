@@ -17,7 +17,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
   return (
     <main className={shared.screen}>
       <div className={shared.top}>
-        <IconButton className={shared.back} d={ICONS.back} size="md" label={copy.back} onClick={onBack} />
+        <IconButton className={shared.back} d={ICONS.back} label={copy.back} onClick={onBack} />
       </div>
       <div className={shared.body}>
         <h1 className={typeLook("page", styles.helpTitle)}>{copy.title}</h1>
@@ -32,7 +32,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
             {copy.book}
           </ButtonLink>
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="action"
             className={shared.secondary}
             href={whatsappChat(whatsapp.number)}

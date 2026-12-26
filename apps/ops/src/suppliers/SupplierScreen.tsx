@@ -2,7 +2,7 @@
 // head with Call and New order; tabs of its items, orders and claims; and beside them, or beneath on a phone, the last
 // twelve months at a glance and its record's details, each changed where it reads.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FigureGrid } from "@maneman/ui/FigureGrid";
@@ -77,12 +77,12 @@ function SupplierHead(props: { supplier: Supplier; orders: Loaded<Orders>; retry
   return (
     <PageActions>
       {supplier.contact_phone !== null && (
-        <ButtonLink variant="outline" size="small" href={`tel:${supplier.contact_phone}`} icon={ACTION_ICONS.phone}>
+        <ButtonLink variant="secondary" href={`tel:${supplier.contact_phone}`} icon={VERBS.call}>
           {clients.head.call}
         </ButtonLink>
       )}
       {mayDraft && supplier.retired_at === null && (
-        <DrawerButton icon={ACTION_ICONS.shoppingCart} primary label={po.draft.title}>
+        <DrawerButton variant="primary" label={po.draft.title}>
           {(close) => (
             <Read loaded={props.orders} retry={props.retry}>
               {(orders) => (

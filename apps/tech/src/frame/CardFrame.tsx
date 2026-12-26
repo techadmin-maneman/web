@@ -64,7 +64,6 @@ export function CardFrame({
         <IconButton
           className={styles.back}
           d={ICONS.back}
-          size="lg"
           label={copy.back}
           onClick={() => {
             go(back);

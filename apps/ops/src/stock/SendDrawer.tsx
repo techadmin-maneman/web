@@ -1,7 +1,7 @@
 // The drawer that sends or orders what "To send" asks for (docs/decisions/0451-what-to-send-or-order.md), filled in: a
 // group a parcel, its items each with how many. One refused stays with why, and what it asks now; the rest go.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
@@ -157,8 +157,8 @@ function LineBox({ line, city, ...drawn }: Drawn & { readonly line: Line; readon
       )}
       {onRemove !== null && (
         <Button
-          icon={ACTION_ICONS.trash}
-          variant="outline"
+          icon={VERBS.delete}
+          variant="secondary"
           size="small"
           className={styles.remove}
           aria-label={stockLabels.removeLabel(named)}
@@ -283,12 +283,6 @@ function useFirstRefusal(form: RefObject<HTMLElement | null>, presses: number) {
   }, [form, presses]);
 }
 
-const ICONS = {
-  transfer: ACTION_ICONS.arrowRightLeft,
-  order: ACTION_ICONS.shoppingCart,
-  both: ACTION_ICONS.arrowRightLeft,
-};
-
 function SendForm(props: {
   readonly stock: Stock;
   readonly lines: readonly Line[];
@@ -345,19 +339,12 @@ function SendForm(props: {
       {read.state === "failed" && <PanelFailed onRetry={retry} requestId={read.requestId} />}
       <div className={form.inDrawer}>
         <FormActions>
+          <CancelButton onClick={onClose} />
           {asks.length > 0 && (
-            <Button
-              icon={ICONS[kind]}
-              variant="primary"
-              size="small"
-              busy={busy}
-              disabled={!ready}
-              onClick={() => void once(send)}
-            >
+            <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(send)}>
               {copy.send[kind]}
             </Button>
           )}
-          <CancelButton onClick={onClose} />
         </FormActions>
       </div>
       {stopped !== null && (

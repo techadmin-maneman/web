@@ -43,7 +43,7 @@ export function PincodeAnswerBlock(props: {
           </span>
         </h2>
         <TextButton
-          tone="ink"
+          tone="onNavy"
           className={styles.answerChange}
           aria-label={referral.pincode.changeLabel}
           onClick={props.onChange}
@@ -168,7 +168,7 @@ export function PincodePanel(props: PanelProps) {
               size="action"
               className={styles.check}
               type="submit"
-              aria-disabled={props.check.checking}
+              settling={props.check.checking}
             >
               {props.check.checking ? referral.pincode.checking : referral.pincode.check}
             </Button>

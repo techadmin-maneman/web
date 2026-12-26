@@ -58,11 +58,6 @@ td:has(.base) {
   gap: var(--sp-16);
 }
 
-.back {
-  color: var(--ui-text);
-  text-underline-offset: var(--sp-4);
-}
-
 .tabs {
   align-self: stretch;
   margin-top: var(--sp-8);
@@ -136,7 +131,7 @@ td:has(.base) {
   margin-top: var(--sp-12);
 }
 
-/* The roster's buttons (packages/ui/Button.tsx, 44 px), in the drawer's smaller words. */
+/* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
 .revoke,
 .quiet,
 .save {

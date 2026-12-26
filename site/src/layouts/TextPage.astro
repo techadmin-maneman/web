@@ -46,10 +46,7 @@ const {
       <div class={typeLook("caption", classes(strong, "label tag"))}>{placeholderTag}</div>
     )}
     {back !== undefined && (
-      <a
-        class={textLinkLook({ tone: "strong", quiet: true, className: typeLook("secondary", "back") })}
-        href={back.href}
-      >
+      <a class={textLinkLook({ quiet: true, className: typeLook("secondary", "back") })} href={back.href}>
         <Icon name="back" size="sm" />
         {back.label}
       </a>
@@ -77,6 +74,8 @@ const {
     display: flex;
     width: fit-content;
     gap: var(--sp-4);
+    color: var(--site-navy);
+    font-weight: var(--weight-medium);
     margin: calc((var(--sp-24) - var(--tap)) / 2) 0 calc(var(--site-gap-near) + (var(--sp-24) - var(--tap)) / 2);
   }
   /* The page's prose, at no weight of its own: a page's own heading or paragraph, the lede and a list's heading keep

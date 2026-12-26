@@ -1,7 +1,7 @@
 // Leads as a table, the next to contact first, each with the button that logs a contact; those lost, why and when they
 // are tried again, each with the way back; and on a phone a row each, which opens their page.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Initials } from "@maneman/ui/Initials";
@@ -175,8 +175,8 @@ export function LogCell({ lead, onLog }: { readonly lead: Lead; readonly onLog: 
     <td className={ACTIONS}>
       <RowActions>
         <Button
-          icon={ACTION_ICONS.phoneOutgoing}
-          variant="outline"
+          icon={VERBS.logCall}
+          variant="secondary"
           size="small"
           aria-label={copy.log.title(calledFor(lead))}
           onClick={() => {
@@ -254,14 +254,15 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
     <>
       {failed !== null && <Refusal inline said={errorText(copy.lost.errors, { code: failed })} />}
       <Button
-        icon={ACTION_ICONS.rotateCcw}
-        variant="outline"
+        icon={VERBS.restore}
+        variant="secondary"
         size="small"
         busy={busy}
+        busyLabel={copy.lost.reopening}
         aria-label={copy.lost.reopenLabel(calledFor(lead))}
         onClick={() => void reopen()}
       >
-        {busy ? copy.lost.reopening : copy.lost.reopen}
+        {copy.lost.reopen}
       </Button>
     </>
   );

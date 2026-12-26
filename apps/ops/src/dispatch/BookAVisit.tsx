@@ -3,7 +3,6 @@
 // while their record is read, and says there what went wrong, so closing it always starts again. A visit booked has
 // the board read again.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Note } from "@maneman/ui/Note";
@@ -47,7 +46,6 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
   return (
     <>
       <Button
-        icon={ACTION_ICONS.calendarPlus}
         variant="primary"
         // As tall as the day and Day or Week beside it.
         size="control"

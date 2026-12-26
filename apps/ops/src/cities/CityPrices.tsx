@@ -1,7 +1,7 @@
 // The prices a city sets apart from the book's: each from its day, before the national price there. One still to come
 // may be withdrawn, asked once in its row; the one in force and the spent ones stay, as an invoice may stand on them.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -39,7 +39,7 @@ function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<v
   return (
     <DeleteAction
       beside
-      icon={ACTION_ICONS.undo2}
+      icon={null}
       name={price.city}
       words={{
         ...copy.withdrawing,
@@ -275,7 +275,7 @@ export function CityPrices({ cities, reread }: { cities: Cities; reread: () => P
       count={listed(cities).length}
       actions={
         mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} label={copy.add}>
+          <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
             {(close) => (
               <PriceForm
                 cities={cities}

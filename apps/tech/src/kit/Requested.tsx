@@ -2,7 +2,7 @@
 // the way to take the request back.
 
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { skusFor, skusOf } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -55,9 +55,17 @@ export function Requested(props: {
         ))}
       </ul>
       <NotDone problem={problem} />
-      <TextButton className={styles.rest} busy={busy} disabled={offline} onClick={() => void cancel()}>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        className={styles.rest}
+        busy={busy}
+        disabled={offline}
+        onClick={() => void cancel()}
+      >
         {offline ? kitCopy.needsSignal : copy.cancel}
-      </TextButton>
+      </Button>
     </section>
   );
 }

@@ -3,9 +3,8 @@
 // shows once Razorpay processes it.
 // Offered beside each payment on a client's Payments tab and on the Ledger, which Finance reach without a client's page.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { RowButton } from "@maneman/ui/Button";
+import { VERBS } from "@maneman/brand/action-icons";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -88,7 +87,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
   return (
     <>
       <RowButton
-        icon={ACTION_ICONS.banknoteArrowDown}
+        icon={VERBS.refund}
         aria-label={label}
         onClick={() => {
           pressed.current = true;
@@ -189,15 +188,10 @@ function RefundForm(props: {
         />
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.banknoteArrowDown}
-          variant="destructive"
-          busy={busy}
-          disabled={reason.trim() === "" || !amountFits}
-        >
-          {copy.refundConfirm(rupees(amountFits ? amount : left))}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button type="submit" variant="destructive" busy={busy} disabled={reason.trim() === "" || !amountFits}>
+          {copy.refundConfirm(rupees(amountFits ? amount : left))}
+        </Button>
       </FormActions>
       {failed !== null && <Refusal className={form.error} said={failed} />}
     </form>

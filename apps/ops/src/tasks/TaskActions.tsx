@@ -2,7 +2,7 @@
 // another member of staff who has signed in to the console, hand it back, and, for the groups ops may close, close it
 // with why. Giving it (./AssignTask.tsx) and closing it (./CloseTask.tsx) each ask in a drawer over the task's own.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -53,7 +53,7 @@ function Act({
   return (
     <Button
       ref={actRef}
-      variant="outline"
+      variant="secondary"
       size="small"
       icon={icon}
       aria-haspopup={opens ? "dialog" : undefined}
@@ -119,7 +119,7 @@ export function TaskActions(props: TaskActionsProps) {
           <Act
             label={mine ? tasks.owner.handBack : tasks.owner.take}
             subject={subject}
-            icon={mine ? ACTION_ICONS.userMinus : ACTION_ICONS.handGrab}
+            icon={mine ? VERBS.handBack : VERBS.take}
             actRef={mineButton}
             onClick={() => void takeOrHandBack()}
           />
@@ -128,7 +128,7 @@ export function TaskActions(props: TaskActionsProps) {
           <Act
             label={tasks.owner.give}
             subject={subject}
-            icon={ACTION_ICONS.userCheck}
+            icon={VERBS.assign}
             actRef={giveButton}
             opens
             onClick={() => {
@@ -141,7 +141,7 @@ export function TaskActions(props: TaskActionsProps) {
           <Act
             label={closeWords(closing).open}
             subject={subject}
-            icon={ACTION_ICONS.circleCheck}
+            icon={VERBS.done}
             actRef={closeButton}
             opens
             onClick={() => {
@@ -218,7 +218,7 @@ export function TakeButton({
     });
   return (
     <>
-      <RowButton icon={ACTION_ICONS.handGrab} busy={busy} onClick={() => void take()}>
+      <RowButton icon={VERBS.take} busy={busy} onClick={() => void take()}>
         {named(tasks.owner.take, subject)}
       </RowButton>
       {failed !== null && <Refusal inline said={errorText(tasks.owner.errors, { code: failed })} />}

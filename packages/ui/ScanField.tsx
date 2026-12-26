@@ -3,7 +3,7 @@
 // is read for a QR code, in a worker (./qr-decoder.ts), until one is found.
 
 import { useActionIcon } from "./icon-actions.ts";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useEffect, useRef, useState } from "react";
 import { useCamera } from "./useCamera.ts";
 import { Button } from "./Button.tsx";
@@ -133,11 +133,11 @@ export function ScanField({
   className?: string;
   onInk?: boolean;
 }) {
-  const variant = onInk ? "outlineOnInk" : "outline";
+  const variant = onInk ? "onNavy" : "secondary";
   const [typed, setTyped] = useState("");
   const [reading, setReading] = useState(false);
-  const addIcon = useActionIcon(ACTION_ICONS.plus);
-  const scanIcon = useActionIcon(reading ? ACTION_ICONS.x : ACTION_ICONS.scanBarcode);
+  const addIcon = useActionIcon(VERBS.add);
+  const scanIcon = useActionIcon(reading ? VERBS.close : VERBS.scan);
   const add = (text: string) => {
     const label = scanned(text);
     if (label === "") return;

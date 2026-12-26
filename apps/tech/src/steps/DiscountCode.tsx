@@ -67,14 +67,15 @@ export function DiscountCode({ jobId, onChecking }: { jobId: string; onChecking:
         )}
       </Field>
       <Button
-        variant="outline"
+        variant="secondary"
         size="control"
         className={styles.second}
-        disabled={typed.trim() === "" || checking}
+        disabled={typed.trim() === ""}
         busy={checking}
+        busyLabel={copy.applying}
         onClick={() => void apply()}
       >
-        {checking ? copy.applying : copy.apply}
+        {copy.apply}
       </Button>
     </div>
   );

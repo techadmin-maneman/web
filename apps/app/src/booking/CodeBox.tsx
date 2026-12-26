@@ -1,12 +1,11 @@
 // A discount code at the pay step (docs/decisions/0108-discount-codes.md), and on the hair system a client approves
-// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet link opens a box, and a code that
+// before their fit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): a quiet button opens a box, and a code that
 // applies prices it again, the code taken off before GST, so Checkout's order is made for what is left. A code that
 // does not apply is told only that. The box is shut while busy paying; once Checkout is closed unpaid, the code may
 // change again, and the next Pay makes a new order for the new price.
 
 import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -59,9 +58,17 @@ function Applied(props: {
           {copy.applied(props.code, amountOff(coded.listPrice, coded.price))}
         </p>
       )}
-      <TextButton tone="muted" disabled={props.busy} onClick={props.onRemove}>
-        {props.removing ? copy.removing : copy.remove}
-      </TextButton>
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
+        busy={props.removing}
+        busyLabel={copy.removing}
+        settling={props.busy && !props.removing}
+        onClick={props.onRemove}
+      >
+        {copy.remove}
+      </Button>
       {props.children}
     </div>
   );
@@ -98,6 +105,7 @@ function CodeForm(props: {
           <div className={styles.codeRow}>
             <TextInput
               {...control}
+              autoFocus
               className={styles.codeInput}
               autoCapitalize="characters"
               autoComplete="off"
@@ -108,12 +116,15 @@ function CodeForm(props: {
             />
             <Button
               type="submit"
-              variant="outline"
+              variant="secondary"
               size="control"
-              disabled={props.held || empty}
+              busy={props.sending}
+              busyLabel={copy.applying}
+              settling={props.held && !props.sending && !empty}
+              disabled={empty}
               aria-describedby={describedBy("discount-code", empty)}
             >
-              {props.sending ? copy.applying : copy.apply}
+              {copy.apply}
             </Button>
           </div>
         )}
@@ -177,15 +188,17 @@ export function CodeBox(props: {
   if (!open) {
     return (
       <div className={styles.code}>
-        <TextButton
-          tone="muted"
+        <Button
+          variant="secondary"
+          size="small"
+          inRow
           disabled={busy}
           onClick={() => {
             setOpen(true);
           }}
         >
           {copy.open}
-        </TextButton>
+        </Button>
       </div>
     );
   }

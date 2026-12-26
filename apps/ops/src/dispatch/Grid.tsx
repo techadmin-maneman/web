@@ -5,7 +5,7 @@
 
 import { inTraining } from "@rules/policy/training.ts";
 import { kindOfBlock } from "./kinds.ts";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { Table } from "@maneman/ui/Table";
 import { Tile } from "@maneman/ui/Tile";
 import { Badge } from "@maneman/ui/Badge";
@@ -338,9 +338,11 @@ export const Grid = memo(function Grid({ board, rows, found, onOpen, onRoutes }:
                   {percent >= dispatch.peak && <VisuallyHidden>, {dispatch.peakDay}</VisuallyHidden>}
                 </span>
                 {onRoutes !== null && (
-                  <TextButton
-                    tone="muted"
-                    compact
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    words
+                    inRow
                     className={styles.dayMap}
                     aria-label={dispatch.routes.openLabel(dayHead(date))}
                     onClick={() => {
@@ -348,7 +350,7 @@ export const Grid = memo(function Grid({ board, rows, found, onOpen, onRoutes }:
                     }}
                   >
                     {dispatch.routes.open}
-                  </TextButton>
+                  </Button>
                 )}
               </th>
             );

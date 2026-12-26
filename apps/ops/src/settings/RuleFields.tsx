@@ -4,7 +4,7 @@
 // reads, with nothing to press. A row saves its own figure, the rule's others as they stand.
 
 import { Button } from "@maneman/ui/Button";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { NumberInput, Select, TextInput } from "@maneman/ui/Field";
@@ -223,7 +223,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
           setText(event.target.value);
         }}
       />
-      <Button type="submit" variant="outline" size="control" icon={ACTION_ICONS.plus} busy={busy}>
+      <Button type="submit" variant="secondary" size="control" icon={VERBS.add} busy={busy}>
         {copy.add}
       </Button>
       {refused !== null && <Refusal className={styles.refusal} said={refused} />}

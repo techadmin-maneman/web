@@ -3,7 +3,7 @@
 // pincodes, which the bar above then serves, schedules or pauses.
 
 import { Split } from "@maneman/ui/Layout";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
 
@@ -65,10 +65,9 @@ function Unreached({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes:
       </ul>
       <div className={shared.actions}>
         <Button
-          icon={ACTION_ICONS.squareCheck}
-          variant="outline"
+          icon={VERBS.choose}
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             onChoose(new Set(unreached.map((each) => each.pincode)));
           }}
@@ -94,10 +93,9 @@ function Within({ reach, onChoose }: { reach: CityReach; onChoose: (pincodes: Re
               {copy.within(technician.name, technician.radius_km, technician.ring_km, theirs.length)}
             </p>
             <Button
-              icon={ACTION_ICONS.squareCheck}
-              variant="outline"
+              icon={VERBS.choose}
+              variant="secondary"
               size="small"
-              narrow
               disabled={theirs.length === 0}
               onClick={() => {
                 onChoose(new Set(theirs.map((each) => each.pincode)));

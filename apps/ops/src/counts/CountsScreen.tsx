@@ -1,7 +1,6 @@
 // Operations · Counts (docs/decisions/0185-cycle-counts.md): the count tasks in the caller's places, each opened to be
 // counted, counted again or signed off; and each item's count class, a view of its own.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import form from "@maneman/ui/forms.module.css";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -13,6 +12,7 @@ import { useRef, useState } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { CountClasses, type CountTask, type CountTasks } from "./CountClasses.tsx";
 import { CountList, type Chip } from "./CountList.tsx";
 import { countsApi } from "./counts-api.ts";
@@ -62,17 +62,14 @@ function Loaded(props: {
   const access = useAccess();
   /** A count that moved on is under another chip, its row gone: the keyboard goes to the chip shown. */
   const close = () => {
+    goOnFrom(() => chips.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? null);
     setOpen(null);
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
-      chips.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
-    });
   };
   return (
     <div className={form.screen}>
       {access.mayCall("POST /api/count-tasks") && (
         <PageActions>
-          <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} primary>
+          <DrawerButton label={copy.startTitle} variant="primary">
             {(done) => (
               <StartCount
                 countTasks={countTasks}

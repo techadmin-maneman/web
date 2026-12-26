@@ -28,9 +28,9 @@ export function PhoneAlerts({ pushKey }: { pushKey: string | null }) {
         action={
           offered ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
-              disabled={busy}
+              busy={busy}
               onClick={() =>
                 void once(async () => {
                   setHere(await turnOnNotifications(pushKey));

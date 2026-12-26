@@ -7,8 +7,6 @@
 import { Button } from "@maneman/ui/Button";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
-import { TextButton } from "@maneman/ui/TextLink";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WordsField } from "@maneman/ui/WordsField";
 import { useEffect, useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -115,13 +113,16 @@ function Decline({ job }: { job: Job }) {
   };
   return (
     <div className={styles.ways}>
-      <TextButton
+      <Button
+        variant="secondary"
+        size="small"
+        inRow
         onClick={() => {
           setOpen(true);
         }}
       >
         {copy.declineOpen}
-      </TextButton>
+      </Button>
       {open && <DeclineSheet job={job} onDone={shut} onClose={shut} />}
     </div>
   );
@@ -150,7 +151,6 @@ function Signing({
   const standing = standingOf(job, held);
   const sync = useSyncWords(job.id);
   const unsent = held === undefined ? null : sync;
-  const [busy, once] = useOneAtATime();
   const listening = standing === "asked" || standing === "flagged";
   useEffect(() => {
     if (!listening) return;
@@ -160,21 +160,17 @@ function Signing({
     };
   }, [listening, readAgain]);
   const closes = standing === "signed" || standing === "declined";
-  const ask = () =>
-    once(async () => {
-      await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
-    });
   return (
     <StepFrame
       job={job}
       title={visit.screens.sign_off}
       action={actionWords(standing)}
-      ready={!busy && standing !== "asked"}
+      ready={standing !== "asked"}
       unfinished={unsent ?? copy.unfinished}
       onBack={back}
-      onAction={() => {
+      onAction={async () => {
         if (closes) go(stepPath(job.id, "outcome"));
-        else void ask();
+        else await queueAndSend("sign_off_request", job.id, {}, job.starts_at);
       }}
     >
       <div className={styles.content}>

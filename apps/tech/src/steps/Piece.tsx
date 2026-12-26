@@ -188,7 +188,7 @@ function actionOf(
 ) {
   return {
     action: ask.action ?? (fit.nothingToday ? visit.next(copy.checklistTitles.consultation) : undefined),
-    ready: ask.sends ? !ask.busy : fit.missing === null && fit.paid,
+    ready: ask.sends || (fit.missing === null && fit.paid),
     unfinished: fit.paid ? (fit.missing ?? undefined) : ask.unfinished,
   };
 }
@@ -213,7 +213,12 @@ function LabelRead(props: {
   readonly job: Job;
   readonly matched: Parameters<typeof kitMatch>[0] & Parameters<typeof labelWarning>[0];
   readonly form: PieceForm;
-  readonly read: { readonly missing: string | null; readonly looked: Looked; readonly looking: boolean };
+  readonly read: {
+    readonly missing: string | null;
+    readonly looked: Looked;
+    readonly looking: boolean;
+    readonly isFollowed: boolean;
+  };
   readonly cannotFit: ReactNode;
   readonly onCode: (code: string) => void;
   readonly onLook: () => void;
@@ -249,6 +254,7 @@ function LabelRead(props: {
       looked={read.looked}
       looking={read.looking}
       warning={labelWarning(matched, form)}
+      isFollowed={read.isFollowed}
       cannotFit={props.cannotFit}
       onCode={props.onCode}
       onLook={props.onLook}
@@ -276,6 +282,8 @@ function usePieceForm(job: Job, sent: PieceSent | null, freeToPick: (choice: Cho
   // A pick with no label that reopens on the scanner keeps none of it, as going back to the scanner keeps none.
   const [stock, setStock] = useState<string | null>(sent?.noLabel === true && !picking ? null : (sent?.stock ?? null));
   const [failure, setFailure] = useState(sent?.failure ?? null);
+  // Kept here, as the scanner is drawn afresh when a label confirmed turns out not to be checked.
+  const [isFollowed, setFollowed] = useState(false);
   const lookup = useLookup(job, { code, base, lot }, { base: setBase, lot: setLot });
   const [{ choice, later }, decide] = useDecision(sent);
   // The piece that comes off is the one the card has on the client's head from before today.
@@ -284,12 +292,31 @@ function usePieceForm(job: Job, sent: PieceSent | null, freeToPick: (choice: Cho
   const takeLabel = (label: string) => {
     const next = labelTaken(job, stock, label, sent);
     setCode(label);
+    setFollowed(given(label));
     lookup.setLooked(NOT_LOOKED);
     setStock(next.stock);
     setBase(next.base);
     setLot(next.lot);
   };
-  return { form, lookup, decide, set: { noLabel: setNoLabel, stock: setStock, failure: setFailure }, takeLabel };
+  const lookAgain = () => {
+    setFollowed(true);
+    void lookup.look();
+  };
+  // Something else tapped, the step stays where the finger is.
+  const elsewhere =
+    <T,>(change: (to: T) => void) =>
+    (to: T) => {
+      setFollowed(false);
+      change(to);
+    };
+  const set = { noLabel: setNoLabel, stock: elsewhere(setStock), failure: setFailure };
+  return {
+    form,
+    lookup: { ...lookup, isFollowed, lookAgain },
+    decide: { choice: elsewhere(decide.choice), later: elsewhere(decide.later) },
+    set,
+    takeLabel,
+  };
 }
 
 /** The step once the job is in hand: a refused piece starts as it was sent, so nothing is read twice. */
@@ -313,7 +340,7 @@ function Fitting({
   const freeToPick = (picked: Choice) => freeOf(kitChoices(matched, picked)).length;
   const { form, lookup, decide, set, takeLabel } = usePieceForm(job, pieceSent(refused), freeToPick);
   const { noLabel, stock, choice, later } = form;
-  const { looked, looking, look } = lookup;
+  const { looked, looking, isFollowed, lookAgain } = lookup;
   const missing = stillMissing(form, job, checkedOf(looked));
   const { noLabel: setNoLabel, stock: setStock, failure: setFailure } = set;
   const cannotFit = <CannotFit reasons={job.not_fitted_reasons} onClose={(why) => onFinish({ cannotFit: why })} />;
@@ -339,10 +366,10 @@ function Fitting({
             job={job}
             matched={matched}
             form={form}
-            read={{ missing, looked, looking }}
+            read={{ missing, looked, looking, isFollowed }}
             cannotFit={cannotFit}
             onCode={takeLabel}
-            onLook={() => void look()}
+            onLook={lookAgain}
             onNoLabel={(none) => {
               takeLabel("");
               setNoLabel(none);

@@ -39,7 +39,7 @@
 .cardActions {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-8);
 }
 
@@ -96,14 +96,6 @@ td > .asked:empty {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-12);
-}
-
-/* The way to the row the task is decided on, in the section that decides it. */
-.decide {
-  color: var(--ui-text-muted);
-  text-decoration: underline;
-  text-decoration-color: var(--ui-line);
-  text-underline-offset: var(--sp-4);
 }
 
 /* A group longer than the board lists: its count is all of them, the rows the longest waits. */

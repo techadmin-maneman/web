@@ -64,6 +64,28 @@ async function sent(report: { about: Category; visit: string | null; text: strin
   return null;
 }
 
+/** Send, and what it waits for beneath it. */
+function SendFoot(props: { busy: boolean; waiting: string | null; onSend: () => void }) {
+  const copy = issues.raise;
+  return (
+    <>
+      <Button
+        variant="primary"
+        size="action"
+        className={styles.send}
+        busy={props.busy}
+        busyLabel={copy.sending}
+        disabled={props.waiting !== null}
+        aria-describedby={describedBy("raise-missing", props.waiting !== null)}
+        onClick={props.onSend}
+      >
+        {copy.send}
+      </Button>
+      <Missing id="raise-missing" what={props.waiting} className={styles.footerLine} />
+    </>
+  );
+}
+
 export function RaiseScreen() {
   const { me } = useSession();
   const [preset] = useState(named);
@@ -79,29 +101,14 @@ export function RaiseScreen() {
       if (about === null) return;
       setProblem(await sent({ about, visit, text: text.trim(), photos }));
     });
-  const ready = about !== null && text.trim() !== "" && !busy;
+  const support = profile.support;
   const waiting = about === null || text.trim() === "" ? missing.raise(about !== null, text.trim() !== "") : null;
   const hours = careHoursOf(me);
-  const support = profile.support;
   return (
     <Shell
       header={{ kind: "back", title: titles.raise, to: "/visits/issues", label: profile.back }}
       tab={null}
-      footer={
-        <>
-          <Button
-            variant="primary"
-            size="action"
-            className={styles.send}
-            disabled={!ready}
-            aria-describedby={describedBy("raise-missing", waiting !== null)}
-            onClick={() => void send()}
-          >
-            {busy ? copy.sending : copy.send}
-          </Button>
-          <Missing id="raise-missing" what={waiting} className={styles.footerLine} />
-        </>
-      }
+      footer={<SendFoot busy={busy} waiting={waiting} onSend={() => void send()} />}
     >
       <div className={styles.page}>
         <section aria-labelledby="about">

@@ -4,10 +4,10 @@
 // page's main switch. Anything but the primary tone looks dangerous before it is pressed, and a switch that reaches
 // everyone can ask for a word typed first.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useAskFocus } from "./useAskFocus.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
-import { Button } from "./Button.tsx";
+import { Button, type ButtonProps } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { CancelButton } from "./CancelButton.tsx";
 import { Field, TextInput } from "./Field.tsx";
@@ -38,7 +38,6 @@ type Answer<Body> =
 function Asking(props: {
   name: string;
   tone: Tone;
-  icon: string;
   words: DeleteWords;
   typed: string | undefined;
   sending: boolean;
@@ -70,22 +69,24 @@ function Asking(props: {
         </Field>
       )}
       <div className={styles.actions}>
-        <Button
-          variant={props.tone}
-          size="small"
-          className={styles.quiet}
-          icon={props.icon}
-          disabled={props.sending || props.disabled || waiting}
-          onClick={props.onConfirm}
-        >
-          {props.sending ? props.words.sending : props.words.confirm}
-        </Button>
         <CancelButton
           ref={props.focus.safe}
           keep={props.words.keep === true}
           disabled={props.sending}
           onClick={props.onCancel}
         />
+        <Button
+          variant={props.tone === "danger" ? "secondary" : props.tone}
+          tone={props.tone === "danger" ? "danger" : undefined}
+          className={styles.quiet}
+          words
+          busy={props.sending}
+          busyLabel={props.words.sending}
+          disabled={props.disabled || waiting}
+          onClick={props.onConfirm}
+        >
+          {props.words.confirm}
+        </Button>
       </div>
     </div>
   );
@@ -94,10 +95,11 @@ function Asking(props: {
 /** Closed: its button on a line of its own, or in a table row's line of buttons, sized as theirs are. */
 function Opener(props: {
   readonly tone: Tone;
-  readonly icon: string;
+  readonly icon: string | null;
   readonly label: string;
   readonly open: string;
   readonly beside: boolean;
+  readonly size: ButtonProps["size"];
   readonly disabled: boolean;
   readonly focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   readonly onOpen: () => void;
@@ -106,11 +108,13 @@ function Opener(props: {
     <Button
       ref={props.focus.opener}
       disabled={props.disabled}
-      variant={props.tone === "primary" ? "outline" : "danger"}
-      size="small"
+      variant="secondary"
+      tone={props.tone === "primary" ? undefined : "danger"}
+      size={props.size}
       inRow={props.beside}
       className={classes(styles.quiet, props.beside && styles.beside)}
-      icon={props.icon}
+      icon={props.icon ?? undefined}
+      words={props.icon === null}
       aria-label={props.label}
       onClick={props.onOpen}
     >
@@ -124,8 +128,9 @@ export function DeleteAction<Body>({
   name,
   tone = "destructive",
   words: copy = deleting,
-  icon = ACTION_ICONS.trash,
+  icon = VERBS.delete,
   beside = false,
+  size = "small",
   disabled = false,
   typed,
   send,
@@ -140,10 +145,12 @@ export function DeleteAction<Body>({
   readonly tone?: Tone;
   /** Its own words, where what goes is not gone for good, as a member of staff taken off the list. */
   readonly words?: DeleteWords;
-  /** Its icon where it is not a deletion: a retirement's archive, a switch's power. */
-  readonly icon?: string;
+  /** Its icon where it is not a deletion: a retirement's archive, a switch's power; null for its words, a withdrawal's. */
+  readonly icon?: string | null;
   /** In a row of buttons, a table row's actions or a record's foot: its button in the row's line, not on its own. */
   readonly beside?: boolean;
+  /** The usual size beside the Save at a drawer's foot; small anywhere else. */
+  readonly size?: ButtonProps["size"];
   /** Both presses wait, as while the rest of its record is on its way. */
   readonly disabled?: boolean;
   /** A word to type before the second press goes, for a switch that reaches everyone. */
@@ -165,7 +172,7 @@ export function DeleteAction<Body>({
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
   const focus = useAskFocus(asking);
-  const press = { tone, icon, disabled, focus };
+  const press = { tone, disabled, focus };
 
   const remove = () =>
     once(async () => {
@@ -198,9 +205,9 @@ export function DeleteAction<Body>({
       ) : (
         <Opener
           {...press}
+          {...{ icon, beside, size }}
           label={copy.label(name)}
           open={copy.open}
-          beside={beside}
           onOpen={() => {
             setFailed(null);
             setAsking(true);

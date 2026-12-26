@@ -1,7 +1,7 @@
 // The head of a client's page: who they are, where they stand and since when, and at its right what is done with them,
 // Edit, Call, Log a call, WhatsApp and Book a visit.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Notice } from "@maneman/ui/Notice";
@@ -92,8 +92,7 @@ export function WhatsApp({ record }: { record: ClientRecord }) {
   if (!hasNumber(record.mobile)) return null;
   return (
     <ButtonLink
-      variant="outline"
-      size="small"
+      variant="secondary"
       href={whatsappChat(record.mobile)}
       target="_blank"
       rel="noopener noreferrer"
@@ -123,11 +122,10 @@ export function ClientHead(props: {
       {edit}
       {hasNumber(record.mobile) && (
         <ButtonLink
-          variant="outline"
-          size="small"
+          variant="secondary"
           href={`tel:${record.mobile}`}
           aria-label={clients.callLabel(record.name, mobile)}
-          icon={ACTION_ICONS.phone}
+          icon={VERBS.call}
         >
           {clients.head.call}
         </ButtonLink>
@@ -139,9 +137,8 @@ export function ClientHead(props: {
       <WhatsApp record={record} />
       {booking.mayBook && (
         <Button
-          icon={ACTION_ICONS.calendarPlus}
           variant="primary"
-          size="small"
+          className={styles.book}
           onClick={(event) => {
             booking.open(event.currentTarget);
           }}

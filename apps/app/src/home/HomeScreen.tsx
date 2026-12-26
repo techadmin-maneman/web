@@ -13,7 +13,7 @@
 // row beneath that (src/domain/clients/home-prompt.ts). Where the prompt offers the next visit, it is Home's one way to
 // book it, with the sheet opened on its day and window; a replacement is booked here like any other visit.
 
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { BookButton, BookNext, type ChangingVisit } from "../booking/index.ts";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ButtonLink } from "@maneman/ui/Button";
@@ -27,7 +27,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { bookingName, oneVisitOf } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { nextVisitWords, replacementLine } from "./next-visit-words.ts";
 import {
   Actions,
@@ -404,9 +404,9 @@ function ReplacementPrompt({ prompt }: { prompt: PromptOf<"replacement_due"> }) 
 /** "See what that involves": the app's own page on a replacement, in place of a WhatsApp message to us. */
 function Involves() {
   return (
-    <AppLink className={textLinkLook({ tone: "brass", tight: true, className: styles.promptLink })} to="/hair-patch">
+    <TextLink tight className={styles.promptLink} to="/hair-patch">
       <span>{home.prompt.involves}</span>
-    </AppLink>
+    </TextLink>
   );
 }
 

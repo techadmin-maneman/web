@@ -1,13 +1,13 @@
 // The address a client's visits go to, at the right of their page: its lines, and Edit, which records an address the
 // client gave on the phone (./GivenAddress.tsx). Saved, it stands over the one the page read.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { addressLine } from "@maneman/web-kit/address";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
@@ -83,17 +83,16 @@ export function VisitAddress({
       title={copy.address}
       actions={
         mayRecord && (
-          <TextButton
-            icon={ACTION_ICONS.pencil}
-            compact
+          <IconButton
+            size="small"
+            d={VERBS.change}
+            label={address === null ? givenAddress.open : givenAddress.change}
             ref={opener}
             onClick={() => {
               setSaved(false);
               setRecording(true);
             }}
-          >
-            {address === null ? givenAddress.open : givenAddress.change}
-          </TextButton>
+          />
         )
       }
     >

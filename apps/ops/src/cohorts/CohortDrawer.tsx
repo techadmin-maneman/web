@@ -3,7 +3,7 @@
 // who take one or the list of those to call, where the caller may do either (docs/decisions/0367-messaging-a-cohort.md).
 // A row's own buttons open it on either at once. What is sent or called is for the people its list shows.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { BackButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -51,8 +51,8 @@ export interface Asked {
 }
 
 const WAYS = [
-  { opens: "send", icon: ACTION_ICONS.send, label: copy.send.open },
-  { opens: "calls", icon: ACTION_ICONS.phone, label: copy.calls.open },
+  { opens: "send", icon: VERBS.send, label: copy.send.open },
+  { opens: "calls", icon: VERBS.call, label: copy.calls.open },
 ] as const;
 
 /**
@@ -70,7 +70,7 @@ function PeopleFoot(props: {
       key={opens}
       ref={opens === props.from ? cameFrom : null}
       icon={icon}
-      variant="outline"
+      variant="secondary"
       size="small"
       onClick={() => {
         props.onOpen(opens);

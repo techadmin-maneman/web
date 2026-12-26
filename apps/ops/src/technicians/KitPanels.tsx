@@ -1,7 +1,7 @@
 // What a technician was sent, on their Kit tab (docs/decisions/0378-tools-and-kits.md): what they asked for, sent or
 // declined from its head; what they did not receive, found or lost; and the tools they have, each opening its record.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { ListRow, ListRows, ViewRows } from "@maneman/ui/ListRow";
@@ -16,6 +16,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -53,10 +54,17 @@ interface Emptied {
   readonly onEmptied: (id: string) => void;
 }
 
-function SendButton(props: Props & { readonly label: string; readonly icon: string }) {
+function SendButton(
+  props: Props & {
+    readonly label: string;
+    readonly icon: string;
+    /** Small in a panel's head. */
+    readonly size?: "small";
+  },
+) {
   const { technician } = props;
   return (
-    <DrawerButton icon={props.icon} label={props.label} title={kits.send.title(technician.name)}>
+    <DrawerButton size={props.size} icon={props.icon} label={props.label} title={kits.send.title(technician.name)}>
       {(close) => (
         <SendItems
           technicianId={technician.id}
@@ -77,12 +85,10 @@ export function SendAction(
 ) {
   const { technician } = props;
   if (props.kit.has_kit) {
-    return (
-      <SendButton icon={ACTION_ICONS.package} label={kits.send.open} technician={technician} onKit={props.onKit} />
-    );
+    return <SendButton icon={VERBS.send} label={kits.send.open} technician={technician} onKit={props.onKit} />;
   }
   return (
-    <DrawerButton icon={ACTION_ICONS.package} label={kits.issue.title} title={kits.issue.to(technician.name)}>
+    <DrawerButton icon={VERBS.issue} label={kits.issue.title} title={kits.issue.to(technician.name)}>
       {(close) => (
         <IssueKit
           technician={technician}
@@ -173,10 +179,10 @@ export function Requested({ technician, request, onKit, onEmptied }: Props & Emp
   const actions = (
     <RowActions>
       {access.mayCall("POST /api/technicians/{id}/kit/deliveries") && (
-        <SendButton icon={ACTION_ICONS.send} label={copy.send} technician={technician} onKit={answered} />
+        <SendButton size="small" icon={VERBS.send} label={copy.send} technician={technician} onKit={answered} />
       )}
       {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
-        <DrawerButton icon={ACTION_ICONS.circleX} label={kits.decline.open} title={kits.decline.title}>
+        <DrawerButton size="small" icon={VERBS.decline} label={kits.decline.open} title={kits.decline.title}>
           {(close) => (
             <DeclineRequest
               technicianId={technician.id}
@@ -219,26 +225,25 @@ function SettleButtons(props: {
   readonly busy: boolean;
   readonly onSettle: (outcome: Outcome) => void;
 }) {
-  const { item, busy } = props;
+  const { item } = props;
+  const pressed = usePressed(props.busy);
   return (
     <RowActions>
       {item.back_to !== null && (
         <RowButton
-          icon={ACTION_ICONS.undo2}
-          disabled={busy}
-          onClick={() => {
+          icon={VERBS.giveBack}
+          {...pressed("back", () => {
             props.onSettle("back");
-          }}
+          })}
         >
           {copy.back(nameOf(item), item.back_to)}
         </RowButton>
       )}
       <RowButton
-        icon={ACTION_ICONS.packageX}
-        disabled={busy}
-        onClick={() => {
+        icon={VERBS.writeOff}
+        {...pressed("lost", () => {
           props.onSettle("lost");
-        }}
+        })}
       >
         {copy.lost(nameOf(item))}
       </RowButton>

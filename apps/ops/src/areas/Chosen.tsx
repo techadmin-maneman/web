@@ -3,7 +3,7 @@
 // the launch check where it would message people waiting (docs/decisions/0221-launches-scheduled-paused-and-checked.md,
 // docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import {
   ChosenButton,
@@ -15,7 +15,7 @@ import {
 } from "@maneman/ui/ChosenActions";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState, type ReactNode } from "react";
@@ -50,30 +50,23 @@ function ChosenButtons(props: {
     {
       form: "schedule",
       words: areas.launches.schedule,
-      icon: ACTION_ICONS.calendarPlus,
+      icon: undefined,
       shown: props.chosen.some((each) => !each.served),
     },
     {
       form: "pause",
       words: areas.pause.pause,
-      icon: ACTION_ICONS.pause,
+      icon: VERBS.pause,
       shown: props.chosen.some((each) => each.served),
     },
   ] as const;
   const may = { schedule: "POST /api/pincode-launches", pause: "POST /api/service-area/pause" } as const;
   return (
     <span className={styles.chosenButtons}>
-      <Button icon={ACTION_ICONS.mapPinPlus} variant="outline" size="small" narrow onClick={props.onServe}>
+      <Button icon={VERBS.serve} variant="secondary" size="small" onClick={props.onServe}>
         {copy.serve}
       </Button>
-      <Button
-        icon={ACTION_ICONS.mapPinOff}
-        variant="outline"
-        size="small"
-        narrow
-        disabled={props.busy}
-        onClick={props.onStop}
-      >
+      <Button icon={VERBS.stopServing} variant="secondary" size="small" busy={props.busy} onClick={props.onStop}>
         {copy.stop}
       </Button>
       {offers
@@ -82,9 +75,9 @@ function ChosenButtons(props: {
           <Button
             key={each.form}
             icon={each.icon}
-            variant="outline"
+            words={each.icon === undefined}
+            variant="secondary"
             size="small"
-            narrow
             onClick={() => {
               props.onOpen(each.form);
             }}
@@ -176,9 +169,7 @@ function ChosenBar(props: ChosenBarProps & { readonly children: ReactNode }) {
     <Toolbar label={copy.count(count)} className={styles.chosen}>
       <span className={styles.countLine} id={CHOSEN_LINE}>
         <span className={typeLook("body", styles.count)}>{copy.count(count)}</span>
-        <TextButton icon={ACTION_ICONS.x} tone="muted" compact onClick={props.onClear}>
-          {copy.clear}
-        </TextButton>
+        <IconButton size="small" d={VERBS.close} label={copy.clear} onClick={props.onClear} />
       </span>
       <ChosenButtons
         chosen={props.chosen}

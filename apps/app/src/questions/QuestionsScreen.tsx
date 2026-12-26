@@ -99,11 +99,13 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
             variant="primary"
             size="action"
             className={styles.send}
-            disabled={waiting !== null || busy}
+            busy={busy}
+            busyLabel={copy.sending}
+            disabled={waiting !== null}
             aria-describedby={describedBy("questions-missing", waiting !== null)}
             onClick={() => void send()}
           >
-            {busy ? copy.sending : copy.send}
+            {copy.send}
           </Button>
           <Missing id="questions-missing" what={waiting} className={styles.footerLine} />
         </>

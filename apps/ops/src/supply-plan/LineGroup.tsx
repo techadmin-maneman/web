@@ -2,7 +2,7 @@
 // where, how many and what orders cost, and approves every line at the quantity proposed, once asked. A body of the
 // table on a desk; on a phone, a head over its list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
@@ -86,10 +86,9 @@ export function LineGroup(props: {
       {together && !asking && (
         <Button
           ref={opener}
-          icon={ACTION_ICONS.circleCheck}
-          variant="outline"
+          icon={VERBS.approve}
+          variant="secondary"
           size="small"
-          narrow
           onClick={() => {
             ask(true);
           }}

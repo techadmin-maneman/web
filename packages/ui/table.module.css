@@ -100,6 +100,8 @@
     left: calc(-1 * var(--hairline));
     border-bottom: var(--hairline) solid var(--ui-line);
     content: "";
+    /* The box that chooses every row is pressed a finger's height, a little past its head. */
+    pointer-events: none;
   }
 
   .table thead th:first-child::after {

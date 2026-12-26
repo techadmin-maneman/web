@@ -23,8 +23,11 @@ const known = (looks: readonly Look[], why: string, ...lines: readonly string[])
 
 export const KNOWN: readonly Known[] = [
   // By design
-  ...known(ALL, "one look with two names (button.module.css)", "Button: danger, sizes", "Button: outline, sizes"),
-  ...known(ALL, "only a screen reader is told of the new tab", "TextLink: Tone: plain = In a new tab"),
+  ...known(
+    ["site-390", "site-1440"],
+    "the site draws no arrow after a link (site/src/styles/global.css, --link-mark)",
+    "TextLink: Tone: plain = In a new tab",
+  ),
   ...known(ALL, "its screen gives a link its look (router.tsx)", "Link: At rest = Chosen"),
   ...known(
     ALL,
@@ -40,7 +43,7 @@ export const KNOWN: readonly Known[] = [
     "Segmented: Pointer over = ",
     "Segmented: Pressed = ",
   ),
-  ...known(CONSOLE, "the console draws every action as its icon", "DeleteAction: At rest = With an icon"),
+  ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
   ...known(
     [...PHONES, "site-1440"],
     "its ground under a pointer shows on the console's cards alone",
@@ -131,12 +134,6 @@ export const KNOWN: readonly Known[] = [
     [...PHONES, "site-1440"],
     "the ring on its Close is navy or brass on the dimmed page, under 3 to 1",
     "open-sheet: Keyboard focus",
-  ),
-  ...known(
-    ["ops-dark"],
-    "the ring on its cross is as dark as the sheet",
-    "open-picker-sheet: Keyboard focus",
-    "open-period-sheet: Keyboard focus",
   ),
   ...known(
     PHONES,

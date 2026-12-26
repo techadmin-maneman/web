@@ -2,7 +2,7 @@
 // the file read and checked here, and its movements recorded in order, a few rows a request. A row refused as it is
 // written stops the rest; what landed before it stays, and the stock shown follows.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -12,7 +12,6 @@ import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
 import { Refused } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { type Failure } from "@maneman/web-kit/refusal";
@@ -122,8 +121,8 @@ function TemplateAndFile(props: {
     <>
       <div>
         <Button
-          icon={ACTION_ICONS.download}
-          variant="outline"
+          icon={VERBS.download}
+          variant="secondary"
           size="small"
           onClick={() => {
             saveFile(words.templateName, movementsTemplate(props.stock), "text/csv");
@@ -229,15 +228,17 @@ function MovementsForm(props: {
         )}
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.upload}
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={words.recording}
           disabled={rows === null}
           aria-describedby={describedBy("movements-missing", rows === null && failure === null)}
         >
-          {busy ? words.recording : words.submit(rows?.length ?? 0)}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+          {words.submit(rows?.length ?? 0)}
+        </Button>
       </FormActions>
       <Missing id="movements-missing" what={failure === null ? waitsFor(read) : null} />
       <Refused failed={failure} errors={copy.errors} />
@@ -252,7 +253,7 @@ export function UploadMovements(props: { stock: Stock; onRecorded: (after: Stock
   if (!access.mayCall("POST /api/stock/movements") || recordablePlaces(props.stock).length === 0) return null;
   return (
     <>
-      <DrawerButton icon={ACTION_ICONS.upload} label={words.title}>
+      <DrawerButton icon={VERBS.upload} label={words.title}>
         {(close) => (
           <MovementsForm
             stock={props.stock}

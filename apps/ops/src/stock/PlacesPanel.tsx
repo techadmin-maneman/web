@@ -3,7 +3,7 @@
 // name and the place above change where they read (ADR 0212), and it closes once empty with nothing open under it. A
 // technician's kit comes with them and is only moved. The closed ones are folded apart beneath.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
@@ -171,7 +171,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
     <div className={form.recordFoot}>
       {place.active ? (
         <DeleteAction
-          icon={ACTION_ICONS.archive}
+          icon={VERBS.retire}
           name={props.name}
           tone="danger"
           words={copy.closing}
@@ -183,14 +183,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           onDeleted={props.onChanged}
         />
       ) : (
-        <Button
-          icon={ACTION_ICONS.pencil}
-          variant="outline"
-          size="small"
-          narrow
-          busy={busy}
-          onClick={() => void reopen()}
-        >
+        <Button icon={VERBS.restore} variant="secondary" size="small" busy={busy} onClick={() => void reopen()}>
           {copy.change.open}
         </Button>
       )}
@@ -276,7 +269,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
         titleId="stock-places"
         title={copy.title}
         actions={
-          <DrawerButton icon={ACTION_ICONS.plus} label={copy.add.title}>
+          <DrawerButton size="small" icon={VERBS.add} label={copy.add.title}>
             {(close) => (
               <AddPlace
                 stock={stock}

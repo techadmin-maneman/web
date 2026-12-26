@@ -12,9 +12,6 @@
   /* The page is white until its cards stand on the shared grey, so a quiet button on it is tinted, as in a card. */
   --ui-ground: var(--white);
   --ui-quiet: var(--ui-tint);
-  /* The SOS, as the prototype draws it: the deep red at rest, the error's red sweeping across as it is held. */
-  --hold-ground: var(--sos-900);
-  --hold-fill: var(--status-error);
 
   --screen-gutter: var(--sp-20);
   --small-text: var(--fs-15);
@@ -79,7 +76,8 @@
   --ui-quiet: var(--camera-900);
   --ui-quiet-line: var(--ui-strong);
   --ui-pressed: var(--camera-700);
-  /* A button not usable yet, as Retake before a shot: clear on the dark, edged in its navy, not the paper's grey fill. */
+  --ui-shade: var(--camera-700);
+  /* A second button not usable yet, as Retake before a shot: clear on the dark, edged in its navy, with no fill. */
   --outline-off-ground: transparent;
   --outline-off-edge: var(--navy-700);
   --ui-on-strong: var(--ink);

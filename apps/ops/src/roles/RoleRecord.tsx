@@ -2,7 +2,7 @@
 // business's own; one of their own is renamed and changed an area at a time, and deleted, which takes it back from
 // whoever holds it once they are named.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import form from "@maneman/ui/forms.module.css";
@@ -41,7 +41,7 @@ function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; re
       </div>
       {props.mayShape && (
         <div className={form.recordFoot}>
-          <Button variant="outline" size="small" icon={ACTION_ICONS.copy} onClick={props.onCopy}>
+          <Button variant="secondary" size="small" icon={VERBS.copy} onClick={props.onCopy}>
             {copy.copy}
           </Button>
         </div>

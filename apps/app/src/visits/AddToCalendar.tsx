@@ -28,7 +28,7 @@ export function AddToCalendar({ visit, onInk = false }: { visit: CalendarVisit; 
     details: calendar.details(visit, visit.technician),
     uid: `${visit.id}@maneman.in`,
   };
-  const variant = onInk ? "outlineOnInk" : "outline";
+  const variant = onInk ? "onNavy" : "secondary";
   return (
     <div className={styles.calendar}>
       <p className={typeLook("secondary", classes(strong, styles.label))}>{calendar.label}</p>

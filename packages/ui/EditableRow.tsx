@@ -13,7 +13,7 @@
 // `save` answers null once the change is kept, the words of why it was not, or HANDED_ON where a question of its own
 // asks first: the box closes then, saying nothing.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { StackedRows } from "./stacked-rows.ts";
 import { AskFirst } from "./ask-first.ts";
@@ -21,7 +21,7 @@ import { ChangeInDialog } from "./change-in-dialog.ts";
 import { Dialog } from "./Dialog.tsx";
 import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
-import { TextButton } from "./TextLink.tsx";
+import { CancelButton } from "./CancelButton.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
 import { classes } from "./classes.ts";
 import type { FieldControl } from "./Field.tsx";
@@ -243,17 +243,19 @@ function ReadingRow(props: {
         )}
         {props.action !== undefined && <span className={styles.change}>{props.action}</span>}
         {props.onOpen !== null && (
-          <TextButton
+          <Button
             ref={props.changeButton}
+            variant="secondary"
+            size="small"
             className={styles.change}
-            icon={ACTION_ICONS.pencil}
+            icon={VERBS.change}
             aria-label={`${props.words.change} ${props.label}`}
             aria-describedby={valueId}
             disabled={isHeld}
             onClick={props.onOpen}
           >
             {props.words.change}
-          </TextButton>
+          </Button>
         )}
       </span>
       {props.children}
@@ -295,13 +297,12 @@ const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords
     busy={row.busy}
     disabled={!row.mayChange}
     className={row.mayChange ? undefined : styles.gone}
-    icon={ACTION_ICONS.check}
   >
     {words.save}
   </Button>
 );
 
-/** The row opened in place: its box beside its name, Save and Cancel, and why a change was refused beneath. */
+/** The row opened in place: its box beside its name, Cancel and Save, and why a change was refused beneath. */
 function InlineEditing<Draft>(
   props: OpenProps<Draft> & { readonly id?: string; readonly className?: string; readonly item: boolean },
 ) {
@@ -330,10 +331,8 @@ function InlineEditing<Draft>(
           {unit !== undefined && <span className={typeLook("body", styles.unit)}>{unit}</span>}
         </span>
         <span className={styles.actions}>
+          <CancelButton size="small" disabled={row.busy} onClick={row.dismiss} />
           <Save row={row} words={words} />
-          <Button variant="quiet" size="small" narrow disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
-            {words.cancel}
-          </Button>
         </span>
         {row.refusal !== null && (
           <InlineMessage tone="error" id={errorId} className={styles.refusal}>
@@ -378,9 +377,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
           </p>
         )}
         <span className={styles.dialogActions}>
-          <Button variant="quiet" size="small" disabled={row.busy} icon={ACTION_ICONS.x} onClick={row.dismiss}>
-            {words.cancel}
-          </Button>
+          <CancelButton size="small" disabled={row.busy} onClick={row.dismiss} />
           <Save row={row} words={words} />
         </span>
       </form>

@@ -112,12 +112,12 @@ export function ReplaceFile(props: {
       onClose={close}
       foot={
         <>
+          <CancelButton disabled={busy} onClick={close} />
           {over.mine && over.retired === null && (
-            <Button variant="primary" size="small" busy={busy} onClick={() => void replace()}>
+            <Button variant="primary" busy={busy} onClick={() => void replace()}>
               {copy.replace.button}
             </Button>
           )}
-          <CancelButton disabled={busy} onClick={close} />
           {came !== null && "refusal" in came && <InlineMessage tone="error">{came.refusal}</InlineMessage>}
         </>
       }

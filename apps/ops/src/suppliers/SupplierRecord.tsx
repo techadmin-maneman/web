@@ -2,7 +2,7 @@
 // its payment terms and warranty, each changed where it reads; retiring or restoring it at the foot. It stands in its
 // page's narrow column, each name above its value.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -61,7 +61,7 @@ function SupplierFoot({ supplier, onSaved }: Props) {
     <div className={form.recordFoot}>
       {supplier.retired_at === null ? (
         <DeleteAction
-          icon={ACTION_ICONS.archive}
+          icon={VERBS.retire}
           name={supplier.name}
           tone="danger"
           words={copy.retiring}
@@ -71,10 +71,9 @@ function SupplierFoot({ supplier, onSaved }: Props) {
         />
       ) : (
         <Button
-          icon={ACTION_ICONS.archiveArrowUp}
-          variant="outline"
+          icon={VERBS.restore}
+          variant="secondary"
           size="small"
-          narrow
           busy={busy}
           aria-label={copy.restoreLabel(supplier.name)}
           onClick={() => void restore()}

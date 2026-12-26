@@ -1,7 +1,7 @@
 // The rest of what a kind of call holds, a table each: what it finds out, how its calls are scored, what it is told of
 // the person, and its set up, folded to a line. A row's name opens what changes it (./KindEdits.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
@@ -84,9 +84,9 @@ function Add({ label, edit, onEdit }: { label: string; edit: Editing; onEdit: On
   if (onEdit === null) return null;
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="small"
-      icon={ACTION_ICONS.plus}
+      icon={VERBS.add}
       onClick={() => {
         onEdit(edit);
       }}

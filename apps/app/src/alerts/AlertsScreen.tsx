@@ -9,7 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -18,7 +18,7 @@ import { useEffect, useRef } from "react";
 import { api, type ClientAlert as Alert } from "../api.ts";
 import { alerts, alertWords, profile, titles } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { alertIcon } from "./alert-icons.ts";
@@ -83,9 +83,7 @@ function Inbox({ list, pushKey }: { list: readonly Alert[]; pushKey: string | nu
   const today = todayInIndia(apiNow());
   const whatsapp = (
     <p className={typeLook("caption", styles.note)}>
-      <AppLink className={textLinkLook()} to="/profile/privacy">
-        {alerts.privacy}
-      </AppLink>
+      <TextLink to="/profile/privacy">{alerts.privacy}</TextLink>
     </p>
   );
   // The empty state pads itself, as on every page; the rows run the column the page pads.

@@ -46,7 +46,7 @@ test("sends one yes from a row, however often it is pressed, and the task goes",
   await expect(callOf(rohit, ROHIT.name)).toBeVisible();
   const before = await boxOf(rohit);
   await callOf(rohit, ROHIT.name).dblclick();
-  await expect(callOf(rohit, ROHIT.name)).toBeDisabled();
+  await expect(callOf(rohit, ROHIT.name)).toHaveAttribute("aria-busy", "true");
   await expect(dontCallOf(rohit, ROHIT.name)).toBeDisabled();
   expect(await boxOf(rohit)).toEqual(before);
   answered();

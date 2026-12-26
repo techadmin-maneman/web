@@ -401,7 +401,7 @@ export function CloseOut({ id }: { id: string }) {
     <main className={classes(frame.screen, light.paperScreen)} data-look="light">
       <section className={styles.closed}>
         <span className={outcome === "no_show" || early !== null ? styles.markQuiet : styles.mark} aria-hidden="true">
-          <Icon d={ICONS.tick} size="lg" weight="heavy" />
+          <Icon d={ICONS.tick} size="lg" />
         </span>
         <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {titleOf(outcome, early)}
@@ -431,7 +431,7 @@ export function CloseOut({ id }: { id: string }) {
 
       <div className={classes(frame.foot, light.paperFoot, styles.foot)}>
         <Button
-          variant={later?.address === null || later === null ? "primary" : "outline"}
+          variant={later?.address === null || later === null ? "primary" : "secondary"}
           size="action"
           className={styles.today}
           onClick={() => {

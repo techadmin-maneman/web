@@ -82,7 +82,7 @@ export function DisputeSheet(props: { visitId: string; onClose: (disputed: boole
             <h2 className={styles.outcome} id="dispute-title">
               {copy[step]}
             </h2>
-            <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
+            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
               {booking.close}
             </Button>
           </div>
@@ -93,7 +93,7 @@ export function DisputeSheet(props: { visitId: string; onClose: (disputed: boole
               {copy.failed}
             </h2>
             <Button
-              variant="outline"
+              variant="secondary"
               size="control"
               className={styles.secondary}
               onClick={() => {

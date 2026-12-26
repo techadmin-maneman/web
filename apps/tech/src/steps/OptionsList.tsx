@@ -131,7 +131,7 @@ export function OptionsList({
         {loaded.state === "failed" && (
           <div className={styles.failed}>
             <p className={typeLook("secondary", styles.quiet)}>{copy.pricesFailed}</p>
-            <Button variant="outline" size="control" onClick={retry}>
+            <Button variant="secondary" size="control" onClick={retry}>
               {copy.retry}
             </Button>
           </div>

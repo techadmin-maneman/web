@@ -56,7 +56,7 @@ export function Pager<T>({ pages, words }: { readonly pages: Pages<T>; readonly 
       <IconButton
         className={styles.previous}
         d={GLYPHS.chevron}
-        size="sm"
+        size="small"
         label={words.previous}
         disabled={pages.page === 0}
         onClick={() => {
@@ -65,7 +65,7 @@ export function Pager<T>({ pages, words }: { readonly pages: Pages<T>; readonly 
       />
       <IconButton
         d={GLYPHS.chevron}
-        size="sm"
+        size="small"
         label={words.next}
         disabled={pages.page === pages.last}
         onClick={() => {

@@ -42,7 +42,8 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
       <Button
         variant="primary"
         size="action"
-        disabled={words.trim() === "" || props.busy}
+        busy={props.busy}
+        disabled={words.trim() === ""}
         aria-describedby={describedBy("not-right-words", words.trim() === "")}
         onClick={() => {
           props.onSend(words.trim());
@@ -51,7 +52,7 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
         {copy.send(props.technician)}
       </Button>
       <Missing id="not-right-words" what={words.trim() === "" ? missing.notRightWords : null} />
-      <Button variant="quiet" size="control" onClick={props.onBack}>
+      <Button variant="secondary" size="control" onClick={props.onBack}>
         {copy.cancel}
       </Button>
     </>
@@ -107,7 +108,8 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           <Button
             variant="primary"
             size="action"
-            disabled={!allTicked || busy}
+            busy={busy}
+            disabled={!allTicked}
             aria-describedby={describedBy("sign-off-checks", !allTicked)}
             onClick={() => void answer({ result: "signed", checks })}
           >
@@ -115,7 +117,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           </Button>
           <Missing id="sign-off-checks" what={allTicked ? null : missing.signOffChecks} />
           <Button
-            variant="quiet"
+            variant="secondary"
             size="control"
             onClick={() => {
               setFlagging(true);

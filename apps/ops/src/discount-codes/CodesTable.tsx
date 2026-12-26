@@ -2,7 +2,7 @@
 // what it applies to, with a total; several chosen are deleted together, or switched off where a booking has taken
 // them (docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import {
   ChosenActions,
@@ -192,7 +192,7 @@ function useCodeActions(onChanged: () => Promise<void>): readonly ChosenAction<D
     onDone: onChanged,
   };
   const switchOff: ChosenAction<DiscountCode> = {
-    icon: ACTION_ICONS.powerOff,
+    icon: VERBS.switchOff,
     tone: "danger",
     ...copy.switchingSeveral,
     ask: (codes) =>

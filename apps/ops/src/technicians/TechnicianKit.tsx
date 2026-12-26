@@ -3,7 +3,7 @@
 // (../stock/stock-state.tsx), or what it is short of for the visits already allotted to them. Their kit is issued here,
 // or items sent, a movement recorded in the drawer Stock opens, starting at their kit, and a count asked for by item.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -132,13 +132,7 @@ function KitRow({
 function AskCount({ name, onAsk }: { name: string; onAsk: () => Promise<void> }) {
   const [busy, once] = useOneAtATime();
   return (
-    <Button
-      variant="outline"
-      size="small"
-      icon={ACTION_ICONS.clipboardCheck}
-      busy={busy}
-      onClick={() => void once(onAsk)}
-    >
+    <Button variant="secondary" size="small" icon={VERBS.count} busy={busy} onClick={() => void once(onAsk)}>
       {copy.askCount(name)}
     </Button>
   );

@@ -45,7 +45,7 @@ export function Failed({
       message={message}
       retry={retry}
       onRetry={onRetry}
-      button="outline"
+      button="secondary"
       className={styles.failed}
       messageClassName={typeLook("body", light.message)}
       reference={shown}

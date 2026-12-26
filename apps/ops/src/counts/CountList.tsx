@@ -1,7 +1,7 @@
 // The counts by where each stands: to count, waiting for a sign-off, or done, a chip each, as Discount codes' views are.
 // Each row says its place, what it covers and the day it is due, and opens its count.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -90,7 +90,7 @@ function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowO
             </td>
             <td className={ACTIONS}>
               <RowActions>
-                <RowButton icon={ACTION_ICONS.clipboardCheck} aria-label={openWords(task)} {...opener(task.id)}>
+                <RowButton icon={VERBS.count} aria-label={openWords(task)} {...opener(task.id)}>
                   {copy.act[task.state]}
                 </RowButton>
               </RowActions>

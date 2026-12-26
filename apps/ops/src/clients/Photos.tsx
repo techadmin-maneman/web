@@ -2,7 +2,7 @@
 // nothing is fetched unless that is written (docs/decisions/0031-access-and-audit.md); beside them is who opened them
 // before. The newest visits come first, earlier ones when asked for, then their try-ons.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { dayTime, plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -217,13 +217,7 @@ function Earlier({ waiting, fetching, onMore }: { waiting: number; fetching: boo
   if (waiting === 0) return null;
   if (fetching) return <PanelLoading />;
   return (
-    <Button
-      icon={ACTION_ICONS.chevronDown}
-      variant="outline"
-      size="small"
-      className={styles.secondary}
-      onClick={onMore}
-    >
+    <Button icon={VERBS.showMore} variant="secondary" size="small" className={styles.secondary} onClick={onMore}>
       {copy.earlier(Math.min(waiting, VISITS_AT_ONCE))}
     </Button>
   );
@@ -262,13 +256,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
       {state.step === "opening" ? (
         <PanelLoading />
       ) : (
-        <Button
-          icon={ACTION_ICONS.eye}
-          variant="primary"
-          size="small"
-          className={styles.primary}
-          onClick={() => void open()}
-        >
+        <Button variant="primary" size="small" className={styles.primary} onClick={() => void open()}>
           {copy.open}
         </Button>
       )}

@@ -100,7 +100,7 @@ export function NoteSheet(props: {
             <h2 className={styles.outcome} id="note-title">
               {copy.saved}
             </h2>
-            <Button variant="outline" size="control" className={styles.secondary} onClick={close}>
+            <Button variant="secondary" size="control" className={styles.secondary} onClick={close}>
               {booking.close}
             </Button>
           </div>
@@ -111,7 +111,7 @@ export function NoteSheet(props: {
               {step.kind === "with_ops" ? copy.withOps : copy.failed}
             </h2>
             <ButtonLink
-              variant="outline"
+              variant="secondary"
               size="control"
               className={styles.secondary}
               href={whatsappWith(`${props.message}${text.trim()}`)}

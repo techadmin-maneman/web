@@ -3,10 +3,10 @@
 // address the client gave ops on the phone says so, so the client can check what
 // was typed for them (docs/decisions/0092-task-owners.md).
 
-import { TextButton } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { longDate } from "@maneman/web-kit/dates";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { addressLine, given } from "@maneman/web-kit/address";
 import type { Address } from "../api.ts";
 import { profile } from "../content.ts";
@@ -18,6 +18,24 @@ import styles from "./profile.module.css";
 
 const LABEL_LOOK = typeLook("secondary", classes(strong, styles.label));
 const MUTED_LOOK = typeLook("secondary", styles.muted);
+
+/** Whether the form is open, and its close: on the section's own heading, so the client lands where they were. */
+function useForm(startsOpen: boolean, heading: RefObject<HTMLHeadingElement | null>) {
+  const [editing, setEditing] = useState(startsOpen);
+  const closed = useRef(false);
+  // Once the form has gone: until then the button pressed keeps the keyboard.
+  useEffect(() => {
+    if (editing || !closed.current) return;
+    closed.current = false;
+    heading.current?.scrollIntoView({ block: "start" });
+    focusIfLost(heading.current);
+  }, [editing, heading]);
+  const close = () => {
+    closed.current = true;
+    setEditing(false);
+  };
+  return [editing, setEditing, close] as const;
+}
 
 export function AddressSection({
   address,
@@ -34,16 +52,7 @@ export function AddressSection({
 }) {
   const copy = profile;
   const heading = useRef<HTMLHeadingElement>(null);
-  const [editing, setEditing] = useState(address === null);
-
-  /** The form closes on the section's own heading, so the client lands where they were, not mid-page. */
-  function closeForm() {
-    setEditing(false);
-    requestAnimationFrame(() => {
-      heading.current?.scrollIntoView({ block: "start" });
-      focusIfLost(heading.current);
-    });
-  }
+  const [editing, setEditing, closeForm] = useForm(address === null, heading);
 
   return (
     <section aria-labelledby="where">
@@ -78,27 +87,32 @@ export function AddressSection({
               {!pinned && (
                 <p className={MUTED_LOOK}>
                   {copy.unpinned}{" "}
-                  <TextButton
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    inRow
                     className={styles.link}
                     onClick={() => {
                       setEditing(true);
                     }}
                   >
                     {copy.findBuilding}
-                  </TextButton>
+                  </Button>
                 </p>
               )}
             </>
           )}
-          <TextButton
-            tight
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
             className={styles.link}
             onClick={() => {
               setEditing(true);
             }}
           >
             <span>{address === null ? copy.addAddress : copy.editAddress}</span>
-          </TextButton>
+          </Button>
         </div>
       )}
     </section>

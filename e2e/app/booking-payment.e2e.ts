@@ -130,9 +130,10 @@ test("says the payment failed when Checkout never loads, and keeps the sheet up 
   const ordered = page.waitForResponse("**/api/bookings");
   await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await pay.getByRole("button", { name: PAY_SERVICE }).click();
-  await ordered;
+  // Its answer read whole: one still arriving is given up on by the jump of the clock below, and the order with it.
+  await (await ordered).finished();
   await expect(pay).toBeVisible();
-  await expect(pay.getByRole("button", { name: PAY_SERVICE })).toBeDisabled();
+  await expect(pay.getByRole("button", { name: PAY_SERVICE })).toHaveAttribute("aria-busy", "true");
   const failed = pay.getByRole("alert").filter({ hasText: appCopy.booking.failed.title });
   // Checkout is given up on twenty seconds after it was last asked for. On a busy machine the pay step's own ask can
   // lapse before the tap, which asks again only once the order is in, after a single jump of the clock (1 October
@@ -185,15 +186,15 @@ test("starts one payment, and one order, when Pay is tapped twice after a failur
   await tryAgain.click();
   // Forced, because the tap this guards against is one the client makes whether the button takes it or not.
   await tryAgain.click({ force: true });
-  const liveWhileBusy = await tryAgain.isEnabled();
+  const busy = await tryAgain.getAttribute("aria-busy");
 
   await expect.poll(() => orders.length, { timeout: 15_000 }).toBeGreaterThan(0);
   // Every order asked for has come back: a second one is let go with the first (e2e/app/one-tap.ts).
   await expect.poll(() => orders.length).toBe(asked);
-  expect({ asked, distinctOrders: new Set(orders).size, liveWhileBusy }).toEqual({
+  expect({ asked, distinctOrders: new Set(orders).size, busy }).toEqual({
     asked: 1,
     distinctOrders: 1,
-    liveWhileBusy: false,
+    busy: "true",
   });
 });
 

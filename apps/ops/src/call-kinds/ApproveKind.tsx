@@ -175,12 +175,12 @@ export function ApproveKind(props: Props) {
   const today = todayInIndia(apiNow());
   const foot = (
     <>
+      <CancelButton disabled={busy} onClick={props.onClose} />
       {!isBlocked && (
-        <Button variant={APPROVE_LOOK} size="small" busy={busy} onClick={() => void approve()}>
+        <Button variant={APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
           {copy.approve.anyway}
         </Button>
       )}
-      <CancelButton disabled={busy} onClick={props.onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

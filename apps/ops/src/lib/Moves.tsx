@@ -1,8 +1,8 @@
 // An item's own buttons in a list ops order, an icon each: up, down, and off the list.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
+import { usePressed } from "@maneman/ui/usePressed";
 import styles from "./moves.module.css";
 
 /** What one does, by its words; null where it can't, as the first can't go up nor the last down. */
@@ -15,10 +15,11 @@ export function Moves(props: {
   readonly onDown: Press;
   readonly onRemove: Press;
 }) {
+  const pressed = usePressed(props.busy);
   const buttons = [
-    [props.words.up, ACTION_ICONS.chevronUp, props.onUp],
-    [props.words.down, ACTION_ICONS.chevronDown, props.onDown],
-    [props.words.remove, ICONS.cross, props.onRemove],
+    [props.words.up, VERBS.moveUp, props.onUp],
+    [props.words.down, VERBS.moveDown, props.onDown],
+    [props.words.remove, VERBS.close, props.onRemove],
   ] as const;
   return (
     <span className={styles.moves} data-moves="">
@@ -27,11 +28,9 @@ export function Moves(props: {
           key={d}
           className={styles.move}
           d={d}
-          size="sm"
+          size="small"
           label={label}
-          title={label}
-          disabled={onPress === null || props.busy}
-          onClick={onPress ?? undefined}
+          {...pressed(d, () => onPress?.(), onPress === null)}
         />
       ))}
     </span>

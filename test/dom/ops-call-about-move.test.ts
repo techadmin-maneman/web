@@ -82,7 +82,7 @@ async function show(task: Task, group: TaskGroup["group"] = "untold_move") {
 }
 
 const toldButton = () => {
-  const found = [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(tasks.call.told));
+  const found = [...page.querySelectorAll("button")].find((each) => (each.ariaLabel ?? "").startsWith(tasks.call.told));
   if (found === undefined) throw new Error(`No "${tasks.call.told}" in: ${page.textContent}`);
   return found;
 };

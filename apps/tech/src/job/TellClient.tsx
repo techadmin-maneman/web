@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { usePressed } from "@maneman/ui/usePressed";
 import { useId, useState } from "react";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Job } from "../api.ts";
@@ -53,16 +54,15 @@ export function MessageSheet({
       void replay();
       onSent(preset, words);
     });
+  const pressed = usePressed(busy);
   const word = (preset: Preset, words: string) => {
     const at = sent[preset]?.at;
     return (
       <Button
-        variant={preset === "on_the_way" ? "primary" : "outline"}
+        variant={preset === "on_the_way" ? "primary" : "secondary"}
         size="action"
         className={styles.word}
-        busy={busy}
-        disabled={at !== undefined}
-        onClick={() => void tell(preset, words)}
+        {...pressed(preset, () => void tell(preset, words), at !== undefined)}
       >
         {at === undefined ? words : copy.tell.sentAt(clock(at))}
       </Button>
@@ -113,7 +113,7 @@ export function TellClient({ job }: { job: Job }) {
         {job.address !== null && (
           // A new tab, so a technician who has taken the route back still has the app open behind it.
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             href={wayTo(job.address)}
@@ -126,7 +126,7 @@ export function TellClient({ job }: { job: Job }) {
         )}
         {client !== null && who !== null && (
           <ButtonLink
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             href={callLink(client.mobile)}
@@ -138,7 +138,7 @@ export function TellClient({ job }: { job: Job }) {
         )}
         {message && who !== null && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             className={styles.tile}
             aria-label={copy.message(who)}

@@ -109,7 +109,7 @@ export function Interrupted() {
           {title}
         </h2>
         <div className={styles.actions}>
-          <ButtonLink variant="outline" size="action" className={styles.action} href={`tel:+${OPS_NUMBER}`}>
+          <ButtonLink variant="secondary" size="action" className={styles.action} href={`tel:+${OPS_NUMBER}`}>
             <Icon d={GLYPHS.phone} size="sm" />
             <span>{ops.call}</span>
           </ButtonLink>

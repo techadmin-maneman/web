@@ -62,7 +62,7 @@ const year = new Date().getFullYear();
   <div class="inner">
     <div class="top">
       <div class="brand">
-        <a class={textLinkLook({ tone: "ink", quiet: true, className: "home" })} href="/" aria-label={business.name}>
+        <a class={textLinkLook({ tone: "onNavy", quiet: true, className: "home" })} href="/" aria-label={business.name}>
           <Lockup size="footer" tone="white" />
         </a>
         <p class="tagline">{footer.tagline}</p>
@@ -70,7 +70,7 @@ const year = new Date().getFullYear();
           <div class="reach">
             {showWhatsapp && (
               <a
-                class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item number") })}
+                class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item number") })}
                 href={whatsappChat(whatsapp.number)}
               >
                 <Icon name="whatsapp" size="sm" />
@@ -79,7 +79,7 @@ const year = new Date().getFullYear();
             )}
             {showCall && (
               <a
-                class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item number") })}
+                class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item number") })}
                 href={call.href}
               >
                 <Icon name="phone" size="sm" />
@@ -103,7 +103,7 @@ const year = new Date().getFullYear();
             <div class="links">
               {group.links.map((link) => (
                 <a
-                  class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("body", "item") })}
+                  class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item") })}
                   href={link.href}
                   data-city={link.city}
                 >
@@ -117,14 +117,17 @@ const year = new Date().getFullYear();
     </div>
     <nav class="legal" aria-label={legal.title}>
       {legal.links.map((link) => (
-        <a class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("caption", "item") })} href={link.href}>
+        <a
+          class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("caption", "item") })}
+          href={link.href}
+        >
           {link.label}
         </a>
       ))}
       {CONSENT_BAR_SHOWN && (
         <button
           type="button"
-          class={textLinkLook({ tone: "ink", quiet: true, className: typeLook("caption", "item") })}
+          class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("caption", "item") })}
           data-cookie-choices
         >
           {consentBar.change}
@@ -137,7 +140,7 @@ const year = new Date().getFullYear();
       <span>{registered.office}</span>
       <span>
         {registered.grievances} <span class="officer">{registered.officer}</span>{" "}
-        <a class={textLinkLook({ tone: "ink", inline: true, tight: true })} href={`mailto:${registered.email}`}>
+        <a class={textLinkLook({ tone: "onNavy", inline: true, tight: true })} href={`mailto:${registered.email}`}>
           {registered.email}
         </a>
       </span>

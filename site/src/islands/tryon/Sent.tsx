@@ -62,7 +62,7 @@ export function Sent(props: {
         <ButtonLink variant="primary" size="action" href="/book">
           {sent.book}
         </ButtonLink>
-        <ButtonLink variant="outline" size="action" href="/">
+        <ButtonLink variant="secondary" size="action" href="/">
           {sent.home}
         </ButtonLink>
       </div>

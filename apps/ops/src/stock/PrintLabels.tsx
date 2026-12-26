@@ -2,7 +2,7 @@
 // it will print, a label a piece, and as many copies of a lot's as it has boxes. A lot's label is the API's to make. A
 // batch opened alone prints any one of its pieces' labels again.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -92,8 +92,8 @@ function PrintOneAgain({ batch, onMade }: { batch: LabelRow; onMade: (labels: re
           <li className={typeLook("body", scans.scan)} key={label.code}>
             <span>{label.code}</span>
             <Button
-              icon={ACTION_ICONS.printer}
-              variant="outline"
+              icon={VERBS.print}
+              variant="secondary"
               size="small"
               aria-label={copy.printPieceOf(label.code)}
               onClick={() => {
@@ -175,17 +175,16 @@ function PrintForm(props: {
       </Fieldset>
       {failed && <Refusal className={form.error} said={copy.noLabel} />}
       <FormActions>
+        <CancelButton onClick={props.onCancel} />
         <Button
-          icon={ACTION_ICONS.printer}
           variant="primary"
-          size="small"
           busy={busy}
+          busyLabel={copy.printing}
           disabled={counts.includes(null)}
           onClick={() => void print()}
         >
-          {busy ? copy.printing : copy.print(sumOf(counts, (count) => count ?? 0))}
+          {copy.print(sumOf(counts, (count) => count ?? 0))}
         </Button>
-        <CancelButton onClick={props.onCancel} />
       </FormActions>
       {rows.length === 1 && first.units.length > 1 && <PrintOneAgain batch={first} onMade={props.onMade} />}
     </>

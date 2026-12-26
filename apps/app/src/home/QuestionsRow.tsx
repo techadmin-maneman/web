@@ -12,7 +12,7 @@ export function QuestionsRow() {
   if (questionsOf(me) === null) return null;
   return (
     <ListRows>
-      <ListRow icon={CLIENT_ICONS.chat} title={questions.row} to="/questions" chevron />
+      <ListRow icon={CLIENT_ICONS.questions} title={questions.row} to="/questions" chevron />
     </ListRows>
   );
 }

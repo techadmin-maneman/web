@@ -3,8 +3,7 @@
 // and where they came from, which must be picked before it saves, since a call carries nothing else. A number
 // we hold is put on that client's record as a call, and their record is offered.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -158,14 +157,17 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         <ChannelPick value={channel} onChange={setChannel} />
       </div>
       <FormActions>
-        <SubmitButton
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
+          busyLabel={copy.saving}
           disabled={missing !== null}
           aria-describedby={describedBy("call-lead-missing", missing !== null)}
         >
-          {busy ? copy.saving : copy.save}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+          {copy.save}
+        </Button>
       </FormActions>
       <Missing id="call-lead-missing" what={missing} />
       <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
@@ -183,7 +185,7 @@ export interface CallTaken {
 export function CallLead(props: { onTaken: (taken: CallTaken) => void }) {
   if (!useAccess().mayCall("POST /api/leads/call")) return null;
   return (
-    <DrawerButton icon={ACTION_ICONS.userPlus} label={copy.open} primary>
+    <DrawerButton label={copy.open} variant="primary">
       {(close) => (
         <CallForm
           onTaken={(done) => {

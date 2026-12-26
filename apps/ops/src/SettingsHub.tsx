@@ -3,7 +3,7 @@
 // the open group's pages as tabs, beside a search across every page and rule. A page of policies draws its rule groups;
 // every other page is its own screen, loaded the first time it opens.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
@@ -152,7 +152,7 @@ function Matches({ typed, onClear }: { typed: string; onClear: () => void }) {
       titleId="settings-matches"
       title={copy.matches}
       actions={
-        <Button icon={ACTION_ICONS.x} variant="outline" size="small" onClick={onClear}>
+        <Button icon={VERBS.close} variant="secondary" size="small" onClick={onClear}>
           {copy.clear}
         </Button>
       }

@@ -1,7 +1,7 @@
 // A member of staff's roles on their record (docs/decisions/0335-roles.md): each one held, at its place, taken back
 // with what that takes away; a role given, with what it adds; and what their roles let them see, by place.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -318,9 +318,9 @@ export function StaffRoles(props: {
         {mayGive && !giving && (
           <div className={form.recordFoot}>
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
-              icon={ACTION_ICONS.plus}
+              icon={VERBS.add}
               onClick={() => {
                 setGiving(true);
               }}

@@ -4,36 +4,54 @@
 
 @layer ui {
   .shutter {
-    width: calc(var(--sp-64) + var(--sp-8));
-    height: calc(var(--sp-64) + var(--sp-8));
-    padding: var(--sp-4);
-    border: calc(var(--rule-strong) * 2) solid var(--white);
+    position: relative;
+    width: var(--sp-72);
+    height: var(--sp-72);
+    padding: 0;
+    border: 0;
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: transform var(--duration-quick) var(--ease-house);
-  }
-
-  .shutter:active {
-    transform: scale(var(--press-scale));
   }
 
   .shutter:disabled {
-    opacity: var(--busy-opacity);
+    opacity: var(--off-shutter);
     cursor: default;
   }
 
-  .fill {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .shutter[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    border: var(--sp-4) solid var(--white);
+    border-radius: 50%;
+  }
+
+  /* Three quarters drawn and turning, as a spinner is; with less motion it dims instead. */
+  .shutter[aria-busy="true"] .ring {
+    --less-motion: var(--dim);
+
+    border-top-color: transparent;
+    animation: turn var(--duration-spin) linear infinite;
+  }
+
+  .disc {
+    position: absolute;
+    inset: var(--sp-8);
     border-radius: 50%;
     background: var(--white);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .shutter {
-      transition: none;
+  .shutter:active:not(:disabled, [aria-busy="true"]) .disc {
+    background: var(--ink-tag);
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(1turn);
     }
   }
 }

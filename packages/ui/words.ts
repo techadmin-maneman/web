@@ -21,6 +21,9 @@ export const LIST_TOOLS = {
 /** What a drawer's cross is read as: never "Close" alone, which some forms use for closing days or a stockroom. */
 export const CLOSE = "Close panel";
 
+/** Said of a link that leaves the page where it is (./TextLink.tsx). */
+export const NEW_TAB = "opens in a new tab";
+
 /** The refusals that say what was acted on had changed or gone since the page opened. */
 const CHANGED = new Set<string>();
 

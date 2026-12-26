@@ -144,7 +144,7 @@ test("starts one number change, and checks the codes once, however often each is
   const starts = await holdOpen(page, "**/api/number-change");
   const start = page.getByRole("button", { name: appCopy.profile.change.start });
   await start.click();
-  const startLive = await start.isEnabled();
+  const startBusy = await start.getAttribute("aria-busy");
   // Forced, because the tap this guards against is one the client makes whether it is taken or not.
   await start.click({ force: true });
   await expect(page.getByLabel(appCopy.profile.change.oldCode)).toBeVisible();
@@ -155,16 +155,16 @@ test("starts one number change, and checks the codes once, however often each is
   const checks = await holdOpen(page, "**/api/number-change/verify");
   const check = page.getByRole("button", { name: appCopy.profile.change.check });
   await check.click();
-  const checkLive = await check.isEnabled();
+  const checkBusy = await check.getAttribute("aria-busy");
   await check.click({ force: true });
   // Both numbers checked: a second pair, tapped the same second, was let go with the first (e2e/app/one-tap.ts).
   await expect(page.getByText(/^We’ll confirm \+91\s/)).toBeVisible({ timeout: 15_000 });
 
-  expect({ starts: starts.asked(), checks: checks.asked(), startLive, checkLive }).toEqual({
+  expect({ starts: starts.asked(), checks: checks.asked(), startBusy, checkBusy }).toEqual({
     starts: 1,
     checks: 2,
-    startLive: false,
-    checkLive: false,
+    startBusy: "true",
+    checkBusy: "true",
   });
 });
 
@@ -183,11 +183,11 @@ test("saves the address once when Save is tapped twice", async ({ page }) => {
   const held = await holdOpen(page, "**/api/profile/address");
   const save = page.getByRole("button", { name: appCopy.profile.form.save });
   await save.click();
-  const liveWhileBusy = await save.isEnabled();
+  const busy = await save.getAttribute("aria-busy");
   await save.click({ force: true });
 
   await expect(page.getByText("Flat 1203, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();
-  expect({ asked: held.asked(), liveWhileBusy }).toEqual({ asked: 1, liveWhileBusy: false });
+  expect({ asked: held.asked(), busy }).toEqual({ asked: 1, busy: "true" });
 });
 
 test("raises one grievance when Send is tapped twice", async ({ page }) => {
@@ -200,11 +200,11 @@ test("raises one grievance when Send is tapped twice", async ({ page }) => {
   const held = await holdOpen(page, "**/api/grievances");
   const send = page.getByRole("button", { name: appCopy.profile.data.send });
   await send.click();
-  const liveWhileBusy = await send.isEnabled();
+  const busy = await send.getAttribute("aria-busy");
   await send.click({ force: true });
 
   await expect(page.getByText(appCopy.profile.data.sent(GRIEVANCE_ANSWERED_WITHIN_DAYS))).toBeVisible();
-  expect({ asked: held.asked(), liveWhileBusy }).toEqual({ asked: 1, liveWhileBusy: false });
+  expect({ asked: held.asked(), busy }).toEqual({ asked: 1, busy: "true" });
 });
 
 test("refuses the client’s own number as the new one", async ({ page }) => {

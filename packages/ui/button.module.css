@@ -1,27 +1,36 @@
 /*
- * The apps' buttons (./Button.tsx). Every look answers a press, a pointer
- * resting on it where there is one, being unusable, and being busy.
- * The boards draw none of these, so each is the next ink down the ground's
- * own ramp, or a ring where there is no darker ink: gold and red.
+ * The one button (./Button.tsx). A look is two colours, its fill and its pressed fill, and every look answers alike: a
+ * pointer resting on it takes the pressed fill at half strength, a press takes the whole of it at once, and only the way
+ * back is eased.
  *
- * An outlined button's edge is a hairline. A filled one's is each app's own
- * (--filled-edge, ./base.css): none in the client and technician apps, as
- * their boards draw it, and a hairline in the console, whose filled and
- * outlined buttons stand side by side at one width.
+ * Every button has a hairline edge, clear unless its look draws one, so all stand at one size side by side and a browser
+ * that forces its own colours still draws a box.
  */
 
 @layer base, ui;
 
 @layer ui {
   .button {
+    /* Each look's own, below. */
+    --button-fill: transparent;
+    --button-pressed: transparent;
+
     display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
-    border: var(--filled-edge) solid transparent;
+    /* A word wider than the row breaks (.words), and no other: a row too narrow for its buttons never breaks one. */
+    max-width: 100%;
+    overflow-wrap: break-word;
+    padding-block: calc(var(--sp-8) - var(--hairline));
+    border: var(--hairline) solid transparent;
     border-radius: var(--radius-control);
-    background: transparent;
+    background: var(--button-fill);
+    background-clip: border-box;
+    font-size: var(--button-text);
     font-weight: var(--weight-semibold);
+    line-height: var(--button-line);
+    text-align: center;
     text-decoration: none;
     cursor: pointer;
     transition:
@@ -39,32 +48,29 @@
     cursor: progress;
   }
 
-  /* A phone shows no cursor, so a busy button still usable is dimmed. A disabled one already looks it. */
-  .button[aria-busy="true"]:not(:disabled):not([aria-disabled="true"]) {
-    opacity: var(--busy-opacity);
-  }
-
   /* ---- Sizes: each app's own (./base.css) ---------------------------------- */
 
   .action {
     min-height: var(--action-height);
-    padding: 0 var(--action-pad);
-    font-size: var(--type-body-size);
+    padding-inline: calc(var(--action-pad) - var(--hairline));
   }
 
   .control {
     min-height: var(--control-height);
-    padding: 0 var(--control-pad);
-    font-size: var(--type-body-size);
+    padding-inline: calc(var(--control-pad) - var(--hairline));
   }
 
   .small {
     min-height: var(--small-height);
-    padding: 0 var(--small-pad);
+    /* Two lines of words keep their room; one line in the console's low button has less than it. */
+    padding-block: min(var(--sp-8) - var(--hairline), (var(--small-height) - 1lh) / 2 - var(--hairline));
+    padding-inline: calc(var(--small-pad) - var(--hairline));
     font-size: var(--small-text);
+    font-weight: var(--small-weight);
+    line-height: var(--small-line);
   }
 
-  /* An action drawn as its icon alone (./icon-actions.ts): a square of its size's height, the icon at its middle. A
+  /* An act drawn as its icon alone (./icon-actions.ts): a square of its size's height, the icon at its middle. A
      screen's own class may place it but not pad it or change its width, since an icon squeezed out of its square is
      gone and one stretched past it is a bar: the padding is held here over any page's rule, and the width is held to
      the square both ways. */
@@ -73,7 +79,7 @@
   }
 
   /* An icon keeps its size, alone or beside words that wrap. */
-  .button > svg {
+  .button svg {
     flex-shrink: 0;
   }
 
@@ -120,225 +126,152 @@
     vertical-align: middle;
   }
 
-  /* ---- Filled ----------------------------------------------------------------- */
-
-  .primary {
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+  /* As wide as its words, where what holds it lays its lines one under the other too; a screen's own width wins. */
+  :where(.inRow) {
+    width: fit-content;
   }
 
-  .primary:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ui-strong-pressed);
-  }
-
-  .primary:disabled,
-  .primary[aria-disabled="true"]:not([data-settling]) {
-    background: var(--ui-shade);
-    color: var(--ui-text-quiet);
-  }
-
-  .light {
-    background: var(--on-ink);
-    color: var(--ink);
-  }
-
-  .light:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--on-ink-pressed);
-  }
-
-  .light:disabled,
-  .light[aria-disabled="true"]:not([data-settling]) {
-    background: var(--ink-disabled);
-    color: var(--ink-tag);
-  }
-
-  .gold {
-    background: var(--gilt);
-    color: var(--ink-deep);
-  }
-
-  .gold:active:not(:disabled):not([aria-disabled="true"]) {
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--rule-strong) var(--ink-deep);
-  }
-
-  .gold:disabled,
-  .gold[aria-disabled="true"]:not([data-settling]) {
-    background: var(--ink-disabled);
-    color: var(--ink-tag);
-  }
-
-  /* The public site's gold, on its navy: the brand's navy in its words (ADR 0262). */
-  .goldOnNavy {
-    background: var(--gilt);
-    color: var(--ink);
-  }
-
-  .goldOnNavy:active:not(:disabled):not([aria-disabled="true"]) {
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--rule-strong) var(--ink);
-  }
-
-  .goldOnNavy:disabled,
-  .goldOnNavy[aria-disabled="true"]:not([data-settling]) {
-    background: var(--ink-disabled);
-    color: var(--ink-tag);
-  }
-
-  .destructive {
-    background: var(--ui-error);
-    color: var(--ui-on-strong);
-  }
-
-  .destructive:active:not(:disabled):not([aria-disabled="true"]) {
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--rule-strong) var(--ink-night);
-  }
-
-  .destructive:disabled,
-  .destructive[aria-disabled="true"]:not([data-settling]) {
-    background: var(--ui-shade);
-    color: var(--ui-text-quiet);
-  }
-
-  /* ---- Outlined --------------------------------------------------------------- */
-
-  .outline,
-  .outlineOnInk,
-  .outlineOnNavy,
-  .quiet,
-  .danger,
-  .dangerQuiet {
-    border-width: var(--hairline);
-  }
-
-  .outline,
-  .quiet,
-  .danger,
-  .dangerQuiet {
-    border-color: var(--ui-quiet-line);
-    background: var(--ui-quiet);
-    color: var(--ui-text);
-  }
-
-  .outline:active:not(:disabled):not([aria-disabled="true"]),
-  .quiet:active:not(:disabled):not([aria-disabled="true"]),
-  .danger:active:not(:disabled):not([aria-disabled="true"]),
-  .dangerQuiet:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ui-pressed);
-  }
-
-  .outline:disabled,
-  .outline[aria-disabled="true"]:not([data-settling]),
-  .quiet:disabled,
-  .quiet[aria-disabled="true"]:not([data-settling]),
-  .danger:disabled,
-  .danger[aria-disabled="true"]:not([data-settling]),
-  .dangerQuiet:disabled,
-  .dangerQuiet[aria-disabled="true"]:not([data-settling]) {
-    border-color: var(--outline-off-edge);
-    background: var(--outline-off-ground);
-    color: var(--ui-text-quiet);
-  }
-
-  .outlineOnInk {
-    border-color: var(--edge-on-ink);
-    color: var(--on-ink);
-  }
-
-  .outlineOnInk:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ink-raised);
-  }
-
-  /* The public site's outline on its navy: white words and a white edge at 55%. */
-  .outlineOnNavy {
-    border-color: var(--white-055);
-    color: var(--white);
-  }
-
-  .outlineOnNavy:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ink-raised);
-  }
-
-  .outlineOnInk:disabled,
-  .outlineOnInk[aria-disabled="true"]:not([data-settling]),
-  .outlineOnNavy:disabled,
-  .outlineOnNavy[aria-disabled="true"]:not([data-settling]),
-  .dangerOnInk:disabled,
-  .dangerOnInk[aria-disabled="true"]:not([data-settling]) {
-    border-color: var(--ink-disabled);
-    background: var(--ink-disabled);
-    color: var(--ink-tag);
-  }
-
-  .dangerOnInk {
-    border: var(--rule-strong) solid var(--error-on-ink);
-    color: var(--on-ink);
-  }
-
-  .dangerOnInk:active:not(:disabled):not([aria-disabled="true"]) {
-    background: var(--ink-raised);
-  }
-
-  .danger,
-  .dangerQuiet {
-    color: var(--ui-error);
-  }
-
-  /* ---- A pointer resting on it: at a desk, never a finger's lingering tap ----- */
-
-  @media (hover: hover) {
-    .primary:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--ui-strong-pressed);
-    }
-
-    .light:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--on-ink-pressed);
-    }
-
-    .gold:hover:not(:disabled):not([aria-disabled="true"]) {
-      box-shadow:
-        var(--focus-ring, var(--no-ring)),
-        inset 0 0 0 var(--hairline) var(--ink-deep);
-    }
-
-    .goldOnNavy:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--gilt-hover);
-    }
-
-    .outlineOnNavy:hover:not(:disabled):not([aria-disabled="true"]) {
-      border-color: var(--white);
-    }
-
-    .destructive:hover:not(:disabled):not([aria-disabled="true"]) {
-      box-shadow:
-        var(--focus-ring, var(--no-ring)),
-        inset 0 0 0 var(--hairline) var(--ink-night);
-    }
-
-    .outline:hover:not(:disabled):not([aria-disabled="true"]),
-    .quiet:hover:not(:disabled):not([aria-disabled="true"]),
-    .danger:hover:not(:disabled):not([aria-disabled="true"]),
-    .dangerQuiet:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--ui-pressed);
-    }
-
-    .outlineOnInk:hover:not(:disabled):not([aria-disabled="true"]),
-    .dangerOnInk:hover:not(:disabled):not([aria-disabled="true"]) {
-      background: var(--ink-raised);
-    }
-  }
-
-  /* A little narrower than the action beside it (./Button.tsx's `narrow`). */
-  .narrow {
-    padding: 0 var(--sp-16);
+  .words {
+    min-width: 0;
   }
 
   /* A row's button set off from the words before it (RowButton's `beside`). */
   .beside {
     margin-left: var(--sp-8);
+  }
+
+  /* ---- Busy: its words and its busy words in one cell, as wide as the longer (./Button.tsx's BusyWords) -------- */
+
+  .cell {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+
+  .cell > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .shown {
+    display: inline-flex;
+    align-items: center;
+    gap: inherit;
+  }
+
+  .room {
+    visibility: hidden;
+  }
+
+  .room::after {
+    content: attr(data-words);
+  }
+
+  /* The room of the spinner or the icon before them. */
+  .marked {
+    padding-inline-start: calc(var(--icon-sm) + var(--sp-8));
+  }
+
+  /* Sized by its words alone, those showing taking the width that leaves. */
+  .inPair > .shown {
+    justify-content: center;
+    width: 0;
+    min-width: 100%;
+  }
+
+  .inPair > .room {
+    padding: 0;
+  }
+
+  /* ---- Looks --------------------------------------------------------------- */
+
+  .primary {
+    --button-fill: var(--ui-strong);
+    --button-pressed: var(--ui-strong-pressed);
+
+    color: var(--ui-on-strong);
+  }
+
+  .secondary {
+    --button-fill: var(--ui-quiet);
+    --button-pressed: var(--ui-pressed);
+
+    border-color: var(--ui-quiet-line);
+    color: var(--ui-text);
+  }
+
+  .secondary.danger {
+    color: var(--status-error);
+  }
+
+  /* On now, as a mark that was set: the strong fill, still its icon alone where it was one. */
+  .secondary.chosen {
+    --button-fill: var(--ui-strong);
+    --button-pressed: var(--ui-strong-pressed);
+
+    border-color: transparent;
+    color: var(--ui-on-strong);
+  }
+
+  .gold {
+    --button-fill: var(--gilt);
+    --button-pressed: var(--gilt-pressed);
+
+    color: var(--ink);
+  }
+
+  .onNavy {
+    --button-pressed: var(--white-016);
+
+    border-color: var(--white-055);
+    color: var(--white);
+  }
+
+  .destructive {
+    --button-fill: var(--red-700);
+    --button-pressed: var(--sos-900);
+
+    color: var(--white);
+  }
+
+  /* ---- A pointer resting on it: at a desk, never a finger's lingering tap ----- */
+
+  @media (hover: hover) {
+    .button:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+      background: color-mix(in srgb, var(--button-pressed), var(--button-fill));
+    }
+  }
+
+  /* ---- Pressed, in the frame it is touched ---- */
+
+  .button:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: var(--button-pressed);
+    transition: none;
+  }
+
+  /* ---- Not usable ----------------------------------------------------------- */
+
+  .primary:disabled,
+  .primary[aria-disabled="true"]:not([data-settling]),
+  .destructive:disabled,
+  .destructive[aria-disabled="true"]:not([data-settling]) {
+    background: var(--ui-shade);
+    color: var(--ui-text-muted);
+  }
+
+  .secondary:disabled,
+  .secondary[aria-disabled="true"]:not([data-settling]) {
+    border-color: var(--outline-off-edge);
+    background: var(--outline-off-ground, var(--ui-shade));
+    color: var(--ui-text-muted);
+  }
+
+  .gold:disabled,
+  .gold[aria-disabled="true"]:not([data-settling]),
+  .onNavy:disabled,
+  .onNavy[aria-disabled="true"]:not([data-settling]) {
+    opacity: var(--off-half);
   }
 }

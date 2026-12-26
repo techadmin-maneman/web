@@ -1,12 +1,11 @@
 // What moving, losing or retiring a tool asks, in the foot of its record: where to, or what happened.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
 import { boxError } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -63,10 +62,10 @@ export function MoveForm(props: {
         )}
       </Field>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.arrowRightLeft} busy={busy}>
-          {copy.move.confirm}
-        </SubmitButton>
         <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button type="submit" variant="primary" busy={busy}>
+          {copy.move.confirm}
+        </Button>
       </FormActions>
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["to"]} />
     </form>
@@ -75,7 +74,6 @@ export function MoveForm(props: {
 
 export function NoteForm(props: {
   readonly words: { readonly note: string; readonly confirm: string };
-  readonly icon: string;
   readonly send: (note: string) => Promise<Answer<Tools>>;
   readonly onSent: (tools: Tools) => void;
   readonly onCancel: () => void;
@@ -106,16 +104,18 @@ export function NoteForm(props: {
         )}
       </Field>
       <FormActions>
-        <SubmitButton
-          icon={props.icon}
-          variant="danger"
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="secondary"
+          words
+          tone="danger"
           busy={busy}
           disabled={waiting}
           aria-describedby={describedBy("tool-note-waits", waiting)}
         >
           {props.words.confirm}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+        </Button>
       </FormActions>
       <Missing id="tool-note-waits" what={waiting ? WAITING_FOR.note : null} />
       <FormRefusal className={form.error} errors={errors} failure={failure} boxes={["note"]} />

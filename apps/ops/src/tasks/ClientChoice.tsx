@@ -2,7 +2,7 @@
 // typed (../lib/clients-found.ts), and chosen; Change puts the search back. The keyboard follows each step, so it is
 // never left on a row gone.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
@@ -44,11 +44,11 @@ function Chosen(props: { client: Found; busy: boolean; failure: Failure | null; 
         <p className={styles.chosen}>
           {chosenWords(props.client)}
           <Button
-            icon={ACTION_ICONS.pencil}
+            icon={VERBS.change}
             id={CHANGE_ID}
             aria-describedby={control["aria-describedby"]}
             aria-invalid={control["aria-invalid"]}
-            variant="outline"
+            variant="secondary"
             size="small"
             disabled={props.busy}
             onClick={props.onChange}

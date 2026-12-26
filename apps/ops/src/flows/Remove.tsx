@@ -67,7 +67,7 @@ export function Remove({ page, removing: { now, button, asks, body } }: { page: 
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         icon={ACTION_ICONS.trash}
         busy={busy}

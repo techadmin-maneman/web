@@ -6,10 +6,7 @@
 }
 
 .again {
-  min-height: var(--tech-min);
   margin-top: var(--sp-16);
-  font-size: var(--fs-15);
-  font-weight: var(--weight-semibold);
 }
 
 .title {

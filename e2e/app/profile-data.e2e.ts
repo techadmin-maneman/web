@@ -138,6 +138,8 @@ test("lists where the client is signed in, and signs another browser out", async
   await expect(card.getByText(appCopy.profile.sessions.thisDevice)).toBeVisible();
   await card.getByRole("button", { name: "Sign out Safari on iOS" }).click();
   await expect(card.getByText("Safari on iOS")).toHaveCount(0);
+  // The button pressed has gone with the browser signed out: the keyboard goes to the card's heading.
+  await expect(card.getByRole("heading", { name: appCopy.profile.sessions.label })).toBeFocused();
 
   await phone.reload();
   await expect(phone.getByRole("heading", { level: 1, name: appCopy.login.mobile.title })).toBeVisible();

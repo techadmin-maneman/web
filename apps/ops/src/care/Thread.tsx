@@ -3,7 +3,7 @@
 // never written, the way to call them (docs/decisions/0388-every-message-in-the-chat.md). Who it is with is beside it
 // (./ChatClient.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { personPath } from "../route.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -100,7 +100,7 @@ function Head(props: {
   return (
     <header className={styles.head}>
       {onBack !== undefined && (
-        <Button icon={ACTION_ICONS.chevronLeft} variant="outline" size="small" onClick={onBack}>
+        <Button icon={VERBS.previous} variant="secondary" size="small" onClick={onBack}>
           {copy.chats}
         </Button>
       )}
@@ -218,7 +218,7 @@ function CallInstead({ conversation }: { readonly conversation: Conversation }) 
     <div className={styles.never}>
       <Note>{reachable ? why : thread.unreachable}</Note>
       {reachable && !never && (
-        <ButtonLink icon={ACTION_ICONS.phone} variant="outline" size="small" href={`tel:${mobile}`}>
+        <ButtonLink icon={VERBS.call} variant="secondary" size="small" href={`tel:${mobile}`}>
           {clients.callLabel(whoOf(conversation), phoneWords(mobile))}
         </ButtonLink>
       )}

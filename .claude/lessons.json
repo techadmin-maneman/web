@@ -7830,6 +7830,288 @@
    "added": "2026-12-25",
    "ref": "test/node/policy/call-told.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M675",
+   "class": "focus",
+   "triggers": [
+    "ui",
+    "focus",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a helper that moves the keyboard for every screen lets go once anything else has been given it on purpose, the page's own content included: 'on nothing' for one helper is a place another has chosen; its test starts it beside each way screens hand the keyboard on",
+   "source": "PR 67 review round 1: Try again lost the page's content to a heading",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-keyboard-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M676",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a guard on how buttons are given their state reads every way it can be given: spread, drawn twice by one function, handed on in one object to two parts, and beside a part that sends its own; each form is planted",
+   "source": "PR 67 review round 1: seven buttons spun for a press of another",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/busy-buttons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M677",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "bare words given a box keep their place and width where their parent stacks its lines: inline-flex is stretched there, so the width is asked for by name and measured on the screen, never read from the class",
+   "source": "PR 67 review round 1: Add item and Client declined to sign across the whole phone",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/steps.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M678",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a part's own spacing that takes back a gap counts on the layout that makes the gap: make the room with the gap itself, never a pull back over it, so a screen whose class changes the display cannot put one part on another",
+   "source": "PR 67 review round 1: the new-tab arrow against the last letter on Schedule",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M679",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a page's title keeps the common size wherever its longest word fits beside the page's act, on two lines if it must: words that replace an icon shorten the line, so the titles of the pages they touch are measured at 390 and 380 px, with and without a scroll bar's width",
+   "source": "PR 67 review round 1: Purchasing and Kinds of call a size smaller than their neighbours",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/layout.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M680",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "words that become boxes take more of their line: every row that held two or more is measured at 390 and 360 px with all of them drawn, the one shown only at times included",
+   "source": "PR 67 review round 2: three buttons under the technician's scanner",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M681",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "what opens a panel to choose from is one of the buttons beside it: told of a send, it says whether it was its own (busy) or another's (settling), and each direction is tried",
+   "source": "PR 67 review round 2: Take, Assign to and Close",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/busy-buttons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M682",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a send of two steps keeps its button busy to the end of the second: what is no longer ready once the first is answered never turns the button off",
+   "source": "PR 67 review round 2: the technician's Sign in",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/shell.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M683",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "an icon that is one of the verbs can still be the wrong verb: each button's act is read against its icon, and the pencil only ever opens something to edit",
+   "source": "PR 67 review round 2: Open again was a pencil",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M684",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a box opened by a press low on a phone's step: it takes the keyboard and comes into view clear of the pinned foot, at 360 px with text at 130% and at 390 by 664, nothing scrolled by hand",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M685",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a button drawn in words on the console though its verb has an icon elsewhere: its verb's icon, or named in the guard with why",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/console-action-icons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M686",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a panel left open by the keyboard while another button of the same bar sends: its own yes waits, and what was typed in it stays",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "test/dom/sent-once.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M687",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a button given a box where it had none: an old margin that lined up its bare icon, and the room between the box and its card's edge",
+   "source": "PR-67-round-3",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/layout.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M688",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what comes by itself beneath a control that grew (a scan's answer, a warning, a misread code's box), not only what a press opens: in sight above the pinned foot at 390 by 664 and at 360 px with text at 130%",
+   "source": "PR-67-round-4",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M689",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what is said of an entry, tried by every way it comes in (read, typed, reopened, checked again) and every answer, the part that says it drawn afresh between the two included: the flag that brings it into view is kept above that part",
+   "source": "PR-67-round-5",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M690",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a size, text scale or setting a test or a picture is taken at: read back from the drawn page and asserted there, never only set; one set before the page loads may not hold",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M691",
+   "class": "ui",
+   "triggers": [
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a flag that brings an answer into view: put back when something else on the screen is tapped or the entry is emptied, so the page stays under the finger",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M692",
+   "class": "layout",
+   "triggers": [
+    "shared",
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's usual size changed: every screen that draws it beside a part it sizes by hand, screens the change never edits included, pictured or measured",
+   "source": "PR-67-round-8",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/cancel-size.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M693",
+   "class": "ui",
+   "triggers": [
+    "focus",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page-wide helper that acts after a few frames where a screen has not: a screen drawn later than that, on a busy machine, still gets its own way",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "test/node/architecture/keyboard-handed-on.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M694",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a browser fake set after another (page.clock after a stubbed timer) puts its own back: ask the page that the fake still holds before the picture",
+   "source": "CI on #1190",
+   "added": "2026-12-26",
+   "ref": "e2e/kit/pictures.kit.ts",
+   "automate": "visual"
   }
  ]
 }

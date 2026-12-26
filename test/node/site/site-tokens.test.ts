@@ -66,7 +66,7 @@ describe("design tokens", () => {
       ["--navy-700", "#33435f"],
       ["--navy-800", "#1f2e49"],
       ["--gilt", "#c9a363"],
-      ["--gilt-hover", "#d4b47a"],
+      ["--gilt-pressed", "#b08b4b"],
       ["--brass", "#b98b45"],
       ["--cool-100", "#f1f3f6"],
       ["--line-200", "#d9dce1"],

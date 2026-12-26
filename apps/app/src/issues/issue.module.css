@@ -48,7 +48,7 @@
 
 .buttons > * {
   flex: 1;
-  min-width: max-content;
+  min-width: fit-content;
 }
 
 .problem {

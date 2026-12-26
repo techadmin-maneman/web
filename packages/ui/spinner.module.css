@@ -1,18 +1,41 @@
-/* A ring turning (./Spinner.tsx): the quiet track, its arc in the strong ink. */
+/* A ring turning (./Spinner.tsx): three quarters of a circle, in the colour of the words it stands beside. */
 
 @layer base, ui;
 
 @layer ui {
   .spinner {
-    --less-motion: var(--dim);
+    /* Unseen for the first moment, in both kinds of motion: the fade listed last holds it back until it starts. */
+    --shows: mm-fade var(--duration-quick) var(--ease-house) var(--duration-wait) backwards;
+    --less-motion: var(--dim), var(--shows);
 
     display: block;
+    flex-shrink: 0;
+    border: var(--rule-strong) solid currentcolor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation:
+      turn var(--duration-spin) linear infinite,
+      var(--shows);
+  }
+
+  .atOnce {
+    --shows: none;
+  }
+
+  .sm {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+
+  .md {
+    width: var(--icon-md);
+    height: var(--icon-md);
+  }
+
+  .lg {
     width: var(--sp-40);
     height: var(--sp-40);
-    border: var(--focus-offset-wide) solid var(--ui-tint);
-    border-top-color: var(--ui-title);
-    border-radius: 50%;
-    animation: turn var(--duration-spin) linear infinite;
+    border-width: var(--focus-offset-wide);
   }
 
   @keyframes turn {

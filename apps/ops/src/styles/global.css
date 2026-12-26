@@ -15,19 +15,25 @@
 @import "@maneman/ui/base.css";
 @import "./theme.css";
 
-/* A desk's density: every button, box, chip and search 40 px and a small button 32. The filled buttons are edged as the outlined ones
-   are, so the two stand side by side at one width. */
+/* A desk's density: every button, box, chip and search 40 px and a small button 32. */
 :root {
   --action-height: var(--sp-40);
   --control-height: var(--sp-40);
   --segmented-edge-room: calc(2 * var(--hairline));
   --small-height: var(--sp-32);
-  --small-text: var(--type-body-size);
+  --button-text: var(--fs-14);
+  --button-line: calc(20 / 14);
+  --small-text: var(--fs-13);
+  --small-line: calc(18 / 13);
+  --small-weight: var(--weight-medium);
+  --action-pad: var(--sp-16);
+  --control-pad: var(--sp-16);
   --small-pad: var(--sp-12);
+  --icon-button-md: var(--sp-40);
+  --icon-button-small: var(--sp-32);
   --field-height: var(--sp-40);
   --area-pad: var(--sp-8);
   --mobile-pad: var(--sp-8);
-  --filled-edge: var(--hairline);
   --nav-width: var(--ops-nav);
   --nav-folded-width: var(--ops-nav-folded);
   --search-width: var(--ops-setting-label);
@@ -47,6 +53,8 @@
     --control-height: var(--btn-md);
     --segmented-edge-room: calc(0 * var(--hairline));
     --small-height: var(--tap);
+    --icon-button-md: var(--touch);
+    --icon-button-small: var(--tap);
     --field-height: var(--btn-md);
     /* A toast stands as far above the tab bar as it stands above the window's foot at a desk. */
     --toast-lift: calc(var(--ops-tab-bar) + var(--sp-24) + env(safe-area-inset-bottom));

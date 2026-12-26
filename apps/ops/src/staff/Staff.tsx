@@ -3,7 +3,7 @@
 // the list (docs/decisions/0212-editing-in-place.md). The API narrows the list to the places its viewer may see, and
 // refuses a change beyond their own.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { Apart } from "@maneman/ui/Apart";
@@ -67,7 +67,7 @@ function Enforcement({ staff, onChanged }: PanelProps) {
       {staff.may_run_access && (
         <div className={form.recordFoot}>
           <DeleteAction
-            icon={on ? ACTION_ICONS.powerOff : ACTION_ICONS.power}
+            icon={on ? VERBS.switchOff : VERBS.switchOn}
             key={String(on)}
             name={copy.title}
             tone={on ? "danger" : "primary"}
@@ -237,7 +237,7 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
     <>
       <PageActions>
         {mayAdd && book !== null && (
-          <DrawerButton icon={ACTION_ICONS.userPlus} primary label={copy.add}>
+          <DrawerButton variant="primary" label={copy.add}>
             {(close) => (
               <AddPerson
                 staff={staff}
@@ -312,7 +312,7 @@ function TokenRow({ token, removable, onChanged }: TokenRowProps) {
       </p>
       {removable && (
         <DeleteAction
-          icon={ACTION_ICONS.userX}
+          icon={VERBS.delete}
           name={token.label}
           words={words.removing}
           send={() => staffApi.removeServiceToken(token.client_id)}
@@ -379,7 +379,7 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
       title={words.title}
       actions={
         staff.may_run_access && (
-          <DrawerButton icon={ACTION_ICONS.keyRound} label={words.addTitle}>
+          <DrawerButton size="small" icon={VERBS.add} label={words.addTitle}>
             {(close) => (
               <TokenForm
                 onAdded={(next) => {

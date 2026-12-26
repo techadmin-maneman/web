@@ -136,12 +136,6 @@
   color: var(--ui-text-muted);
 }
 
-.foundName {
-  color: var(--ui-text);
-  text-decoration: underline;
-  text-underline-offset: var(--sp-4);
-}
-
 /* ---- The clients opened this session: a card each, six to a row, scrolling sideways where six do not fit ---- */
 
 .recent {
@@ -333,6 +327,13 @@
   border-block-start: var(--hairline) solid var(--ui-line);
 }
 
+/* At a desk its Change stands at the foot of its words, clear of the card's own edge. */
+@media (min-width: 761px) {
+  .serviceEvery {
+    margin-bottom: var(--sp-12);
+  }
+}
+
 /* On a phone each value stands at the edge, as a card's values do. */
 @media (max-width: 600px) {
   .addressRow {
@@ -427,6 +428,8 @@
 
 /* The tab's width and ground, as every other tab's panel. */
 .photos {
+  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
+
   border: var(--hairline) solid var(--ui-line);
   border-radius: var(--radius-card);
   padding: var(--sp-24);

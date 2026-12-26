@@ -3,15 +3,14 @@
 // code goes on or comes off only while the visit's price is open (`price_open`), and a consultation takes none. A code
 // the client typed on the site shows beneath the visit and starts the box.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { RowButton } from "@maneman/ui/Button";
+import { VERBS } from "@maneman/brand/action-icons";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Refusal } from "@maneman/ui/Refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { errorText } from "@maneman/web-kit/refusal";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 
 import { rupees } from "@maneman/web-kit/money";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -79,15 +78,13 @@ export function CodeLines({ visit, onCode }: OnVisit) {
           {copy.applied(code.code, off)} · {copy.givenBy[code.given_by]}
         </span>
         {mayRemove && (
-          <TextButton
-            icon={ACTION_ICONS.x}
-            compact
-            aria-label={copy.removeLabel(plainDate(visit.date))}
-            disabled={removing}
+          <IconButton
+            size="small"
+            d={VERBS.delete}
+            label={copy.removeLabel(plainDate(visit.date))}
+            busy={removing}
             onClick={() => void remove()}
-          >
-            {removing ? copy.removing : copy.remove}
-          </TextButton>
+          />
         )}
       </span>
       {failure !== null && <Refusal said={failure} />}
@@ -101,7 +98,7 @@ export function EnterCodeButton(props: { readonly visit: ClientVisit; readonly o
   if (!mayEnter || props.visit.discount_code !== null || !takesACode(props.visit)) return null;
   return (
     <RowButton
-      icon={ACTION_ICONS.ticketPercent}
+      icon={VERBS.enterCode}
       aria-label={copy.enterLabel(plainDate(props.visit.date))}
       onClick={(event) => {
         props.onOpen(event.currentTarget);
@@ -149,8 +146,10 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
           )}
         </Field>
         <FormActions>
-          <SubmitButton disabled={typed.trim() === "" || busy}>{busy ? copy.applying : copy.apply}</SubmitButton>
           <CancelButton disabled={busy} onClick={onClose} />
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.applying} disabled={typed.trim() === ""}>
+            {copy.apply}
+          </Button>
         </FormActions>
       </form>
     </FormDrawer>

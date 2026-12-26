@@ -134,14 +134,15 @@ export function Held({ children }: { children: (again: () => void) => ReactNode 
   );
 }
 
-/** Presses the first button in `children`, or box that opens a list, as the sample is drawn: what opens only so. */
+/** Presses the button in `children` that sends its form, else the first, or the box that opens a list, as it is drawn. */
 export function PressedOpen({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   useLayoutEffect(() => {
     if (pressed.current) return;
     pressed.current = true;
-    box.current?.querySelector<HTMLElement>('button, [role="combobox"]')?.click();
+    const sends = box.current?.querySelector<HTMLElement>('[type="submit"]');
+    (sends ?? box.current?.querySelector<HTMLElement>('button, [role="combobox"]'))?.click();
   }, []);
   return (
     <div className={styles.within} ref={box}>

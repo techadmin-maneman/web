@@ -2,7 +2,7 @@
 // changed or taken off where it stands. Add, in the card's head, opens a drawer to write one. A change made over
 // someone else's reads the page again (src/routes/ops/staff-notes.ts).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Panel } from "@maneman/ui/Panel";
 import { STAFF_NOTE_MAX_CHARS } from "@rules/policy/staff-notes.ts";
@@ -13,7 +13,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -71,10 +71,10 @@ function NoteForm({
         )}
       </Field>
       <div className={styles.noteActions}>
-        <Button icon={ACTION_ICONS.check} variant="primary" size="small" busy={busy} onClick={() => void save()}>
-          {busy ? copy.saving : copy.save}
-        </Button>
         <CancelButton disabled={busy} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={() => void save()}>
+          {copy.save}
+        </Button>
       </div>
       <FormRefusal className={styles.noteRefused} errors={copy.errors} failure={refused} boxes={[]} />
     </div>
@@ -184,14 +184,14 @@ function NoteList(props: {
               {mayWrite && (
                 <span className={styles.noteActions}>
                   <RowButton
-                    icon={ACTION_ICONS.pencil}
+                    icon={VERBS.change}
                     onClick={() => {
                       setChanging({ note, at });
                     }}
                   >
                     {copy.change}
                   </RowButton>
-                  <RowButton icon={ACTION_ICONS.trash} onClick={() => void takeOff(note.id)}>
+                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note.id)}>
                     {copy.takeOff}
                   </RowButton>
                 </span>
@@ -246,18 +246,16 @@ function Strip({ clientId }: { clientId: string }) {
       actions={
         mayWrite &&
         loaded.state === "loaded" && (
-          <TextButton
-            icon={ACTION_ICONS.plus}
-            compact
+          <IconButton
+            size="small"
+            d={VERBS.add}
+            label={copy.add}
             ref={opener}
-            aria-label={copy.add}
             onClick={() => {
               setAdded(false);
               setAdding(true);
             }}
-          >
-            {copy.open}
-          </TextButton>
+          />
         )
       }
     >

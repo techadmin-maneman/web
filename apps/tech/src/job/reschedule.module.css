@@ -3,8 +3,6 @@
 
 .ask {
   margin-top: var(--sp-8);
-  min-height: var(--tech-min);
-  font-weight: var(--weight-semibold);
 }
 
 /* Once asked: the prototype's note on the warm wash, its words in the ink. */

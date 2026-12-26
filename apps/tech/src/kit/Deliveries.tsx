@@ -4,7 +4,6 @@
 import { Button } from "@maneman/ui/Button";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Stepper } from "@maneman/ui/Stepper";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { amountOf } from "@maneman/web-kit/figures";
@@ -61,14 +60,17 @@ function SentLine(props: {
               {line.quantity > 1 ? copy.some(line.quantity - came) : copy.notReceived}
             </p>
           )}
-          <TextButton
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
             aria-describedby={nameId}
             onClick={() => {
               props.onMark(came === undefined ? line.quantity - 1 : null);
             }}
           >
             {came === undefined ? copy.notReceived : copy.undo}
-          </TextButton>
+          </Button>
         </div>
       </div>
       {came !== undefined && line.quantity > 1 && (

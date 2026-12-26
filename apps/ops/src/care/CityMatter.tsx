@@ -3,8 +3,8 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Button } from "@maneman/ui/Button";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -61,15 +61,16 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
         </Field>
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.send}
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={note.trim() === ""}
           aria-describedby={describedBy("city-matter-waits", note.trim() === "")}
         >
           {copy.send}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+        </Button>
       </FormActions>
       <Missing id="city-matter-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
       <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
@@ -82,7 +83,7 @@ export function CityMatter({ conversationId }: { readonly conversationId: string
   return (
     <div className={styles.action}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <DrawerButton icon={ACTION_ICONS.send} label={copy.open}>
+      <DrawerButton size="small" icon={VERBS.send} label={copy.open}>
         {(close) => (
           <MatterFields
             conversationId={conversationId}

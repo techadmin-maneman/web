@@ -2,7 +2,6 @@
 // none. A row opens its record beside the list, where each value, and each rule the city sets for itself, changes where
 // it reads (docs/decisions/0212-editing-in-place.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -177,7 +176,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
     <>
       <PageActions>
         {mayAdd && (
-          <DrawerButton icon={ACTION_ICONS.plus} primary label={copy.add}>
+          <DrawerButton variant="primary" label={copy.add}>
             {(close) => (
               <AddCity
                 zones={cities.zones}

@@ -14,8 +14,6 @@
 import { IconButton } from "@maneman/ui/IconButton";
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Field, NumberInput } from "@maneman/ui/Field";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useId, useState } from "react";
@@ -60,7 +58,7 @@ function Figure({ name, count, onChange }: { name: string; count: number; onChan
   if (typing === null) {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="control"
         className={shared.number}
         aria-label={copy.consumables.type(theirs(name))}
@@ -145,8 +143,6 @@ function Stepper({
           edged
           className={styles.step}
           d={ICONS.minus}
-          size="md"
-          weight="heavy"
           label={copy.consumables.less(theirs(name), step, unit)}
           aria-describedby={said}
           onClick={() => {
@@ -158,8 +154,6 @@ function Stepper({
           edged
           className={styles.step}
           d={ICONS.plus}
-          size="md"
-          weight="heavy"
           label={copy.consumables.more(theirs(name), step, unit)}
           aria-describedby={said}
           onClick={() => {
@@ -187,7 +181,7 @@ function Picks({
       {others.map((each) => (
         <li key={each.code}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="control"
             className={shared.pick}
             aria-label={copy.consumables.addOne(theirs(sayKnown(each.name)))}
@@ -289,16 +283,19 @@ function Counting({
       {offered.length === 0 && <p className={typeLook("body", shared.note)}>{copy.consumables.nothingOffered}</p>}
       {others.length > 0 && (
         <div className={shared.field}>
-          <TextButton
+          <Button
+            variant="secondary"
+            size="small"
+            inRow
+            icon={ICONS.plus}
             className={styles.addItem}
             aria-expanded={adding}
             onClick={() => {
               setAdding(!adding);
             }}
           >
-            <Icon d={ICONS.plus} size="sm" />
             {copy.consumables.add}
-          </TextButton>
+          </Button>
           {adding && (
             <Picks
               others={others}

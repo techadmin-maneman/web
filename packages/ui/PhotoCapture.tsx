@@ -16,6 +16,7 @@ import { enterSheet } from "./sheetHistory.ts";
 import { useCamera } from "./useCamera.ts";
 import { useModal } from "./useModal.ts";
 import { typeLook } from "./type.ts";
+import { Shutter } from "./Shutter.tsx";
 import styles from "./photo-capture.module.css";
 
 export interface PhotoCaptureWords {
@@ -124,19 +125,11 @@ function Camera(props: {
         <p className={typeLook("secondary", styles.hint)}>{props.words.hint}</p>
       </div>
       <div className={styles.bar}>
-        <IconButton
-          d={ICONS.cross}
-          size="md"
-          label={props.words.close}
-          className={styles.close}
-          onClick={props.onClose}
-        />
-        <button
-          type="button"
-          className={styles.shutter}
-          aria-label={props.words.shutter}
+        <IconButton d={ICONS.cross} label={props.words.close} className={styles.close} onClick={props.onClose} />
+        <Shutter
+          label={props.words.shutter}
           disabled={!ready}
-          onClick={() => {
+          onTake={() => {
             void take();
           }}
         />
@@ -160,23 +153,17 @@ function Still(props: {
     <>
       <div className={styles.view}>
         <img className={classes(styles.still, NOT_RECORDED)} src={props.src} alt={props.words.still} />
-        <IconButton
-          d={ICONS.cross}
-          size="md"
-          label={props.words.close}
-          className={styles.closeOver}
-          onClick={props.onClose}
-        />
+        <IconButton d={ICONS.cross} label={props.words.close} className={styles.closeOver} onClick={props.onClose} />
         <p className={typeLook("secondary", styles.hint)} role={props.note === null ? undefined : "status"}>
           {props.note ?? props.words.check}
         </p>
       </div>
       <div className={classes(styles.bar, styles.answers)}>
         {props.agreement !== null && <p className={typeLook("caption", styles.agreement)}>{props.agreement}</p>}
-        <Button variant="outlineOnInk" size="action" onClick={props.onAgain}>
+        <Button variant="onNavy" size="action" onClick={props.onAgain}>
           {props.words.again}
         </Button>
-        <Button variant="light" size="action" onClick={props.onUse}>
+        <Button variant="gold" size="action" onClick={props.onUse}>
           {props.words.use}
         </Button>
       </div>

@@ -3,7 +3,7 @@
 // number, technicians by name, then the pages the person may open, Settings' among them; before anything is typed,
 // the clients opened this session. Enter goes to the result moved to, or the first.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { go, usePath } from "@maneman/ui/router";
@@ -213,8 +213,7 @@ export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
   return (
     <>
       <IconButton
-        d={ACTION_ICONS.search}
-        size="md"
+        d={VERBS.search}
         edged={edged}
         className={edged ? styles.field : undefined}
         label={shell.search}

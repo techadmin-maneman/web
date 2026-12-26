@@ -2,7 +2,7 @@
 // open one; what differed counted again; and a recount that still differs signed off by a manager, who alone sees what
 // the ledger held, and what each difference is worth if they may read costs.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Toast } from "@maneman/ui/Toast";
 import { roundRupeesChange } from "@maneman/web-kit/money";
@@ -181,14 +181,8 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
         ))}
       </Fieldset>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="primary"
-          size="small"
-          busy={busy}
-          disabled={!ready}
-          onClick={() => void once(save)}
-        >
+        <CancelButton />
+        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(save)}>
           {words.save}
         </Button>
         {items.length > 0 && (
@@ -333,14 +327,7 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
         )}
       </Field>
       <FormActions>
-        <Button
-          icon={ACTION_ICONS.circleCheck}
-          variant="primary"
-          size="small"
-          busy={busy}
-          disabled={note.trim() === ""}
-          onClick={() => void once(signOff)}
-        >
+        <Button variant="primary" busy={busy} disabled={note.trim() === ""} onClick={() => void once(signOff)}>
           {copy.signOff}
         </Button>
       </FormActions>

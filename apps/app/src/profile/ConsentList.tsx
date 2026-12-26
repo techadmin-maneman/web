@@ -62,10 +62,10 @@ function CardsConfirm({ busy, onConfirm, onCancel }: { busy: boolean; onConfirm:
     <div className={shared.confirm}>
       <PhotosLine says={copy.line} className={typeLook("secondary", styles.line)} />
       <div className={shared.row}>
-        <Button variant="primary" size="control" className={shared.primary} disabled={busy} onClick={onConfirm}>
+        <Button variant="primary" size="control" className={shared.primary} busy={busy} onClick={onConfirm}>
           {copy.confirm}
         </Button>
-        <Button variant="quiet" size="control" className={shared.secondary} onClick={onCancel}>
+        <Button variant="secondary" size="control" className={shared.secondary} onClick={onCancel}>
           {copy.cancel}
         </Button>
       </div>

@@ -2,8 +2,7 @@
 // its record's foot. Retiring asks its day and says what that does before anything is sent: the technician app stops
 // offering it from that day; nothing already recorded moves, and neither does its stock.
 
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field } from "@maneman/ui/Field";
@@ -50,10 +49,9 @@ export function Restoring({ consumable, onSaved }: Props) {
   return (
     <>
       <Button
-        icon={ACTION_ICONS.archiveArrowUp}
-        variant="outline"
+        icon={VERBS.restore}
+        variant="secondary"
         size="small"
-        narrow
         busy={busy}
         aria-label={copy.restoreLabel(consumable.name)}
         onClick={() => void restore()}
@@ -86,10 +84,9 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
   if (!asking) {
     return (
       <Button
-        icon={ACTION_ICONS.archive}
-        variant="outline"
+        icon={VERBS.retire}
+        variant="secondary"
         size="small"
-        narrow
         aria-label={copy.retireLabel(consumable.name)}
         onClick={() => {
           setAsking(true);
@@ -124,14 +121,14 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       <FormActions>
-        <SubmitButton icon={ACTION_ICONS.archive} variant="danger" busy={busy}>
-          {copy.retire}
-        </SubmitButton>
         <CancelButton
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
+          {copy.retire}
+        </Button>
       </FormActions>
       {refused !== null && <Refusal said={refused} />}
     </form>

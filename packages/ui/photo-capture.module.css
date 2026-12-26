@@ -154,13 +154,19 @@
     color: inherit;
   }
 
+  /* Pressed, the light of any button on navy. */
   .close {
+    --ui-pressed: var(--white-016);
+
     justify-self: start;
     color: var(--on-ink);
   }
 
   /* Over the photograph, where the bar holds its answers. */
   .closeOver {
+    /* Darker for a press, never lighter: white on it reads over a white photograph too. */
+    --ui-pressed: var(--ink-night);
+
     position: absolute;
     top: calc(var(--sp-8) + var(--sp-2) + env(safe-area-inset-top));
     left: calc(var(--sp-8) + var(--sp-2));
@@ -171,29 +177,5 @@
 
   .balance {
     width: var(--tap);
-  }
-
-  /* The shutter: a square within a ring, the brand's square corners, the size of a row. */
-  .shutter {
-    width: var(--tap-row);
-    height: var(--tap-row);
-    padding: 0;
-    border: var(--sp-4) solid var(--on-ink);
-    border-radius: 50%;
-    background: var(--on-ink);
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--sp-4) var(--ink-night);
-    cursor: pointer;
-    transition: transform var(--duration-quick) var(--ease-house);
-  }
-
-  .shutter:active {
-    transform: scale(var(--press-scale));
-  }
-
-  .shutter:disabled {
-    opacity: var(--busy-opacity);
-    cursor: default;
   }
 }

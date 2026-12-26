@@ -2,11 +2,11 @@
 // head in a drawer, each change newest first, when it was made, by whom, and each value from what it was to what it
 // became. The profile itself shows only what is true now (./HairProfile.tsx).
 
+import { VERBS } from "@maneman/brand/action-icons";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime } from "@maneman/web-kit/plain-date";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { Timeline } from "@maneman/ui/Timeline";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -107,16 +107,15 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
   const { opener } = useAskFocus(open);
   return (
     <>
-      <TextButton
+      <IconButton
+        size="small"
+        d={VERBS.history}
+        label={copy.history.title}
         ref={opener}
-        icon={ACTION_ICONS.rotateCcwClock}
-        compact
         onClick={() => {
           setOpen(true);
         }}
-      >
-        {copy.history.title}
-      </TextButton>
+      />
       {open && (
         <FormDrawer
           title={copy.history.title}

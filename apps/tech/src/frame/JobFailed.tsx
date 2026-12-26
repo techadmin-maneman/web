@@ -27,7 +27,7 @@ export function JobFailed({
   return (
     <main className={classes(frame.screen, light.paperScreen)} data-look="light">
       <header className={classes(frame.head, light.paperHead)}>
-        <IconButton d={ICONS.back} size="lg" weight="heavy" label={copy.backToToday} onClick={toToday} />
+        <IconButton d={ICONS.back} label={copy.backToToday} onClick={toToday} />
       </header>
       <div className={styles.body}>
         {failed.gone ? (

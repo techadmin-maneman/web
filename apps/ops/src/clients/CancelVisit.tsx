@@ -3,9 +3,9 @@
 // It goes only with a reason, which is kept with the cancel (src/routes/ops/visit-changes.ts). No board draws it.
 
 import { WAITING_FOR } from "../content/common.ts";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -120,15 +120,17 @@ function CancelForm({
         )}
       </Field>
       <FormActions>
-        <SubmitButton
-          variant="danger"
-          icon={ACTION_ICONS.calendarX}
+        <CancelButton keep />
+        <Button
+          type="submit"
+          variant="destructive"
           busy={busy}
+          busyLabel={copy.cancelling}
           disabled={reason.trim() === ""}
           aria-describedby={describedBy("cancel-visit-waits", reason.trim() === "")}
         >
-          {busy ? copy.cancelling : copy.confirm}
-        </SubmitButton>
+          {copy.confirm}
+        </Button>
       </FormActions>
       <Missing id="cancel-visit-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
       {failed !== null && <Refusal className={styles.error} said={failed} />}
@@ -181,7 +183,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
           <FormActions>
-            <Button icon={ACTION_ICONS.refreshCw} variant="outline" size="small" onClick={readAgain}>
+            <Button icon={VERBS.retry} variant="secondary" onClick={readAgain}>
               {copy.retry}
             </Button>
           </FormActions>

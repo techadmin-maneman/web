@@ -159,7 +159,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
             <IconButton
               d={ICONS.minus}
               label={copy.zoomOut}
-              size="sm"
+              size="small"
               aria-disabled={smaller === undefined}
               onClick={() => {
                 setZoom(smaller ?? zoom);
@@ -171,7 +171,7 @@ export function FlowCanvas({ page, foldAll }: { page: FlowPage; foldAll: (isShut
             <IconButton
               d={ACTION_ICONS.plus}
               label={copy.zoomIn}
-              size="sm"
+              size="small"
               aria-disabled={larger === undefined}
               onClick={() => {
                 setZoom(larger ?? zoom);

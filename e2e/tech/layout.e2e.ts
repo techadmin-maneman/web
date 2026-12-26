@@ -30,3 +30,19 @@ test("a choice of the job’s result is named in the medium weight", async ({ pa
   );
   expect(new Set(drawn)).toEqual(new Set(["16px 500"]));
 });
+
+test("draws Call ops and WhatsApp ops side by side at 390 px, each on one line", async ({ page }) => {
+  await fakeTech(page);
+  await page.goto("/kit");
+  const links = page.getByRole("main").locator('a[href^="tel:"], a[href*="wa.me"], a[href*="whatsapp"]');
+  await expect(links).toHaveCount(2);
+  const drawn = await links.evaluateAll((all) =>
+    all.map((link) => {
+      const words = document.createRange();
+      words.selectNodeContents(link.lastChild ?? link);
+      return { top: link.getBoundingClientRect().top, lines: words.getClientRects().length };
+    }),
+  );
+  expect(drawn.map(({ lines }) => lines)).toEqual([1, 1]);
+  expect(drawn[0]?.top).toBe(drawn[1]?.top);
+});

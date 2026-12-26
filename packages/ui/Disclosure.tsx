@@ -3,7 +3,7 @@
 // entries each a row with a plus that turns to a minus when open; the site's Astro pages draw their own details element
 // in it, with its classes. The panel look is the site's header's: a link or an icon that opens what lies under the bar.
 
-import { GLYPHS, ICON_STROKE, ICONS } from "@maneman/brand/icons";
+import { GLYPHS, ICON_STROKES, ICONS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import styles from "./disclosure.module.css";
@@ -64,7 +64,7 @@ export function DisclosureSign({ size = 17 }: { readonly size?: number }) {
       height={size}
       fill="none"
       stroke="currentColor"
-      strokeWidth={ICON_STROKE}
+      strokeWidth={ICON_STROKES.sm}
       strokeLinecap="round"
       aria-hidden="true"
     >

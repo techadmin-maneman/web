@@ -3,8 +3,7 @@
 // what Care do for them, the photographs they sent with their reports, and last their use of the site and the app.
 // One of our technicians: their city and their page. A number nobody is known by: said so.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { buttonLook } from "@maneman/ui/Button";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useLoad } from "@maneman/ui/useLoad";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
@@ -13,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { type ChatThread, type Conversation } from "./care-api.ts";
 import { care as copy } from "../content/care.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
@@ -44,13 +43,9 @@ function TechnicianSide({ id }: { id: string }) {
         </dl>
       )}
       <div className={care.panelLinks}>
-        <OpsLink
-          className={buttonLook({ variant: "outline", size: "small", iconOnly: true })}
-          icon={ACTION_ICONS.arrowUpRight}
-          to={technicianPath(id)}
-        >
+        <OpsButtonLink variant="secondary" size="small" icon={VERBS.goTo} to={technicianPath(id)}>
           {thread.technicianPage}
-        </OpsLink>
+        </OpsButtonLink>
       </div>
     </>
   );

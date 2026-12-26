@@ -51,3 +51,10 @@
     gap: var(--sp-20);
   }
 }
+
+/* On a phone the acts have a line of their own, and booking a visit takes what is left of it. */
+@media (max-width: 600px) {
+  .book {
+    flex-grow: 1;
+  }
+}

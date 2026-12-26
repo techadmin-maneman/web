@@ -3,8 +3,7 @@
 
 import { firstShown, WAITING_FOR } from "../content/common.ts";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Note } from "@maneman/ui/Note";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -18,11 +17,12 @@ import type { paths } from "../api-schema.ts";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { RowButton } from "@maneman/ui/Button";
+import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed } from "@maneman/ui/usePressed";
 import form from "@maneman/ui/forms.module.css";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -138,15 +138,16 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
         </Field>
       </div>
       <FormActions>
-        <SubmitButton
-          icon={ACTION_ICONS.gift}
+        <CancelButton disabled={busy} onClick={props.onCancel} />
+        <Button
+          type="submit"
+          variant="primary"
           busy={busy}
           disabled={note.trim() === ""}
           aria-describedby={describedBy("remedy-waits", note.trim() === "")}
         >
           {copy.give}
-        </SubmitButton>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+        </Button>
       </FormActions>
       <Missing id="remedy-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
       <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
@@ -160,7 +161,7 @@ export function RemedyForm({ personId }: { readonly personId: string }) {
   return (
     <div className={styles.action}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <DrawerButton icon={ACTION_ICONS.gift} label={copy.open}>
+      <DrawerButton size="small" icon={VERBS.remedy} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}
@@ -239,21 +240,20 @@ function NotDecided({ said }: { said: readonly string[] }) {
 /** Approve or decline, one press at a time. */
 function DecideButtons({ remedy, decide }: { remedy: Remedy; decide: Decide }) {
   const [busy, once] = useOneAtATime();
+  const pressed = usePressed(busy);
   return (
     <RowActions>
       <RowButton
-        icon={ACTION_ICONS.circleCheck}
-        busy={busy}
+        icon={VERBS.approve}
         aria-label={copy.approveLabel(whom(remedy))}
-        onClick={() => void once(() => decide(remedy, true))}
+        {...pressed("approve", () => once(() => decide(remedy, true)))}
       >
         {copy.approve}
       </RowButton>
       <RowButton
-        icon={ACTION_ICONS.circleX}
-        busy={busy}
+        icon={VERBS.decline}
         aria-label={copy.declineLabel(whom(remedy))}
-        onClick={() => void once(() => decide(remedy, false))}
+        {...pressed("decline", () => once(() => decide(remedy, false)))}
       >
         {copy.decline}
       </RowButton>

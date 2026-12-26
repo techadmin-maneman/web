@@ -3,7 +3,7 @@
 // opens the panel the client's page books from, started from what the task holds; the task leaves the board once the
 // visit is booked, and stays while a payment link for it waits to be paid.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import type { Prefill } from "../clients/index.ts";
@@ -58,7 +58,7 @@ interface BookProps {
   readonly task: Task;
   /** Who the task heads with, which the button names to a screen reader. */
   readonly subject: string;
-  /** The drawer's main action, filled; else a row's own, outlined. */
+  /** The drawer's main action; else a row's own. */
   readonly primary?: boolean;
   /** The visit is booked: the task is done. */
   readonly onBooked: () => void;
@@ -117,11 +117,11 @@ function BookButton(props: {
 }) {
   const shared = { ref: props.buttonRef, "aria-haspopup": "dialog", onClick: props.onClick } as const;
   return props.primary ? (
-    <Button icon={ACTION_ICONS.calendarPlus} {...shared} variant="primary" size="small" inRow>
+    <Button {...shared} variant="primary" size="small" inRow>
       {props.children}
     </Button>
   ) : (
-    <RowButton icon={ACTION_ICONS.calendarPlus} {...shared}>
+    <RowButton icon={VERBS.book} {...shared}>
       {props.children}
     </RowButton>
   );

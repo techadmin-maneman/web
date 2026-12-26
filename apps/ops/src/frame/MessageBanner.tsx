@@ -3,8 +3,7 @@
 // reply. And, for someone whose phones ring, that this device takes no alerts, with the way to turn them on. In the SOS
 // banner's shape but the attention colour.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Button, buttonLook } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { Toast } from "@maneman/ui/Toast";
 import { rowPath } from "@maneman/ui/target";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -14,7 +13,7 @@ import type { ReactNode } from "react";
 import { shell } from "../content/shell.ts";
 import { useMessageAlerts } from "../lib/message-alerts.tsx";
 import { calledOf } from "../lib/called.ts";
-import { OpsLink } from "./Shell.tsx";
+import { OpsButtonLink } from "./Shell.tsx";
 import styles from "./sos-banner.module.css";
 
 const copy = shell.messages;
@@ -61,13 +60,9 @@ function PriorityWaiting() {
       title={copy.title(waiting.length, sinceWords(first.since))}
       line={copy.line(calledOf(first.name ?? "", first.mobile), copy.why[first.reason])}
       action={
-        <OpsLink
-          to={rowPath("/messages", "chat", first.conversation_id)}
-          className={buttonLook({ variant: "primary", size: "small", iconOnly: true })}
-          icon={ACTION_ICONS.arrowUpRight}
-        >
+        <OpsButtonLink to={rowPath("/messages", "chat", first.conversation_id)} variant="primary" size="small">
           {copy.openChat}
-        </OpsLink>
+        </OpsButtonLink>
       }
     />
   );
@@ -92,13 +87,7 @@ function AlertsOff() {
     <Banner
       title={device.state === "failed" ? copy.alerts.failed : copy.alerts.off}
       action={
-        <Button
-          variant="primary"
-          size="small"
-          icon={ACTION_ICONS.bell}
-          busy={device.busy}
-          onClick={() => void turnOn()}
-        >
+        <Button variant="primary" size="small" busy={device.busy} onClick={() => void turnOn()}>
           {copy.alerts.turnOn}
         </Button>
       }

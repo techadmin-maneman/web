@@ -1,22 +1,20 @@
-/* A control that is only its icon (./IconButton.tsx), the tap's size; its colour and its margin are the screen's. */
+/* A control that is only its icon (./IconButton.tsx): clear at rest, lit under a pointer, filled while pressed. Its
+   colour is what it stands among, and its margin the screen's. */
 
 @layer base, ui;
 
 @layer ui {
-  /* Its ground and its colour weigh nothing, so the screen's win, whichever file the build sets first. */
+  /* Its ground and its colour weigh nothing, so a screen's own, as over a photograph, win whichever file comes first. A
+     screen outside the shared parts names its ground, so the press still shows over it. */
   :where(.iconButton) {
-    background: none;
+    background: var(--icon-button-ground);
     color: inherit;
   }
 
-  :where(.edged) {
-    color: var(--ui-text);
-  }
-
-  /* The client app's tap, which the technician app's own class replaces with its board's. */
   .iconButton {
-    --icon-button-size: var(--tap);
+    --icon-button-size: var(--icon-button-md);
 
+    position: relative;
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -25,14 +23,20 @@
     height: var(--icon-button-size);
     padding: 0;
     border: 0;
+    border-radius: var(--radius-control);
+    text-decoration: none;
     cursor: pointer;
+    transition: background-color var(--duration-quick) var(--ease-house);
   }
 
-  /* Faded to a control's edge, so a move that can't be made reads at a glance beside one that can. */
-  /* Under a finger, one drawn smaller than a finger's reach answers across it. */
+  .small {
+    --icon-button-size: var(--icon-button-small);
+  }
+
+  /* Under a finger, one drawn smaller than a finger's reach answers across it, and a hold selects nothing. */
   @media (pointer: coarse) {
-    :where(.iconButton) {
-      position: relative;
+    .iconButton {
+      user-select: none;
     }
 
     .iconButton::after {
@@ -43,14 +47,49 @@
     }
   }
 
+  @media (hover: hover) {
+    .iconButton:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+      /* Half the pressed fill, as a button's: the tint alone is the page's own grey. */
+      background: color-mix(in srgb, var(--ui-pressed) 50%, transparent);
+    }
+  }
+
+  .iconButton:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: var(--ui-pressed);
+    transition: none;
+  }
+
+  /* Faded to a control's edge, so a move that can't be made reads at a glance beside one that can. */
   .iconButton:disabled,
-  .iconButton[aria-disabled="true"] {
+  .iconButton[aria-disabled="true"]:not([data-settling]) {
     color: var(--ui-line-control);
     cursor: default;
+  }
+
+  .iconButton[aria-busy="true"] {
+    cursor: progress;
   }
 
   .edged {
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
+    color: var(--ui-text);
+  }
+
+  /* How many wait, over its top right corner. */
+  .count {
+    position: absolute;
+    top: var(--sp-2);
+    right: var(--sp-2);
+    min-width: var(--count-height);
+    height: var(--count-height);
+    padding-inline: var(--sp-4);
+    border-radius: var(--radius-pill);
+    background: var(--red-700);
+    color: var(--white);
+    font-size: var(--fs-11);
+    font-weight: var(--weight-semibold);
+    line-height: var(--count-height);
+    text-align: center;
   }
 }

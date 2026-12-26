@@ -2,7 +2,7 @@
 // period, with what those that match come to; several chosen are taken off together
 // (docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { RowButton } from "@maneman/ui/Button";
 import { ChosenActions, ChooseHead, ChooseRow, useChoosing, type ChosenAction } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -85,7 +85,7 @@ const COLUMNS: readonly Column<SpendEntry>[] = [
 
 /** The entries chosen are taken off one by one, each the same change as its own button's. */
 const removing = (onRemoved: (ids: ReadonlySet<string>) => void): ChosenAction<SpendEntry> => ({
-  icon: ACTION_ICONS.trash,
+  icon: VERBS.delete,
   tone: "destructive",
   ...copy.removingSeveral,
   open: copy.remove,
@@ -178,7 +178,7 @@ export function SpendTable(props: {
                     {mayRemove && (
                       <td className={ACTIONS}>
                         <RowButton
-                          icon={ACTION_ICONS.trash}
+                          icon={VERBS.delete}
                           aria-label={copy.removeLabel(...nameOf(entry))}
                           onClick={() => {
                             props.onRemove(entry.id);

@@ -46,7 +46,7 @@ function Download({ url, name }: { url: string; name: string }) {
   if (file !== null && navigator.canShare({ files: [file] })) {
     return (
       <Button
-        variant="outline"
+        variant="secondary"
         size="small"
         className={styles.download}
         onClick={() => {
@@ -58,7 +58,7 @@ function Download({ url, name }: { url: string; name: string }) {
     );
   }
   return (
-    <ButtonLink variant="outline" size="small" className={styles.download} href={url} download={name}>
+    <ButtonLink variant="secondary" size="small" className={styles.download} href={url} download={name}>
       {content}
     </ButtonLink>
   );
@@ -91,7 +91,7 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
           {failed ? (
             // The row reads fresh links, and the photograph opens again from it.
             <Button
-              variant="outline"
+              variant="secondary"
               size="small"
               className={styles.download}
               onClick={() => {
@@ -105,7 +105,7 @@ export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClo
             <Download url={photo.link.url} name={photo.fileName} />
           )}
         </div>
-        <Button variant="quiet" size="control" className={styles.close} onClick={() => dialog.current?.close()}>
+        <Button variant="secondary" size="control" className={styles.close} onClick={() => dialog.current?.close()}>
           {photos.close}
         </Button>
       </SheetPanel>

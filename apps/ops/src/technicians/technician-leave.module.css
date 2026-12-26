@@ -19,14 +19,6 @@
   color: inherit;
 }
 
-.show {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  color: var(--ui-text);
-  text-underline-offset: var(--sp-4);
-}
-
 .leaveNote {
   flex: 1;
 }

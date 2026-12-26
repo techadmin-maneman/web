@@ -2,7 +2,7 @@
 // somebody else changed that first, the drawer says who and shows what they put there, and saves over it only when
 // pressed again.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -12,6 +12,7 @@ import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, formError, type Failure } from "@maneman/web-kit/refusal";
@@ -131,15 +132,15 @@ interface Removing {
   readonly change: Change;
 }
 
-function Remove({ asks, body, busy, onYes }: Pick<Removing, "asks" | "body"> & { busy: boolean; onYes: () => void }) {
+function Remove({ asks, body, busy, settling, onClick: onYes }: Pick<Removing, "asks" | "body"> & Pressed) {
   const [isAsked, setAsked] = useState(false);
   return (
     <>
       <Button
-        variant="outline"
-        size="small"
-        icon={ACTION_ICONS.trash}
-        disabled={busy}
+        variant="secondary"
+        icon={VERBS.delete}
+        busy={busy}
+        settling={settling}
         onClick={() => {
           setAsked(true);
         }}
@@ -190,16 +191,17 @@ export function EditDrawer(
       setFailure(null);
       setFailure("wrong" in what ? { code: "invalid_request", fields: [what.wrong] } : await save(what, removeAgain));
     });
+  const removal = usePressed(busy)("remove", () => {
+    if (removing !== undefined) void send(removing.change, removing.again);
+  });
   const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
     <>
-      <Button variant="primary" size="small" type="submit" form={formId} busy={busy}>
+      <CancelButton disabled={busy} onClick={close} />
+      <Button variant="primary" type="submit" form={formId} busy={busy && !removal.busy} settling={removal.busy}>
         {copy.save}
       </Button>
-      <CancelButton disabled={busy} onClick={close} />
-      {removing !== undefined && (
-        <Remove {...removing} busy={busy} onYes={() => void send(removing.change, removing.again)} />
-      )}
+      {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

@@ -1,9 +1,9 @@
 // A line of what is ordered or sent: an item, how many of its SKUs, with what to know of it beneath the box, and the
 // line's removal (../purchasing/DraftOrder.tsx, ../kit-templates/SendItems.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { TextButton } from "@maneman/ui/TextLink";
+import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import type { ReactNode } from "react";
@@ -73,15 +73,7 @@ export function ItemLine(props: {
           )}
         </Field>
         <span className={styles.remove}>
-          <TextButton
-            icon={ACTION_ICONS.trash}
-            compact
-            tone="danger"
-            aria-label={props.removeLabel}
-            onClick={props.onRemove}
-          >
-            {props.words.remove}
-          </TextButton>
+          <IconButton size="small" d={VERBS.delete} label={props.removeLabel} onClick={props.onRemove} />
         </span>
       </div>
       {props.children}

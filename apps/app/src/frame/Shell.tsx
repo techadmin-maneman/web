@@ -7,8 +7,7 @@ import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
-import { iconButtonLook } from "@maneman/ui/IconButton";
-import { IconLink } from "@maneman/ui/IconLink";
+import { IconButton, iconButtonLook } from "@maneman/ui/IconButton";
 import { Mark } from "@maneman/ui/Mark";
 import { ARRIVE } from "@maneman/ui/motion";
 import { Link } from "@maneman/ui/router";
@@ -20,9 +19,6 @@ import { openIssues, unreadAlerts } from "../lib/counts.ts";
 import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./shell.module.css";
-
-/** A link within the app: the shared one, under the name the pages know it by. */
-export { Link as AppLink } from "@maneman/ui/router";
 
 type Header =
   | { readonly kind: "home" }
@@ -61,7 +57,7 @@ function HeadActions() {
   const unread = unreadAlerts(me);
   return (
     <span className={styles.actions}>
-      <IconLink to="/alerts" d={GLYPHS.bell} size="md" count={unread} label={shell.alerts(unread)} />
+      <IconButton to="/alerts" d={GLYPHS.bell} count={unread} label={shell.alerts(unread)} />
       <Link className={styles.initials} to="/profile" label={home.profile(me.initials)}>
         {me.initials}
       </Link>

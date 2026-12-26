@@ -8,11 +8,11 @@
 // design draws Refer for a lead as reachable but empty. It says when their invite opens, and names the invite they
 // came with while its visits wait on their fit.
 
-import { BRAND_MARKS, CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { TextButton, TextLink, textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { Icon } from "@maneman/ui/Icon";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -20,7 +20,7 @@ import { indiaDate, listDate, listMonth, yearInIndia } from "@maneman/web-kit/da
 import { useCallback, useState } from "react";
 import { api, type Refer } from "../api.ts";
 import { empty, LEGAL_URLS, refer } from "../content.ts";
-import { AppLink, Shell } from "../frame/Shell.tsx";
+import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useSession } from "../session.ts";
 import { Loading } from "@maneman/ui/States";
@@ -112,7 +112,7 @@ export function ShareButton({
           setSharing(true);
         }}
       >
-        {!small && <Icon d={CLIENT_ICONS.share} size="sm" />}
+        {!small && <Icon d={GLYPHS.share} size="sm" />}
         {refer.share}
       </Button>
       {sharing && (
@@ -140,7 +140,7 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
       </Button>
       <div className={styles.waysRow}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="control"
           className={styles.way}
           onClick={() => {
@@ -151,11 +151,11 @@ function ShareActions({ link, onShare }: { link: string; onShare: () => void }) 
             }, onShare);
           }}
         >
-          <Icon d={GLYPHS.copyLink} size="sm" />
+          <Icon d={GLYPHS.copy} size="sm" />
           {copied ? refer.preview.copied : refer.preview.copy}
         </Button>
-        <Button variant="outline" size="control" className={styles.way} onClick={onShare}>
-          <Icon d={GLYPHS.otherApps} size="sm" />
+        <Button variant="secondary" size="control" className={styles.way} onClick={onShare}>
+          <Icon d={GLYPHS.share} size="sm" />
           {refer.preview.other}
         </Button>
       </div>
@@ -180,9 +180,9 @@ function FriendSees({ state, onChange }: { state: Refer; onChange: () => void })
         </div>
       </div>
       <p className={typeLook("caption", styles.note)}>{refer.sees.note}</p>
-      <TextButton className={styles.change} onClick={onChange}>
+      <Button variant="secondary" size="small" inRow className={styles.change} onClick={onChange}>
         {refer.sees.change}
-      </TextButton>
+      </Button>
     </section>
   );
 }
@@ -217,9 +217,9 @@ function Invite({ state, onChanged }: { state: Refer; onChanged: () => void }) {
       <ShareActions link={state.link} onShare={share} />
       <FriendSees state={state} onChange={share} />
       <Fitted state={state} />
-      <AppLink className={textLinkLook({ className: styles.tracker })} to="/rewards/invited">
+      <TextLink className={styles.tracker} to="/rewards/invited">
         {refer.tracker}
-      </AppLink>
+      </TextLink>
       <HowItWorks />
       {sharing && (
         <ShareSheet

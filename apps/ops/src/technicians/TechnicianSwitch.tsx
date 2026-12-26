@@ -1,13 +1,13 @@
 // Switching a technician off, which signs them out and hands back their visits still to come, listed once it is done;
 // and switching them back on (./TechnicianForms.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Button, buttonLook } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { type ReturnedVisit, type TechnicianSummary } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
+import { OpsButtonLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./technicians.module.css";
@@ -44,10 +44,10 @@ export function SwitchOff({
     return (
       <div className={styles.actions}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.quiet}
-          icon={ACTION_ICONS.powerOff}
+          icon={VERBS.switchOff}
           aria-label={copy.openLabel(technician.name)}
           onClick={() => {
             setAsking(true);
@@ -63,22 +63,23 @@ export function SwitchOff({
       <p className={typeLook("secondary", styles.warning)}>{copy.warning(technician.visits_to_come)}</p>
       <CollectLine technicianId={technician.id} />
       <div className={styles.actions}>
-        <Button
-          icon={ACTION_ICONS.check}
-          variant="danger"
-          size="small"
-          className={styles.revoke}
-          disabled={sending}
-          onClick={() => void send()}
-        >
-          {sending ? copy.sending : copy.confirm}
-        </Button>
         <CancelButton
           disabled={sending}
           onClick={() => {
             setAsking(false);
           }}
         />
+        <Button
+          words
+          variant="secondary"
+          tone="danger"
+          className={styles.revoke}
+          busy={sending}
+          busyLabel={copy.sending}
+          onClick={() => void send()}
+        >
+          {copy.confirm}
+        </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
     </div>
@@ -112,15 +113,16 @@ export function SwitchOn({
     <>
       <div className={styles.actions}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="small"
           className={styles.quiet}
-          icon={ACTION_ICONS.power}
+          icon={VERBS.switchOn}
           aria-label={copy.openLabel(technician.name)}
-          disabled={sending}
+          busy={sending}
+          busyLabel={copy.sending}
           onClick={() => void send()}
         >
-          {sending ? copy.sending : copy.open}
+          {copy.open}
         </Button>
       </div>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
@@ -142,13 +144,9 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
           </li>
         ))}
       </ul>
-      <OpsLink
-        className={buttonLook({ variant: "outline", size: "small", iconOnly: true, className: styles.quiet })}
-        icon={ACTION_ICONS.arrowUpRight}
-        to="/dispatch"
-      >
+      <OpsButtonLink variant="secondary" size="small" className={styles.quiet} icon={VERBS.goTo} to="/dispatch">
         {copy.move}
-      </OpsLink>
+      </OpsButtonLink>
     </div>
   );
 }

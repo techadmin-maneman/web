@@ -25,7 +25,7 @@ export function LoadFailed({ booked, onRetry }: { booked: boolean; onRetry: () =
           {copy.retry}
         </Button>
         <ButtonLink
-          variant="outline"
+          variant="secondary"
           size="small"
           className={shared.message}
           href={whatsappChat(whatsapp.number)}
