@@ -72,6 +72,20 @@ const rows = (): string[][] =>
     [...row.children].map((cell) => cell.textContent.replaceAll(/\s/g, " ")),
   );
 
+it("says on a phone what a score was, and marks a low one, as the table does", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    ...{ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined },
+  }));
+  calls = { ...calls, waiting: [...WAITING, ...REVIEWED] };
+  await open();
+  const listed = [...page.querySelectorAll("li")];
+  expect(listed.at(-1)?.textContent.replaceAll(/\s/g, " ")).toMatch(/75, was 63$/);
+  const low = WAITING.filter(({ standing }) => standing === "low" || standing === "rule_broken");
+  expect([...page.querySelectorAll("li strong")].map((each) => each.textContent)).toEqual(
+    low.map(({ score }) => String(score)),
+  );
+});
+
 describe("the calls to review", () => {
   it("lists those waiting with why, the score, when and how long, each a link to its own page", async () => {
     await open();

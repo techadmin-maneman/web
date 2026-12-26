@@ -35,11 +35,7 @@
   margin: 0;
 }
 
-/* A long name gives the other columns their room. */
-.long tbody th {
-  white-space: normal;
-}
-
+/* Beside a long name each column keeps its room. */
 .long td {
   min-width: var(--sp-64);
 }

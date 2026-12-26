@@ -24,6 +24,10 @@ import { useWeekAsked, WeekTurn } from "./WeekStepper.tsx";
 
 const isLow = ({ score, low_below: low }: KindInWeek): boolean => score !== null && score < low;
 
+function Score({ kind }: { readonly kind: KindInWeek }): ReactNode {
+  return isLow(kind) ? <strong className={styles.low}>{kind.score}</strong> : (kind.score ?? copy.notScored);
+}
+
 /** A figure, and what it was the week before beneath it. */
 function Figure({ was, children }: { readonly was: string | null; readonly children: ReactNode }) {
   return (
@@ -43,7 +47,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
   const scoreWas = kind.is_first && !isNow ? copy.first : before(was?.score?.toString());
   return (
     <tr>
-      <RowHead>
+      <RowHead wraps>
         <OpsLink className={textLinkLook({ compact: true })} to={kindWeeksPath(kind.id, week)}>
           {kind.name}
         </OpsLink>
@@ -58,7 +62,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
       </td>
       <td>
         <Figure was={scoreWas}>
-          {isLow(kind) ? <strong className={styles.low}>{kind.score}</strong> : (kind.score ?? copy.notScored)}
+          <Score kind={kind} />
         </Figure>
       </td>
       <td>{kind.low_waiting > 0 ? <strong>{copy.low(kind.low_waiting)}</strong> : copy.low(0)}</td>
@@ -89,8 +93,7 @@ function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: 
             kind.low_waiting > 0 ? copy.lowShort(kind.low_waiting) : null,
             !isNow && typeof kind.was?.score === "number" ? copy.was(String(kind.was.score)) : null,
           ),
-          end: kind.score ?? copy.notScored,
-          endTone: isLow(kind) ? "error" : "muted",
+          end: <Score kind={kind} />,
           to: kindWeeksPath(kind.id, week),
           chevron: false,
           wrap: true,

@@ -122,7 +122,7 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
           <tbody>
             {lines.map((line) => (
               <tr key={line.question}>
-                <RowHead>{line.question}</RowHead>
+                <RowHead wraps>{line.question}</RowHead>
                 <td data-label={yes}>
                   <Yes line={line} low={low} />
                 </td>

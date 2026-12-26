@@ -53,15 +53,15 @@ function Why({ call }: { readonly call: CallListed }) {
   );
 }
 
-function Score({ call }: { readonly call: CallListed }): ReactNode {
+/** Its score, red where it is low, with what it was first. */
+function Score({ call, inRow = false }: { readonly call: CallListed; readonly inRow?: boolean }): ReactNode {
   const { score, first_score: first } = call;
-  if (score === null) return <span className={typeLook("secondary", styles.quiet)}>{copy.notScored}</span>;
+  const small = inRow ? undefined : typeLook("secondary", styles.quiet);
+  if (score === null) return <span className={small}>{copy.notScored}</span>;
   return (
     <>
       {isBad(call) ? <strong className={styles.low}>{score}</strong> : score}
-      {first !== null && first !== score && (
-        <span className={typeLook("secondary", styles.quiet)}>, {copy.was(first)}</span>
-      )}
+      {first !== null && first !== score && <span className={small}>, {copy.was(first)}</span>}
     </>
   );
 }
@@ -83,7 +83,7 @@ function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: C
       <tbody>
         {calls.map((call) => (
           <tr key={call.id}>
-            <RowHead>
+            <RowHead wraps>
               <OpsLink className={textLinkLook({ compact: true })} to={callPath(call.id)}>
                 {call.person}
               </OpsLink>
@@ -113,8 +113,7 @@ function CallRows({ calls, today }: { calls: readonly CallListed[]; today: strin
         key: call.id,
         title: call.person,
         meta: dotted(whyOf(call) || null, call.kind, copy.when(call.at, today)),
-        end: call.score ?? copy.notScored,
-        endTone: isBad(call) ? "error" : "muted",
+        end: <Score call={call} inRow />,
         to: callPath(call.id),
         chevron: false,
         wrap: true,

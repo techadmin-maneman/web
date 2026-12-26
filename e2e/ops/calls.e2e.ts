@@ -232,6 +232,17 @@ test("gives a phone's answers and titles the room to stand on their lines", asyn
     expect(await linesOf(title(page)), path).toBe(1);
     expect(await linesOf(week), path).toBe(1);
   }
+
+  // The chart runs to its panel's side, its last figure within it.
+  const chart = page.getByRole("figure").locator("svg");
+  const ends = await chart.evaluate((drawn) => {
+    const right = drawn.getBoundingClientRect().right;
+    const last = [...drawn.querySelectorAll("circle")].at(-1)?.getBoundingClientRect().right ?? 0;
+    const words = [...drawn.querySelectorAll("text")].map((each) => each.getBoundingClientRect().right);
+    return { past: right - last, over: Math.max(...words) - right };
+  });
+  expect(ends.past).toBeLessThanOrEqual(24);
+  expect(ends.over).toBeLessThanOrEqual(1);
 });
 
 for (const size of [
