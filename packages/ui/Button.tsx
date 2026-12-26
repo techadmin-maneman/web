@@ -3,7 +3,8 @@
 // colours it: that would erase the button's states (./README.md).
 //
 // In the console a button that names an icon is that icon, its words its name and its tip (./ActionTips.tsx). The main
-// button, the gold one, one that cannot be undone and any given `words` are drawn in their words, with no icon.
+// button, the gold one, one that cannot be undone and any given `words` are drawn in their words, with no icon; one
+// given `words={false}`, a chat's Send, is its icon though it is the main one.
 // Elsewhere every button shows its words, its icon before them.
 
 import type { IconSize } from "@maneman/brand/icons";
@@ -66,8 +67,11 @@ interface Content {
    */
   readonly icon?: string | undefined;
   readonly iconSize?: IconSize;
-  /** Drawn in its words in the console too, for an act no icon says. */
-  readonly words?: boolean;
+  /**
+   * Drawn in its words in the console too, for an act no icon says; false for a main act that is its icon there, as a
+   * chat's Send is, beside what is typed.
+   */
+  readonly words?: boolean | undefined;
 }
 
 /** A button's classes, for a link the app draws with its own link component, as an in-app link drawn as a button. */
@@ -93,13 +97,12 @@ export function buttonLook({
 }
 
 /** Whether a button is drawn as its icon, and whether its icon is drawn at all. */
-function useDrawn(variant: ButtonVariant, icon: string | undefined, words: boolean) {
+function useDrawn(variant: ButtonVariant, icon: string | undefined, words = IN_WORDS.has(variant)) {
   const inConsole = useContext(IconActions);
-  const inWords = words || IN_WORDS.has(variant);
   return {
     inConsole,
-    iconOnly: inConsole && icon !== undefined && !inWords,
-    icon: inConsole && inWords ? undefined : icon,
+    iconOnly: inConsole && icon !== undefined && !words,
+    icon: inConsole && words ? undefined : icon,
   };
 }
 
@@ -167,7 +170,7 @@ export function Button({
   busyLabel,
   inPair = false,
   settling = false,
-  words = false,
+  words,
   type = "button",
   icon,
   iconSize,
@@ -263,7 +266,7 @@ export function ButtonLink({
   tone,
   inRow,
   className,
-  words = false,
+  words,
   icon,
   iconSize,
   to,

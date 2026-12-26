@@ -150,10 +150,10 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       <div className={shared.actions}>
-        <Button variant="primary" size="small" busy={busy} busyLabel={copy.adding} onClick={send}>
+        {cancel}
+        <Button variant="primary" busy={busy} busyLabel={copy.adding} onClick={send}>
           {copy.add}
         </Button>
-        {cancel}
       </div>
     </div>
   );

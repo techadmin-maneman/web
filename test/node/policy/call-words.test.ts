@@ -1,7 +1,13 @@
 // What ops may write of a flow's call (src/policy/call-words.ts), and a script as its person hears it.
 
 import { describe, expect, it } from "vitest";
-import { callWordRefusal, LONGEST_NAME, LONGEST_SCRIPT, scriptFor } from "../../../src/policy/call-words.ts";
+import {
+  callWordRefusal,
+  LONGEST_NAME,
+  LONGEST_SCRIPT,
+  scriptFor,
+  withoutName,
+} from "../../../src/policy/call-words.ts";
 import { engineFor, isAboutVisit } from "../../../src/policy/flow-words.ts";
 import type { Ask } from "../../../src/policy/flow-asks.ts";
 import type { CallWords, FlowDefinition } from "../../../src/policy/flows.ts";
@@ -85,7 +91,8 @@ describe("a call's words", () => {
 describe("a script", () => {
   it("says the first name wherever it is asked to, and is never said with a gap", () => {
     expect(scriptFor("Hello {{1}}. Is this {{1}}?", "Rohan")).toBe("Hello Rohan. Is this Rohan?");
-    expect(scriptFor("Hello {{1}}.", " ")).toBeNull();
+    expect(scriptFor("Hello {{1}}.", " ")).toBe("Hello.");
+    expect(scriptFor("Ask {{1}} how it is.", "")).toBe("Ask (name not known) how it is.");
     expect(scriptFor("Hello.", "")).toBe("Hello.");
   });
 
@@ -101,4 +108,30 @@ it("is about a visit only where each of a flow's starts is", () => {
     isAboutVisit({ starts: events.map((event) => ({ event, often: "every_time" })) });
   expect([about("visit_booked", "visit_moved"), about("visit_booked", "payment_made")]).toEqual([true, false]);
   expect([about("visit_cancelled"), about("number_left"), about("service_due")]).toEqual([true, false, false]);
+});
+
+describe("a line to somebody whose name we do not have", () => {
+  it.each([
+    ["Hi {{1}}, this is Asha from Mane Man.", "Hi, this is Asha from Mane Man."],
+    ["Hello {{1}}!", "Hello!"],
+    ["Good morning {{1}}. Is now a good time?", "Good morning. Is now a good time?"],
+    ["Hello, {{1}}, this is Asha.", "Hello, this is Asha."],
+    ["Is now a good time, {{1}}?", "Is now a good time?"],
+    ["नमस्ते {{1}}, मैं आशा बोल रही हूँ।", "नमस्ते, मैं आशा बोल रही हूँ।"],
+    ["नमस्ते {{1}} जी, मैं आशा।", "नमस्ते जी, मैं आशा।"],
+    ["Hi, this is Asha.", "Hi, this is Asha."],
+  ])("%s", (line, said) => {
+    expect(withoutName(line)).toBe(said);
+  });
+
+  it.each([
+    "Am I speaking with {{1}}?",
+    "Hi, is this {{1}}?",
+    "Hi {{1}} this is Asha",
+    "{{1}}, this is Asha",
+    "Hi {{1}}, am I speaking with {{1}}?",
+    "क्या मैं {{1}} से बात कर रही हूँ?",
+  ])("cannot be read without it: %s", (line) => {
+    expect(withoutName(line)).toBeNull();
+  });
 });

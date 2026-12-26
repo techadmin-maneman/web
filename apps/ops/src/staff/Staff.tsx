@@ -347,7 +347,7 @@ function ServiceTokens({ staff, onChanged }: PanelProps) {
       title={words.title}
       actions={
         staff.may_run_access && (
-          <DrawerButton icon={VERBS.add} label={words.addTitle}>
+          <DrawerButton size="small" icon={VERBS.add} label={words.addTitle}>
             {(close) => (
               <TokenForm
                 onAdded={(next) => {

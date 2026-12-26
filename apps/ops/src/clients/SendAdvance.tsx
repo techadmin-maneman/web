@@ -93,7 +93,7 @@ function AdvanceForm({
 /** The head button of the Payment links panel, and its drawer; the caller shows it only while one may be sent. */
 export function SendAdvance({ clientId, offer, onSent }: { clientId: string; offer: Offer; onSent: () => void }) {
   return (
-    <DrawerButton icon={VERBS.send} label={copy.open} title={copy.title}>
+    <DrawerButton size="small" icon={VERBS.send} label={copy.open} title={copy.title}>
       {(close) => (
         <AdvanceForm
           clientId={clientId}

@@ -74,7 +74,7 @@ export function CityMatter({ conversationId }: { readonly conversationId: string
   return (
     <div className={styles.action}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <DrawerButton icon={VERBS.send} label={copy.open}>
+      <DrawerButton size="small" icon={VERBS.send} label={copy.open}>
         {(close) => (
           <MatterFields
             conversationId={conversationId}

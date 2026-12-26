@@ -14,7 +14,7 @@ import { editingOf, type Sent } from "../../apps/ops/src/flows/editing.ts";
 import { messageGoes, removed } from "../../apps/ops/src/flows/flow-edit.ts";
 import { treeOf } from "../../apps/ops/src/flows/flow-tree.ts";
 import type { FlowDefinition } from "../../src/policy/flows.ts";
-import { flowRead } from "../node/apps/ops/flow-reads.ts";
+import { CALL_KINDS, flowRead } from "../node/apps/ops/flow-reads.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -36,6 +36,8 @@ let lost: boolean;
 let unread: boolean;
 /** Whether the words are kept but the answer never comes. */
 let isCut: boolean;
+/** The kinds a call may be of, as the flow is read. */
+let kinds: typeof CALL_KINDS;
 const send = vi.fn<(mark: string, now: FlowDefinition) => Promise<Sent>>();
 const [onDone, onCancel] = [vi.fn(), vi.fn()];
 
@@ -49,7 +51,7 @@ function reply(path: string, body: Record<string, unknown>): Response {
     return Response.json({ message: { ...own, ...rest } }, { status: 201 });
   }
   const next = { words: body.words, set: null, approved: null, revision: REVISION };
-  const call = { locked: false, going: null, new: next, standing: "draft", leaves: null, history: [], used_asks: [] };
+  const call = { locked: false, going: null, new: next, standing: "draft", leaves: null, history: [] };
   return Response.json({ call: { ...call, revision: REVISION, longest: { script: 1200, name: 100 }, calls_on: true } });
 }
 
@@ -59,6 +61,7 @@ beforeEach(() => {
   [said, steps, refusal] = [[], [], null];
   standing = { mark: "m1", definition: flowRead("after").definition };
   [lost, unread, isCut] = [false, false, false];
+  kinds = CALL_KINDS;
   onDone.mockClear();
   // As the server does: an edit made from any mark but the flow's own is refused.
   send.mockReset().mockImplementation((mark, now) => {
@@ -72,6 +75,16 @@ beforeEach(() => {
     const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<string, unknown>;
     said.push({ path, body });
     if (isCut) throw new TypeError("Failed to fetch");
+    if (path === "/api/whoami") {
+      const staff = { enforced: false, listed: true, roles: [], may_call: ["GET /api/call-kinds"] };
+      return Response.json({
+        signed_in_as: "asha.nair@maneman.test",
+        sign_out: null,
+        cities: [],
+        every_city: true,
+        staff,
+      });
+    }
     return reply(path, body);
   };
   vi.stubGlobal("fetch", contractChecked("ops", answers));
@@ -89,7 +102,7 @@ afterEach(() => {
 /** The form over the flow as it stands, drawn again each time that is read. */
 const draw = (Form: typeof AddCall | typeof AddMessage, place: string) => {
   const { mark, definition } = standing;
-  const flow = { ...flowRead("after"), definition };
+  const flow = { ...flowRead("after"), definition, call_kinds: kinds };
   const version = { version: 1, definition, published_at: "2026-12-01T00:00:00Z", published_by: null };
   const versions = [{ ...version, problems: [], swapped: [] }];
   const standingNow = { made: false, mark, locked: false, step_locks: {}, version: 1, versions };
@@ -137,7 +150,13 @@ const add = () =>
   });
 
 const FORMS = [
-  { kind: "call", Form: AddCall, fill: () => undefined },
+  {
+    kind: "call",
+    Form: AddCall,
+    fill: () => {
+      type(callSaid.kind.label, "demo");
+    },
+  },
   {
     kind: "message",
     Form: AddMessage,
@@ -170,6 +189,8 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
     if (step?.kind === "call") {
       expect(said[0]?.path).toBe(`/api/flows/after/calls/${step.id}/words`);
       expect(step).toMatchObject({ name: "Second try", script: { en: "", hi: "" }, tries: 3, hours_apart: 2 });
+      expect(step).toMatchObject({ call_kind: "demo", asks: CALL_KINDS[0]?.finds });
+      expect(said[0]?.body.words).toMatchObject({ call_kind: "demo", asks: [] });
     }
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -337,6 +358,7 @@ describe.each(FORMS)("a new $kind", ({ kind, Form, fill }) => {
 describe("a new call's words", () => {
   const filled = () => {
     open(AddCall);
+    type(callSaid.kind.label, "demo");
     type(copy.name, "Second try");
     type(copy.words, "Hello, is now a good time?");
   };
@@ -403,5 +425,75 @@ describe("a new call's words", () => {
     expect(callOf(1)).toBe(callOf(0));
     expect(callOf(2)).not.toBe(callOf(0));
     expect(said[2]?.body.revision).toBeNull();
+  });
+});
+
+describe("the kind of a new call", () => {
+  const fill = () => {
+    type(copy.name, "Second try");
+    type(copy.words, "Hello {first name}, is now a good time?");
+  };
+
+  it("is asked for with whatever else is missing, and nothing is sent", async () => {
+    open(AddCall);
+    await add();
+    expect(page.textContent).toContain(callSaid.errors.kind);
+    expect(page.textContent).toContain(copy.missing.name);
+    expect([callSaid.kind.label, copy.name].map((label) => boxOf(label).getAttribute("aria-invalid"))).toEqual([
+      "true",
+      "true",
+    ]);
+    expect([said, steps]).toEqual([[], []]);
+  });
+
+  it("is read out with every other box that is missing, in the order they stand", async () => {
+    open(AddCall, "");
+    await add();
+    const { missing } = copy;
+    expect(page.querySelector('[role="alert"]')?.textContent).toMatch(
+      new RegExp(`^${[callSaid.errors.kind, missing.place, missing.name].join(".*")}`),
+    );
+  });
+
+  it("is said to be approved nowhere yet, and no box is shown, where there is none", () => {
+    kinds = [];
+    open(AddCall);
+    expect(page.textContent).toContain(callSaid.kind.unapproved);
+    expect(page.querySelectorAll("input, select, textarea, form")).toHaveLength(0);
+  });
+
+  it("brings what it finds out, which nobody types", () => {
+    open(AddCall);
+    expect(page.textContent).not.toContain(callSaid.finds.title);
+    type(callSaid.kind.label, "demo");
+    for (const words of ["What holds them back", "Time, Family"]) {
+      expect(page.textContent).toContain(words);
+    }
+    type(callSaid.kind.label, "service");
+    expect(page.textContent).not.toContain("Wants a demo");
+    expect(page.textContent).toContain("Day they want");
+  });
+
+  it("is asked for again where it has been retired since", async () => {
+    open(AddCall);
+    type(callSaid.kind.label, "demo");
+    fill();
+    kinds = CALL_KINDS.slice(1);
+    open(AddCall);
+    expect(boxOf(callSaid.kind.label).value).toBe("");
+    await add();
+    expect(page.textContent).toContain(callSaid.errors.kind);
+    expect(said).toEqual([]);
+  });
+
+  it("is said to be gone in its own box where the server finds it so", async () => {
+    open(AddCall);
+    type(callSaid.kind.label, "demo");
+    fill();
+    refusal = "call_kind.gone";
+    await add();
+    expect(page.textContent).toContain(callSaid.errors.gone);
+    expect(boxOf(callSaid.kind.label).getAttribute("aria-invalid")).toBe("true");
+    expect(steps).toEqual([]);
   });
 });

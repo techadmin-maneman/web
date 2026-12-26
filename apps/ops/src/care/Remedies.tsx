@@ -150,7 +150,7 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
 export function RemedyForm({ personId }: { readonly personId: string }) {
   return (
     <div className={styles.action}>
-      <DrawerButton icon={VERBS.remedy} label={copy.open}>
+      <DrawerButton size="small" icon={VERBS.remedy} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}

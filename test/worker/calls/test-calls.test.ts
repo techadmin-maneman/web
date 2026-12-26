@@ -4,6 +4,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { newsOfCall } from "../../../src/domain/calls/calls.ts";
+import { DETAILS } from "../../../src/policy/call-kinds.ts";
+import { approve as approveKind } from "./made-up-agents.ts";
 import { placeTestCall, readTestCall, staffFirstName } from "../../../src/domain/calls/test-calls.ts";
 import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
 import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
@@ -64,20 +66,6 @@ const provider: CallingProvider = {
 };
 
 const AGENT: AgentInUse = { kind: "demo_booking", id: "agent-1", version: "1", kindVersion: 1 };
-/** The step calls by a kind, as those of ops' flows are to. */
-const namesItsKind = async (kind: string) => {
-  const { results } = await env.DB.prepare("SELECT version, definition FROM flow_versions WHERE flow_id = ?1")
-    .bind(AT.flow)
-    .all<{ version: number; definition: string }>();
-  for (const { version, definition } of results) {
-    const flow = JSON.parse(definition) as { steps?: object[] };
-    const steps = [...(flow.steps ?? []), { id: AT.step, kind: "call", ...WORDS, call_kind: kind }];
-    await env.DB.prepare("UPDATE flow_versions SET definition = ?3 WHERE flow_id = ?1 AND version = ?2")
-      .bind(AT.flow, version, JSON.stringify({ ...flow, steps }))
-      .run();
-  }
-};
-
 const newest = async () => {
   const { draft, approved } = await callWordings(env.DB, AT);
   return (draft ?? approved)?.revision ?? null;
@@ -132,6 +120,21 @@ beforeEach(async () => {
 });
 
 describe("a test of a call", () => {
+  it("is told every detail its kind picks, of somebody made up and nobody's client", async () => {
+    await approveKind("service_due", { told: DETAILS });
+    await env.DB.prepare(
+      `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, kind_version)
+       SELECT kind_id, 'bolna', 'an-agent', 'live', MAX(version) FROM call_kind_versions WHERE kind_id = 'service_due'`,
+    ).run();
+    await write({ ...WORDS, call_kind: "service_due" });
+    await approve();
+    await ring();
+    const about = rung[0]?.about ?? "";
+    expect(about.match(/^- /gm)).toHaveLength(DETAILS.length);
+    expect(about).not.toContain("not known");
+    expect(about).toContain('- First name: "Neha"');
+  });
+
   it("rings the mobile on the staff record with the approved words, in the language chosen", async () => {
     expect(await ring()).toEqual({ state: "calling", id: "call-1" });
     expect(await ring({ language: "hi" })).toEqual({ state: "calling", id: "call-1" });
@@ -165,7 +168,8 @@ describe("a test of a call", () => {
   it.each<StopHeard>([{ state: "no", agent: AGENT }, { state: "not_known" }, { state: "key_refused" }])(
     "rings nobody where a wish not to be called may not be heard: $state",
     async (answer) => {
-      await namesItsKind("demo_booking");
+      await write({ ...WORDS, call_kind: "demo_booking" });
+      await approve();
       heard = answer;
       expect(await ring()).toEqual({ state: "not_placed" });
       expect([askedOf, rung]).toEqual([["demo_booking"], []]);

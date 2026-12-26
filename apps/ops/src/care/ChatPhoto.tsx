@@ -2,6 +2,7 @@
 // view, since its viewing is logged as a client photograph's is, and opened whole at a press; and the one picked for a
 // reply, made small in the browser, over the reply's words until it goes.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
@@ -67,8 +68,7 @@ export function ChatPhoto({ chat, photo }: { readonly chat: string; readonly pho
   const asked = useRef(false);
   // Show the photo goes as the photo comes: the keyboard goes on from the photo.
   useEffect(() => {
-    if (url !== null && asked.current && document.activeElement === document.body)
-      picture.current?.focus({ preventScroll: true });
+    if (url !== null && asked.current && isFocusFree()) picture.current?.focus({ preventScroll: true });
   }, [url]);
   const open = () =>
     once(async () => {

@@ -49,6 +49,7 @@ const BOOKED: FlowDefinition["starts"] = [{ event: "visit_booked", often: "every
 /** A release's flow, with no new words, none that name a time, and calls placed. */
 const UNHELD = {
   ...{ made: false, was: null, callsOn: true, standings: new Map<string, never>() },
+  kinds: new Map([["demo_booking", []]]),
   ...{ callsToApprove: new Set<string>(), times: new Map<string, readonly TimeSaid[]>() },
 } as const;
 const faults = (
@@ -174,6 +175,7 @@ describe("a draft", () => {
     const ring = (more: object = {}) => ({
       id: "hello",
       kind: "call" as const,
+      call_kind: "demo_booking",
       script: { en: "Hello {{1}}.", hi: "नमस्ते {{1}}।" },
       asks: [],
       tries: 1,
@@ -218,7 +220,15 @@ describe("a draft", () => {
     ["never, as they begin too late", { opens: 1140, closes: 1260 }, ["ring"]],
   ])("a call whose hours meet the calling hours %s", (_, set, never) => {
     const ring: FlowStep = {
-      ...{ id: "ring", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{
+        id: "ring",
+        kind: "call",
+        call_kind: "demo_booking",
+        script: { en: "Hello", hi: "" },
+        asks: [],
+        tries: 1,
+        hours_apart: 1,
+      },
       ...{ hours: { from: 17, to: 19 }, longest: { days: 1 }, if_none: "end", next: "end" },
     };
     const against = {
@@ -234,7 +244,15 @@ describe("a draft", () => {
 
   it("a call where none is placed yet, but for one switched off", () => {
     const ring = (id: string, next: string): Extract<FlowStep, { kind: "call" }> => ({
-      ...{ id, kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{
+        id,
+        kind: "call",
+        call_kind: "demo_booking",
+        script: { en: "Hello", hi: "" },
+        asks: [],
+        tries: 1,
+        hours_apart: 1,
+      },
       ...{ hours: { from: 9, to: 21 }, longest: { days: 1 }, if_none: next, next },
     });
     const against = { locks: {}, valueOf: () => null, approved: new Set<string>(), launches: new Set<string>() };
@@ -253,7 +271,15 @@ describe("a draft", () => {
     ["the day itself", { days: 0 }, "20:00", 1260, []],
   ])("a call after a wait that ends %s", (_, by, at, closes, never) => {
     const ring: FlowStep = {
-      ...{ id: "ring", kind: "call", script: { en: "Hello", hi: "" }, asks: [], tries: 1, hours_apart: 1 },
+      ...{
+        id: "ring",
+        kind: "call",
+        call_kind: "demo_booking",
+        script: { en: "Hello", hi: "" },
+        asks: [],
+        tries: 1,
+        hours_apart: 1,
+      },
       ...{ hours: { from: 9, to: 18 }, longest: { days: 1 }, if_none: "end", next: "end" },
     };
     const before: FlowStep = { id: "before", kind: "wait", until: { before: "visit", by, at }, next: "ring" };

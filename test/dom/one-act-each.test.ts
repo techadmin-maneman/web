@@ -98,7 +98,7 @@ it.each(["taken", "refused"])("keeps the task's drawer opened since, as Take is 
   const task = {
     id: "96000000-0000-4000-8000-000000000071",
     person: { id: "22000000-0000-4000-8000-000000000030", name: SUBJECT },
-    facts: { group: "callback" },
+    facts: { group: "recall_call" },
     detail: null,
     since: "2027-09-16T07:30:00.000Z",
     due: "2027-09-17T07:30:00.000Z",
@@ -108,7 +108,7 @@ it.each(["taken", "refused"])("keeps the task's drawer opened since, as Take is 
   act(() => {
     root.render(
       createElement(TaskActions, {
-        ...{ group: "callback", task, subject: SUBJECT, owner: null, me: ANIL, staff: [ANIL], mayOwn: true },
+        ...{ group: "recall_call", task, subject: SUBJECT, owner: null, me: ANIL, staff: [ANIL], mayOwn: true },
         ...{ closable: true, onOwner, onClosed: () => undefined },
       }),
     );

@@ -303,9 +303,12 @@ export function PopoverGroup({
 export function PopoverItem({
   onClick,
   tone = "plain",
+  settling = false,
   children,
 }: {
   readonly onClick: () => void;
+  /** Another act is on its way: a press does nothing meanwhile, and it keeps its look. */
+  readonly settling?: boolean;
   readonly tone?: "plain" | "danger";
   readonly children: ReactNode;
 }) {
@@ -314,7 +317,10 @@ export function PopoverItem({
       {...MENU_ITEM}
       type="button"
       className={classes(typeLook("body", styles.item), tone === "danger" && styles.danger)}
-      onClick={onClick}
+      {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
+      onClick={() => {
+        if (!settling) onClick();
+      }}
     >
       {children}
     </button>

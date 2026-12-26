@@ -6,7 +6,7 @@ import type { components } from "../api-schema.ts";
 import { callSaid } from "../content/call-said.ts";
 import { said as copy } from "../content/said.ts";
 import { staffName, whoWords } from "../lib/who.ts";
-import { SHARED } from "./finds.ts";
+import { sharedBy, type NamedKinds } from "./finds.ts";
 import { typedFrom, type Language, type Past, type StepSaid } from "./said.ts";
 
 /** As the API answers it. */
@@ -59,9 +59,11 @@ export function shownOf(call: CallStanding): Omit<StepSaid, "noHindi" | "keep" |
 export const wordsFrom = ({ going, new: next }: CallStanding): CallWords | null => (next ?? going)?.words ?? null;
 
 /** The words heard now and each before them, in one language, with whatever both share that the versions differ in. */
-export function pastOf({ history }: CallStanding, language: Language): Past[] {
+export function pastOf({ history }: CallStanding, language: Language, kinds: NamedKinds): Past[] {
   type Kept = CallStanding["history"][number];
-  const differs = SHARED.filter(({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1);
+  const differs = sharedBy(kinds).filter(
+    ({ lines }) => new Set(history.map(({ words }) => lines(words).join("\n"))).size > 1,
+  );
   const shared = ({ words }: Kept) =>
     differs.flatMap(({ title, lines, areAnswers }, at) => {
       const hasAnswers = areAnswers?.(words) === true;

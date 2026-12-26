@@ -7,7 +7,7 @@ import { InlineMessage } from "./InlineMessage.tsx";
 import { Notice } from "./Notice.tsx";
 import { Toast } from "./Toast.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
-import { errorText, formError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, formError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useId, type ReactNode } from "react";
 import { markedNear } from "./marked.ts";
 import { isChanged, isUnconfirmed, SAID } from "./words.ts";
@@ -105,8 +105,11 @@ export function Refused({
   readonly className?: string | undefined;
 }) {
   const id = useId();
-  const said = failed === null ? null : errorText(errors, failed);
+  const first = failed === null ? null : errorText(errors, failed);
   const atBox = failed !== null && formError(errors, failed, boxes) === null;
+  // Every box's own, in the order they stand.
+  const each = atBox ? boxes.flatMap((box) => boxError(errors, failed, box) ?? []) : [];
+  const said = each.length > 1 ? [...new Set(each)].join(" ") : first;
   useRereadOnChange(said);
   useEffect(() => {
     if (failed === null) return;

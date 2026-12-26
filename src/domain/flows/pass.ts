@@ -28,8 +28,8 @@ import { RemindedToday } from "./once-an-evening.ts";
 import { openRuns, type Bind, type Later, type OpenRun, type RunReads } from "./open-runs.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { servedBy, sourcesOf } from "./served.ts";
-import { answerOf, isLookedAtAnyHour } from "./promotion-hours.ts";
-import { inPlaceOf, isPromotional, messageKindOf, onceBy, type StepKind } from "./step-kinds.ts";
+import { answerOf, clockOf, isLookedAtAnyHour, latestOf } from "./promotion-hours.ts";
+import { inPlaceOf, isPromotional, messageKindOf, onceBy, passedAs, type StepKind } from "./step-kinds.ts";
 
 /** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
@@ -71,7 +71,8 @@ export interface Pass {
   readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
   /** How many promotional messages a person gets in a day, across every flow. */
   readonly promotionsADay?: number;
-  readonly promotionTimes?: PromotionTimes;
+  /** Asked of every pass, as one that took the usual hours for those ops set would let go what waits for the morning. */
+  readonly promotionTimes: PromotionTimes;
 }
 
 /** What a job runs of a flow: the waits it serves, with those ops set near them (./served.ts), and how its runs are entered and read. */
@@ -209,9 +210,10 @@ interface SoFar {
 }
 
 /** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
-function lookAt(version: Version, open: OpenRun, at: Pass, { place, gone, came, wrote }: SoFar): Looked {
+function lookAt(version: Version, open: OpenRun, pass: Pass, { place, gone, came, wrote }: SoFar): Looked {
   const { from } = place;
-  const run = nowOf(open, { flow: version, gone, now: at.now }, came, wrote);
+  const run = nowOf(open, { flow: version, gone, now: pass.now }, came, wrote);
+  const at = clockOf(open, pass);
   if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null, passed: [], cameTo: [] };
   const { step, left, ...rest } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
   return { ...rest, open: rest.open === null ? [] : [rest.open], standsAt: step, left };
@@ -260,11 +262,10 @@ export async function doOpen(
     };
     for (const step of first.gone) settles(step, "message", "sent");
     for (const step of first.cameTo) settles(step, "wait", CAME_TO);
-    for (const { id: step, kind, longest } of first.passed)
-      settles(step, kind as FlowStep["kind"], longest === undefined ? "not_sent" : "failed");
+    for (const step of first.passed) settles(step.id, step.kind as FlowStep["kind"], passedAs(step));
     for (const { step, ...due } of first.open) {
       if (!given.serves(due.after) || !taking.hasRoom(step)) continue;
-      const answer = await answerOf({ step, came: due.came }, run, pass, without);
+      const answer = await answerOf({ step, came: due.came }, run, pass, { without, version: steps });
       if (answer === "held") continue;
       const said = answer === "goes" ? await reminded.by(run, step, steps.steps) : null;
       const over = answer === "goes" ? promotions.over(run, step) : null;
@@ -318,14 +319,15 @@ function aheadIn(version: Version, step: Action, run: OpenRun, { valueOf }: Pass
 }
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
-export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {
+export function spanOf(flow: FlowToRun, wait: string, pass: Pass): Span | null {
+  const { now, valueOf } = pass;
   const spans = [...flow.versions.values()].flatMap(({ steps }) => {
     const waited = steps.find((step) => step.id === wait);
     if (waited === undefined || !isWait(waited)) return [];
     return actionsAfter(steps, waited).flatMap((step) => {
       const next = steps.find((each) => each.id === step.next);
       const following = next !== undefined && isWait(next) ? next : undefined;
-      return openSpan({ wait: waited, late: step.late ?? "any", next: following }, now, valueOf) ?? [];
+      return openSpan({ wait: waited, late: latestOf(step, waited, pass), next: following }, now, valueOf) ?? [];
     });
   });
   return widest(spans);

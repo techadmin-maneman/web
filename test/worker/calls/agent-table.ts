@@ -13,6 +13,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { ReadFor } from "../../../src/policy/call-agents.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import type { Standing } from "../../fixtures/agent-standings.ts";
@@ -154,7 +155,14 @@ export async function aKind() {
   const minute = (at: number) => {
     placing.clock = after(at);
     const pass = {
-      ...{ db: env.DB, now: after(at), log: createLogger(), hours: 18, valueOf: () => null },
+      ...{
+        db: env.DB,
+        now: after(at),
+        log: createLogger(),
+        hours: 18,
+        valueOf: () => null,
+        promotionTimes: PROMOTION_TIMES,
+      },
       kinds: { call: callStep },
     };
     const calling = { provider, settings: null, requestId: "calls", limits, budget: createCallBudget(40) };

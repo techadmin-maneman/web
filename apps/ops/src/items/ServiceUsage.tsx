@@ -92,7 +92,7 @@ export function ServiceUsage({
       title={words.title}
       actions={
         mayChange && (
-          <DrawerButton icon={VERBS.change} label={words.change} title={words.title}>
+          <DrawerButton size="small" icon={VERBS.change} label={words.change} title={words.title}>
             {() => <UsageEditor consumables={consumables} onSaved={onSaved} />}
           </DrawerButton>
         )

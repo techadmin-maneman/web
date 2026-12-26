@@ -255,6 +255,8 @@ export const VERBS = {
   /** A piece marked as failed. */
   flag: ACTION_ICONS.flag,
   addPhoto: ACTION_ICONS.image,
+  /** A note among ourselves, in a chat. */
+  addNote: ACTION_ICONS.stickyNote,
   enterCode: ACTION_ICONS.ticketPercent,
   scan: ACTION_ICONS.scanBarcode,
   choose: ACTION_ICONS.squareCheck,

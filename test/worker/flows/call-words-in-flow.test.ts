@@ -17,12 +17,14 @@ import { flowInFull } from "../../../src/domain/flows/flows.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition, type CallWords, type FlowStep } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { approve as approveKind } from "../calls/made-up-agents.ts";
 import { changedDuring } from "./timed-pass.ts";
 import { opsPublish } from "./edits.ts";
 
 const AT = { flow: "after", step: "ring" };
 const ASHA = { actor: { kind: "staff", id: "asha.nair@maneman.test" }, requestId: "made-up", now: NOW } as const;
 const saying = (en: string, more: Partial<CallWords> = {}): CallWords => ({
+  call_kind: "demo_booking",
   script: { en, hi: "नमस्ते {{1}}, क्या अभी बात हो सकती है?" },
   asks: [{ key: "wants", name: "Wants a demo", type: "yes_no" }],
   tries: 3,
@@ -82,6 +84,7 @@ const EN = { one: ONE.script.en, two: TWO.script.en };
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
+  await approveKind("demo_booking", { finds: ONE.asks });
   await write(ONE);
   expect(await approve()).toEqual(DONE);
   const row = await env.DB.prepare(
@@ -422,7 +425,7 @@ describe("a call's words in its flow", () => {
     });
   });
 
-  it("are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
+  it("with no kind are not approved where a branch reads an answer they no longer find out, or find out as another kind", async () => {
     const row = await inFlow(env.DB, "after");
     if (row === null) throw new Error("no flow");
     const [ring, ...rest] = row.newest.steps;
@@ -434,12 +437,12 @@ describe("a call's words in its flow", () => {
       paths: [{ when: [{ step: "ring", answer: "wants", is: true }], next: next.id }],
       otherwise: next.id,
     };
-    const flow = { ...row.newest, steps: [{ ...ring, next: "asked" }, asked, ...rest] };
+    const flow = { ...row.newest, steps: [{ ...ring, call_kind: undefined, next: "asked" }, asked, ...rest] };
     await env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'after' AND definition = ?2")
       .bind(JSON.stringify(flow), row.text)
       .run();
     for (const asks of [[], [{ key: "wants", name: "Wants a demo", type: "day" as const }]]) {
-      await write(saying(TWO.script.en, { asks }));
+      await write(saying(TWO.script.en, { asks, call_kind: undefined }));
       expect(await approve()).toMatchObject({
         outcome: "refused",
         why: "asks",
@@ -447,7 +450,9 @@ describe("a call's words in its flow", () => {
       });
       expect(await said()).toEqual([EN.one, null]);
     }
-    await write(saying(TWO.script.en, { asks: [{ key: "wants", name: "Wants to come", type: "yes_no" }] }));
+    await write(
+      saying(TWO.script.en, { call_kind: undefined, asks: [{ key: "wants", name: "Wants to come", type: "yes_no" }] }),
+    );
     expect(await approve()).toEqual(DONE);
   });
 
@@ -510,17 +515,6 @@ describe("a call's words in its flow", () => {
       expect((await callStanding(env.DB, OWN)).going?.words.script.en).toBe(EN.two);
       expect(await draft(TWO)).toEqual({ kind: "done" });
     });
-  });
-
-  it("tell every answer the call has had, each as it last was", async () => {
-    const day = { key: "day", name: "Day that suits", type: "day" } as const;
-    const renamed = { key: "wants", name: "Wants to come", type: "yes_no" } as const;
-    for (const asks of [[renamed], [day]]) {
-      await write(saying(TWO.script.en, { asks }));
-      await approve();
-      await publish();
-    }
-    expect((await callStanding(env.DB, AT)).usedAsks).toEqual([renamed, day]);
   });
 
   it("go further back each time, and from the first on to those left", async () => {

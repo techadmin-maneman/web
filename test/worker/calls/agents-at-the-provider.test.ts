@@ -58,7 +58,7 @@ it("makes an agent in our name, with its prompt in both languages and what a cal
   const body = sent[0]?.body as { agent_config: Json; composition_by_language: Record<string, Json[]> };
   expect(body.agent_config).toMatchObject({
     agent_name: "maneman/staging/service_due",
-    agent_welcome_message: "नमस्ते {first_name}",
+    agent_welcome_message: "नमस्ते{space_name}",
   });
   expect(body).not.toHaveProperty("agent_prompts");
   for (const language of ["en", "hi"])
@@ -79,7 +79,9 @@ it("saves a version with the prompt in both of the forms asked for, then makes t
   expect(await agents.save("agent-1", specOf())).toEqual({ state: "done", value: "version-4" });
   expect(sent[0]?.body).toMatchObject({
     agent_prompts: {
-      task_1: { system_prompt: expect.stringMatching(/week went[^]*\{script\}[^]*\{questions\}$/) as string },
+      task_1: {
+        system_prompt: expect.stringMatching(/week went[^]*\{script\}[^]*\{questions\}[^]*\{about\}$/) as string,
+      },
     },
   });
   expect(await agents.goLive("agent-1", "version-4")).toEqual({ state: "done", value: null });
@@ -127,7 +129,8 @@ describe("what its calls are read for", () => {
     const categories = await madeOf(specOf());
     expect(categories.map(({ name, dispositions }) => [name, dispositions.length])).toEqual([
       ["result", 1],
-      ["answers", 3],
+      // Those of the kind, who spoke, and the first name they gave.
+      ["answers", 5],
       ["score", 4],
     ]);
     // GPT-4.1 mini, what is used where none is named, "stops working on 31 Dec 2026":
@@ -190,7 +193,7 @@ it("says which words of ours were changed there, the first name as we write it",
   await agents.make(specOf());
   const body = JSON.stringify({ ...sent[0]?.body });
   const { agent_config, composition_by_language } = JSON.parse(
-    body.replaceAll("Hello {first_name}", "Hi {first_name}").replaceAll("Ask how the week went.", "Ask nothing."),
+    body.replaceAll("Hello{space_name}", "Hi{space_name}").replaceAll("Ask how the week went.", "Ask nothing."),
   ) as Record<string, Json>;
   answers["GET /v3/agent/agent-1"] = () => Response.json({ ...agent_config, composition_by_language });
   const edited = await agents.edited("agent-1", specOf());

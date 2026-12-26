@@ -11,6 +11,7 @@ import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
 import { PERSON_LIMITS } from "../../../src/policy/person-limits.ts";
+import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { databaseThrough } from "../database/migrations.ts";
 import { SOURCES } from "./sources.ts";
@@ -22,6 +23,7 @@ const FIGURES = {
   ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
   personLimits: PERSON_LIMITS,
   promotionTimes: PROMOTION_TIMES,
+  reminderHour: DAY_BEFORE_REMINDER_HOUR,
 };
 const db = databaseThrough();
 const versionsOf = (flow: string) =>
@@ -32,6 +34,7 @@ const versionsOf = (flow: string) =>
       Number(row.version),
       FlowDefinition.parse(JSON.parse(String(row.definition))),
     ]);
+const HOURS = { hours: DAY_BEFORE_REMINDER_HOUR, promotionTimes: PROMOTION_TIMES };
 const pass = { now: new Date("2026-09-21T12:30:00Z"), valueOf: () => 1 } as unknown as Pass;
 const served = (source: Source, versions: readonly (readonly [number, FlowDefinition])[]) => {
   const flow: FlowToRun = { id: source.flow, version: versions.at(-1)?.[0] ?? 0, versions: new Map(versions) };
@@ -50,7 +53,7 @@ describe("the flows a release brought", () => {
 
 describe("when a flow's runs are closed", () => {
   const settings = figuresOf(FIGURES);
-  const at = { now: new Date("2026-09-21T12:30:00Z"), valueOf: settings } as unknown as Pass;
+  const at = { ...HOURS, now: new Date("2026-09-21T12:30:00Z"), valueOf: settings } as unknown as Pass;
   it.each(SOURCES.map(([source]) => [source.flow, source.waits.join(" "), source] as const))(
     "is as its job says while no wait is changed, %s %s",
     (flow, _waits, source) => {

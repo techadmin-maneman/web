@@ -178,7 +178,7 @@ export function Registrations({ cities, reread }: { cities: Cities; reread: () =
       count={cities.registrations.length}
       actions={
         access.mayCall("POST /api/gst-registrations") && (
-          <DrawerButton icon={VERBS.add} label={copy.add}>
+          <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
             {(close) => (
               <RegistrationForm
                 onAdded={async () => {

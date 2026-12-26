@@ -7566,7 +7566,273 @@
    "automate": "test"
   },
   {
+   "id": "M660",
+   "class": "privacy",
+   "triggers": [
+    "vendor",
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "what somebody typed freely, sent to a vendor: it goes only where each of its words is on a list of what may go, and never wherever no pattern of what may not was found; a test holds the list to names, numbers, money, health, ways in and orders, and the share of ordinary made-up notes that goes is given",
+   "source": "PR 51, first review: failed by security and logic",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/free-text.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M661",
+   "class": "person",
+   "triggers": [
+    "vendor",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a name or an answer kept from a call only where the call was read for who spoke and it was the person themselves, and a name only where they are heard giving it in what was said: not what a provider alone says was given",
+   "source": "PR 51, first review: failed by security and logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/calls-with-no-name.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M662",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "every way a thing can end without having been tried at all (switched off, refused, never ready, out of time) ends under the one name for that, never as tried and unanswered",
+   "source": "PR 51, the audit of its first head",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/never-rung.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M663",
+   "class": "state",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a choice that has nothing to choose from yet, in every place that asks for it: each says so and leads to where one is made",
+   "source": "PR 51, first review: failed by ui",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-flow-kind-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M664",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "an element that is always there and often empty (a place read out from), put before what was first: rules by first child, or by what it follows, stop holding for it, though the element draws no box",
+   "source": "PR 51, own find: the pictures taken after a fix",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/flow-calls.e2e.ts",
+   "automate": "test"
+  },
+  {
    "id": "M656",
+   "class": "privacy",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "each part somebody typed of an address is checked by itself before it reaches an outside service (a code, a key, an account, a number, an e-mail): one that fails is left out and the rest goes, a compound word (gatecode, padlock) caught as its stem is",
+   "source": "PR 51, the audit of its third head",
+   "added": "2026-12-25",
+   "ref": "test/node/calls/told-of-them.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M657",
+   "class": "state",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a fact kept from what somebody said is kept only where their whole turn is the answer to our asking for it, never where it is found among other words",
+   "source": "PR 51, the audit of its third head",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/said-names.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M658",
+   "class": "state",
+   "triggers": [
+    "data",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "where somebody is, wherever it is told or acted on: by the one rule the console goes by, a city staff set among it, never by a pincode read apart",
+   "source": "PR 51, third review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/what-is-known.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M659",
+   "class": "privacy",
+   "triggers": [
+    "messaging",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a list of words that may go out is read whole, word by word, by two readers apart, for any that is also a name or a complaint: a guard made of names thought of first holds only those",
+   "source": "PR 51, third review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/everyday-words.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M665",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a thing that cannot be begun because of what was so before it was reached (a stop, no number), beside one ended by the same thing while it waited: both come to the one name, and the check after it sends both the same way",
+   "source": "PR 51, fifth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/calls/never-rung.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M666",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a list of words that hold a text back is measured on lines written by somebody who has not seen it, both what must stay and what must go, and what it cannot know is said in Known limits and never called closed",
+   "source": "PR 51, third to fifth reviews: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/free-text.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M667",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule that lets a message be written at another time is held by a test that sends it (sendMessage) as well as writes it: that day, tried again later that day, and the day after, as the sender asks its step again with a pass of its own",
+   "source": "PR 51, seventh review: failed by logic, found by security too",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M668",
+   "class": "state",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a time ops may set is tried at a value other than the usual one, with every job that looks at the same people in between (the night's look, a look after a change told), and is required of the pass, so that one that leaves it out does not compile",
+   "source": "PR 51, seventh review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M669",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a span of time widened for one kind of message is widened for that kind alone, as a run looked for past its day is taken on and ended: where ops changed the days for an evening and back, their message is lost",
+   "source": "PR 51, own find before the eighth review",
+   "added": "2026-12-25",
+   "ref": "test/node/flows/promotion-span.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M670",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule that lets a message go later than its day is tried with what it was ahead of (the visit) falling in between: before it, as it begins, and begun between the writing and the sending, at the usual hours and not only at odd ones",
+   "source": "PR 51, eighth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M671",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about the day a run is about is tried for every day a run can have (a visit, one called off, a service due, free visits ending) and with words that name a day, today, tomorrow and yesterday, in both languages, as sent",
+   "source": "PR 51, ninth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M672",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about what a flow's message may say is tried on every kind of message a flow sends: ops' own from scratch, a copy of one of ours, and one of ours reworded in a release's flow",
+   "source": "PR 51, tenth review: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/worker/flows/around-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M673",
+   "class": "state",
+   "triggers": [
+    "jobs",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a rule about words that name a day covers the ways of counting to it (in 2 days, two days ago, the day after tomorrow, परसों, दो दिन में), in figures and in words, ahead and gone by, in both languages, wherever the count stands. Free words are never read by a list of the phrases or marks round them, which is never whole: the rule takes the safe side for anything it can't tell apart, and says so",
+   "source": "PR 51, eleventh, twelfth and thirteenth reviews: failed by logic",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/days-counted.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M674",
+   "class": "privacy",
+   "triggers": [
+    "vendor",
+    "person",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a loose match of names (by sound, across scripts) is used only to hold back; where a match lets words through, the name is matched as it is written, and tried with a name in Hindi letters against another person's that sounds alike",
+   "source": "PR 51, twelfth review: failed by security",
+   "added": "2026-12-25",
+   "ref": "test/node/policy/call-told.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M675",
    "class": "focus",
    "triggers": [
     "ui",
@@ -7581,7 +7847,7 @@
    "automate": "test"
   },
   {
-   "id": "M657",
+   "id": "M676",
    "class": "async",
    "triggers": [
     "ui",
@@ -7596,7 +7862,7 @@
    "automate": "test"
   },
   {
-   "id": "M658",
+   "id": "M677",
    "class": "layout",
    "triggers": [
     "ui",
@@ -7610,7 +7876,7 @@
    "automate": "test"
   },
   {
-   "id": "M659",
+   "id": "M678",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7624,7 +7890,7 @@
    "automate": "test"
   },
   {
-   "id": "M660",
+   "id": "M679",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7638,7 +7904,7 @@
    "automate": "visual"
   },
   {
-   "id": "M661",
+   "id": "M680",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7652,7 +7918,7 @@
    "automate": "visual"
   },
   {
-   "id": "M662",
+   "id": "M681",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7666,7 +7932,7 @@
    "automate": "test"
   },
   {
-   "id": "M663",
+   "id": "M682",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7680,7 +7946,7 @@
    "automate": "visual"
   },
   {
-   "id": "M664",
+   "id": "M683",
    "class": "ui",
    "triggers": [
     "ui"
@@ -7693,7 +7959,7 @@
    "automate": "test"
   },
   {
-   "id": "M665",
+   "id": "M684",
    "class": "layout",
    "triggers": [
     "style",
@@ -7707,7 +7973,7 @@
    "automate": "test"
   },
   {
-   "id": "M666",
+   "id": "M685",
    "class": "ui",
    "triggers": [
     "ui",
@@ -7721,7 +7987,7 @@
    "automate": "test"
   },
   {
-   "id": "M667",
+   "id": "M686",
    "class": "async",
    "triggers": [
     "async",
@@ -7735,7 +8001,7 @@
    "automate": "test"
   },
   {
-   "id": "M668",
+   "id": "M687",
    "class": "layout",
    "triggers": [
     "style"
@@ -7748,7 +8014,78 @@
    "automate": "test"
   },
   {
-   "id": "M669",
+   "id": "M688",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what comes by itself beneath a control that grew (a scan's answer, a warning, a misread code's box), not only what a press opens: in sight above the pinned foot at 390 by 664 and at 360 px with text at 130%",
+   "source": "PR-67-round-4",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M689",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what is said of an entry, tried by every way it comes in (read, typed, reopened, checked again) and every answer, the part that says it drawn afresh between the two included: the flag that brings it into view is kept above that part",
+   "source": "PR-67-round-5",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M690",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a size, text scale or setting a test or a picture is taken at: read back from the drawn page and asserted there, never only set; one set before the page loads may not hold",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M691",
+   "class": "ui",
+   "triggers": [
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a flag that brings an answer into view: put back when something else on the screen is tapped or the entry is emptied, so the page stays under the finger",
+   "source": "PR-67-round-6",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/scan-buttons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M692",
+   "class": "layout",
+   "triggers": [
+    "shared",
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's usual size changed: every screen that draws it beside a part it sizes by hand, screens the change never edits included, pictured or measured",
+   "source": "PR-67-round-8",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/cancel-size.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M693",
    "class": "ui",
    "triggers": [
     "style",
@@ -7762,7 +8099,7 @@
    "automate": "test"
   },
   {
-   "id": "M670",
+   "id": "M694",
    "class": "ui",
    "triggers": [
     "shared"
@@ -7775,7 +8112,7 @@
    "automate": "test"
   },
   {
-   "id": "M671",
+   "id": "M695",
    "class": "async",
    "triggers": [
     "async",
@@ -7789,7 +8126,7 @@
    "automate": "test"
   },
   {
-   "id": "M672",
+   "id": "M696",
    "class": "async",
    "triggers": [
     "async",
@@ -7803,7 +8140,7 @@
    "automate": "test"
   },
   {
-   "id": "M673",
+   "id": "M697",
    "class": "a11y",
    "triggers": [
     "ui",
@@ -7817,7 +8154,49 @@
    "automate": "test"
   },
   {
-   "id": "M674",
+   "id": "M698",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a path a person's safety hangs on: every step that can wait added up and timed by a clock from the finger down, each row by when it is sent and when they are told; no step waits on an earlier try, and what is slow says so",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-times.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M699",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be read first opens over any other panel at once, stays over one that opens by itself after it, and leaves what is typed beneath as it was",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M700",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a page that loads itself again (a new build, a file a release removed) while something is on its way or unread: it waits, by packages/web-kit/page-hold.ts",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/web-kit-sw-update.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M701",
    "class": "async",
    "triggers": [
     "async",
@@ -7831,7 +8210,7 @@
    "automate": "test"
   },
   {
-   "id": "M675",
+   "id": "M702",
    "class": "layout",
    "triggers": [
     "ui",
@@ -7845,7 +8224,7 @@
    "automate": "test"
   },
   {
-   "id": "M676",
+   "id": "M703",
    "class": "layout",
    "triggers": [
     "ui",
@@ -7860,7 +8239,7 @@
    "automate": "test"
   },
   {
-   "id": "M677",
+   "id": "M704",
    "class": "layout",
    "triggers": [
     "ui",

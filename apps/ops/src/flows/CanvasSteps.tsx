@@ -9,7 +9,18 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { flowPage as copy, flows } from "../content/flows.ts";
 import { AddHere } from "./AddMenu.tsx";
-import { Changed, fallWords, Folded, Held, lineOf, Lock, PathHead, STEP_ICONS, StepBadge } from "./FlowParts.tsx";
+import {
+  Changed,
+  fallWords,
+  Folded,
+  Held,
+  KindLine,
+  lineOf,
+  Lock,
+  PathHead,
+  STEP_ICONS,
+  StepBadge,
+} from "./FlowParts.tsx";
 import { betweenWords } from "./drawer-words.ts";
 import { otherWay, stopsHere, type Drop, type Path, type TreeNode, type WorkStep } from "./flow-tree.ts";
 import { isChosen, isSwapped, type FlowPage } from "./flow-view.ts";
@@ -46,7 +57,7 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
         <span className={styles.badges}>
           <Changed page={page} part={step.id} />
           <Lock page={page} step={step.id} />
-          {step.kind !== "branch" && <StepBadge page={page} step={step} />}
+          <StepBadge page={page} step={step} />
         </span>
       </span>
       {(step.kind !== "call" || step.name !== undefined) && (
@@ -56,6 +67,7 @@ function CardBody({ page, step }: CardProps<"message" | "call" | "branch">) {
       )}
       {step.kind !== "branch" && (
         <>
+          <KindLine page={page} step={step} className={styles.line} />
           <span className={styles.line}>{lineOf(page, step)}</span>
           <Held page={page} step={step} className={styles.held} />
         </>

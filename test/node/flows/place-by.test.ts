@@ -2,7 +2,7 @@
 // 24 September 2026, at three in the afternoon in India.
 
 import { describe, expect, it } from "vitest";
-import { aheadOf } from "../../../src/policy/flow-place-by.ts";
+import { aheadOf, cannotRing } from "../../../src/policy/flow-place-by.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
 
 const VISIT = new Date("2026-09-24T09:30:00.000Z");
@@ -79,5 +79,30 @@ describe("the last moment a step may be placed", () => {
   it("says which visit time a step is ahead of", () => {
     expect(aheadIn(FLOW, "first")?.visit).toEqual(VISIT);
     expect(aheadIn(FLOW, "since")).toBeNull();
+  });
+});
+
+describe("a call begun now", () => {
+  const at = (time: string, day = 23) => new Date(`2026-09-${String(day)}T${time}:00+05:30`);
+  const ALL_DAY = { opens: 540, closes: 1260 };
+
+  // Its own hours are from ten to seven.
+  it.each([
+    ["within its hours", at("18:59"), at("19:00"), at("18:59", 24), ALL_DAY, false],
+    ["as its hours end, the visit the next day", at("19:00"), at("19:00"), at("19:00", 24), ALL_DAY, true],
+    ["as its hours end, the visit days on", at("19:00"), at("19:00", 25), at("19:00", 24), ALL_DAY, false],
+    ["before its hours that day", at("06:00"), at("19:00"), at("06:00", 24), ALL_DAY, false],
+    ["before its hours, over before they come", at("06:00"), at("19:00"), at("10:00"), ALL_DAY, true],
+    ["with no visit, over in the night", at("20:00"), undefined, at("23:59"), ALL_DAY, true],
+    [
+      "within hours that never meet those ops set",
+      at("12:00"),
+      at("19:00"),
+      at("12:00", 24),
+      { opens: 1140, closes: 1260 },
+      true,
+    ],
+  ])("%s", (_, now, by, longest, times, isNever) => {
+    expect(cannotRing({ hours }, { now, by, longest, times })).toBe(isNever);
   });
 });

@@ -11,8 +11,10 @@ import { said as copy } from "../../apps/ops/src/content/said.ts";
 import { CallDrawer } from "../../apps/ops/src/flows/CallDrawer.tsx";
 import type { CallStanding, CallWords } from "../../apps/ops/src/flows/call-said.ts";
 import type { FlowPage } from "../../apps/ops/src/flows/flow-view.ts";
+import { settingsPath } from "../../apps/ops/src/route.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { CALL_TIMES } from "../../src/policy/calls.ts";
+import { CALL_KINDS } from "../node/apps/ops/flow-reads.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
@@ -46,7 +48,6 @@ const live: CallStanding = {
   },
   ...{
     longest: { script: 2000, name: 80 },
-    used_asks: [...HEARD.words.asks, { key: "answer", name: "कौन सा", type: "day" }],
     calls_on: true,
   },
 };
@@ -110,9 +111,10 @@ afterEach(() => {
 const step = {
   ...{ id: "ring", kind: "call", ...HEARD.words, hours: { from: 10, to: 19 }, if_none: "end", next: "end" },
 } as unknown as Extract<FlowStep, { kind: "call" }>;
-const open = async (call: CallStanding | null) => {
+const open = async (call: CallStanding | null, more: Partial<FlowPage["flow"]> = {}) => {
   kept = call;
-  const steps = { definition: { steps: [step] }, awaiting_yes: {}, call_hours: CALL_TIMES };
+  const kinds = { call_kinds: CALL_KINDS, retired_kinds: [], versions: [], version: null, lost: [] };
+  const steps = { definition: { steps: [step] }, awaiting_yes: {}, call_hours: CALL_TIMES, ...kinds, ...more };
   const flow = { id: "after_demo", name: "After the demo", ...steps };
   const shown = { flow, editing: null, reread, choose: leave } as unknown as FlowPage;
   await act(async () => {
@@ -159,7 +161,7 @@ describe("a call's words changed in its drawer", () => {
   it("name the words they were written over, and keep the other language and the answers", async () => {
     await open(live);
     write = takes(draft);
-    await change(0, "Hi {first name}, is now good?");
+    await change(1, "Hi {first name}, is now good?");
     const words = { ...HEARD.words, script: { en: "Hi {{1}}, is now good?", hi: HEARD.words.script.hi } };
     expect(sent).toEqual([{ call: "PATCH /words", body: { words, revision: GOING } }]);
     expect(reread).toHaveBeenCalled();
@@ -170,7 +172,7 @@ describe("a call's words changed in its drawer", () => {
   it("say what is wrong with them, and stay in the box", async () => {
     await open(live);
     write = () => refused("invalid_request", 400, ["script.price"]);
-    await change(0, "Hi {first name}, only Rs. 500.");
+    await change(1, "Hi {first name}, only Rs. 500.");
     expect(text()).toContain(callSaid.errors.price);
     expect(document.querySelector("textarea")?.value).toContain("Rs. 500");
   });
@@ -197,20 +199,6 @@ describe("a call's words changed in its drawer", () => {
     expect(text()).toContain(copy.notApproved);
   });
 
-  it("give a new answer no key that one taken out had", async () => {
-    await open(live);
-    write = takes(draft);
-    await press(callSaid.finds.add);
-    const box = document.querySelector<HTMLInputElement>("input");
-    act(() => {
-      if (box !== null) Reflect.set(HTMLInputElement.prototype, "value", "कौन सा दिन", box);
-      box?.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await press(callSaid.finds.add);
-    const asks = [...HEARD.words.asks, { key: "answer_2", name: "कौन सा दिन", type: "yes_no" }];
-    expect(sent).toMatchObject([{ call: "PATCH /words", body: { words: { asks } } }]);
-  });
-
   it("are not offered to be discarded where that leaves nothing", async () => {
     const came = { words: HEARD.words, approved: null, revision: null };
     await open({ ...draft, going: came, history: [], leaves: null });
@@ -233,10 +221,9 @@ describe("a call's words changed in its drawer", () => {
 });
 
 describe("what is typed in a call's drawer and not saved", () => {
-  // The pencils in their order: the words, the answer, how late, the tries.
+  // The pencils in their order: the kind, the words, how late, the tries.
   const BOXES = [
-    ["the words", 0, "Hi {first name}, half a sentence", "The English you typed isn’t saved."],
-    ["an answer", 1, "Wants to wait", "The answer you typed isn’t saved."],
+    ["the words", 1, "Hi {first name}, half a sentence", "The English you typed isn’t saved."],
     ["the tries", 3, "2", "The change to the tries you typed isn’t saved."],
   ] as const;
 
@@ -270,36 +257,19 @@ describe("what is typed in a call's drawer and not saved", () => {
 
   it("is asked about by name where there are two", async () => {
     await open(draft);
-    await type(1, "Wants to wait");
-    await type(0, "Hi {first name}, half a sentence");
+    await type(3, "2");
+    await type(1, "Hi {first name}, half a sentence");
     await press(CLOSE);
-    expect(text()).toContain("The English and answer you typed aren’t saved.");
+    expect(text()).toContain("The English and change to the tries you typed aren’t saved.");
   });
 
   it("is asked about before a test takes the drawer's place", async () => {
     await open(live);
-    await type(1, "Wants to wait");
+    await type(1, "Hi {first name}, half a sentence");
     await press(copy.test.title);
-    expect(text()).toContain("The answer you typed isn’t saved.");
+    expect(text()).toContain("The English you typed isn’t saved.");
     await press(copy.unsaved.yes);
     expect(text()).toContain(copy.test.to);
-  });
-
-  it("is asked about where it is an answer to be added", async () => {
-    await open(draft);
-    await press(callSaid.finds.add);
-    await press(CLOSE);
-    expect(leave).toHaveBeenCalledOnce();
-    leave.mockClear();
-    const box = typed();
-    if (box === null) throw new Error("no box");
-    act(() => {
-      Reflect.set(Object.getPrototypeOf(box) as object, "value", "Best day", box);
-      box.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await press(CLOSE);
-    expect(leave).not.toHaveBeenCalled();
-    expect(text()).toContain("The answer you typed isn’t saved.");
   });
 
   it.each(BOXES)("stays in its box as the words heard now are read: %s", async (_, at, value) => {
@@ -316,7 +286,7 @@ describe("what is typed in a call's drawer and not saved", () => {
     await open(draft);
     kept = draftOf(saying("Hi {{1}}, who changed this?", NEXT.script.hi), KARAN, LATER);
     write = () => refused("superseded", 409);
-    await change(0, "Hi {first name}, mine.");
+    await change(1, "Hi {first name}, mine.");
     expect(text()).toContain(copy.errors.superseded);
     expect(typed()?.value).toBe("Hi {first name}, mine.");
     write = takes(draft);
@@ -481,8 +451,8 @@ describe("the words a call has had", () => {
   });
 });
 
-describe("what a call finds out, while something is sent", () => {
-  it("is neither added to nor taken from, as the words it would be kept with are changing", async () => {
+describe("while something is sent", () => {
+  it("nothing else is changed, as the words it would be kept with are changing", async () => {
     await open(draft);
     let answer: (response: Response) => void = () => undefined;
     write = () =>
@@ -491,17 +461,128 @@ describe("what a call finds out, while something is sent", () => {
       }) as unknown as Response;
     await press(copy.discard.button);
     await press(copy.discard.button);
-    const uses = () =>
-      [callSaid.finds.remove("Wants a demo"), callSaid.finds.add].map((name) => buttonsOf(name)[0]?.disabled);
-    expect(uses()).toEqual([true, true]);
     const areWaiting = () => new Set(pencils().map((each) => each.disabled || each.ariaDisabled === "true"));
     expect(areWaiting()).toEqual(new Set([true]));
     await act(async () => {
       answer(takes(live)());
       await answered();
     });
-    expect(uses()).toEqual([false, false]);
     expect(areWaiting()).toEqual(new Set([false]));
+  });
+});
+
+describe("a call's kind in its drawer", () => {
+  const ofKind = (words: CallWords, call_kind: string): CallWords => ({
+    ...words,
+    ...{ call_kind, asks: CALL_KINDS.find(({ id }) => id === call_kind)?.finds ?? [] },
+  });
+  const heard = { ...HEARD, words: ofKind(HEARD.words, "demo") };
+  const demo: CallStanding = { ...live, going: { ...heard, revision: GOING ?? "" }, history: [heard] };
+  const service: CallStanding = {
+    ...demo,
+    ...{ standing: "draft", leaves: "heard", revision: DRAFT ?? "" },
+    new: { words: ofKind(HEARD.words, "service"), set: NEHA, approved: null, revision: DRAFT ?? "" },
+  };
+  const choose = async (kind: string) => {
+    await act(async () => {
+      pencils()[0]?.click();
+      await answered();
+    });
+    const box = document.querySelector("select");
+    act(() => {
+      if (box !== null) Reflect.set(HTMLSelectElement.prototype, "value", kind, box);
+      box?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await press(EDITING.save);
+  };
+
+  it("is asked for where there is none, and is not saved as none", async () => {
+    await open(live);
+    expect(text()).toContain(callSaid.kind.notes.none);
+    expect(text()).toContain(callSaid.kind.none);
+    expect(text()).not.toContain(callSaid.told);
+    await choose("");
+    expect(text()).toContain(callSaid.errors.kind);
+    expect(sent).toEqual([]);
+  });
+
+  it("says none is approved yet, with the way to where one is", async () => {
+    await open(live, { call_kinds: [] });
+    const said = document.querySelector("[role=status]");
+    expect(said?.textContent).toContain(callSaid.kind.unapproved);
+    expect(said?.querySelector("a")?.getAttribute("href")).toBe(settingsPath("kinds-of-call"));
+  });
+
+  it("has what comes with one just saved read out, from a place that was there before", async () => {
+    await open(demo);
+    const status = document.querySelector("[role=status]");
+    expect(status?.textContent).toBe("");
+    write = takes(service);
+    await choose("service");
+    expect(document.querySelector("[role=status]")).toBe(status);
+    expect(status?.textContent).toContain("Service due is getting ready.");
+  });
+
+  it("is kept with the words as they stand, which are then to approve again", async () => {
+    await open(demo);
+    write = takes(service);
+    await choose("service");
+    const words = { ...heard.words, call_kind: "service" };
+    expect(sent).toEqual([{ call: "PATCH /words", body: { words, revision: GOING } }]);
+    expect(reread).toHaveBeenCalled();
+    expect(buttonsOf(copy.approve.title)).toHaveLength(1);
+  });
+
+  it("is not sent where the same one is chosen", async () => {
+    await open(demo);
+    await choose("demo");
+    expect(sent).toEqual([]);
+  });
+
+  it("brings its answers and what it is told, neither of them changed here", async () => {
+    await open(demo);
+    for (const words of ["What holds them back", "Time, Family", "First name, Area"]) expect(text()).toContain(words);
+    // The kind, the words, how late and the tries.
+    expect(pencils()).toHaveLength(4);
+    expect(text()).not.toContain(callSaid.finds.isNew);
+  });
+
+  it("is that of the version shown", async () => {
+    await open(service);
+    const shown = () => [...document.querySelectorAll("a, dt")].filter((each) => each.closest("[hidden]") === null);
+    const names = () => shown().map((each) => each.textContent.trim());
+    expect(names()).toContain("Service due");
+    expect(names()).not.toContain("Wants a demo");
+    await press(copy.versions.now);
+    expect(names()).toContain("Demo booking");
+    expect(names()).not.toContain("Service due");
+    expect(names()).toContain("Wants a demo");
+  });
+
+  it("is read again as its words are approved, over the one before", async () => {
+    await open(service);
+    await press(copy.approve.title);
+    expect(text()).toContain(callSaid.kind.label);
+    expect(text()).toContain("Service due");
+    expect(text()).toContain("Demo booking");
+  });
+
+  it.each([
+    [["call_kind.gone"], callSaid.errors.gone],
+    [["en.price"], callSaid.errors.price],
+  ])("says why it was refused, by %s", async (fields, words) => {
+    await open(demo);
+    write = () => refused("invalid_request", 400, fields);
+    await choose("service");
+    expect(text()).toContain(words);
+    expect(document.querySelector("select")?.value).toBe("service");
+  });
+
+  it("only reads where the flow is locked, and asks nothing of whoever may not change it", async () => {
+    await open({ ...live, locked: true });
+    expect(pencils()).toHaveLength(0);
+    expect(text()).toContain(callSaid.kind.none);
+    expect(text()).not.toContain(callSaid.kind.notes.none);
   });
 });
 

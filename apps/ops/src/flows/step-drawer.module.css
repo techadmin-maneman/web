@@ -45,8 +45,16 @@
   margin-top: 0;
 }
 
+.kind {
+  margin-bottom: var(--sp-8);
+}
+
 .finds {
-  margin: var(--sp-16) 0;
+  margin: var(--sp-12) 0 var(--sp-20);
+}
+
+.answers {
+  margin: var(--sp-12) 0 0;
 }
 
 .items {
@@ -59,27 +67,25 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
-/* What a call finds out: its name and its type on one line, and a list's choices beneath. */
+/* What a call finds out, an answer a line, in the columns of the rows about it. */
 .answer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-8);
-  width: 100%;
+  display: grid;
+  grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
+  gap: var(--sp-16);
+  align-items: baseline;
+  padding: var(--sp-4) 0;
+}
+
+.answer > dt {
+  color: var(--ui-text-muted);
+}
+
+.answer > dd {
+  margin: 0;
 }
 
 .answer > * {
-  flex: 1 1 50%;
-  width: auto;
-  min-width: 0;
-  max-width: none;
-}
-
-.answer > select {
-  flex: 1 1 30%;
-}
-
-.answer > select + * {
-  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* What was said on a test of a call, a turn at a time (./CallResult.tsx). */

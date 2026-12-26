@@ -2,6 +2,7 @@
 
 import { clockOf } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import type { Lost } from "./call-said.ts";
 import { NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { flowPage, tree } from "./flows.ts";
 import { listed } from "./said.ts";
@@ -169,6 +170,8 @@ export const editing = {
       end: (end: string) => end,
     },
     now: (what: string, before: string, now: string) => `${what}: ${before}, now ${now}`,
+    kind: (name: string) => `kind ${name}`,
+    noKind: "not chosen",
     /** Several places have quotes of their own. */
     after: (place: string) => (place.startsWith("“") ? `after ${place}` : `after “${place}”`),
     /** Which of a flow's waits one is, by the times they come at. */
@@ -202,6 +205,7 @@ export const editing = {
     fallRemoved: (change: string, on: string) => `Removed: Fall-off, ${change}: on “${on}”`,
   },
   checks: {
+    kinds: "Every call has a kind, and branches ask what it finds out",
     waits: "The waits are in order",
     launches: "Launch messages go only to those who said yes",
     leads: "Every path and fall-off leads somewhere",
@@ -215,6 +219,7 @@ export const editing = {
     launchesOn: (message: string, path: string) => `“${message}” is about launches. Take it off the path “${path}”.`,
     empty: "Nothing is sent yet. Add a message or a call.",
     day: (wait: string) => `“${wait}” counts from a day not everyone here has.`,
+    until: (message: string) => `“${message}” may go until a visit not everyone here has.`,
     nowhere: (what: string) => `“${what}” leads nowhere. Choose where they go.`,
     fall: (on: string, change: string) => `On “${on}”, the fall-off “${change}” leads nowhere. Choose where they go.`,
     unreached: (step: string) => `Nothing leads to “${step}”. Remove it.`,
@@ -233,6 +238,11 @@ export const editing = {
     untrueNow: (message: string, word: string) =>
       `“${message}” says “${word}”, and now goes at another time. Change its words or when it goes.`,
     words: (step: string) => `“${step}” has words that can’t go out yet.`,
+    noKind: (call: string) => `“${call}” has no kind of call. Choose one.`,
+    answerGone: (call: string, kind: string, { answer, choice }: Lost) =>
+      `“${call}” is ${kind} now, which ${
+        choice === null ? `doesn’t find out “${answer}”` : `has no choice “${choice}” in “${answer}”`
+      }. Change the branch, or the kind.`,
     callsOff: "Calls aren’t switched on yet.",
     whole: "The flow doesn’t join up. Discard the changes and start again.",
   },

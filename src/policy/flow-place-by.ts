@@ -79,6 +79,29 @@ export const callTimesNow = (valueOf: ValueOf): CallTimes => ({
 });
 
 /**
+ * Whether a call begun now can be placed at no minute before it is over: its hours never meet those ops set, or the next
+ * of them come once `by`, the last moment it may reach them, or its longest is past.
+ */
+export function cannotRing(
+  { hours }: Pick<Action, "hours">,
+  {
+    now,
+    by,
+    longest,
+    times,
+  }: { readonly now: Date; readonly by: Date | undefined; readonly longest: Date; readonly times: CallTimes },
+): boolean {
+  const between = hours === undefined ? null : rungBetween(hours, times);
+  if (between === null) return true;
+  const today = indiaDate(now);
+  const minute = (now.getTime() - indiaInstant(today, "00:00").getTime()) / 60_000;
+  const opensOn = (day: string) => new Date(indiaInstant(day, "00:00").getTime() + between.opens * 60_000);
+  const later = minute < between.opens ? opensOn(today) : opensOn(addDays(today, 1));
+  const next = minute >= between.opens && minute < between.closes ? now : later;
+  return next >= longest || (by !== undefined && next >= by);
+}
+
+/**
  * The calls nobody is rung by, whenever their visit is: their own hours never meet those ops set, or a wait before one
  * ends the day before what it is ahead of, once that day's hours are over.
  */

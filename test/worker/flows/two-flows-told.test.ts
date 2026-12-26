@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { putInForce } from "../../../src/domain/flows/publishing.ts";
 import type { Others } from "../../../src/domain/flows/sharing.ts";
-import { settingValues } from "../../../src/domain/flows/flows.ts";
+import { readsNow } from "../../../src/domain/flows/flows.ts";
 import { enterIfAble, switchFlow } from "../../../src/domain/flows/switching.ts";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -100,10 +100,7 @@ async function takesOver(steps: Told): Promise<void> {
   const draft = { version: 1, text, definition };
   const others = { booking: "on", moves: "on", day: "off" } as const;
   const before = async () => {
-    await enterIfAble(
-      { db: env.DB, now: later(-400), log: createLogger(), valueOf: await settingValues(env.DB) },
-      "day",
-    );
+    await enterIfAble(await readsNow(env.DB, later(-400), createLogger()), "day");
     return [];
   };
   const put = { ...by(-400), id: "two", draft, live: null, others, changes: null, before };

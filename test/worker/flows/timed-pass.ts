@@ -27,6 +27,7 @@ export const FIGURES: TimedFigures = {
   ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
   personLimits: PERSON_LIMITS,
   promotionTimes: PROMOTION_TIMES,
+  reminderHour: DAY_BEFORE_REMINDER_HOUR,
 };
 
 interface Given {

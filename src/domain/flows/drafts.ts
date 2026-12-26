@@ -10,12 +10,14 @@ import { unansweredIn, unansweredInMade } from "../../policy/flow-answers.ts";
 import { nightProblems } from "../../policy/flow-daytime.ts";
 import { flowChanges } from "../../policy/flow-diff.ts";
 import { editProblems, madeEditProblems, textOf, type CallsMaySay } from "../../policy/flow-edits.ts";
+import { kindProblems, withKindsAnswers } from "../../policy/flow-kinds.ts";
 import { FlowDefinition, StepLocks, type CallWords } from "../../policy/flows.ts";
 import { auditStatementWhen, opsEntry, type AuditAction, type Written } from "../platform/audit.ts";
-import { approvedCallWords } from "./call-wordings.ts";
+import { approvedCallWords, type Only } from "./call-wordings.ts";
 import { enterStarted, newlyStarted } from "./coming.ts";
 import { faultsNow, markOf } from "./draft-state.ts";
-import { settingValues } from "./flows.ts";
+import { readsNow } from "./flows.ts";
+import { kindsNow, noneRetiredSql } from "./kinds-now.ts";
 import { publishedAs, putInForce } from "./publishing.ts";
 import { goingOff, type Others, type Unchosen } from "./sharing.ts";
 import { enterIfAble } from "./switching.ts";
@@ -102,9 +104,22 @@ const wrote = async (db: D1Database, statements: D1PreparedStatement[]): Promise
 
 const landedOr = (landed: boolean): { readonly kind: "done" } | Refused => ({ kind: landed ? "done" : "moved" });
 
-/** What else a write waits on, its places numbered from the one given. */
-export type Only = (from: number) => { readonly sql: string; readonly binds: readonly (string | number)[] };
 const ALWAYS: Only = () => ({ sql: "1", binds: [] });
+/** Two conditions as one. */
+export const both =
+  (one: Only, other: Only): Only =>
+  (from) => {
+    const first = one(from);
+    const second = other(from + first.binds.length);
+    return { sql: `${first.sql} AND ${second.sql}`, binds: [...first.binds, ...second.binds] };
+  };
+/** That no kind its calls are of was retired since it was read. */
+export const kindsStand =
+  ({ steps }: Pick<FlowDefinition, "steps">): Only =>
+  (from) => ({
+    sql: noneRetiredSql(from),
+    binds: [JSON.stringify(steps.flatMap((step) => (step.kind === "call" ? (step.call_kind ?? []) : [])))],
+  });
 
 function discard(db: D1Database, edit: Edit, draft: NonNullable<Standing["draft"]>, only = ALWAYS) {
   const { sql, binds } = only(4);
@@ -137,32 +152,53 @@ function refusedBy(
 const changesOf = ({ live }: Standing, now: FlowDefinition): number | null =>
   live === null ? null : flowChanges(live.definition, now).length;
 
+/** A flow as text, but for the copy each call has of its kind's answers, which a kind that gains one changes by itself. */
+const ownTextOf = (flow: FlowDefinition): string =>
+  textOf({
+    ...flow,
+    steps: flow.steps.map((step) =>
+      step.kind === "call" && step.call_kind !== undefined ? { ...step, asks: [] } : step,
+    ),
+  });
 /** Whether an edit says what the version in force does. What starts one ops made is no change the page counts. */
 const saysTheSame = ({ live, made }: Standing, now: FlowDefinition): boolean =>
-  live !== null && flowChanges(live.definition, now).length === 0 && (!made || textOf(live.definition) === textOf(now));
+  live !== null &&
+  flowChanges(live.definition, now).length === 0 &&
+  (!made || ownTextOf(live.definition) === ownTextOf(now));
 
 type NotKept = Refused | { readonly kind: "refused"; readonly problems: string[] };
 interface DraftEdit extends Edit {
   readonly definition: FlowDefinition;
   /** A call's words that the same batch approves. */
   readonly approves?: { readonly step: string; readonly words: CallWords };
+  /** The call whose words are changed, and so its kind may be. */
+  readonly words?: string;
 }
 
 /** The writes that keep an edit as the flow's draft, none where it stands so already, each landing `only` where that holds. */
 export async function draftWrites(
   db: D1Database,
-  edit: DraftEdit,
+  given: DraftEdit,
   only: Only = ALWAYS,
 ): Promise<{ readonly kind: "writes"; readonly writes: D1PreparedStatement[] } | NotKept> {
-  const standing = await standingOf(db, edit);
+  const [standing, kinds] = await Promise.all([standingOf(db, given), kindsNow(db)]);
   if ("kind" in standing) return standing;
   const { live, draft } = standing;
+  const edit = { ...given, definition: withKindsAnswers(given.definition, kinds) };
+  const stands =
+    (draft === null ? null : read(() => storedJson(FlowDefinition, draft.text, "flow_versions.definition"))) ??
+    live?.definition ??
+    null;
   const calls = new Map<string, readonly CallWords[]>(await approvedCallWords(db, edit.id));
   if (edit.approves !== undefined) {
     const { step, words } = edit.approves;
     calls.set(step, [...(calls.get(step) ?? []), words]);
   }
-  const problems = [...refusedBy(edit.id, standing, edit.definition, calls), ...nightProblems(edit.definition)];
+  const problems = [
+    ...refusedBy(edit.id, standing, edit.definition, calls),
+    ...nightProblems(edit.definition),
+    ...kindProblems(stands, edit.definition, { kinds, moves: edit.words ?? null }),
+  ];
   if (problems.length > 0) return { kind: "refused", problems };
   if (saysTheSame(standing, edit.definition)) {
     return { kind: "writes", writes: draft === null ? [] : discard(db, edit, draft, only) };
@@ -170,7 +206,7 @@ export async function draftWrites(
   const text = JSON.stringify(edit.definition);
   if (text === draft?.text) return { kind: "writes", writes: [] };
   const last = live?.version ?? 0;
-  const { sql, binds } = only(draft === null ? 4 : 5);
+  const { sql, binds } = both(only, kindsStand(edit.definition))(draft === null ? 4 : 5);
   const change =
     draft === null
       ? db
@@ -223,10 +259,10 @@ export async function publishDraft(
   if (draft === null) return { kind: "moved" };
   const definition = read(() => storedJson(FlowDefinition, draft.text, "flow_versions.definition"));
   if (definition === null) return { kind: "faults", faults: [{ check: "whole", problem: "it cannot be read" }] };
-  const valueOf = await settingValues(db);
+  const reads = await readsNow(db, edit.now, log);
   const faults: PublishFault[] = [
     ...(await faultsNow(db, edit.id, definition, {
-      ...{ locks, made, valueOf, was: live?.definition ?? null },
+      ...{ locks, made, valueOf: reads.valueOf, was: live?.definition ?? null },
       callsOn: edit.callsOn ?? false,
     })),
     ...refusedBy(edit.id, standing, definition, await approvedCallWords(db, edit.id)).map((problem) => ({
@@ -235,7 +271,7 @@ export async function publishDraft(
     })),
   ];
   if (faults.length > 0) return { kind: "faults", faults };
-  const [reads, was] = [{ db, now: edit.now, log, valueOf }, live === null ? null : { id: edit.id, ...live }];
+  const was = live === null ? null : { id: edit.id, ...live };
   return putInForce(db, {
     ...{ id: edit.id, actor: edit.actor, requestId: edit.requestId, now: edit.now, others: edit.others },
     ...{ draft: { ...draft, definition }, live, changes: changesOf(standing, definition) },

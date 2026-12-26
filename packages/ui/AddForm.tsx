@@ -25,10 +25,10 @@ export function AddForm<Body>(props: {
   /** The names the API refuses the boxes by, each a Field's `box`, which says its own refusal. */
   readonly boxes: readonly string[];
   /**
-   * The box with no answer yet that the form cannot go without, by a name among `boxes`. Sent so, it goes nowhere, and
-   * the box says its words until it is answered.
+   * The box with no answer yet that the form cannot go without, or several, by names among `boxes`. Sent so, it goes
+   * nowhere, and each says its words until it is answered.
    */
-  readonly missing?: string | null;
+  readonly missing?: string | readonly string[] | null;
   readonly send: () => Promise<Answer<Body>>;
   readonly onAdded: (body: Body) => void | Promise<void>;
   /** Null where there is nothing to go back to, as for a list's first item. */
@@ -37,18 +37,18 @@ export function AddForm<Body>(props: {
 }) {
   const inDrawer = useContext(InDrawer);
   const [busy, once] = useOneAtATime();
-  const { missing = null } = props;
+  const missing = [props.missing ?? []].flat().join(" ");
   const [refused, setFailed] = useState<Failure | null>(null);
   const [incomplete, setIncomplete] = useState(false);
   const failed = useMemo(
-    () => (incomplete && missing !== null ? { code: "invalid_request", fields: [missing] } : refused),
+    () => (incomplete && missing !== "" ? { code: "invalid_request", fields: missing.split(" ") } : refused),
     [incomplete, missing, refused],
   );
   const add = () =>
     once(async () => {
       setFailed(null);
-      setIncomplete(missing !== null);
-      if (missing !== null) return;
+      setIncomplete(missing !== "");
+      if (missing !== "") return;
       const answer = await props.send();
       if (!answer.ok) {
         setFailed(answer);

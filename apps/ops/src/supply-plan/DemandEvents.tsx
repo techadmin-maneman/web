@@ -275,7 +275,7 @@ export function EventsPanel(props: {
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");
   // Added in a drawer from the panel's head, as the redesign draws it; it closes once the event is on the list.
   const adding = access.mayCall("POST /api/demand-events") && (
-    <DrawerButton icon={VERBS.add} label={copy.add}>
+    <DrawerButton size="small" icon={VERBS.add} label={copy.add}>
       {(close) => (
         <AddEvent
           cities={demand.cities}

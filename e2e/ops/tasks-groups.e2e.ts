@@ -361,7 +361,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
     const drawer = await detail(page, heading);
     const names = await drawer
       .getByRole("button", { name: /^(Copy link|Send again)/ })
-      .evaluateAll((all) => all.map((each) => each.getAttribute("aria-label")));
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
     await page.keyboard.press("Escape");
     return names;
   };

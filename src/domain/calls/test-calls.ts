@@ -8,17 +8,20 @@ import { createCallBudget } from "../../lib/call-budget.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Logger } from "../../log.ts";
+import { toldOfThem } from "../../policy/call-told.ts";
 import { scriptFor } from "../../policy/call-words.ts";
 import { answersOf, keptNote, type Answer, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { CallWords } from "../../policy/flows.ts";
+import { MADE_UP } from "../../policy/made-up-person.ts";
 import type { CallingProvider, Turn } from "../../providers/calling/index.ts";
 import { callStanding } from "../flows/call-standing.ts";
 import type { CallAt } from "../flows/call-wordings.ts";
+import { kindsNow } from "../flows/kinds-now.ts";
 import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { opsEntry, recordAudit, type Written } from "../platform/audit.ts";
+import { versionInUse } from "./call-agents.ts";
 import { kindsHeard } from "./hearing-stops.ts";
-import { kindOfStep } from "./kind-uses.ts";
 
 interface Context {
   readonly db: D1Database;
@@ -61,12 +64,11 @@ export async function placeTestCall(
   // While new words wait for a yes, a test would go in the old ones.
   const ready = next?.isDraft === true ? null : (next ?? going);
   if (ready?.revision !== test.revision) return refused("conflict");
-  const { script, asks } = ready.words;
+  const { script, asks, call_kind: kind = null } = ready.words;
   const firstName = staffFirstName(test.to);
   const said = scriptFor(script[test.language], firstName);
   // Words are approved in both languages at once, so one with none was never approved.
-  if (said === null || said.trim() === "") return refused("conflict");
-  const kind = await kindOfStep(db, test);
+  if (said.trim() === "") return refused("conflict");
   // As a client's: none is placed that a wish not to be called would not be heard on.
   if (kind !== null) {
     const heard = await kindsHeard({ db, provider, budget: createCallBudget(1), now: written.now, log }, [kind]);
@@ -76,6 +78,9 @@ export async function placeTestCall(
   const { flow, step, to, language } = test;
   const entry = opsEntry(written, "call_words.test", { kind: "call_words", id: flow }, { step, to, language });
   await recordAudit(db, entry, written.now);
+  const version = kind === null ? null : await versionInUse(db, provider.name, kind);
+  // Told of nobody real: only the name is theirs whom it rings.
+  const theirs = { ...MADE_UP, first_name: firstName, full_name: firstName };
   const placed = await provider.place({
     reference: referenceFor(test.revision),
     kind,
@@ -83,7 +88,8 @@ export async function placeTestCall(
     mobileE164: found.mobileE164,
     language,
     script: said,
-    asks,
+    asks: version?.finds ?? asks,
+    about: version === null ? "" : toldOfThem(version.told, theirs),
   });
   if (placed.state === "placed") return { state: "calling", id: placed.id };
   log.warn("test_call_failed", placed);
@@ -116,6 +122,13 @@ async function wordsTried(db: D1Database, { flow, step }: CallAt, reference: str
   return row === null ? null : storedJson(CallWords, row.words, "call_wordings.words");
 }
 
+/** What a call of these words finds out: its kind's answers, as its agent carries them, or its own where it has none. */
+async function findsOf(db: D1Database, { name }: CallingProvider, words: CallWords): Promise<readonly Ask[]> {
+  const { call_kind: kind, asks } = words;
+  if (kind === undefined) return asks;
+  return (await versionInUse(db, name, kind))?.finds ?? (await kindsNow(db)).get(kind) ?? asks;
+}
+
 /** What a test has come to by now; null for a call that is no test of this step's, so that no client's is ever told. */
 export async function readTestCall(
   { db, provider }: { readonly db: D1Database; readonly provider: CallingProvider },
@@ -129,13 +142,14 @@ export async function readTestCall(
   const words = await wordsTried(db, at, now.reference);
   if (words === null) return null;
   const { result, seconds, transcript } = now;
-  const answers = answersOf(words.asks, now.answers);
+  const asks = await findsOf(db, provider, words);
+  const answers = answersOf(asks, now.answers);
   return {
     state: "ended",
     result,
     seconds,
     note: keptNote(now.note),
-    found: words.asks.map(({ key, name, type }) => ({ name, type, answer: answers[key] ?? null })),
+    found: asks.map(({ key, name, type }) => ({ name, type, answer: answers[key] ?? null })),
     transcript,
   };
 }

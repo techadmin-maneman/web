@@ -15,9 +15,34 @@ const MOST = 20;
 export const FIRST_NAME = "{{1}}";
 export const saysFirstName = (script: string): boolean => script.includes(FIRST_NAME);
 
-/** A script as its person hears it; null where it says a name and there is none, as it is never said with a gap. */
-export const scriptFor = (script: string, firstName: string): string | null =>
-  saysFirstName(script) && firstName.trim() === "" ? null : script.replaceAll(FIRST_NAME, () => firstName);
+const GREETING = [
+  "hi|hello|hey|hii|helo|good (?:morning|afternoon|evening)|thanks|thank you|welcome|namaste|namaskar",
+  "नमस्ते|नमस्कार|हाय|हैलो|हेलो|हलो|सुप्रभात|धन्यवाद|शुक्रिया",
+].join("|");
+/** The first name as it is called out, with the space or the comma before it: after a greeting, or set off by commas. */
+const CALLED = new RegExp(
+  `(?:(?<=(?:^|[^\\p{L}\\p{M}])(?:${GREETING})(?: there)?)[ \\t]+|[ \\t]*,[ \\t]*)\\{\\{1\\}\\}(?=(?:[ \\t]+(?:ji|जी))?[ \\t]*(?:[,.!?।:;–—-]|$))`,
+  "giu",
+);
+
+/** A line with each first name called out in it, and the space or comma before that, given by `as`. */
+export const markCalled = (line: string, as: (before: string) => string): string =>
+  line.replace(CALLED, (called) => as(called.slice(0, -FIRST_NAME.length)));
+
+/** A line said to somebody whose name we do not have: "Hi {{1}}, this is Asha" is "Hi, this is Asha". Null where it cannot be read so. */
+export function withoutName(line: string): string | null {
+  const said = markCalled(line, () => "");
+  return saysFirstName(said) ? null : said;
+}
+
+/** What stands for a first name we do not have in words the assistant reads and never says. */
+export const NO_NAME = "(name not known)";
+
+/** What a call is for, as the assistant is given it for this person: with no name to say, it is told so. */
+export const scriptFor = (script: string, firstName: string): string =>
+  firstName.trim() === ""
+    ? (withoutName(script) ?? script.replaceAll(FIRST_NAME, NO_NAME))
+    : script.replaceAll(FIRST_NAME, () => firstName);
 
 export type Refusal = WordRefusal | "link";
 export type NameRefusal = Refusal | "line_break";
@@ -29,6 +54,8 @@ interface AskRefusal {
 export type CallWordRefusal =
   | { readonly at: "en" | "hi"; readonly why: Refusal | "language" }
   | { readonly at: "asks"; readonly ask: null; readonly why: "too_many" }
+  /** It names a kind of call that is not there, or is retired. */
+  | { readonly at: "call_kind"; readonly why: "gone" }
   /** `ask` is the place of the thing to find out that is refused, from 0. */
   | ({ readonly at: "asks"; readonly ask: number } & AskRefusal);
 

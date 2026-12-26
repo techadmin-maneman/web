@@ -83,7 +83,7 @@ export function ApproveAll({ flow, steps: asked, reread, onClose }: Props) {
     <Approval
       // One alone has no heading of its own.
       name={open.length === 1 && open[0] !== undefined ? open[0].name : flow.name}
-      steps={open.map((words) => ({ id: words.id, name: words.name, said: saidIn(words) }))}
+      steps={open.map((words) => ({ id: words.id, name: words.name, said: saidIn(words, flow) }))}
       moved={moved}
       busy={busy}
       refusal={refusal}

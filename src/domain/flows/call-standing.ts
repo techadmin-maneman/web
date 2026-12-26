@@ -8,6 +8,7 @@ import { callWordsOf, sameCallWords, type CallStep } from "../../policy/flow-wor
 import { FlowDefinition, type CallWords } from "../../policy/flows.ts";
 import type { Did } from "../messages/wordings.ts";
 import { allCallWordings, type CallAt, type CallWording } from "./call-wordings.ts";
+import { kindsNow } from "./kinds-now.ts";
 
 export interface InFlow {
   /** The draft as it is stored, or the version in force where there is none. */
@@ -87,8 +88,6 @@ export interface CallStanding {
   readonly leaves: "waiting" | "heard" | null;
   /** The words in force, then the others clients heard or that were approved before them; none before the call is. */
   readonly past: readonly CallWording[];
-  /** Every answer the call has had, by its key, as it last was: a branch may read one, so no other answer takes it. */
-  readonly usedAsks: readonly CallWords["asks"][number][];
   /** The newest words as they stand, which a change names; null where there are none. */
   readonly revision: string | null;
 }
@@ -116,18 +115,57 @@ export function pastFrom(
   return [inForce, ...before, ...left];
 }
 
+/**
+ * What a call says once new words not approved yet go: what its draft does, or, where that has its kind from them, the
+ * words approved before with what the draft says beside it. Null where the draft stays as it is.
+ */
+export function wordsBeneath(
+  approved: readonly CallWording[],
+  { live, drafted }: { readonly live: CallWords | undefined; readonly drafted: CallWords | undefined },
+): CallWords | null {
+  const known = [...(live === undefined ? [] : [live]), ...approved.toReversed().map(({ words }) => words)];
+  if (drafted === undefined || known.some((words) => sameCallWords(words, drafted))) return null;
+  const { call_kind: _, ...said } = callWordsOf(drafted);
+  const isSaid = (words: CallWords) => sameCallWords({ ...words, call_kind: "any" }, { ...said, call_kind: "any" });
+  return known.find(isSaid) ?? approved.at(-1)?.words ?? null;
+}
+
 export async function callStanding(db: D1Database, at: CallAt): Promise<CallStanding> {
-  const [wordings, flow, heard] = await Promise.all([allCallWordings(db, at), inFlow(db, at.flow), callHeard(db, at)]);
+  const [wordings, flow, heard, kinds] = await Promise.all([
+    allCallWordings(db, at),
+    inFlow(db, at.flow),
+    callHeard(db, at),
+    kindsNow(db),
+  ]);
+  // What one of a kind finds out is what the kind does now.
+  const inFull = <Words extends CallWords>(words: Words): Words => ({
+    ...words,
+    asks: [...(kinds.get(words.call_kind ?? "") ?? words.asks)],
+  });
+  const read = standingFrom({ wordings, flow, heard }, at);
+  const full = <Kept extends { readonly words: CallWords }>(kept: Kept): Kept => ({
+    ...kept,
+    words: inFull(kept.words),
+  });
+  const { going, next, past } = read;
+  return {
+    ...read,
+    going: going === null ? null : full(going),
+    next: next === null ? null : full(next),
+    past: past.map(full),
+  };
+}
+
+interface Read {
+  readonly wordings: readonly CallWording[];
+  readonly flow: InFlow | null;
+  readonly heard: readonly CallStep[];
+}
+function standingFrom({ wordings, flow, heard }: Read, at: CallAt): CallStanding {
   const approved = wordings.filter((each) => each.approved !== null);
   const newest = wordings.at(-1) ?? null;
   const live = callIn(flow?.live, at.step);
   const drafted = callIn(flow?.newest, at.step);
-  // The draft's own last: its branches stand beside those.
-  const said = [
-    ...heard.toReversed(),
-    ...wordings.map(({ words }) => words),
-    ...(drafted === undefined ? [] : [drafted]),
-  ];
   const heldAs = (step: CallStep) => {
     const {
       words,
@@ -153,7 +191,8 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
   const next = nextOf();
   const leavesOf = (): CallStanding["leaves"] => {
     if (next === null || approved.length === 0) return null;
-    const isHeard = live !== undefined && (drafted === undefined || sameCallWords(live, drafted));
+    const stays = (next.isDraft ? wordsBeneath(approved, { live, drafted }) : null) ?? drafted;
+    const isHeard = live !== undefined && (stays === undefined || sameCallWords(live, stays));
     if (next.isDraft) return isHeard ? "heard" : "waiting";
     return live === undefined ? null : "heard";
   };
@@ -162,7 +201,6 @@ export async function callStanding(db: D1Database, at: CallAt): Promise<CallStan
     next,
     leaves: leavesOf(),
     past: live === undefined ? [] : pastFrom(approved, live, heard),
-    usedAsks: [...new Map(said.flatMap(({ asks }) => asks.map((ask) => [ask.key, ask]))).values()],
     revision: newest?.revision ?? null,
   };
 }

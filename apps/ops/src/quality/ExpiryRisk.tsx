@@ -2,6 +2,7 @@
 // all be used before it expires at its place's pace, valued at its landed cost, with what to do about it, and done
 // from its row: moved or written off in Stock's own drawer.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { codeWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -192,7 +193,7 @@ function LoadedRisk({ risk, onGone }: { risk: Risk; onGone: () => void }) {
   // The risk is read again once the drawer has closed: the lot dealt with leaves the list only then.
   const gone = recorded !== null && !risk.lots.some((lot) => rowOf(lot) === recorded);
   useEffect(() => {
-    if (gone && document.activeElement === document.body) onGone();
+    if (gone && isFocusFree()) onGone();
   }, [gone, onGone]);
   const close = () => {
     setActing(null);

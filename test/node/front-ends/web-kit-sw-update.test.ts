@@ -120,6 +120,38 @@ describe("a page open on an app", () => {
     expect(incoming.posted).toEqual([kit.TAKE_OVER]);
   });
 
+  it("neither takes the build nor loads again while the page is held, and does what was asked once it is let go", async () => {
+    const kit = await opened("worker");
+    // The copy the page's own code has, read afresh with it.
+    const { begin } = await import("../../../packages/web-kit/mid-act.ts");
+    vi.useFakeTimers();
+    const letGo = (ended: () => void) => {
+      ended();
+      vi.advanceTimersByTime(1000);
+    };
+    const incoming = new FakeWorker();
+    registration.arrive(incoming);
+    incoming.become("installed");
+    kit.atRest(true);
+    const first = begin("sos");
+    turn("hidden");
+    letGo(first);
+    // By itself it takes it at its next quiet moment, not as the page is let go, in use again.
+    expect(incoming.posted).toEqual([]);
+
+    const second = begin("sos");
+    kit.applyUpdate();
+    expect(incoming.posted).toEqual([]);
+    letGo(second);
+    expect(incoming.posted).toEqual([kit.TAKE_OVER]);
+
+    const third = begin("sos");
+    container.dispatchEvent(new Event("controllerchange"));
+    expect(reload).not.toHaveBeenCalled();
+    letGo(third);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it("says nothing of the first worker, and is not reloaded when it takes over", async () => {
     const kit = await opened("none");
     const first = new FakeWorker();

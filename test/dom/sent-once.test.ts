@@ -237,6 +237,7 @@ describe("tasks chosen together", () => {
     await show("ops", barOf({ ...task, id: "98000000-0000-4000-8000-000000000002" }), nothing);
     await press(button(copy.assignTo));
     await press(button(copy.take(1)), "keyboard");
+    waitsBeside(button(staffName("anil@maneman.in")));
     await press(button(staffName("anil@maneman.in")));
     expect(sent).toHaveLength(1);
     expect(button(copy.take(1)).getAttribute("aria-busy")).toBe("true");

@@ -2,6 +2,7 @@
 // results, the answers a step asked it to find out, and which calls are tried again.
 
 import { indiaDate } from "../lib/india-time.ts";
+import type { Find } from "./call-kinds.ts";
 import type { Ask } from "./flow-asks.ts";
 
 export const CALL_RESULTS = [
@@ -17,12 +18,17 @@ export const CALL_RESULTS = [
 ] as const;
 export type CallResult = (typeof CALL_RESULTS)[number];
 
-/** What a step comes to whose call nobody may make (docs/decisions/0446-who-may-be-called.md). No provider's word: they were never rung. */
+/** What a step comes to whose call rang nobody (docs/decisions/0461-what-a-call-is-told.md). No provider's word: they were never rung. */
 export const NOT_CALLED = "not_called";
 
 /** What the Timeline says came of a call to a number nobody had proved: Growth's answer, nobody's in time, or the proof. */
 export const ASK_OUTCOMES = ["call", "dont_call", "passed", "proved"] as const;
 export type AskOutcome = (typeof ASK_OUTCOMES)[number];
+
+/** The most times one call is tried. */
+export const MOST_TRIES = 10;
+/** The longest name of a call, as its box on the page holds it to too. */
+export const LONGEST_CALL_NAME = 60;
 
 /** The hours of the day in India any call is placed between, at the widest. */
 export const CALL_HOURS = { from: 9, to: 21 } as const;
@@ -58,8 +64,23 @@ export const SAID_RESULTS = [
   "wrong_number",
 ] as const satisfies readonly CallResult[];
 
-/** The results of a call that reached nobody. */
-const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(["no_answer", "busy", "voicemail", "failed"]);
+/** Who spoke on a call: the person it was for, or somebody for them. Not known, it is taken for neither. */
+export const SPOKE = ["them", "somebody_else"] as const;
+export type Spoke = (typeof SPOKE)[number];
+
+/** What a call may come to where the person themselves talked: what is found out on any other may be somebody else's. */
+export const THEIR_OWN_RESULTS = [
+  "done",
+  "asked_for_person",
+  "asked_not_to_be_called",
+  "call_later",
+] as const satisfies readonly (typeof SAID_RESULTS)[number][];
+const THEIR_OWN: ReadonlySet<CallResult> = new Set<CallResult>(THEIR_OWN_RESULTS);
+export const isTheirOwn = (result: CallResult): boolean => THEIR_OWN.has(result);
+
+/** The results of a call that reached nobody; one that failed did where somebody spoke first. */
+export const UNREACHED_RESULTS = ["no_answer", "busy", "voicemail", "failed"] as const satisfies readonly CallResult[];
+const UNREACHED: ReadonlySet<CallResult> = new Set<CallResult>(UNREACHED_RESULTS);
 
 type Came = { readonly result: CallResult; readonly seconds: number };
 
@@ -70,6 +91,9 @@ export const isUnanswered = ({ result, seconds }: Came): boolean =>
 /** Whether a call is tried again. */
 export const isTriedAgain = (ended: Came, tries: { readonly made: number; readonly most: number }): boolean =>
   isUnanswered(ended) && tries.made < tries.most;
+
+/** All that is noted of a call somebody else took, whatever they said: it is for whoever reads of the call, Care first. */
+export const SOMEBODY_ELSE = "Somebody else answered.";
 
 const LONGEST_NOTE = 240;
 
@@ -95,13 +119,15 @@ function dayOf(given: string): string | null {
   return !Number.isNaN(at.getTime()) && indiaDate(at) === given ? given : null;
 }
 
+/** A time of day, "16:30". */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /**
  * What was given for one question, as its type has it: a yes or a number may come as text. Null where it does not fit,
  * which is an answer not known.
  */
-function answerOf(ask: Ask, given: unknown): Answer | null {
+function answerOf(ask: Ask | Find, given: unknown): Answer | null {
   switch (ask.type) {
     case "yes_no":
       if (given === "true" || given === "false") return given === "true";
@@ -111,6 +137,8 @@ function answerOf(ask: Ask, given: unknown): Answer | null {
       return typeof given === "number" && Number.isFinite(given) ? given : null;
     case "day":
       return typeof given === "string" ? dayOf(given) : null;
+    case "time":
+      return typeof given === "string" && TIME.test(given.trim()) ? given.trim() : null;
     case "one_of":
       return typeof given === "string" && ask.options.includes(given) ? given : null;
     case "words":
@@ -118,8 +146,8 @@ function answerOf(ask: Ask, given: unknown): Answer | null {
   }
 }
 
-/** The answers that fit what the step asked, by key. One missing, or of another type, is left out and never guessed. */
-export const answersOf = (asks: readonly Ask[], given: Readonly<Record<string, unknown>>): Answers =>
+/** The answers that fit what its kind, or a step of no kind, asked, by key. One missing, or of another type, is left out and never guessed. */
+export const answersOf = (asks: readonly (Ask | Find)[], given: Readonly<Record<string, unknown>>): Answers =>
   Object.fromEntries(
     asks.flatMap((ask) => {
       const answer = Object.hasOwn(given, ask.key) ? answerOf(ask, given[ask.key]) : null;

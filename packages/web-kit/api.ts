@@ -78,6 +78,8 @@ interface Sending {
   readonly headers?: Readonly<Record<string, string>>;
   /** How long to wait for this call, in milliseconds, in place of the client's own patience. */
   readonly patience?: number;
+  /** It goes on its way though the page is closed or put away meanwhile, as an SOS must. Small calls only. */
+  readonly keepalive?: true;
   /**
    * It changes nothing a screen shows, though it is not a GET: what is typed in a search, or a device's alerts given
    * again. One whose body says `confirm: false`, which asks what a write would do, is known without it.
@@ -296,6 +298,12 @@ async function refusalOf(response: Response): Promise<Refusal> {
   return read?.error ?? {};
 }
 
+/** How the browser is to send it, where that is not its usual way. */
+const wayOf = (redirect: RequestRedirect | undefined, { keepalive }: Asking) => ({
+  ...(redirect === undefined ? {} : { redirect }),
+  ...(keepalive === undefined ? {} : { keepalive }),
+});
+
 /** What a client does: a typed call for each method, and `request` for a URL the API gave, such as an upload's. */
 export interface Client<Paths, Code extends string> {
   get<P extends PathOf<Paths, "get">>(
@@ -377,6 +385,7 @@ const typedCall =
       ...(given?.body === undefined ? {} : { json: given.body }),
       ...(given?.headers === undefined ? {} : { headers: given.headers }),
       ...(given?.patience === undefined ? {} : { patience: given.patience }),
+      ...(given?.keepalive === undefined ? {} : { keepalive: given.keepalive }),
       ...(given?.looks === undefined ? {} : { looks: given.looks }),
     });
 
@@ -494,7 +503,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
         method,
         headers,
         ...(body === undefined ? {} : { body }),
-        ...(redirect === undefined ? {} : { redirect }),
+        ...wayOf(redirect, init),
       },
       init.patience ?? patienceFor(patience, method),
     );

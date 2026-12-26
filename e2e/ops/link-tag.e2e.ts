@@ -209,6 +209,8 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   const question = drawer(page).getByRole("group", { name: asks(RECORDED) });
   await remove.click();
   await expect(question).toBeVisible();
+  // One Cancel: the question's own.
+  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);
   await expect(save(page)).toHaveCount(0);
   await question.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
@@ -219,6 +221,28 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await remove.click();
   await drawer(page).getByRole("radio").nth(1).check();
   await expect(question).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
+});
+
+test("has Cancel first at its foot, then Remove, and Save last, on one line; Cancel closes it", async ({ page }) => {
+  await openTab(page, {
+    "GET /api/clients/{id}/attribution": json(TAGGED),
+    "GET /api/clients/{id}/link-tag/links": json({ links: [link] }),
+  });
+  await page.getByRole("button", { name: copy.again }).click();
+  const foot = [
+    drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true }),
+    drawer(page).getByRole("button", { name: copy.removing.label(CLIENT.name) }),
+    save(page),
+  ];
+  await expect(save(page)).toBeVisible();
+  const boxes = await Promise.all(foot.map((button) => button.boundingBox()));
+  const [first, second, last] = boxes.map((box) => box ?? { x: 0, y: 0, height: 0 });
+  expect([first?.x, second?.x, last?.x]).toEqual([...boxes.map((box) => box?.x ?? 0)].sort((a, b) => a - b));
+  expect(new Set(boxes.map((box) => box?.y)).size).toBe(1);
+  expect(new Set(boxes.map((box) => box?.height)).size).toBe(1);
+  await foot[0]?.click();
+  await expect(drawer(page)).toHaveCount(0);
 });
 
 test("draws the first touch's pencil as the pencil of the row beneath it", async ({ page }) => {

@@ -30,6 +30,12 @@ describe("the answers a call gives", () => {
     const given = { wears: "yes", day: "2027-02-30", years: "3 or so", why: "  ", hair: "Curly", extra: true };
     expect(answersOf(ASKS, given)).toEqual({});
   });
+
+  it("has a time of day, for a kind that asks one, only as one", () => {
+    const time = [{ key: "at", name: "Time", type: "time" as const }];
+    expect(answersOf(time, { at: "16:30" })).toEqual({ at: "16:30" });
+    for (const at of ["4 pm", "24:00", "16:60", 1630, null]) expect(answersOf(time, { at })).toEqual({});
+  });
 });
 
 it("has words in its person's own data for each thing a call can come to", () => {

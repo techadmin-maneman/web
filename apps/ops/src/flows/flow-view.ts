@@ -2,6 +2,7 @@
 // gone to.
 
 import { dayClock } from "@maneman/web-kit/dates";
+import { lostAnswersIn, withKindsAnswers, type LostAnswer } from "@rules/policy/flow-kinds.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { timeOfMinute } from "@rules/policy/promotion-times.ts";
 import type { components } from "../api-schema.ts";
@@ -16,6 +17,7 @@ type Message = Extract<FlowStep, { kind: "message" }>;
 
 export interface FlowView extends Omit<Flow, "links"> {
   readonly links: readonly { readonly setting: string; readonly key?: string; readonly value: number | null }[];
+  /** The version drawn, each call finding out what its kind does now. */
   readonly definition: FlowDefinition;
   /** As a release last brought it. */
   readonly brought?: FlowDefinition | undefined;
@@ -30,6 +32,8 @@ export interface FlowView extends Omit<Flow, "links"> {
   readonly isChanged: boolean;
   /** What the draft drawn changes: a step by its id, a path as `path:<id>`, a fall-off as `fall:<id>`. */
   readonly changed: ReadonlySet<string>;
+  /** What its branches ask after that their calls do not find out. */
+  readonly lost: readonly LostAnswer[];
 }
 
 export type Shown = "draft" | "live";
@@ -50,8 +54,9 @@ function changedAt({ steps }: FlowDefinition, change: Change): string | null {
 export function viewOf(flow: Flow, shown: Shown): FlowView | null {
   const draft = shown === "draft" ? flow.versions.find((each) => each.published_at === null) : undefined;
   const version = draft ?? flow.versions.find((each) => each.version === flow.version) ?? flow.versions[0];
-  const definition = version?.definition ?? null;
-  if (version === undefined || definition === null) return null;
+  const kept = version?.definition ?? null;
+  if (version === undefined || kept === null) return null;
+  const definition = withKindsAnswers(kept, new Map(flow.call_kinds.map(({ id, finds }) => [id, finds])));
   // The rows' own shape: an optional key the API leaves out is left out here.
   const links = flow.links.map(({ setting, key, value }) => ({
     setting,
@@ -69,6 +74,7 @@ export function viewOf(flow: Flow, shown: Shown): FlowView | null {
     swapped: version.swapped,
     isChanged: changes.length > 0,
     changed: new Set(changes.map((change) => changedAt(definition, change)).filter((at) => at !== null)),
+    lost: lostAnswersIn(definition),
   };
 }
 

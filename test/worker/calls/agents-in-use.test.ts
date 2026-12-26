@@ -9,6 +9,7 @@ import type { Pass } from "../../../src/domain/flows/pass.ts";
 import { callStep } from "../../../src/domain/flows/step-kinds.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
 import {
   namesOf,
@@ -40,6 +41,7 @@ const passAt = (now: Date): Pass => ({
   log: createLogger(),
   hours: 18,
   valueOf: () => null,
+  promotionTimes: PROMOTION_TIMES,
   kinds: { call: callStep },
 });
 const agent = (kind: string, live: string | null) =>
@@ -297,43 +299,36 @@ describe("a call of a kind whose agent is live", () => {
     expect(await kept()).toEqual({ ...before, answers: JSON.stringify({ bald: true }) });
   });
 
-  it.each(["opening_en", "opening_hi", "brief"])(
-    "is placed to nobody without a first name where its %s says one, as with a script",
-    async (part) => {
-      const says = { opening_en: "Hello", opening_hi: "नमस्ते", brief: "Ask how it is.", [part]: "नमस्ते {{1}}" };
-      await approve(KIND, says);
-      await run("UPDATE call_agents SET kind_version = kind_version + 1");
-      await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
-      await minute(1, provider());
-      expect(placed).toEqual([]);
-      expect(await theCall()).toMatchObject({ state: "ended", result: "failed" });
-    },
-  );
+  it("brings back an answer its kind gained since the flow was published", async () => {
+    const finds = [{ key: "best_time", name: "Best time for a visit", type: "time" as const }];
+    await approve(KIND, { finds });
+    await run("UPDATE call_agents SET kind_version = kind_version + 1");
+    await minute(1, provider());
+    const asked = namesOf({ finds, scorecard: [], never: [] }).answers.keys().next().value ?? "";
+    const extracted_data = nested("done", { [asked]: "16:30" });
+    await run("UPDATE calls SET ask_at = ?1", after(2).toISOString());
+    read = { id: "exec-1", status: "completed", conversation_duration: 9, extracted_data };
+    await minute(3, provider());
+    expect(await theCall()).toMatchObject({ result: "done", answers: JSON.stringify({ best_time: "16:30" }) });
+  });
 
-  it.each([
-    { file: "in use, that its kind picks", id: "lines", replaced: null, isPlaced: false },
-    { file: "replaced since its agent was brought in step", id: "lines", replaced: 0, isPlaced: false },
-    { file: "replaced before it was", id: "lines", replaced: -10, isPlaced: true },
-    { file: "its kind does not pick", id: "another", replaced: null, isPlaced: true },
-  ])("is placed to nobody without a first name where a file says one: $file", async ({ id, replaced, isPlaced }) => {
-    await approve(KIND, { opening_en: "Hello", opening_hi: "नमस्ते", brief: "Ask how it is.", library: ["lines"] });
-    await run("UPDATE call_agents SET kind_version = kind_version + 1, synced_at = ?1", after(-5).toISOString());
-    const at = after(-60).toISOString();
-    await run(
-      `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
-       VALUES (?1, 'Lines', 'lines', 'script', 'r', 'neha', ?2, ?2)`,
-      id,
-      at,
-    );
-    await run(
-      `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at, replaced_at)
-       VALUES ('lines-1', ?1, 1, 'script', 'Say: Namaste {{1}}, it is time.', 'h', ?2, NULLIF(?3, ''))`,
-      id,
-      at,
-      replaced === null ? "" : after(replaced).toISOString(),
-    );
+  it("is placed to somebody with no name, its words left without one", async () => {
     await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
     await minute(1, provider());
-    expect(placed).toHaveLength(isPlaced ? 1 : 0);
+    expect(placed).toMatchObject([{ user_data: { first_name: "(name not known)", space_name: "", comma_name: "" } }]);
+  });
+
+  it("brings the name with the space or the comma its opening has before it", async () => {
+    await minute(1, provider());
+    expect(placed).toMatchObject([{ user_data: { first_name: "Karan", space_name: " Karan", comma_name: ", Karan" } }]);
+  });
+
+  it("is placed to nobody with no name on an opening approved before it had to read without one", async () => {
+    await approve(KIND, { opening_en: "Am I speaking with {{1}}?" });
+    await run("UPDATE call_agents SET kind_version = kind_version + 1");
+    await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+    await minute(1, provider());
+    expect(placed).toEqual([]);
+    expect(await theCall()).toMatchObject({ state: "dropped", tries: 0, result: null });
   });
 });

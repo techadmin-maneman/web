@@ -1,6 +1,7 @@
 // Inventory › Kit templates (docs/decisions/0378-tools-and-kits.md): what fills a technician's kit in one go, such as
 // one for each clipper. A row opens to what is in it; its buttons issue it, copy it and change it.
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -120,7 +121,7 @@ function useTitleAfter(waiting: number) {
   // The templates are read again once the drawer has closed: with nobody left to issue to, Issue goes only then.
   const noneLeft = issued && waiting === 0;
   useEffect(() => {
-    if (noneLeft && document.activeElement === document.body) heading.current?.focus();
+    if (noneLeft && isFocusFree()) heading.current?.focus();
   }, [noneLeft]);
   const onDeleted = useHeadingAfter(heading);
   const onIssued = () => {

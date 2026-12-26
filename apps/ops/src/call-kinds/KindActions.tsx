@@ -148,6 +148,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
         <>
           {kind.draft !== null && kind.live !== null && (
             <PopoverItem
+              settling={busy}
               onClick={() => {
                 close();
                 ask({ what: "discard" });
@@ -157,6 +158,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
             </PopoverItem>
           )}
           <PopoverItem
+            settling={busy}
             onClick={() => {
               close();
               if (kind.keeps) setCame({ tone: "bad", words: copy.retire.keeps(kind.name) });

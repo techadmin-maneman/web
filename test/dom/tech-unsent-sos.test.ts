@@ -1,6 +1,7 @@
 // An SOS that did not reach ops (apps/tech/src/lib/sos.ts, apps/tech/src/frame/Safety.tsx): said over whatever screen the
-// technician is on by then, and after the app was closed, with when it was tried; never over one the API holds, nor to
-// another technician; gone once it has gone or the technician puts it away, by its cross and nothing else.
+// technician is on by then, over any panel open on it, and after the app was closed, with when it was tried; never over
+// one the API holds, nor to another technician; gone once it has gone or the technician puts it away, by its cross and
+// nothing else.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -10,7 +11,7 @@ import { safety } from "../../apps/tech/src/content.ts";
 import { onNewScreen, putAway, raiseSos, saySafe, signedOutSos, useSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
-import { isFree } from "../../packages/web-kit/mid-act.ts";
+import { topmost } from "../../packages/ui/useModal.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -97,9 +98,8 @@ const raise = () => {
     void raiseSos(null);
   });
 };
-const close = () => {
+const close = (sheet: Element | undefined = sheets()[0]) => {
   act(() => {
-    const [sheet] = sheets();
     sheet?.querySelector<HTMLButtonElement>(`button[aria-label="${safety.close}"]`)?.click();
     sheet?.dispatchEvent(new Event("close"));
   });
@@ -157,34 +157,48 @@ describe("said", () => {
     expect(plain(said() ?? "")).toContain("Not sent, Thu 12 Nov, 4:12 pm");
   });
 
-  it("after another panel, not beside it", async () => {
+  /** The frame's, and another panel on the screen with a box in it. */
+  const withAnother = (another: boolean) => {
     act(() => {
       root.render(
         createElement(
           Fragment,
           null,
           createElement(UnsentSos, { key: RAVI, technician: RAVI }),
-          createElement(Sheet, { key: "other", title: "Another", closeLabel: "Close" }),
+          another &&
+            createElement(
+              Sheet,
+              { key: "other", title: "Another", closeLabel: "Close" },
+              createElement("input", { defaultValue: "" }),
+            ),
         ),
       );
     });
+  };
+  const box = () => document.querySelector("input");
+
+  it("over another panel at once, which keeps what was typed in it", async () => {
+    withAnother(true);
+    const typed = box();
+    if (typed === null) throw new Error("no box");
+    typed.value = "Lace lifting at the left";
     raise();
     await wait();
+    expect(topmost()?.textContent).toContain(safety.failed);
+    close(topmost());
     expect(sheets().map((one) => one.querySelector("h2")?.textContent)).toEqual(["Another"]);
-    on("today");
-    await wait(0);
-    expect(said()).toBe(NOT_SENT);
+    expect(box()).toBe(typed);
+    expect(typed.value).toBe("Lace lifting at the left");
   });
-});
 
-it("holds the page until it has gone or is said not to have, and no longer", async () => {
-  on("today");
-  expect(isFree()).toBe(true);
-  raise();
-  expect(isFree()).toBe(false);
-  await wait();
-  expect(said()).toBe(NOT_SENT);
-  expect(isFree()).toBe(true);
+  it("over a panel that opens by itself once it is said", async () => {
+    withAnother(false);
+    raise();
+    await wait();
+    withAnother(true);
+    expect(sheets()).toHaveLength(2);
+    expect(topmost()?.textContent).toContain(safety.failed);
+  });
 });
 
 it("never takes a later SOS for the one they said they were safe from", async () => {
@@ -285,12 +299,40 @@ it("goes at the second try, and says so in the same sheet", async () => {
   expect(keptUnsentSos()).toBeNull();
 });
 
-it("goes one at a time, whichever screen it is raised from", async () => {
-  on("today");
+it("goes again though the one before is on its way, and one that reached ops is not undone by one that did not", async () => {
+  const { promise, reject } = Promise.withResolvers<Response>();
+  post = () => promise;
+  on("visit");
   raise();
+  await wait(4000);
+  post = raised;
   raise();
+  await wait(4000);
+  expect(posts).toBe(2);
+  reject(new TypeError("Failed to fetch"));
+  held = noAnswer;
   await wait();
-  expect(posts).toBe(1);
+  expect(sheets()).toHaveLength(0);
+  expect(keptUnsentSos()).toBeNull();
+});
+
+it("keeps its mark, put away, while another is on its way", async () => {
+  const first = Promise.withResolvers<Response>();
+  const second = Promise.withResolvers<Response>();
+  on("today");
+  for (const { promise } of [first, second]) {
+    post = () => promise;
+    raise();
+    await wait(1000);
+  }
+  first.reject(new TypeError("Failed to fetch"));
+  await wait(1000);
+  expect(said()).toBe(NOT_SENT);
+  close();
+  expect(keptUnsentSos()).not.toBeNull();
+  second.reject(new TypeError("Failed to fetch"));
+  await wait();
+  expect(said()).toBe(NOT_SENT);
 });
 
 describe("saying it did not go", () => {
@@ -370,6 +412,18 @@ describe("the session ending", () => {
     expect(said()).toBe(NOT_SENT);
   });
 
+  it("with the app closed since, is said over the sign-in with both calls, until its cross", async () => {
+    keepUnsentSos({ at: TRIED, job_id: null, technician_id: RAVI });
+    held = () => Promise.reject(new Error("asked with nobody signed in"));
+    on("today", null);
+    expect(said()).toBe(NOT_SENT);
+    expect(sheets()[0]?.querySelectorAll('a[href^="tel:"]')).toHaveLength(2);
+    await wait(600);
+    close();
+    expect(sheets()).toHaveLength(0);
+    expect(keptUnsentSos()).toBeNull();
+  });
+
   it("leaves nothing of it to another who signs in", async () => {
     on("today");
     raise();
@@ -405,6 +459,25 @@ describe("the session ending", () => {
     on("today", RAVI);
     await wait();
     expect(said()).toBe(NOT_SENT);
+  });
+
+  it("while it goes, says over the sign-in that it is on its way still, and then that it went", async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    post = () => promise;
+    on("visit");
+    raise();
+    await wait(1000);
+    end();
+    on("today", null);
+    await wait(5000);
+    expect(sheets()[0]?.textContent).toContain(safety.sending);
+    expect(sheets()[0]?.querySelectorAll('a[href^="tel:"]')).toHaveLength(2);
+    resolve(await raised());
+    await wait(0);
+    expect(sheets()[0]?.textContent).toContain(safety.sent("4:12 pm"));
+    // "I'm safe" needs them signed in.
+    expect(sheets()[0]?.textContent).not.toContain(safety.safe);
+    expect(keptUnsentSos()).toBeNull();
   });
 
   it("while it goes, is never said to another who has signed in before it fails", async () => {
