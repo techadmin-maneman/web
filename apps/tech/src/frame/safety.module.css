@@ -16,7 +16,6 @@
 .sos {
   min-height: calc(var(--sp-64) + var(--sp-12));
   font-size: var(--fs-18);
-  font-weight: var(--weight-semibold);
 }
 
 .foot {
