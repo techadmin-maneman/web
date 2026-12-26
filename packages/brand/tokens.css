@@ -338,6 +338,7 @@
   --ui-text: var(--white);
   --ui-title: var(--white);
   --ui-text-soft: var(--mist-300);
+  --chart-line: var(--ui-text-soft);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
   --ui-hint: var(--mist-300);
