@@ -118,6 +118,20 @@ const CLAIMS: OpsReply<"/api/tasks"> = {
 const box = (page: Parameters<typeof rows>[0], name: string) =>
   page.getByRole("checkbox", { name: opsCopy.tasks.bulk.choose(opsCopy.tasks.groups.partial_visit, name) });
 
+test("shades a chosen task's row to its last cell, the pointer on it or not", async ({ page }) => {
+  await open(page, BOARD);
+  const row = rows(page).filter({ hasText: PEOPLE[0] });
+  const grounds = () =>
+    row.evaluate((element) => [
+      ...new Set([...element.children].map((cell) => getComputedStyle(cell).backgroundColor)),
+    ]);
+  await box(page, PEOPLE[0]).check();
+  const over = await grounds();
+  await page.mouse.move(1, 1);
+  expect(over).toHaveLength(1);
+  expect(await grounds()).toEqual(over);
+});
+
 test("takes the tasks chosen, a run with Shift, each its own change, and keeps those refused chosen, saying why", async ({
   page,
 }) => {

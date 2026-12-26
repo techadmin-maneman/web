@@ -97,7 +97,8 @@ it("paints a row in a state from --row-ground alone, its last column in view too
 
 /**
  * Parts of a screen's own that have a state, none of them a shared row or fold: the app's tabs, the flows' add button and
- * cards, cards of a client, of a job to place and of a technician's week, and the camera's own page, which is a dialog.
+ * cards, cards of a client, of a job to place and of a technician's week, and the camera's own page, which is a dialog;
+ * and the tasks ticked, which name the shade their row stands on.
  */
 const OWN = [
   "apps/app/src/frame/shell.module.css",
@@ -105,6 +106,7 @@ const OWN = [
   "apps/ops/src/dispatch/tray.module.css",
   "apps/ops/src/flows/add-menu.module.css",
   "apps/ops/src/flows/flow-canvas.module.css",
+  "apps/ops/src/tasks/tasks-screen.module.css",
   "apps/ops/src/technicians/technicians.module.css",
   "apps/tech/src/camera/one-photo.module.css",
 ];

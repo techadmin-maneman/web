@@ -19,7 +19,6 @@ const HOLDS_NONE = [
   "apps/ops/src/care/thread.module.css .bubble",
   "apps/ops/src/clients/clients.module.css .recentCard",
   "apps/ops/src/dispatch/dispatch-screen.module.css .scroll",
-  "apps/ops/src/marketing/marketing.module.css .why:not(.places) :is(th, td).after",
   "apps/ops/src/technicians/technicians.module.css .weekDay",
 ];
 
