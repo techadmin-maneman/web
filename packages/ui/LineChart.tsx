@@ -27,8 +27,13 @@ export interface LineMark {
   readonly short: string;
 }
 
-const [TOP, TALL, STEP, LETTER] = [36, 152, 25, 6.4];
-const [LEFT, RIGHT, EDGE] = [34, 0, 14];
+const [TOP, STEP, LETTER] = [36, 25, 6.4];
+const [LEFT, EDGE] = [34, 14];
+/** How tall it is, and the room kept past its last point, with room and without. */
+const [WIDE, NARROW] = [
+  { tall: 152, past: 60 },
+  { tall: 108, past: 23 },
+] as const;
 /** Below this many pixels from one point to the next, every other name is left out and the short words are used. */
 const ROOMY = 70;
 
@@ -52,6 +57,8 @@ interface Drawn {
   readonly x: (at: number) => number;
   readonly y: (value: number) => number;
   readonly right: number;
+  /** Where the scale ends. */
+  readonly foot: number;
   readonly roomy: boolean;
 }
 
@@ -68,7 +75,7 @@ function pathOf(points: readonly LinePoint[], { x, y }: Drawn): string {
 
 /** Each moment, its words beside it where they do not run into the last one's. */
 function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly drawn: Drawn }) {
-  const { x, right, roomy } = drawn;
+  const { x, right, foot, roomy } = drawn;
   let taken = 0;
   return marks.map(({ key, at, label, short }) => {
     const words = roomy ? label : short;
@@ -79,7 +86,7 @@ function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly
     if (isRead) taken = start + wide + LETTER;
     return (
       <g key={key}>
-        <line className={styles.mark} x1={line} x2={line} y1={TOP - 8} y2={TOP + TALL} />
+        <line className={styles.mark} x1={line} x2={line} y1={TOP - 8} y2={foot} />
         {isRead && (
           <text className={start > line ? undefined : styles.end} x={start > line ? start : line - LETTER} y={TOP - 16}>
             {words}
@@ -91,15 +98,15 @@ function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly
 }
 
 function Names({ points, drawn }: { readonly points: readonly LinePoint[]; readonly drawn: Drawn }) {
-  const { x, roomy } = drawn;
+  const { x, foot, roomy } = drawn;
   return points.map(({ key, label, of, ofShort }, nth) => (
     <g key={key} className={styles.names}>
       {(roomy || (points.length - 1 - nth) % 2 === 0) && (
-        <text x={x(nth)} y={TOP + TALL + 20}>
+        <text x={x(nth)} y={foot + 20}>
           {label}
         </text>
       )}
-      <text x={x(nth)} y={TOP + TALL + 37}>
+      <text x={x(nth)} y={foot + 37}>
         {roomy ? of : ofShort}
       </text>
     </g>
@@ -123,10 +130,13 @@ export function LineChart({
   const values = points.flatMap(({ value }) => (value === null ? [] : [value]));
   // Half the scale is enough for most, and is let down for a figure or a level beneath it.
   const floor = Math.min(50, Math.floor(Math.min(low.value, ...values) / STEP) * STEP);
-  const right = width - RIGHT;
-  const pitch = (right - 60 - LEFT - EDGE) / Math.max(points.length - 1, 1);
-  const y = (value: number) => TOP + ((100 - value) / (100 - floor)) * TALL;
-  const drawn: Drawn = { x: (at) => LEFT + EDGE + at * pitch, y, right, roomy: pitch >= ROOMY };
+  const pitchOf = ({ past }: { readonly past: number }) =>
+    (width - past - LEFT - EDGE) / Math.max(points.length - 1, 1);
+  const roomy = pitchOf(WIDE) >= ROOMY;
+  const size = roomy ? WIDE : NARROW;
+  const pitch = pitchOf(size);
+  const y = (value: number) => TOP + ((100 - value) / (100 - floor)) * size.tall;
+  const drawn: Drawn = { x: (at) => LEFT + EDGE + at * pitch, y, right: width, foot: TOP + size.tall, roomy };
   const levels = Array.from({ length: (100 - floor) / STEP + 1 }, (_, nth) => 100 - nth * STEP);
   const last = points.findLastIndex(({ value }) => value !== null);
   return (
@@ -138,16 +148,16 @@ export function LineChart({
       </ul>
       <div ref={box} className={typeLook("caption", styles.box)}>
         {width > 0 && (
-          <svg width={width} height={TOP + TALL + 44} aria-hidden="true">
+          <svg width={width} height={drawn.foot + 44} aria-hidden="true">
             {levels.map((level) => (
               <g key={level}>
-                <line className={styles.level} x1={LEFT} x2={right} y1={y(level)} y2={y(level)} />
+                <line className={styles.level} x1={LEFT} x2={width} y1={y(level)} y2={y(level)} />
                 <text className={styles.scale} x={LEFT - 8} y={y(level) + 4}>
                   {level}
                 </text>
               </g>
             ))}
-            <line className={styles.low} x1={LEFT} x2={right} y1={y(low.value)} y2={y(low.value)} />
+            <line className={styles.low} x1={LEFT} x2={width} y1={y(low.value)} y2={y(low.value)} />
             <text className={styles.lowName} x={LEFT} y={y(low.value) + 14}>
               {low.label}
             </text>
@@ -158,7 +168,11 @@ export function LineChart({
                 value !== null && <circle key={key} className={styles.point} cx={drawn.x(nth)} cy={y(value)} r={5} />,
             )}
             {last >= 0 && (
-              <text className={typeLook("card")} x={drawn.x(last) + 10} y={y(points[last]?.value ?? 0) - 8}>
+              <text
+                className={typeLook("card", last === points.length - 1 && !roomy ? styles.end : undefined)}
+                x={last === points.length - 1 && !roomy ? width : drawn.x(last) + 10}
+                y={y(points[last]?.value ?? 0) - 8}
+              >
                 {points[last]?.value}
               </text>
             )}

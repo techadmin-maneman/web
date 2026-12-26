@@ -146,6 +146,7 @@
      consultation on a blue wash and edge, a replacement on the amber wash on the brand's brass edge. */
   --visit-service-edge: var(--ink);
   --visit-service-ground: var(--ui-raised);
+  --chart-line: var(--console-blue);
   --visit-consultation-edge: var(--console-blue);
   --visit-consultation-ground: var(--console-blue-wash);
   /* A consultation and fit in one visit: the first fit's ink, on the light blue edge that sets it apart. */

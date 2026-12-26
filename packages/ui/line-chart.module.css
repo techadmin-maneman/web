@@ -53,12 +53,12 @@
 
   .line {
     fill: none;
-    stroke: var(--ui-text-soft);
+    stroke: var(--chart-line, var(--ui-text-soft));
     stroke-width: var(--sp-2);
   }
 
   .point {
-    fill: var(--ui-text-soft);
+    fill: var(--chart-line, var(--ui-text-soft));
     stroke: var(--ui-raised);
     stroke-width: var(--sp-2);
   }
