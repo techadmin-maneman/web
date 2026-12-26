@@ -106,7 +106,8 @@ test("sets a template's own figures heavier than those of the lines it opens to"
   await open(page);
   await opener(page, "Starter kit").click();
   const own = row(page, "Starter kit");
-  // Open, it stands on the tint a quiet button is drawn in, so its buttons are lighter than it.
+  // Open, it stands on the tint a quiet button is drawn in, so its buttons are lighter than it, the pointer elsewhere.
+  await page.mouse.move(1, 1);
   await expect(own.getByRole("button").last()).toHaveCSS("background-color", "rgb(255, 255, 255)");
   const cost = (line: typeof own) => line.getByRole("cell", { name: /^Rs\. / });
   await expect(cost(own)).toHaveCSS("font-weight", "600");
