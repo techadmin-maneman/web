@@ -59,7 +59,7 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
 export function UnlinkAccount(props: UnlinkProps) {
   if (!useAccess().mayCall("POST /api/conversations/{id}/client/unlink")) return null;
   return (
-    <DrawerButton icon={VERBS.detach} label={copy.unlink.open(props.name)}>
+    <DrawerButton size="small" icon={VERBS.detach} label={copy.unlink.open(props.name)}>
       {(close) => (
         <Unlink
           {...props}

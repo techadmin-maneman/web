@@ -5,6 +5,7 @@ import type { FlowChange, PutOn } from "@rules/policy/flow-diff.ts";
 import { deniedIn } from "@rules/policy/flow-timing.ts";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { timesNamed } from "@rules/policy/time-words.ts";
+import { callSaid } from "../content/call-said.ts";
 import { drawers, editing } from "../content/flow-drawers.ts";
 import { CHANGES, steps, tree } from "../content/flows.ts";
 import {
@@ -21,6 +22,7 @@ import {
   tellApart,
   watchedWords,
 } from "./drawer-words.ts";
+import { goneName } from "./branch-reads.ts";
 import { dropOf, otherWay, pathOf, treeOf } from "./flow-tree.ts";
 import type { FlowView } from "./flow-view.ts";
 import { goesWords, lower, placeWords, waitWords, type FlowRead } from "./step-words.ts";
@@ -211,6 +213,10 @@ export function changeWords(was: FlowRead, now: FlowRead, change: FlowChange): s
         [drawers.goesTo(skipWords(was, before ?? "")), drawers.goesTo(skipWords(now, after ?? ""))],
       );
     }
+    case "call_kind": {
+      const [had, has] = [was, now].map((flow) => kindName(flow, change.step) ?? copy.noKind);
+      return copy.now(kindWords(now, change.step), copy.kind(had ?? ""), has ?? "");
+    }
     case "unless":
     case "call":
       return copy.changed(named(now, change.step));
@@ -259,6 +265,12 @@ const drafted = (flow: FlowRead, faults: readonly PublishFault[]): string[] => [
   ),
 ];
 
+/** The name of a call's kind; null where it has none that is there. */
+export function kindName({ definition, call_kinds: kinds = [] }: FlowRead, call: string): string | null {
+  const step = definition.steps.find(({ id }) => id === call);
+  return step?.kind === "call" ? (kinds.find(({ id }) => id === step.call_kind)?.name ?? null) : null;
+}
+
 function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFault[] = []): string {
   switch (fault.check) {
     case "launches": {
@@ -290,9 +302,19 @@ function faultWords(flow: FlowRead, fault: PublishFault, all: readonly PublishFa
       return wrong.whole;
     case "empty":
       return wrong.empty;
+    case "no_kind":
+      return flow.call_kinds?.length === 0 ? `${callSaid.kind.unapproved}.` : wrong.noKind(named(flow, fault.step));
+    case "answer_gone":
+      return wrong.answerGone(named(flow, fault.call), kindName(flow, fault.call) ?? "", {
+        answer: goneName(flow, fault.answer) ?? fault.answer,
+        choice: fault.choice,
+      });
     case "calls_off":
       return wrong.callsOff;
-    case "day":
+    case "day": {
+      const isMessage = flow.definition.steps.some(({ id, kind }) => id === fault.step && kind === "message");
+      return (isMessage ? wrong.until : wrong.day)(named(flow, fault.step));
+    }
     case "unreached":
     case "approved":
     case "words":
@@ -331,6 +353,8 @@ const CHECK_OF = {
   approved: "approved",
   words: "approved",
   new_words: "approved",
+  no_kind: "kinds",
+  answer_gone: "kinds",
   calls_off: null,
   untrue: null,
 } as const satisfies Record<PublishFault["check"], keyof typeof right | null>;
@@ -338,18 +362,21 @@ const CHECK_OF = {
 export interface Check {
   readonly isMet: boolean;
   readonly words: string;
+  /** Whether it leads to where a kind of call is approved. */
+  readonly leads?: boolean;
 }
 
 /** Every check in words: what is wrong first, then each that is met. */
 export function checksOf(flow: FlowRead, faults: readonly PublishFault[]): Check[] {
   const failed = new Set<string | null>(faults.map(({ check }) => CHECK_OF[check]));
+  if (!flow.definition.steps.some(({ kind }) => kind === "call")) failed.add("kinds");
   const bad = [...new Set(faults.map((fault) => faultWords(flow, fault, faults)))];
   // With nothing to send, no other check has anything to tell of.
   if (faults.some(({ check }) => check === "empty")) return bad.map((words) => ({ isMet: false, words }));
   const held = faults.flatMap((fault) => (fault.check === "new_words" ? [fault.standing] : []));
   const isWithWhatsApp = held.length > 0 && held.every((each) => each === "approved" || each === "with_whatsapp");
   return [
-    ...bad.map((words) => ({ isMet: false, words })),
+    ...bad.map((words) => ({ isMet: false, words, ...(words === `${callSaid.kind.unapproved}.` && { leads: true }) })),
     ...(isWithWhatsApp ? [{ isMet: true, words: ours }] : []),
     ...Object.entries(right).flatMap(([check, words]) => (failed.has(check) ? [] : [{ isMet: true, words }])),
   ];

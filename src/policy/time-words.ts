@@ -2,11 +2,21 @@
 // weeks on". At another time they would be untrue, so a flow is not published so nor words approved so
 // (./flow-timing.ts), and a message late for them is not sent (../queues/send-content.ts).
 
-const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "since", "either"] as const;
+import { DAY_MS } from "../lib/durations.ts";
+import { addDays } from "../lib/india-time.ts";
+import { mayCountDays } from "./days-counted.ts";
+
+const TIMES_NAMED = ["tomorrow", "today", "soon", "counted", "yesterday", "since", "either"] as const;
 export type TimeNamed = (typeof TIMES_NAMED)[number];
 
+/** A day by how far off it was as a message fell due: two for "in 2 days", less two for "2 days ago". */
+interface DaysOff {
+  readonly days: number;
+  readonly why: string;
+}
+
 /** Why a message would be untrue were it to go now, by the time its words might name; none for a time that holds. */
-export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>>;
+export type UntrueNow = Partial<Readonly<Record<TimeNamed, string>>> & { readonly daysOff?: DaysOff };
 
 /** A time a text names, and the words it does so in, as they are written. */
 export interface TimeSaid {
@@ -41,6 +51,9 @@ const ASKED_IN_HINDI =
   "(?:^|[.!?,;:।—–\\n]\\s*|(?<!\\p{L})कृपया )(?:हमें |अपन(?:ी|ा) (?:(?:मुफ़?्त|फ़?्री|अगल(?:ी|ा)) )?(?:विज़?िट|डेमो|फ़?िट|फ़?िटिंग) )?";
 const ASKED_WHOLE_IN_HINDI = " ही (?:(?:हमें )?(?:कॉल|मैसेज) करें|बुक करें|जवाब दें)\\s*(?:$|[.!;।\\n])";
 
+/** The word for tomorrow too, and named as that: which it is, only the day it is read on says. */
+const YESTERDAY_IN_HINDI = whole("कल");
+
 const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
   tomorrow: whole("tomorrow|कल"),
   today: whole(
@@ -53,9 +66,10 @@ const PATTERNS: Readonly<Record<TimeNamed, RegExp>> = {
     `(?:in|within) (?:about |around |the next )?(?:${MANY}) (?:${UNITS})|(?:${MANY}) (?:${UNITS}) (?:to go|from now)|` +
       `(?:${MANY_IN_HINDI}) (?:घंटे|घंटों|मिनट)(?: के अंदर| के भीतर| में)`,
   ),
+  yesterday: whole("yesterday"),
   // Hindi is written with the dot under फ and without.
   since: whole(
-    "(?:days?|weeks?|months?) (?:on|ago)|yesterday|last week|पिछले हफ़?्त(?:ा|े)|" +
+    "(?:days?|weeks?|months?) (?:on|ago)|last week|पिछले हफ़?्त(?:ा|े)|" +
       "(?:दिन(?:ों)?|हफ़?्त(?:ा|े|ों)|महीन(?:ा|े|ों)) पहले",
   ),
   /** Days or weeks away, still to come or gone by: "two days later", and परसों, which is either side of today. */
@@ -74,6 +88,27 @@ export function timesNamed(text: string): TimeSaid[] {
   });
 }
 
+/**
+ * What is untrue of a message that goes the day after it fell due, though it was true then: "today", but where that is
+ * the day it is about, "tomorrow" once that day has come, and "yesterday" once it is two days gone. Any other "tomorrow"
+ * may be of anything, and so may any count of days but the one that was right of it the day before.
+ */
+export function untrueADayOn(day: string | null, today: string): UntrueNow {
+  const why = "it fell due the day before";
+  const days = day === null ? 0 : (Date.parse(day) - Date.parse(addDays(today, -1))) / DAY_MS;
+  return {
+    ...(day === today ? {} : { today: why }),
+    ...(day === today ? { tomorrow: why } : {}),
+    ...(day === addDays(today, -2) ? { yesterday: why } : {}),
+    ...(days === 0 ? {} : { daysOff: { days, why } }),
+  };
+}
+
 /** Why a text is not sent now: the first time it names that no longer holds; undefined where all do. */
-export const untrueNow = (text: string, untrue: UntrueNow): string | undefined =>
-  timesNamed(text).flatMap(({ time }) => untrue[time] ?? [])[0];
+export function untrueNow(text: string, untrue: UntrueNow): string | undefined {
+  const [first] = timesNamed(text).flatMap(({ time }) => untrue[time] ?? []);
+  if (first !== undefined) return first;
+  const { yesterday, daysOff } = untrue;
+  if (yesterday !== undefined && YESTERDAY_IN_HINDI.test(text.normalize("NFC"))) return yesterday;
+  return daysOff !== undefined && mayCountDays(text, daysOff.days) ? daysOff.why : undefined;
+}

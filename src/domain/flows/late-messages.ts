@@ -8,6 +8,8 @@ import type { Logger } from "../../log.ts";
 import { consentOfMessage, type MessageConsent } from "../../policy/consents.ts";
 import { consentOfOwn } from "../../policy/own-messages.ts";
 import { isPromotionTime, nextPromotionTime } from "../../policy/promotion-times.ts";
+import type { UntrueNow } from "../../policy/time-words.ts";
+import { UNDER_LAUNCHES } from "../../policy/timed-messages.ts";
 import { hasVisitSince } from "../clients/fitted.ts";
 import { heldByCallSql } from "../messages/calls-that-hold.ts";
 import { claimSend, holdUntil } from "../messages/send-claim.ts";
@@ -63,7 +65,23 @@ async function stepRefused(db: D1Database, queued: Queued, now: Date): Promise<s
   const { kind, flow_id: flow, flow_run_id: runId, flow_step: step, created_at: writtenAt } = queued;
   // One of ops' own is asked that wherever it goes (./own-sends.ts).
   if (kind === "flow_message" || flow === null || runId === null || step === null) return null;
-  return stillGoes(db, { flow, runId, step, writtenAt, wasHeld: queued.late_from !== null }, now);
+  const stands = await stillGoes(db, { flow, runId, step, writtenAt, wasHeld: queued.late_from !== null }, now);
+  return "skip" in stands ? stands.skip : null;
+}
+
+/**
+ * What the words of one of the code's promotional messages may not say, ops having changed them, where it waited for the
+ * hours and goes the day after it fell due. Those of ops' own are asked with their step (./own-sends.ts).
+ */
+export async function untrueOnceCarried(
+  db: D1Database,
+  queued: Omit<Queued, "id" | "own">,
+  now: Date,
+): Promise<UntrueNow> {
+  const { kind, flow_id: flow, flow_run_id: runId, flow_step: step, created_at: writtenAt } = queued;
+  if (!UNDER_LAUNCHES.has(kind) || flow === null || runId === null || step === null) return {};
+  const stands = await stillGoes(db, { flow, runId, step, writtenAt, wasHeld: queued.late_from !== null }, now);
+  return "skip" in stands ? {} : stands.untrue;
 }
 
 /**

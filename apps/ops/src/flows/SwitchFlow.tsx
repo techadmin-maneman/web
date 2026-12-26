@@ -58,7 +58,7 @@ export function SwitchOff(props: SwitchProps & { readonly flow: Flow; readonly o
       >
         {turn.off}
       </Button>
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
@@ -101,7 +101,7 @@ export function SwitchOn(
       >
         {turn.on}
       </Button>
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

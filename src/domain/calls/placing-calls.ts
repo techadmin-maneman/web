@@ -6,19 +6,21 @@ import { mayCallNumber, type CallingSettings } from "../../config/calling-settin
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { standingRecord } from "../../lib/second-numbers.ts";
-import { scriptFor } from "../../policy/call-words.ts";
-import { answersOf, isTriedAgain, keptNote, type CallResult } from "../../policy/calls.ts";
-import { saysName } from "../../policy/call-agents.ts";
+import { withTheirName } from "../../policy/call-told.ts";
+import { scriptFor, withoutName } from "../../policy/call-words.ts";
+import { answersOf, isTheirOwn, isTriedAgain, keptNote, SOMEBODY_ELSE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
+import { firstNameSaid, NAME_SAID } from "../../policy/said-names.ts";
 import type { CallingProvider } from "../../providers/calling/index.ts";
+import { nameSaidOnCall } from "../clients/client-names.ts";
 import { goOn, letGo, type Pass, type Source } from "../flows/pass.ts";
 import { loadFlows, type TimedDone } from "../flows/timed.ts";
 import { leadStopStatements } from "../leads/stopped.ts";
 import { readsHindi } from "../messages/message-language.ts";
 import { toldToStop } from "../messages/stop-messages.ts";
-import { agentMissing, filesSayName } from "./call-agents.ts";
+import { agentMissing } from "./call-agents.ts";
 import { passAsks, settleAsks } from "./call-asks.ts";
 import { versionShapes } from "./call-kinds.ts";
 import {
@@ -29,9 +31,11 @@ import {
   callsToPlace,
   callsToRead,
   claimCall,
+  isStillTheirs,
   dropCalls,
   endTry,
   endUnanswered,
+  endUnrung,
   giveBack,
   giveResults,
   kindsDue,
@@ -45,6 +49,7 @@ import {
   type Served,
   type Try,
 } from "./calls.ts";
+import { isStillSo, whatItIsTold } from "./what-is-known.ts";
 import { kindsHeard } from "./hearing-stops.ts";
 import { neverRung, type FlowHours } from "./calls-never-rung.ts";
 import { endPastTries } from "./ending-calls.ts";
@@ -60,13 +65,7 @@ export interface Calling {
   readonly budget: CallBudget;
 }
 
-/** A step names its kind of call beside the rest of its shape, as src/domain/calls/kind-uses.ts reads it. */
-type CallStep = Extract<FlowStep, { kind: "call" }> & { readonly call_kind?: string };
-
-/** Whether what its agent carries says a first name, which somebody with none is never rung on. */
-const carriesName = async (db: D1Database, call: Claimed, provider: string, version: CallKindShape): Promise<boolean> =>
-  saysName(version) ||
-  (call.kind_id !== null && (await filesSayName(db, { provider, kind: call.kind_id, library: version.library })));
+type CallStep = Extract<FlowStep, { kind: "call" }>;
 
 /** The version of its kind a call went on; null where it named none. */
 async function versionOfCall(
@@ -108,7 +107,8 @@ async function readBack(
 ): Promise<void> {
   const { db, now, log } = pass;
   if (!budget.spend(1)) return;
-  const found = await provider.read(call.provider_call_id, await versionOfCall(db, call));
+  const version = await versionOfCall(db, call);
+  const found = await provider.read(call.provider_call_id, version);
   const isOurs = found.state === "ended" && (found.reference === null || found.reference === referenceOf(call));
   if (!isOurs) {
     if (found.state === "ended") log.error("call_not_ours", { call: call.id });
@@ -118,11 +118,16 @@ async function readBack(
     return;
   }
   const isAgain = call.is_wanted === 1 && isTriedAgain(found, { made: call.tries, most: call.tries_most });
-  const answers = answersOf(JSON.parse(call.asks) as Ask[], found.answers);
+  const theirs = answersOf(version?.finds ?? (JSON.parse(call.asks) as Ask[]), found.answers);
+  const isOfThem = isTheirOwn(found.result) && found.spoke === "them";
+  // Of a call somebody took for them, nothing is kept but what it came to, whatever that is, and that it was somebody else.
+  const kept = found.spoke === "somebody_else" ? { transcript: [], note: SOMEBODY_ELSE } : {};
+  const name = isOfThem ? firstNameSaid(found.saidName ?? null, found.transcript) : null;
+  const answers = { ...(isOfThem ? theirs : {}), ...(name === null ? {} : { [NAME_SAID]: name }) };
   const ends = endTry(
     db,
     { ...call, from: "placed" },
-    { ...found, note: keptNote(found.note), answers, again: isAgain ? call.hours_apart : null },
+    { ...found, note: keptNote(found.note), ...kept, answers, again: isAgain ? call.hours_apart : null },
     now,
   );
   // Merged while the provider was asked: what they said is the kept record's.
@@ -136,7 +141,8 @@ async function readBack(
       : [];
   // Rung about a visit moved meanwhile: that was looked at while it rang, so it is told of again, for the next try.
   const tells = isAgain && call.goes_on === 0 ? [toldOf(db, personId, now)] : [];
-  await db.batch([ends, ...stops, ...tells]);
+  const given = nameSaidOnCall(db, { personId, name, callId: call.id, now });
+  await db.batch([ends, ...given, ...stops, ...tells]);
 }
 
 const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
@@ -156,15 +162,26 @@ async function place(
   const theirs = (await readsHindi(db, call.person_id)) ? "hi" : "en";
   const other = theirs === "hi" ? "en" : "hi";
   const language = script[theirs].trim() === "" ? other : theirs;
-  const end = (again: number | null) =>
-    endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
-  const firstName = firstNameOf(call.name);
-  const said = scriptFor(script[language], firstName);
   const version = await versionOfCall(db, call);
-  const isNameless =
-    firstName.trim() === "" && version !== null && (await carriesName(db, call, provider.name, version));
-  if (said === null || said.trim() === "" || isNameless || !mayCallNumber(settings, call.mobile_e164)) {
-    await end(null);
+  const held = firstNameOf(call.name).trim();
+  const firstName = held === "" || version?.told.includes("first_name") === false ? null : held;
+  const said = scriptFor(script[language], firstName ?? "");
+  // One approved before an opening had to read without a name may say one we cannot give it.
+  const opens = version === null || firstName !== null || withoutName(version[`opening_${language}`]) !== null;
+  if (said.trim() === "" || !opens || !mayCallNumber(settings, call.mobile_e164)) {
+    await endUnrung(db, call, now).run();
+    return null;
+  }
+  const { person_id: personId, name } = call;
+  const to = { db, now, log, personId, name, callId: call.id };
+  const picks = version?.told ?? [];
+  const told = await whatItIsTold(to, picks);
+  const about = withTheirName(told, { isHeld: held !== "", isGiven: firstName !== null });
+  // Erased or merged as that was read, or their visit moved: it is true of nobody any more, and the next minute looks again.
+  // Whether it is still theirs is asked last again, as the reads between take time.
+  const isTheirs = () => isStillTheirs(db, call);
+  if (!(await isTheirs()) || !(await isStillSo(to, picks, told)) || !(await isTheirs())) {
+    await giveBack(db, call).run();
     return null;
   }
   const placed = await provider.place({
@@ -174,7 +191,8 @@ async function place(
     mobileE164: call.mobile_e164,
     language,
     script: said,
-    asks,
+    asks: version?.finds ?? asks,
+    about,
   });
   if (placed.state === "placed" && !(await callPlaced(db, { ...call, kind }, placed, now)))
     await provider.stop(placed.id);
@@ -193,7 +211,8 @@ async function place(
   }
   if (placed.state === "refused") {
     log.error("call_refused", { call: call.id, code: placed.code });
-    await end(isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null);
+    const again = isTriedAgain(REACHED_NOBODY, { made: call.tries, most: call.tries_most }) ? hoursApart : null;
+    await endTry(db, { ...call, from: "placing" }, { ...REACHED_NOBODY, again }, now).run();
   }
   return placed.state === "placed" ? true : null;
 }

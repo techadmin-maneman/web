@@ -12,6 +12,7 @@ import { messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { figuresOf, loadFlows, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { changedDuring, FIGURES, minute, passOf } from "./timed-pass.ts";
@@ -132,7 +133,11 @@ it.each(["once its versions are read", "before it writes"])(
       const { held, ...rest } = given;
       const kinds = { message: messageStep(env.DB, held) };
       if (loaded?.flow)
-        await serve({ ...rest, db: env.DB, valueOf: figuresOf(FIGURES), kinds }, loaded.flow, AFTER_DEMO);
+        await serve(
+          { ...rest, db: env.DB, valueOf: figuresOf(FIGURES), promotionTimes: PROMOTION_TIMES, kinds },
+          loaded.flow,
+          AFTER_DEMO,
+        );
     }
     // The run began on the version the pass had read, and finishes on it.
     expect(await sentOver([1, 2, 3, 7])).toEqual(AS_PUBLISHED.slice(1));

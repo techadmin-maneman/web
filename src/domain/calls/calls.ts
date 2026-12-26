@@ -9,6 +9,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
 import type { PersonLimits } from "../../policy/person-limits.ts";
+import { NAME_SAID } from "../../policy/said-names.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
@@ -58,6 +59,15 @@ export const referenceOf = ({ id, tries }: Try): string => `${id}.${String(tries
 export const stepSql = (c: string): string =>
   `(SELECT s.value FROM flow_versions v, json_each(v.definition, '$.steps') s
     WHERE v.flow_id = ${c}.flow_id AND v.version = ${c}.flow_version AND s.value ->> '$.id' = ${c}.flow_step)`;
+
+/**
+ * What call `c` was to find out, a list in JSON: its kind's answers in the version it went on, or its step's own where it
+ * went on none; and, last, the first name they gave (src/policy/said-names.ts), there whether or not they gave one.
+ */
+export const askedSql = (c: string): string =>
+  `json_insert(COALESCE((SELECT k.shape -> '$.finds' FROM call_kind_versions k
+      WHERE k.kind_id = ${c}.kind_id AND k.version = ${c}.kind_version), ${stepSql(c)} -> '$.asks', '[]'),
+    '$[#]', json_object('key', '${NAME_SAID}', 'name', 'First name', 'type', 'words'))`;
 
 /**
  * That call `c` is still wanted, now or later: its step waits for it, its time is not over, its person may be called, and
@@ -198,20 +208,19 @@ const isAskedSql = (c: string): string => `EXISTS (SELECT 1 FROM call_asks a WHE
 /** That call `c` was asked about and rang nobody, whatever the answer was: a yes or a proof may come too late to ring on. */
 export const askedInVainSql = (c: string): string => `(${c}.result IS NULL AND ${isAskedSql(c)})`;
 
-/** What a call Growth were asked about came to, by the step's `made_id`: what its last try did, or not called where it had none. */
+/** What a call came to, by the step's `made_id`: what its last try did, or not called where it had none. */
 export const RUNG_OR_NOT = "COALESCE((SELECT c.result FROM calls c WHERE c.id = made_id), 'not_called')";
 
 /**
- * Gives each step that waits what its call came to. One never placed has failed, or was not called where Growth were
- * asked about it, whatever ended it: a stop, or a fall-off that took them off the step. `of` is whether to give them to
- * every step, or to those of calls asked about alone.
+ * Gives each step that waits what its call came to: not called where it was never placed, whatever ended it, such as a
+ * stop, or a fall-off that took them off the step. `of` is whether to give them to every step, or to those of calls
+ * Growth were asked about alone.
  */
 export const giveResults = (db: D1Database, of: "all" | "asked") =>
   db
     .prepare(
       `UPDATE flow_steps_done SET state = 'done', (result, at) =
-         (SELECT CASE WHEN c.state = 'ended' THEN c.result WHEN ${askedInVainSql("c")} THEN 'not_called' ELSE 'failed' END,
-            c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
+         (SELECT IIF(c.state = 'ended', c.result, 'not_called'), c.ended_at FROM calls c WHERE c.id = flow_steps_done.made_id)
        WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
          CROSS JOIN calls c ON c.id = w.made_id WHERE w.state = 'waiting' AND c.state IN ('ended', 'dropped')
            AND ${of === "asked" ? isAskedSql("c") : "1"})`,
@@ -415,6 +424,21 @@ export async function claimCall(served: Served, call: Try, provider: string): Pr
 }
 
 /**
+ * Whether a call claimed is still of the person and number it was claimed for, who may still be called, its visit booked
+ * for the same time, and its kind's agent the one of the version it was claimed on.
+ */
+export const isStillTheirs = async (db: D1Database, call: Claimed): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM calls c JOIN people p ON p.id = c.person_id
+       WHERE c.id = ?1 AND c.tries = ?2 AND c.state = 'placing' AND c.person_id = ?3 AND p.mobile_e164 = ?4
+         AND p.name = ?5 AND ${mayCallThemSql("p")} AND ${mayRingSql("p")} AND ${visitStandsSql("c")}
+         AND c.kind_version IS (SELECT a.kind_version FROM call_agents a WHERE a.provider = c.provider AND a.kind_id = c.kind_id)`,
+    )
+    .bind(call.id, call.tries, call.person_id, call.mobile_e164, call.name)
+    .first()) !== null;
+
+/**
  * Gives back a call that was claimed and could ring nobody, as its kind has no agent or our key was refused: due still,
  * its try unspent. One tried before was placed last when that try ended, as near as is kept.
  */
@@ -425,6 +449,19 @@ export const giveBack = (db: D1Database, call: Try): D1PreparedStatement =>
        WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
     )
     .bind(call.id, call.tries);
+
+/**
+ * Ends a call that was claimed and can ring nobody, before its provider was asked: dropped, its try unspent, or as the try
+ * before left it where there was one.
+ */
+export const endUnrung = (db: D1Database, call: Try, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE calls SET state = IIF(result IS NULL, 'dropped', 'ended'), tries = tries - 1, ask_at = NULL,
+         placed_at = IIF(result IS NULL, NULL, ended_at), ended_at = COALESCE(ended_at, ?3)
+       WHERE id = ?1 AND tries = ?2 AND state = 'placing'`,
+    )
+    .bind(call.id, call.tries, now.toISOString());
 
 /** That the provider has it: its news may have said so first. False where they were erased meanwhile, and the call with them. */
 export async function callPlaced(

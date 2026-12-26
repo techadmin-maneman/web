@@ -2,14 +2,14 @@
 // person, and a call nobody can say was made, or what was said on it. Each goes once a call to them is logged that
 // reached them, or they ask us not to call.
 
-import { SAID_RESULTS } from "../../policy/calls.ts";
+import { THEIR_OWN_RESULTS } from "../../policy/calls.ts";
 import { answeredNotKnown, leftToCareSql, type CallGroup } from "../messages/calls-that-hold.ts";
 
 /** How long a call may be placed with no word of it, and be under way with no result, before Care are asked to call. */
 const NO_WORD = "-30 minutes";
 const NO_RESULT = "-1 day";
 
-const talkedOf = SAID_RESULTS.flatMap((result) => (result === "wrong_number" ? [] : `'${result}'`)).join(", ");
+const talkedOf = THEIR_OWN_RESULTS.map((result) => `'${result}'`).join(", ");
 
 /** `from`: when the call was, which a call logged after it settles; `since`: when the task began to wait. */
 const callTask = (

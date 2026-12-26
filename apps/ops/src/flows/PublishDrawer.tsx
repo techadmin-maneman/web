@@ -3,6 +3,7 @@
 // stays on.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { KindsWay } from "./CallKind.tsx";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -88,12 +89,14 @@ function Checks({ checks }: { checks: readonly Check[] }) {
     <section className={form.group}>
       <h3 className={typeLook("card", form.ruleTitle)}>{copy.checks}</h3>
       <ul className={styles.checks}>
-        {checks.map(({ isMet, words }) => (
+        {checks.map(({ isMet, words, leads }) => (
           <li key={words} className={styles.check}>
             <span className={isMet ? styles.met : styles.unmet}>
               <Icon d={isMet ? ACTION_ICONS.circleCheck : ACTION_ICONS.circleX} size="sm" />
             </span>
-            <span>{words}</span>
+            <span>
+              {words} {leads === true && <KindsWay />}
+            </span>
           </li>
         ))}
       </ul>
@@ -161,7 +164,7 @@ export function PublishDrawer(props: Props) {
           {copy.yes}
         </Button>
       )}
-      <CancelButton disabled={busy} onClick={onClose} />
+      <CancelButton size="small" disabled={busy} onClick={onClose} />
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );

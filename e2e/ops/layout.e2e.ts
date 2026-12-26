@@ -15,6 +15,7 @@ import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
+import { givenAddress } from "../../apps/ops/src/content/given-address.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { birthYear } from "../../apps/ops/src/content/birth-year.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
@@ -196,6 +197,19 @@ test("stands the pencils beside a client's tabs in one line at a desk, the last 
       (button.closest("section")?.getBoundingClientRect().bottom ?? 0) - button.getBoundingClientRect().bottom,
   );
   expect(beneath).toBeGreaterThanOrEqual(8);
+});
+
+test("stands a panel head's pencil over those of the rows beneath it on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openClient(page, `/clients/${CLIENT.id}`);
+  const right = (name: string) =>
+    page.getByRole("button", { name, exact: true }).evaluate((element) => {
+      const icon = element.querySelector("svg")?.getBoundingClientRect();
+      return icon === undefined ? 0 : icon.left + icon.width / 2;
+    });
+  const address = page.getByRole("button", { name: givenAddress.change, exact: true });
+  await expect(address).toBeVisible();
+  expect(await right(givenAddress.change)).toBe(await right(`${EDITING.change} ${birthYear.label}`));
 });
 
 for (const width of [390, 320]) {

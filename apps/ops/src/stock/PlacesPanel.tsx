@@ -269,7 +269,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
         titleId="stock-places"
         title={copy.title}
         actions={
-          <DrawerButton icon={VERBS.add} label={copy.add.title}>
+          <DrawerButton size="small" icon={VERBS.add} label={copy.add.title}>
             {(close) => (
               <AddPlace
                 stock={stock}

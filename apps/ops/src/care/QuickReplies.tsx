@@ -201,7 +201,7 @@ function Replies({
               </span>
               {mayKeep && (
                 <span className={styles.replyActions}>
-                  <DrawerButton icon={VERBS.change} label={copy.change(reply.title)}>
+                  <DrawerButton size="small" icon={VERBS.change} label={copy.change(reply.title)}>
                     {(close) => (
                       <ReplyForm
                         reply={reply}

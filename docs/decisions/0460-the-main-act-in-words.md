@@ -16,7 +16,7 @@ and published). On the two phone apps, words that act were underlined like links
 
 1. **The main act of a page or a drawer is in words on the console**, as is the last press of what cannot be undone:
    `Button`'s `primary`, `gold` and `destructive`. Cancel, Keep it and Back are always in words. One main button a page,
-   one a drawer.
+   one a drawer. A chat's Send, beside what is typed, is neither: it is its icon, by `words={false}`.
 2. **Any other act there is the icon of its verb, from `VERBS`** (`packages/brand/action-icons.ts`), its words its name
    and its tip. No two verbs share an icon. A verb with none, such as withdraw, uphold or release, is in words:
    `words` on the button. So is one that shares a verb's word and not its meaning, as erasing a person or closing an order:
@@ -32,11 +32,13 @@ and published). On the two phone apps, words that act were underlined like links
    keep their look and the keyboard (`packages/ui/usePressed.ts`). One that sends nothing itself, and only opens or
    steps back, may go off as it did: `busy-buttons.test.ts` lists each.
 8. The icons stay Lucide's, each joined into one path.
+9. **The buttons of one row are one height.** Small in a table's row, a card, and a panel's or a chat's head; the usual size
+   at a drawer's foot and in a page's head.
 
 ## Consequences
 
 - A new act on the console takes a verb there is, adds one with an icon of its own, or is in words.
-- The flows' screens keep their own icons until they are drawn again.
+- The flows' screens keep their own icons, and at a foot their main act first and Cancel last, until they are drawn again.
 - Tests: `test/node/architecture/console-action-icons.test.ts`, `test/node/architecture/bare-words.test.ts`,
   `test/node/architecture/busy-buttons.test.ts`, `test/node/packages/brand-verbs.test.ts`,
-  `test/dom/ui-button.test.ts`, `test/dom/sent-once.test.ts`, `e2e/ops/action-tips.e2e.ts`.
+  `test/node/architecture/cancel-size.test.ts`, `test/dom/ui-button.test.ts`, `test/dom/sent-once.test.ts`, `e2e/ops/action-tips.e2e.ts`.

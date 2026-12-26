@@ -54,7 +54,6 @@ const DECLINES = [
   ["apps/ops/src/kit-templates/DeclineRequest.tsx", "copy.confirm"],
   ["apps/ops/src/deletion-requests/DeletionDecision.tsx", "copy.reason.confirm"],
   ["apps/ops/src/number-changes/NumberChangesScreen.tsx", "copy.reason.confirm"],
-  ["apps/ops/src/referrals/ReferralsScreen.tsx", "copy.reason.confirm"],
   ["apps/ops/src/supply-plan/LineDrawer.tsx", "copy.confirmReject"],
 ] as const;
 
@@ -76,6 +75,13 @@ describe("the last press", () => {
   it("is let be in red", () => {
     const sends = `<Button variant="destructive" busy={busy} onClick={erase}>{copy.erase}</Button>`;
     expect(redTooSoon(buttonsIn("example.tsx", sends))).toEqual([]);
+  });
+
+  // A referral's reward refused is refused for good: both clients are told, and nothing takes it back.
+  it("of refusing a held referral is in solid red", () => {
+    const file = "apps/ops/src/referrals/ReferralsScreen.tsx";
+    const looks = BUTTONS.filter((each) => each.file === file && each.words === "copy.reason.confirm");
+    expect(looks.map(({ given }) => given.get("variant"))).toEqual(['"destructive"']);
   });
 
   it.each(DECLINES)("of a decline in %s is a second button in words", (file, words) => {

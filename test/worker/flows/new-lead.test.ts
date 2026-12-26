@@ -17,7 +17,9 @@ import { sendMessage } from "../../../src/queues/messaging.ts";
 import { limits, run } from "../calls/someone-to-call.ts";
 import { LINES, type Ending, type Line } from "../calls/two-providers.ts";
 import { aConsent, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
+import { approve as approveKind } from "../calls/made-up-agents.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { namesOf } from "../../../src/providers/calling/bolna-questions.ts";
 import { passAll } from "../messages/own-message-fixtures.ts";
 import { config, log } from "../messages/visit-messages-fixtures.ts";
 import { post } from "../ops/staff-fixtures.ts";
@@ -62,6 +64,7 @@ async function aMessage(name: string, en: string, button: string | null = null):
 
 const WORDS = {
   script: { en: "This is the assistant from Mane Man, {{1}}.", hi: "मैं मेन मैन से बोल रहा हूँ, {{1}}।" },
+  call_kind: "demo_booking",
   asks: [{ key: "wants", name: "Wants a demo", type: "yes_no" }],
   tries: 1,
   hours_apart: 2,
@@ -88,7 +91,16 @@ const message = (id: keyof Messages, templates: Messages, next: string, more: ob
   ...more,
 });
 const call = (id: string, name: string, next: string) => ({
-  ...{ id, kind: "call", name, script: { en: "", hi: "" }, asks: [], tries: 1, hours_apart: 2 },
+  ...{
+    id,
+    kind: "call",
+    call_kind: "demo_booking",
+    name,
+    script: { en: "", hi: "" },
+    asks: [],
+    tries: 1,
+    hours_apart: 2,
+  },
   ...{ hours: { from: 9, to: 21 }, longest: { days: 1 }, if_none: next, next },
 });
 const ends = (of: string, spoke: string, otherwise: string) => ({
@@ -242,6 +254,10 @@ const minutes = async (...at: number[]) => {
   for (const each of at) await minute(each);
 };
 /** The call made last ends so, and the flow has gone on by it. */
+const FINDS = [{ key: "wants", name: "Wants a demo", type: "yes_no" as const }];
+/** What the provider calls that answer. */
+const [WANTS = ""] = namesOf({ finds: FINDS, scorecard: [], never: [] }).answers.keys();
+
 async function callEnds(at: number, ending: Ending): Promise<void> {
   line.ends(line.asked.at(-1)?.reference ?? "", ending);
   await minutes(at, at + 1);
@@ -259,6 +275,12 @@ const outcome = () => env.DB.prepare("SELECT outcome FROM flow_runs").first<stri
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
+  await approveKind("demo_booking", { finds: FINDS });
+  // The line's agent carries the kind's first version.
+  await env.DB.prepare(
+    `UPDATE call_kind_versions SET shape = (SELECT n.shape FROM call_kind_versions n WHERE n.kind_id = 'demo_booking'
+       ORDER BY n.version DESC LIMIT 1) WHERE kind_id = 'demo_booking'`,
+  ).run();
   line = LINES[0][1]();
   ops = appFor("local", fakeDependencies({ calling: line.provider }), {}, "ops");
   await insertPerson(PERSON, MOBILE, "Karan Bhatia");
@@ -275,7 +297,7 @@ describe("New lead, written whole by ops", () => {
     expect(line.asked).toEqual([]);
     await minutes(63, 64);
     expect(line.asked).toMatchObject([{ mobileE164: MOBILE, script: "This is the assistant from Mane Man, Karan." }]);
-    await callEnds(67, { result: "done", seconds: 70, answers: { wants: true } });
+    await callEnds(67, { result: "done", seconds: 70, answers: { [WANTS]: true } });
     expect(await told()).toEqual(["thanks", "book"]);
     // Six in the evening, two days on.
     await minutes(2 * DAY + 5 * HOUR);
@@ -294,7 +316,7 @@ describe("New lead, written whole by ops", () => {
     expect(line.asked).toHaveLength(1);
     await minutes(DAY - 2 * HOUR, DAY - 2 * HOUR + 1);
     expect(line.asked).toHaveLength(2);
-    await callEnds(DAY - 2 * HOUR + 4, { result: "done", seconds: 40, answers: { wants: false } });
+    await callEnds(DAY - 2 * HOUR + 4, { result: "done", seconds: 40, answers: { [WANTS]: false } });
     expect([await told(), await outcome()]).toEqual([["thanks", "tried"], "nothing_sent"]);
   });
 

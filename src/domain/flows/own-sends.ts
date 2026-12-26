@@ -22,7 +22,7 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
-import { messageKindOf } from "./step-kinds.ts";
+import { isPromotional, messageKindOf } from "./step-kinds.ts";
 import { stillGoes } from "./still-goes.ts";
 
 /** The message ops wrote that a queued one goes in the words of. */
@@ -35,6 +35,8 @@ export interface OwnSend {
   readonly visitId: string | null;
   /** Whether that one stands and is still to come. */
   readonly visitAhead: boolean;
+  /** The times its words may not name, where it waited for the hours and goes the day after it fell due. */
+  readonly untrue: UntrueNow;
 }
 
 interface Skip {
@@ -165,16 +167,18 @@ export async function ownSendOf(db: D1Database, queued: Queued, now: Date): Prom
   if (messageKindOf({ template: id, own: { ...own, hasWords: true } }) !== queued.kind) {
     return { skip: "its step now sends another message" };
   }
-  // A copy of the code's is held to what it says as the first is, where it is composed.
-  if (from === null) {
+  let untrue: UntrueNow = {};
+  // A copy of one of the code's that tells of a visit is held to its day as the first is, where it is composed.
+  if (from === null || isPromotional({ template: id, own: { ...own, hasWords: true } })) {
     const by = { flow: found.flow_id, runId, step: queued.flow_step ?? "" };
     const wasHeld = queued.late_from !== null;
-    const refused = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
-    if (refused !== null) return { skip: refused };
+    const stands = await stillGoes(db, { ...by, writtenAt: queued.created_at, wasHeld }, now);
+    if ("skip" in stands) return stands;
+    untrue = stands.untrue;
   }
   if (isOff) return { skip: CALLED_OFF };
   const isAboutVisit = found.subject_kind === "appointment" && startsAboutVisit(found.event);
-  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null, visitAhead: found.visit_ahead === 1 };
+  return { id, ...own, visitId: isAboutVisit ? found.subject_id : null, visitAhead: found.visit_ahead === 1, untrue };
 }
 
 /** A message of ops' own as it goes to one person. */

@@ -4,6 +4,7 @@
 import { waitsForCalls, type MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
+import { NOT_CALLED } from "../../policy/calls.ts";
 import { actionsAfter, isWait, type Action, type Walkable } from "../../policy/flow-walk.ts";
 import { isTimed, TIMED_KINDS, UNDER_LAUNCHES, type TimedTemplate } from "../../policy/timed-messages.ts";
 import { awaitingOf } from "../messages/template-rows.ts";
@@ -111,13 +112,16 @@ export interface StepKind {
 
 /**
  * A call. It waits for its result, and is placed by its own job (../calls/placing-calls.ts), which keeps its hours; one
- * who may not be called has it failed, and no call is kept.
+ * who may not be called as they come to it was not called, and no call is kept.
  */
 export const callStep: StepKind = {
   ask: (_, { erased, hasNumber, askedNot, mayBeCalled }) =>
     !erased && hasNumber && !askedNot && mayBeCalled ? "goes" : "not",
-  start: (_, answer) => (answer === "goes" ? "waits" : { result: "failed", message: null }),
+  start: (_, answer) => (answer === "goes" ? "waits" : { result: NOT_CALLED, message: null }),
 };
+
+/** What a step comes to that was never begun, as its time was over: one that waits for a result is a call. */
+export const passedAs = ({ longest }: Action): string => (longest === undefined ? "not_sent" : NOT_CALLED);
 
 /** The messages not written while WhatsApp has yet to approve them. Every other is, and goes once it has. */
 const HELD_FOR_APPROVAL = [

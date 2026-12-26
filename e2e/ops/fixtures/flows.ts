@@ -35,6 +35,7 @@ const DEFINITION: Definition = {
     {
       id: "ring",
       kind: "call",
+      call_kind: "demo_booking",
       script: { en: "Hello, this is Mane Man.\nHow did your demo go?", hi: "" },
       asks: [
         { key: "going_ahead", name: "Wants a fit", type: "yes_no" },
@@ -105,6 +106,23 @@ const VERSION = {
   swapped: [],
 };
 
+/** The kinds a call may be of: its own, and one that finds out nothing its branches ask. */
+export const KINDS: Flow["call_kinds"] = [
+  {
+    ...{ id: "demo_booking", name: "Demo booking", waits: false },
+    finds: [
+      { key: "going_ahead", name: "Wants a fit", type: "yes_no" },
+      { key: "when", name: "When to call", type: "one_of", options: ["Morning", "Evening"] },
+    ],
+    told: ["first_name", "language", "area", "area_served"],
+  },
+  {
+    ...{ id: "service_due", name: "Service due", waits: false },
+    finds: [{ key: "service", name: "Wants a service", type: "yes_no" }],
+    told: ["first_name", "language"],
+  },
+];
+
 export const AFTER_THE_DEMO: Flow = {
   id: "after",
   name: "After the demo",
@@ -115,6 +133,8 @@ export const AFTER_THE_DEMO: Flow = {
   nobody_yet: false,
   on_older: 0,
   calls_to_approve: [],
+  call_kinds: KINDS,
+  retired_kinds: [],
   mark: "mark-1",
   draft_state: null,
   step_locks: { going_ahead: "all" },
@@ -194,16 +214,19 @@ type CallWords = OpsReply<"/api/flows/{id}/calls/{step}/words">;
 export function callAsked(): CallWords {
   const ring = DEFINITION.steps.find((step) => step.kind === "call");
   if (ring === undefined) throw new Error("the flow has no call");
-  const { script, asks, tries, hours_apart, longest } = ring;
+  const { call_kind, script, asks, tries, hours_apart, longest } = ring;
   return {
     call: {
       locked: false,
-      going: { words: { script, asks, tries, hours_apart, longest }, approved: null, revision: null },
+      going: {
+        words: { ...(call_kind && { call_kind }), script, asks, tries, hours_apart, longest },
+        approved: null,
+        revision: null,
+      },
       new: null,
       standing: null,
       leaves: null,
       history: [],
-      used_asks: asks,
       revision: null,
       longest: { script: 1200, name: 100 },
       calls_on: true,

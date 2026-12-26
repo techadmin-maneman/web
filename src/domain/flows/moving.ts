@@ -5,6 +5,7 @@
 import { DAY_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import { holdsPlace } from "../../policy/flow-place.ts";
+import { cityReminderHours } from "../cities/city-rules.ts";
 import { bringBack, followVisits, settleReplaced } from "./following-visits.ts";
 import { openRuns, type Which } from "./open-runs.ts";
 import { closingBefore, doOpen, type FlowToRun, type Pass, type Source } from "./pass.ts";
@@ -27,12 +28,13 @@ interface Moving {
   readonly log: Logger;
 }
 
-/** What a look is made with. No hour is asked, and no message made. */
-const passOf = ({ db, now, log }: Moving, figures: TimedFigures): Pass => ({
+/** What a look is made with. No message is made, and the hours say only what still waits for the morning. */
+const passOf = async ({ db, now, log }: Moving, figures: TimedFigures): Promise<Pass> => ({
   ...{ db, now, log },
-  hours: 0,
+  hours: { national: figures.reminderHour, cities: await cityReminderHours(db) },
   valueOf: figuresOf(figures),
   kinds: {},
+  promotionTimes: figures.promotionTimes,
 });
 
 /** Takes a flow's runs on from where they stand, each way they are read; one walked from its start has no place to move. */
@@ -71,7 +73,7 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
   const sources = held.length === 0 ? [] : await allSources(db);
   const timed = held.map((each) => each.flow_id).filter((id) => sources.some(({ flow }) => flow === id));
   if (timed.length > 0) {
-    const pass = passOf(given, await figures());
+    const pass = await passOf(given, await figures());
     for (const { flow } of await loadFlows(db, timed)) if (flow !== null) await look(pass, flow, sources, { people });
   }
   await db
@@ -84,7 +86,7 @@ export async function moveTold(given: Moving, figures: () => Promise<TimedFigure
 /** Looks at everyone in every timed flow, a flow at a time, and closes what nothing could go from now, on or off. */
 export async function moveAll(given: Moving, figures: TimedFigures): Promise<void> {
   const { db, now } = given;
-  const pass = passOf(given, figures);
+  const pass = await passOf(given, figures);
   // The minute has had any later one, and its flow may yet start anew by it.
   await settleReplaced(db, { from: new Date(0), until: new Date(now.getTime() - DAY_MS) }, now);
   const sources = await allSources(db);

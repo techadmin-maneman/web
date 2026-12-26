@@ -18,7 +18,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookNext } from "../booking/index.ts";
 import { HeldLines, stageText, payAtVisitLine } from "../home/index.ts";
 import { classes } from "@maneman/ui/classes";
-import { Icon } from "@maneman/ui/Icon";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { dayMonth, fullDate, listMonth, monthInIndia, weekdayName, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";

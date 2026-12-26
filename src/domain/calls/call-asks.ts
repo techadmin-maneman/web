@@ -15,32 +15,43 @@ const OVER = "MIN(d.due_at, COALESCE(d.place_by, d.due_at))";
 const setSql = (time: keyof CallTimes): string =>
   `COALESCE((SELECT s.value ->> '$.${time}' FROM ops_settings s WHERE s.name = 'call_hours'), ${String(CALL_TIMES[time])})`;
 
+/** When the calls of a step begin or end each day; for `shut` "own", its own hours alone where those ops set leave none. */
+function hoursSql(step: string, shut: "never" | "own", time: keyof CallTimes): string {
+  const [from, to] = [`60 * (${step} ->> '$.hours.from')`, `60 * (${step} ->> '$.hours.to')`];
+  const [opens, closes] = [`MAX(${from}, ${setSql("opens")})`, `MIN(${to}, ${setSql("closes")})`];
+  const [now, own] = time === "opens" ? [opens, from] : [closes, to];
+  return shut === "never" ? now : `IIF(${opens} < ${closes}, ${now}, ${own})`;
+}
+
 /**
  * When call `c`, of the step `d`, can be placed no more: as its time is over, or as the last hours for calls before that
- * close. Null where its step's hours and those ops set leave no time for one. `step` is the definition of `d`.
+ * close. Null where its step's hours and those ops set leave no time for one, or as its step's own close then, for
+ * `shut` "own": hours set wrong for a minute end nothing that waits. `step` is the definition of `d`.
  */
-export const closesSql = (c: string, step = stepSql(c)): string =>
+export const closesSql = (c: string, step = stepSql(c), shut: "never" | "own" = "never"): string =>
   `(SELECT CASE WHEN h.opens >= h.closes THEN NULL WHEN h.at > h.opens AND h.at < h.closes THEN h.over
        ELSE strftime('%Y-%m-%dT%H:%M:%fZ', h.over, '+330 minutes', 'start of day', IIF(h.at <= h.opens, '-1 day', '+0 days'),
          h.closes || ' minutes', '-330 minutes') END
      FROM (SELECT ${OVER} AS over, (unixepoch(${OVER}, '+330 minutes') % 86400) / 60.0 AS at,
-       MAX(60 * (${step} ->> '$.hours.from'), ${setSql("opens")}) AS opens,
-       MIN(60 * (${step} ->> '$.hours.to'), ${setSql("closes")}) AS closes) h)`;
+       ${hoursSql(step, shut, "opens")} AS opens, ${hoursSql(step, shut, "closes")} AS closes) h)`;
 
-/** That call `c` is for the step its run stands at, its person may be called, and it can still be placed after `now`, an SQL value. */
-export const isComingSql = (c: string, now: string): string =>
+/**
+ * That call `c` is for the step its run stands at, its person may be called, and it can still be placed after `now`, an SQL
+ * value, `shut` as `closesSql` has it.
+ */
+export const isComingSql = (c: string, now: string, shut: "never" | "own" = "never"): string =>
   `${c}.state = 'due' AND ${visitStandsSql(c)} AND EXISTS (SELECT 1 FROM flow_steps_done d
      JOIN flow_runs r ON r.id = d.run_id JOIN people p ON p.id = r.person_id
      WHERE d.run_id = ${c}.flow_run_id AND d.step = ${c}.flow_step AND d.made_id = ${c}.id AND d.state = 'waiting'
-       AND ${closesSql(c)} > ${now} AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step AND ${mayCallThemSql("p")})`;
+       AND ${closesSql(c, stepSql(c), shut)} > ${now} AND r.ended_at IS NULL AND ${stepOf("r")} IS ${c}.flow_step AND ${mayCallThemSql("p")})`;
 
 /** That the number of the person of call `c` may be rung. */
 export const mayRingTheirsSql = (c: string): string =>
   `EXISTS (SELECT 1 FROM people p WHERE p.id = ${c}.person_id AND ${mayRingSql("p")})`;
 
 /** That call `c` waits for a yes at `now`, an SQL value. */
-export const waitsForYesSql = (c: string, now: string): string =>
-  `${isComingSql(c, now)} AND NOT ${mayRingTheirsSql(c)}`;
+export const waitsForYesSql = (c: string, now: string, shut: "never" | "own" = "never"): string =>
+  `${isComingSql(c, now, shut)} AND NOT ${mayRingTheirsSql(c)}`;
 
 /** The calls due whose time, `ends`, has passed at ?1 on a number nobody may ring, or that were asked about and never placed. */
 const passedSql = (ends: string): string =>
@@ -54,12 +65,13 @@ const passedSql = (ends: string): string =>
  * came to. Before anything else a minute does with a step past its time, as each other end of one says that we rang.
  */
 export async function passAsks({ db, now }: Pass): Promise<void> {
+  const closes = closesSql("c", stepSql("c"), "own");
   await db.batch([
     db
       .prepare(
-        `UPDATE call_asks SET outcome = 'passed', ended_at = (SELECT ${closesSql("c")} FROM flow_steps_done d
+        `UPDATE call_asks SET outcome = 'passed', ended_at = (SELECT ${closes} FROM flow_steps_done d
            JOIN calls c ON d.run_id = c.flow_run_id AND d.step = c.flow_step WHERE c.id = call_asks.call_id)
-         WHERE outcome IS NULL AND call_id IN (${passedSql(closesSql("c"))})`,
+         WHERE outcome IS NULL AND call_id IN (${passedSql(closes)})`,
       )
       .bind(now.toISOString()),
     db
@@ -76,9 +88,9 @@ const endAsks = (db: D1Database, now: Date): D1PreparedStatement =>
   db
     .prepare(
       `UPDATE call_asks SET ended_at = ?1, outcome = IIF(number_left_at IS NULL AND EXISTS (SELECT 1 FROM calls c
-           WHERE c.id = call_asks.call_id AND ${isComingSql("c", "?1")}), 'proved', 'let_go')
+           WHERE c.id = call_asks.call_id AND ${isComingSql("c", "?1", "own")}), 'proved', 'let_go')
        WHERE outcome IS NULL AND (number_left_at IS NOT NULL OR NOT EXISTS (SELECT 1 FROM calls c
-         WHERE c.id = call_asks.call_id AND ${waitsForYesSql("c", "?1")}))`,
+         WHERE c.id = call_asks.call_id AND ${waitsForYesSql("c", "?1", "own")}))`,
     )
     .bind(now.toISOString());
 

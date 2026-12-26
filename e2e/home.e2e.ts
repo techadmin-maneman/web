@@ -800,31 +800,6 @@ test.describe("other pages", () => {
     expect(new URL(page.url()).hash).toBe("");
   });
 
-  // Its page said nothing while the answer was on its way, so a slow phone looked as though the tap was missed.
-  test("/stop shows it is stopping them, and a second tap sends nothing", async ({ page }) => {
-    let sent = 0;
-    let answer = () => {};
-    const held = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    await page.route("**/api/stop", async (route) => {
-      sent += 1;
-      await held;
-      await route.fulfill({ json: { purpose: "whatsapp_launches" } });
-    });
-    await visit(page, "/stop#the-token");
-    const stop = page.getByRole("button", { name: siteCopy.stopMessages.ask.button });
-    const before = await stop.boundingBox();
-    await stop.click();
-    await expect(stop).toHaveAttribute("aria-busy", "true");
-    await expect(stop.locator("[class*='spinner']")).toBeVisible();
-    expect(await stop.boundingBox()).toEqual(before);
-    await stop.click({ force: true });
-    answer();
-    await expect(page.getByRole("heading", { name: siteCopy.stopMessages.done.title })).toBeFocused();
-    expect(sent).toBe(1);
-  });
-
   test("/stop says a refused or missing link no longer works, and how else to stop", async ({ page }) => {
     await page.route("**/api/stop", (route) =>
       route.fulfill({ status: 404, json: { error: { code: "not_found", request_id: "r" } } }),

@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startsFrom } from "../../../src/domain/flows/event-starts.ts";
-import { flowInFull, listFlows, settingValues } from "../../../src/domain/flows/flows.ts";
+import { flowInFull, listFlows, readsNow } from "../../../src/domain/flows/flows.ts";
 import { madeSources, serveMadeFlows } from "../../../src/domain/flows/made-flows.ts";
 import { writePass } from "../../../src/domain/flows/runs.ts";
 import { stillGoes } from "../../../src/domain/flows/still-goes.ts";
@@ -177,7 +177,7 @@ describe("a flow ops made", () => {
       step: "again",
       writtenAt: later(2 * DAY).toISOString(),
     };
-    expect(await stillGoes(env.DB, written, later(2 * DAY + 1))).toBeNull();
+    expect(await stillGoes(env.DB, written, later(2 * DAY + 1))).toEqual({ untrue: {} });
   });
 
   it("is served though another of ops' flows fails, which is told", async () => {
@@ -200,7 +200,7 @@ describe("a flow ops made", () => {
     await leadAt(ONE, later(-1));
     let tries = 0;
     const db = entersNobody(() => (tries += 1) === 1);
-    await enterIfAble({ db, now: NOW, log: createLogger(), valueOf: await settingValues(env.DB) }, "new-lead");
+    await enterIfAble({ ...(await readsNow(env.DB, NOW, createLogger())), db }, "new-lead");
     expect(await runs()).toMatchObject([{ who: ONE, event: "number_left" }]);
   });
 
@@ -546,23 +546,23 @@ describe("promotional messages of the flows", () => {
     expect(await promoted()).toHaveLength(1);
   });
 
-  it.each([
-    ["any", 1],
-    ["same_day", 0],
-  ])("whose evening comes after the hours, and may be late by %s, go %i the next day", async (late, count) => {
-    const steps = JSON.stringify([
-      { id: "at_once", kind: "wait", until: { after: "trigger", by: { days: 0 } }, next: "offer" },
-      { ...PROMOTES[0], goes: "from_reminder_hour", late },
-      ...PROMOTES.slice(1),
-    ]);
-    await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps', json(?1))", steps);
-    const closes = 1020;
-    await looksWith(closes, NOW);
-    await looksWith(closes, later(899));
-    expect(await promoted()).toHaveLength(0);
-    await looksWith(closes, later(900));
-    expect(await promoted()).toHaveLength(count);
-  });
+  it.each(["any", "same_day"])(
+    "whose evening comes after the hours go as those next open, late by %s",
+    async (late) => {
+      const steps = JSON.stringify([
+        { id: "at_once", kind: "wait", until: { after: "trigger", by: { days: 0 } }, next: "offer" },
+        { ...PROMOTES[0], goes: "from_reminder_hour", late },
+        ...PROMOTES.slice(1),
+      ]);
+      await run("UPDATE flow_versions SET definition = json_set(definition, '$.steps', json(?1))", steps);
+      const closes = 1020;
+      await looksWith(closes, NOW);
+      await looksWith(closes, later(899));
+      expect(await promoted()).toHaveLength(0);
+      await looksWith(closes, later(900));
+      expect(await promoted()).toHaveLength(1);
+    },
+  );
 
   // 8.55 pm, and 9 the next morning.
   it.each([

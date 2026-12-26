@@ -77,8 +77,8 @@ const AFTER = {
     },
   }),
   gone: "ever",
-  // The last nudge goes a week after, and one put right that day may still have it.
-  closesBefore: (pass) => daysBefore(pass, 7),
+  // The last nudge goes a week after, or the day after that where its hours are over, and one put right by then may still have it.
+  closesBefore: (pass) => daysBefore(pass, 8),
 } as const satisfies Partial<Source>;
 
 /** The way to the technician's recommendation, a few hours after a demo. */

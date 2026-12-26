@@ -22,6 +22,7 @@ const SPOKE: TestResult = {
     { name: "Wants a demo", type: "yes_no", answer: true },
     { name: "Has a patch", type: "yes_no", answer: false },
     { name: "Day that suits", type: "day", answer: "2026-12-26" },
+    { name: "Time that suits", type: "time", answer: "16:30" },
     { name: "Asked about", type: "one_of", answer: null },
   ],
   transcript: TURNS,
@@ -80,6 +81,7 @@ describe("what a test of a call came to", () => {
     expect(said).toContain("Wants a demoYes");
     expect(said).toContain("Has a patchNo");
     expect(said).toContain("Day that suitsSat 26 Dec");
+    expect(said.replace(/\u00a0/g, " ")).toContain("Time that suits4:30 pm");
     expect(said).toContain("Asked aboutNot known");
   });
 

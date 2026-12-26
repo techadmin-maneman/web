@@ -2,6 +2,7 @@
 // list of blocks, and changed by saving a version and then making it live, so no call hears half a change. What a call
 // is read for is kept beside the agent (./bolna-questions.ts), and has no versions.
 
+import { FIRST_NAME, markCalled } from "../../policy/call-words.ts";
 import { z } from "zod";
 import { CALL_HOURS } from "../../policy/calls.ts";
 import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
@@ -26,8 +27,15 @@ const VOICES = {
 } as const satisfies Record<AgentSpec["voice"], object>;
 
 const LANGUAGES = ["en", "hi"] as const;
-/** "{{1}}" of ours, as the variable a call brings. */
-const openingOf = (text: string): string => text.replaceAll("{{1}}", "{first_name}");
+/**
+ * "{{1}}" of ours, as the variable a call brings. One called out goes with the space or the comma before it, so that
+ * somebody whose name we do not have hears "Hi, this is Asha" (./bolna.ts gives each).
+ */
+const openingOf = (text: string): string =>
+  markCalled(text, (before) => (before.includes(",") ? "{comma_name}" : "{space_name}")).replaceAll(
+    FIRST_NAME,
+    "{first_name}",
+  );
 
 type Block =
   | { readonly type: "text"; readonly text: string }
@@ -167,7 +175,11 @@ const HOLDS = new Map<string, NonNullable<Edited["ours"]>["part"]>([
   [`${LANGUAGES_AT}.hi.welcome_message`, "opening_hi"],
   [`${LANGUAGES_AT}.en.welcome_message`, "opening_en"],
 ]);
-const asWeWrite = (text: string): string => text.replaceAll("{first_name}", "{{1}}");
+const asWeWrite = (text: string): string =>
+  text
+    .replaceAll("{first_name}", FIRST_NAME)
+    .replaceAll("{space_name}", ` ${FIRST_NAME}`)
+    .replaceAll("{comma_name}", `, ${FIRST_NAME}`);
 function withOurs(edit: Edited): Edited {
   const part = HOLDS.get(edit.part);
   return part === undefined ? edit : { ...edit, ours: { part, text: asWeWrite(edit.now) } };

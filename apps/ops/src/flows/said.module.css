@@ -127,3 +127,14 @@
   font-size: inherit;
   font-weight: var(--weight-medium);
 }
+
+/* Read out as what is in it comes, and no box of its own. With nothing in it, the rows after it come first in the
+   drawer, and stand under its head as they would without it (packages/ui/drawer.module.css). */
+.live {
+  display: contents;
+}
+
+.live:empty:first-child + * {
+  margin-top: calc(-1 * var(--sp-16));
+  border-top: 0;
+}

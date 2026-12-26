@@ -304,6 +304,8 @@ export function Composer(props: {
             )}
             <Button
               variant="primary"
+              words={false}
+              icon={VERBS.send}
               size="small"
               busy={busy}
               busyLabel={compose.sending}
@@ -334,7 +336,7 @@ export function CloseChat(props: {
   readonly onThread: (thread: ChatThread, said: string) => void;
 }) {
   return (
-    <DrawerButton icon={VERBS.done} label={compose.closeChat}>
+    <DrawerButton size="small" icon={VERBS.done} label={compose.closeChat}>
       {(close) => <CloseForm {...props} onClosed={close} />}
     </DrawerButton>
   );

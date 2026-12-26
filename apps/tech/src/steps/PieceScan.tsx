@@ -126,9 +126,12 @@ function LookedNote({ looked }: { looked: Looked }) {
   );
 }
 
+/** Whether a code read or typed is no label. */
+const isMisread = (code: string) => given(code) && !isLabel(code);
+
 /** The code typed, checked as it reads. */
 function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: string) => void }) {
-  const malformed = given(props.code) && !isLabel(props.code);
+  const malformed = isMisread(props.code);
   return (
     <Field
       label={copy.typedLabel}
@@ -157,6 +160,55 @@ function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: strin
   );
 }
 
+interface Answers {
+  readonly looked: Looked;
+  readonly looking: boolean;
+  /** What the label warns of (piece-form's labelWarning); null for nothing. */
+  readonly warning: string | null;
+  readonly onLook: () => void;
+}
+
+/** What the check of a code says of it, and what it warns of. */
+function Answered(props: Answers) {
+  return (
+    <>
+      {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
+      {props.looked.state === "offline" && (
+        <Button className={styles.again} variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
+          {copy.checkAgain}
+        </Button>
+      )}
+      {props.warning !== null && (
+        <p className={typeLook("secondary", styles.warn)} role="alert">
+          {props.warning}
+        </p>
+      )}
+      {props.looking ? (
+        <p className={typeLook("secondary", styles.note)} role="status">
+          {copy.checking}
+        </p>
+      ) : (
+        <LookedNote looked={props.looked} />
+      )}
+    </>
+  );
+}
+
+/**
+ * The end of what is said of a code, brought into view each time that changes: the foot may cover it. The keyboard
+ * stays where it is.
+ */
+function useEndInView(isFollowed: boolean, said: Omit<Answers, "onLook"> & { readonly code: string }) {
+  const end = useRef<HTMLDivElement>(null);
+  const { code, looking, warning } = said;
+  const { state } = said.looked;
+  const says = isMisread(code) || warning !== null || (state !== "none" && !looking);
+  useEffect(() => {
+    if (isFollowed && says) end.current?.scrollIntoView({ block: "nearest" });
+  }, [isFollowed, says, code, state, looking, warning]);
+  return end;
+}
+
 /**
  * The scanner, live in the step, a label read going in as typed; "Type the code" and "Can't fit today" beneath it; and
  * the code typed, what the check says of it, and what it warns of.
@@ -167,6 +219,8 @@ export function Scanner(props: {
   looking: boolean;
   /** What the label warns of (piece-form's labelWarning); null for nothing. */
   warning: string | null;
+  /** Whether what is said of the code is brought into view: once one is read, typed or checked again on this step. */
+  isFollowed: boolean;
   cannotFit: ReactNode;
   onCode: (code: string) => void;
   onLook: () => void;
@@ -178,9 +232,12 @@ export function Scanner(props: {
   // Each read opens the camera afresh, so a label the check refuses can be followed by another.
   const [round, setRound] = useState(0);
   // A code that is no label, read or typed, shows in its box with what is wrong with it.
-  const typed = typing || (given(props.code) && !isLabel(props.code));
+  const misread = isMisread(props.code);
+  const typed = typing || misread;
+  const box = useRef<HTMLDivElement>(null);
+  const end = useEndInView(props.isFollowed, props);
   return (
-    <div className={styles.scanner}>
+    <div className={styles.scanner} ref={box}>
       <QrCamera
         key={round}
         words={copy.camera}
@@ -200,8 +257,11 @@ export function Scanner(props: {
             inRow
             aria-expanded={typed}
             onClick={() => {
-              setAsked(!typed);
-              setTyping(!typed);
+              // Open for a code misread, it is asked for all the same: it takes the keyboard rather than closing.
+              const opens = misread || !typing;
+              setAsked(opens);
+              setTyping(opens);
+              if (opens) box.current?.querySelector("input")?.focus();
             }}
           >
             {copy.typeCode}
@@ -214,25 +274,19 @@ export function Scanner(props: {
         </div>
         {props.cannotFit}
       </div>
-      {typed && <TypedCode code={props.code} isAsked={isAsked} onCode={props.onCode} />}
-      {/* A label read or typed with no signal is checked again from here, whether it was scanned or typed. */}
-      {props.looked.state === "offline" && (
-        <Button variant="secondary" size="control" busy={props.looking} onClick={props.onLook}>
-          {copy.checkAgain}
-        </Button>
+      {typed && (
+        <TypedCode
+          code={props.code}
+          isAsked={isAsked}
+          onCode={(code) => {
+            // Emptied by hand, the box stays.
+            setTyping(true);
+            props.onCode(code);
+          }}
+        />
       )}
-      {props.warning !== null && (
-        <p className={typeLook("secondary", styles.warn)} role="alert">
-          {props.warning}
-        </p>
-      )}
-      {props.looking ? (
-        <p className={typeLook("secondary", styles.note)} role="status">
-          {copy.checking}
-        </p>
-      ) : (
-        <LookedNote looked={props.looked} />
-      )}
+      <Answered {...props} />
+      <div className={styles.end} ref={end} />
     </div>
   );
 }

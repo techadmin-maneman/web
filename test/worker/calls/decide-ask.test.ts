@@ -9,6 +9,7 @@ import { callStep, messageStep } from "../../../src/domain/flows/step-kinds.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
+import { PROMOTION_TIMES } from "../../../src/policy/promotion-times.ts";
 import {
   after,
   anotherFlowAsks,
@@ -40,6 +41,7 @@ const passAt = (now: Date): Pass => ({
   log: createLogger(),
   hours: 18,
   valueOf: () => null,
+  promotionTimes: PROMOTION_TIMES,
   kinds: { message: messageStep(env.DB, { awaiting: new Set() }), call: callStep },
 });
 const minute = (at: number) =>

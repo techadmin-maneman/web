@@ -559,6 +559,13 @@ export const flowPage = {
   changed: "Changed, not published",
   off: "Off",
   withWhatsApp: "With WhatsApp",
+  /** What a call's kind is waited on for, and a branch that asks what its call does not find out. */
+  noKind: "No kind",
+  /** Where there is none to choose yet. */
+  noKindApproved: "No kind approved",
+  gettingReady: "Getting ready",
+  answerGone: "Answer gone",
+  choiceGone: "Choice gone",
   /** A message's new words, on its card, but for those on their way to WhatsApp. */
   toApprove: "Words to approve",
   refused: "Refused",

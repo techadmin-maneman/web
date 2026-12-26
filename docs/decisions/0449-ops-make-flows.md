@@ -49,8 +49,14 @@ messages to keep to the day.
    city's, nor that hour be set past their end: what goes at it would never go
    ([0319](0319-rules-that-hold-together.md)).
 9. **The hours are asked as the step comes up and again as the message is sent,** so one tried again at night waits too.
-   It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours is not
-   sent; nor is one whose words name a time the wait would make untrue.
+   It counts in the day's limit on the day it goes. Set to "That day only", one that falls due after the hours goes at the
+   next opening, or at that day's reminder hour where it goes from that, and not after that day. Carried
+   to the next day so, it does not go once a visit it was ahead of has begun, or free visits have ended, nor where the
+   wait makes a "today", "tomorrow" or "yesterday" in its words untrue. Nor does it go where its words have the count of
+   days there was to that visit or end as it fell due, or from it, beside a word for days, hours or weeks. That is asked
+   wherever each stands, so words that count something else are now and then held back too: one not sent costs less than
+   one that tells somebody the wrong day. A day to choose ("pick a day"), or any day ("every day"), is none counted.
+   One day off, though, any other "day" is taken for the count with no number by it, and in Hindi "एक" with "दिन" is.
    One that waits is let go, not sent, once a message about their visit is due behind it, so a promotion never holds back
    or loses a reminder.
 
@@ -89,8 +95,8 @@ messages to keep to the day.
 
 ## Consequences
 
-- A call that waits until its hours are over at 9 pm, as one does whose number Growth never decide on, leaves no time for a
-  promotional message behind it that goes that day only: the fit nudge is then not sent.
+- A call that waits until its hours are over at 9 pm, as one does whose number Growth never decide on, leaves that day no
+  time for a promotional message behind it: one that goes that day only goes at the next opening instead.
 - A message held as it is sent, not by the engine, is not counted among those waiting on the flow's page.
 - When someone came to a way out is not kept, so "That day only" holds back nothing there.
 - The messages written for a flow stay in the list of messages once it is deleted.

@@ -137,9 +137,9 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
         <CityChoice cities={cities} city={city} onCity={setCity} />
       </div>
       <div className={shared.actions}>
+        {cancel}
         <Button
           variant="primary"
-          size="small"
           busy={busy}
           busyLabel={copy.adding}
           disabled={!ready && !busy}
@@ -148,7 +148,6 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
         >
           {copy.add}
         </Button>
-        {cancel}
       </div>
       <Missing id="pincode-waits" what={!ready && !busy ? waits : null} />
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
