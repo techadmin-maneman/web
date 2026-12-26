@@ -8,6 +8,7 @@ import { shell } from "../../apps/ops/src/content/shell.ts";
 import { states } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
+import { expectMarkedChoices } from "./choice-marks.ts";
 import { openClient, openTasks, READ_RECORD, READ_TIMELINE } from "./clients-fixtures.ts";
 import { CLIENT, empty, fails, json, keeping, LISTED_WHOLE, RECORD, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
@@ -116,7 +117,11 @@ test("closes the tasks ticked with the call, and reads Open tasks and the Timeli
   expect(sent).toEqual([]);
   await expect(drawer.getByRole("checkbox")).toHaveCount(0);
 
+  const outcomes = drawer.getByRole("group", { name: copy.what });
+  const every = await outcomes.getByRole("radio").count();
+  await expectMarkedChoices(outcomes, every, true);
   await drawer.getByRole("radio", { name: copy.outcomes.spoke }).check();
+  await expectMarkedChoices(outcomes, every, false);
   const ticks = drawer.getByRole("group", { name: words.closes }).getByRole("checkbox");
   await expect(ticks).toHaveCount(2);
   // Several: whoever called says which it dealt with.

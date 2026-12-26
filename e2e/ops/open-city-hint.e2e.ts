@@ -1,6 +1,7 @@
 // Add pincodes by district (apps/ops/src/areas/OpenCity.tsx): Add pressed with no city chosen sends nothing, marks the
 // city and goes to it.
 import { expect, test } from "../support.ts";
+import { expectMarkedChoices } from "./choice-marks.ts";
 import { json } from "./fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { open } from "./settings-fixtures.ts";
@@ -41,6 +42,29 @@ test("marks the city still to choose as Add is pressed, until one is chosen", as
   await expect(city).toHaveAttribute("aria-invalid", "true");
   await city.selectOption("Gurgaon");
   await expect(city).not.toHaveAttribute("aria-invalid");
+});
+
+test("edges every district in red as Show is pressed with none ticked, until one is", async ({ page }) => {
+  await open(page, "/settings/areas", {
+    "GET /api/pincode-directory/states": json({ states: ["UTTAR PRADESH"] }),
+    "GET /api/pincode-directory/districts": json({
+      districts: ["GHAZIABAD", "MEERUT"].map((district) => ({
+        state: "UTTAR PRADESH",
+        district,
+        pincodes: 2,
+        held: 0,
+      })),
+    }),
+  });
+  const form = page.getByRole("group", { name: directory.title });
+  await form.getByLabel(directory.state).selectOption("UTTAR PRADESH");
+  const districts = form.getByRole("group", { name: directory.districts });
+  await expectMarkedChoices(districts, 2, false);
+  await form.getByRole("button", { name: directory.show }).click();
+  await expect(districts.getByRole("checkbox").first()).toBeFocused();
+  await expectMarkedChoices(districts, 2, true);
+  await districts.getByLabel(directory.district("Meerut", 2, 0)).check();
+  await expectMarkedChoices(districts, 2, false);
 });
 
 test.describe("under a finger", () => {
