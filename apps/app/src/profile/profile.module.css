@@ -66,11 +66,6 @@
   margin-top: 0;
 }
 
-/* As far beneath the code it refuses as any box's words. */
-.formField .error {
-  margin-top: var(--field-gap);
-}
-
 .formLabel {
   color: var(--ui-text-muted);
 }

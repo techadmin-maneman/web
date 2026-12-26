@@ -61,6 +61,8 @@ const messageFor = (code: string, fallback: string) => MESSAGES[code] ?? fallbac
 /** A refusal, worded as it is drawn, so a switch of language rewords one already showing. */
 interface Refusal {
   readonly say: () => string;
+  /** It is the code typed that is wrong, whose boxes say so too. */
+  readonly ofCode?: boolean;
 }
 const refusal = (say: () => string): Refusal => ({ say });
 const refusedWith = (code: string): Refusal => refusal(() => messageFor(code, copy.errors.unknown));
@@ -141,24 +143,51 @@ function NumberField(props: {
   );
 }
 
+/** Beneath the number: why the screen is showing, or what is wrong. */
+function NumberLines({ note, shown }: { note: string | null; shown: string | null }) {
+  return (
+    <>
+      {note !== null && <p className={typeLook("secondary", styles.note)}>{note}</p>}
+      {shown !== null && (
+        <InlineMessage tone="error" className={styles.error}>
+          {shown}
+        </InlineMessage>
+      )}
+    </>
+  );
+}
+
 /** The code's six boxes, shown once a code is out; the sixth digit sends it. */
 function CodeStep(props: {
   boxes: Ref<HTMLInputElement>;
   code: string;
+  /** What went wrong last, with the code or with asking for another; only a wrong code marks the boxes. */
+  error: Refusal | null;
+  checking: boolean;
   onCode: (code: string) => void;
   onComplete: (code: string) => void;
 }) {
   return (
-    <div className={styles.codeBlock}>
-      <div className={typeLook("secondary", classes(strong, styles.label))}>{copy.codeLabel}</div>
-      <CodeField
-        ref={props.boxes}
-        value={props.code}
-        label={copy.codeLabel}
-        onChange={props.onCode}
-        onComplete={props.onComplete}
-      />
-    </div>
+    <Field
+      className={styles.codeBlock}
+      label={copy.codeLabel}
+      look={{ label: styles.label }}
+      error={props.error?.say() ?? null}
+    >
+      {(control) => (
+        <CodeField
+          id={control.id}
+          ref={props.boxes}
+          value={props.code}
+          label={copy.codeLabel}
+          invalid={props.error?.ofCode === true}
+          describedBy={control["aria-describedby"]}
+          checking={props.checking}
+          onChange={props.onCode}
+          onComplete={props.onComplete}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -287,7 +316,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     }
     if (verdict.again) startAgain();
     else if (verdict.wrong) setCode("");
-    setError(verdict.error);
+    setError({ ...verdict.error, ofCode: verdict.wrong });
   }
   const verify = (typed: string = code) => once(() => verifyOnce(typed));
 
@@ -329,7 +358,12 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         <CodeStep
           boxes={codeBoxes}
           code={code}
-          onCode={setCode}
+          error={error}
+          checking={through || (working && !resend.busy)}
+          onCode={(typed) => {
+            setCode(typed);
+            setError(null);
+          }}
           onComplete={(typed) => {
             if (!working && !through) void verify(typed);
           }}
@@ -351,12 +385,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         />
       )}
 
-      {note !== null && <p className={typeLook("secondary", styles.note)}>{note}</p>}
-      {shown !== null && (
-        <InlineMessage tone="error" className={styles.error}>
-          {shown}
-        </InlineMessage>
-      )}
+      {challenge === null && <NumberLines note={note} shown={shown} />}
 
       <div ref={turnstile.box} className={styles.turnstile} />
 

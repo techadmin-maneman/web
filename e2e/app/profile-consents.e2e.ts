@@ -101,6 +101,27 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await expect(waiting).toHaveCount(0);
 });
 
+test("a wrong code of a number change is said beneath its own boxes, until it is typed again", async ({ page }) => {
+  await loggedIn(page, "account");
+  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
+  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
+  const old = page.getByLabel(appCopy.profile.change.oldCode);
+  const fresh = page.getByLabel(/^Code sent to \+91\s/);
+  await old.fill("135791");
+  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
+
+  const wrong = appCopy.login.code.mismatch(4);
+  await expect(page.getByRole("alert")).toHaveText(wrong);
+  await expect(old).toHaveAccessibleDescription(wrong);
+  await expect(old).toHaveAttribute("aria-invalid", "true");
+  await expect(fresh).not.toHaveAttribute("aria-invalid", "true");
+
+  await old.click({ position: { x: 5, y: 20 } });
+  await page.keyboard.type("2");
+  await expect(old).toHaveValue("2");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 // A switch the API did not answer stays as it was, and says so: a switch that looks off while the consent stands
 // would tell the client something untrue about their data.
 test("a consent that did not go through says so, and the switch stays as it was", async ({ page }) => {
