@@ -172,13 +172,13 @@ function sentAs(own: OwnSos): SosState {
 }
 
 /**
- * What the API holds. One they said they are safe after is an earlier one, so one that did not go since is still said.
- * The first word that ops have an alarm is said, whichever answer brings it, as is one `told`: where no sheet is open to
- * say so, one opens.
+ * What the API holds. One they said they are safe after is an earlier one, so one on its way or that did not go since is
+ * still said. The first word that ops have an alarm is said, whichever answer brings it, as is one `told`: where no sheet
+ * is open to say so, one opens.
  */
 function heard(own: OwnSos, told = false): void {
   ownId = own.id;
-  if (own.safe && account.sos.state === "failed") return;
+  if (own.safe && (account.sos.state === "failed" || goingFrom(who))) return;
   // A read that set out before now answers from before it.
   turn += 1;
   const last = alarms.get(who);
@@ -276,7 +276,8 @@ function signedOutMeanwhile(sent: OwnSos | null, at: string, raised: Pick<Accoun
 
 /**
  * Raises it, with the alarm's visit and a quick reading of where the phone is, or the last place known, whatever became
- * of one before it: the API keeps one open SOS a technician, however many reach it.
+ * of one before it: the API keeps one open SOS a technician, however many reach it. One before it that did not go, or
+ * that they are safe after, is said no more.
  */
 export async function raiseSos(heldOn: HeldOn): Promise<void> {
   const by = who;
@@ -289,7 +290,7 @@ export async function raiseSos(heldOn: HeldOn): Promise<void> {
   const at = apiDate().toISOString();
   turn += 1;
   if (by !== null) keepUnsentSos({ at, job_id: jobId, technician_id: by, place: stillKept(alarm.place), read: false });
-  set({ sending: true, jobId, by, sos: account.sos.state === "failed" ? NONE : account.sos });
+  set({ sending: true, jobId, by, sos: withOps() ? account.sos : NONE });
   alarm.place = later(await readPosition("quick"), later(stillKept(alarm.place), theirs() ? lastPlace() : null));
   const marked = keptUnsentSos();
   if (marked !== null && marked.technician_id === by) keepUnsentSos({ ...marked, place: alarm.place });

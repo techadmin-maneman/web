@@ -31,15 +31,23 @@ const personOf = (seed: number, number: 1 | 2): Person => ({
   lat: 28 + number / 10,
 });
 
+/** A step, and how long after it the next comes, where that is not left to the seed. */
+type Begin = string | readonly [step: string, wait: number];
+
+/** Nothing done for longer than what became of one may go unsaid. */
+const LONG: readonly Begin[] = Array.from({ length: 4 }, () => ["nothing", 7_000]);
+
 /**
- * What a seed begins with, before its own steps: an app closed on an unsent SOS, an "I'm safe" whose answer is lost, and
- * a sheet closed while an SOS is on its way, the signal back before its answer.
+ * What a seed begins with, before its own steps: an app closed on an unsent SOS, an "I'm safe" whose answer is lost, a
+ * sheet closed while an SOS is on its way, the signal back before its answer, and an app closed on an unsent SOS whose
+ * sheet is opened, and reads one from earlier in the day, before the question of what became of it is answered.
  */
-const BEGINS: readonly (readonly string[])[] = [
+const BEGINS: readonly (readonly Begin[])[] = [
   [],
   ["bad", "raise", "reopen", "good", "share", "look"],
   ["good", "raise", "bad", "safe", "good", "online"],
-  ["good", "raise", "shut", "online", "front", "nothing", "nothing", "nothing", "nothing"],
+  [["good", 0], ["look", 2_000], ["late", 0], ["raise", 0], ["shut", 2_000], ["online", 100], "front", ...LONG],
+  [["bad", 0], ["raise", 0], ["good", 0], ["late", 0], ["reopen", 100], ["share", 2_000], "look", ...LONG],
 ];
 
 interface Sos {
@@ -118,6 +126,8 @@ async function run(seed: number): Promise<void> {
   let person = first;
   /** The signal: good, or bad, when much is lost on the way there and back. */
   let good = chance(0.5);
+  /** Whether the next request is answered, and last. */
+  let late = false;
   const begins = BEGINS[seed % BEGINS.length] ?? [];
   const here = () => signedIn;
   let signedIn = true;
@@ -126,7 +136,7 @@ async function run(seed: number): Promise<void> {
   /** Since when one is with ops, or its app open, and its technician not told so. */
   let went: number | null = null;
   // One they said they are safe after, from earlier in the day.
-  if (begins.includes("reopen") || chance(0.3))
+  if (begins.flat().includes("reopen") || chance(0.3))
     held.set(person.id, { id: uuid("5e000000", 9), sent_at: "2026-11-12T08:00:00.000Z", safe: true });
 
   Reflect.set(navigator, "geolocation", {
@@ -178,9 +188,11 @@ async function run(seed: number): Promise<void> {
       const path = new URL(url, "https://tech.test").pathname;
       const by = person;
       const mine = opening;
-      const reached = signedIn && chance(good ? 0.95 : 0.4);
-      const lost = chance(good ? 0.05 : 0.7);
-      const [there, back] = [oneOf([0, 0, 1_500, 6_000]), oneOf([0, 0, 1_500, 6_000])];
+      const last = late;
+      late = false;
+      const reached = signedIn && (chance(good ? 0.95 : 0.4) || last);
+      const lost = chance(good ? 0.05 : 0.7) && !last;
+      const [there, back] = [oneOf([0, 0, 1_500, 6_000]), last ? 7_000 : oneOf([0, 0, 1_500, 6_000])];
       return new Promise<Response>((resolve, reject) => {
         init?.signal?.addEventListener("abort", () => {
           reject(new DOMException("Aborted", "AbortError"));
@@ -253,6 +265,9 @@ async function run(seed: number): Promise<void> {
     bad: () => {
       good = false;
     },
+    late: () => {
+      late = true;
+    },
     online: () => {
       window.dispatchEvent(new Event("online"));
     },
@@ -295,12 +310,11 @@ async function run(seed: number): Promise<void> {
       draw();
     },
     reopen: async () => {
-      // An app that is closed does not go back a page, as one that puts its own sheet away does.
-      const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+      // An app opened again is at a page of its own, not at the entry its sheet had, which it would step back from.
+      window.history.replaceState(null, "");
       act(() => {
         root.unmount();
       });
-      back.mockRestore();
       opening += 1;
       if (went !== null) went = Date.now();
       // A closed app does nothing more: it asks the API for nothing, and no timer of it is left.
@@ -335,12 +349,13 @@ async function run(seed: number): Promise<void> {
 
   draw();
   for (let step = 0; step < STEPS; step += 1) {
-    const name = begins[step] ?? oneOf(names);
+    const begin = begins[step] ?? oneOf(names);
+    const [name, wait] = typeof begin === "string" ? [begin, null] : begin;
     done.push(name);
     await steps[name]?.();
     await pass(0);
     check();
-    const ms = oneOf([0, 100, 600, 2_000, 7_000]);
+    const ms = wait ?? oneOf([0, 100, 600, 2_000, 7_000]);
     done.push(String(ms));
     await pass(ms);
     check();
@@ -352,7 +367,7 @@ async function run(seed: number): Promise<void> {
   const story = `seed ${String(seed)}: ${done.join(", ")}`;
   expect(said(), story).not.toContain(safety.sending);
   expect(document.querySelector('dialog[open] [aria-busy="true"]'), story).toBeNull();
-  expect(here() ? unknown : null, `${story}: one that did not go was never said`).toBeNull();
+  expect(unknown, `${story}: one that did not go was never said`).toBeNull();
   act(() => {
     root.render(null);
   });

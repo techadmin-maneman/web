@@ -309,6 +309,19 @@ it("held again after they said so and slow, its sheet closed, is said to be on i
   expect(said()).not.toContain(safety.safeSaid);
 });
 
+it("held again after they said so, is on its way still where the signal comes back and only the one before is found", async () => {
+  await raise(1);
+  ends.answered(0);
+  await saySafe();
+  await raise(1);
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await pass(100);
+  expect(inSight()).toContain(safety.sending);
+  expect(said()).not.toContain(safety.safeSaid);
+});
+
 it("is felt once, however many are answered", async () => {
   await raise(3);
   for (const number of [1, 0, 2]) ends.answered(number);
