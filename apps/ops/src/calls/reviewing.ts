@@ -5,7 +5,7 @@ import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { go } from "@maneman/ui/router";
 import type { Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { callPath } from "./call-path.ts";
 import { callsApi, type Call, type CallListed, type LastSaid, type Verdict } from "./calls-api.ts";
 import { wasTheLast } from "./last-one.ts";
@@ -40,6 +40,11 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
   // Read again only once the page has gone on, or the call would be drawn as reviewed for a moment first.
   const held = useHeldReads();
   const [came, setCame] = useState<Exclude<Came, { what: "kept" }> | null>(null);
+  // Somebody else's review takes the call off the list read again: what comes after it is known from the one it was on.
+  const wasOn = useRef(read);
+  useEffect(() => {
+    if (read.some(({ id }) => id === call.id)) wasOn.current = read;
+  }, [read, call.id]);
   const agree = () =>
     once(() =>
       held(async () => {
@@ -52,7 +57,7 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
         const waiting = await callsApi.calls("waiting", city);
         // Gone elsewhere meanwhile, they are left where they are.
         if (window.location.pathname !== callPath(call.id)) return;
-        const next = nextOf(call.id, read, waiting.ok ? waiting.body.calls : read);
+        const next = nextOf(call.id, wasOn.current, waiting.ok ? waiting.body.calls : read);
         if (next === null) wasTheLast();
         go(next === null ? "/calls" : callPath(next));
       }),
