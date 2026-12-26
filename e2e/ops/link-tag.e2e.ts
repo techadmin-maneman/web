@@ -206,6 +206,8 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   const question = drawer(page).getByRole("group", { name: copy.removing.warning(RECORDED) });
   await remove.click();
   await expect(question).toBeVisible();
+  // One Cancel: the question's own.
+  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
   await expect(drawer(page).getByRole("alert")).toHaveCount(0);
   await save(page).click();
   await expectClearOfFoot(page);
@@ -214,6 +216,7 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await remove.click();
   await drawer(page).getByRole("radio").nth(1).check();
   await expect(question).toHaveCount(0);
+  await expect(drawer(page).getByRole("button", { name: DISMISS.cancel, exact: true })).toHaveCount(1);
 });
 
 test("has Cancel first at its foot, then Remove, and Save last, on one line; Cancel closes it", async ({ page }) => {

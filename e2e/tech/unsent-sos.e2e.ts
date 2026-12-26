@@ -118,11 +118,15 @@ for (const over of ["today", "kit"] as const) {
 
 test("is said over a sheet that is open, which stays as it was", async ({ page }) => {
   const { answer } = await raisedAndLeft(page);
-  await page.getByRole("button", { name: techCopy.steps.back }).click();
-  await page.getByRole("button", { name: techCopy.reschedule.open }).click();
-  const asking = page.getByRole("dialog", { name: techCopy.reschedule.open });
-  const why = asking.getByRole("button", { name: techCopy.reschedule.reasons.kit_problem });
-  await why.click();
+  await toToday(page);
+  // It says once that it is slow; out of the way, another sheet is opened.
+  await expect(async () => {
+    if (await sheet(page).isVisible()) await closeSheet(page);
+    if (!page.url().endsWith("/me")) await tab(page, techCopy.tabs.me).click({ timeout: 500 });
+    await page.getByRole("button", { name: new RegExp(`^${techCopy.me.language}`) }).click({ timeout: 500 });
+  }).toPass();
+  const beneath = page.getByRole("dialog", { name: techCopy.me.language });
+  await expect(beneath).toBeVisible();
   answer("lost");
   await expect(failed(page)).toBeVisible();
   // On top: what a finger in the middle of the sheet meets is the SOS.
@@ -135,11 +139,11 @@ test("is said over a sheet that is open, which stays as it was", async ({ page }
     if (await sheet(page).isVisible()) await closeSheet(page);
     await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
   }).toPass();
-  await expect(why).toHaveAttribute("aria-pressed", "true");
-  // A phone's Back closes the sheet and stays on the visit, as before.
+  await expect(beneath.getByRole("radio").first()).toBeVisible();
+  // A phone's Back closes that sheet and stays on the screen, as before.
   await page.goBack();
-  await expect(asking).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
+  await expect(beneath).toHaveCount(0);
+  await expect(page).toHaveURL(/\/me$/);
 });
 
 test("slow to go, its sheet closed, says on Today that it is on its way still, with both calls", async ({ page }) => {

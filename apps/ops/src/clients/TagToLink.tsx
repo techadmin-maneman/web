@@ -158,9 +158,12 @@ export function TagToLink(props: Tagging) {
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const tagging = useTagging(props, links);
   const [removing, removal] = useRemoval(clientId);
+  // The question opened, by how often one had been closed: a pick or a save closes it too.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
   const foot = (
     <>
-      <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />
+      {/* The question on taking the tag off has a Cancel of its own. */}
+      {askedAt !== tagging.closed && <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />}
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}
@@ -173,6 +176,7 @@ export function TagToLink(props: Tagging) {
           words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
           send={removal}
           onAsking={(asking) => {
+            setAskedAt(asking ? tagging.closed : null);
             if (asking) tagging.forget();
           }}
           refusal={(code) => errorText(foundUs.errors, { code })}

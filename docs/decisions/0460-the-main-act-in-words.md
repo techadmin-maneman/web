@@ -33,8 +33,9 @@ and published). On the two phone apps, words that act were underlined like links
    keep their look and the keyboard (`packages/ui/usePressed.ts`). One that sends nothing itself, and only opens or
    steps back, may go off as it did: `busy-buttons.test.ts` lists each.
 8. The icons stay Lucide's, each joined into one path.
-9. **The buttons of one row are one height.** Small in a table's row, a card, a panel's or a chat's head, a task's own
-   drawer, and the flow builder's; the usual size at any other drawer's foot, in a page's head, and at a chat's foot.
+9. **The buttons of one row are one height.** Small in a table's row, a card, a panel's or a chat's head, a chat's
+   foot, where they share a phone's line with the switch, a task's own drawer, and the flow builder's; the usual size at
+   any other drawer's foot and in a page's head.
    One stands smaller on purpose: Clear on the bar of what is chosen, quieter than what is done with those.
 
 ## Consequences

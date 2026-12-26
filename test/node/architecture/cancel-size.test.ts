@@ -83,10 +83,7 @@ describe("the buttons of one row", () => {
       "a link drawn as one",
       `<div><a className={buttonLook({ size: "small" })} href="/a">Open</a><Button>Save</Button></div>`,
     ],
-    [
-      "a photo's",
-      `<div><PhotoPick look="button" onPick={pick}>Add</PhotoPick><Button size="small">Send</Button></div>`,
-    ],
+    ["a photo's", `<div><PhotoPick look="button" onPick={pick}>Add</PhotoPick><Button>Send</Button></div>`],
   ])("are caught uneven: %s", (_, drawn) => {
     expect(uneven({ "apps/ops/src/a.tsx": `export const A = () => ${drawn};` })).toHaveLength(1);
   });
