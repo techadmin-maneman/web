@@ -34,7 +34,7 @@ say whether a call went well, or whether a kind of call does what it is for.
    does not know.
 9. **The cost is as the provider reports it,** in US cents, all tries together. We turn it into rupees nowhere.
 10. **An erased person's calls and reviews go. A tally of each call stays:** its kind, day, city, answers, score and cost, and nothing of
-    whose it was.
+    whose it was. The database itself takes a call's reviews out with it and moves them with it, so a release that knows of none does too.
 11. **A caller kept from a call is a card of its kind's,** in words of ours. One with the person's name, a long number, a city of ours or
     any place we have of them is refused, in English letters or Hindi, and the card names no call, so it outlives it.
 12. **Each Monday morning the team that reviews a kind is told its week in a line:** calls, average score and rules broken, the kind by

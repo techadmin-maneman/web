@@ -63,7 +63,7 @@ describe("a caller kept", () => {
   });
 
   it.each<[string, string]>([
-    ["Amit Rana", "Say you will meet him later."],
+    ["Amit Rana", "Say you will meet them later."],
     ["Aman Rana", "आपका मन नहीं है।"],
     ["Naina Rana", "कहिए, मैं घर में हूँ।"],
     ["नैना राणा", "Say main baat karunga."],

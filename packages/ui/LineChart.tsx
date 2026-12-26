@@ -110,7 +110,7 @@ function Marks({ marks, drawn }: { readonly marks: readonly LineMark[]; readonly
 
 /** Which of these words are written, counted back from the last: as many as stand apart. */
 function apart(words: readonly string[], pitch: number): (nth: number) => boolean {
-  const every = Math.ceil((Math.max(...words.map((each) => each.length)) * LETTER + 2) / pitch);
+  const every = Math.ceil((Math.max(...words.map((each) => each.length)) * LETTER + 6) / pitch);
   return (nth) => (words.length - 1 - nth) % every === 0;
 }
 

@@ -982,7 +982,7 @@ Indexes:
 - `calls_to_review`: on (`kind_id`), where `reviewed_at IS NULL AND kind_id IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
-Triggers: `calls_left_with_their_record`.
+Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
 
 ## campaign_links
 

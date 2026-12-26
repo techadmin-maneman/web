@@ -97,7 +97,7 @@ describe("a call answered", () => {
   it("is in no list and no figure while nobody can say yet that it was placed", async () => {
     await ringing.minute(1);
     expect((await theWeek()).kinds).toMatchObject([{ placed: 1, answered: 0 }]);
-    await run("UPDATE calls SET state = 'placing'");
+    await run("UPDATE calls SET state = 'placing', provider_call_id = NULL");
     expect((await listOf()).waiting).toBe(0);
     expect((await theWeek()).kinds).toEqual([]);
   });

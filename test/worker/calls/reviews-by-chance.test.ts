@@ -219,24 +219,14 @@ describe("the person of a reviewed call", () => {
     expect(JSON.stringify(await env.DB.prepare("SELECT * FROM call_tallies").all())).not.toMatch(/Sunday|neha/);
   });
 
-  it("erased or merged by a release that knows of no reviews, is put right as docs/runbook/calls.md says", async () => {
+  it("erased or merged by a release that knows of no reviews, has them go with the call", async () => {
     const id = await ended();
     await noteOnCall(env.DB, CARE, { id, note: "They said Sunday." }, by("neha", 30));
     const kept = "55555555-5555-4555-8555-5555555555c8";
     await insertPerson(kept, "+919810000078", "Nikhil Suri");
-    const putRight = () =>
-      env.DB.batch([
-        env.DB.prepare(
-          `UPDATE call_reviews SET person_id = (SELECT c.person_id FROM calls c WHERE c.id = call_reviews.call_id)
-           WHERE call_id IN (SELECT id FROM calls)`,
-        ),
-        env.DB.prepare("DELETE FROM call_reviews WHERE call_id NOT IN (SELECT id FROM calls)"),
-      ]);
     await run("UPDATE calls SET person_id = ?1", kept);
-    await putRight();
     expect(await count(`call_reviews WHERE person_id = '${kept}'`)).toBe(1);
     await run("DELETE FROM calls");
-    await putRight();
     expect(await count("call_reviews")).toBe(0);
   });
 

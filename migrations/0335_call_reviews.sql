@@ -1,5 +1,6 @@
 -- How each AI call was scored, what its team said of the score, and what is counted of a call once its person is erased
 -- (docs/decisions/0465-calls-reviewed.md).
+-- contract: docs/decisions/0465-calls-reviewed.md
 
 -- As the provider first scored it, as JSON: { lines: [{ key, answer, why }], broken: [{ rule, why }] }, a rule by its
 -- place in its version's list. Never written over; NULL where none came.
@@ -69,6 +70,17 @@ CREATE TABLE call_reviews (
 CREATE UNIQUE INDEX call_reviews_in_turn ON call_reviews (call_id, nth) WHERE nth IS NOT NULL;
 CREATE INDEX call_reviews_by_call ON call_reviews (call_id, at);
 CREATE INDEX call_reviews_by_person ON call_reviews (person_id);
+
+-- They go with their call, and to whoever it goes to, by a release that knows nothing of them too.
+CREATE TRIGGER call_reviews_gone_with_their_call AFTER DELETE ON calls
+BEGIN
+  DELETE FROM call_reviews WHERE call_id = OLD.id;
+END;
+CREATE TRIGGER call_reviews_moved_with_their_call AFTER UPDATE OF person_id ON calls
+WHEN NEW.person_id <> OLD.person_id
+BEGIN
+  UPDATE call_reviews SET person_id = NEW.person_id WHERE call_id = NEW.id;
+END;
 
 -- What the weeks count of a call whose person was erased: nothing says whose it was, nor when in the day it was made.
 CREATE TABLE call_tallies (

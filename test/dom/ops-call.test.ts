@@ -473,12 +473,12 @@ describe("a call's score changed", () => {
     },
   );
 
-  /** Arjun's rules, saved while Neha chooses `mine` of the second: his are drawn, and both stand once she saves again. */
+  /** Arjun's rules, saved while Neha chooses `mine` of the second: Arjun's are drawn, and both stand on Neha's next save. */
   it.each<[string, readonly number[], readonly number[], readonly number[], string]>([
     ["marks another broken", [], [0], [0, 1], "Said a price: Broken."],
     ["clears the one the provider gave", [0], [], [1], "Said a price: Not broken."],
     ["marks the same and another", [], [0, 1], [0, 1], "Said a price: Broken. Claimed a cure: Broken."],
-  ])("keeps both people's rules where somebody first %s", async (_what, was, his, both, says) => {
+  ])("keeps both people's rules where somebody first %s", async (_what, was, theirs, both, says) => {
     call = {
       ...call,
       never: call.never.map((rule, nth) => ({ ...rule, broken: was.includes(nth), first: was.includes(nth) })),
@@ -494,7 +494,7 @@ describe("a call's score changed", () => {
     await press(copy.changeLabel(was.length > 0 ? "Said a price" : copy.rules));
     choose(copy.broken, 1);
     first = () => {
-      review({ what: "rules", broken: [...his] }, ARJUN);
+      review({ what: "rules", broken: [...theirs] }, ARJUN);
     };
     await press(copy.line.save);
     expect(alertSaid()).toBe(`Arjun changed the rules it broke at 4:32 pm. ${says}`);
@@ -521,24 +521,24 @@ describe("a call's score changed", () => {
     };
     await show();
     for (let round = 0; round < 4; round += 1) {
-      const [before, his, hers] = [stands(), some(), some()];
-      const hasFirst = his.some((is, nth) => is !== before[nth]);
+      const [before, theirs, ours] = [stands(), some(), some()];
+      const hasFirst = theirs.some((is, nth) => is !== before[nth]);
       const opens = [...top().querySelectorAll("button")].map((each) => plain(each.getAttribute("aria-label")));
       await press(opens.find((name) => [copy.rules, ...rules].some((of) => name === copy.changeLabel(of))) ?? "");
-      hers.forEach((is, nth) => {
+      ours.forEach((is, nth) => {
         choose(words(is), nth);
       });
-      const isChanged = hers.some((is, nth) => is !== before[nth]);
+      const isChanged = ours.some((is, nth) => is !== before[nth]);
       first = () => {
-        if (hasFirst) review({ what: "rules", broken: his.flatMap((is, nth) => (is ? [nth] : [])) }, ARJUN);
+        if (hasFirst) review({ what: "rules", broken: theirs.flatMap((is, nth) => (is ? [nth] : [])) }, ARJUN);
       };
       await press(copy.line.save);
-      // What she changed is hers; what she left alone is as he left it.
-      const both = isChanged && hasFirst ? hers.map((is, nth) => (is === before[nth] ? his[nth] : is)) : hers;
+      // What the second person changed is ours; what they left alone is as the first left it.
+      const both = isChanged && hasFirst ? ours.map((is, nth) => (is === before[nth] ? theirs[nth] : is)) : ours;
       if (isChanged && hasFirst) {
         for (const [nth, rule] of rules.entries()) {
-          const told = `${rule}: ${words(his[nth] ?? false)}.`;
-          expect(alertSaid().includes(told), told).toBe(his[nth] !== before[nth]);
+          const told = `${rule}: ${words(theirs[nth] ?? false)}.`;
+          expect(alertSaid().includes(told), told).toBe(theirs[nth] !== before[nth]);
         }
         await press(copy.line.save);
       }

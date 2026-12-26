@@ -309,23 +309,6 @@ describe("the tables that only grew", () => {
     expect(await ids("SELECT id FROM audit_log WHERE id >= 900001")).toEqual([900002]);
   });
 
-  it("lose what a team said of a call that is gone, and nothing of one that stands", async () => {
-    await person("1");
-    await person("2");
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries_most, due_at, created_at)
-         SELECT 'stands', '1', id, 's', 1, 'due', 1, ?1, ?1 FROM flows LIMIT 1`,
-      ).bind(LONG_AGO),
-      env.DB.prepare(
-        `INSERT INTO call_reviews (id, call_id, person_id, what, said, by, at) VALUES
-           ('kept', 'stands', '1', 'note', 'Ring later.', 'neha', ?1), ('left', 'erased', '2', 'note', 'Ring later.', 'neha', ?1)`,
-      ).bind(LONG_AGO),
-    ]);
-    expect(await dropExpired(env.DB, NOW)).toBe(1);
-    expect(await ids("SELECT id FROM call_reviews")).toEqual(["kept"]);
-  });
-
   it("lose a flow's runs two years after they ended, with their steps, and never one still open", async () => {
     await person("1");
     const run = (id: string, endedAt: string | null) => [

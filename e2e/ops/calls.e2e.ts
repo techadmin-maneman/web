@@ -386,8 +386,10 @@ const crossed = (chart: Locator): Promise<string[]> =>
       ...{ left: left - 0.5, right: right + 0.5, top: top - 0.5, bottom: bottom + 0.5 },
     }));
     const points = [...drawn.querySelectorAll("circle")].map((each) => each.getBoundingClientRect());
+    // Words beside each other stand at least six pixels apart, or they read as one.
+    const apart = ({ left, right, ...rest }: Box) => ({ ...rest, left: left - 3, right: right + 3 });
     return words.flatMap(({ says, box }, nth) => [
-      ...(words.some((other, at) => at > nth && meet(box, other.box)) ? [`${says}: other words`] : []),
+      ...(words.some((other, at) => at > nth && meet(apart(box), apart(other.box))) ? [`${says}: other words`] : []),
       ...(points.some((point) => meet(box, point)) ? [`${says}: a point`] : []),
       ...(along.some((part) => meet(box, part)) ? [`${says}: the score's line`] : []),
       ...(thick.some((line) => meet(box, line)) ? [`${says}: a line`] : []),
@@ -455,10 +457,10 @@ for (const width of [320, 390, 1024, 1440]) {
 test("adds a file for the library with its buttons at the drawer's foot, whatever is above them", async ({ page }) => {
   await answer(page, { [CALL]: json({ call: LOW_CALL }) });
   for (const size of [
-    { width: 1440, height: 900 },
-    { width: 390, height: 844 },
+    { width: 1440, height: 900, zoom: 1 },
+    { width: 390, height: 844, zoom: 1 },
   ]) {
-    await page.setViewportSize(size);
+    await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(pathOf(LOW_CALL));
     await button(page, copy.page.library).click();
     const drawer = drawerOf(page, library.add);

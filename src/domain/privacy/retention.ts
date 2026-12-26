@@ -125,8 +125,7 @@ export async function dropStrangersArchives(db: D1Database, backups: R2Bucket, n
 /**
  * The rows of the tables that only grew, past their periods, a run's worth of each, the oldest first: resolved
  * alerts, Razorpay's event IDs, strangers' closed chats, messages sent that nothing holds as evidence, the runs of flows
- * that ended with their steps, and the audit log past its two years; and what a team said of a call that is gone. How
- * many went.
+ * that ended with their steps, and the audit log past its two years. How many went.
  */
 export async function dropExpired(db: D1Database, now: Date): Promise<number> {
   const before = (months: number) => monthsBefore(now, months);
@@ -174,13 +173,6 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
     db
       .prepare("DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log WHERE at < ?1 ORDER BY at LIMIT ?2)")
       .bind(before(AUDIT_LOG_MONTHS), PURGED_PER_RUN),
-    // An erasure takes both: these are of one made by a release that knows of no reviews (docs/runbook/calls.md).
-    db
-      .prepare(
-        `DELETE FROM call_reviews WHERE id IN (
-           SELECT r.id FROM call_reviews r WHERE NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = r.call_id) LIMIT ?1)`,
-      )
-      .bind(PURGED_PER_RUN),
   ]);
   return results.reduce((sum, result) => sum + result.meta.changes, 0);
 }
