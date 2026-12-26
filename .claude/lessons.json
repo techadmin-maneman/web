@@ -8308,6 +8308,35 @@
    "added": "2026-12-26",
    "ref": "scripts/lib/spa-build.ts",
    "automate": "lint"
+  },
+  {
+   "id": "M709",
+   "class": "scroll",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed again as things scroll: scrolled itself, to its very end, in a window shorter than it is; its own scroll never places it again",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M710",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drawer or sheet moved up or down moves what opens beside its boxes: a grid of times or a calendar keeps off the drawer's own actions where there is room on the other side",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
   }
  ]
 }

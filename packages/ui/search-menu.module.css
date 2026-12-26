@@ -128,7 +128,7 @@
 
   /* Under a box that shares a phone's line, narrower than a desk's, the figure stands beneath the name, which takes the
      whole line. */
-  @container search-panel (width < 17rem) {
+  @container search-panel (width < 16.25rem) {
     .label {
       flex-basis: 100%;
     }
