@@ -226,4 +226,12 @@ describe("paying for a hold", () => {
     await pay(holdOf({ expires_at: minutesFromNow(-1) }));
     expect(events.map((event) => event.kind)).toEqual(["lapsed"]);
   });
+
+  it("does not say what the payment was refused of the next time picked", async () => {
+    answers.hold = () => Response.json(holdOf({ credit: null }));
+    await pay(holdOf({ credit: { remaining: 0 }, expires_at: minutesFromNow(-1) }));
+    expect(events.map((event) => event.kind)).toEqual(["held", "lapsed"]);
+    expect(problems).toContain(booking.creditGone);
+    expect(problems.at(-1)).toBeNull();
+  });
 });

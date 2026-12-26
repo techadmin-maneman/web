@@ -2,12 +2,15 @@
 // (apps/ops/src/areas/Waiting.tsx), who has a task (apps/ops/src/tasks/TaskActions.tsx), and a client's report, its
 // photograph and its words (apps/app/src/issues/IssueActions.tsx). Every name and number is made up.
 
-import { act, createElement } from "react";
+import { act, createElement, type ContextType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Issue } from "../../apps/app/src/api.ts";
-import { issues } from "../../apps/app/src/content.ts";
+import { issues, live } from "../../apps/app/src/content.ts";
+import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
+import { SignOffPanel } from "../../apps/app/src/home/SignOffPanel.tsx";
 import { IssueActions } from "../../apps/app/src/issues/IssueActions.tsx";
+import { SessionContext } from "../../apps/app/src/session.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { useLaunch } from "../../apps/ops/src/areas/Waiting.tsx";
 import { tasks } from "../../apps/ops/src/content.ts";
@@ -141,4 +144,46 @@ it("says a photograph's refusal beneath it, and an update that lands leaves it t
   const update = out.find((each) => !each.path.includes("photo"));
   await answer(update?.path ?? "", Response.json({}));
   expect(page.querySelectorAll("[role=alert]")).toHaveLength(1);
+});
+
+/** A panel of Home's card, for the visit under way. */
+const onHome = (panel: typeof SignOffPanel | typeof FitApprovalPanel, visit: object) => {
+  const session = { me: { guarantee_days: 30 }, refresh: () => undefined } as unknown as ContextType<
+    typeof SessionContext
+  >;
+  const drawn = createElement(panel, {
+    visit: { id: "v-1", type: "first_fit", ...visit } as never,
+    technician: "Imran",
+  });
+  act(() => {
+    root.render(createElement(SessionContext, { value: session }, drawn));
+  });
+};
+const failedLines = () => [...page.querySelectorAll("[role=alert]")].map((each) => each.textContent);
+
+it("holds Not right while Happy is on its way, and does not say one's refusal under the other", async () => {
+  const copy = live.signOff;
+  onHome(SignOffPanel, { sign_off: { state: "asked", asks: 1, flag_text: null, signed_at: null } });
+  for (const check of Object.values(copy.checks)) await press(check);
+  await press(copy.happy);
+  await press(copy.notRight);
+  expect(page.querySelector("textarea")).toBeNull();
+  await answer("sign-off", REFUSED());
+  expect(failedLines()).toEqual([copy.failed]);
+  await press(copy.notRight);
+  expect(page.querySelector("textarea")).not.toBeNull();
+  expect(failedLines()).toEqual([]);
+});
+
+it("does not say a payment failed while the hair patch is being sent back", async () => {
+  const copy = live.fitApproval;
+  const price = { amount: 100, amount_ex_gst: 100, gst_percent: 0 };
+  onHome(FitApprovalPanel, {
+    fit_approval: { state: "asked", price, list_price: price, parts: null, add_ons: [], code: null, advance: null },
+  });
+  await press(copy.pay("Rs. 1"));
+  await answer("fit-approval/pay", REFUSED());
+  expect(failedLines()).toEqual([copy.failed]);
+  await press(copy.notThisOne);
+  expect(failedLines()).toEqual([]);
 });
