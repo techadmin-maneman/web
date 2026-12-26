@@ -4,7 +4,7 @@ import type { components } from "../api-schema.ts";
 import { client } from "../api.ts";
 
 type Schemas = components["schemas"];
-export type CallList = Schemas["CallsToReview"];
+type CallList = Schemas["CallsToReview"];
 export type CallListed = CallList["calls"][number];
 export type CallTab = "waiting" | "reviewed";
 export type Call = Schemas["ReviewedCall"];

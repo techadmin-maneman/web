@@ -53,7 +53,7 @@ async function figuresOf(db: D1Database, { seen, from, to }: Days): Promise<Week
 }
 
 /** How often a line of a kind's scorecard was a yes, of the calls it could be told on. */
-export interface LineCount {
+interface LineCount {
   readonly key: string;
   readonly question: string;
   readonly yes: number;
