@@ -126,7 +126,7 @@ const IN_PANELS = [
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing })),
-    ["With its time", () => row({ lead: LISTS.first.lead, onClick: nothing })],
+    ["With its time", () => row({ lead: LISTS.first.lead, end: undefined, onClick: nothing })],
     [STATES.icon, () => row({ icon: ACTION_ICONS.calendar, onClick: nothing })],
     ["With a mark", () => row({ mark: <Initials small name={PEOPLE.rohan} />, onClick: nothing })],
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
