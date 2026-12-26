@@ -7843,6 +7843,21 @@
    "added": "2026-12-25",
    "ref": "e2e/tech/safety.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M676",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a thing that stays over a page until it is answered: the page scrolled to its end leaves its last control beneath it, by finger and by Tab; the page is given room at its end for as long as it stands, and a new page's body is marked data-page-end",
+   "source": "PR 71 round 2, ui FAIL",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety.e2e.ts",
+   "automate": "test"
   }
  ]
 }
