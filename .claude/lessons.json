@@ -8152,6 +8152,48 @@
    "added": "2026-12-25",
    "ref": "test/dom/ui-scroll-stop.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M698",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a path a person's safety hangs on: every step that can wait added up and timed by a clock from the finger down, each row by when it is sent and when they are told; no step waits on an earlier try, and what is slow says so",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-times.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M699",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be read first opens over any other panel at once, stays over one that opens by itself after it, and leaves what is typed beneath as it was",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M700",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a page that loads itself again (a new build, a file a release removed) while something is on its way or unread: it waits, by packages/web-kit/page-hold.ts",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/web-kit-sw-update.test.ts",
+   "automate": "test"
   }
  ]
 }

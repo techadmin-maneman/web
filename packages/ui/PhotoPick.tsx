@@ -38,7 +38,7 @@ export function PhotoPick({
   const alone = useContext(IconActions) ? icon : undefined;
   const drawn = classes(
     styles[look],
-    look === "button" && buttonLook({ variant: "secondary", size: "small", iconOnly: alone !== undefined }),
+    look === "button" && buttonLook({ variant: "secondary", iconOnly: alone !== undefined }),
     className,
   );
   return (

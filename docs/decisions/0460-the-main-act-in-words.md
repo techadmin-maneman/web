@@ -23,7 +23,8 @@ and published). On the two phone apps, words that act were underlined like links
    `console-action-icons.test.ts` names each.
 3. **Confirming takes the look of the act.** It is in words; red, white on red, only when it cannot be undone.
 4. **At a foot, Cancel comes first and the main act last**, in the markup too, so the keyboard meets them in that order. A drawer
-   with boxes to fill has its Cancel at the foot; given nothing else to do, it closes the drawer.
+   with boxes to fill has its Cancel at the foot; given nothing else to do, it closes the drawer. Remove stands between
+   the two.
 5. **Whatever does something has a box, on every surface.** Underlined words go to another page. A `TextButton` is a
    record's name in a list, or a piece of content, that opens it, and nothing else. The site's wait for its own redesign.
 6. **One that cannot act yet keeps saying what it waits for.** On the console it is `aria-disabled` rather than
@@ -32,8 +33,9 @@ and published). On the two phone apps, words that act were underlined like links
    keep their look and the keyboard (`packages/ui/usePressed.ts`). One that sends nothing itself, and only opens or
    steps back, may go off as it did: `busy-buttons.test.ts` lists each.
 8. The icons stay Lucide's, each joined into one path.
-9. **The buttons of one row are one height.** Small in a table's row, a card, and a panel's or a chat's head; the usual size
-   at a drawer's foot and in a page's head.
+9. **The buttons of one row are one height.** Small in a table's row, a card, a panel's or a chat's head, a task's own
+   drawer, and the flow builder's; the usual size at any other drawer's foot, in a page's head, and at a chat's foot.
+   One stands smaller on purpose: Clear on the bar of what is chosen, quieter than what is done with those.
 
 ## Consequences
 

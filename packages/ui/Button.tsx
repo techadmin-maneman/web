@@ -3,7 +3,8 @@
 // colours it: that would erase the button's states (./README.md).
 //
 // In the console a button that names an icon is that icon, its words its name and its tip (./ActionTips.tsx). The main
-// button, the gold one, one that cannot be undone and any given `words` are drawn in their words, with no icon.
+// button, the gold one, one that cannot be undone and any given `words` are drawn in their words, with no icon; one
+// given `words={false}`, a chat's Send, is its icon though it is the main one.
 // Elsewhere every button shows its words, its icon before them.
 
 import type { IconSize } from "@maneman/brand/icons";

@@ -7,9 +7,13 @@ import { basename } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Screens, type Row } from "./button-rows.ts";
 
-const FILES = execFileSync("git", ["ls-files", "--", "packages/ui/*.tsx", "apps/*.tsx", "site/src/*.tsx"], {
-  encoding: "utf8",
-})
+const FILES = execFileSync(
+  "git",
+  ["ls-files", "--", "packages/ui/*.tsx", "apps/*.tsx", "apps/*/index.ts", "site/src/*.tsx"],
+  {
+    encoding: "utf8",
+  },
+)
   .split("\n")
   .filter((path) => path !== "" && !path.includes("/shown/"));
 
@@ -71,11 +75,23 @@ describe("the buttons of one row", () => {
     ["a link", `<div><ButtonLink href="/a">Open</ButtonLink><RowButton>Print</RowButton></div>`],
     ["in an element of its own", `<div><span><Button size="small">Add</Button></span><Button>Save</Button></div>`],
     ["one of two sizes", `<div><Button size={isMain ? "control" : "small"}>Add</Button><Button>Save</Button></div>`],
+    [
+      "beside a toast",
+      `<div><span><Button size="small">Add</Button><Toast>Added</Toast></span><Button>Save</Button></div>`,
+    ],
+    [
+      "a link drawn as one",
+      `<div><a className={buttonLook({ size: "small" })} href="/a">Open</a><Button>Save</Button></div>`,
+    ],
+    [
+      "a photo's",
+      `<div><PhotoPick look="button" onPick={pick}>Add</PhotoPick><Button size="small">Send</Button></div>`,
+    ],
   ])("are caught uneven: %s", (_, drawn) => {
     expect(uneven({ "apps/ops/src/a.tsx": `export const A = () => ${drawn};` })).toHaveLength(1);
   });
 
-  it("are caught uneven through a constant, a component of another file and what a component is given", () => {
+  it("are caught uneven through a constant, a helper, a component of another file and what a component is given", () => {
     const small = `import { Button } from "@maneman/ui/Button";
       export function Print({ size = "small" }) { return <Button size={size}>Print</Button>; }`;
     const constant = `export function A() { const out = <CancelButton />;
@@ -83,10 +99,24 @@ describe("the buttons of one row", () => {
     const component = `import { Print } from "./print.tsx"; export const B = () => <div><Print /><CancelButton /></div>;`;
     const given = `function Foot(props) { return <div><CancelButton />{props.children}</div>; }
       export const C = () => <Foot><Button size="small">Add</Button></Foot>;`;
-    const files = { "apps/ops/src/print.tsx": small };
+    const helper = `const save = () => <Button size="small">Save</Button>;
+      export const D = () => <div><CancelButton />{save()}</div>;`;
+    const unsaid = `import { Print } from "./print.tsx";
+      export const E = () => <div><Print size={undefined} /><CancelButton /></div>;`;
+    const passedOn = `import { Print } from "../print/index.ts"; export const F = () => <div><Print /><CancelButton /></div>;`;
+    const end = `function Bar({ end }) { return <div><CancelButton />{end}</div>; }
+      export const G = () => <Bar end={<Button size="small">Add</Button>} />;`;
+    const files = {
+      "apps/ops/src/print.tsx": small,
+      "apps/ops/src/print/index.ts": `export { Print } from "../print.tsx";`,
+    };
     expect(uneven({ "apps/ops/src/a.tsx": constant })).toHaveLength(1);
     expect(uneven({ ...files, "apps/ops/src/b.tsx": component })).toHaveLength(1);
     expect(uneven({ "apps/ops/src/c.tsx": given })).toHaveLength(1);
+    expect(uneven({ "apps/ops/src/d.tsx": helper })).toHaveLength(1);
+    expect(uneven({ ...files, "apps/ops/src/e.tsx": unsaid })).toHaveLength(1);
+    expect(uneven({ ...files, "apps/ops/src/x/f.tsx": passedOn })).toHaveLength(1);
+    expect(uneven({ "apps/ops/src/g.tsx": end })).toHaveLength(1);
   });
 
   it("may all be small, or be in a drawer that one of them opens", () => {

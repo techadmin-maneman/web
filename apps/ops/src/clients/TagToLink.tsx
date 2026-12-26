@@ -4,6 +4,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -158,18 +159,8 @@ export function TagToLink(props: Tagging) {
   const tagging = useTagging(props, links);
   const [removing, removal] = useRemoval(clientId);
   const foot = (
-    <div className={styles.foot}>
-      <Button
-        type="submit"
-        variant="primary"
-        form={form}
-        busy={tagging.busy}
-        busyLabel={copy.saving}
-        settling={removing}
-        disabled={!tagging.ready}
-      >
-        {copy.save}
-      </Button>
+    <>
+      <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}
@@ -190,7 +181,18 @@ export function TagToLink(props: Tagging) {
           }}
         />
       )}
-    </div>
+      <Button
+        type="submit"
+        variant="primary"
+        form={form}
+        busy={tagging.busy}
+        busyLabel={copy.saving}
+        settling={removing}
+        disabled={!tagging.ready}
+      >
+        {copy.save}
+      </Button>
+    </>
   );
   return (
     <Drawer

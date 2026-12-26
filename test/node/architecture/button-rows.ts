@@ -15,10 +15,14 @@ const USUAL: Readonly<Record<string, string>> = {
   IconButton: "control",
   DeleteAction: "small",
   RowButton: "always small",
+  /** Where it is drawn as a button (`look`); a tile or words elsewhere. */
+  PhotoPick: "always control",
 };
 
 /** What opens over the page: its buttons stand in no row of the page's. */
-const OVER: ReadonlySet<string> = new Set(["FormDrawer", "Drawer", "Popover", "ConfirmSheet", "Sheet", "createPortal"]);
+const OVER: ReadonlySet<string> = new Set([
+  ...["FormDrawer", "Drawer", "Popover", "ConfirmSheet", "Sheet", "Toast", "createPortal"],
+]);
 
 export interface Shown {
   readonly name: string;
@@ -146,6 +150,22 @@ export class Screens {
     return source;
   }
 
+  /** What a file gives a name: its own, or another file's it passes on, as a folder's index.ts does. */
+  #given(path: string, name: string): Meant | undefined {
+    const there = this.#source(path);
+    if (there === undefined) return undefined;
+    for (const each of there.statements) {
+      if (!ts.isExportDeclaration(each) || each.exportClause === undefined || !ts.isNamedExports(each.exportClause))
+        continue;
+      const found = each.exportClause.elements.find((one) => one.name.text === name);
+      if (found === undefined || each.moduleSpecifier === undefined || !ts.isStringLiteral(each.moduleSpecifier))
+        continue;
+      const from = posix.join(posix.dirname(path), each.moduleSpecifier.text);
+      return this.#given(from, (found.propertyName ?? found.name).text);
+    }
+    return stated(there.statements, name, NO_PROPS);
+  }
+
   #imported(source: ts.SourceFile, name: string): Meant | undefined {
     for (const each of source.statements) {
       if (!ts.isImportDeclaration(each) || !ts.isStringLiteral(each.moduleSpecifier)) continue;
@@ -157,8 +177,7 @@ export class Screens {
       const path = from.startsWith("@maneman/ui/")
         ? `packages/ui/${from.slice("@maneman/ui/".length)}.tsx`
         : posix.join(posix.dirname(source.fileName), from);
-      const there = this.#source(path);
-      return there && stated(there.statements, (found.propertyName ?? found.name).text, NO_PROPS);
+      return this.#given(path, (found.propertyName ?? found.name).text);
     }
     return undefined;
   }
@@ -177,7 +196,8 @@ export class Screens {
       const prop = up.parameters.map((each) => propIn(each.name, said)).find((each) => each !== undefined);
       if (prop === undefined) continue;
       const usual = prop.initializer === undefined ? undefined : { node: prop.initializer, given };
-      return given.get((prop.propertyName ?? prop.name).getText()) ?? usual;
+      const own = given.get((prop.propertyName ?? prop.name).getText());
+      return own === undefined || own.node.getText() === "undefined" ? usual : own;
     }
     const source = name.getSourceFile();
     return stated(source.statements, said, NO_PROPS) ?? this.#imported(source, said);
@@ -208,6 +228,18 @@ export class Screens {
     return meant && this.#size(meant.node, meant.given, depth + 1);
   }
 
+  /** The size of a link drawn as a button by its class, `buttonLook({ size })`; undefined for any other element. */
+  #drawnAsButton(props: Given): string | undefined {
+    const look = props.get("className");
+    if (look === undefined || !ts.isCallExpression(look.node) || look.node.expression.getText() !== "buttonLook")
+      return undefined;
+    const [asked] = look.node.arguments;
+    if (asked === undefined || !ts.isObjectLiteralExpression(asked)) return undefined;
+    const size = asked.properties.find((each) => each.name?.getText() === "size");
+    if (size === undefined) return "control";
+    return this.#size(ts.isPropertyAssignment(size) ? size.initializer : size, look.given, 0) ?? "control";
+  }
+
   #children(element: ts.JsxElement | ts.JsxFragment, given: Given, depth: number): Drawn {
     return together(element.children.map((each) => this.#drawn(each, given, depth + 1)));
   }
@@ -217,13 +249,17 @@ export class Screens {
     const name = tag.tagName.getText();
     if (OVER.has(name)) return NOTHING;
     const props = this.#props(tag, node, given);
-    const usual = USUAL[name];
+    const look = props.get("look");
+    const usual = name === "PhotoPick" && look?.node.getText() !== '"button"' ? undefined : USUAL[name];
     if (usual !== undefined) {
       const own = props.get("size");
       const asked = own && !usual.startsWith("always ") ? this.#size(own.node, own.given, 0) : undefined;
       const size = (asked ?? usual).replace("always ", "").replace("md", "control");
       return { buttons: [{ name, size, file: node.getSourceFile().fileName }], hasMore: false };
     }
+    const drawnAs = this.#drawnAsButton(props);
+    if (drawnAs !== undefined)
+      return { buttons: [{ name, size: drawnAs, file: node.getSourceFile().fileName }], hasMore: false };
     const inside = ts.isJsxElement(node) ? this.#children(node, given, depth) : SOMETHING;
     // An element that holds buttons and nothing else only places them; with anything else in it, it is a row of its own.
     if (/^[a-z]/.test(name)) return inside.hasMore || inside.buttons.length === 0 ? SOMETHING : inside;
@@ -250,6 +286,8 @@ export class Screens {
     if (ts.isCallExpression(node)) {
       const { expression, arguments: passed } = node;
       if (OVER.has(expression.getText())) return NOTHING;
+      const helper = ts.isIdentifier(expression) ? this.#meant(expression, given) : undefined;
+      if (helper !== undefined && isComponent(helper.node)) return this.#drawn(helper.node, NO_PROPS, depth + 1);
       const each = passed[0];
       return ts.isPropertyAccessExpression(expression) && expression.name.text === "map" && each !== undefined
         ? both(each)

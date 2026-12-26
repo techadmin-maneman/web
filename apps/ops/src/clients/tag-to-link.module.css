@@ -23,12 +23,3 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-12);
-  width: 100%;
-}

@@ -297,6 +297,12 @@ async function refusalOf(response: Response): Promise<Refusal> {
   return read?.error ?? {};
 }
 
+/** How the browser is to send it, where that is not its usual way. */
+const wayOf = (redirect: RequestRedirect | undefined, { keepalive }: Asking) => ({
+  ...(redirect === undefined ? {} : { redirect }),
+  ...(keepalive === undefined ? {} : { keepalive }),
+});
+
 /** What a client does: a typed call for each method, and `request` for a URL the API gave, such as an upload's. */
 export interface Client<Paths, Code extends string> {
   get<P extends PathOf<Paths, "get">>(
@@ -494,8 +500,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
         method,
         headers,
         ...(body === undefined ? {} : { body }),
-        ...(redirect === undefined ? {} : { redirect }),
-        ...(init.keepalive === undefined ? {} : { keepalive: init.keepalive }),
+        ...wayOf(redirect, init),
       },
       init.patience ?? patienceFor(patience, method),
     );
