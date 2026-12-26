@@ -5,7 +5,7 @@ import { strong, typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import type { useOpened } from "@maneman/ui/ExpandRows";
+import { OPENS, type useOpened } from "@maneman/ui/ExpandRows";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import type { ItemMoves, Move } from "./to-send.ts";
@@ -110,7 +110,7 @@ export function ToSendCards(props: {
             onClick={onToggle}
           />,
           open && (
-            <li key={`${code}/moves`} className={styles.beneath}>
+            <li key={`${code}/moves`} className={classes(styles.beneath, OPENS)}>
               <ul className={typeLook("body", styles.cards)} aria-label={name}>
                 {moves.map((move) => (
                   <Card key={move.id} list={list} move={move} dated={moves.length > 1 && move.needed_on !== null} />

@@ -102,6 +102,9 @@ export function ExpandedRow(props: {
   );
 }
 
+/** What an open row in a list holds, where a screen draws it as cards of its own: it comes down from under the row. */
+export const OPENS = styles.opens;
+
 /** The same on a phone, in a ListRows: the row, and once open a list of those beneath it (`children`, each a ListRow). */
 export function ExpandListRow({
   open,

@@ -193,11 +193,16 @@
     white-space: normal;
   }
 
+  /* A row pointed at is lit to its last cell, which stands on --row-ground where it is kept in view (below). */
   @media (hover: hover) {
+    .table tbody tr:hover {
+      --row-ground: var(--ui-ground);
+    }
+
     .table tbody tr:hover > * {
       --ui-quiet: var(--ui-raised);
 
-      background: var(--ui-ground);
+      background: var(--row-ground);
     }
   }
 
@@ -670,13 +675,6 @@
 /* Its head keeps the heads' band. */
 .scroll .table:has(td:last-child :is(button, a)) thead th:last-child {
   background: var(--ui-ground);
-}
-
-/* A row pointed at is lit to its last cell; one that unfolds, while pressed, by its own ground (./ExpandRows.tsx). */
-@media (hover: hover) {
-  .scroll .table:has(td:last-child :is(button, a)) tbody tr:hover:not(:has([aria-expanded]:active)) > :last-child {
-    background: var(--ui-ground);
-  }
 }
 
 /*

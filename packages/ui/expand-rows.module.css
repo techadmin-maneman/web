@@ -72,7 +72,10 @@
   .beneath {
     --table-row-height: calc(var(--sp-40) + var(--sp-4));
     --row-ground: var(--ui-raised);
+  }
 
+  .beneath,
+  .opens {
     animation: opens var(--duration-travel) var(--ease-house);
   }
 

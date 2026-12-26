@@ -102,6 +102,26 @@ test("lights a template's row to its last cell while it is held down", async ({ 
   expect(held).not.toEqual(over);
 });
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`lights an open template's row to its last cell, the pointer still on it, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await open(page);
+    const starter = row(page, "Starter kit");
+    const grounds = () =>
+      starter.evaluate((element) => [
+        ...new Set([...element.children].map((cell) => getComputedStyle(cell).backgroundColor)),
+      ]);
+    await opener(page, "Starter kit").click();
+    await expect(opener(page, "Starter kit")).toHaveAttribute("aria-expanded", "true");
+    const over = await grounds();
+    expect(over).toHaveLength(1);
+    await page.mouse.move(1, 1);
+    const rest = await grounds();
+    expect(rest).toHaveLength(1);
+    expect(over).not.toEqual(rest);
+  });
+}
+
 test("sets a template's own figures heavier than those of the lines it opens to", async ({ page }) => {
   await open(page);
   await opener(page, "Starter kit").click();
