@@ -7,6 +7,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { timeline } from "./timeline.ts";
+import { atTime } from "./when.ts";
 
 type Call = components["schemas"]["ReviewedCall"];
 type Answer = Call["lines"][number]["answer"];
@@ -55,7 +56,6 @@ function first(
   },
   { who, today, own }: { who: (by: string) => string; today: string; own: Own },
 ): string {
-  const at = (when: string) => (indiaDate(when) === today ? `at ${clockOf(when)}` : `on ${moment(when, today)}`);
   const changes = [
     ...since.lines.map(({ key, question, answer, change }) => {
       const isThis = own !== null && own !== "rules" && own.line === key;
@@ -70,11 +70,11 @@ function first(
       .toSorted((one, other) => Number(other.isOwn) - Number(one.isOwn) || one.nth - other.nth)
       .map(
         ({ by, what, to, said, ...each }) =>
-          `${who(by)} changed ${what} to ${to} ${at(each.at)}${said === null ? "." : `: “${said}”`}`,
+          `${who(by)} changed ${what} to ${to} ${atTime(each.at, today)}${said === null ? "." : `: “${said}”`}`,
       ),
     ...(since.agreed === null
       ? []
-      : [`${who(since.agreed.by)} agreed with this score ${at(since.agreed.at)}, while you were reading.`]),
+      : [`${who(since.agreed.by)} agreed with this score ${atTime(since.agreed.at, today)}, while you were reading.`]),
   ].join(" ");
 }
 
