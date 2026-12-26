@@ -1,6 +1,7 @@
 // The keyboard once a pressed button has gone, where its screen hands it nowhere (packages/ui/keyboard-kept.ts).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { focusIfLost, isFocusFree } from "../../packages/ui/arrival.ts";
 import { keepTheKeyboard } from "../../packages/ui/keyboard-kept.ts";
 
 const PAGE = `
@@ -94,6 +95,28 @@ describe("the keyboard, once a pressed button has gone", () => {
       byId("other").focus();
     });
     await settled();
+    expect(document.activeElement).toBe(byId("other"));
+  });
+
+  it("is still handed on by a screen slower than the page", async () => {
+    byId("out").focus();
+    byId("row").remove();
+    await settled();
+    expect(document.activeElement).toBe(byId("on"));
+    expect(isFocusFree()).toBe(true);
+    const title = document.querySelector("h1");
+    focusIfLost(title);
+    expect(document.activeElement).toBe(title);
+    // The screen's own now: nothing takes it from there.
+    expect(isFocusFree()).toBe(false);
+  });
+
+  it("is not taken from where the person has gone since", async () => {
+    byId("out").focus();
+    byId("row").remove();
+    await settled();
+    byId("other").focus();
+    focusIfLost(document.querySelector("h1"));
     expect(document.activeElement).toBe(byId("other"));
   });
 

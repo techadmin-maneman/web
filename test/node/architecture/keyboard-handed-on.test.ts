@@ -16,6 +16,11 @@ const ASKS_AGAIN = [
   "packages/ui/keyboard-kept.ts",
 ];
 
+/** Those that ask by hand and may: both within a frame, before the page gives the keyboard to a heading. */
+const BY_HAND = ["packages/ui/Dialog.tsx", "packages/ui/States.tsx"];
+
+const ASKS = new Set(["focusIfLost", "focusMeanwhile", "isFocusFree"]);
+
 const LATER = new Set(["requestAnimationFrame", "setTimeout", "queueMicrotask", "then", "finally"]);
 
 const FOLDERS = ["apps", "packages/ui", "site/src"].flatMap((folder) => [`${folder}/*.ts`, `${folder}/*.tsx`]);
@@ -36,13 +41,15 @@ function nodesIn(node: ts.Node): ts.Node[] {
 const called = (call: ts.CallExpression) =>
   ts.isPropertyAccessExpression(call.expression) ? call.expression.name.text : call.expression.getText();
 
-/** Whether a node itself asks if the keyboard is lost. */
-function asksItself(node: ts.Node): boolean {
-  if (ts.isCallExpression(node)) return called(node) === "focusIfLost";
+/** Whether a node asks by hand if the keyboard is lost. */
+function asksByHand(node: ts.Node): boolean {
   if (!ts.isBinaryExpression(node)) return false;
   const sides = [node.left.getText(), node.right.getText()];
   return sides.includes("document.activeElement") && sides.some((side) => ["document.body", "null"].includes(side));
 }
+
+/** Whether a node itself asks if the keyboard is lost. */
+const asksItself = (node: ts.Node): boolean => (ts.isCallExpression(node) ? ASKS.has(called(node)) : asksByHand(node));
 
 /** Whether a source asks if the keyboard is lost in a frame, in a timer, or once an answer has come. */
 function asksLater(source: string): boolean {
@@ -79,9 +86,20 @@ describe("the keyboard, once a pressed button has gone", () => {
   it("is asked for in an effect, or again until the button has gone", () => {
     const later = FILES.filter((file) => {
       const source = readFileSync(file, "utf8");
-      return /focusIfLost|activeElement/.test(source) && asksLater(source);
+      return /focusIfLost|focusMeanwhile|isFocusFree|activeElement/.test(source) && asksLater(source);
     });
     expect(later).toEqual(ASKS_AGAIN);
+  });
+
+  // The page gives the keyboard to a heading where a screen is slow to; asked by hand, that screen would leave it there.
+  it("is asked for by isFocusFree, where the page keeps it", () => {
+    const byHand = FILES.filter((file) => !file.startsWith("site/")).filter((file) => {
+      const source = readFileSync(file, "utf8");
+      if (!source.includes("activeElement")) return false;
+      const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      return nodesIn(parsed).some(asksByHand);
+    });
+    expect(byHand).toEqual(BY_HAND);
   });
 
   it.each(["app", "ops", "tech"])("is kept on every screen of %s, whatever its press takes away", (app) => {
@@ -96,6 +114,7 @@ describe("the keyboard, once a pressed button has gone", () => {
       "a frame, and left where it is not",
       `requestAnimationFrame(() => { if (document.body !== document.activeElement) return; go(); });`,
     ],
+    ["a frame, by the shared question", `requestAnimationFrame(() => { if (isFocusFree()) go(); });`],
     ["a frame, by a name", `const hand = () => { focusIfLost(title.current); }; requestAnimationFrame(hand);`],
     [
       "a frame, by a function it calls",

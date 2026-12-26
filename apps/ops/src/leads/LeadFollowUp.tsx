@@ -2,6 +2,7 @@
 // came from, their city, when they are contacted next and who has them; and the way to log a contact, mark them lost or
 // reopen them. What has passed between us is on their Timeline (../clients/Timeline.tsx).
 
+import { isFocusFree } from "@maneman/ui/arrival";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
@@ -162,8 +163,7 @@ function FollowUp({ record }: { readonly record: LeadRecord }) {
   useEffect(() => {
     if (was.current === isLost) return;
     was.current = isLost;
-    if (document.activeElement === document.body)
-      panel.current?.querySelector("button")?.focus({ preventScroll: true });
+    if (isFocusFree()) panel.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [isLost]);
   const close = () => {
     setOpen(null);
