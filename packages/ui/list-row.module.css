@@ -77,6 +77,7 @@
     z-index: calc(-1 * var(--z-raised));
     inset: 0 calc(var(--row-pad-x) - var(--sp-8));
     border-radius: var(--radius-control);
+    outline-offset: var(--focus-inset);
     content: "";
   }
 
@@ -157,8 +158,12 @@
   .opens:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
+    outline: none;
+  }
+
+  /* The ring goes round the row's ground, so it stands clear of words that run to the list's sides. */
+  .opens:focus-visible::before {
+    outline: var(--focus-width) solid var(--focus-colour);
   }
 
   .attention {

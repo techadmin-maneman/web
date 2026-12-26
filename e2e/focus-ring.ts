@@ -9,9 +9,13 @@ export const focusRing = (page: Page): Promise<string | null> =>
   page.evaluate(() => {
     const focused = document.activeElement;
     if (focused === null || focused === document.body) return null;
-    const { outlineStyle, outlineWidth, outlineColor, boxShadow } = getComputedStyle(focused);
-    const seen = outlineStyle !== "none" && parseFloat(outlineWidth) > 0 && !outlineColor.endsWith(", 0)");
-    if (seen) return outlineColor;
+    const { boxShadow } = getComputedStyle(focused);
+    // A list's row draws its own round the ground behind it (packages/ui/list-row.module.css).
+    for (const drawn of [getComputedStyle(focused), getComputedStyle(focused, "::before")]) {
+      const { outlineStyle, outlineWidth, outlineColor } = drawn;
+      if (outlineStyle !== "none" && parseFloat(outlineWidth) > 0 && !outlineColor.endsWith(", 0)"))
+        return outlineColor;
+    }
     const around = [...boxShadow.matchAll(/(rgba?\([^)]*\)) 0px 0px 0px (\d+)px(?! inset)/g)];
     return around.toSorted((one, other) => Number(other[2]) - Number(one[2]))[0]?.[1] ?? "none";
   });

@@ -40,7 +40,7 @@ import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./word
 /** One row of a list, as a list draws it. */
 const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
   <ListRows label={LISTS.visits}>
-    <ListRow title={LISTS.first.title} meta={LISTS.first.meta} end={LISTS.first.end} {...props} />
+    <ListRow title={LISTS.first.title} meta={LISTS.first.meta} end={LISTS.first.end} endTone="plain" {...props} />
   </ListRows>
 );
 
@@ -130,7 +130,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.icon, () => row({ icon: ACTION_ICONS.calendar, onClick: nothing })],
     ["With a mark", () => row({ mark: <Initials small name={PEOPLE.rohan} />, onClick: nothing })],
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
-    ["With a figure", () => row({ onClick: nothing, endTone: "plain" })],
+    ["With a day", () => row({ onClick: nothing, end: LISTS.third.meta, endTone: "muted" })],
     ["A page elsewhere", () => row({ href: "https://maneman.in", end: undefined })],
     ["With its own action", () => row({ onClick: nothing, action: <RowButton>{ACTS.assign}</RowButton> })],
     [STATES.chosen, () => row({ current: true, onClick: nothing })],
@@ -146,7 +146,14 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       () => (
         <ListRows label={LISTS.visits}>
           {[LISTS.first, LISTS.second, LISTS.third].map((each) => (
-            <ListRow key={each.title} title={each.title} meta={each.meta} end={each.end} onClick={nothing} />
+            <ListRow
+              key={each.title}
+              title={each.title}
+              meta={each.meta}
+              end={each.end}
+              endTone={each === LISTS.first ? "plain" : "muted"}
+              onClick={nothing}
+            />
           ))}
         </ListRows>
       ),
