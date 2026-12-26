@@ -12,8 +12,8 @@ import { wasTheLast } from "./last-one.ts";
 
 export type Came =
   | { readonly what: "kept"; readonly call: Call }
-  /** Somebody else's review, which was first. */
-  | { readonly what: "first"; readonly last: LastSaid }
+  /** Somebody else's review, which was first, and the rules that stand otherwise since. */
+  | { readonly what: "first"; readonly last: LastSaid; readonly rules: Call["never"] }
   | { readonly what: "refused"; readonly failure: Failure };
 
 export async function sendReview(call: Call, verdict: Verdict, onCall: (call: Call) => void): Promise<Came> {
@@ -23,8 +23,9 @@ export async function sendReview(call: Call, verdict: Verdict, onCall: (call: Ca
   const now = await callsApi.call(call.id);
   if (!now.ok) return { what: "refused", failure: now };
   onCall(now.body.call);
-  const { last } = now.body.call;
-  return last === null ? { what: "refused", failure: sent } : { what: "first", last };
+  const { last, never } = now.body.call;
+  if (last === null) return { what: "refused", failure: sent };
+  return { what: "first", last, rules: never.filter(({ broken }, nth) => broken !== call.never[nth]?.broken) };
 }
 
 /** Of those still waiting, the one after `id` in the list as it was read, else the first; null once none is left. */

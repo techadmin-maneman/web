@@ -54,6 +54,7 @@ function ReviewDrawer(
   const [pressed, setPressed] = useState(false);
   const unchanged = pressed ? props.unchanged : null;
   const first = came?.what === "first" ? came.last : null;
+  const rules = came?.what === "first" ? came.rules : [];
   const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
@@ -89,6 +90,7 @@ function ReviewDrawer(
               today: todayInIndia(apiNow()),
               question: call.lines.find(({ key }) => key === first.line)?.question ?? null,
               own: first.what === "line" && first.line === line,
+              rules,
             })}
           </span>
         </Notice>

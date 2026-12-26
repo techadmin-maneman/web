@@ -38,10 +38,24 @@ function moment(at: string, today: string): string {
 
 const ANSWERS: Readonly<Record<Answer, string>> = { yes: "Yes", partly: "Partly", no: "No", not_known: "Not known" };
 
-/** What somebody did to a call while it was being read, `own` being the question of the line that is open. */
+const [BROKEN, NOT_BROKEN] = ["Broken", "Not broken"];
+
+/** What somebody did to a call while it was being read: `own` where the line open is theirs, `rules` those they changed. */
 function first(
   last: Last,
-  { who, today, question, own }: { who: string; today: string; question: string | null; own: boolean },
+  {
+    who,
+    today,
+    question,
+    own,
+    rules,
+  }: {
+    who: string;
+    today: string;
+    question: string | null;
+    own: boolean;
+    rules: readonly { readonly rule: string; readonly broken: boolean }[];
+  },
 ): string {
   const at = indiaDate(last.at) === today ? `at ${clockOf(last.at)}` : `on ${moment(last.at, today)}`;
   const why = last.said === null ? "." : `: “${last.said}”`;
@@ -51,7 +65,10 @@ function first(
       return `${who} changed ${what} to ${ANSWERS[last.answer ?? "not_known"]} ${at}${why}`;
     }
     case "rules":
-      return `${who} changed the rules it broke ${at}${why}`;
+      return [
+        `${who} changed the rules it broke ${at}${why}`,
+        ...rules.map(({ rule, broken }) => `${rule}: ${broken ? BROKEN : NOT_BROKEN}.`),
+      ].join(" ");
     case "agreed":
     case "note":
       return `${who} agreed with this score ${at}, while you were reading.`;
@@ -128,8 +145,8 @@ export const calls = {
     rule: (rule: string) => `Rule broken: ${rule}`,
     rules: "Rules",
     noneBroken: "None broken",
-    broken: "Broken",
-    notBroken: "Not broken",
+    broken: BROKEN,
+    notBroken: NOT_BROKEN,
     rest: (passed: number, unknown: number) =>
       keptWhole(
         [

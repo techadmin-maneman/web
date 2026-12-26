@@ -190,6 +190,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
                   today: todayInIndia(apiNow()),
                   question: call.lines.find(({ key }) => key === came.last.line)?.question ?? null,
                   own: false,
+                  rules: came.rules,
                 })} ${copy.still}`
               : errorText(copy.errors, came.failure)}
           </span>

@@ -446,7 +446,13 @@ describe("a call's score changed", () => {
 
   it.each<[string, string, string, Verdict, string]>([
     ["answer", ASKED, "Yes", { what: "line", line: "asked", answer: "yes" }, "Arjun changed this to Yes at 4:32 pm."],
-    ["rules", copy.rules, copy.broken, { what: "rules", broken: [0] }, "Arjun changed the rules it broke at 4:32 pm."],
+    [
+      "rules",
+      copy.rules,
+      copy.broken,
+      { what: "rules", broken: [0] },
+      "Arjun changed the rules it broke at 4:32 pm. Said a price: Broken.",
+    ],
   ])(
     "asks for nothing where somebody first gave the same %s, until Save again",
     async (_what, row, mark, same, says) => {
@@ -468,11 +474,11 @@ describe("a call's score changed", () => {
   );
 
   /** Arjun's rules, saved while Neha chooses `mine` of the second: his are drawn, and both stand once she saves again. */
-  it.each<[string, readonly number[], readonly number[], readonly number[]]>([
-    ["marks another broken", [], [0], [0, 1]],
-    ["clears the one the provider gave", [0], [], [1]],
-    ["marks the same and another", [], [0, 1], [0, 1]],
-  ])("keeps both people's rules where somebody first %s", async (_what, was, his, both) => {
+  it.each<[string, readonly number[], readonly number[], readonly number[], string]>([
+    ["marks another broken", [], [0], [0, 1], "Said a price: Broken."],
+    ["clears the one the provider gave", [0], [], [1], "Said a price: Not broken."],
+    ["marks the same and another", [], [0, 1], [0, 1], "Said a price: Broken. Claimed a cure: Broken."],
+  ])("keeps both people's rules where somebody first %s", async (_what, was, his, both, says) => {
     call = {
       ...call,
       never: call.never.map((rule, nth) => ({ ...rule, broken: was.includes(nth), first: was.includes(nth) })),
@@ -491,7 +497,7 @@ describe("a call's score changed", () => {
       review({ what: "rules", broken: [...his] }, ARJUN);
     };
     await press(copy.line.save);
-    expect(alertSaid()).toBe("Arjun changed the rules it broke at 4:32 pm.");
+    expect(alertSaid()).toBe(`Arjun changed the rules it broke at 4:32 pm. ${says}`);
     expect(marked()).toEqual(both);
     await press(copy.line.save);
     expect(call.never.flatMap(({ broken }, nth) => (broken ? [nth] : []))).toEqual(both);
