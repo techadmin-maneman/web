@@ -34,7 +34,7 @@ type Changed = Extract<CameFirst, { what: "changed" }>;
 /** Each part of a kind, in the order its page has them. */
 const PARTS: readonly Part[] = [
   ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-  ...(["never", "low_below", "told", "library", "voice", "model", "books", "team"] as const),
+  ...(["never", "low_below", "told", "library", "voice", "model", "books", "worked", "team"] as const),
 ];
 const partsOf = (changes: readonly KindChange[]): Part[] =>
   PARTS.filter((part) => changes.some((change) => change.part === part));

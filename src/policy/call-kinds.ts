@@ -111,11 +111,15 @@ export const READY_WORKED: Readonly<Record<string, NonNullable<CallKindShape["wo
 
 /** The answer that says a call worked, while its kind still finds it out; null once that answer or that choice is gone. */
 export function workedStill({ worked, finds }: Pick<CallKindShape, "worked" | "finds">): CallKindShape["worked"] {
-  const find = finds.find(({ key }) => key === worked?.key);
-  if (worked === null || find === undefined) return null;
-  const answers = find.type === "yes_no" ? ["true", "false"] : find.type === "one_of" ? find.options : [];
-  return answers.includes(worked.is) ? worked : null;
+  return workedChoices(finds).some(({ key, is }) => key === worked?.key && is === worked.is) ? worked : null;
 }
+
+/** Every answer that may say a call worked, of those a kind finds out: a yes, a no, or one of a list. */
+export const workedChoices = (finds: CallKindShape["finds"]): NonNullable<CallKindShape["worked"]>[] =>
+  finds.flatMap((find) => {
+    const answers = find.type === "yes_no" ? ["true", "false"] : find.type === "one_of" ? find.options : [];
+    return answers.map((is) => ({ key: find.key, is }));
+  });
 
 /** The same in words: "Wants a demo", "Wants to move it: No", or "What they needed: Service"; null for none. */
 export function workedWhen({ worked, finds }: Pick<CallKindShape, "worked" | "finds">): string | null {
