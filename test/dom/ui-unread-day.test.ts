@@ -154,16 +154,27 @@ it("says why only once the press that left the box has landed, so nothing moves 
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box(), "soon");
     box().dispatchEvent(new Event("input", { bubbles: true }));
   });
-  on(save, "pointerdown");
+  on(save, "mousedown");
   act(() => {
     box().blur();
   });
   expect(page.querySelector('[role="alert"]')).toBeNull();
-  on(save, "pointerup");
-  expect(page.querySelector('[role="alert"]')).toBeNull();
-  on(save, "click");
+  on(save, "mouseup");
   expect(page.querySelector('[role="alert"]')).not.toBeNull();
   expect(sent).not.toHaveBeenCalled();
+});
+
+it("sends what is typed by a press that leaves the keyboard in the box, as a voice or a finger may", async () => {
+  act(() => {
+    root.render(createElement(Pressed));
+  });
+  type(box(), "21 Oct 2026");
+  await act(async () => {
+    page.querySelector<HTMLButtonElement>("form > button")?.click();
+    await Promise.resolve();
+  });
+  expect(document.activeElement).toBe(box());
+  expect(sent.mock.calls).toEqual([["2026-10-21"]]);
 });
 
 it("sends no day where the box is emptied, as one taken away", async () => {
@@ -340,7 +351,7 @@ it("takes a day as its form stands once the press has landed, and undoes nothing
       createElement(
         "button",
         {
-          onPointerUp: () => {
+          onMouseDown: () => {
             setDraft({ ...draft, name: "after" });
           },
         },
@@ -354,11 +365,11 @@ it("takes a day as its form stands once the press has landed, and undoes nothing
   type(box(), "21 Oct 2026");
   const button = [...page.querySelectorAll("button")].at(-1) ?? page;
   act(() => {
-    button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    button.dispatchEvent(new Event("mousedown", { bubbles: true }));
   });
   leave();
   act(() => {
-    button.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    button.dispatchEvent(new Event("mouseup", { bubbles: true }));
   });
   act(() => {
     button.dispatchEvent(new Event("click", { bubbles: true }));

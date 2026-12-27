@@ -1,12 +1,13 @@
-// What a box says as it is left can move what stands beneath it: by the press that left it, Save would be gone from under
-// the pointer, and the press lost. Held until that press lands, and done before it is acted on, so what is saved is what
-// was typed. It is done as it stands by then, so nothing changed since the box was left is undone, and not at all once the
-// box is gone. Left by the keyboard, there is no press to wait for.
+// What a box says as it is left can move what stands beneath it, from under the press that left it. So it is held until
+// that press is let go, which settles what it lands on, and done before it is acted on: what is saved is what was typed, and
+// a tick pressed turns after it. It is done as the box stands by then, and not once it is gone. Left by the keyboard, there
+// is no press to wait for; one elsewhere that leaves the keyboard in the box, as a finger's may, counts as leaving.
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { flushSync } from "react-dom";
 
-export function useAfterPress(act: () => unknown): () => void {
-  const isDown = useRef(false);
+export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unknown): () => void {
+  const press = useRef({ isDown: false, isOwed: false });
   const now = useRef<(() => unknown) | null>(act);
   useLayoutEffect(() => {
     now.current = act;
@@ -14,33 +15,38 @@ export function useAfterPress(act: () => unknown): () => void {
       now.current = null;
     };
   });
+  const read = useCallback((isDown = false) => {
+    press.current = { isDown, isOwed: isDown };
+    if (!isDown) now.current?.();
+  }, []);
   useEffect(() => {
+    const isElsewhere = (at: EventTarget | null): at is Element =>
+      at instanceof Element && box.current?.contains(document.activeElement) === true && !box.current.contains(at);
+    const letGo = (isLeft = false) => {
+      if (press.current.isOwed || isLeft) read();
+      press.current.isDown = false;
+    };
+    const heard: Record<string, (event: Event) => void> = {
+      mousedown: () => (press.current.isDown = true),
+      mouseup: ({ target }) => {
+        letGo(isElsewhere(target));
+      },
+      // Let go over a button that is off, a press may end in no `mouseup`.
+      pointerup: () => setTimeout(letGo),
+      pointercancel: () => setTimeout(letGo),
+      // Pressed by voice or a script, with no pointer: a tick has turned by now, and says so first.
+      click: ({ target }) => {
+        if (isElsewhere(target) && target.closest("input, label") === null) flushSync(read);
+      },
+    };
     const gone = new AbortController();
-    for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
-      const on = () => {
-        isDown.current = type === "pointerdown";
-      };
+    for (const [type, on] of Object.entries(heard))
       document.addEventListener(type, on, { capture: true, signal: gone.signal });
-    }
     return () => {
       gone.abort();
     };
-  }, []);
+  }, [box, read]);
   return () => {
-    if (!isDown.current) {
-      now.current?.();
-      return;
-    }
-    const over = new AbortController();
-    const once = () => {
-      if (over.signal.aborted) return;
-      over.abort();
-      now.current?.();
-    };
-    const listening = { capture: true, signal: over.signal };
-    document.addEventListener("click", once, listening);
-    document.addEventListener("pointercancel", once, listening);
-    // Let go elsewhere than it went down, a press ends in no click.
-    document.addEventListener("pointerup", () => setTimeout(once), listening);
+    read(press.current.isDown);
   };
 }

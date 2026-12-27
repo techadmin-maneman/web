@@ -145,7 +145,7 @@ function DayBox({
     input.current?.focus();
   };
   useEscapeCloses(whole, open && !inSheet, backToBox);
-  const read = useAfterPress(settle);
+  const read = useAfterPress(whole, settle);
   const leave = useLeft(whole, input, () => {
     // A sheet is closed by itself alone: the keyboard leaves the box as it opens.
     if (!inSheet) close();

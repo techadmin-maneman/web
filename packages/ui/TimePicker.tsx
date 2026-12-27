@@ -137,7 +137,7 @@ export function TimePicker({
   const picking = usePickingTime({ value, onTime, quarters, earliest, start, disabled: control.disabled }, phone);
   const { open, at, unread, settle, close } = picking;
   const { whole, input, backToBox } = useTimeBox(picking, phone);
-  const read = useAfterPress(settle);
+  const read = useAfterPress(whole, settle);
   const leave = (event: FocusEvent) => {
     if (event.relatedTarget instanceof Node && whole.current?.contains(event.relatedTarget) === true) return;
     // A sheet is closed by itself alone: the keyboard leaves the box as it opens.

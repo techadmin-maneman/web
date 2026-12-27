@@ -9148,6 +9148,33 @@
    "added": "2026-12-27",
    "ref": "e2e/ops/calendars.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M774",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "what a box passes on as it is left, done in a click listener: a tick or a radio has already turned by its click, and the redraw puts it back with nothing told; do it as the press is let go, before the click, and hold it with a real press straight from the box to a tick and to a radio on a real screen",
+   "source": "#1205 round 1",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/lead-follow-up.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M775",
+   "class": "async",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a rule for a day typed with no year is asked of each caller by what it records: where a day just past is as likely (leave, an end, an event held), the next to come sends a day a year away; two boxes of one form read the same words as the same day",
+   "source": "#1205 round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/leave-sent-once.test.ts",
+   "automate": "test"
   }
  ]
 }

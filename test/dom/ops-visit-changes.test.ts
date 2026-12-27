@@ -441,8 +441,8 @@ describe("closing a visit by hand from the console", () => {
     expect(text()).toContain("This visit has changed. Choose again.");
     expect(text()).not.toContain("Mane Man Luxe");
     expect((field("Mane Man Essential") as HTMLInputElement).checked).toBe(false);
-    expect((field("Started") as HTMLInputElement).value).toBe("09:20");
-    expect((field("Finished") as HTMLInputElement).value).toBe("11:50");
+    expect((field("Started") as HTMLInputElement).value).toBe("9:20 am");
+    expect((field("Finished") as HTMLInputElement).value).toBe("11:50 am");
     expect((field("What happened") as HTMLTextAreaElement).value).toBe("Phone lost after the fit");
 
     tick("Mane Man Essential");
@@ -481,7 +481,7 @@ describe("closing a visit by hand from the console", () => {
     await press("Close visit");
     expect(text()).toContain("This visit no longer exists.");
     expect((field("Mane Man Luxe") as HTMLInputElement).checked).toBe(true);
-    expect((field("Started") as HTMLInputElement).value).toBe("09:20");
+    expect((field("Started") as HTMLInputElement).value).toBe("9:20 am");
   });
 
   it("lets nothing be changed while it closes, nor the panel be left, and takes one press", async () => {

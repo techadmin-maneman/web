@@ -230,6 +230,18 @@ test("records part of one day, letting go of a last day typed before its times",
   });
 });
 
+test("keeps whole days chosen by the press that leaves the day of a part", async ({ page }) => {
+  await open(page);
+  const main = await pageOf(page, "Imran Qureshi", "Leave");
+  await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const { leave } = opsCopy.technicians;
+  await main.getByLabel(leave.day, { exact: true }).fill("12 Oct 2027");
+  await page.keyboard.press("Escape");
+  await main.getByRole("radio", { name: leave.wholeDays }).click();
+  await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
+  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue(/^Tue 12 Oct/);
+});
+
 // Taking leave back put a technician into the booking pool at once, with no check, unlike every other change.
 test("takes leave back only once asked", async ({ page }) => {
   await open(page);
