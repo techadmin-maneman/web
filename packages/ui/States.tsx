@@ -11,12 +11,15 @@ import { ErrorRef } from "./ErrorRef.tsx";
 import { Icon } from "./Icon.tsx";
 import { useActionIcon } from "./icon-actions.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
-import { states } from "./words.ts";
+import { states, withoutRetry } from "./words.ts";
 import { strong, typeLook } from "./type.ts";
 import styles from "./states.module.css";
 
-/** What is coming: a list's rows, a line of figures, a few lines of words, a card, or a page's title and its card. */
-export type LoadingShape = "rows" | "figures" | "text" | "card" | "page";
+/**
+ * What is coming: a list's rows, a line of figures, a few lines of words, a card, a page's title and its card, or, as
+ * tall as what comes in its very place, one box of a form or one line of a note.
+ */
+export type LoadingShape = "rows" | "figures" | "text" | "card" | "page" | "box" | "line";
 
 /** How long a wait lasts before its shape shows (--duration-shape), so a quick answer flashes nothing. */
 const SHOWS_AFTER_MS = 200;
@@ -94,6 +97,10 @@ function Blocks({ shape, count, people }: { shape: LoadingShape; count: number; 
       );
     case "card":
       return <div className={styles.card} />;
+    case "box":
+      return <span className={styles.box} data-box-shape="" />;
+    case "line":
+      return <span className={classes(styles.bar, styles.line)} />;
     case "page":
       return (
         <>
@@ -215,7 +222,7 @@ export function Failed({
 }) {
   const retryIcon = useActionIcon(VERBS.retry);
   return (
-    <FailedLine message={message} polite={polite} reference={reference} className={className}>
+    <FailedLine message={withoutRetry(message, retry)} polite={polite} reference={reference} className={className}>
       {also}
       <Button
         variant={button}
@@ -232,6 +239,9 @@ export function Failed({
   );
 }
 
+/** In the very place of what comes, so with no room of its own about it. */
+const IN_PLACE: ReadonlySet<LoadingShape> = new Set(["box", "line"]);
+
 /** A console panel while its data comes, at the panel's padding: its rows, unless it holds something else. */
 export function PanelLoading({
   shape = "rows",
@@ -242,7 +252,15 @@ export function PanelLoading({
   count?: number;
   people?: boolean;
 }) {
-  return <Loading label={states.loading} shape={shape} count={count} people={people} className={styles.panel} />;
+  return (
+    <Loading
+      label={states.loading}
+      shape={shape}
+      count={count}
+      people={people}
+      className={IN_PLACE.has(shape) ? styles.inPlace : styles.panel}
+    />
+  );
 }
 
 /** A console panel or drawer whose link names nothing this login can open: PanelFailed's place and look, no retry. */

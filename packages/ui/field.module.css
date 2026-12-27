@@ -154,15 +154,6 @@
     outline-offset: var(--focus-inset);
   }
 
-  /* The same line inside a table row, as tall as the small button beside it. */
-  .compact {
-    --field-inset: var(--sp-8);
-
-    height: var(--small-height);
-    margin-top: 0;
-    padding: 0 var(--field-inset);
-  }
-
   /* A box that holds more than what is typed: a figure with its sign or its unit, a mobile number after +91. The edge
      is the holder's, and what is typed lies in it with none. */
   .holder {

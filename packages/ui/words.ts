@@ -71,6 +71,12 @@ export const states = {
   ref: { label: "Ref", copy: "Copy", copied: "Copied" },
 } as const;
 
+/** What did not come or go, beside the button that tries again: the button says so, so the words do not. */
+export function withoutRetry(words: string, retry: string): string {
+  const [stop] = [".", "।"].filter((mark) => words.endsWith(` ${retry}${mark}`));
+  return stop === undefined ? words : words.slice(0, -` ${retry}${stop}`.length);
+}
+
 /** What the message at the foot of the window says of a change (./say.ts), and its way back, its second try or a look. */
 export const SAID = {
   saved: EDITING.saved,

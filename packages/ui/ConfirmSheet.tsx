@@ -1,6 +1,7 @@
 // The one question, asked before money, stock, a message to someone or what cannot be put back. Its act is named in full
-// on its button, No is at the left, and it opens on No, so a stray Enter or a tap already on its way changes nothing.
-// Escape, Back and the cross say No too; a tap outside says nothing.
+// on its button, No is at the left, and it opens on No. A press begun before it opened, or within half a second after,
+// answers nothing (./useRead.ts): a second tap on what asked lands where an answer has come to stand. Escape, Back and
+// the cross say No too; a tap outside says nothing.
 //
 //   <ConfirmSheet yes="Refund Rs. 2,000" body={copy.days} onYes={refund} onNo={close} />
 //
@@ -102,7 +103,7 @@ function InSheet({ title, words, answers, safe, held, onNo }: PlacedQuestion) {
     safe.current?.focus();
   }, [safe]);
   return (
-    <Sheet labelledBy={titleId} held={held} outsideTapCloses={false} onCancel={onNo}>
+    <Sheet labelledBy={titleId} says={title} held={held} outsideTapCloses={false} onCancel={onNo}>
       <SheetPanel>
         <h2 className={typeLook("section", styles.title)} id={titleId}>
           {title}
@@ -168,7 +169,6 @@ function useTyped(word: string | undefined) {
         <TextInput
           {...control}
           ref={box}
-          compact
           width="figure"
           autoComplete="off"
           aria-invalid={isWrong && !matches ? true : undefined}

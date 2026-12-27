@@ -35,6 +35,11 @@
     flex-direction: column;
   }
 
+  /* What will not answer the question that has just come (./useRead.ts) is not drawn pressed. */
+  :where(.drawer[data-unread]) :where(a, button) {
+    pointer-events: none;
+  }
+
   /* For a table of many columns: past a phone, where it is a table, as wide as the app gives it. */
   @media (min-width: 601px) {
     .wide {
@@ -64,6 +69,7 @@
     --form-inset: 0;
     --row-inset: calc(0 * var(--sp-20));
     --state-inset: 0;
+    --place-inset: 0;
     --heads-top: 0;
     --setting-label-width: 40%;
 

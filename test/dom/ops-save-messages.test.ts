@@ -13,7 +13,7 @@ import { LetIn } from "../../apps/ops/src/dispatch/LetIn.tsx";
 import { NoticeLine } from "../../apps/ops/src/dispatch/NoticeLine.tsx";
 import { useOver } from "../../apps/ops/src/dispatch/over.ts";
 import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
-import { SAID } from "../../packages/ui/words.ts";
+import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -127,7 +127,7 @@ describe("a client's note", () => {
     answers.set(`GET ${notes}`, () => Response.json({ notes: [NOTE] }));
     await show(createElement(StaffNotes, { clientId: CLIENT }));
     await press(staffNotes.takeOff);
-    expect(messages("alert").join()).toContain(staffNotes.errors.unknown);
+    expect(messages("alert").join()).toContain(withoutRetry(staffNotes.errors.unknown, states.retry));
     expect(page.textContent).toContain(NOTE.body);
 
     answers.set(`POST ${notes}/${NOTE.id}/take-off`, () => Response.json({ notes: [] }));
@@ -143,7 +143,7 @@ it("says an alert was removed, or why it is still on", async () => {
   answers.set(`GET ${alerts}`, () => Response.json({ alerts: [ALERT] }));
   await show(createElement(ClientAlerts, { clientId: CLIENT }));
   await press(clientAlerts.takeOff);
-  expect(messages("alert").join()).toContain(clientAlerts.errors.unknown);
+  expect(messages("alert").join()).toContain(withoutRetry(clientAlerts.errors.unknown, states.retry));
   expect(page.textContent).toContain(ALERT.body);
 
   answers.set(`POST ${alerts}/${ALERT.id}/take-off`, () => Response.json({ alerts: [] }));

@@ -21,7 +21,6 @@ export const BoxUnit = createContext<string | undefined>(undefined);
 export function NumberInput({
   className,
   type = "number",
-  compact,
   onInk,
   width = "amount",
   before,
@@ -52,7 +51,7 @@ export function NumberInput({
     <span
       className={classes(
         boxLook,
-        lineOf({ compact, onInk, width }),
+        lineOf({ onInk, width }),
         styles.holder,
         (before ?? unit) !== undefined && styles.holdsUnit,
         locked && styles.locked,

@@ -41,7 +41,6 @@ export { Checkbox, Radio, RadioDot } from "./ticks.tsx";
  */
 export function DateInput({
   className,
-  compact,
   onInk,
   width,
   month = false,
@@ -53,7 +52,7 @@ export function DateInput({
       {...rest}
       type={month ? "month" : "date"}
       placeholder={month ? "YYYY-MM" : undefined}
-      className={classes(boxLook, lineOf({ compact, onInk, width: wide }), styles.figure, className)}
+      className={classes(boxLook, lineOf({ onInk, width: wide }), styles.figure, className)}
     />
   );
 }

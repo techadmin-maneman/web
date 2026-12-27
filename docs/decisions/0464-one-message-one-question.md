@@ -21,12 +21,14 @@ nobody had started showed a tick.
    one's place. Undo is passed only where the API puts the thing back; an Undo refused says why.
 2. **One question** (`ConfirmSheet`), which opens on No. While its act is sent nothing closes; refused, it stays and says
    why. A sheet in the apps; in the console the end of the drawer already open, its answers in the foot, or a drawer of
-   its own.
+   its own. It answers no press begun before it opened, or within half a second after, by finger, mouse or a key held:
+   an answer may stand where what asked stood, and a second tap there sent a payment link nobody had confirmed.
 3. **One notice** (`Notice`) for what to read before acting and for what went wrong, on every surface, in the wash of its
    state with an icon. A form's refusal is one, just above its buttons (`Refused`). `ProblemCard` draws it. A line beside
    its own field or row is an `InlineMessage`, whose icon tells an error from a change saved.
 4. **What is coming is drawn in its shape**, after 200 ms, and what comes fades in over it. What did not come is one line
-   on a tint with Try again beside it.
+   on a tint with Try again beside it, and the words beside that button do not say it too. A box of a form is waited for
+   by a box's shape, so nothing beneath it moves; a list, a record or a page, whose length is its data's, by rows.
 5. **One empty look on a tint, in two sizes.** The tick is only for a list that was worked through.
 6. **One failure screen** (`Broken`), one line across the window (`Banner`) and one ending (`Outcome`), whose disc is
    never the brand's gold: gold is no state.

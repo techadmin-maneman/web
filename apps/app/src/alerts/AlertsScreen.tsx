@@ -117,7 +117,7 @@ export function AlertsScreen() {
   return (
     <Shell header={{ kind: "back", title: titles.alerts, to: "/", label: profile.back }} tab={null}>
       {whenLoaded(loaded, {
-        loading: <Loading />,
+        loading: <Loading shape="rows" />,
         failed: <PageFailed onRetry={retry} />,
         loaded: ({ alerts: list, push_key: pushKey }) => <Inbox list={list} pushKey={pushKey} />,
       })}

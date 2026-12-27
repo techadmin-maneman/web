@@ -37,7 +37,7 @@ export function useSyncWords(jobId?: string): string {
   return unsent > 0 ? copy.sync.sending(unsent) : copy.sync.synced;
 }
 
-/** `wraps`: beside the bell, the words wrap rather than push the bell off a narrow screen. */
+/** `wraps`: the words wrap rather than run, or push the bell, off a narrow screen. */
 export function SyncLabel({ wraps = false }: { readonly wraps?: boolean }) {
   const { offline } = useSession();
   const { lost } = useOutbox();

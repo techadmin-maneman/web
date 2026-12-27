@@ -263,7 +263,7 @@ function After({ records, kept }: { records: Records; kept: string }) {
 /** The two records, one to keep, and the client as they will be. */
 export function TwoRecords({ merge }: { merge: Merge }) {
   return whenLoaded(merge.records, {
-    loading: <PanelLoading />,
+    loading: <PanelLoading shape="card" />,
     failed:
       merge.records.state === "failed" && merge.records.notFound ? (
         <Refusal said={copy.errors.not_found} />

@@ -77,6 +77,36 @@ it("leaves the screen as it is where they cannot be fetched and nothing is said,
   expect(asked).toBe(2);
 });
 
+it("draws the second message too, where the first was what fetched them", async () => {
+  let asked = 0;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  sessionStorage.setItem("mm-reloaded-for-code", String(Date.now()));
+  vi.doMock(PART, async (actual) => {
+    asked += 1;
+    if (asked === 1) throw new Error("no signal");
+    return actual();
+  });
+  const say = await opened();
+  const { hush } = await import("../../packages/ui/say.ts");
+  await vi.waitFor(() => {
+    expect(asked).toBe(1);
+  });
+  await answered();
+  const says = async (words: string) => {
+    const said = say({ words });
+    await vi.waitFor(async () => {
+      await answered();
+      expect(document.body.textContent).toContain(words);
+    });
+    act(() => {
+      hush(said);
+    });
+    await answered();
+  };
+  await says("Kit confirmed");
+  await says("Job reassigned");
+});
+
 /** Signs in, drawing a first screen that says `words` as it opens, and gives back the way out. */
 async function signedIn(words: string | null) {
   const { Said } = await import("../../apps/tech/src/frame/Said.tsx");

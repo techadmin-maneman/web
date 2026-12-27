@@ -18,6 +18,8 @@ export interface Sample {
   readonly grounds?: readonly Ground[];
   /** Its name in the address, for what opens over the page: one can be open at a time, so each has a page of its own. */
   readonly opens?: string;
+  /** Not on the site, which has no such size and draws none. */
+  readonly inApps?: boolean;
 }
 
 type Drawn = Sample["draw"];

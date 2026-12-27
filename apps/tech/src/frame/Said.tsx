@@ -28,6 +28,8 @@ export function Said() {
       () => undefined,
     );
   }, []);
+  // Asked for by what was said, they stay: gone with its words, they would hear nothing said after.
+  if (isSaid && !isHere) setIsHere(true);
   if (!isHere && !isSaid) return null;
   return (
     <Suspense fallback={null}>

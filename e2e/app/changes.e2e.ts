@@ -110,6 +110,10 @@ test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep
   expect(await wrappedButtons(page)).toEqual([]);
   await sheet.getByRole("button", { name: appCopy.change.move.cancelInstead }).click();
   const cancel = page.getByRole("dialog", { name: /^Cancel \w+day’s visit$/ });
+  // What it costs has only just come: a tap already on its way is no answer to it.
+  const held = await holdOpen(page, "**/api/appointments/*/cancel");
+  await cancel.getByRole("button", { name: appCopy.change.cancel.accept }).click({ force: true });
+  expect(held.asked()).toBe(0);
   await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toBeVisible();
   await expect(cancel.getByRole("button", { name: appCopy.change.cancel.accept })).toBeVisible();
   expect(await wrappedButtons(page)).toEqual([]);

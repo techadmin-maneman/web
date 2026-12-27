@@ -21,7 +21,7 @@ export function AlertsScreen({ back }: { readonly back: string }) {
   return (
     <CardFrame title={copy.title} back={back} foot={null}>
       {loaded.state === "loaded" && <Inbox alerts={loaded.value} />}
-      {loaded.state === "loading" && <Loading onPaper />}
+      {loaded.state === "loading" && <Loading onPaper shape="rows" />}
       {loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}

@@ -4,7 +4,7 @@
 
 import { classes } from "@maneman/ui/classes";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
-import { Failed as SharedFailed, Loading as SharedLoading } from "@maneman/ui/States";
+import { Failed as SharedFailed, Loading as SharedLoading, type LoadingShape } from "@maneman/ui/States";
 import { reference, session } from "../content/first.ts";
 import frame from "./frame.module.css";
 import light from "./light.module.css";
@@ -18,8 +18,8 @@ export function ScreenLoading() {
   );
 }
 
-export function Loading({ onPaper = false }: { readonly onPaper?: boolean }) {
-  return <SharedLoading label={session.checking} ground={onPaper ? "paper" : "ink"} />;
+export function Loading({ onPaper = false, shape }: { readonly onPaper?: boolean; readonly shape?: LoadingShape }) {
+  return <SharedLoading label={session.checking} ground={onPaper ? "paper" : "ink"} shape={shape} />;
 }
 
 /** `requestId`: the failed call's, shown for the technician to quote; null when the API never answered. */

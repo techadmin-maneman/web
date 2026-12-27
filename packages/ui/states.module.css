@@ -6,7 +6,7 @@
   .loading {
     --local-block: var(--loading-ground);
 
-    padding: var(--sp-28) var(--sp-20);
+    padding: var(--sp-28) var(--place-inset);
   }
 
   .onInk {
@@ -95,6 +95,20 @@
     background: var(--local-block);
   }
 
+  /* As tall as the box, and as far beneath its label. */
+  .box {
+    height: var(--field-height);
+    margin-top: var(--field-gap);
+    border-radius: var(--radius-control);
+    background: var(--local-block);
+  }
+
+  /* As tall as a line of a note, and as far beneath what stands over it. */
+  .line {
+    width: 52%;
+    margin-block: calc(var(--sp-8) + (1lh - var(--sp-12)) / 2) calc((1lh - var(--sp-12)) / 2);
+  }
+
   .tiles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -123,7 +137,7 @@
   /* ---- What did not come ---------------------------------------------------- */
 
   .place {
-    padding: var(--sp-24) var(--sp-20);
+    padding: var(--sp-24) var(--place-inset);
   }
 
   .failed {
@@ -179,5 +193,9 @@
      (./drawer.module.css). */
   .panel {
     padding: var(--sp-16) var(--state-inset);
+  }
+
+  .inPlace {
+    padding: 0;
   }
 }

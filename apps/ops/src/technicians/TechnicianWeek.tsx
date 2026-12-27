@@ -52,7 +52,7 @@ function Visits({ technician }: { technician: Technician }) {
   const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
   const read = useCallback(() => techniciansApi.board(sunday), [sunday]);
   const [loaded, retry] = useLoad(read);
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <PanelLoading shape="card" />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const row = loaded.value.technicians.find((each) => each.technician_id === technician.id);
   // The board's own seven days, read from this week's Sunday, so a day is the board's whether or not they work it.

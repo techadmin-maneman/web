@@ -76,8 +76,8 @@ function Shown({ sample }: { sample: Sample }) {
 }
 
 /** A group's parts, each with its states beneath its name. */
-function Group({ name }: { name: GroupName }) {
-  const samples = SAMPLES[name];
+function Group({ name, look }: { name: GroupName; look: Look }) {
+  const samples = SAMPLES[name].filter(({ inApps }) => look !== "site" || inApps !== true);
   const parts = [...new Set(samples.map(({ part }) => part))];
   return (
     <section className={styles.group} data-group={name} aria-labelledby={`library-${name}`}>
@@ -172,7 +172,7 @@ function Page({ look }: { readonly look: Look }) {
         // In a plain box, as each sample stands beneath its name: the page's own columns would stretch it.
         <div>{open.draw("page")}</div>
       ) : (
-        (isGroup(group) ? [group] : LIBRARY_GROUPS).map((name) => <Group key={name} name={name} />)
+        (isGroup(group) ? [group] : LIBRARY_GROUPS).map((name) => <Group key={name} name={name} look={look} />)
       )}
     </Frame>
   );

@@ -30,6 +30,7 @@ import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 
 vi.mock("../../apps/app/src/issues/RaisePhotos.tsx", () => ({ small: (file: File) => Promise.resolve(file) }));
 
@@ -250,7 +251,9 @@ it.each(["taken", "refused"])("keeps the note taken up since open, the one befor
   await answer("notes", how === "taken" ? Response.json({ notes }, { status: 201 }) : REFUSED());
   expect(page.querySelector("textarea")?.value).toBe("Has a dog");
   const said = document.querySelector("[data-messages]")?.textContent ?? "";
-  expect(said).toContain(how === "taken" ? "Saved" : `Parks at the back: ${staffNotes.errors.unknown}`);
+  expect(said).toContain(
+    how === "taken" ? "Saved" : withoutRetry(`Parks at the back: ${staffNotes.errors.unknown}`, states.retry),
+  );
   if (how === "taken") return;
   // Taken up again, it holds what was typed.
   await press(staffNotes.change);
@@ -319,7 +322,9 @@ it.each(["taken", "refused"])("keeps another client's call to make over the boar
   await answer("m-1", how === "taken" ? Response.json({ told: true }) : REFUSED());
   expect(set).not.toHaveBeenCalled();
   const { toldDone, toldErrors } = dispatch.landing;
-  expect(messages()).toContain(how === "taken" ? toldDone(SUBJECT) : `${SUBJECT}: ${toldErrors.unknown}`);
+  expect(messages()).toContain(
+    how === "taken" ? toldDone(SUBJECT) : withoutRetry(`${SUBJECT}: ${toldErrors.unknown}`, states.retry),
+  );
 });
 
 it("names the alert, and the note, that would not come off", async () => {
@@ -333,7 +338,9 @@ it("names the alert, and the note, that would not come off", async () => {
   await answer("alerts", Response.json({ alerts: [first, second].map((each) => ({ ...each, raised_by })) }));
   await press(clientAlerts.takeOff);
   await answer(ID(1), REFUSED());
-  expect(messages()).toContain(`Ring the bell at the side gate, as the…: ${clientAlerts.errors.unknown}`);
+  expect(messages()).toContain(
+    withoutRetry(`Ring the bell at the side gate, as the…: ${clientAlerts.errors.unknown}`, states.retry),
+  );
 
   act(() => {
     root.render(createElement(StaffNotes, { clientId: CLIENT }));
@@ -341,5 +348,5 @@ it("names the alert, and the note, that would not come off", async () => {
   await answer("notes", Response.json({ notes: [{ ...row(3, "Has a dog"), written_by: ANIL }] }));
   await press(staffNotes.takeOff);
   await answer(ID(3), REFUSED());
-  expect(messages()).toContain(`Has a dog: ${staffNotes.errors.unknown}`);
+  expect(messages()).toContain(withoutRetry(`Has a dog: ${staffNotes.errors.unknown}`, states.retry));
 });

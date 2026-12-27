@@ -11,6 +11,7 @@ import type { PlacedQuestion } from "./question-place.ts";
 import { enterSheet } from "./sheetHistory.ts";
 import { typeLook } from "./type.ts";
 import { topmost } from "./useModal.ts";
+import { useReadWithin } from "./useRead.ts";
 import styles from "./question-drawer.module.css";
 
 /** Its answers in a drawer's foot, read with the question they answer. */
@@ -95,10 +96,10 @@ function useBackIsNo(now: RefObject<PlacedQuestion>, isHeard = true): void {
  * outside and a drag do nothing, and its form is not sent. A form of the body's own, a row's or another act's, is No
  * to it and goes, unless its act is on its way. Heard before the drawer hears them.
  */
-function useWaysAreNo(foot: HTMLElement | null, now: RefObject<PlacedQuestion>): void {
+function useWaysAreNo(foot: HTMLElement, now: RefObject<PlacedQuestion>): void {
   useEffect(() => {
-    const dialog = foot?.closest("dialog");
-    if (dialog === null || dialog === undefined) return undefined;
+    const dialog = foot.closest("dialog");
+    if (dialog === null) return undefined;
     const answer = () => {
       sayNo(now);
     };
@@ -145,16 +146,19 @@ function giveBack(to: Element | null, dialog: Element | null): void {
 
 type Foot = NonNullable<ContextType<typeof DrawerFoot>>;
 
-function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot }) {
-  const { element, stand } = foot;
+function InOpenDrawer({
+  element,
+  stand,
+  ...asked
+}: PlacedQuestion & { readonly element: HTMLElement; readonly stand: Foot["stand"] }) {
   const { safe, held } = asked;
   const id = useId();
   const block = useRef<HTMLDivElement>(null);
   const now = useNow(asked);
+  useReadWithin(safe, asked.title);
   useWaysAreNo(element, now);
   useBackIsNo(now);
   useLayoutEffect(() => {
-    if (element === null) return undefined;
     const leave = standAt(element, now);
     if (leave === null) return undefined;
     const was = document.activeElement;
@@ -171,8 +175,8 @@ function InOpenDrawer({ foot, ...asked }: PlacedQuestion & { readonly foot: Foot
   useEffect(() => {
     if (!held) block.current?.scrollIntoView({ block: "nearest" });
   }, [held]);
-  const body = element?.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
-  if (element === null || body === null) return null;
+  const body = element.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
+  if (body === null) return null;
   const titleId = `${id}title`;
   const wordsId = `${id}words`;
   return (
@@ -207,6 +211,7 @@ function InOwnDrawer(asked: PlacedQuestion) {
   const wordsId = `${id}words`;
   // On a phone its drawer hears Back itself.
   const isPhone = useIsPhone();
+  useReadWithin(safe, asked.title);
   useBackIsNo(useNow(asked), !isPhone);
   // After the drawer has opened, which takes the keyboard itself.
   useLayoutEffect(() => {
@@ -228,5 +233,7 @@ function InOwnDrawer(asked: PlacedQuestion) {
 
 export function QuestionDrawer(asked: PlacedQuestion) {
   const foot = useContext(DrawerFoot);
-  return foot === null ? <InOwnDrawer {...asked} /> : <InOpenDrawer {...asked} foot={foot} />;
+  if (foot === null) return <InOwnDrawer {...asked} />;
+  // The foot of a drawer that opens asking is drawn first.
+  return foot.element !== null && <InOpenDrawer {...asked} element={foot.element} stand={foot.stand} />;
 }

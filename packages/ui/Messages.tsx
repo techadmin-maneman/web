@@ -27,7 +27,7 @@ import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./s
 import { typeLook } from "./type.ts";
 import { onTopmost, topmost } from "./useModal.ts";
 import { useSwipeAway } from "./useSwipeAway.ts";
-import { SAID } from "./words.ts";
+import { SAID, withoutRetry } from "./words.ts";
 import styles from "./messages.module.css";
 
 /** How long a message stays: one to read, one with a button to press, and one that failed. */
@@ -315,7 +315,9 @@ function Message(props: {
         <span className={classes(styles.icon, said.tone === "failed" && styles.failed)}>
           <Icon d={iconOf(said)} size="sm" />
         </span>
-        <span className={styles.words}>{said.words}</span>
+        <span className={styles.words}>
+          {said.again === undefined ? said.words : withoutRetry(said.words, props.words.again)}
+        </span>
         {/* A new button where it moves: a dialog that opened with the keyboard on it would hand the keyboard back to a
             button inside itself. */}
         <Act key={moved} said={said} words={props.words} busy={busy} setBusy={setBusy} pressed={pressed} />

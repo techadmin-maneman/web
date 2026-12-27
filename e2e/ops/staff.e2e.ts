@@ -267,6 +267,17 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   await page.getByRole("button", { name: copy.enforcement.stopping.label() }).click();
   const off = page.getByRole("button", { name: copy.enforcement.stopping.confirm, exact: true });
   const word = page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) });
+  // As every box: 6 px beneath its label, and as tall as any.
+  const label = page.getByText(deleting.typeToConfirm(copy.enforcement.typed), { exact: true });
+  for (const [width, height] of [
+    [390, 48],
+    [1440, 40],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await label.evaluate((words) => words.getBoundingClientRect().bottom);
+    const box = await word.evaluate((each) => each.getBoundingClientRect().toJSON() as DOMRect);
+    expect([Math.round(box.top - over), box.height], `${String(width)} px`).toEqual([6, height]);
+  }
   await off.click();
   await expect(word).toBeFocused();
   await expect(word).toHaveAttribute("aria-invalid", "true");

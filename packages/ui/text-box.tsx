@@ -21,7 +21,6 @@ function emptied(input: HTMLInputElement): void {
  */
 export function TextInput({
   className,
-  compact,
   onInk,
   width,
   icon,
@@ -43,7 +42,7 @@ export function TextInput({
     <input
       {...rest}
       ref={ref}
-      className={classes(boxLook, lineOf({ compact, onInk, width: held ? undefined : wide }), className)}
+      className={classes(boxLook, lineOf({ onInk, width: held ? undefined : wide }), className)}
     />
   );
   if (!held) return input;

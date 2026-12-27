@@ -176,7 +176,7 @@ export function PaymentsScreen() {
   if (loaded.state === "loading") {
     return (
       <Shell header={HEADER} tab={null}>
-        <Loading />
+        <Loading shape="rows" />
       </Shell>
     );
   }

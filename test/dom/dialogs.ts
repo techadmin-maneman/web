@@ -1,9 +1,44 @@
 // jsdom draws a <dialog> but cannot open one as a modal: the console's drawers open as one, so a page's tests open
 // them as jsdom can, by the attribute alone. Nor does it lay anything out to scroll, so bringing a question asked in a
 // drawer into view does nothing, unless a test watches it with its own.
+//
+// A press a test makes by click() is a person's who has read what the dialog says: the half second it takes no press for
+// (packages/ui/useRead.ts) is over by then. A test of that half second keeps time itself (vi.useFakeTimers).
 
 import { act } from "react";
+import { UNREAD_MS } from "../../packages/ui/useRead.ts";
 import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
+
+/** Whether the test turns the timers itself; one that fixes the date alone does not. */
+const isTimeKept = (): boolean => Reflect.has(globalThis.setTimeout, "clock");
+
+function readBeforeAPress(): void {
+  if (isTimeKept()) return;
+  const { setTimeout: later, clearTimeout: forget } = globalThis;
+  const reads = new Map<unknown, () => void>();
+  const timed = (run: (...given: unknown[]) => void, ms?: number, ...given: unknown[]) => {
+    const timer = later(run, ms, ...given);
+    if (ms === UNREAD_MS) reads.set(timer, run);
+    return timer;
+  };
+  Reflect.set(globalThis, "setTimeout", Object.assign(timed, later));
+  Reflect.set(globalThis, "clearTimeout", (timer: ReturnType<typeof later>) => {
+    reads.delete(timer);
+    forget(timer);
+  });
+  window.addEventListener(
+    "click",
+    ({ target, detail }) => {
+      if (isTimeKept() || detail !== 0 || !(target instanceof Element) || target.closest("[data-unread]") === null)
+        return;
+      for (const [timer, run] of reads) {
+        clearTimeout(timer as number);
+        run();
+      }
+    },
+    true,
+  );
+}
 
 export function openDialogsAsJsdomCan(): void {
   Reflect.set(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement) {
@@ -15,6 +50,7 @@ export function openDialogsAsJsdomCan(): void {
   if (!Reflect.has(Element.prototype, "scrollIntoView")) {
     Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   }
+  readBeforeAPress();
 }
 
 /** The words a person sees in a part, without those drawn for a screen reader alone. */

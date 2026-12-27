@@ -100,7 +100,11 @@ export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
       />
     ) : (
       <section className={form.group}>
-        {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
+        {loaded.state === "failed" ? (
+          <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+        ) : (
+          <PanelLoading shape="box" />
+        )}
       </section>
     ),
   };

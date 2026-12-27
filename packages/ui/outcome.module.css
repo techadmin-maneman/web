@@ -27,12 +27,12 @@
     border-radius: 50%;
   }
 
+  /* The title's colour, as the strong fill is the brand's gold in the dark, and gold is no state. */
   .done {
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+    background: var(--ui-title);
+    color: var(--ui-raised);
   }
 
-  /* On ink the strong fill is the brand's gold, which is no state. */
   .onInk .done {
     background: var(--white);
     color: var(--ink);

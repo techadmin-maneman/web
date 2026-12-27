@@ -188,7 +188,7 @@ function ComparedVisit({ look: _look, label, shown, onInk = false, className, ..
   );
 }
 
-function SelectBox({ look: _look, className, compact, onInk, width, pill = false, ...rest }: Attributes & BoxLook) {
+function SelectBox({ look: _look, className, onInk, width, pill = false, ...rest }: Attributes & BoxLook) {
   const long = useLongList(rest);
   return (
     <>
@@ -196,7 +196,7 @@ function SelectBox({ look: _look, className, compact, onInk, width, pill = false
         {...rest}
         {...long.handlers}
         ref={long.ref}
-        className={classes(boxLook, lineOf({ compact, onInk, width }), styles.select, pill && styles.pill, className)}
+        className={classes(boxLook, lineOf({ onInk, width }), styles.select, pill && styles.pill, className)}
       />
       {long.list}
     </>

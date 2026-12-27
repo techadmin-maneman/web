@@ -21,11 +21,9 @@ const WIDTHS: Record<BoxWidth, string | undefined> = {
 };
 
 /**
- * A box's height, which each app sets (--field-height, ./base.css): the tap's, or compact inside a table row, which
- * keeps the row at its height. On the ink, as the technician app's screens are, its edge and words are the ink's.
+ * A box is as tall as a tap needs, which each app sets (--field-height, ./base.css). On the ink, as the technician app's screens are, its edge and words are the ink's.
  */
 export interface Sized {
-  readonly compact?: boolean;
   readonly onInk?: boolean;
   readonly width?: BoxWidth | undefined;
 }
@@ -33,5 +31,4 @@ export interface Sized {
 /** The class of a width, for what holds a box and the mark at its end. */
 export const widthOf = (width: BoxWidth | undefined) => width !== undefined && WIDTHS[width];
 
-export const lineOf = ({ compact, onInk, width }: Sized) =>
-  classes(compact === true ? styles.compact : styles.line, onInk === true && styles.onInk, widthOf(width));
+export const lineOf = ({ onInk, width }: Sized) => classes(styles.line, onInk === true && styles.onInk, widthOf(width));

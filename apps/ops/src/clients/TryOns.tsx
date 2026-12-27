@@ -54,7 +54,7 @@ export function TryOns(props: { readonly shown: readonly ShownTryOn[] | null; re
       <h4 className={typeLook("card", styles.title)} id="photos-try-ons">
         {copy.title}
       </h4>
-      {shown === null && <PanelLoading />}
+      {shown === null && <PanelLoading shape="card" />}
       <div className={styles.pairs}>
         {shown?.map((each) => {
           const before = halfOf(each, "photo");

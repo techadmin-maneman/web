@@ -55,7 +55,7 @@ function TasksClosed(props: {
 }) {
   const { tasks, ticked, busy, onTicked } = props;
   if (tasks.failed !== null) return <PanelFailed onRetry={tasks.retry} requestId={tasks.failed.requestId} />;
-  if (tasks.reading) return <PanelLoading />;
+  if (tasks.reading) return <PanelLoading shape="box" />;
   if (tasks.kinds.length === 0) return null;
   return (
     <ChoiceGroup legend={words.closes} className={form.wide} disabled={busy}>

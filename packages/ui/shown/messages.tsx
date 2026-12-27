@@ -102,7 +102,9 @@ const ways = {
   ),
 };
 
-const SHAPES: readonly LoadingShape[] = ["rows", "figures", "text", "card", "page"];
+const SHAPES: readonly LoadingShape[] = ["rows", "figures", "text", "box", "line", "card", "page"];
+/** As tall as an app's card, a size the site has none of. */
+const AS_CARD: ReadonlySet<string> = new Set(["Shape: card", "Shape: page"]);
 
 /** An Undo whose answer never comes, so the message that has one stays as it is pressed. */
 const never = () => new Promise<null>(nothing);
@@ -306,7 +308,7 @@ export const messages: readonly Sample[] = onCards(IN_DRAWERS, [
       (ground) => <Loading label={SAID.loading} shape={shape} ground={ground === "ink" ? "ink" : "paper"} />,
     ]),
     CARD_AND_INK,
-  ),
+  ).map((sample) => ({ ...sample, inApps: AS_CARD.has(sample.state) })),
   ...shown("Failed", [[STATES.wrong, failed]], CARD_AND_INK),
   ...shown("FailedLine", [[STATES.lines, () => <FailedLine message={LONG_LINE}>{book}</FailedLine>]], CARD),
   ...shown(

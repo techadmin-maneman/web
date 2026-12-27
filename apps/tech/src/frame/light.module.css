@@ -12,7 +12,7 @@
   color: var(--ui-text-soft);
 }
 
-/* Beside the bell, the words wrap once the head's title can wrap no further; the cloud keeps its size. */
+/* Where a title or the bell leaves too little, the words wrap once the head's title can wrap no further; the cloud keeps its size. */
 .wraps {
   flex-shrink: 1;
   min-width: 0;

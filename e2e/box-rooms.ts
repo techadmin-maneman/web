@@ -6,10 +6,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /** The room above a box and beneath it, in px: --field-gap (packages/ui/base.css). */
 const GAP = 6;
 
-/** Each box under a label and each line of words under a box stands that room away, `least` of them at least. */
-export async function expectBoxRooms(within: Page | Locator, least: number): Promise<void> {
+/** The room over each box under a label and over each line of words under a box, in px, by the box's name. */
+async function roomsIn(within: Page | Locator): Promise<readonly { readonly name: string; readonly room: number }[]> {
   const boxes = within.locator("input:not([type=checkbox], [type=radio], [type=file]), select, textarea");
-  const rooms = await boxes.evaluateAll((all) =>
+  return boxes.evaluateAll((all) =>
     all.flatMap((box) => {
       if (!(box instanceof HTMLInputElement || box instanceof HTMLSelectElement || box instanceof HTMLTextAreaElement))
         return [];
@@ -31,6 +31,17 @@ export async function expectBoxRooms(within: Page | Locator, least: number): Pro
       return [...above, ...beneath].map((room) => ({ name, room: Math.round(room) }));
     }),
   );
+}
+
+/** Each box or line that touches what is over it or stands off it, by name: read with every form's scan (./a11y.ts). */
+export const boxesOutOfPlace = async (page: Page): Promise<string[]> =>
+  (await roomsIn(page))
+    .filter(({ room }) => room !== GAP)
+    .map(({ name, room }) => `box-room: ${name}, ${String(room)} px`);
+
+/** Each box under a label and each line of words under a box stands that room away, `least` of them at least. */
+export async function expectBoxRooms(within: Page | Locator, least: number): Promise<void> {
+  const rooms = await roomsIn(within);
   expect(rooms.filter(({ room }) => room !== GAP)).toEqual([]);
   expect(rooms.length).toBeGreaterThanOrEqual(least);
 }

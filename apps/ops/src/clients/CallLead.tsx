@@ -75,7 +75,7 @@ function WhereFields(props: {
       />
       <Field label={copy.city} className={form.field} error={props.refused("city")}>
         {(control) => (
-          <Suspense fallback={<PanelLoading />}>
+          <Suspense fallback={<PanelLoading shape="box" />}>
             <FindCity control={control} draft={props.city} onDraft={props.onCity} hears={null} waitsIn={[]} inForm />
           </Suspense>
         )}

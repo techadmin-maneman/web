@@ -189,6 +189,22 @@ test("asks for a file, and a name, before it adds one", async ({ page }) => {
   await expect(wrong(drawer, copy.addErrors.name)).toBeVisible();
 });
 
+test("says nothing is wrong with a file still being read, though Add is pressed", async ({ page }) => {
+  await openLibrary(page);
+  await page.evaluate(() => {
+    File.prototype.arrayBuffer = () => new Promise<never>(() => undefined);
+  });
+  const drawer = await adding(page);
+  await choose(drawer, "care.txt", "Wash it once a week.");
+  await button(drawer, DISMISS.cancel).waitFor();
+  await drawer.locator("form").evaluate((form: HTMLFormElement) => {
+    form.requestSubmit();
+  });
+  await expect(drawer.getByText("care.txt")).toBeVisible();
+  await expect(drawer.getByLabel(copy.file, { exact: true })).not.toHaveAttribute("aria-invalid", "true");
+  await expect(drawer.getByRole("alert")).toHaveCount(0);
+});
+
 test("says which item has the same words, and opens it", async ({ page }) => {
   await openLibrary(page);
   const drawer = await adding(page);

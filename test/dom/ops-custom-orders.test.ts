@@ -12,7 +12,7 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
-import { DISMISS, review } from "../../packages/ui/words.ts";
+import { DISMISS, review, states, withoutRetry } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
@@ -261,7 +261,9 @@ describe("the client’s custom orders", () => {
     await show();
     await press(copy.sendAgain);
     expect(document.body.textContent).not.toContain(copy.sent);
-    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(copy.errors.unknown);
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
+      withoutRetry(copy.errors.unknown, states.retry),
+    );
   });
 
   it("says in the cancel's ask that the order has moved on, and gives the focus back from it", async () => {

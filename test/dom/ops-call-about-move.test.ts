@@ -12,6 +12,7 @@ import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 
 const MOVE = "55555555-5555-4555-8555-555555555555";
 
@@ -126,7 +127,7 @@ describe("a move the client has not heard of, on its task", () => {
     await pressTold();
     expect(closed).toBe(0);
     expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
-      `Rohit Malhotra: ${tasks.call.failed}`,
+      withoutRetry(`Rohit Malhotra: ${tasks.call.failed}`, states.retry),
     );
   });
 

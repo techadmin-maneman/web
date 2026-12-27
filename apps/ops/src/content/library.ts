@@ -86,7 +86,6 @@ export const library = {
       return `${named.charAt(0).toUpperCase()}${named.slice(1)} are left out.`;
     },
   },
-  reading: "Read its text first.",
   addErrors: {
     name: "Name the file.",
     taken: "There is a file called that already.",

@@ -133,7 +133,7 @@ export function MeScreen() {
         <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {copy.title}
         </h1>
-        <SyncLabel />
+        <SyncLabel wraps />
       </header>
       <p className={styles.name}>{me.name}</p>
       <p className={typeLook("secondary", styles.who)}>
