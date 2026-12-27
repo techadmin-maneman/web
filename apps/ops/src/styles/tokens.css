@@ -111,7 +111,7 @@
   --box-date: var(--ops-date);
   --box-area: var(--ops-area);
   --box-text-max: var(--measure-form);
-  --field-cell: var(--ops-field);
+  --field-cell: max(var(--ops-field), calc(var(--fs-16) * 10)); /* a day and its year whole, at large text too */
   --fields-max: calc(var(--ops-field) * 3 + var(--sp-16) * 2);
   --box-note-max: var(--measure-column);
   /*

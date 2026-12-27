@@ -94,6 +94,11 @@
     font-size: var(--fs-15);
   }
 
+  /* Its line lends the head no height at large text, so its arrows stand where the days' arrows stood. */
+  .name {
+    margin-block: calc(-1 * var(--sp-4));
+  }
+
   .opens {
     min-height: var(--day);
     padding: 0 var(--sp-8);

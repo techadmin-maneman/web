@@ -601,13 +601,14 @@
 
   /* ---- A choice with boxes of its own ---------------------------------------- */
 
-  /* Its boxes set in beneath its words (./RadioWithFields.tsx), past its dot and in view whichever way is chosen. */
+  /* Its boxes set in beneath its words (./RadioWithFields.tsx), past its dot where large text leaves room, in view whichever way
+     is chosen. */
   .optionFields {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
     margin-top: var(--sp-8);
-    padding-left: calc(var(--sp-24) + var(--sp-12));
+    padding-left: clamp(0px, 100% - var(--fs-16) * 10, var(--sp-24) + var(--sp-12));
   }
 
   /* Its boxes close beneath their way, whatever room they keep above them elsewhere. */

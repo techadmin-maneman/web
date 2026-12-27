@@ -5,6 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, expectNoPointerOn, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { dayBoxHolds, WINDOWS } from "../calendars.ts";
 import { indiaDate } from "../../packages/web-kit/dates.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { signIn } from "./signed-in.ts";
@@ -201,6 +202,17 @@ test("with the hair patch alone left to ask, what is not known may be left empty
   await thanked(page);
   expect(sent).toMatchObject([{ hair_patch: { brand: null, fitted_month: null, last_service_date: null } }]);
 });
+
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`the month and the day asked of it hold, and the sheet of each, ${sized}`, async ({ page }) => {
+    const hair_patch = { brand: false, fitted_month: true, last_service_date: true };
+    await asking(page, { stage: false, remedies: false, skin: false, hair_patch });
+    await signIn(page);
+    await row(page).click();
+    const { fitted, lastService } = copy.hairPatch;
+    await dayBoxHolds(page, windows, fitted, patchBox(page, fitted), "2021-05");
+    await dayBoxHolds(page, windows, lastService, patchBox(page, lastService), "2021-05-26");
+  });
 
 test("the reminder in the inbox asks them, and opens them", async ({ page }) => {
   await asking(page, { stage: true, remedies: true, skin: true });

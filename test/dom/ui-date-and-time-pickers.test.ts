@@ -357,6 +357,20 @@ describe("a day picker", () => {
     expect(taken).toEqual([]);
   });
 
+  it("draws its days with none to press, and no way to turn, where its first day is after its last", async () => {
+    draw("", { min: "2026-12-26", max: "2026-12-20" });
+    await openPanel(box());
+    const days = [...page.querySelectorAll<HTMLButtonElement>("[data-day]")];
+    expect(days.length).toBeGreaterThanOrEqual(31);
+    expect(days.filter((each) => !each.disabled)).toEqual([]);
+    const turns = [...page.querySelectorAll<HTMLButtonElement>("button[aria-label]:not([data-day], [data-names])")];
+    expect(turns.map((each) => each.disabled)).toEqual([true, true]);
+    type("20 Dec");
+    leave();
+    expect(taken).toEqual([]);
+    expect(box().validity.customError).toBe(true);
+  });
+
   it("takes an emptied box as no day", () => {
     draw("2026-12-26");
     type("");
