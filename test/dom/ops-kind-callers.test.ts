@@ -60,6 +60,8 @@ let tries: Tries;
 let adding: (given: { name: string }) => Response;
 /** What an approval is answered, once the server has it or not. */
 let approving: (given: { revision: string }) => Response;
+/** What a read of the kind waits for, where its answer is slow. */
+let slow: Promise<void>;
 let root: Root;
 let opened = 0;
 const nothing = () => undefined;
@@ -73,21 +75,30 @@ const keep = ({ name }: { name: string }) => {
 beforeEach(() => {
   openDialogsAsJsdomCan();
   forgetKept();
-  [kind, tries] = [KIND, TRIES];
+  [kind, tries, slow] = [KIND, TRIES, Promise.resolve()];
   adding = (given) => {
     keep(given);
     return new Response(null, { status: 204 });
   };
   vi.stubGlobal(
     "fetch",
-    contractChecked("ops", (url, init) => {
+    contractChecked("ops", async (url, init) => {
       const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
       if (pathname === "/api/whoami") return Response.json({ ...WHOAMI, signed_in_as: NEHA, staff: STAFF });
       if (pathname.endsWith("/callers"))
         return adding(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { name: string });
       if (pathname.endsWith("/approve"))
         return approving(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { revision: string });
-      if (!pathname.endsWith("/tries")) return Response.json({ kind });
+      if (/\/(discard|go-back)$/.test(pathname)) {
+        const { revision } = JSON.parse(typeof init.body === "string" ? init.body : "{}") as { revision: string };
+        if (revision !== kind.revision) return refused(409, "superseded");
+        kind = { ...kind, draft: null };
+        return Response.json({ kind });
+      }
+      if (!pathname.endsWith("/tries")) {
+        await slow;
+        return Response.json({ kind });
+      }
       const named = searchParams.get("try");
       if (named === null) return Response.json(tries);
       const turns = [{ who: "assistant" as const, said: `Said on ${named}.` }];
@@ -354,6 +365,29 @@ it("has the scores of the words it shows, whoever approved, changed or discarded
       expect([seed, step, act, first, ...was]).toEqual([seed, step, act, first, ...drawn()]);
     }
   }
+});
+
+it.each([
+  ["discards", callKinds.discard.button, callKinds.discard.button],
+  ["goes back over", callKinds.history.useLabel(callKinds.history.by("Neha Kapoor", "20 Dec")), callKinds.history.yes],
+])("never %s what somebody changed while it was asked", async (_, asks, yes) => {
+  kind = { ...KIND, history: [2, 1].map((version) => ({ version, approved: SET, changes: [] })) };
+  await open(false);
+  await press(approve.button);
+  const draft = { ...DRAFT, shape: { ...LIVE, brief: "Ask twice." } };
+  kind = { ...kind, draft, revision: "11111111-1111-4111-8111-000000000002" };
+  let come = nothing as () => void;
+  slow = new Promise((resolve) => (come = resolve));
+  await press(approve.keep);
+  if (buttonIn(document.body, asks) === undefined) await press(callKinds.more);
+  await press(asks);
+  come();
+  await settle();
+  // The page has it by now, under the sheet.
+  expect(document.body.textContent).toContain("twice.");
+  await press(yes);
+  expect(kind.draft).toEqual(draft);
+  expect(alerts()[0]).toContain(callKinds.first.lookAgain);
 });
 
 it("closes, and says who retired the kind, where that came first", async () => {

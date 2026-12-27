@@ -172,7 +172,7 @@ export function KindPage({ kind, onKind, rereadKind }: PageProps) {
   const onEdit = kind.mine && kind.retired === null && isNew ? edit : null;
   const shape = (isNew ? (shown.draft ?? shown.live) : shown.live)?.shape;
   const back = (before: number) => {
-    acts.ask({ what: "back", version: before });
+    acts.ask({ what: "back", over: kind, version: before });
   };
   const parts = {
     says: (

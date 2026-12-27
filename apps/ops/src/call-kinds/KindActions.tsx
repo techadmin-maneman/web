@@ -31,13 +31,17 @@ import { TestKind } from "./TestKind.tsx";
 import { saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
 
-/** What is asked before it is done: `back` with the version it goes back to. */
+/**
+ * What is asked before it is done: `back` with the version it goes back to. Either that takes a draft away keeps the kind
+ * it was asked over, so one somebody changed while it was open is refused, though the page has theirs by then.
+ */
 type Asked =
   | { readonly what: "approve" }
   /** A test call, with the caller to play where one was pressed. */
   | { readonly what: "test"; readonly caller?: string }
-  | { readonly what: "discard" | "retire" }
-  | { readonly what: "back"; readonly version: number };
+  | { readonly what: "retire" }
+  | { readonly what: "discard"; readonly over: Kind }
+  | { readonly what: "back"; readonly over: Kind; readonly version: number };
 
 interface Came {
   readonly tone: "bad" | "warning";
@@ -45,6 +49,8 @@ interface Came {
 }
 
 interface Write {
+  /** The kind it is made over. */
+  readonly over: Kind;
   readonly write: () => ReturnType<typeof kindsApi.kind>;
   readonly isIn: (now: Kind, code: string) => boolean | Promise<boolean>;
   readonly done: string | null;
@@ -55,6 +61,19 @@ const wasSentAgain =
   (was: Kind) =>
   ({ agent }: Kind) =>
     agent !== null && (agent.state !== "not_updated" || agent.fault?.since !== was.agent?.fault?.since);
+
+const discarding = (over: Kind): Write => ({
+  over,
+  write: () => kindsApi.discard(over.id, over.revision),
+  isIn: (now) => now.draft === null && now.live?.version === over.live?.version,
+  done: copy.discard.done,
+});
+const goingBack = (over: Kind, version: number): Write => ({
+  over,
+  write: () => kindsApi.goBack(over.id, over.revision, version),
+  isIn: (now, code) => mayBeIn(code) && now.revision !== over.revision && wasMine(now.draft?.set),
+  done: null,
+});
 
 export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -71,10 +90,10 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
   const say = (words: string) => {
     setToast(({ times }) => ({ times: times + 1, words }));
   };
-  const send = ({ write, isIn, done }: Write) =>
+  const send = ({ over, write, isIn, done }: Write) =>
     once(async () => {
       ask(null);
-      const sent = await sendOver(kind, { write, isIn, onKind });
+      const sent = await sendOver(over, { write, isIn, onKind });
       if (sent.ok) {
         if (done !== null) say(done);
         return;
@@ -107,29 +126,29 @@ export function useKindActs(kind: Kind, onKind: (kind: Kind) => void) {
       }
       setCame({ tone: "warning", words: saysFirstOverPage(first, todayInIndia(apiNow())) });
     });
-  const { id, revision } = kind;
   return {
     ...{ asked, ask, came, setCame, toast, say, busy, trying },
-    discard: () =>
-      send({
-        write: () => kindsApi.discard(id, revision),
-        isIn: (now) => now.draft === null && now.live?.version === kind.live?.version,
-        done: copy.discard.done,
-      }),
-    goBack: (version: number) =>
-      send({
-        write: () => kindsApi.goBack(id, revision, version),
-        isIn: (now, code) => mayBeIn(code) && now.revision !== revision && wasMine(now.draft?.set),
-        done: null,
-      }),
+    discard: (over: Kind) => send(discarding(over)),
+    goBack: (over: Kind, version: number) => send(goingBack(over, version)),
     retire: () =>
-      send({ write: () => kindsApi.retire(id), isIn: (now) => now.retired !== null, done: copy.retire.done }),
+      send({
+        over: kind,
+        write: () => kindsApi.retire(kind.id),
+        isIn: (now) => now.retired !== null,
+        done: copy.retire.done,
+      }),
     restore: () =>
-      send({ write: () => kindsApi.restore(id), isIn: (now) => now.retired === null, done: copy.restore.done }),
+      send({
+        over: kind,
+        write: () => kindsApi.restore(kind.id),
+        isIn: (now) => now.retired === null,
+        done: copy.restore.done,
+      }),
     tryAgain: async () => {
       setTrying(true);
       await send({
-        write: () => kindsApi.tryAgain(id),
+        over: kind,
+        write: () => kindsApi.tryAgain(kind.id),
         isIn: wasSentAgain(kind),
         done: null,
       });
@@ -157,7 +176,7 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
               settling={busy}
               onClick={() => {
                 close();
-                ask({ what: "discard" });
+                ask({ what: "discard", over: kind });
               }}
             >
               {copy.discard.button}
@@ -309,16 +328,17 @@ export function KindAsked(props: AskedProps) {
     case "approve":
       return <AskedDrawer {...props} asked={asked} no={no} />;
     case "discard": {
-      const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
+      const { over } = asked;
+      const many = over.live === null ? 0 : changesBetween(over.live.shape, newestShape(over)).length;
       const { asks, body, stays, button, no: keep } = copy.discard;
       return (
         <ConfirmSheet
           title={asks(many)}
-          body={isOnCalls(kind) ? body : stays}
+          body={isOnCalls(over) ? body : stays}
           yes={button}
           no={keep(many)}
           tone="danger"
-          onYes={() => void discard()}
+          onYes={() => void discard(over)}
           onNo={no}
         />
       );
@@ -338,14 +358,14 @@ export function KindAsked(props: AskedProps) {
     }
     case "back": {
       const { asks, body, yes, no: notNow } = copy.history;
-      const { version } = asked;
+      const { over, version } = asked;
       return (
         <ConfirmSheet
           title={asks}
-          body={body(kind.draft !== null)}
+          body={body(over.draft !== null)}
           yes={yes}
           no={notNow}
-          onYes={() => void goBack(version)}
+          onYes={() => void goBack(over, version)}
           onNo={no}
         />
       );
