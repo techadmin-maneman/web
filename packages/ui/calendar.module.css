@@ -235,6 +235,13 @@
     color: var(--ui-on-strong);
   }
 
+  /* Within the tile, whose ground is the ring's own colour. */
+  .end .pick:focus-visible,
+  .chosen.pick:focus-visible {
+    outline-color: var(--ui-on-strong);
+    outline-offset: calc(2 * var(--focus-inset));
+  }
+
   .months {
     display: grid;
     gap: var(--sp-8);
