@@ -8,7 +8,7 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
@@ -112,13 +112,23 @@ interface PageProps {
   readonly onKind: (kind: Kind) => void;
 }
 
-/** How its callers did, read again whenever a test call may have been scored. */
-function useTries({ id }: Kind) {
+/**
+ * How its callers did, read again whenever a test call may have been scored, and whenever the kind has other words than
+ * they were read with: a press refused as somebody was first, or whose answer was lost, brings those with no write heard of.
+ */
+function useTries({ id, revision, live }: Kind) {
   const [loaded, retry, , reread] = useLoad(
     useCallback(() => kindsApi.tries(id), [id]),
     `tries of ${id}`,
   );
   const onScored = useCallback(() => void reread(), [reread]);
+  const words = `${revision} ${String(live?.version)}`;
+  const readWith = useRef(words);
+  useEffect(() => {
+    if (readWith.current === words) return;
+    readWith.current = words;
+    onScored();
+  }, [words, onScored]);
   return { loaded, retry, onScored };
 }
 

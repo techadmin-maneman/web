@@ -58,6 +58,8 @@ let kind: Kind;
 let tries: Tries;
 /** What an added caller is answered, once the server has it or not. */
 let adding: (given: { name: string }) => Response;
+/** What an approval is answered, once the server has it or not. */
+let approving: (given: { revision: string }) => Response;
 let root: Root;
 let opened = 0;
 const nothing = () => undefined;
@@ -83,6 +85,8 @@ beforeEach(() => {
       if (pathname === "/api/whoami") return Response.json({ ...WHOAMI, signed_in_as: NEHA, staff: STAFF });
       if (pathname.endsWith("/callers"))
         return adding(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { name: string });
+      if (pathname.endsWith("/approve"))
+        return approving(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { revision: string });
       if (!pathname.endsWith("/tries")) return Response.json({ kind });
       const named = searchParams.get("try");
       if (named === null) return Response.json(tries);
@@ -268,6 +272,83 @@ it("says a name is taken at its box, and loses nothing typed where the answer is
   adding = () => new Response(null, { status: 204 });
   await press(copy.add);
   expect(document.querySelector("dialog")).toBeNull();
+});
+
+/** A seeded run of numbers from 0 to 1, the same each time. */
+function chance(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  };
+}
+const drawn = () => [document.querySelector("h2"), document.querySelector("table")].map((each) => each?.textContent);
+
+it("has the scores of the words it shows, whoever approved, changed or discarded them first", async () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const next = chance(seed);
+    let turn = 0;
+    const revised = () => `11111111-1111-4111-8111-${String((turn += 1)).padStart(12, "0")}`;
+    const scores = (now: number, fresh: number | null) => {
+      const is = fresh === null ? "not_rung" : fresh < now ? "worse" : "better";
+      const stands = fresh === null ? "not_tested" : fresh < now ? "worse" : "as_good";
+      const isAlone = kind.draft === null;
+      const each = caller("Busy", isAlone ? "rung" : is, now, fresh);
+      tries = { ...TRIES, averages: null, callers: [each], stands: isAlone ? "nothing_said" : stands };
+      tries = { ...tries, alone: isAlone ? "nothing_new" : null };
+    };
+    const now = () => tries.callers[0]?.now?.score ?? 0;
+    const approved = () => {
+      if (kind.draft === null) return;
+      kind = { ...kind, live: { ...kind.draft, approved: SET }, draft: null, revision: revised() };
+      scores(tries.callers[0]?.next?.score ?? now(), null);
+    };
+    const others = {
+      nothing: () => undefined,
+      approve: approved,
+      score: () => {
+        if (kind.draft !== null) scores(now(), 1 + Math.floor(next() * 99));
+      },
+      change: () => {
+        const draft = {
+          ...DRAFT,
+          version: (kind.live?.version ?? 0) + 1,
+          shape: { ...LIVE, brief: `Ask ${String(turn)}.` },
+        };
+        kind = { ...kind, draft, revision: revised() };
+        scores(now(), null);
+      },
+      discard: () => {
+        kind = { ...kind, draft: null, revision: revised() };
+        scores(now(), null);
+      },
+    };
+    approving = ({ revision }) => {
+      if (kind.draft === null || revision !== kind.revision) return refused(409, "superseded");
+      approved();
+      return next() < 0.5 ? refused(500, "internal_error") : Response.json({ kind });
+    };
+    kind = KIND;
+    scores(80, 70);
+    for (let step = 1; step <= 6; step += 1) {
+      await open();
+      const act = next() < 0.7 && kind.draft !== null ? "approve" : "ring";
+      if (act === "approve") await press(approve.button);
+      const first = (Object.keys(others) as (keyof typeof others)[])[Math.floor(next() * 5)] ?? "nothing";
+      others[first]();
+      if (act === "approve") {
+        const go = [approve.anyway, approve.button].find((name) => buttonIn(top(), name) !== undefined);
+        if (go !== undefined) await press(go);
+      } else if (buttonIn(document.body, copy.next) !== undefined) await press(copy.next);
+      else continue;
+      const out = [approve.keep, DISMISS.cancel].find((name) => buttonIn(document.body, name) !== undefined);
+      if (out !== undefined) await press(out);
+      expect(document.querySelector("dialog"), [seed, step, act, first].join(" ")).toBeNull();
+      const was = drawn();
+      await open();
+      expect([seed, step, act, first, ...was]).toEqual([seed, step, act, first, ...drawn()]);
+    }
+  }
 });
 
 it("closes, and says who retired the kind, where that came first", async () => {
