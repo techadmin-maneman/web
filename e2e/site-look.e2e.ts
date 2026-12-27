@@ -109,7 +109,7 @@ test.describe("a phone's choices", () => {
     test(`on ${path}, stand in a track that is seen`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "390", "a laptop draws tables");
       await openScreen(page, path);
-      const tracks = page.locator('[role="group"]:has(> button[aria-pressed]):visible');
+      const tracks = page.locator('[role="group"]:has(button[aria-pressed]):visible');
       await expect(tracks.first()).toBeVisible();
       const drawn = await tracks.evaluateAll((all) =>
         all.map((track) => {
