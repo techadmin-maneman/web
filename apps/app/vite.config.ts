@@ -3,7 +3,7 @@
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { appViteConfig, FIRST_IN_ONE_FILE } from "../../scripts/build/app-vite-config.ts";
+import { appViteConfig, firstInOneFile } from "../../scripts/build/app-vite-config.ts";
 import { pwa } from "../../packages/web-kit/pwa.ts";
 import { CLIENT_APP } from "./pwa.ts";
 
@@ -15,6 +15,6 @@ export default defineConfig(
     port: 5173,
     serviceWorker: true,
     plugins: [pwa(CLIENT_APP)],
-    output: FIRST_IN_ONE_FILE,
+    output: firstInOneFile(),
   }),
 );
