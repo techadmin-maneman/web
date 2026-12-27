@@ -5,9 +5,9 @@
 // Every panel tells of itself (./useModal.ts); a screen whose buttons stand where the last one's did tells of its arrival.
 // What a panel says as it opens has its own rule, for a press anywhere on it (./useRead.ts).
 
-/** How long after what stands there changed a tap on the same spot is still the last one's second. */
+/** How long after a change a tap where the last one was made before it is still that one's second. */
 const SECOND_MS = 500;
-/** How far from the first a second tap lands at most: less than from one button's middle to the next one's. */
+/** How far from the first a second tap lands at most. */
 const SPOT_PX = 40;
 
 interface Spot {
@@ -17,19 +17,23 @@ interface Spot {
 
 let changedAt = -Infinity;
 let last: Spot | null = null;
+/** Where the last press before the change was made, until one is made elsewhere: that finger is tapping no more. */
+let under: Spot | null = null;
 let isSecond = false;
 
 /** Says that what stands on the page has just changed under whoever is pressing it. */
 export function changedUnderfoot(): void {
   changedAt = performance.now();
+  under = last;
 }
 
 if (typeof window !== "undefined") {
   window.addEventListener(
     "pointerdown",
     ({ clientX: x, clientY: y }) => {
-      const isThere = last !== null && Math.hypot(x - last.x, y - last.y) <= SPOT_PX;
+      const isThere = under !== null && Math.hypot(x - under.x, y - under.y) <= SPOT_PX;
       isSecond = isThere && performance.now() - changedAt < SECOND_MS;
+      if (!isSecond) under = null;
       last = { x, y };
     },
     true,

@@ -99,6 +99,18 @@ describe.each(["sheet", "drawer"] as const)("as a %s closes", (panel) => {
   });
 });
 
+it("takes two quick presses side by side in a panel that has just opened, once neither is where it was opened", () => {
+  act(() => {
+    root.render(createElement("button", { id: "start", onClick: () => { started += 1; } }, "Start")); // prettier-ignore
+  });
+  tap("start");
+  changedUnderfoot();
+  tap("start", 100);
+  tap("start", 120);
+  tap("start", 10);
+  expect(started).toBe(4);
+});
+
 it("takes no second tap on a screen that arrives, and any on one that stays", () => {
   act(() => {
     root.render(createElement("button", { id: "start", onClick: () => { started += 1; } }, "Start")); // prettier-ignore
