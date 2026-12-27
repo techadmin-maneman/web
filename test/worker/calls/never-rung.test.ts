@@ -172,7 +172,9 @@ it.each([
   await run("DELETE FROM flow_events");
   for (const at of [5, 6]) await line.minute(at);
   expect(await theStep()).toEqual({ state: "done", result });
-  expect(await reviewedOfAll(after(0))).toEqual({ waiting: result === "done" ? 1 : 0, reviewed: 0, counted: 1 });
+  // One the provider would not take was never placed, so its week does not count it; one that broke once taken was.
+  const counted = line.isRefused ? 0 : 1;
+  expect(await reviewedOfAll(after(0))).toEqual({ waiting: result === "done" ? 1 : 0, reviewed: 0, counted });
   expect(await comesTo()).toBe("quiet");
 });
 
