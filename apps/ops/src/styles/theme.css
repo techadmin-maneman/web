@@ -24,7 +24,6 @@
   --ui-text-quiet: var(--console-dark-muted);
   --ui-text-pressed: var(--console-dark-muted-pressed);
   --ui-hint: var(--console-dark-muted);
-  --ui-toggle-text: var(--ui-text);
   --ui-line: var(--console-dark-line);
   --ui-line-control: var(--console-dark-edge);
   --ui-strong: var(--gilt);
@@ -57,15 +56,11 @@
   --loading-ground: var(--console-dark-line);
   --segmented-track: var(--console-dark-line);
 
-  /* A day, a time or a card to choose, and the one chosen. */
+  /* A day or a time to choose, and the one chosen. */
   --pick-edge: var(--ui-line-control);
   --pick-on: var(--ui-strong);
   --pick-on-text: var(--ui-on-strong);
   --pick-on-muted: var(--ui-on-strong);
-  --choice-edge: var(--ui-line-control);
-  --choice-off: var(--ui-box-off);
-  --choice-on: var(--ui-strong);
-  --choice-on-text: var(--ui-on-strong);
 
   /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
   --visit-fit-ground: var(--ui-text);
@@ -95,7 +90,6 @@
     --ui-text-quiet: var(--console-dark-muted);
     --ui-text-pressed: var(--console-dark-muted-pressed);
     --ui-hint: var(--console-dark-muted);
-    --ui-toggle-text: var(--ui-text);
     --ui-line: var(--console-dark-line);
     --ui-line-control: var(--console-dark-edge);
     --ui-strong: var(--gilt);
@@ -128,15 +122,11 @@
     --loading-ground: var(--console-dark-line);
     --segmented-track: var(--console-dark-line);
 
-    /* A day, a time or a card to choose, and the one chosen. */
+    /* A day or a time to choose, and the one chosen. */
     --pick-edge: var(--ui-line-control);
     --pick-on: var(--ui-strong);
     --pick-on-text: var(--ui-on-strong);
     --pick-on-muted: var(--ui-on-strong);
-    --choice-edge: var(--ui-line-control);
-    --choice-off: var(--ui-box-off);
-    --choice-on: var(--ui-strong);
-    --choice-on-text: var(--ui-on-strong);
 
     /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
     --visit-fit-ground: var(--ui-text);

@@ -10,6 +10,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { ACTIONS, RowActions, RowHead, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import type { RowOpener } from "@maneman/ui/useRowPanel";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -144,12 +145,10 @@ export function CountList(props: {
         <EmptyState look="panel" line={copy.none} />
       ) : (
         <>
-          <div ref={props.chips} className={styles.views} role="radiogroup" aria-label={statusHead}>
+          <ToggleGroup ref={props.chips} className={styles.views} label={statusHead}>
             {CHIPS.map((each) => (
               <ToggleButton
                 key={each}
-                asRadio
-                filled
                 pressed={chip === each}
                 count={under(each).length}
                 onClick={() => {
@@ -159,7 +158,7 @@ export function CountList(props: {
                 {copy.chips[each]}
               </ToggleButton>
             ))}
-          </div>
+          </ToggleGroup>
           <Listed
             key={chip}
             chip={chip}

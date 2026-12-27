@@ -17,7 +17,10 @@
 
 .serviceCard {
   align-items: baseline;
-  padding-block: var(--sp-12);
+}
+
+.serviceWords {
+  flex: 1;
 }
 
 /* The hair system the consultation recommended, named beneath its name in the chooser. */
@@ -34,14 +37,16 @@
   color: var(--ui-text-muted);
 }
 
-/* Each hair system a card, the whole of it the choice (packages/ui ChoiceCard, its ticked look), its words spaced. */
+/* Each hair system a card, the whole of it the choice (packages/ui ChoiceCard): its dot beside its name, and what is
+   said of it beneath them both, from edge to edge. */
 .tier {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: var(--sp-8);
-  padding: var(--sp-16);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-8) var(--sp-12);
+}
+
+.tierHead ~ * {
+  grid-column: 1 / -1;
 }
 
 .tierHead {
@@ -78,38 +83,7 @@
   color: var(--ui-text-muted);
 }
 
-/* Each add-on under the visit chosen (./AddOnChoice.tsx): a box edged in the line, in the ink once ticked, as a chosen
-   card is; its words across the box, the price on the name's line. */
+/* Each add-on, a card of its own beneath the visit chosen. */
 .addOn {
   margin-top: var(--sp-12);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-}
-
-.addOnOn {
-  border: var(--rule-strong) solid var(--ui-strong);
-}
-
-/* The box's room inside its edge is the label's own, so a tap anywhere in the box ticks it. */
-.addOnLine {
-  padding: var(--sp-16);
-}
-
-.addOnOn > .addOnLine {
-  padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
-}
-
-.addOnLine > :last-child {
-  flex: 1;
-}
-
-.addOnWords {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-12);
-}
-
-/* The price beside a long name keeps its width and its "Rs." with the figure. */
-.addOnPrice {
-  flex: none;
 }

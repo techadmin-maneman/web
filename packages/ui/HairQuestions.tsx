@@ -25,7 +25,7 @@ import { ChoiceCard } from "./ChoiceCard.tsx";
 import { classes } from "./classes.ts";
 import { messageLook } from "./InlineMessage.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
-import { strong, typeLook } from "./type.ts";
+import { typeLook } from "./type.ts";
 import styles from "./hair-questions.module.css";
 
 const PHOTOS: readonly (readonly [ClientStage, string])[] = [
@@ -85,14 +85,14 @@ function StageCards(props: {
             key={stage}
             name="stage"
             look="picture"
+            picture={<img className={styles.photo} src={photo} alt="" width={360} height={360} />}
             checked={chosen === stage}
             onChange={() => {
               onChoose(stage);
             }}
           >
-            <img className={styles.photo} src={photo} alt="" width={360} height={360} />
-            <span className={styles.words}>
-              <span className={typeLook("secondary", classes(strong, styles.stage))}>{words.stageName(stage)}</span>
+            <span>
+              {words.stageName(stage)}
               <span className={typeLook("caption", styles.name)}>{words.stages[stage]}</span>
             </span>
           </ChoiceCard>
@@ -106,7 +106,7 @@ function StageCards(props: {
             onChoose("not_sure");
           }}
         >
-          <span className={typeLook("secondary", classes(strong, styles.stage))}>{words.notSure}</span>
+          {words.notSure}
         </ChoiceCard>
       </div>
     </section>
@@ -135,7 +135,6 @@ function Remedies(props: {
         {REMEDIES.map((remedy) => (
           <ToggleButton
             key={remedy}
-            filled
             pressed={chosen.includes(remedy)}
             onClick={() => {
               onChange(toggleRemedy(chosen, remedy));

@@ -57,7 +57,7 @@ function LinkChoices(props: {
               <ChoiceCard
                 key={link.id}
                 name="link"
-                look="round"
+                look="lead"
                 checked={props.picked === link.id}
                 disabled={props.busy}
                 onChange={() => {

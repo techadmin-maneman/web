@@ -92,7 +92,6 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
         {patchTypes().map(({ id, label }) => (
           <li key={id}>
             <ToggleButton
-              filled
               pressed={form.kind === id}
               onClick={() => {
                 onChange({ ...form, kind: id });

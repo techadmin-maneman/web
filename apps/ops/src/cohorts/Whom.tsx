@@ -2,6 +2,7 @@
 // how many. Nobody booked, lost or not to be contacted can be chosen.
 
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useId } from "react";
 import { REACHED_STATUSES, type ReachedStatus } from "@rules/policy/lead-groups.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
@@ -36,13 +37,12 @@ export function Whom(props: {
       <span id={legendId} className={typeLook("body", styles.legend)}>
         {props.legend}
       </span>
-      <div className={styles.choices} role="radiogroup" aria-labelledby={legendId}>
+      <ToggleGroup className={styles.choices} labelledBy={legendId}>
         {([...REACHED_STATUSES, "both"] as const).map((each) => {
           const count = each === "both" ? counts.not_contacted + counts.contacted : counts[each];
           return (
             <ToggleButton
               key={each}
-              asRadio
               pressed={each === whom}
               count={count}
               disabled={count === 0 || (busy && each !== whom)}
@@ -55,7 +55,7 @@ export function Whom(props: {
             </ToggleButton>
           );
         })}
-      </div>
+      </ToggleGroup>
     </div>
   );
 }

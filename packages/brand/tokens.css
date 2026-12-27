@@ -84,6 +84,7 @@
   --scrim: rgba(11, 18, 32, 0.36); /* the page behind a drawer, a dialog or a search */
   /* What floats over a page with no scrim, a menu or a message: its hairline and its shadow. */
   --shadow-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(11, 18, 32, 0.16);
+  --shadow-tile: 0 1px 3px rgba(11, 18, 32, 0.14); /* the chosen tile in a track (packages/ui Segmented) */
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */
   --camera-scrim: rgba(11, 18, 32, 0.55);
   --hero-scrim-up: linear-gradient(to top, #0b1220 0%, rgba(11, 18, 32, 0.68) 50%, rgba(11, 18, 32, 0.1) 100%);
@@ -278,7 +279,6 @@
   --ui-text-quiet: var(--ink-500);
   --ui-text-pressed: var(--slate-700); /* words beneath words on --ui-pressed, where --ink-500 is under 4.5:1 */
   --ui-hint: var(--ink-500);
-  --ui-toggle-text: var(--ui-text); /* a toggle's words before it is chosen */
   --ui-line: var(--line-200); /* hairlines */
   --ui-line-control: var(--stone); /* a control's edge, 3:1 on the page and on a card (WCAG 1.4.11) */
   --ui-strong: var(--ink); /* the main button, what is chosen */
@@ -317,12 +317,9 @@
   --pick-edge: var(--stone);
   --pick-on: var(--ink);
   --pick-on-text: var(--white);
-  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge, a chosen
-     card's words; a choice card's edge, and one that cannot be chosen; the focus ring
-     over a photograph or the camera's view. */
+  /* What the shared parts draw light on the ink, whatever the theme: an onInk look's words and edge; the
+     focus ring over a photograph or the camera's view. */
   --on-ink: var(--white);
-  --choice-edge: var(--stone);
-  --choice-off: var(--disabled);
   --focus-over-photo: var(--white);
 }
 
@@ -372,7 +369,6 @@
   --status-warning-wash: var(--ink-raised);
   --status-done-wash: var(--ink-raised);
   --status-note-wash: var(--ink-raised);
-  --ui-toggle-text: var(--ui-text);
   --ui-error: var(--status-error);
   --ui-attention: var(--status-attention);
   --focus-colour: var(--white);

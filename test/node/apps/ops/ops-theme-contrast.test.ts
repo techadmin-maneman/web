@@ -101,25 +101,27 @@ const PAIRS = [
   // A chosen day, and a time's name beside its slot (packages/ui/date-strip.module.css, time-choice.module.css).
   ["--pick-on-text", "--pick-on"] as const,
   ["--pick-on-muted", "--pick-on"] as const,
-  // A day, a time or a card to choose, one that cannot be, and a chosen card (and choice-card.module.css).
+  // A day or a time to choose, and one that cannot be.
   ["--pick-text", "--pick-ground"] as const,
   ["--pick-muted", "--pick-ground"] as const,
   ["--strip-off-text", "--strip-off-ground"] as const,
   ["--ui-text-soft", "--strip-off-ground"] as const,
   ["--time-taken-text", "--time-taken-ground"] as const,
-  ["--choice-on-text", "--choice-on"] as const,
-  ["--ui-text-muted", "--choice-off"] as const,
-  ["--ui-text-soft", "--choice-off"] as const,
   ["--time-name-colour", "--ui-raised"] as const,
+  // A pill chosen (packages/ui/pill.module.css), a card under a press and one not to be had (choice-card.module.css).
+  ["--ui-on-strong", "--ui-strong"] as const,
+  ["--ui-text", "--ui-tint"] as const,
+  ["--ui-text-muted", "--ui-tint"] as const,
+  ["--ui-text-muted", "--ui-shade"] as const,
   // A person's initials on their circle (packages/ui/initials.module.css).
   ["--initials-text", "--initials-ground"] as const,
   // The words a kind of call loses, marked (apps/ops/src/call-kinds/kind-changes.module.css).
   ["--ui-error", "--status-error-wash"] as const,
   // A view to choose, and the chosen one (packages/ui/segmented.module.css).
-  ["--segmented-text", "--segmented-track"] as const,
-  ["--segmented-on-text", "--segmented-on"] as const,
+  ["--ui-text", "--segmented-track"] as const,
+  ["--ui-title", "--ui-raised"] as const,
 ];
-const EDGES = ["--ui-line-control", "--pick-edge", "--choice-edge"];
+const EDGES = ["--ui-line-control", "--pick-edge"];
 
 describe.each([
   ["light", LIGHT],
@@ -155,7 +157,7 @@ describe.each([
 
   // Both stand in one form, Book a visit, and go grey together as it is sent.
   it("greys a day and a choice that cannot be picked on one ground", () => {
-    expect(hexOf(theme, "--strip-off-ground")).toBe(hexOf(theme, "--choice-off"));
+    expect(hexOf(theme, "--strip-off-ground")).toBe(hexOf(theme, "--ui-shade"));
   });
 });
 

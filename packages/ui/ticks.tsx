@@ -4,7 +4,8 @@ import { ICONS } from "@maneman/brand/icons";
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
+import choice from "./choice-card.module.css";
 import styles from "./ticks.module.css";
 
 /**
@@ -17,6 +18,8 @@ export function Checkbox({
   onInk = false,
   some = false,
   row = false,
+  card = false,
+  end,
   className,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id" | "children"> & {
@@ -26,6 +29,10 @@ export function Checkbox({
   readonly some?: boolean;
   /** A checklist's line, over a rule, its words quieter once ticked. */
   readonly row?: boolean;
+  /** A card, the whole of it ticked, as one of a few is drawn (./ChoiceCard.tsx). */
+  readonly card?: boolean;
+  /** What stands across from the words of a `card`, as its price does. */
+  readonly end?: ReactNode;
 }) {
   const showSome = (input: HTMLInputElement | null) => {
     if (input !== null) input.indeterminate = some;
@@ -38,10 +45,13 @@ export function Checkbox({
     </span>
   );
   if (alone) return box;
+  const rowLook = row ? styles.checkRow : undefined;
+  const shape = card ? classes(choice.edged, styles.checkCard, strong) : rowLook;
   return (
-    <label className={classes(styles.checkLine, row && styles.checkRow, className)}>
+    <label className={classes(styles.checkLine, shape, className)}>
       {box}
       <span className={typeLook("body", styles.checkLabel)}>{label}</span>
+      {end !== undefined && <span className={typeLook("body", classes(strong, styles.checkEnd))}>{end}</span>}
     </label>
   );
 }

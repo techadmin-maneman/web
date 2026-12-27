@@ -239,23 +239,16 @@
   gap: var(--sp-16);
 }
 
-/*
- * Each card drawn, with its box ticked when it is the one chosen. A native radio button lies over the
- * whole drawing, unseen: one tab stop for the pair, and the arrow keys between them.
- */
-
-/* Above the card, which is positioned for its lockup. */
-
-.choiceText {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-12);
-  padding: var(--sp-16);
+/* Each card drawn from edge to edge, its name and its dot on the line beneath. */
+.choice {
+  flex-wrap: wrap;
+  row-gap: var(--sp-16);
 }
 
-.choiceName {
-  display: block;
+.choice > .card {
+  width: calc(100% + 2 * var(--sp-16));
+  max-width: none;
+  margin: calc(-1 * var(--sp-16)) calc(-1 * var(--sp-16)) 0;
 }
 
 .screenBody > .primary {

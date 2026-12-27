@@ -250,6 +250,26 @@ describe("a chat", () => {
   });
 });
 
+it("keeps the keyboard on the views as arrows go along them, and the search as it stood", async () => {
+  await show();
+  const chips = [...page.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const search = page.querySelector('form[role="search"] input');
+  chips[0]?.focus();
+  for (const at of [1, 2]) {
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+      await answered();
+    });
+    // The same chip as before the view was read, so a quick second tap there is on nothing new.
+    expect(document.activeElement).toBe(chips[at]);
+  }
+  expect(chips[2]?.getAttribute("aria-checked")).toBe("true");
+  expect(page.querySelector('form[role="search"] input')).toBe(search);
+  expect(rowOf(ARJUN)).not.toBeNull();
+});
+
 describe("a chat a link names", () => {
   it("opens on the page already open, and again for the next link", async () => {
     await show();

@@ -223,7 +223,7 @@ function LiveView(props: {
 function CompareBar(props: { label: string; on: boolean; onToggle: () => void }) {
   return (
     <div className={styles.compareBar}>
-      <ToggleButton className={styles.compareToggle} filled pressed={props.on} onClick={props.onToggle}>
+      <ToggleButton className={styles.compareToggle} pressed={props.on} onClick={props.onToggle}>
         {props.label}
       </ToggleButton>
     </div>

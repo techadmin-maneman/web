@@ -4,6 +4,7 @@
 import { Field, Select } from "@maneman/ui/Field";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { tasks } from "../content.ts";
 import styles from "./task-filters.module.css";
@@ -32,12 +33,10 @@ export function TaskFilters(props: {
         />
       }
     >
-      <div className={styles.views} role="radiogroup" aria-label={words.label}>
+      <ToggleGroup className={styles.views} label={words.label}>
         {TASK_VIEWS.map((view) => (
           <ToggleButton
             key={view}
-            asRadio
-            filled
             pressed={filter.view === view}
             count={props.counts?.[view] ?? null}
             onClick={() => {
@@ -47,7 +46,7 @@ export function TaskFilters(props: {
             {words.views[view]}
           </ToggleButton>
         ))}
-      </div>
+      </ToggleGroup>
       <Field label={words.kind} labelHidden>
         {(control) => (
           <Select

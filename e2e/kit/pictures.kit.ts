@@ -36,7 +36,7 @@ const TOO_WIDE = [
   ["DateStrip", "Chosen"],
   ["DateStrip", "Empty"],
   ["DateStrip", "Keyboard focus"],
-  ["Chip", "A long name"],
+  ["ToggleButton", "A long name"],
   ["Table", "Chosen"],
   ["ChooseHead", "At rest"],
   ["ChooseRow", "At rest"],

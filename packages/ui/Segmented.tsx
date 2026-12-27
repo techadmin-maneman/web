@@ -4,12 +4,33 @@
 //   <Segmented label="Show" options={[["day", "Day"], ["week", "Week"]]} value={view} onChange={setView} />
 //
 // An option may carry how many it holds, boxed beside its words: ["issues", "Issues", 2]. Where a page calls its choices
-// toggles, as the public site's do, `pressed` says each as a button pressed while it is shown, in a labelled group.
+// toggles, as the public site's do, `pressed` says each as a button pressed while it is shown, in a labelled group, and
+// each is a Tab stop; the others are radios, with a browser's own keys (./useRadioKeys.ts).
 
 import { quantity } from "@maneman/web-kit/figures";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
+import { useRadioKeys } from "./useRadioKeys.ts";
 import styles from "./segmented.module.css";
+
+/** The tile slides from the option left to the one chosen. */
+function useSlide(track: RefObject<HTMLDivElement | null>, value: string | null) {
+  const left = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const chosen = track.current?.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]');
+    const from = left.current;
+    left.current = chosen?.offsetLeft ?? null;
+    if (from === null || !chosen || from === chosen.offsetLeft || typeof chosen.animate !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const by = `translateX(${String(from - chosen.offsetLeft)}px)`;
+    chosen.animate([{ transform: by }, { transform: "none" }], {
+      duration: 160,
+      easing: "ease-out",
+      pseudoElement: "::before",
+    });
+  }, [track, value]);
+}
 
 export function Segmented<T extends string>({
   label,
@@ -36,8 +57,15 @@ export function Segmented<T extends string>({
   readonly disabled?: boolean;
   readonly className?: string | undefined;
 }) {
+  const keys = useRadioKeys();
+  useSlide(keys.ref, value);
   return (
-    <div className={classes(styles.track, className)} role={pressed ? "group" : "radiogroup"} aria-label={label}>
+    <div
+      {...keys}
+      className={classes(styles.track, className)}
+      role={pressed ? "group" : "radiogroup"}
+      aria-label={label}
+    >
       {options.map(([each, words, count]) => (
         <button
           key={each}
@@ -50,8 +78,12 @@ export function Segmented<T extends string>({
             onChange(each);
           }}
         >
-          {words}
-          {count !== undefined && count > 0 && <span className={styles.count}>{quantity(count)}</span>}
+          <span className={classes(styles.words, each === value && strong)} data-words={words}>
+            {words}
+          </span>
+          {count !== undefined && count > 0 && (
+            <span className={typeLook("caption", classes(strong, styles.count))}>{quantity(count)}</span>
+          )}
         </button>
       ))}
     </div>

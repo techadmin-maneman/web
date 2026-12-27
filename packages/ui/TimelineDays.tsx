@@ -13,6 +13,7 @@ import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import type { TimelineTone } from "./Timeline.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
+import { ToggleGroup } from "./ToggleGroup.tsx";
 import { strong, typeLook } from "./type.ts";
 import styles from "./timeline-days.module.css";
 
@@ -110,7 +111,7 @@ export interface TimelineKind<Kind extends string> {
   readonly count: number;
 }
 
-/** The filters above the log: one pressed at a time, the first of them everything. */
+/** The filters above the log: one chosen at a time, the first of them everything. */
 export function TimelineKinds<Kind extends string>(props: {
   readonly label: string;
   readonly kinds: readonly TimelineKind<Kind>[];
@@ -118,11 +119,10 @@ export function TimelineKinds<Kind extends string>(props: {
   readonly onChoose: (kind: Kind) => void;
 }) {
   return (
-    <div className={styles.kinds} role="group" aria-label={props.label}>
+    <ToggleGroup className={styles.kinds} label={props.label}>
       {props.kinds.map(({ kind, name, count }) => (
         <ToggleButton
           key={kind}
-          filled
           pressed={kind === props.chosen}
           count={count}
           onClick={() => {
@@ -132,6 +132,6 @@ export function TimelineKinds<Kind extends string>(props: {
           {name}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

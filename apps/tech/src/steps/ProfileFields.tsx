@@ -4,8 +4,9 @@
 import { sayKnown } from "../lang/index.ts";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import type { Choices, FitForm, greyBox } from "@maneman/web-kit/hair-profile";
-import { useId, type KeyboardEvent } from "react";
+import { useId } from "react";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import shared from "./steps.module.css";
@@ -36,18 +37,6 @@ export function choosing(form: FitForm, onChange: (form: FitForm) => void) {
   };
 }
 
-const ARROWS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-
-/** The arrow keys move along a field's choices, as they do along any group of radio buttons. */
-function moveAlong(event: KeyboardEvent<HTMLDivElement>): void {
-  const step = ARROWS[event.key];
-  if (step === undefined) return;
-  const chips = [...event.currentTarget.querySelectorAll("button")];
-  const at = chips.findIndex((chip) => chip === document.activeElement);
-  chips[(at + step + chips.length) % chips.length]?.focus();
-  event.preventDefault();
-}
-
 /**
  * A field's choices under its title, one tap each. One of them, as a radio group, where a tap on the one chosen keeps
  * it, so a stray tap never clears what the last profile said; or `many`, as buttons each pressed or not. Either way the group is named by its title, so a screen reader says which "Straight".
@@ -66,34 +55,31 @@ export function Chips<T extends string | number>({
   many?: boolean;
 }) {
   const titleId = useId();
+  const pills = options.map((option) => (
+    <ToggleButton
+      key={option.id}
+      pressed={isChosen(option.id)}
+      onClick={() => {
+        onChoose(option.id);
+      }}
+    >
+      {sayKnown(option.label)}
+    </ToggleButton>
+  ));
   return (
     <section className={shared.field} aria-labelledby={titleId}>
       <h2 className={typeLook("secondary", classes(strong, shared.fieldTitle))} id={titleId}>
         {title}
       </h2>
-      <div
-        className={styles.chips}
-        role={many ? "group" : "radiogroup"}
-        aria-labelledby={titleId}
-        onKeyDown={many ? undefined : moveAlong}
-      >
-        {options.map((option) => {
-          const on = isChosen(option.id);
-          return (
-            <ToggleButton
-              key={option.id}
-              asRadio={!many}
-              filled
-              pressed={on}
-              onClick={() => {
-                onChoose(option.id);
-              }}
-            >
-              {sayKnown(option.label)}
-            </ToggleButton>
-          );
-        })}
-      </div>
+      {many ? (
+        <div className={styles.chips} role="group" aria-labelledby={titleId}>
+          {pills}
+        </div>
+      ) : (
+        <ToggleGroup className={styles.chips} labelledBy={titleId}>
+          {pills}
+        </ToggleGroup>
+      )}
     </section>
   );
 }

@@ -6,7 +6,7 @@
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { Chip } from "@maneman/ui/Chip";
+import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { Checkbox } from "@maneman/ui/Field";
@@ -147,7 +147,8 @@ export function RecordActivity({ person }: { person: string }) {
 /** The client picked, and what a link narrowed the log to, a chip each with its way off. */
 function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Filters) => void }) {
   return appliedOf(filters).map(({ name, words }) => (
-    <Chip
+    <ToggleButton
+      pressed
       key={name}
       removeLabel={copy.filters.remove(words)}
       onRemove={() => {
@@ -155,7 +156,7 @@ function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Fi
       }}
     >
       {words}
-    </Chip>
+    </ToggleButton>
   ));
 }
 

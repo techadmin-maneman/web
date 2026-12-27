@@ -1,7 +1,7 @@
 // The share sheet's three steps, drawn from its flow (./share-flow.ts): which card, the lines its own
 // photographs need agreeing to, and the invite's preview with the ways to send it.
 
-import { ChoiceCard, TickBox } from "@maneman/ui/ChoiceCard";
+import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { IconButton } from "@maneman/ui/IconButton";
 import { classes } from "@maneman/ui/classes";
 import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
@@ -44,12 +44,9 @@ function Problem({ line, className }: { line: string | null; className: string |
 function Choice(props: { which: Which; chosen: boolean; shown: Shown; onChoose: () => void }) {
   const { which, chosen } = props;
   return (
-    <ChoiceCard look="ticked" name="refer-card" checked={chosen} onChange={props.onChoose}>
+    <ChoiceCard name="refer-card" className={referSheet.choice} checked={chosen} onChange={props.onChoose}>
       <CardPreview shown={props.shown} />
-      <span className={referSheet.choiceText}>
-        <span className={typeLook("body", referSheet.choiceName)}>{refer.card[which]}</span>
-        <TickBox checked={chosen} />
-      </span>
+      <span>{refer.card[which]}</span>
     </ChoiceCard>
   );
 }

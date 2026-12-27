@@ -76,13 +76,10 @@ test("ticked, asks for the days with them, says the longer visit and its price, 
 test("ticks and unticks an add-on from a tap near its box's edge", async ({ page }) => {
   await atTheVisit(page);
   await ownPatch(page).check();
-  const box = page
-    .locator("label")
-    .filter({ has: dye(page) })
-    .locator("..");
-  await box.click({ position: { x: 4, y: 4 } });
+  const box = page.locator("label").filter({ has: dye(page) });
+  await box.click({ position: { x: 4, y: 24 } });
   await expect(dye(page)).toBeChecked();
-  await box.click({ position: { x: 4, y: 4 } });
+  await box.click({ position: { x: 4, y: 24 } });
   await expect(dye(page)).not.toBeChecked();
 });
 

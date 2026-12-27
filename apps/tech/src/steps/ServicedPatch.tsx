@@ -64,7 +64,6 @@ function OrNotKnown(props: { label: string; unknown: boolean; onUnknown: (unknow
       {props.box}
       <div className={styles.orNotKnown}>
         <ToggleButton
-          filled
           pressed={props.unknown}
           onClick={() => {
             props.onUnknown(!props.unknown);

@@ -1,70 +1,95 @@
-/* A view of a few (./Segmented.tsx): the options in one quiet track, the chosen one raised out of it on the panel's
-   white with a hairline round it, its words in the full ink. An app may draw it otherwise in its own look, as the client
-   app does: the track edged and as wide as the page, the chosen option filled in its navy. */
+/* A view of a few (./Segmented.tsx): the options in one track, each as wide as the widest and on one row, the chosen one
+   a white tile that slides to it. An app says whether the track fills its line and how tall its options are. */
 
 @layer base, ui;
 
 @layer ui {
   .track {
     display: var(--segmented-display);
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    padding: var(--sp-2);
-    border: var(--hairline) solid var(--segmented-edge);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    max-width: 100%;
+    padding: var(--sp-4);
     border-radius: var(--radius-control);
     background: var(--segmented-track);
   }
 
   .segment {
     position: relative;
-    display: inline-flex;
-    flex: var(--segmented-grow);
+    z-index: var(--z-raised);
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
-    min-height: calc(var(--control-height) - 2 * var(--sp-2) - var(--segmented-edge-room));
+    min-height: var(--segment-height);
     padding: 0 var(--segmented-pad);
-    border: var(--hairline) solid transparent;
+    border: 0;
     border-radius: var(--radius-inner);
     background: none;
-    font-weight: var(--segmented-weight);
-    color: var(--segmented-text);
+    color: var(--ui-text);
+    font-size: var(--fs-14);
+    font-weight: var(--weight-medium);
     cursor: pointer;
   }
 
-  /* Drawn inside the track's padding, as the design draws it, and answering a tap the control's full height. */
+  /* Drawn inside the track's padding, and answering a tap the track's full height. */
   .segment::after {
     content: "";
     position: absolute;
-    inset: calc(-1 * (var(--sp-2) + var(--hairline))) 0;
+    inset: calc(-1 * var(--sp-4)) 0;
   }
 
-  .segment:is([aria-checked="true"], [aria-pressed="true"]) {
-    border-color: var(--segmented-on-edge);
-    background: var(--segmented-on);
-    color: var(--segmented-on-text);
-  }
-
-  /* How many an option holds, boxed beside its words. */
+  /* Over the tile that slides beneath them. */
+  .words,
   .count {
-    min-width: var(--sp-20);
-    padding: 0 var(--sp-4);
-    border-radius: var(--radius-pill);
-    background: var(--segmented-count);
-    color: var(--segmented-count-text);
-    font-size: var(--fs-13);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-145);
-    text-align: center;
+    position: relative;
   }
 
-  .segment:is([aria-checked="true"], [aria-pressed="true"]) .count {
-    background: var(--segmented-on-count);
+  /* As wide chosen as not: its words keep the room of their heavier selves. */
+  .words::after {
+    content: attr(data-words);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: var(--weight-semibold);
   }
 
   @media (hover: hover) {
-    .segment:not([aria-checked="true"], [aria-pressed="true"]):hover {
-      color: var(--ui-text);
+    .segment:enabled:hover {
+      background: color-mix(in srgb, var(--ui-pressed) 50%, transparent);
     }
+  }
+
+  .segment:enabled:active {
+    background: var(--ui-pressed);
+  }
+
+  /* Beneath the others, so its tile slides under their words (./Segmented.tsx). */
+  .segment:is([aria-checked="true"], [aria-pressed="true"]) {
+    isolation: isolate;
+    z-index: auto;
+    background: none;
+    color: var(--ui-title);
+  }
+
+  .segment:is([aria-checked="true"], [aria-pressed="true"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--ui-raised);
+    box-shadow: var(--shadow-tile);
+  }
+
+  /* How many an option holds, beside its words. */
+  .segment .count {
+    min-width: var(--sp-20);
+    height: var(--sp-20);
+    padding: 0 var(--sp-4);
+    border-radius: var(--radius-pill);
+    background: var(--ui-pressed);
+    color: var(--ui-text);
+    text-align: center;
   }
 }

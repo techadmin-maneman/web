@@ -165,6 +165,19 @@
     color: var(--ui-text-quiet);
   }
 
+  /* The whole card is the label, its words across it and what is set at its end on their first line. */
+  .checkCard::before {
+    inset-block: 0;
+  }
+
+  .checkCard > .checkLabel {
+    flex: 1;
+  }
+
+  .checkCard > .checkEnd {
+    flex: none;
+  }
+
   /* ---- A dot to choose -------------------------------------------------------- */
 
   .dotRoom {

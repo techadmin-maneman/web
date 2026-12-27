@@ -151,6 +151,7 @@ export const FIELDS = {
   refund: "What to refund",
   full: "Refund in full",
   fullDetail: "Rs. 2,000 back to the card",
+  addOnPrice: "Rs. 500",
   part: "Refund part",
   none: "No refund",
   reminders: "Service reminders",

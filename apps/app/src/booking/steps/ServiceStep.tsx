@@ -13,7 +13,7 @@ import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
 import { AddOnChoice, type AddOnsTicked } from "./AddOnChoice.tsx";
 
-const NAME_LOOK = typeLook("body", bookingSheet.windowName);
+const NAME_LOOK = typeLook("body", classes(strong, bookingSheet.windowName));
 const TIME_LOOK = classes(typeLook("secondary", bookingSheet.serviceTime), CARD_NOTE);
 const LINE_LOOK = classes(typeLook("secondary", bookingSheet.serviceLine), CARD_NOTE);
 
@@ -148,7 +148,7 @@ export function ServiceStep(props: {
                     props.onChoose(service);
                   }}
                 >
-                  <span>
+                  <span className={styles.serviceWords}>
                     <span className={NAME_LOOK}>{service.name}</span>
                     {service.type === "first_fit" && service.tier === props.recommended?.tier && (
                       <span className={typeLook("caption", classes(strong, styles.recommended))}>

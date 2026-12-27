@@ -5,6 +5,7 @@
 import { KindSwatch, TimelineLegend } from "@maneman/ui/DayTimeline";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { Toolbar as SharedToolbar } from "@maneman/ui/Toolbar";
 import { dispatch, tasks } from "../content.ts";
 import { BOARD_KINDS, TIMELINE_KINDS, type BoardKind } from "./kinds.ts";
@@ -28,12 +29,10 @@ export function Toolbar({ day, find, onFind, kind, onKind }: Props) {
       className={styles.tools}
       end={<SearchInput label={copy.find} value={find} onChange={onFind} />}
     >
-      <div className={styles.kinds} role="radiogroup" aria-label={dispatch.kinds.label}>
+      <ToggleGroup className={styles.kinds} label={dispatch.kinds.label}>
         {BOARD_KINDS.map((each) => (
           <ToggleButton
             key={each}
-            asRadio
-            filled
             pressed={kind === each}
             onClick={() => {
               onKind(each);
@@ -45,7 +44,7 @@ export function Toolbar({ day, find, onFind, kind, onKind }: Props) {
             </span>
           </ToggleButton>
         ))}
-      </div>
+      </ToggleGroup>
       {day && <TimelineLegend label={copy.key} kinds={[]} nobody={tasks.groups.unassigned_visit} />}
     </SharedToolbar>
   );
