@@ -80,16 +80,6 @@ export function Segmented<T extends string>({
       role={pressed ? "group" : "radiogroup"}
       aria-label={label}
     >
-      <div className={styles.widest} aria-hidden="true">
-        {options.map(([each, words, count]) => (
-          <div key={each} className={typeLook("secondary", styles.room)}>
-            <span className={styles.words} data-words={words} />
-            {counted(count, (many) => (
-              <span className={countLook} data-count={many} />
-            ))}
-          </div>
-        ))}
-      </div>
       <div className={styles.rows}>
         {options.map(([each, words, count]) => (
           <button
@@ -110,6 +100,16 @@ export function Segmented<T extends string>({
               <span className={countLook}>{many}</span>
             ))}
           </button>
+        ))}
+      </div>
+      <div className={styles.widest} aria-hidden="true">
+        {options.map(([each, words, count]) => (
+          <div key={each} className={typeLook("secondary", styles.room)}>
+            <span className={styles.words} data-words={words} />
+            {counted(count, (many) => (
+              <span className={countLook} data-count={many} />
+            ))}
+          </div>
         ))}
       </div>
     </div>

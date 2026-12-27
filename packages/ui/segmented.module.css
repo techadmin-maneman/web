@@ -16,7 +16,7 @@
   }
 
   /* Unseen: the options' words in equal columns, which ask for the widest of them as many times as there are options, and
-     give way to nothing. */
+     give way to nothing. After the options, whose first line is what a track in a line of words stands on. */
   .widest {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
