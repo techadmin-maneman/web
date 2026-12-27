@@ -85,11 +85,20 @@ describe("what a build's styles come to", () => {
 
   it("names a class by its own name and its stylesheet's, and by nothing that tells no two apart", () => {
     const sheet = ".row { gap: 0 }\n.name { gap: 0 }";
-    expect(scopedName("row", "a.module.css", sheet)).toMatch(/^_row_[a-z0-9]{5}$/);
-    expect(scopedName("name", "a.module.css", sheet).slice(-5)).toBe(
-      scopedName("row", "a.module.css", sheet).slice(-5),
+    expect(scopedName("row", "a.module.css", sheet)).toMatch(/^[a-z][a-z0-9]{3}-row$/);
+    expect(scopedName("name", "a.module.css", sheet).slice(0, 5)).toBe(
+      scopedName("row", "a.module.css", sheet).slice(0, 5),
     );
     expect(scopedName("row", "b.module.css", ".row { gap: 1px }")).not.toBe(scopedName("row", "a.module.css", sheet));
+  });
+
+  it("stops the build where two stylesheets come to one mark", () => {
+    const seen = new Set<string>();
+    expect(() => {
+      // Past every mark there is, two sheets must share one.
+      for (let sheet = 0; sheet <= 26 * 36 ** 3; sheet += 1) seen.add(scopedName("row", "a.module.css", String(sheet)));
+    }).toThrow(/two stylesheets are marked/);
+    expect(seen.size).toBeGreaterThan(1);
   });
 });
 
