@@ -1,6 +1,6 @@
 // Stock's "To send" list (apps/ops/src/stock/to-send.ts): which rows still wait, which are late, and how each is worded.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { stockToSend as copy } from "../../../../../apps/ops/src/content/stock-to-send.ts";
 import {
   byItem,
@@ -11,6 +11,7 @@ import {
   openFirst,
   type Move,
 } from "../../../../../apps/ops/src/stock/to-send.ts";
+import { dayWord } from "../../../../../apps/ops/src/stock/to-send-parts.tsx";
 
 const TODAY = "2031-03-10";
 const move = (change: Partial<Move> = {}): Move => ({
@@ -49,6 +50,19 @@ describe("what still waits", () => {
     expect(counts).toEqual({ transfer: 1, order: 1, unlisted: 1, way: 2 });
     expect(plain(copy.counts(counts))).toBe("1 to transfer · 1 to order · 1 with no supplier · 2 on their way");
     expect([toOrder, nobody].map(canDo)).toEqual([true, false]);
+  });
+});
+
+describe("the day it is needed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Its column is narrower than a day with its year, and a value held whole is then broken inside a figure.
+  it("lets only the year of another year go to a line of its own", () => {
+    vi.useFakeTimers({ now: new Date("2030-12-28T06:00:00.000Z") });
+    expect(dayWord("2031-01-03", "2030-12-28")).toBe("Fri\u00a03\u00a0Jan 2031");
+    expect(dayWord("2030-12-31", "2030-12-28")).toBe("Tue\u00a031\u00a0Dec");
   });
 });
 

@@ -123,10 +123,11 @@ export function To({ stock, move }: { readonly stock: Stock; readonly move: Move
   );
 }
 
+/** "Today", or "Fri 3 Jan 2031", whose year alone may go to a second line: the column has no room for the whole. */
 export function dayWord(day: string, today: string): string {
   const days = daysTo(day, today);
   if (days === 0) return copy.today;
-  return days === 1 ? copy.tomorrow : keptWhole(plainDay(day));
+  return days === 1 ? copy.tomorrow : keptWhole(plainDay(day)).replace(/\u00a0(?=\d{4}$)/, " ");
 }
 
 /** Its day is today, or past. */
