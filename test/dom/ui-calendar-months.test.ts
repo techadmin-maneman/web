@@ -172,6 +172,21 @@ it("leaves the year for the month of a day typed, the keyboard still in its box"
   expect(document.activeElement).toBe(box);
 });
 
+it("leaves the keyboard in the box gone to after a key that had no month to go to", async () => {
+  await draw(DECEMBER);
+  press("December 2026");
+  key("End");
+  expect(isOn()).toBe("December 2026");
+  const box = [...page.querySelectorAll("input")].find((each) => each.labels?.[0]?.textContent === DATES.from);
+  act(() => {
+    box?.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "5");
+    box?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(years()).toContain("2026");
+  expect(document.activeElement).toBe(box);
+});
+
 it("leaves the year out of each month where an app keeps its words together", async () => {
   const say = (text: string) => text.replaceAll(" ", "\u00a0");
   act(() => {

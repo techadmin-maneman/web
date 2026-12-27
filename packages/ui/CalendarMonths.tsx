@@ -117,8 +117,10 @@ export function CalendarMonths(props: {
     const next = month === undefined ? null : movedBy(event.key, month);
     if (next === null) return;
     event.preventDefault();
-    moved.current = true;
-    setAt(clamped(next, limits));
+    const to = clamped(next, limits);
+    // A key with nowhere to go draws nothing, so nothing would be there to clear it.
+    moved.current = to !== at;
+    setAt(to);
   };
   const turn = (by: -1 | 1) => {
     // The month it was on goes with its year, and an arrow with nowhere left to go lets go of it.
