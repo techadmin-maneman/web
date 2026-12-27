@@ -162,8 +162,7 @@ test.describe("a patch that can’t be serviced", () => {
     await expect(sheetOf(page).getByText(copy.notTaken)).toBeVisible();
     await expect(sheetOf(page).getByText(copy.photoFirst)).toBeVisible();
     await expect(closeOf(page)).toBeDisabled();
-    // The sheet's Close sits on the dialog's backdrop, which axe cannot see, as the reschedule sheet's does.
-    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
 
     await takeIt(page);
     await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
@@ -374,8 +373,7 @@ for (const recorded of [false, true]) {
     await expect(sheetOf(page)).toContainText(STOPPED);
     await expect(sheetOf(page).getByText(copy.taken(null), { exact: true })).toBeVisible();
     await expect(sheetOf(page).getByRole("button", { name: copy.take, exact: true })).toHaveCount(0);
-    // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
-    expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
 
     if (recorded) {
       // Put away, it leaves a visit that has closed for its job, and never for the tasks.

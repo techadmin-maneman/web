@@ -107,10 +107,11 @@ async function show(panel: React.ReactElement) {
   await settle();
 }
 
-const text = () => page.textContent;
+/** The whole page: what opens stands in its body, over the screen. */
+const text = () => document.body.textContent;
 
 function button(name: string): HTMLButtonElement {
-  const found = [...page.querySelectorAll("button")].find(
+  const found = [...document.querySelectorAll("button")].find(
     (each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name,
   );
   if (found === undefined) throw new Error(`No button "${name}" in: ${text()}`);
@@ -119,7 +120,7 @@ function button(name: string): HTMLButtonElement {
 
 /** The control a label names, as a screen reader finds it. */
 function field(label: string): HTMLElement {
-  const found = [...page.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
+  const found = [...document.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
   const control = found?.control ?? null;
   if (control === null) throw new Error(`No field "${label}" in: ${text()}`);
   return control;
@@ -151,7 +152,7 @@ async function press(name: string) {
 /** Escape, as the browser tells a dialog of it. */
 function escape() {
   act(() => {
-    page.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    document.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
   });
 }
 

@@ -4,11 +4,10 @@
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { RowHead } from "@maneman/ui/RowHead";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -55,9 +54,9 @@ function Why({ call }: { readonly call: CallListed }) {
 }
 
 /** Its score, red where it is low, with what it was first. */
-function Score({ call, inRow = false }: { readonly call: CallListed; readonly inRow?: boolean }): ReactNode {
+function Score({ call }: { readonly call: CallListed }): ReactNode {
   const { score, first_score: first } = call;
-  const small = inRow ? undefined : typeLook("secondary", styles.quiet);
+  const small = typeLook("secondary", styles.quiet);
   if (score === null) return <span className={small}>{copy.notScored}</span>;
   return (
     <>
@@ -84,7 +83,7 @@ function CallTable({ calls, tab, today }: { calls: readonly CallListed[]; tab: C
       <tbody>
         {calls.map((call) => (
           <tr key={call.id}>
-            <RowHead wraps>
+            <RowHead>
               <OpsLink className={textLinkLook({ compact: true })} to={callPath(call.id)}>
                 {nameOf(call)}
               </OpsLink>
@@ -114,9 +113,9 @@ function CallRows({ calls, today }: { calls: readonly CallListed[]; today: strin
         key: call.id,
         title: nameOf(call),
         meta: dotted(whyOf(call) || null, call.kind, copy.when(call.at, today)),
-        end: <Score call={call} inRow />,
+        end: <Score call={call} />,
+        endFigure: call.score !== null,
         to: callPath(call.id),
-        chevron: false,
         wrap: true,
       })}
     />

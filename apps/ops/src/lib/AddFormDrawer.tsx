@@ -5,7 +5,7 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { RefusedBoxes } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -55,7 +55,7 @@ export function AddFormDrawer<Body>(props: {
     </>
   );
   return (
-    <FormDrawer title={props.title} sub={props.sub} busy={busy} foot={foot} onClose={close}>
+    <Drawer title={props.title} sub={props.sub} busy={busy} foot={foot} onClose={close}>
       <form
         id={formId}
         noValidate
@@ -70,6 +70,6 @@ export function AddFormDrawer<Body>(props: {
         <FormRefusal className={form.error} errors={errors} failure={failed} boxes={props.boxes} />
       </form>
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }

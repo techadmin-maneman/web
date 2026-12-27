@@ -1,7 +1,7 @@
 // The library's own drawer opened over a call, so what the call could not answer is added while it is read. A file the
 // library has already is opened in the library.
 
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { go } from "@maneman/ui/router";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -13,9 +13,9 @@ export function AddToLibrary({ onAdded, onClose }: { readonly onAdded: () => voi
   const [loaded, retry] = useLoad(libraryApi.items);
   if (loaded.state !== "loaded") {
     return (
-      <FormDrawer title={library.add} onClose={onClose}>
+      <Drawer title={library.add} onClose={onClose}>
         {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      </FormDrawer>
+      </Drawer>
     );
   }
   return (

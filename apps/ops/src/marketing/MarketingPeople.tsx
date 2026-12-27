@@ -3,10 +3,9 @@
 
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { RowHead } from "@maneman/ui/RowHead";
+import { Drawer } from "@maneman/ui/Drawer";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
@@ -82,8 +81,8 @@ export function MarketingPeople(props: { asked: Asked; range: DayRange; joined: 
   // it lists, none included.
   const n = loaded.state === "loaded" ? loaded.value.people.length : asked.n;
   return (
-    <FormDrawer titleId="who" title={words.title(n, asked.step, asked.name)} sub={joined} onClose={onClose}>
+    <Drawer titleId="who" title={words.title(n, asked.step, asked.name)} sub={joined} onClose={onClose}>
       {body()}
-    </FormDrawer>
+    </Drawer>
   );
 }

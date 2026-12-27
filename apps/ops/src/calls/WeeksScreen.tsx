@@ -4,10 +4,9 @@
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { RowHead } from "@maneman/ui/RowHead";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { failedRequestId } from "@maneman/ui/useLoad";
@@ -58,7 +57,7 @@ function KindRow({ kind, week, isNow }: { readonly kind: KindInWeek; readonly we
   const scoreWas = kind.is_first && !isNow ? copy.first : before(was?.score?.toString());
   return (
     <tr>
-      <RowHead wraps>
+      <RowHead>
         <OpsLink className={textLinkLook({ compact: true })} to={kindWeeksPath(kind.id, week)}>
           {kind.name}
         </OpsLink>
@@ -103,8 +102,8 @@ function Kinds({ week: { kinds, week, this_week: thisWeek } }: { readonly week: 
             !isNow && typeof kind.was?.score === "number" ? copy.was(String(kind.was.score)) : null,
           ),
           end: <Score kind={kind} />,
+          endFigure: kind.score !== null,
           to: kindWeeksPath(kind.id, week),
-          chevron: false,
           wrap: true,
         })}
       />

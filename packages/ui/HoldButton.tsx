@@ -90,7 +90,7 @@ export function HoldButton({
   readonly holdingLabel?: ReactNode;
   /** The id of the line saying how to hold it. */
   readonly describedBy?: string | undefined;
-  /** What holding it asked for is under way: holding it again does nothing. */
+  /** What holding it asked for is under way. Held again it acts again: an SOS never waits on the one before it. */
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly className?: string | undefined;
@@ -99,7 +99,7 @@ export function HoldButton({
   readonly onHeld: () => void;
 }) {
   const late = useLate(busy);
-  const { left, hold, letGo } = useHold({ idle: busy || disabled, onTick, onHeld });
+  const { left, hold, letGo } = useHold({ idle: disabled, onTick, onHeld });
   const holding = left !== null;
   const line = holding ? (holdingSub ?? sub) : sub;
   return (

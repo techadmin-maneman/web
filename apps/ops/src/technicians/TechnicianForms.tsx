@@ -14,7 +14,7 @@ import { useState, type ReactNode } from "react";
 import { type ReturnedVisit, type TechnicianChange, type TechnicianSummary } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
-import { technicians, CLOSE } from "../content.ts";
+import { technicians } from "../content.ts";
 import { GIVING_NO_CITY, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./technicians.module.css";
@@ -200,8 +200,8 @@ export function AddTechnician({
     <Drawer
       titleId="add-title"
       title={copy.title}
-      close={!sending ? CLOSE : null}
-      onDismiss={onClose}
+      busy={sending}
+      onClose={onClose}
       onSubmit={(event) => {
         event.preventDefault();
         void send();

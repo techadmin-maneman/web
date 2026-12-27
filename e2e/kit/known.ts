@@ -46,15 +46,10 @@ export const KNOWN: readonly Known[] = [
   ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
   ...known(
     [...PHONES, "site-1440"],
-    "its ground under a pointer shows on the console's cards alone",
-    "ListRow: Pointer over = ",
-    "ListRow: Pressed = ",
-  ),
-  ...known(
-    [...PHONES, "site-1440"],
     "a table's row is lit in the console alone, whose cards are not its ground's colour",
     "RowOpener: Pointer over (card) = ",
     "RowOpener: Pressed (card) = ",
+    "ExpandRows: Pointer over (card) = ",
   ),
   ...known(
     [...PHONES, "site-1440"],
@@ -131,9 +126,14 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
   ...known(
-    [...PHONES, "site-1440"],
-    "the ring on its Close is navy or brass on the dimmed page, under 3 to 1",
-    "open-sheet: Keyboard focus",
+    ["site-390", "site-1440"],
+    "the console's lists and menus, whose ring is brass on white on the site",
+    "PickList: Keyboard focus (card) = ",
+  ),
+  ...known(
+    ["site-1440"],
+    "the console's lists and menus, whose ring is brass on white on the site",
+    "open-menu: Keyboard focus",
   ),
   ...known(
     PHONES,

@@ -17,10 +17,6 @@
   padding: var(--sp-16) var(--row-inset);
 }
 
-.fold {
-  padding: 0 var(--row-inset);
-}
-
 .said {
   display: grid;
   gap: var(--sp-16);
@@ -95,13 +91,7 @@
 }
 
 .rest {
-  margin-top: var(--sp-12);
-  border-block: var(--hairline) solid var(--ui-line);
-}
-
-/* Ending the panel, whose edge is then its rule. */
-.rest:last-child {
-  border-bottom: 0;
+  margin-top: var(--sp-16);
 }
 
 .row {
@@ -111,6 +101,9 @@
   align-items: center;
   min-height: calc(var(--tap) + var(--hairline));
   padding-block: var(--sp-8);
+}
+
+.row + .row {
   border-top: var(--hairline) solid var(--ui-line);
 }
 

@@ -6,13 +6,12 @@
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
-import { CellDetail, columnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -220,7 +219,7 @@ export function GrievancesScreen() {
       )}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (
-        <FormDrawer title={opened.name} onClose={close}>
+        <Drawer title={opened.name} onClose={close}>
           <Answer
             each={opened}
             now={now}
@@ -232,7 +231,7 @@ export function GrievancesScreen() {
               close();
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

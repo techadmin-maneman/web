@@ -8,15 +8,14 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
-import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
-import { CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -223,14 +222,14 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
         </Table>
       </TableScroll>
       {opened !== undefined && (
-        <FormDrawer
+        <Drawer
           title={opened.name}
           onClose={() => {
             setOpen(null);
           }}
         >
           <TechnicianLines lines={opened.lines} />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

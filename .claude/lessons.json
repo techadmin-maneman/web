@@ -8115,6 +8115,323 @@
   },
   {
    "id": "M695",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a copy of a panel shown in its place: every style that asks what stands around it (in a dialog, in a popover) still holds for the copy",
+   "source": "PR 68 round 1, ui FAIL",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/leaving-layout.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M696",
+   "class": "ui",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drag begun with a mouse and let go where nothing hears it: the next move with no button down, and the next press, put it back",
+   "source": "PR 68 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-sheet-drag.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M697",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a sheet newly held while it sends: what stands behind it that a person may need meanwhile, the SOS first",
+   "source": "PR 68 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/node/front-ends/held-sheets.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M698",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a failure told by the screen that asked: the person may be on another screen, or the app closed, and the answer lost though the server has it; ask the server first, tell it from the app's frame, keep a mark over a sign-out, for whoever raised it alone; and nothing of the browser's (a question nobody answers) may hold back what must go",
+   "source": "PR 68 round 1, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M699",
+   "class": "a11y",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part that scrolls by itself, its buttons moved out of it: with words alone in it the keyboard cannot reach it, so it is a stop itself",
+   "source": "PR 68 round 3, own find after PR 67 was merged in",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-scroll-stop.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M700",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a path a person's safety hangs on: every step that can wait added up and timed by a clock from the finger down, each row by when it is sent and when they are told; no step waits on an earlier try, and what is slow says so",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-times.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M701",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be read first opens over any other panel at once, stays over one that opens by itself after it, and leaves what is typed beneath as it was",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M702",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a page that loads itself again (a new build, a file a release removed) while something is on its way or unread: it waits, by packages/web-kit/page-hold.ts",
+   "source": "PR 68, AUDIT5-68",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/web-kit-sw-update.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M703",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what two flags can say at once they will: one value for what became of a thing, and seeded sequences of every act, late or lost answer and second person on the phone, with never two opposite things said",
+   "source": "PR 68, rounds 4 and 5",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M704",
+   "class": "privacy",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a module variable outlives a sign-out: each one that holds something of a person says whose it is, and gives it to nobody else",
+   "source": "PR 68, round 5",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-unsent-sos.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M705",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a control never stands where another stood in any state, and what must be read stands in no part that scrolls: measured in short windows and on its side too, not only narrow ones",
+   "source": "PR 68, rounds 4 and 5",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M706",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what a person must see is tested by sight, not by its words being in the page: each state names the words in view and those that must not be, and nothing of an older one that reassures stands while a newer one is on its way",
+   "source": "PR 68, round 6",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M707",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what became of a thing is told by whichever answer brings the first word of it, a background read included, not only by the request that asked: seeded, within its time and without anyone looking",
+   "source": "PR 68, round 6",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M708",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an app's first script holds what its first screen draws and nothing else: a shared part that grows, or a chunk of its own for the bundler's few lines, is paid by the sign-in before it paints, so the app's budget is what it is now, not a round figure far above it",
+   "source": "PR 68, CI's Lighthouse on the technician app",
+   "added": "2026-12-26",
+   "ref": "scripts/lib/spa-build.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M709",
+   "class": "scroll",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed again as things scroll: scrolled itself, to its very end, in a window shorter than it is; its own scroll never places it again",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M710",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drawer or sheet moved up or down moves what opens beside its boxes: a grid of times or a calendar keeps off the drawer's own actions where there is room on the other side",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M711",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be told is held from the moment it is known to be unsaid, not from when it is said: a page that may load itself again (a new build, a missing file) waits while the question of what became of it is on its way",
+   "source": "PR 68, the master's audit of 2ac427b1f",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M712",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen's own look left over a shared part's state (chosen, open, pressed): the part draws it alone, its words read at 4.5:1 on every ground it stands on, and each ground lights to another",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M713",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that opens a new tab has the arrow out, however it opens it",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M714",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row's states taken together, as the pointer leaves them (open and still under it, open and held), in light and dark: one name on the row sets its ground and every cell reads it, each ground told from the next, its words measured as drawn",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/row-grounds.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M715",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that passes a shared part's state itself (ListRow opened) and draws what follows on its own: found by the prop, not the wrapper's name, and its room and movement held beside the part's",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M716",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's setting taken out in a mend: each surface that set none of its own is compared again, in the library's pictures by the bands that changed, before the change goes to a reviewer",
+   "source": "PR 72 before round 3",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M717",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that wraps what it is given in a box of its own: every style rule that reads a direct child of the old box is found (git grep for has(> and > .name) and held again, and a sweep of row heights looks for rows made lower as well as higher",
+   "source": "PR 72, joining 68",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M718",
    "class": "concurrency",
    "triggers": [
     "form",
@@ -8128,7 +8445,7 @@
    "automate": "test"
   },
   {
-   "id": "M696",
+   "id": "M719",
    "class": "layout",
    "triggers": [
     "style",
@@ -8142,7 +8459,7 @@
    "automate": "visual"
   },
   {
-   "id": "M697",
+   "id": "M720",
    "class": "privacy",
    "triggers": [
     "data",

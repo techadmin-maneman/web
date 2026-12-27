@@ -118,6 +118,20 @@ const CLAIMS: OpsReply<"/api/tasks"> = {
 const box = (page: Parameters<typeof rows>[0], name: string) =>
   page.getByRole("checkbox", { name: opsCopy.tasks.bulk.choose(opsCopy.tasks.groups.partial_visit, name) });
 
+test("shades a chosen task's row to its last cell, the pointer on it or not", async ({ page }) => {
+  await open(page, BOARD);
+  const row = rows(page).filter({ hasText: PEOPLE[0] });
+  const grounds = () =>
+    row.evaluate((element) => [
+      ...new Set([...element.children].map((cell) => getComputedStyle(cell).backgroundColor)),
+    ]);
+  await box(page, PEOPLE[0]).check();
+  const over = await grounds();
+  await page.mouse.move(1, 1);
+  expect(over).toHaveLength(1);
+  expect(await grounds()).toEqual(over);
+});
+
 test("takes the tasks chosen, a run with Shift, each its own change, and keeps those refused chosen, saying why", async ({
   page,
 }) => {
@@ -173,8 +187,10 @@ test("reads the board again once, after the last of the chosen is answered", asy
     },
   });
   for (const name of PEOPLE) await box(page, name).check();
+  // As it opens, the page reads the board once, or twice where the menu's own read is answered before its script comes.
+  order.length = 0;
   await page.getByRole("button", { name: opsCopy.tasks.bulk.take(3) }).click();
-  await expect.poll(() => order).toEqual(["read", "taken", "taken", "taken", "read"]);
+  await expect.poll(() => order).toEqual(["taken", "taken", "taken", "read"]);
   for (const name of PEOPLE) {
     await expect(rows(page).filter({ hasText: name }).getByRole("cell").nth(3)).toHaveText(/^Ops$/);
   }
@@ -262,7 +278,7 @@ test("shows it is assigning, takes no second press, and keeps the keyboard there
   await box(page, PEOPLE[0]).check();
   const assign = page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo });
   await assign.click();
-  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  await page.getByRole("option", { name: "Anil", exact: true }).click();
   await expect(assign).toHaveAttribute("aria-busy", "true");
   // Close, beside it, waits and keeps its look.
   const close = page.getByRole("button", { name: opsCopy.tasks.close.open });
@@ -303,7 +319,7 @@ test("assigns every row shown to one person, and closes them all with one reason
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
   await page.getByRole("button", { name: opsCopy.tasks.bulk.assignTo }).click();
   expect(await axeViolations(page)).toEqual([]);
-  await page.getByRole("button", { name: "Anil", exact: true }).click();
+  await page.getByRole("option", { name: "Anil", exact: true }).click();
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toBeVisible();
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
   // A new choice lets the words go; clearing it does not bring them back.

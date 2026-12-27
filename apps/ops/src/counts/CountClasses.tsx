@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { OpenRow } from "@maneman/ui/EditableRow";
 import { Field, Fieldset, Select } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -65,7 +65,7 @@ function ClassForm(props: {
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
-    <FormDrawer title={keptWhole(dotsKept(item.name))} busy={busy} onClose={props.onClose}>
+    <Drawer title={keptWhole(dotsKept(item.name))} busy={busy} onClose={props.onClose}>
       <Fieldset className={form.fields} legend={keptWhole(item.name)} legendLook="hidden" disabled={busy}>
         <Field label={copy.countClass}>
           {(control) => (
@@ -94,7 +94,7 @@ function ClassForm(props: {
         </Button>
       </FormActions>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
-    </FormDrawer>
+    </Drawer>
   );
 }
 

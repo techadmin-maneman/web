@@ -9,6 +9,8 @@ import { Note } from "@maneman/ui/Note";
 import { ScanField } from "@maneman/ui/ScanField";
 import { stockLabels as copy } from "../content/stock-labels.ts";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
+import { useContext } from "react";
 import styles from "./piece-scans.module.css";
 
 interface Scanned {
@@ -18,6 +20,7 @@ interface Scanned {
 
 /** The pieces named, each with the bin that takes it off. */
 export function PieceList({ units, onUnits }: Scanned) {
+  const changed = useContext(DrawerChanged);
   return (
     <ul className={styles.scans}>
       {units.map((label) => (
@@ -29,6 +32,7 @@ export function PieceList({ units, onUnits }: Scanned) {
             size="small"
             aria-label={copy.removeLabel(label)}
             onClick={() => {
+              changed();
               onUnits(units.filter((each) => each !== label));
             }}
           >

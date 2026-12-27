@@ -10,10 +10,10 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Note } from "@maneman/ui/Note";
-import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
+import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
@@ -28,7 +28,6 @@ import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { RowHead } from "@maneman/ui/RowHead";
 import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -149,7 +148,7 @@ function Steps({
       {firstWasMine && <Note>{copy.order.yoursFirst}</Note>}
       {/* Gone once the order is cancelled, or anything else leaves it past cancelling. */}
       {cancelling && cancellable && (
-        <FormDrawer title={copy.order.cancel} sub={copy.number(order.number)} onClose={keep}>
+        <Drawer title={copy.order.cancel} sub={copy.number(order.number)} onClose={keep}>
           <CancelOrder
             orderId={order.id}
             onCancelled={(answer) => {
@@ -158,7 +157,7 @@ function Steps({
             }}
             onKeep={keep}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

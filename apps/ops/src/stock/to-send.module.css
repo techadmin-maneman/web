@@ -97,11 +97,9 @@
   color: var(--ui-text-muted);
 }
 
-/* An item's row in line with its cards' edges, and as short as a finger needs. */
+/* An item's arrow in line with its cards' edges. */
 .items {
   --row-pad-x: var(--sp-16);
-  --row-pad-y: var(--sp-12);
-  --row-min-height: var(--tap);
 }
 
 .items > li:first-child {
@@ -119,7 +117,7 @@ li.beneath {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-8);
   margin: 0;
-  padding: 0 var(--sp-16) var(--sp-16);
+  padding: var(--sp-16);
   list-style: none;
 }
 

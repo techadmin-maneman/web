@@ -5,7 +5,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime } from "@maneman/web-kit/plain-date";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Timeline } from "@maneman/ui/Timeline";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
@@ -117,7 +117,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
         }}
       />
       {open && (
-        <FormDrawer
+        <Drawer
           title={copy.history.title}
           onClose={() => {
             setOpen(false);
@@ -132,7 +132,7 @@ export function HairHistory({ versions }: { versions: readonly HairProfileVersio
               tone: isTheirs(version) ? ("theirs" as const) : ("ours" as const),
             }))}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

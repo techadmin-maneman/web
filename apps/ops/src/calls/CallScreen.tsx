@@ -103,7 +103,7 @@ function Parts({ call, score }: { readonly call: Call; readonly score: ReactNode
       <>
         {score}
         <Panel titleId="call-said" title={copy.said} titleHidden>
-          <Disclosure className={styles.fold} summary={copy.whole(calls.length(call.seconds))}>
+          <Disclosure summary={copy.whole(calls.length(call.seconds))}>
             <Said call={call} />
           </Disclosure>
         </Panel>

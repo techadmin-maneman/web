@@ -4,8 +4,7 @@
 import { Apart } from "@maneman/ui/Apart";
 import { Initials } from "@maneman/ui/Initials";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { RowHead } from "@maneman/ui/RowHead";
-import { Table } from "@maneman/ui/Table";
+import { RowHead, Table } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useTableView } from "@maneman/ui/useTableView";

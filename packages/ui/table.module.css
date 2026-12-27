@@ -50,7 +50,7 @@
   /* The first and last columns sit in from the panel's edge, as its title does. */
   .table th:first-child,
   .table td:first-child {
-    padding-left: var(--sp-20);
+    padding-left: var(--table-start);
   }
 
   .table th:last-child,
@@ -185,7 +185,6 @@
   /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do, and still does while
      the table is narrowed and the rows are gone. */
   .table .footOver .openerMeta {
-    font-weight: var(--weight-medium);
     color: var(--ui-text);
   }
 
@@ -194,11 +193,16 @@
     white-space: normal;
   }
 
+  /* A row pointed at is lit to its last cell, which stands on --row-ground where it is kept in view (below). */
   @media (hover: hover) {
+    .table tbody tr:hover {
+      --row-ground: var(--ui-ground);
+    }
+
     .table tbody tr:hover > * {
       --ui-quiet: var(--ui-raised);
 
-      background: var(--ui-ground);
+      background: var(--row-ground);
     }
   }
 
@@ -228,7 +232,30 @@
     z-index: var(--z-raised);
   }
 
-  /* A row's rule (Table.tsx's rowRule): a line down its first cell's edge in the tone of how pressing it is. */
+  /* The cell that names its row: a long name runs on between its words. */
+  .rowName,
+  .openerTitle,
+  .table .footOver .openerMeta {
+    font-weight: var(--weight-medium);
+  }
+
+  .rowName :is(a, button) {
+    white-space: normal;
+  }
+
+  /* A mark before the name and its line, centred on the two. */
+  .rowHeadMarked {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-12);
+  }
+
+  .rowHeadMeta {
+    display: block;
+    margin-top: var(--sp-2);
+    color: var(--ui-text-muted);
+  }
+
   /* A row's name that opens a drawer (RowOpener): what it is over a line of detail. */
   .opener {
     display: block;
@@ -246,11 +273,7 @@
     display: block;
   }
 
-  .openerTitle {
-    font-weight: var(--weight-medium);
-  }
-
-  /* Its line of detail a step below the name, at the body's leading, as a row head's line beneath a name is. */
+  /* Its line of detail a step below the name, at the body's leading. */
   .openerMeta {
     margin-top: var(--sp-2);
     color: var(--ui-text-muted);
@@ -368,6 +391,10 @@
   .table .figure {
     text-align: right;
     white-space: nowrap;
+  }
+
+  .table tbody td.figure {
+    font-weight: var(--figure-weight);
   }
 
   /* A row that cannot be chosen (MUTED_ROW): its words in the muted ink. */
@@ -543,7 +570,8 @@
     vertical-align: middle;
   }
 
-  /* A value over another's keeps a plain row's room above and beneath. */
+  /* A name, which may run on beneath, and a value over another's keep a plain row's room above and beneath. */
+  .controls th:has(> .rowName),
   .controls :is(th, td):has(> :is(.beneathEarly, .beneathFirst, .beneathSecond, .beneathThird)) {
     padding-block: var(--sp-8);
   }
@@ -650,13 +678,6 @@
   background: var(--ui-ground);
 }
 
-/* A row pointed at is lit to its last cell. */
-@media (hover: hover) {
-  .scroll .table:has(td:last-child :is(button, a)) tbody tr:hover > :last-child {
-    background: var(--ui-ground);
-  }
-}
-
 /*
  * On a phone a row is a card: its first cell its title, every other value on a line of its own beside its column's
  * name (Table's data-label), and the heads a line of their own above where they tick every row; other heads are read
@@ -744,7 +765,7 @@
     .table[data-cards] tbody tr:hover {
       --ui-quiet: var(--ui-raised);
 
-      background: var(--ui-ground);
+      background: var(--row-ground);
     }
   }
 

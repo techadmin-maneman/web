@@ -10,8 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { Refusal } from "@maneman/ui/Refusal";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, RowActions, RowHead, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -22,7 +21,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Tasks } from "../api.ts";
-import { CLOSE, tasks } from "../content.ts";
+import { tasks } from "../content.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { taskNeed, useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -117,8 +116,7 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       titleId={titleId}
       title={subjectOf(snoozed.group, snoozed.task)}
       sub={subOf(snoozed.task, now)}
-      close={CLOSE}
-      onDismiss={onDismiss}
+      onClose={onDismiss}
       foot={
         <div className={styles.snoozedFoot}>
           <Unsnooze snoozed={snoozed} primary waking={waking} />

@@ -81,9 +81,6 @@
   --hero-scrim: rgba(11, 18, 32, 0.3);
   --tap-tint: rgba(22, 35, 58, 0.08); /* what a finger touches, as it touches it */
   --scrim: rgba(11, 18, 32, 0.36); /* the page behind a drawer, a dialog or a search */
-  /* The page behind a sheet of the client's and the technician's apps, dark enough for the white Close that stands on
-     it above the sheet. Once those sheets close by a cross in their own head, delete this and draw them on --scrim. */
-  --sheet-scrim: rgba(11, 18, 32, 0.72);
   /* What floats over a page with no scrim, a menu or a message: its hairline and its shadow. */
   --shadow-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(11, 18, 32, 0.16);
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */
@@ -274,6 +271,7 @@
   --ui-text-soft: var(--ink-500); /* words beneath words */
   --ui-text-muted: var(--ink-500);
   --ui-text-quiet: var(--ink-500);
+  --ui-text-pressed: var(--slate-700); /* words beneath words on --ui-pressed, where --ink-500 is under 4.5:1 */
   --ui-hint: var(--ink-500);
   --ui-toggle-text: var(--ui-text); /* a toggle's words before it is chosen */
   --ui-line: var(--line-200); /* hairlines */
@@ -288,6 +286,7 @@
 
   /* A state's words, and its wash behind them. Gold is never a state. */
   --status-error: var(--red-700); /* wrong, late, failed, out */
+  --status-error-pressed: var(--status-error); /* the same on --ui-pressed */
   --status-warning: var(--amber-700); /* waiting, held, low */
   --status-done: var(--green-700); /* done, paid */
   --status-saved: var(--status-done);
@@ -341,6 +340,7 @@
   --chart-line: var(--ui-text-soft);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
+  --ui-text-pressed: var(--mist-300);
   --ui-hint: var(--mist-300);
   --ui-line: var(--ink-line);
   --ui-line-control: var(--white-055);
@@ -354,6 +354,7 @@
   --border-subtle: var(--ink-line);
   --border-control: var(--white-055);
   --status-error: var(--error-on-ink);
+  --status-error-pressed: var(--status-error);
   --status-warning: var(--error-on-ink);
   --status-saved: var(--white);
   --status-done: var(--white);

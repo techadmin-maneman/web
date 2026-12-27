@@ -4,13 +4,12 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -242,7 +241,7 @@ export function Expiring({ stock, onChanged }: { stock: Stock; onChanged: (next:
         </>
       )}
       {acting !== null && (
-        <FormDrawer title={copy.record.title} onClose={close}>
+        <Drawer title={copy.record.title} onClose={close}>
           <StockForm
             stock={stock}
             lot={acting.lot}
@@ -254,7 +253,7 @@ export function Expiring({ stock, onChanged }: { stock: Stock; onChanged: (next:
               say(copy.recorded);
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

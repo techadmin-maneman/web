@@ -15,6 +15,10 @@
 }
 
 /* A row chosen, shaded as a control pressed, as Tasks shades it. */
+.chosen {
+  --row-ground: var(--ui-shade);
+}
+
 .chosen > * {
-  background: var(--ui-shade);
+  background: var(--row-ground);
 }

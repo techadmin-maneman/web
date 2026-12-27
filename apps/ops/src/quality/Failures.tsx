@@ -12,7 +12,7 @@ import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { ListTotal, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
 import type { Loaded } from "@maneman/ui/useLoad";
@@ -22,7 +22,6 @@ import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { RowHead } from "@maneman/ui/RowHead";
 import { NoValue } from "@maneman/ui/NoValue";
 import { seesEveryPlace } from "./Recall.tsx";
 
@@ -125,6 +124,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
             meta: copy.failedOf(group.failed, group.fitted),
             end: rateOf(group.rate_percent),
             endTone: isAbove(group) ? "warning" : "plain",
+            endFigure: true,
           })}
         />
         <ListTotal view={view} label={copy.allFitted} />

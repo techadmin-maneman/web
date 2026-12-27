@@ -12,7 +12,7 @@
   --ui-raised: var(--console-dark-card);
   --ui-box: var(--console-dark-card);
   --ui-tint: var(--console-dark-tint);
-  --ui-pressed: var(--console-dark-line);
+  --ui-pressed: var(--console-dark-pressed);
   --ui-shade: var(--console-dark-tint);
   --ui-box-off: var(--console-dark-tint);
   --ui-wash: var(--console-dark-amber-wash);
@@ -22,6 +22,7 @@
   --ui-text-soft: var(--console-dark-muted);
   --ui-text-muted: var(--console-dark-muted);
   --ui-text-quiet: var(--console-dark-muted);
+  --ui-text-pressed: var(--console-dark-muted-pressed);
   --ui-hint: var(--console-dark-muted);
   --ui-toggle-text: var(--ui-text);
   --ui-line: var(--console-dark-line);
@@ -35,6 +36,7 @@
   --ui-error: var(--status-error);
   --ui-attention: var(--status-warning);
   --status-error: var(--console-dark-red);
+  --status-error-pressed: var(--console-dark-red-pressed);
   --status-error-wash: var(--console-dark-red-wash);
   --status-warning: var(--console-dark-amber);
   --status-warning-wash: var(--console-dark-amber-wash);
@@ -49,6 +51,11 @@
   --nav-ground: var(--console-dark-nav);
   --notice-info-ground: var(--console-dark-blue-wash);
   --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+
+  /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */
+  --initials-ground: var(--console-dark-line);
+  --loading-ground: var(--console-dark-line);
+  --segmented-track: var(--console-dark-line);
 
   /* A day, a time or a card to choose, and the one chosen. */
   --pick-edge: var(--ui-line-control);
@@ -76,7 +83,7 @@
     --ui-raised: var(--console-dark-card);
     --ui-box: var(--console-dark-card);
     --ui-tint: var(--console-dark-tint);
-    --ui-pressed: var(--console-dark-line);
+    --ui-pressed: var(--console-dark-pressed);
     --ui-shade: var(--console-dark-tint);
     --ui-box-off: var(--console-dark-tint);
     --ui-wash: var(--console-dark-amber-wash);
@@ -86,6 +93,7 @@
     --ui-text-soft: var(--console-dark-muted);
     --ui-text-muted: var(--console-dark-muted);
     --ui-text-quiet: var(--console-dark-muted);
+    --ui-text-pressed: var(--console-dark-muted-pressed);
     --ui-hint: var(--console-dark-muted);
     --ui-toggle-text: var(--ui-text);
     --ui-line: var(--console-dark-line);
@@ -99,6 +107,7 @@
     --ui-error: var(--status-error);
     --ui-attention: var(--status-warning);
     --status-error: var(--console-dark-red);
+    --status-error-pressed: var(--console-dark-red-pressed);
     --status-error-wash: var(--console-dark-red-wash);
     --status-warning: var(--console-dark-amber);
     --status-warning-wash: var(--console-dark-amber-wash);
@@ -113,6 +122,11 @@
     --nav-ground: var(--console-dark-nav);
     --notice-info-ground: var(--console-dark-blue-wash);
     --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
+
+    /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */
+    --initials-ground: var(--console-dark-line);
+    --loading-ground: var(--console-dark-line);
+    --segmented-track: var(--console-dark-line);
 
     /* A day, a time or a card to choose, and the one chosen. */
     --pick-edge: var(--ui-line-control);

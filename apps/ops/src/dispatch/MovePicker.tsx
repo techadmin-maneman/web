@@ -5,10 +5,8 @@
 
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
-import { Dialog } from "@maneman/ui/Dialog";
-import { drawerFrame } from "@maneman/ui/Drawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, Select, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { useState } from "react";
@@ -151,16 +149,29 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
   const asking = asksTheClientOf(job, to, reason);
 
   return (
-    <Dialog
-      className={classes(drawerFrame, styles.picker)}
-      labelledBy="move-title"
-      canClose={!sending}
-      onDismiss={onCancel}
+    <Drawer
+      title={copy.title(fullNameOf(job), to.technician.name)}
+      sub={whenWords(stood, lands)}
+      busy={sending}
+      onClose={onCancel}
+      foot={
+        <>
+          <CancelButton disabled={sending} onClick={onCancel} />
+          <Button
+            variant="primary"
+            disabled={!ready}
+            busy={sending}
+            busyLabel={asking ? copy.asking : copy.sending}
+            onClick={() => {
+              if (reason !== null)
+                onSend({ reason, blackoutReason: blackout ? typed : null, asking, startsAt: landsAt });
+            }}
+          >
+            {sendLabel(job, notice.messaged, asking)}
+          </Button>
+        </>
+      }
     >
-      <h2 className={typeLook("section", styles.pickerTitle)} id="move-title">
-        {copy.title(fullNameOf(job), to.technician.name)}
-      </h2>
-      <p className={typeLook("body", styles.pickerWhen)}>{whenWords(stood, lands)}</p>
       {starts.length > 1 && <StartChoice starts={starts} chosen={landsAt} sending={sending} onChoose={setLandsAt} />}
       <ChoiceGroup className={styles.reasons} legend={copy.legend} disabled={sending} ruled>
         {copy.reasons.map((each) => (
@@ -197,20 +208,6 @@ export function MovePicker({ job, to, starts, blackout, sending, clearingCheckIn
       <p className={typeLook("body", styles.consequence)}>{asking ? askLine(job) : notice.line}</p>
       {inside !== null && <p className={typeLook("body", styles.consequence)}>{copy.soon(inside)}</p>}
       {clearingCheckIn && <p className={typeLook("body", styles.consequence)}>{copy.checkInCleared}</p>}
-      <div className={styles.actions}>
-        <CancelButton disabled={sending} onClick={onCancel} />
-        <Button
-          variant="primary"
-          disabled={!ready}
-          busy={sending}
-          busyLabel={asking ? copy.asking : copy.sending}
-          onClick={() => {
-            if (reason !== null) onSend({ reason, blackoutReason: blackout ? typed : null, asking, startsAt: landsAt });
-          }}
-        >
-          {sendLabel(job, notice.messaged, asking)}
-        </Button>
-      </div>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -120,11 +120,41 @@ for (const leave of [DISMISS.cancel, "Escape"]) {
     await drawer.getByLabel(copy.name).fill("Days and times");
     await goes();
     await expect(page.getByText(unsaved.body([unsaved.of.name]))).toBeVisible();
-    await button(page, unsaved.yes).click();
+    // Both go at once: no question is left among the words of the drawer seen going.
+    const goingWith = await button(page, unsaved.yes).evaluate((yes: HTMLElement) => {
+      yes.click();
+      return new Promise<[number, number]>((resolve) => {
+        requestAnimationFrame(() => {
+          const count = (what: string) => document.querySelectorAll(what).length;
+          resolve([count("[data-leaving]"), count("[data-leaving] :is(dialog, [data-leaving])")]);
+        });
+      });
+    });
+    expect(goingWith).toEqual([1, 0]);
     await expect(drawer).toBeHidden();
+    await expect(button(page, copy.add)).toBeFocused();
     await expect(page).toHaveURL(/\/settings\/library$/);
   });
 }
+
+test("asks on a phone as Back closes the drawer over a file chosen, and stays on the page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLibrary(page);
+  await page.goto("/settings");
+  await page.goto("/settings/library");
+  const drawer = await adding(page);
+  await choose(drawer, "notes.txt", "Say the day and the time.");
+  await page.goBack();
+  await button(page, unsaved.no).click();
+  await expect(drawer.getByLabel(copy.name)).toHaveValue("Notes");
+  await page.goBack();
+  await button(page, unsaved.yes).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The next Back is the page's own: the drawer has left nothing in the history to step off.
+  await expect(page).toHaveURL(/\/settings\/library$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings$/);
+});
 
 test("asks before a file chosen to replace one is lost, and goes back to the item", async ({ page }) => {
   await openLibrary(page, keptLibrary(), {}, `/settings/library?item=${TONE.id}`);

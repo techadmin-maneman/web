@@ -12,7 +12,7 @@ import { classes } from "@maneman/ui/classes";
 import { useState } from "react";
 import { type TechnicianPay } from "../api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useCity } from "../lib/city.ts";
 import { useSaid } from "../lib/said.ts";
@@ -138,7 +138,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
           </>
         )}
         {opened !== undefined && (
-          <FormDrawer
+          <Drawer
             title={opened.name}
             onClose={() => {
               setOpen(null);
@@ -155,7 +155,7 @@ export function PayRates(props: { pay: TechnicianPay; mayAdd: boolean; onChanged
                 say(technicianPay.done.deleted);
               }}
             />
-          </FormDrawer>
+          </Drawer>
         )}
       </Panel>
     </>

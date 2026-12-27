@@ -1,17 +1,17 @@
 // Returned pieces handed in, to settle (docs/decisions/0169-supplier-claims.md): each with its supplier's warranty,
 // claimed while inside it, or written off with why.
 
-import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -26,7 +26,6 @@ import { useIsPhone } from "../lib/media.ts";
 import type { ClaimAnswer } from "./ClaimSteps.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
-import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -115,7 +114,7 @@ function WriteOff({
         {copy.returns.writeOff}
       </RowButton>
       {open && (
-        <FormDrawer title={copy.returns.writeOffLabel(piece.piece_code)} onClose={close}>
+        <Drawer title={copy.returns.writeOffLabel(piece.piece_code)} onClose={close}>
           <WriteOffForm
             piece={piece}
             onAnswer={(answer, said) => {
@@ -124,7 +123,7 @@ function WriteOff({
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );
@@ -232,7 +231,7 @@ export function ReturnedPieces({
           <tbody>
             {view.shown.map((piece) => (
               <tr key={piece.id}>
-                <RowHead>{piece.piece_code}</RowHead>
+                <RowHead>{codeWhole(piece.piece_code)}</RowHead>
                 <td>{piece.name === null ? <NoValue /> : keptWhole(piece.name)}</td>
                 <td>
                   {plainDay(indiaDate(piece.returned_at))}

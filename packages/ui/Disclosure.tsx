@@ -1,30 +1,47 @@
 // More, folded until asked for: a question and its answer, or a section's detail. The browser's own details and
-// summary, in the apps' look, so the keyboard and a screen reader work as they expect. The ruled look draws a list's
-// entries each a row with a plus that turns to a minus when open; the site's Astro pages draw their own details element
-// in it, with its classes. The panel look is the site's header's: a link or an icon that opens what lies under the bar.
+// summary, so the keyboard, a screen reader and the browser's own find work as they expect. It is a box, its name beside
+// a chevron that turns down as it opens, as a row that unfolds is (./ExpandRows.tsx). The site's look is underlined
+// words; the ruled look draws a list's entries each a row with a plus that turns to a minus when open, and the site's
+// Astro pages draw their own details element in it, with its classes. The panel look is the site's header's: a link or
+// an icon that opens what lies under the bar.
 
 import { GLYPHS, ICON_STROKES, ICONS } from "@maneman/brand/icons";
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { Icon } from "./Icon.tsx";
+import { typeLook } from "./type.ts";
 import styles from "./disclosure.module.css";
 
 export function Disclosure({
   summary,
   children,
   open,
-  look = "plain",
+  look = "box",
   className,
   summaryClassName,
 }: {
   readonly summary: ReactNode;
   readonly children: ReactNode;
   readonly open?: boolean;
-  /** `ruled`: a row between hairlines, its summary beside a plus that turns to a minus as it opens. */
-  readonly look?: "plain" | "ruled";
+  /**
+   * `site`: the site's underlined words, with no box. `ruled`: a row between hairlines, its summary beside a plus that
+   * turns to a minus as it opens.
+   */
+  readonly look?: "box" | "site" | "ruled";
   readonly className?: string | undefined;
   /** The summary's place, where the screen sets it apart: its own margin or type. */
   readonly summaryClassName?: string;
 }) {
+  if (look === "box")
+    return (
+      <details className={classes(styles.fold, className)} open={open} data-roomed="">
+        <summary className={classes(typeLook("body", styles.foldSummary), summaryClassName)}>
+          <Icon className={styles.turns} d={GLYPHS.chevron} size="sm" />
+          <span className={classes(styles.foldName, styles.foldText)}>{summary}</span>
+        </summary>
+        <div className={styles.beneath}>{children}</div>
+      </details>
+    );
   const ruled = look === "ruled";
   return (
     <details className={classes(ruled ? styles.ruled : styles.disclosure, className)} open={open}>

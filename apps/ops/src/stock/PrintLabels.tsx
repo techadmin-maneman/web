@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -200,12 +200,12 @@ export function PrintLabels(props: {
   const { rows, onClose } = props;
   const one = rows.length === 1;
   return (
-    <FormDrawer
+    <Drawer
       title={one ? keptWhole(dotsKept(rows[0].item.name)) : copy.title}
       sub={one ? undefined : tables.chosen(rows.length)}
       onClose={onClose}
     >
       <PrintForm rows={rows} onMade={props.onMade} onCancel={onClose} />
-    </FormDrawer>
+    </Drawer>
   );
 }

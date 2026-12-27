@@ -10,7 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Checkbox } from "@maneman/ui/Field";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Refused } from "@maneman/ui/Refusal";
@@ -193,7 +193,7 @@ export function CurrentPatch({
       }
     >
       {changing && (
-        <FormDrawer title={marking ? copy.mark : copy.title} onClose={close}>
+        <Drawer title={marking ? copy.mark : copy.title} onClose={close}>
           <PatchForm
             clientId={clientId}
             current={current}
@@ -206,7 +206,7 @@ export function CurrentPatch({
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
       {rows.length === 0 ? (
         <>

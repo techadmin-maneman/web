@@ -1,19 +1,17 @@
 // What a technician must know whatever screen they are on: that the phone has no signal, that it has no room left for
-// what they do or has stopped keeping it, and that a job's work stopped reaching us, as when ops moved the job under
+// what they do, and that a job's work stopped reaching us, as when ops moved the job under
 // the phone or the API refused a step.
 
 import { GLYPHS } from "@maneman/brand/icons";
-import { Button, buttonLook } from "@maneman/ui/Button";
+import { buttonLook } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Link } from "@maneman/ui/router";
-import { formLine } from "@maneman/web-kit/kept-whole";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { broken, changed as copy, storage, today as todayCopy, unsaved, whatStopped } from "../content.ts";
+import { changed as copy, storage, today as todayCopy, whatStopped } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
 import { useHeldJobs } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { isStorageFull, onStorageFull } from "../store/db.ts";
-import { isStoreSilent, onStoreSilent } from "../store/failing.ts";
 import type { HeldJob } from "../store/jobs.ts";
 import { account, type JobAccount } from "../store/outbox.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -67,26 +65,6 @@ export function CameraStorageFull({ className }: { readonly className: string | 
     <p className={className} role="alert">
       {storage.full}
     </p>
-  );
-}
-
-/** The phone's own store has stopped answering, so nothing done now would be kept until the app is loaded again. */
-export function Unsaved() {
-  const silent = useSyncExternalStore(onStoreSilent, isStoreSilent);
-  if (!silent) return null;
-  return (
-    <div className={styles.stopped} data-ground="ink" role="alert">
-      <p className={typeLook("body", styles.stoppedLine)}>{formLine(unsaved.line)}</p>
-      <Button
-        variant="onNavy"
-        size="small"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        {broken.reload}
-      </Button>
-    </div>
   );
 }
 

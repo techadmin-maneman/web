@@ -1,119 +1,94 @@
 /*
- * A sheet's frame (./Sheet.tsx): the column's width and the screen's height,
- * clear, with what the caller draws held at its foot. The sheet itself -- its
- * ground, its padding -- is the caller's.
+ * A sheet's frame (./Sheet.tsx): the column's width, at the foot of the screen, as tall as what it holds, with the page
+ * in sight above it. The panel in it is a white card, its two upper corners round.
  */
 
 @layer base, ui;
 
 @layer ui {
   .frame {
+    --local-away: translateY(100%);
+
+    /* From the dialog's own edges, not in dvh: a page drawn larger by zoom grows a dvh with it, and the sheet's foot,
+       its choices, went below the screen. */
+    inset: auto 0 0;
     width: 100%;
     max-width: var(--column-max);
-    /*
-     * The screen's height from the dialog's own edges, not 100dvh: a page drawn larger by zoom grows a dvh with it, and
-     * the sheet's foot, its choices, went below the screen.
-     */
-    inset-block: 0;
     height: auto;
-    max-height: 100%;
+    max-height: calc(100% - var(--sp-24));
     margin: 0 auto;
     padding: 0;
+    overflow: visible;
     border: 0;
     background: none;
   }
 
-  /* The way out (SheetClose), above the panel, on the dark ground. */
-  .close {
-    flex-shrink: 0;
-    align-self: flex-end;
-    min-width: var(--tap);
-    min-height: var(--tap);
-    margin-right: var(--sp-8);
-    padding: 0 var(--sp-12);
-    border: 0;
-    background: none;
-    color: var(--on-ink);
-    cursor: pointer;
+  /* Only while open: a closed dialog stays hidden as the browser hides it. */
+  .frame:is([open], [data-leaving]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
   }
 
-  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
-  @media (pointer: coarse) {
-    .close {
-      position: relative;
-    }
+  .panel {
+    --focus-colour: var(--sheet-ring);
 
-    .close::after {
-      content: "";
-      position: absolute;
-      inset-block: var(--reach-y);
-      inset-inline: var(--reach-x);
-    }
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--sheet-ground);
+    color: var(--sheet-text);
   }
 
-  .closeQuiet {
-    color: var(--ink-soft);
+  /* What will not take a press yet (`says` in ./Sheet.tsx) is not drawn pressed. A HoldButton always takes one. */
+  :where(.frame[data-unread]) :where(a, button),
+  :where(.frame[data-hurried]) :where([data-unhurried]) {
+    pointer-events: none;
   }
 
-  /* Waiting on the sheet's answer. */
-  .close:disabled {
-    opacity: var(--busy-opacity);
-    cursor: default;
+  /* One whose sheet draws its own head (SheetPanel), clear of the home bar. */
+  .own {
+    display: block;
+    padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
+    overflow-y: auto;
   }
 
-  /* Its ring inside its box: on a sheet as tall as the screen it stands at the dialog's top edge, which would cut a
-     ring drawn outside. */
-  .close:focus-visible {
+  /* It alone scrolls, and nothing beneath it. The room above is a focus ring's, which it would cut. */
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: calc(-1 * var(--focus-reach));
+    padding: var(--focus-reach) var(--sp-20) calc(var(--sp-8) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Where it is a stop of its own (./useScrollStop.ts): the ring inside it, as the panel cuts what is outside. */
+  .body[tabindex]:focus-visible {
     --focus-ring: var(--no-ring);
 
     outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
-  /* Only while open: a closed dialog stays hidden as the browser hides it. */
-  .frame[open] {
+  .body:has(+ .foot) {
+    padding-bottom: var(--sp-8);
+  }
+
+  /* Its actions side by side where they fit, each across the sheet where they do not. */
+  .foot {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    padding: var(--sp-12) var(--sp-16) calc(var(--sp-20) + env(safe-area-inset-bottom));
+    border-top: var(--hairline) solid var(--ui-line);
   }
 
-  /* The panel (SheetPanel), at the client app's boards' padding, clear of the home bar. */
-  .panel {
-    --focus-colour: var(--sheet-ring);
-
-    min-height: 0;
-    padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
-    overflow-y: auto;
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    background: var(--sheet-ground);
-    color: var(--sheet-text);
-  }
-
-  .frame::backdrop {
-    background: var(--sheet-scrim);
-  }
-
-  /*
-   * It rises from the foot as it opens and sinks back as it closes (./motion.module.css's spec): the dialog stays in
-   * the top layer while it leaves. A browser that cannot keep it there closes it at once.
-   */
-  .rises {
-    transform: translateY(100%);
-    transition:
-      transform var(--duration-travel) var(--ease-house),
-      overlay var(--duration-travel) var(--ease-house) allow-discrete,
-      display var(--duration-travel) var(--ease-house) allow-discrete;
-  }
-
-  .rises[open] {
-    --less-motion: var(--fade);
-
-    transform: none;
-  }
-
-  @starting-style {
-    .rises[open] {
-      transform: translateY(100%);
-    }
+  .foot > * {
+    flex: 1 1 auto;
   }
 }

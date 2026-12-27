@@ -338,6 +338,14 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("keeps an order a line was added to, for a press beside its drawer", async ({ page }) => {
+  await open(page);
+  const draft = await newOrder(page);
+  await draft.getByRole("button", { name: copy.draft.addLine }).click();
+  await page.mouse.click(4, 400);
+  await expect(draft).toBeVisible();
+});
+
 test("gives the total alone for a supplier who charges no GST", async ({ page }) => {
   const suppliers = BOOK.suppliers.map((each) => ({
     ...each,

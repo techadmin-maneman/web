@@ -1,6 +1,7 @@
 // A table's row that opens in place to the rows it sums up, set in beneath it under the table's own columns: a kind of
 // tool and its pieces. The name is the button, its chevron pointing on while folded and down once open, and it reaches
-// over the row as any row's name does (./table.module.css). On a phone the same is a list's row over a list set in.
+// over the row as any row's name does (./table.module.css). On a phone the same is a list's row over a list set in to
+// where its name starts.
 //
 //   const opened = useOpened();
 //   <Table fixed>
@@ -21,6 +22,7 @@ import { Icon } from "./Icon.tsx";
 import { ListRow, ListRows } from "./ListRow.tsx";
 import type { RuleTone } from "./Table.tsx";
 import { typeLook } from "./type.ts";
+import fold from "./disclosure.module.css";
 import styles from "./expand-rows.module.css";
 
 interface Opening {
@@ -66,9 +68,14 @@ export function ExpandRows({
       <tr className={styles.over}>
         {before}
         <th scope="row" colSpan={span}>
-          <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>
+          <button
+            type="button"
+            className={classes(fold.foldName, styles.toggle)}
+            aria-expanded={open}
+            onClick={onToggle}
+          >
             <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
-            <span className={styles.name}>{name}</span>
+            <span>{name}</span>
           </button>
           {meta !== undefined && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
         </th>
@@ -79,7 +86,7 @@ export function ExpandRows({
   );
 }
 
-/** One of the rows beneath, on the page's ground, its name in line with the name of the row it is under. */
+/** One of the rows beneath, on the table's own ground, its name in line with the name of the row it is under. */
 export function ExpandedRow(props: {
   /** Its cell before the name: its own box. */
   readonly before?: ReactNode;
@@ -95,6 +102,9 @@ export function ExpandedRow(props: {
   );
 }
 
+/** What an open row in a list holds, where a screen draws it as cards of its own: it comes down from under the row. */
+export const OPENS = styles.opens;
+
 /** The same on a phone, in a ListRows: the row, and once open a list of those beneath it (`children`, each a ListRow). */
 export function ExpandListRow({
   open,
@@ -109,7 +119,7 @@ export function ExpandListRow({
 }: Opening & {
   readonly title: ReactNode;
   readonly meta: ReactNode;
-  /** Its one figure, before the chevron. */
+  /** Its one figure. */
   readonly end?: ReactNode;
   /** Its first edge's rule: how pressing something beneath it is. */
   readonly rule?: RuleTone | undefined;

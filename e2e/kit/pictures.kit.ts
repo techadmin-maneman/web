@@ -10,7 +10,18 @@ import { KIT_LOOKS } from "./looks.ts";
 import { PLANTED, PLANTED_IN } from "./planted.ts";
 import { undrawn } from "./rules.ts";
 
-const GROUPS = ["buttons", "sheets", "boxes", "days", "messages", "lists", "facts", "page", "pictures"] as const;
+const GROUPS = [
+  "buttons",
+  "sheets",
+  "boxes",
+  "days",
+  "messages",
+  "lists",
+  "tables",
+  "facts",
+  "page",
+  "pictures",
+] as const;
 
 /** What each marked state turns on in the browser: a pressed control has the pointer over it, too. */
 const PSEUDO = {
@@ -95,6 +106,10 @@ async function force(page: Page): Promise<Readonly<{ forced: number; still: () =
   await drawnAfresh(page);
   const still = async () => {
     for (const nodeId of marked) await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    // A list that takes the keyboard as it is drawn has it for real.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
     await drawnAfresh(page);
   };
   return { forced: marked.length, still };
@@ -253,11 +268,10 @@ test("what opens", async ({ page }, { project }) => {
       expect.soft(closed.get(control) ?? [], `${name}: "${control}" is as wide open as closed`).toContain(width);
     }
     const list = page.locator('[role="listbox"]').filter({ visible: true });
-    if ((await list.count()) > 0) {
-      const [its, box] = await Promise.all([
-        list.first().boundingBox(),
-        page.getByRole("combobox").first().boundingBox(),
-      ]);
+    // One with its box in the panel beside it, or with none, has the panel's width.
+    const above = page.locator('[role="combobox"]:not(:is(dialog[open], :popover-open) *)').filter({ visible: true });
+    if ((await list.count()) > 0 && (await above.count()) > 0) {
+      const [its, box] = await Promise.all([list.first().boundingBox(), above.first().boundingBox()]);
       expect.soft(its?.width, `${name}: the list is no wider than its box`).toBeLessThanOrEqual((box?.width ?? 0) + 1);
     }
     const panel = 'dialog[open], :popover-open, [role="listbox"]';

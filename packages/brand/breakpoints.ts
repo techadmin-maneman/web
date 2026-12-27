@@ -38,6 +38,8 @@ export const CONTAINER = {
   timeNote: "(width < 18.5rem)",
   /** Under it three hair loss stages to a row break a stage's name in two: two to a row, then. */
   stageNames: "(width < 17rem)",
+  /** Under it a search's panel leaves a result's name no room beside what goes with it: beneath the name, then. */
+  resultBeside: "(width < 16.25rem)",
   /** Under it two figures to a row leave an amount in the lakhs too narrow for its tile: one to a row, then. */
   statPairs: "(width < 27rem)",
   /** Under it two actions beside a chat's name leave its chip no room: less between them, then. */

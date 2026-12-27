@@ -135,6 +135,25 @@ test("opens a hair system’s labels after its delivery, the latest batch chosen
   await expect(labels.getByRole("button", { name: stockLabels.print(2) })).toBeVisible();
 });
 
+test("keeps a plain row's room over and under a name on two lines, its lot beneath", async ({ page }) => {
+  await open(page, { "GET /api/stock": json(withPieces), "GET /api/stock/units": json(UNITS) });
+  await showView(page, stock.views.names.labels);
+  const names = labelsPanel(page).getByRole("rowheader");
+  await expect(names).toHaveCount(2);
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rooms = await names.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        const [box, drawn] = [cell.getBoundingClientRect(), words.getBoundingClientRect()];
+        return Math.min(drawn.top - box.top, box.bottom - drawn.bottom);
+      }),
+    );
+    for (const room of rooms) expect.soft(room, `at ${String(width)} px`).toBeGreaterThanOrEqual(8);
+  }
+});
+
 test("prints one piece’s label again, and no other of its batch", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withPieces), "GET /api/stock/units": json(UNITS) });
   const printed = await catchPrints(page);

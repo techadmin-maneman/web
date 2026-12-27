@@ -3,8 +3,7 @@
 // (../campaign-links/PeopleDrawer.tsx).
 
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { RowHead } from "@maneman/ui/RowHead";
-import { CellDetail, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import type { TableView } from "@maneman/ui/useTableView";

@@ -50,13 +50,12 @@
   --list-edge: 0;
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
-  --row-pad-x: 0;
+  --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
   --row-lead-width: auto;
   --choice-rule-top: var(--hairline) solid var(--ui-line);
-  --row-title-weight: var(--weight-medium);
 
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;
@@ -98,26 +97,4 @@
 body {
   background: var(--ui-ground);
   color: var(--ui-text);
-}
-
-/*
- * A sheet's dark ground is painted on its frame, which fills the phone's screen, not on the dialog's backdrop: what reads
- * the page for contrast, as axe does, cannot see a backdrop, and would judge the Close above the sheet against the
- * screen beneath it rather than the dark it stands on. The ground rises with the sheet.
- */
-dialog[open] {
-  background: var(--sheet-scrim);
-}
-
-dialog::backdrop {
-  background: transparent;
-}
-
-/* On a screen wider than the column, the page either side of the frame is as dark. */
-@media (min-width: 601px) {
-  dialog[open] {
-    --local-scrim-reach: 100vmax;
-
-    box-shadow: 0 0 0 var(--local-scrim-reach) var(--sheet-scrim);
-  }
 }

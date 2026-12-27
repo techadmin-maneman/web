@@ -7,14 +7,14 @@
 
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { useLoad } from "@maneman/ui/useLoad";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { formatMobileField } from "@maneman/web-kit/mobile";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { AlertsRow } from "../alerts/index.ts";
-import { LanguageRow } from "../lang/index.ts";
+import { LanguageRow } from "./LanguageRow.tsx";
 import { guides, leaving as leavingCopy, me as copy } from "../content.ts";
 import { RowEnd } from "../frame/RowEnd.tsx";
 import { ReachOps } from "../frame/ReachOps.tsx";
@@ -59,17 +59,13 @@ function SignOutSheet(props: {
 
 /** Ops in the technician's city, as the prototype's Contact sheet: Call, filled, beside WhatsApp. */
 function ContactSheet({ city, onClose }: { readonly city: string | null; readonly onClose: () => void }) {
-  const titleId = useId();
   return (
-    <Sheet labelledBy={titleId} rises={false} onClose={onClose}>
-      <SheetClose onClose={onClose}>{copy.closeContact}</SheetClose>
-      <SheetPanel className={styles.contact}>
-        <h2 className={typeLook("section", styles.contactTitle)} id={titleId}>
-          {city === null ? copy.contact : copy.contactTitle(city)}
-        </h2>
-        <ReachOps named />
-      </SheetPanel>
-    </Sheet>
+    <Sheet
+      title={city === null ? copy.contact : copy.contactTitle(city)}
+      closeLabel={copy.closeContact}
+      foot={<ReachOps named />}
+      onClose={onClose}
+    ></Sheet>
   );
 }
 
@@ -85,24 +81,28 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
   const { unsent, stopped } = useUnsent();
   const withOps = useWithOps();
   const none = lost ? null : copy.nothingPending;
+  const pending = unsent > 0 ? String(unsent) : none;
   return (
     <ListRows className={styles.rows} label={copy.account}>
-      <ListRow title={guides.title} end={<RowEnd value={null} />} to="/guides" />
-      <ListRow title={copy.leave} end={<RowEnd value={withOps > 0 ? copy.withOps(withOps) : null} />} to="/leave" />
-      <ListRow title={copy.payslips} end={<RowEnd value={null} />} to="/payslips" />
+      <ListRow title={guides.title} to="/guides" />
+      <ListRow
+        title={copy.leave}
+        end={withOps > 0 ? <RowEnd value={copy.withOps(withOps)} /> : undefined}
+        to="/leave"
+      />
+      <ListRow title={copy.payslips} to="/payslips" />
       <LanguageRow />
       <AlertsRow />
       <ListRow
         title={copy.pending}
         to="/waiting"
-        end={<RowEnd value={unsent > 0 ? String(unsent) : none} />}
+        end={pending === null ? undefined : <RowEnd value={pending} />}
         endTone={pendingTone(stopped)}
       />
-      <ListRow title={copy.contact} end={<RowEnd value={null} />} onClick={props.onContact} />
+      <ListRow title={copy.contact} onClick={props.onContact} />
       <ListRow
         title={<span className={styles.signOut}>{copy.signOut}</span>}
         label={copy.signOut}
-        end={<RowEnd value={null} />}
         onClick={props.onSignOut}
       />
     </ListRows>

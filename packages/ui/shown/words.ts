@@ -5,14 +5,15 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const LIBRARY = { title: "The library", open: "Open it", icons: "Every icon" } as const;
 
-/** The nine groups, in the page's order. */
+/** The ten groups, in the page's order. */
 export const GROUPS = {
   buttons: "Buttons and links",
   sheets: "Sheets, drawers, menus",
   boxes: "Boxes and ticks",
   days: "Days, times, choices",
   messages: "Messages and questions",
-  lists: "Lists and tables",
+  lists: "Lists",
+  tables: "Tables",
   facts: "Facts and the edit step",
   page: "Page parts",
   pictures: "Pictures, charts, visits",
@@ -39,6 +40,7 @@ export const STATES = {
   icon: "With an icon",
   count: "With a count",
   viewOnly: "View only",
+  waiting: "On its way",
 } as const;
 
 /** Forty letters with no space, and a sentence that takes two lines: what each part must hold. */
@@ -54,6 +56,23 @@ export const PEOPLE = {
   mobileDigits: "98100 00001",
   area: "Sector 57, Gurgaon",
   otherArea: "Sector 82, Gurgaon",
+  /** More than a glance takes in. */
+  many: [
+    "Rohan Mehra",
+    "Karan Bedi",
+    "Arif Khan",
+    "Arjun Pillai",
+    "Bharat Sen",
+    "Deepak Rao",
+    "Farhan Ali",
+    "Gautam Nair",
+    "Harish Iyer",
+    "Imran Shah",
+    "Jatin Vora",
+    "Kabir Das",
+  ],
+  typed: "ar",
+  nobody: "zz",
 } as const;
 
 export const ACTS = {

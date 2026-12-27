@@ -67,6 +67,7 @@ function You() {
         <ListRow
           icon={ACTION_ICONS.logOut}
           title={shell.account.signOut}
+          chevron={false}
           onClick={() => {
             forgetClients();
             window.location.assign(signOut);
@@ -99,6 +100,7 @@ export function MoreScreen() {
                 title={line.name}
                 end={line.waiting === undefined ? undefined : String(line.waiting.count)}
                 endTone={line.waiting?.overdue === true ? "error" : "muted"}
+                endFigure
                 label={line.waiting === undefined ? undefined : waitingLabel(line.name, line.waiting)}
                 chevron
               />

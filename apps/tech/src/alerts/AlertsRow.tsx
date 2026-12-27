@@ -9,5 +9,5 @@ import { RowEnd } from "../frame/RowEnd.tsx";
 export function AlertsRow() {
   const [loaded] = useLoad(api.alerts);
   const on = loaded.state === "loaded" ? Object.values(loaded.value.settings).filter(Boolean).length : null;
-  return <ListRow title={copy.title} end={<RowEnd value={on === null ? null : copy.on(on)} />} to="/alerts" />;
+  return <ListRow title={copy.title} end={on === null ? undefined : <RowEnd value={copy.on(on)} />} to="/alerts" />;
 }

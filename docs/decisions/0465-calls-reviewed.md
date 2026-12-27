@@ -22,7 +22,8 @@ say whether a call went well, or whether a kind of call does what it is for.
    since the call was opened, by whom and why, before their own is laid over it, and what they left alone stays as the first put it.
    One sent again because its answer was lost is kept once, and one that would change nothing is refused. Each write asks again that
    the call is still its team's and in their cities, and answers with nothing: a write's answer is kept for a day, where an erasure
-   would leave what was said on the call. The log of who opened what names each call opened, and so its person.
+   would leave what was said on the call. The log of who opened what names each call opened, and so its person. A change of
+   their own, from another tab or one whose answer was lost, is not told: what they say now goes over it.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
    given in. Whoever reviews for one team reads that team's alone, though their role looks at the other's clients; whoever only looks
    reads both. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.

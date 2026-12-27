@@ -7,10 +7,9 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { LineChart } from "@maneman/ui/LineChart";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { strong, typeLook } from "@maneman/ui/type";
 import { useCallback, useMemo, useState } from "react";
 import { callKinds } from "../content/call-kinds.ts";
@@ -125,7 +124,7 @@ function Scorecard({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: 
           <tbody>
             {lines.map((line) => (
               <tr key={line.question}>
-                <RowHead wraps>{line.question}</RowHead>
+                <RowHead>{line.question}</RowHead>
                 <td data-label={yes} className={styles.whole}>
                   <Yes line={line} low={low} />
                 </td>

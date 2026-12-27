@@ -435,12 +435,29 @@ test("keeps every cell's words inside it from a desktop's width up", async ({ pa
 
 for (const width of [390, 601, 640, 700, 760, 820, 1024]) {
   test(`is cards at ${String(width)} px, each move's words and buttons inside its card`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width, height: 900 });
     await openToSend(page);
     await expect(panel(page).getByRole("table")).toHaveCount(0);
     const cards = panel(page).getByRole("list", { name: "Bonding glue" }).getByRole("listitem");
     await expect(cards).toHaveCount(4);
     await expect(cards.first()).toContainText(copy.asked("transfer", "1 bottle"));
+    // The open item's tinted row and its first card stand as far apart as the card does from the panel's side, once the
+    // cards have come down from under it.
+    const room = () =>
+      cards.first().evaluate((card) => {
+        const list = card.closest("ul");
+        const held = list?.closest("li");
+        const row = held?.previousElementSibling;
+        if (!list || !held || !row) throw new Error("no row over the cards");
+        const own = card.getBoundingClientRect();
+        return [
+          own.top - row.getBoundingClientRect().bottom,
+          own.left - list.getBoundingClientRect().left,
+          getComputedStyle(held).animationDuration,
+        ];
+      });
+    await expect.poll(room).toEqual([16, 16, "0.24s"]);
     // Those not needed by tomorrow are folded, their day and amount on their own row.
     const blades = panel(page).getByRole("button", { name: /^Razor blades/ });
     await expect(blades).toHaveAttribute("aria-expanded", "false");

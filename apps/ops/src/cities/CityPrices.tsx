@@ -6,7 +6,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { ACTIONS, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -23,7 +23,6 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import form from "@maneman/ui/forms.module.css";
 import type { Cities, CityPrice } from "./types.ts";
-import { RowHead } from "@maneman/ui/RowHead";
 import { citiesApi } from "./cities-api.ts";
 
 const copy = cities.prices;

@@ -3,9 +3,8 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { columnWidth, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView } from "@maneman/ui/useTableView";
 import { keptWhole } from "@maneman/web-kit/kept-whole";

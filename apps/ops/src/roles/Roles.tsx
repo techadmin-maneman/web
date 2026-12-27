@@ -3,7 +3,7 @@
 // only whoever runs access adds, copies, changes or deletes one.
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -166,7 +166,7 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
         />
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {role !== null && open !== null && (
-          <FormDrawer
+          <Drawer
             title={open.copying ? copy.addTitle : role.name}
             onClose={() => {
               setOpen(null);
@@ -199,7 +199,7 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
                 }}
               />
             )}
-          </FormDrawer>
+          </Drawer>
         )}
       </Panel>
     </>

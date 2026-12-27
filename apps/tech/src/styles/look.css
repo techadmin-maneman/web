@@ -40,11 +40,10 @@
      rows 16 px in, beside each row's mark. */
   --list-edge: 0;
   --list-corner: 0;
-  --row-pad-x: 0;
+  --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
-  --row-title-weight: var(--weight-semibold);
 
   background: var(--ui-ground);
   color: var(--ui-text);
@@ -64,6 +63,7 @@
   --ui-text-soft: var(--mist-300);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
+  --ui-text-pressed: var(--mist-300);
   /* A toggle's words white on its navy edge, as Compare is drawn; chosen, it is filled white (`filled`). */
   --ui-toggle-text: var(--white);
   --ui-hint: var(--mist-300);

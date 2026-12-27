@@ -15,7 +15,7 @@ import { lengthShort } from "@maneman/web-kit/visit-length";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import type { BoardRow, Unassigned } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { CLOSE, dispatch } from "../content.ts";
+import { dispatch } from "../content.ts";
 import { clientPath } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
@@ -65,8 +65,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
         </>
       }
       aside={<span className={badgeLook("brass", styles.badge)}>{copy.badges[each.badge]}</span>}
-      close={CLOSE}
-      onDismiss={onClose}
+      onClose={onClose}
       foot={
         <div className={styles.drawerActions}>
           {onAssign !== null && (

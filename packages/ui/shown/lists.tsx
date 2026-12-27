@@ -13,15 +13,14 @@ import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
 import { Pager, usePages } from "../Pager.tsx";
 import { RowGroupTitle } from "../RowGroupTitle.tsx";
-import { RowHead } from "../RowHead.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
-import { ACTIONS, CellDetail, RowActions, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
+import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { Kept, nothing, onCards, over, reached, shown, touched, type Sample } from "./sample.tsx";
+import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
   MANY_PAYMENTS,
@@ -41,7 +40,7 @@ import { ACTS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./word
 /** One row of a list, as a list draws it. */
 const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
   <ListRows label={LISTS.visits}>
-    <ListRow title={LISTS.first.title} meta={LISTS.first.meta} end={LISTS.first.end} {...props} />
+    <ListRow title={LISTS.first.title} meta={LISTS.first.meta} end={LISTS.first.end} endTone="plain" {...props} />
   </ListRows>
 );
 
@@ -126,15 +125,19 @@ const IN_PANELS = [
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ListRow", [
-    ...touched(() => row({ onClick: nothing, chevron: true })),
-    ["With its time", () => row({ lead: LISTS.first.lead, onClick: nothing })],
+    ...touched(() => row({ onClick: nothing })),
+    ["With its time", () => row({ lead: LISTS.first.lead, end: undefined, onClick: nothing })],
     [STATES.icon, () => row({ icon: ACTION_ICONS.calendar, onClick: nothing })],
     ["With a mark", () => row({ mark: <Initials small name={PEOPLE.rohan} />, onClick: nothing })],
     ["Late", () => row({ ...LISTS.second, endTone: "error", rule: "error", onClick: nothing })],
+    ["With a day", () => row({ onClick: nothing, end: LISTS.third.meta, endTone: "muted" })],
+    ["A page elsewhere", () => row({ href: "https://maneman.in", end: undefined })],
+    ["A document, in a tab of its own", () => row({ leaves: true, onClick: nothing })],
     ["With its own action", () => row({ onClick: nothing, action: <RowButton>{ACTS.assign}</RowButton> })],
     [STATES.chosen, () => row({ current: true, onClick: nothing })],
     [STATES.off, () => row({ disabled: true, onClick: nothing })],
     [STATES.viewOnly, () => row({})],
+    [STATES.waiting, () => row({ waiting: true })],
     [STATES.long, () => row({ title: LONG_NAME, onClick: nothing })],
     [STATES.lines, () => row({ title: LONG_LINE, wrap: true, onClick: nothing })],
   ]),
@@ -144,7 +147,31 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       () => (
         <ListRows label={LISTS.visits}>
           {[LISTS.first, LISTS.second, LISTS.third].map((each) => (
-            <ListRow key={each.title} title={each.title} meta={each.meta} end={each.end} onClick={nothing} />
+            <ListRow
+              key={each.title}
+              title={each.title}
+              meta={each.meta}
+              end={each.end}
+              endTone={each === LISTS.first ? "plain" : "muted"}
+              onClick={nothing}
+            />
+          ))}
+        </ListRows>
+      ),
+    ],
+    [
+      "On a tint, one chosen",
+      () => (
+        <ListRows label={LISTS.visits} tint>
+          {[LISTS.first, LISTS.second].map((each) => (
+            <ListRow
+              key={each.title}
+              title={each.title}
+              meta={each.meta}
+              end={each.end}
+              current={each === LISTS.first}
+              onClick={nothing}
+            />
           ))}
         </ListRows>
       ),
@@ -166,7 +193,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
                 label={LISTS.orders[1].name}
               >
                 {LISTS.orders[1].pieces.map((piece) => (
-                  <ListRow key={piece.name} title={piece.name} end={piece.count} />
+                  <ListRow key={piece.name} title={piece.name} end={piece.count} endTone="plain" />
                 ))}
               </ExpandListRow>
             </ListRows>
@@ -174,6 +201,48 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
         ] as const,
     ),
   ]),
+  ...shown("DecisionQueue", [
+    ["Three to decide", () => deciding("no-show")],
+    // Its row: a link from a task leads there.
+    reached(() => deciding("no-show-reached", PAYMENTS.slice(0, 1)), 1),
+    [
+      STATES.empty,
+      () => (
+        <DecisionQueue
+          titleId="library-decided"
+          title={LISTS.decisions}
+          items={[]}
+          rowKind={LISTS.kind}
+          empty={LISTS.decided}
+        >
+          {() => <Badge>{SAID.answered}</Badge>}
+        </DecisionQueue>
+      ),
+    ],
+  ]),
+  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
+  ...shown("NumberedSteps", [
+    [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
+    [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
+  ]),
+  ...shown("BulletList", [
+    [STATES.rest, () => <BulletList points={LISTS.points} />],
+    [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
+  ]),
+  ...shown("WholeWords", [
+    [
+      STATES.lines,
+      () => (
+        <p>
+          <WholeWords text={LISTS.hyphened} />
+        </p>
+      ),
+    ],
+  ]),
+]);
+
+/** Tables, and what stands over, beneath and in them. */
+export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Table", [
     [STATES.rest, () => <WithView>{paymentsTable}</WithView>],
     [
@@ -206,7 +275,9 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
     over(() => <OrdersTable only={0} />),
+    pressed(() => <OrdersTable only={0} />),
     reached(() => <OrdersTable only={0} />),
+    ...named(STATES.open, [over(() => <OrdersTable only={1} />), pressed(() => <OrdersTable only={1} />)]),
   ]),
   ...shown("ExpandedRow", [[STATES.open, () => <OrdersTable only={1} />]]),
   ...shown(
@@ -230,7 +301,7 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
           </RowHead>,
         ),
     ],
-    [STATES.long, () => headed(<RowHead wraps>{LONG_NAME}</RowHead>)],
+    [STATES.long, () => headed(<RowHead>{LONG_NAME}</RowHead>)],
   ]),
   ...shown("RowActions", [
     [
@@ -326,44 +397,6 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
             {ACTS.send}
           </Button>
         </SelectionBar>
-      ),
-    ],
-  ]),
-  ...shown("DecisionQueue", [
-    ["Three to decide", () => deciding("no-show")],
-    // Its row: a link from a task leads there.
-    reached(() => deciding("no-show-reached", PAYMENTS.slice(0, 1)), 1),
-    [
-      STATES.empty,
-      () => (
-        <DecisionQueue
-          titleId="library-decided"
-          title={LISTS.decisions}
-          items={[]}
-          rowKind={LISTS.kind}
-          empty={LISTS.decided}
-        >
-          {() => <Badge>{SAID.answered}</Badge>}
-        </DecisionQueue>
-      ),
-    ],
-  ]),
-  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
-  ...shown("NumberedSteps", [
-    [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
-    [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
-  ]),
-  ...shown("BulletList", [
-    [STATES.rest, () => <BulletList points={LISTS.points} />],
-    [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
-  ]),
-  ...shown("WholeWords", [
-    [
-      STATES.lines,
-      () => (
-        <p>
-          <WholeWords text={LISTS.hyphened} />
-        </p>
       ),
     ],
   ]),

@@ -9,7 +9,7 @@ import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { TextField } from "@maneman/ui/FieldRows";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
@@ -193,7 +193,7 @@ function EditDrawer(props: {
   };
   if (step === "merge")
     return (
-      <FormDrawer
+      <Drawer
         title={copy.merge.title}
         busy={merge.busy}
         onClose={onClose}
@@ -202,11 +202,11 @@ function EditDrawer(props: {
         <StepBody>
           <TwoRecords merge={merge} />
         </StepBody>
-      </FormDrawer>
+      </Drawer>
     );
   if (step === "find")
     return (
-      <FormDrawer
+      <Drawer
         title={copy.merge.with(calledOf(client.name, client.mobile))}
         onClose={onClose}
         foot={<BackButton onClick={to("name")} />}
@@ -220,10 +220,10 @@ function EditDrawer(props: {
             void merge.pick(other);
           }}
         />
-      </FormDrawer>
+      </Drawer>
     );
   return (
-    <FormDrawer title={copy.open} busy={saving[0]} onClose={onClose}>
+    <Drawer title={copy.open} busy={saving[0]} onClose={onClose}>
       <NameStep
         client={client}
         name={name}
@@ -234,7 +234,7 @@ function EditDrawer(props: {
         onNumbers={props.onNumbers}
         onFind={mayMerge ? to("find") : null}
       />
-    </FormDrawer>
+    </Drawer>
   );
 }
 

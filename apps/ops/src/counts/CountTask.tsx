@@ -3,7 +3,7 @@
 // the ledger held, and what each difference is worth if they may read costs.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Toast } from "@maneman/ui/Toast";
 import { roundRupeesChange } from "@maneman/web-kit/money";
 import type { Success } from "@maneman/web-kit/api";
@@ -13,7 +13,7 @@ import { classes } from "@maneman/ui/classes";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
-import { CellDetail, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -31,7 +31,6 @@ import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans, useCosts, type Costs } from "../stock/index.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
-import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { countsApi } from "./counts-api.ts";
 import styles from "./counts.module.css";
@@ -385,15 +384,15 @@ export function CountTaskPanel({
   };
   if (current === null) {
     return (
-      <FormDrawer title={heading} titleId={titleId} onClose={onClose}>
+      <Drawer title={heading} titleId={titleId} onClose={onClose}>
         <div id={panelId}>
           {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
         </div>
-      </FormDrawer>
+      </Drawer>
     );
   }
   return (
-    <FormDrawer title={headingOf(current.task)} titleId={titleId} onClose={onClose}>
+    <Drawer title={headingOf(current.task)} titleId={titleId} onClose={onClose}>
       <div id={panelId}>
         <Step
           task={current}
@@ -414,6 +413,6 @@ export function CountTaskPanel({
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
       </div>
-    </FormDrawer>
+    </Drawer>
   );
 }

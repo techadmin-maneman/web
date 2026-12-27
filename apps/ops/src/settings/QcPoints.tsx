@@ -15,12 +15,11 @@ import {
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { columnWidth, RowOpener, Table } from "@maneman/ui/Table";
+import { columnWidth, RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -224,7 +223,7 @@ export function QcPoints() {
       />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {open !== undefined && (
-        <FormDrawer
+        <Drawer
           title={open.name}
           onClose={() => {
             setOpened(null);
@@ -240,7 +239,7 @@ export function QcPoints() {
               void reread();
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

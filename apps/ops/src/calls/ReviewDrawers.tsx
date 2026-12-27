@@ -4,7 +4,7 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -21,7 +21,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
 import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { changedSince, sendReview, type Came } from "./reviewing.ts";
+import { changedSince, sendReview, useMe, type Came } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -41,7 +41,8 @@ function ReviewDrawer(
     readonly title: string;
     /** The line it changes; null for the rules. */
     readonly line: string | null;
-    readonly verdict: Verdict;
+    /** What is said, of the call as it stands when it is sent. */
+    readonly verdict: (call: Call) => Verdict;
     /** What to do first, where it would leave the call as it stands; null where it changes it. */
     readonly unchanged: string | null;
     readonly children: ReactNode;
@@ -54,7 +55,8 @@ function ReviewDrawer(
   const [opened] = useState(call);
   const [pressed, setPressed] = useState(false);
   const unchanged = pressed ? props.unchanged : null;
-  const first = useMemo(() => changedSince(opened, call), [opened, call]);
+  const me = useMe();
+  const first = useMemo(() => changedSince(opened, call, me), [opened, call, me]);
   const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
@@ -62,7 +64,11 @@ function ReviewDrawer(
       setPressed(props.unchanged !== null);
       if (props.unchanged !== null) return;
       setCame(null);
-      const sent = await sendReview(call, verdict, onCall);
+      const sent = await sendReview(call, verdict, me, onCall);
+      if (sent.what === "refused" && sent.failure.code === "unchanged") {
+        setPressed(true);
+        return;
+      }
       if (sent.what !== "kept") {
         setCame(sent);
         return;
@@ -84,7 +90,7 @@ function ReviewDrawer(
     </>
   );
   return (
-    <FormDrawer title={props.title} sub={`${nameOf(call)}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
+    <Drawer title={props.title} sub={`${nameOf(call)}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
       {first !== null && (
         <Notice tone="warning" className={styles.came}>
           <span ref={seen} role="alert">
@@ -106,7 +112,7 @@ function ReviewDrawer(
         {within(props.children)}
       </form>
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -167,7 +173,7 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       {...props}
       title={line.question}
       line={line.key}
-      verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
+      verdict={() => ({ what: "line", line: line.key, answer, said: why.trim() })}
       unchanged={isChanged ? null : copy.line.unchanged}
     >
       <div className={styles.first}>
@@ -226,11 +232,15 @@ function RuleBoxes(props: {
   );
 }
 
+/** Which rules are broken, by their place, where somebody changed these over the call as it stands. */
+const brokenIn = (never: Call["never"], changed: ReadonlyMap<number, boolean>): number[] =>
+  never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : []));
+
 /** The rules this person changed, over the call as it now stands: what somebody else marked first is shown, and kept. */
 export function RulesDrawer(props: DrawerProps) {
   const { never, lines, first_score: first } = props.call;
   const [changed, setChanged] = useState<ReadonlyMap<number, boolean>>(new Map());
-  const broken = new Set(never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : [])));
+  const broken = new Set(brokenIn(never, changed));
   const reasons = never.filter((rule) => rule.first && rule.why !== null);
   const isOneOfMore = never.filter((rule) => rule.first || rule.broken).length > 1;
   const without = scoreOf(
@@ -245,7 +255,7 @@ export function RulesDrawer(props: DrawerProps) {
       {...props}
       title={copy.rulesTitle}
       line={null}
-      verdict={{ what: "rules", broken: [...broken].toSorted((one, other) => one - other) }}
+      verdict={(over) => ({ what: "rules", broken: brokenIn(over.never, changed) })}
       unchanged={isAsItWas ? copy.rulesUnchanged : null}
     >
       {reasons.length > 0 && (
