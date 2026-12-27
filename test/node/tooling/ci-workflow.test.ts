@@ -151,67 +151,17 @@ describe("the migrated local D1, kept between runs", () => {
   });
 });
 
-describe("the review gate", () => {
-  const gate = stepOf(jobOf(workflow("review-gate.yml"), "review"), "The head commit's review status");
-  /** GitHub answering each state in turn, the last one from then on; each look at the clock is a minute later. */
-  const look = (states: string[], event = "pull_request") =>
-    runStep(
-      gate,
-      {
-        gh: `n=$(wc -l < "$(dirname "$0")/../gh.calls"); states=(${states.join(" ")})
-state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exit 1; echo "$state"`,
-        date: `echo $(( 60 * $(wc -l < "$(dirname "$0")/../date.calls") ))`,
-        sleep: "true",
-      },
-      { EVENT: event, SHA: "abc", REPO: "o/r", CONTEXT: "claude-review", WAIT: "3", GITHUB_RUN_ID: "7" },
-    );
-
-  it("passes a head its review passed, also one whose status comes a moment after the push", () => {
-    expect(look(["success"]).status).toBe(0);
-    const late = look(["missing", "missing", "success"]);
-    expect(late.status).toBe(0);
-    expect(late.calls.gh).toHaveLength(3);
-    // GitHub answers with the newest first; the claude-review ones alone are read, and the newest of them counts.
-    expect(late.calls.gh?.[0]).toBe(
-      'api repos/o/r/commits/abc/statuses --jq [.[] | select(.context == "claude-review")][0].state // "missing"',
-    );
-  });
-
-  it("asks again when GitHub drops the read", () => {
-    expect(look(["down", "success"]).status).toBe(0);
-    expect(look(["down"]).status).toBe(1);
-  });
-
-  // A status starts no run of its own, so one posted after the wait needs the failed run run again.
-  it("fails a head whose review failed, at once, and one with no review once the wait is over, saying how to go on", () => {
-    const failed = look(["failure"]);
-    expect(failed.status).toBe(1);
-    expect(failed.calls.gh).toHaveLength(1);
-    const never = look(["missing"]);
-    expect(never.status).toBe(1);
-    expect(never.calls.gh).toHaveLength(3);
-    expect(never.output).toContain("run /review");
-    expect(never.output).toContain("gh run rerun 7 --failed");
-  });
-
-  it("passes a run with no pull request, as a staging deploy's, without asking", () => {
-    const deploy = look(["missing"], "workflow_dispatch");
-    expect(deploy.status).toBe(0);
-    expect(deploy.calls.gh).toEqual([]);
-  });
-
-  // GitHub skips every job behind a skipped one, however far behind, so a review skipped on a staging deploy would
-  // skip all of its checks, which the gates read as nothing to check.
-  it("is ahead of every job in ci.yml, and is never itself skipped", () => {
-    expect(jobOf(CI, "review").if).toBeUndefined();
-    expect(needsOf(jobOf(CI, "changes"))).toEqual(["review"]);
+describe("the checks of a pull request", () => {
+  it("wait for no review: what changed is read first, and every other job waits for that", () => {
+    expect(needsOf(jobOf(CI, "changes"))).toEqual([]);
     expect(jobOf(CI, "changes").if).toBeUndefined();
-    const others = Object.entries(CI.jobs).filter(([key]) => key !== "review" && key !== "changes");
-    for (const [key, job] of others) expect(needsOf(job), key).toContain("changes");
+    for (const [key, job] of Object.entries(CI.jobs))
+      if (key !== "changes") expect(needsOf(job), key).toContain("changes");
+    expect(readFileSync(".github/workflows/ci.yml", "utf8")).not.toMatch(/claude-review|statuses/);
   });
 
   // main's branch rules require the full suite alone of CI's jobs: one it did not wait on could fail and still merge.
-  it("holds the full suite, the check a merge needs, to every other job in ci.yml", () => {
+  it("hold the full suite, the check a merge needs, to every other job in ci.yml", () => {
     const full = jobOf(CI, "full-suite");
     const others = Object.keys(CI.jobs).filter((key) => key !== "full-suite" && key !== "checks");
     expect(needsOf(full).sort()).toEqual(others.sort());
@@ -219,21 +169,15 @@ state=\${states[$((n - 1))]:-${states.at(-1) ?? ""}}; [ "$state" = down ] && exi
     for (const key of others) expect(read, key).toContain(`\${{ needs.${key}.result }}`);
   });
 
-  it("fails the full suite when the review or `what changed` did not pass", () => {
+  it("fail the full suite when `what changed` did not pass", () => {
     const full = jobOf(CI, "full-suite");
     // A skipped job reads as a pass to the branch rules, so it runs whatever became of the others, or of the run.
     expect(full.if).toBe("${{ always() }}");
-    const step = stepOf(full, "The review passed, and what changed was read");
-    expect(step.env).toEqual({
-      REVIEW: "${{ needs.review.result }}",
-      CHANGES: "${{ needs.changes.result }}",
-    });
-    const answer = (REVIEW: string, CHANGES: string) => runStep(step, {}, { REVIEW, CHANGES }).status;
-    expect(answer("success", "success")).toBe(0);
-    expect(answer("failure", "skipped")).toBe(1);
-    expect(answer("skipped", "success")).toBe(1);
-    expect(answer("success", "failure")).toBe(1);
-    expect(answer("cancelled", "cancelled")).toBe(1);
+    const step = stepOf(full, "What changed was read");
+    expect(step.env).toEqual({ CHANGES: "${{ needs.changes.result }}" });
+    const answer = (CHANGES: string) => runStep(step, {}, { CHANGES }).status;
+    expect(answer("success")).toBe(0);
+    for (const other of ["failure", "skipped", "cancelled"]) expect(answer(other), other).toBe(1);
   });
 });
 

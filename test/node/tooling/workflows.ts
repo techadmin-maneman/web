@@ -28,6 +28,7 @@ export interface Job {
   readonly outputs?: Readonly<Record<string, string>>;
   readonly strategy?: { readonly matrix?: Readonly<Record<string, unknown>> };
   readonly permissions?: string | Readonly<Record<string, string>>;
+  readonly concurrency?: { readonly group: string; readonly "cancel-in-progress"?: boolean };
   readonly steps?: readonly Step[];
 }
 

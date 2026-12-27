@@ -14,8 +14,8 @@ const WITH_JOBS = [".github/workflows/ci.yml", ".github/workflows/deploy-staging
 const CALLED = /^checks \/ /;
 
 const LAST_JOB = "checks";
-/** The jobs that only wait: for the review, or for the other jobs. One fails with what it waits for, never by itself. */
-export const WAITING_JOBS: readonly string[] = ["review / reviewed", "full suite", LAST_JOB];
+/** The jobs that only wait for the others. One fails with what it waits for, never by itself. */
+export const WAITING_JOBS: readonly string[] = ["full suite", LAST_JOB];
 
 const PER_PAGE = 100;
 

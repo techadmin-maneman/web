@@ -8528,6 +8528,19 @@
   },
   {
    "id": "M725",
+   "class": "security",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a pull request a workflow acts on, taken for ours because its branch is: on a public repository anyone can open one from a branch already pushed, to any branch. Check who opened it and what it merges into",
+   "source": "PR 53 piece 1, security review round 1",
+   "added": "2026-12-27",
+   "ref": "test/node/tooling/auto-merge-orders.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M726",
    "class": "form",
    "triggers": [
     "form",
@@ -8541,7 +8554,7 @@
    "automate": "test"
   },
   {
-   "id": "M726",
+   "id": "M727",
    "class": "logic",
    "triggers": [
     "list",
@@ -8556,7 +8569,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M728",
    "class": "async",
    "triggers": [
     "async",
@@ -8570,7 +8583,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M729",
    "class": "async",
    "triggers": [
     "search",
@@ -8584,7 +8597,7 @@
    "automate": "test"
   },
   {
-   "id": "M729",
+   "id": "M730",
    "class": "async",
    "triggers": [
     "async",
@@ -8598,7 +8611,7 @@
    "automate": "test"
   },
   {
-   "id": "M730",
+   "id": "M731",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8613,7 +8626,7 @@
    "automate": "visual"
   },
   {
-   "id": "M731",
+   "id": "M732",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8627,7 +8640,7 @@
    "automate": "test"
   },
   {
-   "id": "M732",
+   "id": "M733",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8641,7 +8654,7 @@
    "automate": "test"
   },
   {
-   "id": "M733",
+   "id": "M734",
    "class": "ui",
    "triggers": [
     "style"
@@ -8654,7 +8667,7 @@
    "automate": "test"
   },
   {
-   "id": "M734",
+   "id": "M735",
    "class": "form",
    "triggers": [
     "form",
@@ -8668,7 +8681,7 @@
    "automate": "test"
   },
   {
-   "id": "M735",
+   "id": "M736",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8683,7 +8696,7 @@
    "automate": "visual"
   },
   {
-   "id": "M736",
+   "id": "M737",
    "class": "form",
    "triggers": [
     "form",
@@ -8697,7 +8710,7 @@
    "automate": "test"
   },
   {
-   "id": "M737",
+   "id": "M738",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8712,7 +8725,7 @@
    "automate": "test"
   },
   {
-   "id": "M738",
+   "id": "M739",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8727,7 +8740,7 @@
    "automate": "test"
   },
   {
-   "id": "M739",
+   "id": "M740",
    "class": "form",
    "triggers": [
     "form",
@@ -8741,7 +8754,7 @@
    "automate": "test"
   },
   {
-   "id": "M740",
+   "id": "M741",
    "class": "form",
    "triggers": [
     "form",
@@ -8755,7 +8768,7 @@
    "automate": "test"
   },
   {
-   "id": "M741",
+   "id": "M742",
    "class": "async",
    "triggers": [
     "async",
@@ -8769,7 +8782,7 @@
    "automate": "test"
   },
   {
-   "id": "M742",
+   "id": "M743",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8783,7 +8796,7 @@
    "automate": "test"
   },
   {
-   "id": "M743",
+   "id": "M744",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8798,7 +8811,7 @@
    "automate": "test"
   },
   {
-   "id": "M744",
+   "id": "M745",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8813,7 +8826,7 @@
    "automate": "test"
   },
   {
-   "id": "M745",
+   "id": "M746",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8827,7 +8840,7 @@
    "automate": "test"
   },
   {
-   "id": "M746",
+   "id": "M747",
    "class": "state",
    "triggers": [
     "ui",
@@ -8841,7 +8854,7 @@
    "automate": "test"
   },
   {
-   "id": "M747",
+   "id": "M748",
    "class": "state",
    "triggers": [
     "ui",
@@ -8855,7 +8868,7 @@
    "automate": "test"
   },
   {
-   "id": "M748",
+   "id": "M749",
    "class": "async",
    "triggers": [
     "ui",
@@ -8870,7 +8883,7 @@
    "automate": "test"
   },
   {
-   "id": "M749",
+   "id": "M750",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8884,7 +8897,7 @@
    "automate": "test"
   },
   {
-   "id": "M750",
+   "id": "M751",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8899,7 +8912,7 @@
    "automate": "test"
   },
   {
-   "id": "M751",
+   "id": "M752",
    "class": "tests",
    "triggers": [
     "tests"
@@ -8912,7 +8925,7 @@
    "automate": "test"
   },
   {
-   "id": "M752",
+   "id": "M753",
    "class": "async",
    "triggers": [
     "ui",
@@ -8927,7 +8940,7 @@
    "automate": "test"
   },
   {
-   "id": "M753",
+   "id": "M754",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8941,7 +8954,7 @@
    "automate": "test"
   },
   {
-   "id": "M754",
+   "id": "M755",
    "class": "async",
    "triggers": [
     "ui",
