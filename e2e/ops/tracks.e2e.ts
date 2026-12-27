@@ -165,13 +165,16 @@ const swapWeights = (page: Page) =>
     }
   });
 
-/** How much wider the track's words are at the lighter weight than at the heavier, in pixels. */
+/**
+ * How much wider the track's words are at the lighter weight than at the heavier, drawn large: at the track's own size a
+ * browser of whole-pixel letters, as CI's is, may draw both the same.
+ */
 const lighterIsWiderBy = (track: Locator) =>
   track.evaluate(async (node) => {
     const pen = document.createElement("canvas").getContext("2d");
     if (pen === null) throw new Error("no words can be measured");
     const wide = async (weight: number) => {
-      const font = `${String(weight)} 14px ${getComputedStyle(node).fontFamily}`;
+      const font = `${String(weight)} 100px ${getComputedStyle(node).fontFamily}`;
       await document.fonts.load(font);
       pen.font = font;
       return pen.measureText(node.textContent).width;

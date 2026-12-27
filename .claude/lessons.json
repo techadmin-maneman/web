@@ -9101,8 +9101,8 @@
     "shared"
    ],
    "check": "automated",
-   "text": "words that change weight in place keep the room of BOTH weights, never of the heavier alone: with whole-pixel letters (Linux, Android) the lighter can be the wider, and a word breaks there and nowhere on Windows; the test swaps the two weights' font files in the page's own rules, and proves they are still swapped after each resize",
-   "source": "PR 1202, CI on efcfd1684",
+   "text": "words that change weight in place keep the room of BOTH weights, never of the heavier alone: with whole-pixel letters (Linux, Android) the lighter can be the wider, and a word breaks there and nowhere on Windows; the test swaps the two weights' font files in the page's own rules, and proves they are still swapped after each resize, measuring them large, as at 14 px both weights may round to one width; a test that rests on how wide text is runs once in CI's own browser image before the review",
+   "source": "PR 1202, CI on efcfd1684, and round 4",
    "added": "2026-12-27",
    "ref": "e2e/ops/tracks.e2e.ts",
    "automate": "test"
