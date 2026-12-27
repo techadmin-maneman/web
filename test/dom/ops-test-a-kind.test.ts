@@ -221,3 +221,26 @@ it("reads the kind again where it changed, and rings the words as they are at th
   await pressed(copy.now);
   expect(rung[1]).toMatchObject({ revision: changed });
 });
+
+it("asks whom to ring where the reader has no phone here, and rings nobody until they choose", async () => {
+  tries = { ...TRIES, phones: ["arjun.rao@maneman.test"] };
+  await open();
+  await pressed(copy.button);
+  await pressed(copy.now);
+  expect(top().textContent).toContain(copy.toChoose);
+  expect(rung).toEqual([]);
+});
+
+const unwritten: Kind = { ...KIND, draft: { version: 2, shape: { ...LIVE, brief: "" }, set: SET, approved: null } };
+it.each([
+  ["its words are not written", unwritten, TRIES, copy.missingOne(callKinds.toDo.brief)],
+  ["nobody on the team has a phone", KIND, { ...TRIES, phones: [] }, copy.noPhones],
+  ["it has no callers", KIND, { ...TRIES, callers: [] }, copy.noCallers],
+])("says why there is no way to ring where %s", async (_, itsKind, itsTries, words) => {
+  [kind, tries] = [itsKind, itsTries];
+  await open();
+  await pressed(copy.button);
+  expect(top().textContent).toContain(words);
+  expect(buttonIn(top(), copy.now)).toBeUndefined();
+  expect(buttonIn(top(), DISMISS.cancel)).toBeDefined();
+});
