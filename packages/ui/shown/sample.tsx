@@ -149,14 +149,14 @@ export function PressedOpen({ children, then }: { children: ReactNode; then?: st
     const sends = box.current?.querySelector<HTMLElement>('[type="submit"]');
     (sends ?? box.current?.querySelector<HTMLElement>('button, [role="combobox"]'))?.click();
     if (then === undefined) return;
-    // What opens is a part fetched on its own.
+    // What opens is a part fetched on its own, and a sheet takes no press until it could be read (../useRead.ts).
     const opened = new MutationObserver(() => {
       const next = document.querySelector<HTMLElement>(then);
-      if (next === null) return;
+      if (next?.closest("[data-unread]") !== null) return;
       opened.disconnect();
       next.click();
     });
-    opened.observe(document.body, { childList: true, subtree: true });
+    opened.observe(document.body, { attributeFilter: ["data-unread"], childList: true, subtree: true });
   }, [then]);
   return (
     <div className={styles.within} ref={box}>
