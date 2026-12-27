@@ -37,6 +37,7 @@ export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: 
       ref={dialog}
       {...head}
       busy={flow.busy}
+      says={step} // the choice and the share have one heading's id between them
       onClose={() => {
         onClose(flow.changed());
       }}

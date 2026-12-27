@@ -87,6 +87,7 @@
     "./QrCamera": "./QrCamera.tsx",
     "./ScanField": "./ScanField.tsx",
     "./scanned": "./scanned.ts",
+    "./second-tap": "./second-tap.ts",
     "./say": "./say.ts",
     "./SectionHead": "./SectionHead.tsx",
     "./SearchInput": "./SearchInput.tsx",

@@ -33,13 +33,16 @@ export function AddFormDrawer<Body>(props: {
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<Failure | null>(null);
-  const [incomplete, setIncomplete] = useState(false);
+  // As the press found it, so the keyboard goes to the first box left empty once, not again with each letter typed.
+  const [incomplete, setIncomplete] = useState<Failure | null>(null);
   const { leave, close, within, question } = useUnsaved(props.onClose, refused?.code === "unconfirmed");
-  const failed = incomplete && missing.length > 0 ? { code: "invalid_request", fields: missing } : refused;
+  const isIncomplete = incomplete !== null && missing.length > 0;
+  // Each box's mark goes as it is filled.
+  const marked = isIncomplete ? { code: "invalid_request", fields: missing } : refused;
   const add = () =>
     once(async () => {
       setRefused(null);
-      setIncomplete(missing.length > 0);
+      setIncomplete(missing.length > 0 ? { code: "invalid_request", fields: missing } : null);
       if (missing.length > 0) return;
       const answer = await props.send();
       if (answer.ok) props.onAdded(answer.body);
@@ -63,10 +66,10 @@ export function AddFormDrawer<Body>(props: {
           void add();
         }}
       >
-        <RefusedBoxes.Provider value={(box) => boxError(errors, failed, box)}>
+        <RefusedBoxes.Provider value={(box) => boxError(errors, marked, box)}>
           {within(typeof props.children === "function" ? props.children(leave) : props.children)}
         </RefusedBoxes.Provider>
-        <Refused errors={errors} failed={failed} boxes={props.boxes} />
+        <Refused errors={errors} failed={isIncomplete ? incomplete : refused} boxes={props.boxes} />
       </form>
       {question}
     </Drawer>

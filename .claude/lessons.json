@@ -8925,6 +8925,35 @@
    "added": "2026-12-27",
    "ref": "test/node/architecture/one-question.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M753",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "What goes from under a finger uncovers something as surely as what comes: a panel that closes, or a screen that arrives, leaves a button where the last press was, so a second tap on one spot counts only half a second after what stands there changed.",
+   "source": "PR 71, review round 10 (security)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-second-tap.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M754",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "What takes the keyboard to a box marked wrong does so once for each press: a refusal made anew as the form is drawn moves it with every letter typed, so it is kept as the press found it.",
+   "source": "PR 71, review round 10 (logic)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-call-kept.test.ts",
+   "automate": "test"
   }
  ]
 }

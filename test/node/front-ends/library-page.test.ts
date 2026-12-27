@@ -53,6 +53,7 @@ const DRAWS_NOTHING = [
   "refresh",
   "say",
   "scanned",
+  "second-tap",
   "sheetHistory",
   "target",
   "type",

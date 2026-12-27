@@ -1,6 +1,7 @@
 // What is kept from one AI call beside its score (apps/ops/src/calls/): a note, and a caller to test its kind with, neither
 // of them a verdict. Every person and word is made up.
 
+import { act } from "react";
 import { describe, expect, it } from "vitest";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { alertSaid, ARJUN, plain, press, top, type } from "./ops-call-fixtures.ts";
@@ -35,6 +36,22 @@ describe("what is kept from a call", () => {
     await press(copy.keep.add);
     expect(document.querySelector("dialog")).toBeNull();
     expect(document.body.textContent).toContain(copy.keep.done);
+  });
+
+  it("leaves the keyboard in the box typed in, while others are still empty", async () => {
+    await show();
+    await press(copy.keep.title);
+    await press(copy.keep.add);
+    const boxes = [...top().querySelectorAll<HTMLElement>("input, textarea")];
+    expect(boxes.indexOf(document.activeElement as HTMLElement)).toBe(0);
+    for (const at of [0, 2]) {
+      act(() => {
+        boxes[at]?.focus();
+      });
+      type("Has", at);
+      type("Has to", at);
+      expect(boxes.indexOf(document.activeElement as HTMLElement)).toBe(at);
+    }
   });
 
   it("tells what somebody agreed with while a test caller was kept, and can still be agreed with", async () => {

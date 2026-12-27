@@ -13,6 +13,7 @@ import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
+import { changedUnderfoot } from "../../packages/ui/second-tap.ts";
 import { deleting, review } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -109,6 +110,9 @@ const enter = (repeat: boolean) => {
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
+  // The clock starts again with each test, so the last panel of the one before is not still to come.
+  changedUnderfoot();
+  vi.advanceTimersByTime(500);
   sent = 0;
   page = document.createElement("div");
   document.body.append(page);
@@ -123,10 +127,12 @@ afterEach(() => {
 });
 
 describe.each(PLACES)("a question %s", (_place, asks, opener, yes) => {
+  /** The page, and the drawer it asks from, there long enough to be pressed. */
   const open = () => {
     act(() => {
       root.render(asks());
     });
+    wait(500);
   };
 
   it.each([60, 150, 300, 450])("sends nothing by a second tap %i ms after the one that asked", (ms) => {
@@ -169,6 +175,7 @@ describe.each(PLACES.filter(([, asks]) => asks !== askFirst))("a question %s", (
     act(() => {
       root.render(asks());
     });
+    wait(500);
     tap(opener);
     wait(500);
     enter(false);

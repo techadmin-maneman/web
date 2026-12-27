@@ -8,7 +8,8 @@ export const SECOND_TAPS = [60, 150, 300, 450];
 
 /** Taps what `opener` is, at its right, where a question's act comes to stand, and the same spot again `after` ms. */
 export async function tapTwice(page: Page, opener: Locator, after: number): Promise<void> {
-  await opener.scrollIntoViewIfNeeded();
+  // Once it takes a press: nothing in a sheet does in its first half second.
+  await opener.click({ trial: true });
   const box = await opener.boundingBox();
   if (box === null) throw new Error("nothing to tap");
   const spot = [box.x + box.width * 0.75, box.y + box.height / 2] as const;

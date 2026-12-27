@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { isFocusFree } from "./arrival.ts";
 import { leave } from "./overlay-leave.ts";
+import { changedUnderfoot } from "./second-tap.ts";
 
 /** The dialogs open now, in the order they were opened, which is not always the page's: a drawer is drawn at its end. */
 const opened: Element[] = [];
@@ -90,7 +91,10 @@ function watchLeaving(shown: HTMLDialogElement) {
   const closed = (event: Event) => {
     if (event.target !== shown) return;
     if (shown.open) stays();
-    else goes();
+    else {
+      goes();
+      changedUnderfoot();
+    }
     tell();
   };
   shown.addEventListener("beforetoggle", about);
@@ -124,11 +128,13 @@ export function useModal(dialog: RefObject<HTMLDialogElement | null>): RefObject
     openers.set(shown, document.activeElement);
     shown.showModal();
     opened.push(shown);
+    changedUnderfoot();
     tell();
     return () => {
       leaving.current = true;
       watched.goes();
       watched.stop();
+      if (shown.open) changedUnderfoot();
       shown.close();
       handBack(shown);
       opened.splice(opened.indexOf(shown), 1);
