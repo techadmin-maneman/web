@@ -1,10 +1,10 @@
-// The words of the date range and the time picker, beside the kit's others (./words.ts) and apart from them: every page
+// The words of the calendar and the time picker, beside the kit's others (./words.ts) and apart from them: every page
 // loads those first, and no page opens on a calendar.
 
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { counted } from "@maneman/web-kit/figures";
 
-/** A period's days, picked or typed (./DateRange.tsx, ./Calendar.tsx). */
+/** A day, a month or a period, picked or typed (./DatePicker.tsx, ./DateRange.tsx, ./Calendar.tsx). */
 export const DATES = {
   /** A form's name for its two days. */
   dates: "Dates",
@@ -32,6 +32,7 @@ export const DATES = {
   previousMonth: "Previous month",
   nextMonth: "Next month",
   unread: "Type a day like 5 Nov.",
+  unreadMonth: "Type a month like Sep 2026.",
   earliest: (day: string) => `${day} at the earliest.`,
   latest: (day: string) => `${day} at the latest.`,
 } as const;

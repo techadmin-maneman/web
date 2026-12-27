@@ -1,10 +1,11 @@
 // The twelve months of a year, three to a row, the year between two arrows: what a calendar's month's name opens
-// (./Calendar.tsx). One tab stop, as the calendar's days have: the arrow keys move by a month and by a row, Home and End to
-// the row's ends, Page Up and Page Down by a year. It takes the keyboard as it opens.
+// (./Calendar.tsx), and takes the keyboard as it opens; and what a box for a month opens (./DayPanel.tsx). One tab stop, as
+// the calendar's days have: the arrow keys move by a month and by a row, Home and End to the row's ends, Page Up and Page
+// Down by a year.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { fullMonth, shortMonth } from "@maneman/web-kit/dates";
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { addMonths, clamped, monthOf, within, type DayLimits } from "./calendar-days.ts";
 import { classes } from "./classes.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -93,24 +94,37 @@ function MonthCell(props: {
 }
 
 export function CalendarMonths(props: {
-  /** The one the calendar shows. */
+  /** The month chosen, or the one the calendar shows; "" for none. */
   readonly chosen: string;
   /** This month. */
   readonly today: string;
   /** The first and last day, or month, that may be chosen. */
   readonly limits: DayLimits;
   readonly say: (text: string) => string;
+  /** On its own, for a box: counts each time the keyboard is to go into it. */
+  readonly into?: number;
   readonly onPick: (month: string) => void;
 }) {
-  const { chosen, today, say } = props;
+  const { chosen, today, say, into } = props;
   const limits = inMonths(props.limits);
-  const [at, setAt] = useState(() => clamped(chosen, limits));
+  const [at, setAt] = useState(() => clamped(chosen === "" ? today : chosen, limits));
+  const [seen, setSeen] = useState(chosen);
+  // A month typed meanwhile is turned to.
+  if (chosen !== seen) {
+    setSeen(chosen);
+    if (chosen !== "") setAt(clamped(chosen, limits));
+  }
   const part = useRef<HTMLDivElement>(null);
-  const moved = useRef(true);
+  const moved = useRef(into === undefined);
+  const goIn = () => part.current?.querySelector<HTMLElement>('[data-month][tabindex="0"]')?.focus();
   useLayoutEffect(() => {
-    if (moved.current) part.current?.querySelector<HTMLElement>('[data-month][tabindex="0"]')?.focus();
+    if (moved.current) goIn();
     moved.current = false;
   });
+  // Once the panel it stands in is shown, which takes no keyboard before.
+  useEffect(() => {
+    if (into !== undefined && into > 0) goIn();
+  }, [into]);
   const year = Number(at.slice(0, 4));
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const month = event.target instanceof HTMLElement ? event.target.dataset.month : undefined;
@@ -130,7 +144,7 @@ export function CalendarMonths(props: {
     setAt(clamped(addMonths(at, by * 12), limits));
   };
   return (
-    <div ref={part} className={styles.year}>
+    <div ref={part} className={classes(styles.year, into !== undefined && classes(styles.calendar, styles.single))}>
       <div className={styles.head}>
         <Turn by={-1} year={year} limits={limits} onTurn={turn} />
         <span className={typeLook("card", styles.name)} role="status">

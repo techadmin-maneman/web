@@ -1,12 +1,12 @@
-// One month or two side by side, each day a button, to choose a period's two days (./DateRange.tsx). A tab stop of one: the
-// arrow keys move by a day and a week, Home and End to the week's ends, Page Up and Page Down by a month, as WAI-ARIA's
-// date grid has them, and the months follow. A day outside the limits is drawn but cannot be chosen. A month's name opens
-// the year's twelve over its days (./CalendarMonths.tsx); Escape goes back.
+// One month or two side by side, each day a button, to choose one day (./DatePicker.tsx) or a period's two
+// (./DateRange.tsx). A tab stop of one: the arrow keys move by a day and a week, Home and End to the week's ends, Page Up
+// and Page Down by a month, as WAI-ARIA's date grid has them, and the months follow. A day outside the limits is drawn but
+// cannot be chosen. A month's name opens the year's twelve over its days (./CalendarMonths.tsx); Escape goes back.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { addDays, fullMonth, shortWeekday, weekStart, weekdayDate } from "@maneman/web-kit/dates";
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   addMonths,
   clamped,
@@ -142,17 +142,22 @@ function stopOf(
 }
 
 interface CalendarProps {
+  /** The period's two days; one day alone is both. */
   readonly range: DayRange;
   readonly today: string;
   readonly months: 1 | 2;
   readonly limits: DayLimits;
+  /** One day, taken as it is pressed: what the calendar stands in closes, and has the keyboard. */
+  readonly one?: boolean;
+  /** Counts each time the keyboard is to go into it; 0 leaves it where it is. */
+  readonly into?: number;
   /** A period being typed, whose months it turns to each time another is given. */
   readonly looking: DayRange | null;
   /** Each of its words as the app says it: a month's name, a day's. */
   readonly say: Say;
   readonly onPick: (day: string) => void;
   /** The day the pointer is on, null once it leaves: the period is drawn to it while its second day is awaited. */
-  readonly onOver: (day: string | null) => void;
+  readonly onOver?: (day: string | null) => void;
 }
 
 /** The first month drawn, the period's as it opens and that of each typed since; and which way it was last turned. */
@@ -240,24 +245,29 @@ function Side(props: {
 }
 
 /** The keyboard, once what it moved to is drawn: on the day the tab stops at, or on the name of the month at a place. */
-function useKeyboardIn() {
+function useKeyboardIn(into: number) {
   const frame = useRef<HTMLDivElement>(null);
   const next = useRef<"day" | number | null>(null);
+  const goIn = () => frame.current?.querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus();
   useLayoutEffect(() => {
     const { current: to } = next;
-    if (to === "day") frame.current?.querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus();
+    if (to === "day") goIn();
     else if (to !== null) frame.current?.querySelectorAll<HTMLElement>("[data-names]")[to]?.focus();
     next.current = null;
   });
+  // Once the panel it stands in is shown, which takes no keyboard before.
+  useEffect(() => {
+    if (into > 0) goIn();
+  }, [into]);
   return [frame, next] as const;
 }
 
 /** The months drawn, the day the tab stops at, and what each press and key does to them. */
 function useTurning(props: CalendarProps) {
-  const { months, limits } = props;
+  const { months, limits, one = false, into = 0 } = props;
   const { first, turned, turn, choosing, setChoosing } = useFirstMonth(props);
   const [at, setAt] = useState<string | null>(null);
-  const [frame, keyboard] = useKeyboardIn();
+  const [frame, keyboard] = useKeyboardIn(into);
   const last = addMonths(first, months - 1);
   // While one of two shows the year, the tab stops in the other.
   const stop = stopOf([choosing === 0 ? last : first, choosing === 1 ? first : last], at, props);
@@ -293,7 +303,7 @@ function useTurning(props: CalendarProps) {
     turn(addMonths(first, by));
   };
   const onPick = (day: string) => {
-    keyboard.current = "day";
+    if (!one) keyboard.current = "day";
     setAt(day);
     props.onPick(day);
   };
@@ -311,7 +321,7 @@ export function Calendar(props: CalendarProps) {
       ref={frame}
       className={classes(styles.calendar, months === 1 && styles.single)}
       onPointerLeave={() => {
-        props.onOver(null);
+        props.onOver?.(null);
       }}
     >
       {choosing === null && step(-1)}
@@ -346,7 +356,9 @@ export function Calendar(props: CalendarProps) {
               stop={stop}
               say={say}
               onPick={on.onPick}
-              onOver={props.onOver}
+              onOver={(day) => {
+                props.onOver?.(day);
+              }}
               onKeyDown={on.onKeyDown}
             />
           </Side>

@@ -1,7 +1,7 @@
 // What a person types into a date range or a time picker, read as the day or the time it names (packages/web-kit/typed.ts).
 
 import { describe, expect, it } from "vitest";
-import { typedDay, typedTime } from "../../../packages/web-kit/typed.ts";
+import { typedDay, typedMonth, typedTime } from "../../../packages/web-kit/typed.ts";
 
 describe("a day typed", () => {
   it.each([
@@ -22,6 +22,27 @@ describe("a day typed", () => {
     "reads no day in “%s”",
     (typed) => {
       expect(typedDay(typed, 2026)).toBeNull();
+    },
+  );
+});
+
+describe("a month typed", () => {
+  it.each([
+    ["Sep 2026", "2026-09"],
+    ["september 26", "2026-09"],
+    ["9/26", "2026-09"],
+    ["09-2026", "2026-09"],
+    ["2026-09", "2026-09"],
+    [" Dec ", "2026-12"],
+    ["Jan 2027", "2027-01"],
+  ])("reads %s", (typed, month) => {
+    expect(typedMonth(typed, 2026)).toBe(month);
+  });
+
+  it.each(["", "9", "13/26", "0/26", "2026", "2026-13", "5 Sep 2026", "2026-09-05", "soon", "926"])(
+    "reads no month in “%s”",
+    (typed) => {
+      expect(typedMonth(typed, 2026)).toBeNull();
     },
   );
 });

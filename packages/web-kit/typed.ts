@@ -1,5 +1,6 @@
-// A day or a time as a person types it into a picker (@maneman/ui/DateRange, @maneman/ui/TimePicker), read as the value
-// it stands for, or null for words that name none. Days are read the Indian way round, the day before the month.
+// A day, a month or a time as a person types it into a picker (@maneman/ui/DatePicker, @maneman/ui/DateRange,
+// @maneman/ui/TimePicker), read as the value it stands for, or null for words that name none. Days are read the Indian
+// way round, the day before the month.
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
 
@@ -36,6 +37,16 @@ export function typedDay(typed: string, thisYear: number): string | null {
   const parts = /^(\d{1,2})[\s/.-]*(\d{1,2}|[a-z]{3,9})(?:[\s,/.-]+(\d{4}|\d{2}))?$/.exec(text);
   if (parts === null || /^\d{3,4}$/.test(text)) return null;
   return dayOf(yearOf(parts[3], thisYear), monthOf(parts[2] ?? ""), Number(parts[1]));
+}
+
+/** "Sep 2026", "september 26", "Sep", "9/26", "09-2026" or "2026-09" as YYYY-MM; null for anything else. */
+export function typedMonth(typed: string, thisYear: number): string | null {
+  const text = typed.trim().toLowerCase();
+  const iso = /^(\d{4})-(\d{1,2})$/.exec(text);
+  const parts = iso ?? /^(\d{1,2}(?=[\s,/.-])|[a-z]{3,9})(?:[\s,/.-]+(\d{4}|\d{2}))?$/.exec(text);
+  if (parts === null) return null;
+  const [year, month] = iso === null ? [parts[2], parts[1]] : [parts[1], parts[2]];
+  return dayOf(yearOf(year, thisYear), monthOf(month ?? ""), 1)?.slice(0, 7) ?? null;
 }
 
 /**
