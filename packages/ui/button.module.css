@@ -207,6 +207,8 @@
   }
 
   .secondary {
+    composes: held from "./pressed.module.css";
+
     --button-fill: var(--ui-quiet);
     --button-pressed: var(--ui-pressed);
 
@@ -262,10 +264,6 @@
   .button:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
     background: var(--button-pressed);
     transition: none;
-  }
-
-  .secondary.danger:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
-    color: var(--status-error-pressed);
   }
 
   /* ---- Not usable ----------------------------------------------------------- */

@@ -14,6 +14,7 @@ import { expectBadgeInColumn, expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { CLOSE, DISMISS, firstShown, states } from "../../packages/ui/words.ts";
+import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { inCurrency } from "../../packages/web-kit/money.ts";
 import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
 import { BOOK as PURCHASING_BOOK, posted } from "./purchasing-fixtures.ts";
@@ -362,7 +363,7 @@ test("narrows the claims to the days they were drafted on, and the pieces to the
   await expectDaysNarrow(
     page.getByRole("search", { name: copy.returns.find }),
     { from: "2026-10-01", to: "2026-10-01" },
-    { kept: row(PIECE.piece_code), gone: row(spring.piece_code) },
+    { kept: row(codeWhole(PIECE.piece_code)), gone: row(codeWhole(spring.piece_code)) },
   );
 });
 
@@ -648,16 +649,16 @@ test("claims a returned hair patch inside its warranty, and writes off another w
     "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer),
   });
   const pieces = page.getByRole("region", { name: copy.returns.title });
-  await expect(pieces.getByRole("row").filter({ hasText: PIECE.piece_code })).toContainText(
+  await expect(pieces.getByRole("row").filter({ hasText: codeWhole(PIECE.piece_code) })).toContainText(
     copy.returns.until("Sun 20 Dec"),
   );
-  const lateRow = pieces.getByRole("row").filter({ hasText: late.piece_code });
+  const lateRow = pieces.getByRole("row").filter({ hasText: codeWhole(late.piece_code) });
   await expect(lateRow.getByRole("button", { name: copy.returns.claim })).toHaveCount(0);
 
   const claim = posted(page, "/api/returned-pieces/ret-1/claim");
   await pieces
     .getByRole("row")
-    .filter({ hasText: PIECE.piece_code })
+    .filter({ hasText: codeWhole(PIECE.piece_code) })
     .getByRole("button", { name: copy.returns.claim })
     .click();
   await claim;
@@ -720,14 +721,14 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   await expect(page.getByRole("region", { name: copy.claims.title })).toHaveCount(0);
   await pieces
     .getByRole("row")
-    .filter({ hasText: PIECE.piece_code })
+    .filter({ hasText: codeWhole(PIECE.piece_code) })
     .getByRole("button", { name: copy.returns.claim })
     .click();
   await expect(page.getByRole("alert")).toContainText(`${PIECE.piece_code}: ${copy.errors.not_permitted}`);
 
   await pieces
     .getByRole("row")
-    .filter({ hasText: late.piece_code })
+    .filter({ hasText: codeWhole(late.piece_code) })
     .getByRole("button", { name: copy.returns.writeOff })
     .click();
   const drawer = page.getByRole("dialog", { name: copy.returns.writeOffLabel(late.piece_code) });

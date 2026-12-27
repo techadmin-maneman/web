@@ -11,7 +11,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, DELETION_REQUESTS, fails, json, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
+import {
+  answer,
+  decidedBy,
+  DELETION_REQUESTS,
+  fails,
+  json,
+  TASKS_READ_ON,
+  type Call,
+  type OpsReply,
+} from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import * as decisionsCopy from "../../apps/ops/src/content/decisions.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
@@ -59,7 +68,9 @@ const CHAT_DELETED = decisionsCopy.deletions.queue.chatDeleted;
 
 async function open(page: Page, decision = json({ state: "done" })): Promise<void> {
   await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, { "GET /api/deletion-requests": json(DELETION_REQUESTS), [DECIDE]: decision });
+  const left = { ...DELETION_REQUESTS, requests: DELETION_REQUESTS.requests.slice(1) };
+  const { read, write } = decidedBy(DELETION_REQUESTS, left, decision);
+  await answer(page, { "GET /api/deletion-requests": read, [DECIDE]: write });
   await page.goto("/deletion-requests");
   await expect(page.getByRole("heading", { level: 1, name: decisionsCopy.deletions.title })).toBeVisible();
 }

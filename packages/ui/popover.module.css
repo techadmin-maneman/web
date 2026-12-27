@@ -9,6 +9,8 @@
   }
 
   .trigger {
+    composes: opened from "./pressed.module.css";
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -50,6 +52,8 @@
   /* A picker's button: a box as a select is, showing what is chosen, its arrow at the end. */
   .field,
   .box {
+    composes: opened from "./pressed.module.css";
+
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
@@ -222,6 +226,8 @@
   }
 
   .item {
+    composes: held from "./pressed.module.css";
+
     display: flex;
     align-items: center;
     flex-shrink: 0;

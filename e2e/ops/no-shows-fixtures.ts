@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "../support.ts";
 import {
   answer,
+  decidedBy,
   CHARGE_PREVIEW,
   DAY_MONEY,
   DECIDED,
@@ -41,13 +42,14 @@ export async function open(
   path = "/payments",
   ruling = json({ ruled: true }),
 ): Promise<void> {
+  const cases = decidedBy(NO_SHOWS, { ...NO_SHOWS, cases: NO_SHOWS.cases.slice(1) }, decision);
   await answer(page, {
     "GET /api/payments": json(DAY_MONEY),
-    "GET /api/no-shows": json(NO_SHOWS),
+    "GET /api/no-shows": cases.read,
     "GET /api/no-shows/disputes": json(DISPUTES),
     "GET /api/no-shows/decided": json(DECIDED),
     [PREVIEW]: json(CHARGE_PREVIEW),
-    [DECIDE]: decision,
+    [DECIDE]: cases.write,
     [RULE]: ruling,
   });
   await page.clock.setFixedTime(TASKS_READ_ON);

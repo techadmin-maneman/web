@@ -19,6 +19,8 @@
 
   /* Its state sets --row-ground, and it alone paints it, as a row does (./list-row.module.css). */
   .foldSummary {
+    composes: held from "./pressed.module.css";
+
     --row-ground: transparent;
 
     display: flex;
@@ -77,11 +79,6 @@
   .fold > .foldSummary:active,
   .fold[open] > .foldSummary:active {
     --row-ground: var(--ui-pressed);
-    --ui-text-muted: var(--ui-text-pressed);
-    --ui-text-soft: var(--ui-text-pressed);
-    --status-note: var(--ui-text-pressed);
-    --status-error: var(--status-error-pressed);
-    --ui-error: var(--status-error-pressed);
   }
 
   .foldSummary:focus-visible {

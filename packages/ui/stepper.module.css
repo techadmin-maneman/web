@@ -12,6 +12,8 @@
   }
 
   .key {
+    composes: held from "./pressed.module.css";
+
     display: grid;
     flex-shrink: 0;
     place-items: center;

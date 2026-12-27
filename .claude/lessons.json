@@ -8432,6 +8432,19 @@
   },
   {
    "id": "M718",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared ground made darker or lighter: every part that takes it, in every stylesheet, takes the inks that read on it from the one shared rule, and a check fails on a part that does not, rather than the parts at hand being mended one by one",
+   "source": "PR 72, the join's audit",
+   "added": "2026-12-27",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M719",
    "class": "form",
    "triggers": [
     "form",
@@ -8445,7 +8458,7 @@
    "automate": "test"
   },
   {
-   "id": "M719",
+   "id": "M720",
    "class": "logic",
    "triggers": [
     "list",
@@ -8460,7 +8473,7 @@
    "automate": "test"
   },
   {
-   "id": "M720",
+   "id": "M721",
    "class": "async",
    "triggers": [
     "async",
@@ -8474,7 +8487,7 @@
    "automate": "test"
   },
   {
-   "id": "M721",
+   "id": "M722",
    "class": "async",
    "triggers": [
     "search",
@@ -8488,7 +8501,7 @@
    "automate": "test"
   },
   {
-   "id": "M722",
+   "id": "M723",
    "class": "async",
    "triggers": [
     "async",
@@ -8502,7 +8515,7 @@
    "automate": "test"
   },
   {
-   "id": "M723",
+   "id": "M724",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8517,7 +8530,7 @@
    "automate": "visual"
   },
   {
-   "id": "M724",
+   "id": "M725",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8531,7 +8544,7 @@
    "automate": "test"
   },
   {
-   "id": "M725",
+   "id": "M726",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8545,7 +8558,7 @@
    "automate": "test"
   },
   {
-   "id": "M726",
+   "id": "M727",
    "class": "ui",
    "triggers": [
     "style"
@@ -8558,7 +8571,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M728",
    "class": "form",
    "triggers": [
     "form",
@@ -8572,7 +8585,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M729",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8587,7 +8600,7 @@
    "automate": "visual"
   },
   {
-   "id": "M729",
+   "id": "M730",
    "class": "form",
    "triggers": [
     "form",
@@ -8601,7 +8614,7 @@
    "automate": "test"
   },
   {
-   "id": "M730",
+   "id": "M731",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8616,7 +8629,7 @@
    "automate": "test"
   },
   {
-   "id": "M731",
+   "id": "M732",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8631,7 +8644,7 @@
    "automate": "test"
   },
   {
-   "id": "M732",
+   "id": "M733",
    "class": "form",
    "triggers": [
     "form",
@@ -8645,7 +8658,7 @@
    "automate": "test"
   },
   {
-   "id": "M733",
+   "id": "M734",
    "class": "form",
    "triggers": [
     "form",
@@ -8659,7 +8672,7 @@
    "automate": "test"
   },
   {
-   "id": "M734",
+   "id": "M735",
    "class": "async",
    "triggers": [
     "async",
@@ -8673,7 +8686,7 @@
    "automate": "test"
   },
   {
-   "id": "M735",
+   "id": "M736",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8687,7 +8700,7 @@
    "automate": "test"
   },
   {
-   "id": "M736",
+   "id": "M737",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8702,7 +8715,7 @@
    "automate": "test"
   },
   {
-   "id": "M737",
+   "id": "M738",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8717,7 +8730,7 @@
    "automate": "test"
   },
   {
-   "id": "M738",
+   "id": "M739",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8731,7 +8744,7 @@
    "automate": "test"
   },
   {
-   "id": "M739",
+   "id": "M740",
    "class": "state",
    "triggers": [
     "ui",
@@ -8745,7 +8758,7 @@
    "automate": "test"
   },
   {
-   "id": "M740",
+   "id": "M741",
    "class": "state",
    "triggers": [
     "ui",

@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Call } from "./fixtures.ts";
+import { answer, decidedBy, fails, HELD, json, REFERRERS, TASKS_READ_ON, type Answer, type Call } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { expectTotals } from "./table-fits.ts";
@@ -16,12 +16,16 @@ const FIRST = "Rohit Malhotra → Vikram Sethi";
 const GRANT = HELD.held[0]?.id ?? "";
 const DECIDE: Call = `POST /api/referrals/${GRANT}/decision`;
 
+/** The held list, and the decision that takes its first grant off it. */
+const decided = (decision: Answer) => decidedBy(HELD, { ...HELD, held: HELD.held.slice(1) }, decision);
+
 async function open(page: Page, decision = json({ state: "approved" }), path = "/referrals"): Promise<void> {
   await page.clock.setFixedTime(TASKS_READ_ON);
+  const { read, write } = decided(decision);
   await answer(page, {
-    "GET /api/referrals/held": json(HELD),
+    "GET /api/referrals/held": read,
     "GET /api/referrers": json(REFERRERS),
-    [DECIDE]: decision,
+    [DECIDE]: write,
   });
   await page.goto(path);
   await expect(page.getByRole("heading", { name: opsCopy.referrals.queue.title })).toBeVisible();
@@ -204,8 +208,9 @@ test("shows the figures a decision moved, with more referrers on their way", asy
   if (first === undefined) throw new Error("the fixture has no referrer");
   let granted = first.granted;
   await page.clock.setFixedTime(TASKS_READ_ON);
+  const { read, write } = decided(json({ state: "approved" }));
   await answer(page, {
-    "GET /api/referrals/held": json(HELD),
+    "GET /api/referrals/held": read,
     "GET /api/referrers": async (route) => {
       const more = route.request().url().includes("cursor=");
       if (more) await held;
@@ -214,7 +219,7 @@ test("shows the figures a decision moved, with more referrers on their way", asy
     },
     [DECIDE]: (route) => {
       granted += 41;
-      return json({ state: "approved" })(route);
+      return write(route);
     },
   });
   await page.goto("/referrals");

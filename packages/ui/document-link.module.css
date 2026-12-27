@@ -4,6 +4,8 @@
 
 @layer ui {
   .document {
+    composes: held from "./pressed.module.css";
+
     display: flex;
     align-items: center;
     justify-content: space-between;
