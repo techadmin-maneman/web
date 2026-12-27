@@ -168,7 +168,7 @@ test("tells what each of our assistant’s calls came to, under the contacts", a
       null,
     ],
     [
-      "Assistant’s call, asked not to be called · New leadAsked us not to call again. Calls and messages have stopped.10:12 am",
+      "Assistant’s call, asked not to be called · New leadAsked us not to call again. Calls and offers have stopped.10:12 am",
       null,
     ],
     ["Assistant’s call, no answer · New lead10:12 am", null],

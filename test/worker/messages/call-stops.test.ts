@@ -6,7 +6,8 @@ import type { ConsentSource } from "../../../src/policy/consents.ts";
 import { mayBeCalledSql } from "../../../src/domain/messages/call-stops.ts";
 import { stopBeforeKnown, stopByReply, toldToStop, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { REACH } from "../../../src/domain/privacy/reached-by.ts";
+import { aConsent, aTechnician, aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const PERSON = "55555555-5555-4555-8555-5555555555c1";
@@ -52,17 +53,47 @@ describe("someone who asks us to stop", () => {
     expect(await mayBeCalled()).toBe(false);
   });
 
-  it("gets no message either, said on a call", async () => {
-    await env.DB.batch(toldToStop(env.DB, { ...said, source: "on_call" }));
-    const { results } = await env.DB.prepare(
-      "SELECT purpose, granted, source FROM consents WHERE person_id = ?1 ORDER BY purpose",
-    )
-      .bind(PERSON)
-      .all();
-    expect(results).toEqual([
-      { purpose: "whatsapp_launches", granted: 0, source: "on_call" },
-      { purpose: "whatsapp_visits", granted: 0, source: "on_call" },
+  const consents = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT purpose, granted, source FROM consents WHERE person_id = ?1 ORDER BY purpose, created_at",
+      )
+        .bind(PERSON)
+        .all()
+    ).results;
+
+  it.each([true, false])(
+    "is told of no launch either, said on a call, and keeps their word on visits: launches agreed to, %s",
+    async (isAgreed) => {
+      const at = { created_at: "2026-10-01T06:00:00Z", source: "app_profile" } as const;
+      await aConsent(PERSON, { purpose: "whatsapp_visits", ...at });
+      if (isAgreed) await aConsent(PERSON, { purpose: "whatsapp_launches", ...at });
+      await env.DB.batch(toldToStop(env.DB, { ...said, source: "on_call" }));
+      const yes = { purpose: "whatsapp_launches", granted: 1, source: "app_profile" };
+      expect(await consents()).toEqual([
+        ...(isAgreed ? [yes] : []),
+        { purpose: "whatsapp_launches", granted: 0, source: "on_call" },
+        { purpose: "whatsapp_visits", granted: 1, source: "app_profile" },
+      ]);
+    },
+  );
+
+  it("gets no message of either kind, said to staff", async () => {
+    await env.DB.batch(toldToStop(env.DB, { ...said, source: "told_staff", staff: { kind: "staff", id: "ops" } }));
+    expect(await consents()).toEqual([
+      { purpose: "whatsapp_launches", granted: 0, source: "told_staff" },
+      { purpose: "whatsapp_visits", granted: 0, source: "told_staff" },
     ]);
+  });
+
+  it("is not offered to Growth to call, where a client never asked about launches says it on a call", async () => {
+    const reach = () =>
+      env.DB.prepare(`SELECT ${REACH} AS reach FROM people client WHERE client.id = ?1`).bind(PERSON).first("reach");
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(PERSON).run();
+    await aConsent(PERSON, { purpose: "whatsapp_visits", created_at: "2026-10-01T06:00:00Z" });
+    expect(await reach()).toBe("call");
+    await env.DB.batch(toldToStop(env.DB, { ...said, source: "on_call" }));
+    expect(await reach()).toBe("none");
   });
 
   it("may be called once they agree anew to be contacted", async () => {

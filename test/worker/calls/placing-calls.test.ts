@@ -320,13 +320,13 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
     expect(stop.mock.calls).toEqual([[line.idOf(line.asked[0]?.reference ?? "")]]);
   });
 
-  it("stops our calls and messages once they ask on one", async () => {
+  it("stops our calls and offers once they ask on one, and leaves their word on visits", async () => {
     await minute(0);
     line.ends(await reference(), { result: "asked_not_to_be_called", seconds: 12 });
     await minute(3);
     expect(await env.DB.prepare("SELECT source FROM call_stops").first("source")).toBe("on_call");
-    const no = "SELECT COUNT(*) AS n FROM consents WHERE person_id = ?1 AND granted = 0 AND purpose LIKE 'whatsapp%'";
-    expect(await env.DB.prepare(no).bind(PERSON).first("n")).toBe(2);
+    const no = "SELECT purpose FROM consents WHERE person_id = ?1 AND granted = 0";
+    expect((await env.DB.prepare(no).bind(PERSON).all()).results).toEqual([{ purpose: "whatsapp_launches" }]);
   });
 
   it.each([

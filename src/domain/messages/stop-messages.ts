@@ -154,15 +154,17 @@ export const stopBeforeKnown = (
 ];
 
 /**
- * Someone told staff, or said on a call, not to contact them again: their no to our calls and to each of our WhatsApp
- * messages, for a batch of the caller's.
+ * Someone told staff, or said on a call, not to contact them again: their no to our calls and to our WhatsApp messages,
+ * for a batch of the caller's. One said on a call leaves their yes to messages about their visits, for a visit booked;
+ * the rest sent under it is stopped as it goes (../../lib/asked-not.ts).
  */
 export function toldToStop(
   db: D1Database,
   told: Pick<Withdrawal, "personId" | "requestId" | "now"> &
     ({ readonly source: "told_staff"; readonly staff: AuditActor } | { readonly source: "on_call" }),
 ): D1PreparedStatement[] {
-  const no: Withdrawal = { ...told, purposes: MESSAGE_PURPOSES, ipHash: null };
+  const purposes = told.source === "on_call" ? (["whatsapp_launches"] as const) : MESSAGE_PURPOSES;
+  const no: Withdrawal = { ...told, purposes, ipHash: null };
   const given = no.purposes.map((purpose) => withdrawalStatements(db, no, purpose));
   return [...statementsOf([...given, ...noToUnanswered(db, no)]), stopCalls(db, told)];
 }

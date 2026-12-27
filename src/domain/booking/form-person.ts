@@ -86,7 +86,7 @@ export function formPerson(
             granted: false,
             notice: WITHDRAWAL_NOTICE,
             source: "told_staff",
-            rule: "if_asked_not",
+            rule: "if_asked_not_of_it",
             ipHash: null,
             givenAt: at,
           }).statement,

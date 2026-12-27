@@ -130,6 +130,31 @@ describe.each(MAY_HOLD_A_WISH)("what tells of no visit booked waits where %s", (
   });
 });
 
+describe("a stop said on a call, once on record", () => {
+  const theStep = () =>
+    env.DB.prepare("SELECT result FROM flow_steps_done WHERE kind = 'message'").first<string>("result");
+  beforeEach(() =>
+    env.DB.batch(toldToStop(env.DB, { personId: PERSON, requestId: "made-up", now: before(60), source: "on_call" })),
+  );
+
+  it("leaves what tells of a visit booked", async () => {
+    await aVisit({
+      ...{ person_id: PERSON, technician_id: "t1", type: "service", status: "scheduled" },
+      ...{ window_start: later(DAY).toISOString(), first_seen_at: LONG_AGO },
+    });
+    await remindOfTomorrow(EVENING);
+    expect(await theStep()).toBe("sent");
+  });
+
+  it("stops what tells of no visit booked", async () => {
+    const expiresAt = new Date("2026-10-21T18:29:59.999Z");
+    const now = new Date("2026-01-05T12:30:00.000Z");
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now, expiresAt }).run();
+    await remindOfCredits(EVENING);
+    expect(await theStep()).toBe("not_sent");
+  });
+});
+
 it("a wish told to staff, once on record, stops what tells of their visits too", async () => {
   await aVisit({
     ...{ person_id: PERSON, technician_id: "t1", type: "service", status: "scheduled" },

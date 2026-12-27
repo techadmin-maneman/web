@@ -90,6 +90,8 @@ interface Reach {
   readonly visitAhead: boolean;
   /** Their latest word on WhatsApp about their visits, and about launches. */
   readonly agreedToVisits: boolean;
+  /** Whether a stop said on a call stands over the first, but for what is about a visit booked. */
+  readonly stoppedOnCall: boolean;
   readonly agreedToLaunches: boolean;
   /** Whether the reminder hour has come where they are. */
   readonly hourCame: boolean;
@@ -144,9 +146,12 @@ export interface Held {
 export const ownWordsOf = ({ own }: Pick<Action, "own">, { visitAhead }: Pick<Reach, "visitAhead">) =>
   own === undefined ? null : { kind: own.kind, visitAhead };
 
-/** Whether they agreed to a message: by whether it promotes. One of ops' own that does stops at a STOP too. */
-function agreesTo(step: Action, reach: Reach): boolean {
-  if (!isPromotional(step)) return reach.agreedToVisits;
+/**
+ * Whether they agreed to a message: by whether it promotes. One of ops' own that does stops at a STOP too, and one that
+ * `waits` for calls, as it is about no visit booked, at a stop said on a call.
+ */
+function agreesTo(step: Action, reach: Reach, waits: boolean): boolean {
+  if (!isPromotional(step)) return reach.agreedToVisits && !(waits && reach.stoppedOnCall);
   return reach.agreedToLaunches && !(step.own?.copiedFrom === null && reach.askedNot);
 }
 
@@ -173,8 +178,9 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
       if (own === undefined && isTimed(step.template) && isHeldForApproval(step.template)) {
         if ((await awaiting()).has(step.template)) return "held";
       }
-      if (!agreesTo(step, reach) || !reach.hasNumber || reach.erased) return "not";
-      return reach.heldByCall && waitsForCalls(kind, ownWordsOf(step, reach)) ? "held" : "goes";
+      const waits = waitsForCalls(kind, ownWordsOf(step, reach));
+      if (!agreesTo(step, reach, waits) || !reach.hasNumber || reach.erased) return "not";
+      return reach.heldByCall && waits ? "held" : "goes";
     },
     start: (step, answer) => ({ result: answer === "goes" ? "sent" : "not_sent", message: messageKindOf(step) }),
   };

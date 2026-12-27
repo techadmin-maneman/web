@@ -70,7 +70,7 @@ export const timeline = {
       return keptWhole(rest === 0 ? lengthShort(minutes) : `${lengthShort(minutes)} ${String(rest)} sec`);
     },
     tries: (tries: number, most: number) => keptWhole(`${String(tries)} of ${String(most)}`),
-    stopped: "Asked us not to call again. Calls and messages have stopped.",
+    stopped: "Asked us not to call again. Calls and offers have stopped.",
     found: "What we found out",
     answers: { yes: "Yes", no: "No", notKnown: "Not known" },
     transcript: "Transcript",
