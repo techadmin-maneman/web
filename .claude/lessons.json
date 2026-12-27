@@ -8416,6 +8416,19 @@
    "added": "2026-12-26",
    "ref": "test/node/front-ends/row-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M717",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that wraps what it is given in a box of its own: every style rule that reads a direct child of the old box is found (git grep for has(> and > .name) and held again, and a sweep of row heights looks for rows made lower as well as higher",
+   "source": "PR 72, joining 68",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "test"
   }
  ]
 }
