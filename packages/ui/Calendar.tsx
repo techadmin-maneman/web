@@ -96,12 +96,7 @@ function Month(props: {
               ) : (
                 <td
                   key={at}
-                  className={classes(
-                    styles.cell,
-                    placeIn(day, range),
-                    day === range.from && styles.first,
-                    day === range.to && styles.last,
-                  )}
+                  className={classes(styles.cell, placeIn(day, range), day === range.to && styles.last)}
                   aria-selected={placeIn(day, range) !== undefined}
                 >
                   <button

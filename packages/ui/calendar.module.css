@@ -134,7 +134,6 @@
 
   .month {
     border-collapse: collapse;
-    border-spacing: 0;
     table-layout: fixed;
     width: 100%;
   }
@@ -163,7 +162,7 @@
   /* Two pixels between one week and the next. */
   .cell {
     height: calc(var(--day) + var(--sp-2));
-    padding: calc(var(--sp-2) / 2) 0;
+    padding: var(--hairline) 0;
   }
 
   /* A day, and a month of the year. */
@@ -209,18 +208,17 @@
   }
 
   /* The days between the period's two ends run together in one band, which each end joins on its own side. */
-  .between,
-  .joined {
+  .between {
     background: var(--ui-pressed);
     background-clip: content-box;
   }
 
-  .joined.first {
-    background-image: linear-gradient(to right, var(--ui-raised) 50%, transparent 50%);
+  .joined {
+    background: linear-gradient(var(--ui-pressed) 0 0) right / 50% 100% no-repeat content-box;
   }
 
   .joined.last {
-    background-image: linear-gradient(to left, var(--ui-raised) 50%, transparent 50%);
+    background-position: left;
   }
 
   .between .pick:enabled {
@@ -238,6 +236,8 @@
   /* Within the tile, whose ground is the ring's own colour. */
   .end .pick:focus-visible,
   .chosen.pick:focus-visible {
+    --focus-ring: var(--no-ring);
+
     outline-color: var(--ui-on-strong);
     outline-offset: calc(2 * var(--focus-inset));
   }

@@ -4,22 +4,23 @@
 
 @layer ui {
   /* In a sheet: the presets on a line, the two boxes, one month. */
-  .choosing {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-16);
-  }
-
+  .choosing,
   .days {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
   }
 
+  .choosing {
+    gap: var(--sp-16);
+  }
+
   .boxes {
+    /* The least a day needs, "23 Sep 2026", by the reader's text: under it one box stands beneath the other. */
+    --local-day-box: 8rem;
+
     display: grid;
-    /* One beneath the other where larger text leaves a day no room. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(var(--local-day-box), 1fr));
     align-items: start;
     gap: var(--sp-12);
   }
@@ -36,7 +37,7 @@
       to right,
       transparent,
       var(--ink) var(--sp-20),
-      var(--ink) calc(100% - var(--sp-24)),
+      var(--ink) calc(100% - var(--sp-20)),
       transparent
     );
   }
@@ -62,7 +63,6 @@
 
   .presets {
     display: flex;
-    flex: none;
     flex-direction: column;
     gap: var(--sp-2);
     min-width: calc(var(--sp-64) * 2 + var(--sp-4));
@@ -85,7 +85,7 @@
     border: 0;
     border-radius: var(--radius-inner);
     background: none;
-    color: var(--ui-text);
+    color: inherit;
     text-align: left;
     cursor: pointer;
   }
@@ -121,7 +121,7 @@
   .wide .days {
     width: calc(14 * var(--sp-40) + 3 * var(--sp-16));
     max-width: 100%;
-    padding: var(--sp-12) clamp(var(--sp-8), (100% - 14 * var(--sp-40) - var(--sp-8)) / 2, var(--sp-16));
+    padding: var(--sp-12) clamp(var(--sp-8), 50% - 7 * var(--sp-40) - var(--sp-4), var(--sp-16));
   }
 
   /* Always in view, whatever is scrolled over it. */
@@ -131,7 +131,6 @@
     z-index: var(--z-sticky);
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: var(--sp-8);
     padding: var(--sp-12) var(--sp-16);
     border-top: var(--hairline) solid var(--ui-line);
@@ -140,9 +139,8 @@
 
   /* Two lines' room, so the acts stay where they are whatever it says. */
   .words {
-    flex: 1 1 0;
+    flex: 1;
     align-content: center;
     min-height: 2lh;
-    color: var(--ui-text);
   }
 }
