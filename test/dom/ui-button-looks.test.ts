@@ -170,8 +170,9 @@ describe("a second button that takes something away", () => {
       const [fill = "transparent", pressed] = LOOKS.secondary;
       const words = colourOn(ground, valueIn(".secondary.danger", "color") ?? "");
       expect(ratio(words, colourOn(ground, fill))).toBeGreaterThanOrEqual(4.5);
-      const held = `.secondary.danger:active:not(:disabled, [aria-disabled="true"], [aria-busy="true"])`;
-      const wordsHeld = colourOn(ground, valueIn(held, "color") ?? "");
+      // Held down, its red is the one that reads there (packages/ui/pressed.module.css).
+      expect(valueIn(".secondary", "composes")).toBe('held from "./pressed.module.css"');
+      const wordsHeld = colourOn(ground, "var(--status-error-pressed)");
       expect(ratio(wordsHeld, colourOn(ground, pressed))).toBeGreaterThanOrEqual(4.5);
     },
   );

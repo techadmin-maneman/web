@@ -8432,6 +8432,19 @@
   },
   {
    "id": "M718",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared ground made darker or lighter: every part that takes it, in every stylesheet, takes the inks that read on it from the one shared rule, and a check fails on a part that does not, rather than the parts at hand being mended one by one",
+   "source": "PR 72, the join's audit",
+   "added": "2026-12-27",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M719",
    "class": "concurrency",
    "triggers": [
     "form",
@@ -8445,7 +8458,7 @@
    "automate": "test"
   },
   {
-   "id": "M719",
+   "id": "M720",
    "class": "layout",
    "triggers": [
     "style",
@@ -8459,7 +8472,7 @@
    "automate": "visual"
   },
   {
-   "id": "M720",
+   "id": "M721",
    "class": "privacy",
    "triggers": [
     "data",
