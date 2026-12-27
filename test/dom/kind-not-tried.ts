@@ -3,6 +3,6 @@
 import type { Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 
 export const NOT_TRIED: Tries = {
-  ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [], latest: null },
+  ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [] },
   hours: { opens: 600, closes: 1140, rings: "now" },
 };

@@ -28611,7 +28611,7 @@ Bring a retired kind back as it was
 
 How a kind's callers did on its newest words and on those calls go by
 
-**200**: The callers, the hours a call may go out, and one test call whole
+**200**: The callers, and the hours a call may go out
 
 ```json
 {
@@ -91588,231 +91588,6 @@ Request body:
         "type": "string"
       },
       "description": "Whose phone may ring, by their Access e-mail; none for one who may not ring it."
-    },
-    "latest": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "caller": {
-              "type": "string"
-            },
-            "staff": {
-              "type": "string"
-            },
-            "language": {
-              "type": "string",
-              "enum": [
-                "en",
-                "hi"
-              ]
-            },
-            "state": {
-              "type": "string",
-              "enum": [
-                "placing",
-                "calling",
-                "scored",
-                "not_scored",
-                "nobody",
-                "not_placed",
-                "not_known"
-              ]
-            },
-            "placed_at": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "seconds": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "score": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "note": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "is_newest": {
-              "type": "boolean",
-              "description": "Whether it was rung by the newest words as they are now."
-            },
-            "lines": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "question": {
-                    "type": "string"
-                  },
-                  "answer": {
-                    "type": "string",
-                    "enum": [
-                      "yes",
-                      "partly",
-                      "no",
-                      "not_known"
-                    ]
-                  },
-                  "why": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "question",
-                  "answer",
-                  "why"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "broken": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "rule": {
-                    "type": "string"
-                  },
-                  "why": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "rule",
-                  "why"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "found": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "yes_no",
-                      "day",
-                      "number",
-                      "words",
-                      "one_of",
-                      "time"
-                    ]
-                  },
-                  "answer": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "name",
-                  "type",
-                  "answer"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "turns": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "who": {
-                    "type": "string",
-                    "enum": [
-                      "assistant",
-                      "person"
-                    ]
-                  },
-                  "said": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "who",
-                  "said"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": [
-            "id",
-            "caller",
-            "staff",
-            "language",
-            "state",
-            "placed_at",
-            "seconds",
-            "score",
-            "note",
-            "is_newest",
-            "lines",
-            "broken",
-            "found",
-            "turns"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The one asked for, else the last that was scored; null where there is none."
     }
   },
   "required": [
@@ -91821,8 +91596,7 @@ Request body:
     "alone",
     "averages",
     "hours",
-    "phones",
-    "latest"
+    "phones"
   ],
   "additionalProperties": false
 }
@@ -91861,7 +91635,7 @@ Request body:
     "id": {
       "type": "string",
       "format": "uuid",
-      "description": "Its own, by which it is read where the answer is lost."
+      "description": "Its own, so that the same press sent twice rings once."
     },
     "revision": {
       "type": "string",

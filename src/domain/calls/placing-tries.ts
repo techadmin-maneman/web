@@ -38,7 +38,7 @@ interface Placing {
   readonly pause: (ms: number) => Promise<void>;
 }
 interface TryAsked {
-  /** Named by whoever asks, so that one whose answer is lost can be read. */
+  /** Named by whoever asks, so that the same press sent twice rings once. */
   readonly id: string;
   /** The kind, and the team the caller was let in by. */
   readonly kind: string;

@@ -1,6 +1,6 @@
-// What each try came to (docs/decisions/0467-a-change-is-tried-first.md), read from the provider by the minute's job, and
-// by the console while its drawer is open. Whichever is first writes it, and nothing changes it after. It is a part one of
-// the team plays, so whoever is heard on it is scored, and a wish on it not to be called stops nothing.
+// What each try came to (docs/decisions/0467-a-change-is-tried-first.md), read from the provider by the minute's job. It is
+// written once, and nothing changes it after. It is a part one of the team plays, so whoever is heard on it is scored, and
+// a wish on it not to be called stops nothing.
 
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
@@ -23,13 +23,6 @@ type OpenTry = Pick<
   "id" | "shape" | "worked" | "staff" | "provider" | "agent_id" | "provider_call_id" | "state" | "placed_at"
 >;
 const OPEN_TRY = "id, shape, worked, staff, provider, agent_id, provider_call_id, state, placed_at";
-
-/** One of a kind's that rings, to be read while somebody waits for it; null where it does not. */
-export const openTry = (db: D1Database, kind: string, id: string): Promise<OpenTry | null> =>
-  db
-    .prepare(`SELECT ${OPEN_TRY} FROM call_tries WHERE id = ?1 AND kind_id = ?2 AND state = 'calling'`)
-    .bind(id, kind)
-    .first<OpenTry>();
 
 interface Following {
   readonly db: D1Database;
@@ -87,7 +80,7 @@ async function endIt({ db, now }: Following, trial: OpenTry, ended: EndedCall): 
 }
 
 /** Reads one that is open, and writes what it came to, or that nobody can say, once that is so. */
-export async function followTry(following: Following, trial: OpenTry): Promise<void> {
+async function followTry(following: Following, trial: OpenTry): Promise<void> {
   const { db, provider, budget, now, log } = following;
   const age = now.getTime() - Date.parse(trial.placed_at);
   const { provider_call_id: call, agent_id: agent } = trial;

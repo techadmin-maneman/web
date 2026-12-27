@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { triedNow, tryShown } from "../../../src/domain/calls/kind-tries.ts";
+import { triedNow } from "../../../src/domain/calls/kind-tries.ts";
 import { countedIn } from "../../../src/policy/call-tries.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { aKindToTry, ARJUN, kindNow, NEHA } from "./trying-a-kind.ts";
@@ -53,24 +53,6 @@ describe("how a kind stands", () => {
     expect(await stand()).toMatchObject({ stands: "not_tested" });
     await world.change({ brief: "Ask once." });
     expect(await read()).toEqual(["one"]);
-  });
-
-  it("gives the last one scored whole, whichever words it was rung by, or the one asked for as it stands", async () => {
-    await world.change({ brief: "Ask once." });
-    await (
-      await rings("one")
-    )("no", [0]);
-    const ring = await rings("two");
-    const kind = await kindNow();
-    expect(await tryShown(env.DB, kind, "two")).toMatchObject({ state: "calling", score: null, lines: [], turns: [] });
-    expect(await tryShown(env.DB, kind, null)).toMatchObject({
-      ...{ id: "one", staff: NEHA, score: 0, is_newest: true, broken: [{ rule: "Say a price", why: null }] },
-      ...{ lines: [{ answer: "yes" }, { answer: "no" }], turns: [{ who: "person", said: "Hello" }] },
-    });
-    await world.change({ brief: "Ask twice." });
-    await ring("yes");
-    expect(await tryShown(env.DB, await kindNow(), null)).toMatchObject({ id: "two", is_newest: false });
-    expect(await tryShown(env.DB, { ...kind, id: "service_due" }, "two")).toBeNull();
   });
 });
 

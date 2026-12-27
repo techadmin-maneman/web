@@ -26,12 +26,6 @@ export interface TriedVersion {
   readonly shape: CallKindShape;
 }
 
-/** Where a try stands, as its row says; the last five are ends. */
-export const TRY_STATES = [
-  ...(["placing", "calling"] as const),
-  ...(["scored", "not_scored", "nobody", "not_placed", "not_known"] as const),
-] as const;
-
 export const COMPARED = ["better", "worse", "same", "rung", "not_rung"] as const;
 export type Compared = (typeof COMPARED)[number];
 /** One caller: the try that counts on the version calls go by, and on the new one. */

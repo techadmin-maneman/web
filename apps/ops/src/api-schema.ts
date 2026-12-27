@@ -20942,10 +20942,7 @@ export interface paths {
         /** How a kind's callers did on its newest words and on those calls go by */
         get: {
             parameters: {
-                query?: {
-                    /** @description The test call to give whole, however it stands. */
-                    try?: string;
-                };
+                query?: never;
                 header?: never;
                 path: {
                     kind: string;
@@ -20954,7 +20951,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The callers, the hours a call may go out, and one test call whole */
+                /** @description The callers, and the hours a call may go out */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -49486,44 +49483,6 @@ export interface components {
             };
             /** @description Whose phone may ring, by their Access e-mail; none for one who may not ring it. */
             phones: string[];
-            /** @description The one asked for, else the last that was scored; null where there is none. */
-            latest: {
-                id: string;
-                caller: string;
-                staff: string;
-                /** @enum {string} */
-                language: "en" | "hi";
-                /** @enum {string} */
-                state: "placing" | "calling" | "scored" | "not_scored" | "nobody" | "not_placed" | "not_known";
-                /** Format: date-time */
-                placed_at: string;
-                seconds: number | null;
-                score: number | null;
-                note: string | null;
-                /** @description Whether it was rung by the newest words as they are now. */
-                is_newest: boolean;
-                lines: {
-                    question: string;
-                    /** @enum {string} */
-                    answer: "yes" | "partly" | "no" | "not_known";
-                    why: string | null;
-                }[];
-                broken: {
-                    rule: string;
-                    why: string | null;
-                }[];
-                found: {
-                    name: string;
-                    /** @enum {string} */
-                    type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
-                    answer: string | number | boolean | null;
-                }[];
-                turns: {
-                    /** @enum {string} */
-                    who: "assistant" | "person";
-                    said: string;
-                }[];
-            } | null;
         };
         CallKindTryRung: {
             /**
@@ -49535,7 +49494,7 @@ export interface components {
         CallKindTry: {
             /**
              * Format: uuid
-             * @description Its own, by which it is read where the answer is lost.
+             * @description Its own, so that the same press sent twice rings once.
              */
             id: string;
             /**

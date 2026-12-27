@@ -29,11 +29,10 @@ const post = (app: App, path: string, body: object) =>
     headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-const read = async (app: App, query = "") =>
-  (await request(app, `${PATH}/tries${query}`)).json<{
+const read = async (app: App) =>
+  (await request(app, `${PATH}/tries`)).json<{
     callers: { id: string }[];
     phones: string[];
-    latest: object | null;
   }>();
 const asked = async () => {
   const { draft, live } = await kindNow();
@@ -54,7 +53,7 @@ it("is read by whoever may read the kind, with the phones for whoever may ring t
   expect((await read(growth)).callers.map(({ id }) => id)).toEqual(
     [1, 2, 3, 4].map((n) => `demo_booking_${String(n)}`),
   );
-  expect(await read(care)).toMatchObject({ phones: [], latest: null });
+  expect(await read(care)).toMatchObject({ phones: [] });
   expect((await request(growth, "/api/call-kinds/no_such_kind/tries")).status).toBe(404);
 });
 
@@ -70,9 +69,7 @@ it("refuses an approval that names no try read, as an older page sends it, and t
   await world.ring(id);
   world.ends("call-1", { answers: {} });
   await world.minute(2);
-  expect(await read(growth, `?try=${id}`)).toMatchObject({
-    latest: { id, state: "scored", score: 100, is_newest: true },
-  });
+  expect((await read(growth)).callers[0]).toMatchObject({ is: "rung", now: null, next: { id, score: 100 } });
   const revision = (await kindNow()).draft?.revision;
   expect(await codeOf(await post(growth, `${PATH}/approve`, { revision }))).toEqual([409, "superseded"]);
   expect((await post(growth, `${PATH}/approve`, { revision, tries: [id] })).status).toBe(200);
