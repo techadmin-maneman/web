@@ -24,6 +24,12 @@ function sidesOf(at: HTMLElement, wide: number): { readonly left: number; readon
   return { left: Math.max(0, dialog.left), right: Math.min(right, dialog.right) };
 }
 
+/** Where the actions at the foot of the drawer it is opened from start; a foot with none in it is not drawn. */
+function actionsOf(at: HTMLElement): number {
+  const foot = at.closest("dialog")?.querySelector("[data-panel-foot]")?.getBoundingClientRect();
+  return foot === undefined || foot.height === 0 ? Infinity : foot.top;
+}
+
 function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room: BesideRoom): void {
   const view = window.visualViewport;
   const top = view?.offsetTop ?? 0;
@@ -45,7 +51,9 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   }
   const beneath = box.bottom + GAP;
   const above = box.top - GAP - own.height;
-  const fits = beneath + own.height + EDGE <= foot;
+  // A calendar or a grid of times keeps off its drawer's actions where there is room above for it.
+  const covers = room === "window" && above >= top + EDGE && beneath + own.height > actionsOf(at);
+  const fits = !covers && beneath + own.height + EDGE <= foot;
   const y =
     fits || above < top + EDGE
       ? Math.min(beneath, foot - EDGE - own.height)
@@ -58,13 +66,6 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   panel.style.transformOrigin = `${y < box.top ? "bottom" : "top"} ${align === "start" ? "left" : "right"}`;
   panel.style.setProperty("--beside-y", `${String(Math.round(Math.max(top + EDGE, y)))}px`);
 }
-
-/**
- * Whether a panel stands beside its button in this dialog, a menu or a search's results: a press outside closes that
- * first, and the dialog at the next.
- */
-export const hasBeside = (dialog: Element | null): boolean =>
-  dialog !== null && dialog.querySelector("[data-beside]:not([data-leaving])") !== null;
 
 export function useBeside(
   open: boolean,

@@ -26,6 +26,23 @@ interface AppBuild {
   readonly output?: NonNullable<NonNullable<UserConfig["build"]>["rolldownOptions"]>["output"];
 }
 
+/**
+ * Everything a phone app's page loads before it draws, in one file. Split by which later screens share it, it is several
+ * small ones, and a slow phone waits longer for each more request than for what is in it. The service worker keeps its own
+ * code.
+ */
+export const FIRST_IN_ONE_FILE = {
+  codeSplitting: {
+    groups: [
+      {
+        name: "first",
+        tags: ["$initial" as const],
+        test: /[\\/]src[\\/]main\.tsx$|preload-helper|rolldown[\\/]runtime/,
+      },
+    ],
+  },
+};
+
 /** The page, and the service worker beside it where the app has one; and the chunks as the app draws them. */
 function entriesOf(app: AppBuild) {
   if (app.serviceWorker) {

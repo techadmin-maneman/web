@@ -1,0 +1,6 @@
+/* The language sheet (./LanguageRow.tsx) in the new look: its title, then the two languages as ruled rows. */
+
+.panel {
+  display: grid;
+  gap: var(--sp-12);
+}

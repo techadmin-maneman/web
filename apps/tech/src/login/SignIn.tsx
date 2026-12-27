@@ -6,7 +6,7 @@
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Field } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/field-frame";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";

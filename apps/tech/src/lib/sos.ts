@@ -151,11 +151,14 @@ function hold(now: boolean): void {
   before?.();
 }
 
+/** How many times ops are being asked, as somebody signs in, what became of one that is still to be said. */
+let asking = 0;
+
 function set(change: Partial<Account>): void {
   account = { ...account, ...change };
   const { sos, sending, sheets, untold } = account;
   // Loaded again now, the page would lose one on its way, or what became of it before that is read.
-  hold(sending || untold || sos.state === "failed" || (sos.state === "sent" && sheets > 0));
+  hold(asking > 0 || sending || untold || sos.state === "failed" || (sos.state === "sent" && sheets > 0));
   for (const listener of listeners) listener();
 }
 
@@ -385,15 +388,23 @@ export function signedInSos(technician: string): void {
       safe: false,
       felt: false,
     });
+  const unsaid = unreadSos() !== null;
+  if (unsaid) asking += 1;
   if (account.by !== technician) {
     underWay = [];
     turn += 1;
     ownId = null;
     set({ ...NOTHING, by: technician, sending: goingFrom(technician), sheets: account.sheets });
   }
+  // Held from here, with nothing on the screen of it yet.
+  if (unsaid) set({});
   // Sent as they signed out: "I'm safe" needs the SOS the API holds.
-  if (account.sos.state === "sent") void readSos();
-  else void askAfterUnsent();
+  const asked = account.sos.state === "sent" ? readSos() : askAfterUnsent();
+  void asked.finally(() => {
+    if (!unsaid) return;
+    asking -= 1;
+    set({});
+  });
 }
 
 /** The sign-in is showing: one marked and never answered for, the app closed since, is said to whoever holds the phone. */

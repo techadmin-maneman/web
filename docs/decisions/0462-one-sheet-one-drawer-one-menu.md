@@ -4,6 +4,8 @@
 - Date: 2026-12-25
 - Topic: Platform
 - Amends [0225](0225-the-console-on-a-desk-and-a-phone.md) on the console's drawer on a phone, which filled the window
+- Amends [0247](0247-the-steps-left.md) on the technician app's JavaScript budget, 200 KB
+- Amends [0284](0284-the-first-screen-and-the-precache.md) on what the technician app's first screen loads, and its budget
 
 ## Context
 
@@ -27,6 +29,11 @@ foot, and the arrow keys did nothing in it.
    it. On a phone it is a sheet.
 6. **A list to choose from that may pass ten is a `PickList`**, with a box that narrows it. A list the server searches is
    a `SearchMenu`, whose first result is marked as soon as something is typed, so what Enter opens is always seen.
+7. **The technician app's first script is the sign-in and the SOS**, in 158 KB. Every sheet's new ways out made it slower
+   to open on a slow phone, so what only a signed-in phone draws, Today among it, is a part of its own
+   (`apps/tech/src/SignedIn.tsx`): fetched behind the sign-in, kept by the service worker, and drawn at once when it is
+   here. The SOS and its sheet stay in the first script, so an unsent one is said whatever else does not load.
+   With that part the two are held to 173 KB, so neither grows by what the other gives up.
 
 ## Consequences
 
@@ -35,4 +42,5 @@ foot, and the arrow keys did nothing in it.
 - `FormDrawer` is `Drawer` by its old name, for the flow builder alone.
 - A drawer opened over a drawer, and a question's own look, stay as they are for now.
 - Tests: `test/dom/ui-overlay-leave.test.ts`, `test/dom/ui-sheet-drag.test.ts`, `test/dom/ui-held-drawer.test.ts`,
-  `test/dom/ui-held-sheet.test.ts`, `test/dom/ui-phone-and-pickers.test.ts`.
+  `test/dom/ui-held-sheet.test.ts`, `test/dom/ui-phone-and-pickers.test.ts`, `test/dom/tech-signed-in-part.test.ts`,
+  and `e2e/tech/first-script.e2e.ts` for the SOS where the rest of the app does not load.

@@ -64,6 +64,29 @@ it("stands inside the window's foot where the page has grown and its box is bene
   expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe("392px");
 });
 
+it.each([
+  [
+    "above its box, where beneath it would stand over the drawer's actions",
+    { box: 400, foot: 640, tall: 280 },
+    "116px",
+  ],
+  ["beneath it, clear of them", { box: 400, foot: 640, tall: 180 }, "444px"],
+  ["beneath it, where there is no room above", { box: 100, foot: 640, tall: 520 }, "144px"],
+  ["beneath it, in a drawer with no actions", { box: 400, foot: null, tall: 280 }, "444px"],
+] as const)("stands %s", (_, { box, foot, tall }, top) => {
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(760);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(tall);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    if (this.tagName === "DIALOG") return DRAWER;
+    if (this.hasAttribute("data-panel-foot")) return foot === null ? new DOMRect() : new DOMRect(504, foot, 484, 72);
+    return new DOMRect(740, box, 228, 40);
+  });
+  act(() => {
+    root.render(createElement("dialog", null, createElement(Beside), createElement("div", { "data-panel-foot": "" })));
+  });
+  expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe(top);
+});
+
 it("is placed again as the page scrolls, and left as it is while it is scrolled itself", () => {
   startOf(228, "div");
   const panel = page.querySelector<HTMLElement>("button + div");

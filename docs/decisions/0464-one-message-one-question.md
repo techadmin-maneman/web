@@ -40,8 +40,10 @@ the grey of nothing to do, not on blue, and an empty state has no ring.
 - `Toast` stays as the way a console screen says a message by drawing it; it draws nothing itself.
 - The blocks of a loading shape keep the console's own `--loading-ground`: on its dark ground the shared shade is the tint
   a figure's tile stands on, and the blocks in it would not be seen.
-- The parts every screen shares are many, and built as a file for each set of screens that shares them, so the client app
-  loads its first screen as one file (`apps/app/vite.config.ts`): on a slow phone each more request costs more than what is
-  in it.
+- The parts every screen shares are many, and built as a file for each set of screens that shares them, so both phone apps
+  load their first screen as one file (`scripts/build/app-vite-config.ts`): on a slow phone each more request costs more
+  than what is in it.
+- The console and the technician app fetch `Messages` behind their first screen, which has nothing to say yet; what is said
+  before it is here is kept for it.
 - Tests: `test/dom/ui-messages.test.ts`, `test/dom/ui-question.test.ts`, `test/dom/ui-notices.test.ts`,
-  `test/dom/ui-states.test.ts`, `test/dom/ops-form-refusal.test.ts`.
+  `test/dom/ui-states.test.ts`, `test/dom/ops-form-refusal.test.ts`, `test/dom/tech-said.test.ts`.

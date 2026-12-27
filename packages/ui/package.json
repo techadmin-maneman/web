@@ -48,6 +48,7 @@
     "./ErrorRef": "./ErrorRef.tsx",
     "./ExpandRows": "./ExpandRows.tsx",
     "./Field": "./Field.tsx",
+    "./field-frame": "./field-frame.tsx",
     "./FigureGrid": "./FigureGrid.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
     "./hold-open": "./hold-open.ts",

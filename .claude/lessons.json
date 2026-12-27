@@ -8297,6 +8297,63 @@
   },
   {
    "id": "M708",
+   "class": "ci",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an app's first script holds what its first screen draws and nothing else: a shared part that grows, or a chunk of its own for the bundler's few lines, is paid by the sign-in before it paints, so the app's budget is what it is now, not a round figure far above it",
+   "source": "PR 68, CI's Lighthouse on the technician app",
+   "added": "2026-12-26",
+   "ref": "scripts/lib/spa-build.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M709",
+   "class": "scroll",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed again as things scroll: scrolled itself, to its very end, in a window shorter than it is; its own scroll never places it again",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M710",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drawer or sheet moved up or down moves what opens beside its boxes: a grid of times or a calendar keeps off the drawer's own actions where there is room on the other side",
+   "source": "PR 68, CI on 1191",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M711",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "what must be told is held from the moment it is known to be unsaid, not from when it is said: a page that may load itself again (a new build, a missing file) waits while the question of what became of it is on its way",
+   "source": "PR 68, the master's audit of 2ac427b1f",
+   "added": "2026-12-26",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M712",
    "class": "form",
    "triggers": [
     "form",
@@ -8310,7 +8367,7 @@
    "automate": "test"
   },
   {
-   "id": "M709",
+   "id": "M713",
    "class": "logic",
    "triggers": [
     "list",
@@ -8325,7 +8382,7 @@
    "automate": "test"
   },
   {
-   "id": "M710",
+   "id": "M714",
    "class": "async",
    "triggers": [
     "async",
@@ -8339,7 +8396,7 @@
    "automate": "test"
   },
   {
-   "id": "M711",
+   "id": "M715",
    "class": "async",
    "triggers": [
     "search",
@@ -8353,7 +8410,7 @@
    "automate": "test"
   },
   {
-   "id": "M712",
+   "id": "M716",
    "class": "async",
    "triggers": [
     "async",
@@ -8367,7 +8424,7 @@
    "automate": "test"
   },
   {
-   "id": "M713",
+   "id": "M717",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8382,7 +8439,7 @@
    "automate": "visual"
   },
   {
-   "id": "M714",
+   "id": "M718",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8396,7 +8453,7 @@
    "automate": "test"
   },
   {
-   "id": "M715",
+   "id": "M719",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8410,7 +8467,7 @@
    "automate": "test"
   },
   {
-   "id": "M716",
+   "id": "M720",
    "class": "ui",
    "triggers": [
     "style"
@@ -8423,7 +8480,7 @@
    "automate": "test"
   },
   {
-   "id": "M717",
+   "id": "M721",
    "class": "form",
    "triggers": [
     "form",
@@ -8437,7 +8494,7 @@
    "automate": "test"
   },
   {
-   "id": "M718",
+   "id": "M722",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8452,7 +8509,7 @@
    "automate": "visual"
   },
   {
-   "id": "M719",
+   "id": "M723",
    "class": "form",
    "triggers": [
     "form",
@@ -8466,7 +8523,7 @@
    "automate": "test"
   },
   {
-   "id": "M720",
+   "id": "M724",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8481,7 +8538,7 @@
    "automate": "test"
   },
   {
-   "id": "M721",
+   "id": "M725",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8496,7 +8553,7 @@
    "automate": "test"
   },
   {
-   "id": "M722",
+   "id": "M726",
    "class": "form",
    "triggers": [
     "form",
@@ -8510,7 +8567,7 @@
    "automate": "test"
   },
   {
-   "id": "M723",
+   "id": "M727",
    "class": "form",
    "triggers": [
     "form",
@@ -8524,7 +8581,7 @@
    "automate": "test"
   },
   {
-   "id": "M724",
+   "id": "M728",
    "class": "async",
    "triggers": [
     "async",
@@ -8538,7 +8595,7 @@
    "automate": "test"
   },
   {
-   "id": "M725",
+   "id": "M729",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8552,7 +8609,7 @@
    "automate": "test"
   },
   {
-   "id": "M726",
+   "id": "M730",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8567,7 +8624,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M731",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8582,7 +8639,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M732",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8596,7 +8653,7 @@
    "automate": "test"
   },
   {
-   "id": "M729",
+   "id": "M733",
    "class": "state",
    "triggers": [
     "ui",
@@ -8610,7 +8667,7 @@
    "automate": "test"
   },
   {
-   "id": "M730",
+   "id": "M734",
    "class": "state",
    "triggers": [
     "ui",

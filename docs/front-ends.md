@@ -44,7 +44,7 @@ The three apps are laid out alike:
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `index.html`, `src/main.tsx`      | The page and its entry                                                                                              |
 | `_kit.html`, `src/library.tsx`    | The library's page and its entry, a local build's alone (`scripts/build/library-build.ts`)                          |
-| `src/App.tsx`                     | What shows, by session and by path                                                                                  |
+| `src/App.tsx`                     | What shows, by session and by path; the technician app's paths are in `src/SignedIn.tsx`                            |
 | `src/route.ts`                    | Every page by path; the router itself is `@maneman/ui/router`                                                       |
 | `src/api.ts`, `src/api-schema.ts` | The calls, and the types `npm run openapi` writes; a console section's own calls are its folder's `<folder>-api.ts` |
 | `src/content.ts`                  | Every word the app shows. A line the owner has not given yet is marked `PLACEHOLDER`                                |
