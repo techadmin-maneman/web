@@ -353,7 +353,7 @@
   }
 
   /* A list that narrows a table, as the redesign's filter chip draws it ("Status: All" on a pill, its caret after): as
-     wide as its words, its ends as round as a chip toggle's (./toggle-button.module.css). */
+     wide as its words, its ends as round as a pill's (./pill.module.css). */
   .pill {
     width: auto;
     min-width: 0;
@@ -363,13 +363,22 @@
        the browser sizes it to the choice it shows, it is as wide as that choice, to the line's width. */
     max-width: var(--box-area);
     padding-left: var(--sp-12);
-    border-radius: var(--toggle-radius, var(--radius-control));
+    border-radius: var(--radius-pill);
   }
 
   @supports (field-sizing: content) {
     .pill {
       max-width: 100%;
     }
+  }
+
+  /* As tall as the pills beside it, its words as large (./pill.module.css); its edge stays a field's. No heavier than
+     one class, so a list drawn as its icon keeps its own size (./table-tools.module.css). */
+  :where(.select, .day).pill {
+    --type-body-size: var(--pill-text);
+
+    height: var(--pill-height);
+    min-height: var(--pill-height);
   }
 
   .box:focus-visible {

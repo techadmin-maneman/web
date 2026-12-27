@@ -4,8 +4,7 @@ import { Fieldset } from "@maneman/ui/Field";
 import { looks, tryOn } from "../../content/site.ts";
 import { lookLabel } from "./machine.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
 import styles from "./looks.module.css";
@@ -32,22 +31,22 @@ export function Looks(props: {
             key={option.id}
             name="look"
             look="picture"
+            picture={
+              thumbnails === null ? undefined : (
+                <span class={styles.thumb}>
+                  <img class={styles.thumbImage} src={thumbnails[index]} alt="" loading="lazy" decoding="async" />
+                </span>
+              )
+            }
             checked={look === index}
             onChange={() => {
               props.onChoose(index);
             }}
           >
-            <>
-              {thumbnails !== null && (
-                <span class={styles.thumb}>
-                  <img class={styles.thumbImage} src={thumbnails[index]} alt="" loading="lazy" decoding="async" />
-                </span>
-              )}
-              <span class={styles.lookText}>
-                <span class={typeLook("secondary", classes(strong, styles.lookName))}>{option.name}</span>
-                {option.detail !== "" && <span class={typeLook("caption", styles.lookDetail)}>{option.detail}</span>}
-              </span>
-            </>
+            <span>
+              {option.name}
+              {option.detail !== "" && <span class={typeLook("caption", styles.lookDetail)}>{option.detail}</span>}
+            </span>
           </ChoiceCard>
         ))}
       </Fieldset>

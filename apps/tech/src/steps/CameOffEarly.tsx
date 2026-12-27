@@ -47,7 +47,6 @@ function ReasonSheet(props: {
           {props.reasons.map((each) => (
             <ToggleButton
               key={each.id}
-              filled
               pressed={reason === each.id}
               onClick={() => {
                 setReason(reason === each.id ? null : each.id);

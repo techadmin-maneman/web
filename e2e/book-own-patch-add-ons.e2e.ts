@@ -7,6 +7,7 @@ import { fillAddress } from "./address-form.ts";
 import { answerOpen, BOOKED, DYE, mockApi, openDays, openForm, SCALP, toAddress } from "./book-fixtures.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import { axeViolations } from "./a11y.ts";
+import { keepsInside } from "./holds.ts";
 import { expect, test } from "./support.ts";
 
 const PAY_PAGE = "https://rzp.io/rzp/own-patch-add-ons";
@@ -76,13 +77,10 @@ test("ticked, asks for the days with them, says the longer visit and its price, 
 test("ticks and unticks an add-on from a tap near its box's edge", async ({ page }) => {
   await atTheVisit(page);
   await ownPatch(page).check();
-  const box = page
-    .locator("label")
-    .filter({ has: dye(page) })
-    .locator("..");
-  await box.click({ position: { x: 4, y: 4 } });
+  const box = page.locator("label").filter({ has: dye(page) });
+  await box.click({ position: { x: 4, y: 24 } });
   await expect(dye(page)).toBeChecked();
-  await box.click({ position: { x: 4, y: 4 } });
+  await box.click({ position: { x: 4, y: 24 } });
   await expect(dye(page)).not.toBeChecked();
 });
 
@@ -105,4 +103,14 @@ test("shows no add-on while none is offered", async ({ page }) => {
   await expect(page.getByText("60 minutes at home. Rs. 1,200, paid online when you book.")).toBeVisible();
   await expect(dye(page)).toHaveCount(0);
   await expect(scalp(page)).toHaveCount(0);
+});
+
+test("keeps each add-on's whole price in its card, on the narrowest phone at larger text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await atTheVisit(page);
+  await ownPatch(page).check();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "130%";
+  });
+  for (const addOn of [dye(page), scalp(page)]) await keepsInside(page.locator("label").filter({ has: addOn }));
 });

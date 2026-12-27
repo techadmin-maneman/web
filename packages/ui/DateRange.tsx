@@ -24,6 +24,7 @@ import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { daysIn, filterWords, formWords, namedWords, realDays } from "./period-words.ts";
+import { crossLook, crossMark, holdingLook, insideLook } from "./pill.ts";
 import type { RangeProps } from "./useChoosingDays.ts";
 import { typeLook } from "./type.ts";
 import styles from "./date-range.module.css";
@@ -113,10 +114,10 @@ export function DateRange({
   const on = range.from !== "" || range.to !== "";
   const clears = on && !whole;
   return (
-    <div ref={pill} className={classes(typeLook("body", styles.pill), on && styles.on, clears && styles.clears)}>
+    <div ref={pill} className={holdingLook(on)}>
       <Opens
         {...props}
-        button={{ className: styles.opener }}
+        button={{ className: insideLook }}
         className={styles.opens}
         name={words.startsWith(label) ? words : `${label}: ${words}`}
         words={
@@ -129,7 +130,7 @@ export function DateRange({
       {clears && (
         <button
           type="button"
-          className={styles.clear}
+          className={crossLook}
           aria-label={`${say(DATES.clear)}: ${words}`}
           onClick={() => {
             props.onRange(cleared);
@@ -137,7 +138,9 @@ export function DateRange({
             pill.current?.querySelector("button")?.focus();
           }}
         >
-          <Icon d={ICONS.cross} size="xs" />
+          <span className={crossMark}>
+            <Icon d={ICONS.cross} size="xs" />
+          </span>
         </button>
       )}
     </div>

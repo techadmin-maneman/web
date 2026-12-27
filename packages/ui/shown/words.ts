@@ -6,13 +6,14 @@ import { states } from "../words.ts";
 
 export const LIBRARY = { title: "The library", open: "Open it", icons: "Every icon" } as const;
 
-/** The eleven groups, in the page's order. */
+/** The twelve groups, in the page's order. */
 export const GROUPS = {
   buttons: "Buttons and links",
   sheets: "Sheets, drawers, menus",
   boxes: "Boxes",
   ticks: "Ticks, files, addresses",
-  days: "Days, times, choices",
+  days: "Days and times",
+  choices: "Choices",
   messages: "Messages and questions",
   lists: "Lists",
   tables: "Tables",
@@ -151,6 +152,7 @@ export const FIELDS = {
   refund: "What to refund",
   full: "Refund in full",
   fullDetail: "Rs. 2,000 back to the card",
+  addOnPrice: "Rs. 500",
   part: "Refund part",
   none: "No refund",
   reminders: "Service reminders",

@@ -182,13 +182,10 @@
   color: var(--status-attention);
 }
 
-/* The period's segments on a phone: one row, sharing it, each in fewer words; two rows with larger text. */
+/* The period's segments on a phone: one row of fewer words, nearer their sides; two rows with larger text. */
 @media (max-width: 600px) {
-  .period > * {
-    flex: 1 1 calc(var(--fs-16) * 3.6);
-    min-width: 0;
-    padding-inline: var(--sp-8);
-    white-space: nowrap;
+  .period {
+    --segmented-pad: var(--sp-8);
   }
 }
 

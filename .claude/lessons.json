@@ -9022,6 +9022,76 @@
    "added": "2026-12-27",
    "ref": "test/dom/ui-second-tap-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M760",
+   "class": "a11y",
+   "triggers": [
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that acts on a finger's own events, with two and three fingers set down, lifted and set down again in any order: only one alone from first to last counts, told by its id",
+   "source": "PR 1200 round 1, logic",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-stars-by-chance.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M761",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part whose fill is a role (a track, a tint) on every ground it stands on in each app, the site's cool sections too: never the ground's own colour",
+   "source": "PR 1200 round 1, UI",
+   "added": "2026-12-27",
+   "ref": "e2e/site-look.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M762",
+   "class": "a11y",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words drawn in part of their own ink (a color-mix, an opacity) are measured as they are seen, at 4.5:1 on every ground the part takes: off, held, chosen, chosen and held, in each theme and on navy; a named colour's own ratio does not answer for its fade",
+   "source": "PR 1200 round 2, UI",
+   "added": "2026-12-27",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M763",
+   "class": "ui",
+   "triggers": [
+    "shared",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared part's size, room or type changed: its screens at 130% and 200% text and at 320 and 360 px, and the parts that dress it otherwise (a list drawn as an icon), are run by name before the review, not left to CI as 'the shared look alone'",
+   "source": "PR 1200, CI on a3b5084e8",
+   "added": "2026-12-27",
+   "ref": "e2e/site-sizes.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M764",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a shared part that shares out a line's width (a track, a row of tabs) is measured on every screen that draws it, with the longest words its data can hold, at 320 to 1440 px and text at 100, 130 and 200%: a cap on its words only moves the width at which it fails",
+   "source": "PR 1200, rounds 1 to 3",
+   "added": "2026-12-27",
+   "ref": "e2e/tracks.ts",
+   "automate": "test"
   }
  ]
 }

@@ -164,8 +164,10 @@ async function inSight(said: Locator, when: string): Promise<void> {
     .poll(
       () =>
         said.evaluate((each) => {
-          const { left, top, bottom } = each.getBoundingClientRect();
-          return [top + 4, bottom - 4].every((y) => each.contains(document.elementFromPoint(left + 4, y)));
+          // Down its middle: a pill's round ends leave its corners to what is behind it.
+          const { left, width, top, bottom } = each.getBoundingClientRect();
+          const middle = left + width / 2;
+          return [top + 4, bottom - 4].every((y) => each.contains(document.elementFromPoint(middle, y)));
         }),
       { message: `in sight ${when}` },
     )

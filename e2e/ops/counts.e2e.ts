@@ -17,6 +17,7 @@ import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { spend } from "../../apps/ops/src/content/spend.ts";
 import { states } from "../../packages/ui/words.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
+import { trackHolds } from "../tracks.ts";
 
 const KIT = {
   id: "ct-1",
@@ -545,4 +546,11 @@ test("stays on the classes as the page is read again, where the item has gone", 
   await expectNoPanel(page);
   await expect(page.getByText(copy.errors.not_found)).toBeVisible();
   await expect(chip(page, copy.classesTitle)).toBeChecked();
+});
+
+test("holds its two views' words and counts at every width and text size", async ({ page }) => {
+  await open(page);
+  const track = page.getByRole("radiogroup", { name: copy.show });
+  await expect(track.getByText(/^\d+$/)).toHaveCount(2);
+  await trackHolds(track, "Counts");
 });

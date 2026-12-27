@@ -76,7 +76,6 @@ function Presets(props: {
       {offered.map(([preset, days]) => (
         <ToggleButton
           key={preset}
-          filled
           pressed={preset === chosen}
           onClick={() => {
             props.onChoose(days);
@@ -85,7 +84,7 @@ function Presets(props: {
           {say(DATES.presets[preset])}
         </ToggleButton>
       ))}
-      <ToggleButton filled pressed={chosen === undefined && !same(drawn, NONE)} onClick={props.onCustom}>
+      <ToggleButton pressed={chosen === undefined && !same(drawn, NONE)} onClick={props.onCustom}>
         {say(DATES.custom)}
       </ToggleButton>
     </div>

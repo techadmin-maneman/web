@@ -102,6 +102,28 @@ test.describe("no paper or wash", () => {
   }
 });
 
+// A phone's choices stand in a track, which says that the ones not chosen can be pressed: it is seen on the ground of the
+// section it stands in, white or cool.
+test.describe("a phone's choices", () => {
+  for (const path of ["/", "/hair-patches", "/hair-patches/active"]) {
+    test(`on ${path}, stand in a track that is seen`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "390", "a laptop draws tables");
+      await openScreen(page, path);
+      const tracks = page.locator('[role="group"]:has(button[aria-pressed]):visible');
+      await expect(tracks.first()).toBeVisible();
+      const drawn = await tracks.evaluateAll((all) =>
+        all.map((track) => {
+          const fill = (element: Element) => getComputedStyle(element).backgroundColor;
+          let under = track.parentElement;
+          while (under !== null && fill(under) === "rgba(0, 0, 0, 0)") under = under.parentElement;
+          return { choice: track.getAttribute("aria-label"), isSeen: under === null || fill(under) !== fill(track) };
+        }),
+      );
+      expect(drawn.filter(({ isSeen }) => !isSeen)).toEqual([]);
+    });
+  }
+});
+
 // A time taken is drawn as a choice that cannot be chosen: in the site's pale grey, not the apps' paper.
 test("a taken time on /book draws no paper", async ({ page }) => {
   await page.clock.setFixedTime(NOON_2_OCTOBER);

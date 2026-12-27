@@ -147,6 +147,10 @@
   background: var(--site-ground);
 }
 .ground-cool {
+  /* A track of choices (packages/ui Segmented) is this same cool grey, so here it is a step darker. */
+  --segmented-track: var(--ui-pressed);
+  --segmented-lit: var(--ui-raised);
+
   background: var(--site-band);
 }
 .ground-navy {

@@ -19,7 +19,9 @@
 :root {
   --action-height: var(--sp-40);
   --control-height: var(--sp-40);
-  --segmented-edge-room: calc(2 * var(--hairline));
+  --pill-height: calc(var(--sp-32) + var(--sp-2));
+  --pill-text: var(--fs-13);
+  --segment-height: calc(var(--sp-32) + var(--sp-2));
   --small-height: var(--sp-32);
   --button-text: var(--fs-14);
   --button-line: calc(20 / 14);
@@ -53,7 +55,9 @@
     --stat-min: var(--ops-tile-phone);
     --action-height: var(--btn-md);
     --control-height: var(--btn-md);
-    --segmented-edge-room: calc(0 * var(--hairline));
+    --pill-height: var(--touch);
+    --pill-text: var(--fs-15);
+    --segment-height: var(--sp-40);
     --small-height: var(--tap);
     --icon-button-md: var(--touch);
     --icon-button-small: var(--tap);

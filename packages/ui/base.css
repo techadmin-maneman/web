@@ -51,6 +51,8 @@
   :root {
     --action-height: var(--btn-client);
     --control-height: var(--btn-md);
+    --pill-height: var(--touch); /* a filter's pill, and its words (./pill.module.css) */
+    --pill-text: var(--fs-15);
     --small-height: var(--tap);
     --small-text: var(--type-secondary-size);
     --small-line: calc(20 / 15);
@@ -154,7 +156,7 @@
     --type-caption-line: calc(18 / 13);
     --type-figure-size: min(var(--fs-28), var(--type-title-max));
     --type-figure-line: calc(34 / 28);
-    /* A toggle's corner (./ToggleButton.tsx): unset, so it is a control's; an app's look may round its chips into pills. */
+    /* A time's corner in the grid of times (./TimeGrid.tsx): unset, so it is a control's; an app's look may round it into a pill. */
     --toggle-radius: initial;
     /* A figure's tile (./StatTile.tsx): the narrowest a tile in a strip goes. */
     --stat-min: calc(var(--sp-8) * 17);
@@ -260,23 +262,13 @@
     --loading-ground: var(--ui-shade);
     /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
     --message-mark: flex;
-    /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
-       unless the app's look edges the track and fills the chosen one. */
-    --segmented-display: inline-flex;
-    --segmented-grow: 0 1 auto;
-    --segmented-edge: transparent;
+    /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, and what is seen on it, an option
+       pointed at or pressed and how many one holds. */
+    --segmented-display: inline-grid;
+    --segment-height: var(--sp-40);
     --segmented-track: var(--ui-tint);
-    --segmented-text: var(--ui-text-muted);
-    --segmented-weight: inherit;
+    --segmented-lit: var(--ui-pressed);
     --segmented-pad: var(--sp-12);
-    /* What of a control's height its edge takes: none, so it stands a hairline past a button, unless the app levels them. */
-    --segmented-edge-room: calc(0 * var(--hairline));
-    --segmented-on: var(--ui-raised);
-    --segmented-on-edge: var(--ui-line);
-    --segmented-on-text: var(--ui-text);
-    --segmented-count: var(--ui-tint);
-    --segmented-count-text: var(--ui-text);
-    --segmented-on-count: var(--segmented-count);
     /* A document's row (./DocumentLink.tsx): a tinted box, unless the app's look draws it between hairlines. */
     --document-pad: var(--sp-16);
     --document-edge: var(--hairline) solid var(--ui-line);
@@ -340,17 +332,14 @@
     --compare-knob-text: var(--gilt);
     /* A short list's numbers (./NumberedSteps.tsx): muted, unless the app's look marks them. */
     --steps-number: var(--ui-text-muted);
-    /* A day, a time or a card to choose (./DateStrip.tsx, ./TimeChoice.tsx, ./ChoiceCard.tsx): its ground, its words
-       and its quieter words; a chosen card's fill and words, and a chosen one's quieter words, unless the app's look
-       sets its own, as the console's dark theme does. */
+    /* A day or a time to choose (./DateStrip.tsx, ./TimeChoice.tsx): its ground, its words and its quieter words, and a
+       chosen one's quieter words, unless the app's look sets its own, as the console's dark theme does. */
     --pick-ground: var(--ui-box);
     --pick-text: var(--ui-text);
     --pick-muted: var(--ui-text-muted);
     --pick-on-muted: var(--ink-soft);
-    --choice-on: var(--ink);
     /* A choice's name in a ruled list (./choice-list.module.css). */
     --choice-weight: var(--weight-regular);
-    --choice-on-text: var(--on-ink);
     /* A day with nothing open: shaded, unless the app's look sets its own. */
     --strip-off-ground: var(--ui-shade);
     --strip-off-text: var(--ui-text-muted);

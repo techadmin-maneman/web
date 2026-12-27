@@ -13,6 +13,7 @@ import { classes } from "@maneman/ui/classes";
 import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity } from "@maneman/web-kit/figures";
 import { useState } from "react";
@@ -66,12 +67,10 @@ function ViewChoice(props: {
   readonly onView: (view: View) => void;
 }) {
   return (
-    <div className={styles.views} role="radiogroup" aria-label={copy.views.label}>
+    <ToggleGroup className={styles.views} label={copy.views.label}>
       {VIEWS.map((each) => (
         <ToggleButton
           key={each}
-          asRadio
-          filled
           pressed={props.view === each}
           count={inView(props.packages, each).length}
           onClick={() => {
@@ -81,7 +80,7 @@ function ViewChoice(props: {
           {copy.views[each]}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 

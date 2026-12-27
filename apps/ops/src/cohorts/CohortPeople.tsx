@@ -9,6 +9,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { CellDetail, givesWay } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import type { Column, TableView } from "@maneman/ui/useTableView";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
@@ -166,7 +167,7 @@ function Choices(props: {
   return (
     <div className={styles.standing}>
       <StandingBar standing={standing} lit={shown} />
-      <div className={styles.choices} role="radiogroup" aria-label={cohorts.status}>
+      <ToggleGroup className={styles.choices} label={cohorts.status}>
         {choices.map(([choice, words]) => {
           const count = countOf(standing, choice);
           // The one chosen stays, though a message has since moved its last person on.
@@ -174,7 +175,6 @@ function Choices(props: {
           return (
             <ToggleButton
               key={choice}
-              asRadio
               pressed={choice === shown}
               count={count}
               onClick={() => {
@@ -186,7 +186,7 @@ function Choices(props: {
             </ToggleButton>
           );
         })}
-      </div>
+      </ToggleGroup>
     </div>
   );
 }

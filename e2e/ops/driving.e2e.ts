@@ -7,6 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, chooseCity, json, signedInLocally, type OpsReply } from "./fixtures.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { driving as copy } from "../../apps/ops/src/content/driving.ts";
+import { trackHolds } from "../tracks.ts";
 
 const WEEK = { period: "2026-09-14", drives: 6, planned_minutes: 180, actual_minutes: 204 };
 
@@ -73,4 +74,10 @@ test("keeps to the city picked in the header, with no list of cities of its own"
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(bar).toHaveCSS("display", "flex");
   await expect(bar).toBeVisible();
+});
+
+test("holds its two views' words at every width and text size", async ({ page }) => {
+  await answer(page, { "GET /api/reports/driving": json(REPORT) });
+  await page.goto("/driving");
+  await trackHolds(page.getByRole("radiogroup", { name: copy.by }), "Driving");
 });

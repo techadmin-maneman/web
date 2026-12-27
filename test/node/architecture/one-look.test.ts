@@ -97,9 +97,9 @@ it("rounds every shared part with an edge all round it", () => {
   expect(square.filter((each) => !WORN_WITH_A_CORNER.has(each))).toEqual([]);
 });
 
-it("cuts what a ticked card holds to its corner, a picture filling it edge to edge", () => {
-  const ticked = /\.ticked \{([^}]*)\}/.exec(plain(readFileSync("packages/ui/choice-card.module.css", "utf8")))?.[1];
-  expect(ticked).toMatch(/overflow: hidden/);
+it("cuts what a card to choose holds to its corner, a picture filling it edge to edge", () => {
+  const edged = /\.edged \{([^}]*)\}/.exec(plain(readFileSync("packages/ui/choice-card.module.css", "utf8")))?.[1];
+  expect(edged).toMatch(/overflow: hidden/);
 });
 
 it("takes every corner from the shared set", () => {

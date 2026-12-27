@@ -1,60 +1,52 @@
-/* Five stars (./StarRating.tsx): a 44 px target each, outlined in the muted words' colour, filled in amber up to the
-   rating, which stands at 3:1 or more on a card. */
+/* Five stars (./StarRating.tsx): a finger's 48 px each, outlined, and filled up to the rating. */
 
 @layer base, ui;
 
 @layer ui {
   .stars {
     display: flex;
-    gap: var(--sp-4);
-    margin: 0;
+    gap: calc(var(--sp-4) + var(--sp-2));
+    margin: 0 0 0 calc(-1 * (var(--sp-8) + var(--sp-2))); /* the first star drawn on the words' own line */
   }
 
   .star {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--tap);
-    height: var(--tap);
-    color: var(--ui-text-muted);
+    width: var(--touch);
+    height: var(--touch);
+    color: var(--ui-line-control);
+  }
+
+  .star > svg {
+    width: calc(var(--sp-24) + var(--sp-4));
+    height: calc(var(--sp-24) + var(--sp-4));
   }
 
   .on {
-    color: var(--amber-700);
+    color: var(--ui-title);
   }
 
-  .on svg {
+  .on > svg {
     fill: currentColor;
   }
 
-  /* Under a finger it answers across a finger's reach, though it is drawn lower. */
-  @media (pointer: coarse) {
-    .choose {
-      position: relative;
-    }
-
-    .choose::after {
-      content: "";
-      position: absolute;
-      inset-block: var(--reach-y);
-      inset-inline: var(--reach-x);
-    }
+  /* A finger slides along them, and still scrolls the page up and down. */
+  .slide {
+    width: fit-content;
+    max-width: calc(100% + var(--sp-8) + var(--sp-2)); /* large text on a narrow phone: they draw closer */
+    touch-action: pan-y;
   }
 
-  /* A star to tap: no frame of its own, the star alone, its ring on focus. */
   .choose {
     padding: 0;
     border: 0;
+    border-radius: var(--radius-control);
     background: none;
     cursor: pointer;
   }
 
-  .choose:hover,
-  .choose:focus-visible {
-    color: var(--amber-700);
-  }
-
-  .choose:disabled {
+  .choose[aria-disabled="true"] {
     cursor: default;
   }
 }

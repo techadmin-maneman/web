@@ -1,0 +1,214 @@
+/* A filter's pill (./pill.ts), as tall as its app says (--pill-height, ./base.css). Its words keep one weight, chosen or
+   not, so nothing beside it moves. */
+
+@layer base, ui;
+
+@layer ui {
+  .pill {
+    composes: held from "./pressed.module.css";
+    composes: opened from "./pressed.module.css";
+
+    --pill-off: var(--ui-text-muted);
+    --pill-on: var(--ui-on-strong);
+    --pill-on-pressed: var(--ui-strong-pressed);
+    --pill-over: var(--ui-strong);
+    --pill-pressed: var(--ui-pressed);
+    --pill-quiet: var(--words-quiet);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--sp-4) + var(--sp-2));
+    max-width: 100%;
+    min-height: var(--pill-height);
+    padding: 0 calc(var(--sp-12) + var(--sp-2) - var(--hairline));
+    border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-pill);
+    background: var(--ui-raised);
+    color: var(--ui-text);
+    font-size: var(--pill-text);
+    font-weight: var(--weight-medium);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
+  @media (pointer: coarse) {
+    :where(.pill:not(.holds)) {
+      position: relative;
+    }
+
+    .pill:not(.holds)::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
+  @media (hover: hover) {
+    .pill:not(:disabled):hover {
+      border-color: var(--pill-over);
+    }
+  }
+
+  .pill:is(:active, [aria-expanded="true"], :has(.inside:is(:active, [aria-expanded="true"]))):not(:disabled) {
+    border-color: var(--pill-over);
+    background: var(--pill-pressed);
+  }
+
+  .pill:is(.on, [aria-pressed="true"], [aria-checked="true"]) {
+    --pill-pressed: var(--pill-on-pressed);
+    --pill-quiet: var(--strong-quiet);
+
+    border-color: var(--pill-over);
+    background: var(--pill-over);
+    color: var(--pill-on);
+  }
+
+  .pill:disabled {
+    color: var(--pill-off);
+    cursor: default;
+  }
+
+  .pill[aria-invalid="true"] {
+    border-color: var(--ui-error);
+  }
+
+  /* On navy: edged in the ink's own line, and paper once chosen, which stays paper as it is pressed. */
+  .onInk {
+    --pill-off: var(--ink-muted);
+    --pill-on: var(--ink);
+    --pill-on-pressed: color-mix(in srgb, var(--on-ink) 80%, transparent);
+    --pill-over: var(--on-ink);
+    --pill-pressed: color-mix(in srgb, var(--on-ink) 20%, transparent);
+    --pill-quiet: var(--words-whole); /* its words are the muted ink already */
+
+    border-color: var(--edge-on-ink);
+    background: none;
+    color: var(--pill-off);
+  }
+
+  /* The muted ink is under 4.5:1 on the ground a press gives it. */
+  .onInk:active:not(:disabled) {
+    --pill-off: var(--on-ink);
+  }
+
+  /* A choice's words with a quieter line beneath. */
+  .pill.box {
+    justify-content: flex-start;
+    padding-block: var(--sp-12);
+    border-radius: var(--radius-card);
+  }
+
+  .lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+
+  .sub {
+    color: color-mix(in srgb, currentcolor var(--pill-quiet), transparent);
+  }
+
+  .count {
+    color: color-mix(in srgb, currentcolor var(--pill-quiet), transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* With a cross: the frame is drawn, and each button fills its own part of it. */
+  .holds {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .inside,
+  .cross {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+  }
+
+  .inside {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--sp-4) + var(--sp-2));
+    min-width: 0;
+    padding: 0 calc(var(--sp-12) + var(--sp-2) - var(--hairline));
+    border-radius: inherit;
+    text-align: left;
+  }
+
+  .holds:has(.cross) .inside {
+    padding-right: 0;
+  }
+
+  .cross {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--sp-36);
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: var(--sp-24);
+    height: var(--sp-24);
+    border-radius: var(--radius-pill);
+  }
+
+  /* Halfway to the pill after it, and never over its own words. */
+  @media (pointer: coarse) {
+    .cross {
+      --reach-x: 0% calc(var(--sp-8) / -2);
+
+      position: relative;
+      width: var(--tap);
+    }
+
+    .cross::after {
+      content: "";
+      position: absolute;
+      inset-block: var(--reach-y);
+      inset-inline: var(--reach-x);
+    }
+  }
+
+  @media (hover: hover) {
+    .cross:hover .mark {
+      background: color-mix(in srgb, currentcolor 16%, transparent);
+    }
+  }
+
+  .cross:active .mark {
+    background: color-mix(in srgb, currentcolor 28%, transparent);
+  }
+
+  .inside:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: 0;
+  }
+
+  .holds:has(.inside:focus-visible) {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-offset);
+  }
+
+  span.inside {
+    cursor: default;
+  }
+
+  .cross:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: currentcolor;
+    outline-offset: calc(-1 * var(--sp-4));
+  }
+}
