@@ -149,14 +149,12 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props, opened: Tried |
    * Goes on over the kind its test calls are of, `from` or a later one, with what came first told; null where that left
    * nothing to approve here.
    */
-  const goOn = async (from: Kind, next: Answered<Tried>) => {
+  const goOn = (from: Kind, next: Answered<Tried>) => {
     const { kind: now, tries: its } = next.ok ? next.body : { kind: from, tries: null };
     if (now !== from) onKind(now);
     const first = cameFirst(read, now);
     if (first !== null && first.what !== "changed") {
-      const isMine = first.what === "approved" && isApprovedAsRead(read, now) && (await wasMine(first.by));
-      if (isMine) onApproved();
-      else onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
+      onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
       return null;
     }
     setTries(its);
@@ -165,13 +163,13 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props, opened: Tried |
     return { now, first, its };
   };
   const onOpened = useEffectEvent((next: Tried) => {
-    if (tries === undefined) void goOn(kind, { ok: true, body: next });
+    if (tries === undefined) goOn(kind, { ok: true, body: next });
   });
   useEffect(() => {
     if (opened !== null) onOpened(opened);
   }, [opened]);
   const readAgain = async () => {
-    await goOn(read, await triesOver(read));
+    goOn(read, await triesOver(read));
   };
   /** Whether a test call ended as it was read, which is to be read before the next press. */
   const [isEnded, setEnded] = useState(false);
@@ -193,7 +191,7 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props, opened: Tried |
         return;
       }
       const from = sent.now ?? read;
-      const on = await goOn(from, await triesOver(from));
+      const on = goOn(from, await triesOver(from));
       if (on?.first !== null) return;
       const isOneEnded = on.its !== null && countedIn(on.its.callers).join() !== counted.join();
       // What holds it, or is still missing, is said over its words, in the place of what was changed before this press.

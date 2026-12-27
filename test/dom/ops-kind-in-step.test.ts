@@ -9,7 +9,6 @@ import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import type { Kind, Shape, Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
-import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
@@ -372,12 +371,6 @@ it("says the scores could not be loaded where they stay apart from the kind, and
   expect(document.querySelector("table")?.textContent).toContain("3");
 });
 
-/** The draft as it was read, put on calls by the reader: in another tab, or by a press whose answer is lost. */
-const approvesOwn = () => {
-  if (kind.draft !== null)
-    kind = { ...kind, live: { ...kind.draft, approved: MINE }, draft: null, revision: revised() };
-};
-
 it.each([
   ["one's own approval, its answer lost", () => undefined],
   ["a colleague's approval", others.approved],
@@ -400,30 +393,6 @@ it.each([
     expect(alerts()).toEqual([]);
   },
 );
-
-it("tells one's own approval as done: made in another tab, or found by Try again", async () => {
-  forgetSaid();
-  hearSaid();
-  await open(false);
-  approvesOwn();
-  await press(approve.button);
-  expect([dialog(), alerts()]).toEqual([null, []]);
-  expect(saidNow()?.words).toBe(approve.done);
-  forgetSaid();
-  hearSaid();
-  begin();
-  await open(false);
-  await ask("approve");
-  isLost = () => true;
-  await press(approve.anyway);
-  isLost = () => false;
-  await press("Try again");
-  await vi.waitFor(() => {
-    expect(dialog()).toBeNull();
-  });
-  expect(alerts()).toEqual([]);
-  expect(saidNow()?.words).toBe(approve.done);
-});
 
 /** A seeded run of numbers from 0 to 1, the same each time. */
 function chance(seed: number): () => number {
