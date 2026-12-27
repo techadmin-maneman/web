@@ -138,9 +138,10 @@ describe("the keyboard, once a pressed button has gone", () => {
     expect(readFileSync(`apps/${app}/src/main.tsx`, "utf8")).toMatch(/^keepTheKeyboard\(\);$/m);
   });
 
-  // The same start, for the finger: no screen says anything of it (docs/decisions/0469-a-second-tap-is-the-firsts.md).
+  // The same start, for the finger: no screen says anything of it, and nothing fetched later can fail to bring it
+  // (docs/decisions/0469-a-second-tap-is-the-firsts.md).
   it.each(["app", "ops", "tech"])("and a second tap refused on every screen of %s", (app) => {
-    expect(readFileSync(`apps/${app}/src/main.tsx`, "utf8")).toMatch(/^ *refuseSecondTaps\(\);$/m);
+    expect(readFileSync(`apps/${app}/src/main.tsx`, "utf8")).toMatch(/^refuseSecondTaps\(\);$/m);
   });
 
   it.each([

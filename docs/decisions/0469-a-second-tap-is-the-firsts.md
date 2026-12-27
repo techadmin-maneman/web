@@ -23,10 +23,12 @@ panel and screen that it had closed or come missed whichever did not say so.
    finger, 10 px for a mouse, and for Enter and Space the control that has the keyboard. A press ends on what it began on.
 2. **Nothing says that it came or went.** What stands there is read by hit test, as the press is made and in the frame after
    the page changes (`packages/ui/standing.ts`). Each app starts it once (`refuseSecondTaps`, `packages/ui/second-tap.ts`).
-   A new screen passes nothing. The console fetches it behind its first screen, as it does `Messages` (0464).
+   A new screen passes nothing. It is in each app's first script, as a fetch of its own
+   could fail and leave a question's foot without it.
 3. **The same control** is the same element with the same words, figures left out. The one pressed is told from itself by its
    group's, panel's and page's names too, so a step's Next is another once the step has changed; and by having been sent, so
-   Resend answered between two taps sends once.
+   Resend answered between two taps sends once. It is told so for as long as presses follow near it: a tap beside it in a
+   burst makes nothing old.
 4. **What it leaves alone:** a screen reader's press, typing, quick work on what stays where it was, and what is marked
    `data-at-once`: the way to the SOS, and the button held for it.
 5. **A sheet still takes no press anywhere on it for its first half second** (0464), as it must be read. The two run together.

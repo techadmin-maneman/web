@@ -4,7 +4,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { refuseSecondTaps } from "../../packages/ui/second-tap.ts";
-import { READ } from "../../packages/ui/useRead.ts";
+import { READ } from "../../packages/ui/standing.ts";
 import { down, layOut, lift, press, says, tap, wait, startAfresh } from "./spots.ts";
 
 let pressed: string[];
@@ -162,6 +162,51 @@ describe("what has come where the last press was made", () => {
     await wait(70);
     await tap(X, Y);
     expect(pressed).toEqual(["Open", "Send"]);
+  });
+
+  // The tap beside it counts, there being nothing there; what it was a second of is no older for it.
+  it.each([
+    ["before the tap beside it", 0],
+    ["after it", 1],
+  ])("lets no burst through by a tap beside the button, the step or the answer come %s", async (_, at) => {
+    draw(`<main><h2>Wash the scalp</h2>${foot("Next task")}</main>`);
+    const taps = async (then: () => void) => {
+      await tap(X, 702);
+      await wait(60);
+      if (at === 0) then();
+      await wait(70);
+      await tap(X, 690);
+      await wait(40);
+      if (at === 1) then();
+      await wait(90);
+      await tap(X, 702);
+    };
+    await taps(() => {
+      part("h2").textContent = "Cut the patch";
+    });
+    expect(pressed).toEqual(["Next task"]);
+    await wait(600);
+    pressed = [];
+    draw(foot("Resend"));
+    does = { Resend: () => { part("button").setAttribute("aria-busy", "true"); } }; // prettier-ignore
+    await taps(() => {
+      part("button").removeAttribute("aria-busy");
+    });
+    expect(pressed).toEqual(["Resend"]);
+    await wait(600);
+    await tap(X, 702);
+    expect(pressed).toEqual(["Resend", "Resend"]);
+  });
+
+  it("takes no tap on a panel on its way since before the first, which was on bare ground", async () => {
+    draw("");
+    draw(`<dialog open><button data-at="20 1000 350 48">Send</button></dialog>`);
+    await wait(100);
+    await tap(X, Y);
+    await wait(100);
+    part("button").setAttribute("data-at", "20 700 350 48");
+    await tap(X, Y);
+    expect(pressed).toEqual([]);
   });
 
   it("takes no finger that was down before it came, however long after it is lifted", async () => {

@@ -1,7 +1,10 @@
 // What stands where the last press was made, and whether it is newer than that press: what ./second-tap.ts decides by.
 // Nothing says that it came or went. It is looked at, as the press is made and in each frame as the page changes.
 
-import { READ, UNREAD_MS } from "./useRead.ts";
+/** How long what has just come takes no press: a sheet, what it has just come to say, or what stands where a press was. */
+export const UNREAD_MS = 500;
+/** When each sheet had been read (./useRead.ts): all in it has stood by then. */
+export const READ = new WeakMap<Element, number>();
 
 /**
  * What a press is made on, but what is marked to answer at once: the way to the SOS, and the SOS. A dialog is one too: a
@@ -19,9 +22,13 @@ interface Seen {
 }
 /** A control that stands there. */
 interface Thing {
+  /** Whether it is what the last press was made on, or one near it before that: it is told by its full name since. */
+  isPressed: boolean;
+  /** Whether it has been busy since it was pressed. */
+  isSent: boolean;
   /** Null once it is not there. */
   is: Seen | null;
-  /** The same as the last press was made, by its words, had it stood there by then. */
+  /** The same as the last press was made, had it stood there by then. */
   was: Seen | null;
   /** Since when it has stood so with nobody pressing there: for ever, where nothing says it came. */
   since: number;
@@ -39,8 +46,6 @@ export interface Press {
   /** Null for a key's, which is made where the keyboard is. */
   readonly spot: Spot | null;
   readonly things: Map<Element, Thing>;
-  /** Whether what it was made on has been busy since. */
-  isSent: boolean;
   /** When what stands there was last looked at. */
   lookedAt: number;
 }
@@ -99,6 +104,11 @@ function standingOn(spot: Spot | null, focused: Element | null): Set<Element> {
   return found;
 }
 
+const see = (control: Element, isPressed: boolean): Seen => ({
+  name: isPressed ? fullNameOf(control) : nameOf(control),
+  box: control.getBoundingClientRect(),
+});
+
 /**
  * Reads what stands there now, and `also`, which a press or the keyboard is on. Where the page `isChanged` since the last
  * look, what is new, moved or says something else has stood so since `now`; else, or where the points miss it, nothing says
@@ -113,9 +123,14 @@ export function look(press: Press, also: Element | null, now: number, isChanged:
   }
   if (also !== null && isControl(also)) all.add(also);
   for (const control of all) {
-    // The control pressed is told by its full name, another by its words.
-    const is = { name: control === on ? fullNameOf(control) : nameOf(control), box: control.getBoundingClientRect() };
-    const thing = things.get(control) ?? { is: null, was: null, since: -Infinity };
+    const thing = things.get(control) ?? {
+      isPressed: control === on,
+      isSent: false,
+      is: null,
+      was: null,
+      since: -Infinity,
+    };
+    const is = see(control, thing.isPressed);
     const isKept = thing.is?.name === is.name && (spot === null || isUnmoved(thing.is.box, is.box));
     if (isChanged && !isKept && here.has(control)) thing.since = now;
     thing.is = is;
@@ -131,9 +146,9 @@ const isRecent = ({ since }: Thing, now: number): boolean => now - since < UNREA
 export function isNew(press: Press, control: Element, now: number, at: Press["spot"]): boolean {
   const thing = press.things.get(control);
   if (thing === undefined || !isRecent(thing, now)) return false;
-  if (control === press.on) return (press.isSent && at !== null) || fullNameOf(control) !== press.name;
-  const { is, was } = thing;
-  if (is === null || was?.name !== is.name) return true;
+  const { is, was, isSent } = thing;
+  if (is === null || was?.name !== is.name || (isSent && at !== null)) return true;
+  if (control === press.on) return false;
   const { left, right, top, bottom } = was.box;
   const isOnIt = at !== null && at.x >= left && at.x <= right && at.y >= top && at.y <= bottom;
   return !isUnmoved(was.box, is.box) && !isOnIt;
@@ -146,15 +161,25 @@ export function staysNew({ things }: Press, now: number): void {
 
 /**
  * A press that counts, and what stands around it. What was new on the same spot at the press `before` is new still, but
- * where it already stood by then.
+ * where it already stood by then; and what was pressed there is told from itself still, so a tap beside it in a burst
+ * does not make it old.
  */
 export function pressOn(on: Element, spot: Press["spot"], now: number, before: Press | null): Press {
-  const press = { on, name: fullNameOf(on), spot, things: new Map<Element, Thing>(), isSent: false, lookedAt: now };
+  const press = { on, name: fullNameOf(on), spot, things: new Map<Element, Thing>(), lookedAt: now };
   look(press, on, now, false);
   for (const [control, thing] of press.things) {
-    const newer = control === on ? undefined : before?.things.get(control);
-    if (newer !== undefined && isRecent(newer, now)) Object.assign(thing, { was: newer.was, since: now });
-    else if (thing.is !== null) thing.was = { name: nameOf(control), box: thing.is.box };
+    const earlier = control === on ? undefined : before?.things.get(control);
+    thing.isPressed ||= earlier?.isPressed === true;
+    thing.is = see(control, thing.isPressed);
+    thing.was = thing.is;
+    if (earlier === undefined) continue;
+    // What is still being sent is new as that ends, however long it takes.
+    thing.isSent = earlier.isSent && (isRecent(earlier, now) || control.ariaBusy === "true");
+    if (isRecent(earlier, now)) Object.assign(thing, { was: earlier.was, since: now });
+  }
+  // One pressed there and not there now, as under a panel, is new as it comes back.
+  for (const [control, earlier] of before?.things ?? []) {
+    if (earlier.isPressed && !press.things.has(control)) press.things.set(control, { ...earlier, is: null, was: null });
   }
   return press;
 }

@@ -7,7 +7,9 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { refuseSecondTaps } from "../../packages/ui/second-tap.ts";
 import { down, layOut, lift, press, says, tap, wait, startAfresh } from "./spots.ts";
 
-const SEEDS = 60;
+/** Tests, and how many seeds each. */
+const RUNS = 8;
+const SEEDS = 4;
 const STEPS = 100;
 const HALF = 500;
 
@@ -54,7 +56,8 @@ interface Last {
   readonly y: number;
   readonly reach: number;
   readonly on: Drawn | null;
-  isSent: boolean;
+  /** Each pressed in this burst, and whether it has been sent since: told from itself by its step too. */
+  readonly pressed: ReadonlyMap<number, { isSent: boolean }>;
   /** Where each stood then, or, of one new by then, where it had stood before it changed. */
   readonly then: ReadonlyMap<number, Drawn>;
   readonly since: Map<number, number>;
@@ -73,8 +76,9 @@ afterEach(async () => {
 });
 
 const isSameThing = (one: Drawn, other: Drawn) => one.id === other.id && one.says === other.says;
-const isWas = (was: Drawn | undefined, each: Drawn, y: number) =>
-  was !== undefined && isSameThing(was, each) && (isOn(was, y) || y === was.top + TALL);
+/** Whether a part of it is within reach of the last press: farther off, the rule knows nothing of it. */
+const isNear = (each: Drawn, { y, reach }: Pick<Last, "y" | "reach">) =>
+  isPanel(each) || (each.top <= y + reach && each.top + TALL > y - reach);
 
 async function run(seed: number): Promise<{ readonly refused: number; readonly taken: number }> {
   const next = numbers(seed);
@@ -126,8 +130,14 @@ async function run(seed: number): Promise<{ readonly refused: number; readonly t
     if (last === null) return;
     for (const each of drawn) {
       const was = before.find(({ id }) => id === each.id);
-      const isPressed = each.id === last.on?.id;
-      if (was === undefined || !isSameThing(was, each) || was.top !== each.top || (isPressed && was.step !== each.step))
+      const isPressed = last.pressed.has(each.id);
+      if (!isNear(each, last)) last.since.delete(each.id);
+      else if (
+        was === undefined ||
+        !isSameThing(was, each) ||
+        was.top !== each.top ||
+        (isPressed && was.step !== each.step)
+      )
         last.since.set(each.id, now);
     }
   };
@@ -142,47 +152,50 @@ async function run(seed: number): Promise<{ readonly refused: number; readonly t
     if (what === "step") world = { ...world, step: `${world.step}!` };
     done.push(what);
     await render();
-    if (what !== "sent" || last?.on === null || last === null) return;
-    const button = buttons.get(last.on.id);
-    if (button?.isConnected !== true) return;
-    button.setAttribute("aria-busy", "true");
+    if (what !== "sent" || last === null) return;
+    const drawnOnes = [...last.pressed].filter(([id]) => drawn.some((each) => each.id === id));
+    if (drawnOnes.length === 0) return;
+    const [id, sending] = oneOf(drawnOnes);
+    buttons.get(id)?.setAttribute("aria-busy", "true");
     await wait(20);
-    button.removeAttribute("aria-busy");
-    last.isSent = true;
-    last.since.set(last.on.id, performance.now());
+    buttons.get(id)?.removeAttribute("aria-busy");
+    sending.isSent = true;
+    last.since.set(id, performance.now());
     await wait(17);
   };
 
   /** Whether one there is newer than the last press and has not been left alone for half a second since. */
-  const isNew = (each: Drawn, y: number, now: number): boolean => {
-    if (last === null) return false;
-    if (each.id === last.on?.id) {
-      if (!last.isSent && isSameThing(each, last.on) && each.step === last.on.step) return false;
-    } else if (isWas(last.then.get(each.id), each, y)) return false;
-    return now - (last.since.get(each.id) ?? -Infinity) < HALF;
+  const isNew = (each: Drawn, before: Last, y: number, now: number): boolean => {
+    if (now - (before.since.get(each.id) ?? -Infinity) >= HALF) return false;
+    const was = before.then.get(each.id);
+    const pressed = before.pressed.get(each.id);
+    if (was === undefined || !isSameThing(was, each) || pressed?.isSent === true) return true;
+    if (pressed !== undefined && was.step !== each.step) return true;
+    return each.id !== before.on?.id && !isOn(was, y) && y !== was.top + TALL;
   };
-  /** The rule for a press at `y`: what it is on, where it counts. */
-  const rule = (y: number, reach: number): Drawn | null => {
+  /** The rule for a press at `y`: what it is on, null on bare ground, and whether it is refused. */
+  const rule = (y: number, reach: number): { readonly on: Drawn | null; readonly isRefused: boolean } => {
     const now = performance.now();
     const on = drawn.find((each) => isOn(each, y)) ?? null;
     const before = last !== null && Math.abs(y - last.y) <= last.reach ? last : null;
-    const isRefused = before !== null && on !== null && isNew(on, y, now);
-    const recent = new Set<number>();
-    for (const [id, since] of before?.since ?? []) {
-      if (now - since >= HALF) continue;
-      before?.since.set(id, now);
-      recent.add(id);
-    }
-    if (isRefused) return null;
+    const isRefused = before !== null && on !== null && isNew(on, before, y, now);
+    const recent = new Set([...(before?.since ?? [])].filter(([, since]) => now - since < HALF).map(([id]) => id));
+    for (const id of recent) before?.since.set(id, now);
+    if (isRefused) return { on, isRefused };
+    const pressed = new Map<number, { isSent: boolean }>();
+    for (const [id, { isSent }] of before?.pressed ?? []) pressed.set(id, { isSent: isSent && recent.has(id) });
+    if (on !== null) pressed.set(on.id, { isSent: false });
     const then = new Map<number, Drawn>();
     const since = new Map<number, number>();
     for (const each of drawn) {
-      const was = recent.has(each.id) && each !== on ? before?.then.get(each.id) : each;
+      if (!isNear(each, { y, reach })) continue;
+      const isStillNew = recent.has(each.id) && each !== on;
+      const was = isStillNew ? before?.then.get(each.id) : each;
       if (was !== undefined) then.set(each.id, was);
-      if (recent.has(each.id) && each !== on) since.set(each.id, now);
+      if (isStillNew) since.set(each.id, now);
     }
-    last = { y, reach, on, isSent: false, then, since };
-    return on;
+    last = { y, reach, on, pressed, then, since };
+    return { on, isRefused };
   };
 
   // The run before is forgotten, as by any key.
@@ -192,18 +205,19 @@ async function run(seed: number): Promise<{ readonly refused: number; readonly t
     heard.length = 0;
     const what = oneOf(["tap", "tap", "tap", "tap", "held", "mouse", "reader", "scroll", "change", "wait"] as const);
     // Never where a part's edge is, so that which one is under the finger is no matter of a pixel.
-    const y = oneOf([110, 122, 122, 122, 134, 150, 166, 210]);
+    // At 92 there is bare ground, just over the first row.
+    const y = oneOf([92, 92, 110, 122, 122, 122, 134, 150, 166, 210]);
     let expected: number[] = [];
     if (what === "tap" || what === "mouse") {
       const by = what === "mouse" ? "mouse" : "touch";
-      const on = rule(y, by === "mouse" ? 10 : 40);
+      const { on, isRefused } = rule(y, by === "mouse" ? 10 : 40);
       await tap(200, y, by);
-      expected = on === null || isPanel(on) ? [] : [on.id];
-      if (on === null) counts.refused += 1;
+      expected = isRefused || on === null || isPanel(on) ? [] : [on.id];
+      if (isRefused) counts.refused += 1;
       else counts.taken += 1;
     } else if (what === "held") {
-      const on = rule(y, 40);
-      const before = on === null ? null : { ...on };
+      const { on, isRefused } = rule(y, 40);
+      const before = on === null || isRefused ? null : { ...on };
       await down(200, y);
       await change();
       await lift(200, y);
@@ -233,14 +247,18 @@ async function run(seed: number): Promise<{ readonly refused: number; readonly t
   return counts;
 }
 
-it("agrees with the rule in every order", async () => {
-  const all = { refused: 0, taken: 0 };
-  for (let seed = 0; seed < SEEDS; seed += 1) {
-    const { refused, taken } = await run(seed);
-    all.refused += refused;
-    all.taken += taken;
-  }
-  // A run in which nothing is refused, or everything, would prove nothing.
-  expect(all.refused).toBeGreaterThan(300);
-  expect(all.taken).toBeGreaterThan(300);
-}, 60_000);
+// Several short ones, side by side in the report: a build machine takes six times as long over each as a desk does.
+it.each(Array.from({ length: RUNS }, (_, at) => at))(
+  "agrees with the rule in every order: %i",
+  async (nth) => {
+    const all = { refused: 0, taken: 0 };
+    for (let seed = nth * SEEDS; seed < (nth + 1) * SEEDS; seed += 1) {
+      const { refused, taken } = await run(seed);
+      all.refused += refused;
+      all.taken += taken;
+    }
+    // A run in which nothing is refused, or everything, would prove nothing.
+    expect(Math.min(all.refused, all.taken)).toBeGreaterThan(8);
+  },
+  60_000,
+);

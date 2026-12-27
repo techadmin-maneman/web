@@ -57,6 +57,8 @@ function takes(on: Element, spot: Press["spot"], now: number, isThere: boolean):
     if (isRefused) return false;
   }
   last = pressOn(on, spot, now, before);
+  // Something may be on its way across already, with no press till now to look at it for.
+  if (performance.now() < until) lookSoon();
   return true;
 }
 
@@ -96,17 +98,17 @@ function keyDown(event: KeyboardEvent): void {
   if (isTyped && !repeat) forget();
   // Held, it counts on what it began on, which is then the last press, and only until that has been sent.
   const isByKey = last?.spot === null;
-  const counts = repeat ? isByKey && last?.isSent === false && isStill(on) : takes(on, null, timeStamp, isByKey);
+  const counts = repeat
+    ? isByKey && last?.things.get(on)?.isSent === false && isStill(on)
+    : takes(on, null, timeStamp, isByKey);
   if (!counts) refuse(event);
 }
 
-/** What was pressed is being sent, or has been: it is new as that ends, whether it was taken or refused. */
+/** What was pressed there is being sent, or has been: it is new as that ends, whether it was taken or refused. */
 function changed(records: readonly MutationRecord[]): void {
   for (const { attributeName, target } of records) {
-    if (attributeName !== "aria-busy" || last?.on !== target) continue;
-    last.isSent = true;
-    const thing = last.things.get(last.on);
-    if (thing !== undefined) thing.since = performance.now();
+    const thing = attributeName === "aria-busy" ? last?.things.get(target as Element) : undefined;
+    if (thing?.isPressed === true) Object.assign(thing, { isSent: true, since: performance.now() });
   }
   lookSoon();
 }

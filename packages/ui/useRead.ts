@@ -2,6 +2,7 @@
 // on what has come in its place. Every sheet (./Sheet.tsx) and every question (./ConfirmSheet.tsx) keeps to it.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { READ, UNREAD_MS } from "./standing.ts";
 import { useFirst } from "./useModal.ts";
 
 /** What a press tells of itself, React's own event or the browser's. */
@@ -18,9 +19,6 @@ interface Click extends Press {
   readonly stopPropagation: () => void;
 }
 
-/** How long a sheet, or what it has just come to say, takes no press. */
-export const UNREAD_MS = 500;
-
 /**
  * Spread on a button in a sheet: it takes a press only once none has been made anywhere on the sheet for
  * half a second, so a finger tapping one spot over and over never presses it.
@@ -29,9 +27,6 @@ export const UNHURRIED = { "data-unhurried": "" } as const;
 
 const isUnhurried = ({ target }: Press): boolean =>
   target instanceof Element && target.closest("[data-unhurried]") !== null;
-
-/** When each panel had been read: all in it has stood by then (./standing.ts). */
-export const READ = new WeakMap<Element, number>();
 
 /** What each panel says that can't be read yet: a question may come, or go, while another stands in the same drawer. */
 const UNREAD = new WeakMap<Element, Set<() => void>>();

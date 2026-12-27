@@ -57,6 +57,13 @@ async function boxOf(part: Locator, waits: { readonly timeout?: number }) {
   return part.boundingBox(waits).catch(() => null);
 }
 
+/** Whether a tick or a dot is as it is asked to be already: Playwright presses nothing then. */
+async function isSetAlready(part: Locator, name: string, wanted: unknown, timeout?: number): Promise<boolean> {
+  if (!["check", "uncheck", "setChecked"].includes(name)) return false;
+  const isWanted = name === "setChecked" ? wanted === true : name === "check";
+  return (await part.isChecked(timeout === undefined ? {} : { timeout }).catch(() => !isWanted)) === isWanted;
+}
+
 /** Gives every locator's press in this worker a person's pace. */
 export function atAPersonsPace(page: Page): void {
   paceKeys(page.keyboard);
@@ -72,10 +79,11 @@ export function atAPersonsPace(page: Page): void {
         trial = false,
         force = false,
         timeout,
-      } = (name === "setChecked" ? given[1] : (given[0] ?? {})) as PressOptions;
+      } = ((name === "setChecked" ? given[1] : given[0]) ?? {}) as PressOptions;
       if (trial) return act.apply(this, given);
       const on = this.page();
       const last = spots.get(on);
+      if (await isSetAlready(this, name, given[0], timeout)) return act.apply(this, given);
       const box = await boxOf(this, timeout === undefined ? {} : { timeout });
       const spot = box && {
         x: box.x + (position?.x ?? box.width / 2),
@@ -94,7 +102,11 @@ export function atAPersonsPace(page: Page): void {
   proto.press = async function (...given) {
     const { keyboard } = this.page();
     const isStruck = strikes(String(given[0]));
-    if (isStruck && struck.has(keyboard)) await rest();
+    if (isStruck && struck.has(keyboard)) {
+      // The keyboard first: a person has moved it there before the next key, which is not struck as it lands.
+      await this.focus((given[1] ?? {}) as PressOptions).catch(() => undefined);
+      await rest();
+    }
     if (isStruck) struck.add(keyboard);
     else struck.delete(keyboard);
     return press.apply(this, given);
