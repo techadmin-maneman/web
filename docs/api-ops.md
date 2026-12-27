@@ -27769,7 +27769,7 @@ Request body:
 }
 ```
 
-**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired; in_use: a flow branches on what it takes out, and `held_by` has which
+**409**: superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired, or a test call of it ended; in_use: a flow branches on what it takes out, and `held_by` has which
 
 ```json
 {
@@ -28589,6 +28589,331 @@ Bring a retired kind back as it was
               "type": "string",
               "enum": [
                 "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/call-kinds/{kind}/tries
+
+How a kind's callers did on its newest words and on those calls go by
+
+**200**: The callers, the hours a call may go out, and one test call whole
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindTries"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/call-kinds/{kind}/tries
+
+Ring one of the team by a kind's newest words, which no client's call goes by for it
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindTry"
+}
+```
+
+**201**: What came of ringing
+
+```json
+{
+  "$ref": "#/components/schemas/CallKindTryRung"
+}
+```
+
+**400**: invalid_request: fields names to where they have no mobile, caller where there is no such one, or what the words still wait for, as an approval does
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: the kind changed, was retired or went to another team since it was read; window_closed: outside the hours calls go out; in_progress: that phone is on another test call; number_in_use: the mobile is a client's by now; not_ready: staging does not call the mobile
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "window_closed",
+                "number_in_use",
+                "not_ready",
+                "superseded",
+                "in_progress"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: calls are off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
               ]
             }
           },
@@ -91007,6 +91332,15 @@ Request body:
     "revision": {
       "type": "string",
       "format": "uuid"
+    },
+    "tries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 200,
+      "description": "Each test call that counted as the draft was read, `now` and `next` of every caller; none is none read."
     }
   },
   "required": [
@@ -91052,6 +91386,512 @@ Request body:
   "required": [
     "revision",
     "version"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindTries
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "callers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          },
+          "goes_well": {
+            "type": "string"
+          },
+          "is": {
+            "type": "string",
+            "enum": [
+              "better",
+              "worse",
+              "same",
+              "rung",
+              "not_rung"
+            ]
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the new call did better or worse, where its reader said."
+          },
+          "broken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The rules it broke on the new words."
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "score"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The call that counts on the words calls go by."
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "score"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same on the draft; null where it says nothing new."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "part",
+          "goes_well",
+          "is",
+          "why",
+          "broken",
+          "now",
+          "next"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stands": {
+      "type": "string",
+      "enum": [
+        "nothing_said",
+        "not_tested",
+        "worse",
+        "as_good",
+        "nothing_to_compare"
+      ],
+      "description": "How the draft stands, for whoever approves it."
+    },
+    "alone": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "nothing_new",
+            "first",
+            "scorecard"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Why no caller is compared; null where they can be."
+    },
+    "averages": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "now": {
+              "type": "integer"
+            },
+            "next": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "now",
+            "next"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Over the callers with both scores."
+    },
+    "hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        },
+        "rings": {
+          "type": "string",
+          "enum": [
+            "now",
+            "today",
+            "tomorrow"
+          ]
+        }
+      },
+      "required": [
+        "opens",
+        "closes",
+        "rings"
+      ],
+      "additionalProperties": false,
+      "description": "In minutes past midnight in India, and when the next call may go out."
+    },
+    "phones": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Whose phone may ring, by their Access e-mail; none for one who may not ring it."
+    },
+    "latest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "caller": {
+              "type": "string"
+            },
+            "staff": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi"
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "placing",
+                "calling",
+                "scored",
+                "not_scored",
+                "nobody",
+                "not_placed",
+                "not_known"
+              ]
+            },
+            "placed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "score": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "is_newest": {
+              "type": "boolean",
+              "description": "Whether it was rung by the newest words as they are now."
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string",
+                    "enum": [
+                      "yes",
+                      "partly",
+                      "no",
+                      "not_known"
+                    ]
+                  },
+                  "why": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "question",
+                  "answer",
+                  "why"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "broken": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "rule",
+                  "why"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "found": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "yes_no",
+                      "day",
+                      "number",
+                      "words",
+                      "one_of",
+                      "time"
+                    ]
+                  },
+                  "answer": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "turns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "who": {
+                    "type": "string",
+                    "enum": [
+                      "assistant",
+                      "person"
+                    ]
+                  },
+                  "said": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "who",
+                  "said"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "caller",
+            "staff",
+            "language",
+            "state",
+            "placed_at",
+            "seconds",
+            "score",
+            "note",
+            "is_newest",
+            "lines",
+            "broken",
+            "found",
+            "turns"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The one asked for, else the last that was scored; null where there is none."
+    }
+  },
+  "required": [
+    "callers",
+    "stands",
+    "alone",
+    "averages",
+    "hours",
+    "phones",
+    "latest"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindTryRung
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "calling",
+        "placing",
+        "not_placed",
+        "held"
+      ],
+      "description": "placing: no answer came, so the phone may ring, and it is looked for; held: not rung, as the kind's words are on their way to the call provider."
+    }
+  },
+  "required": [
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallKindTry
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Its own, by which it is read where the answer is lost."
+    },
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The newest version as it was read."
+    },
+    "caller": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "to": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email",
+      "description": "The member of staff's Access e-mail."
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "revision",
+    "caller",
+    "to",
+    "language"
   ],
   "additionalProperties": false
 }
@@ -92825,6 +93665,7 @@ Request body:
         "call_kind.retire",
         "call_kind.restore",
         "call_kind.try_again",
+        "call_kind.test",
         "call.review",
         "call.note",
         "call.keep_caller",
