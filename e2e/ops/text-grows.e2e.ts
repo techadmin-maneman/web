@@ -10,7 +10,7 @@ import { growsWith, LARGER_TEXT } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { answer, BOARD, CLIENT, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
-import { DEMO_BOOKING, TRIES } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TEST_CALL, TRIES } from "./fixtures/call-kinds.ts";
 import { openToSend } from "./stock-to-send-fixtures.ts";
 import { detail, open as openTasks } from "./tasks-fixtures.ts";
 
@@ -106,4 +106,24 @@ test("a kind of call and its approval hold their words at larger text", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   for (const size of sizes)
     await growsWith(page, size, `an approval at ${String(size.width)} px, ${String(size.text)}`);
+});
+
+test("a kind's callers, and both calls with one, hold their words at larger text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  const latest = { ...TEST_CALL, caller: "Busy, call later" };
+  await answer(page, {
+    "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }),
+    "GET /api/call-kinds/{kind}/tries": (route) =>
+      json(new URL(route.request().url()).searchParams.has("try") ? { ...TRIES.worse, latest } : TRIES.worse)(route),
+  });
+  await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
+  const row = page.getByRole("button", { name: latest.caller });
+  await expect(row).toBeVisible();
+  const sizes = LARGER_TEXT.filter((size) => size.width > 320 || size.text < 2);
+  for (const size of sizes)
+    await growsWith(page, size, `a kind's callers at ${String(size.width)} px, ${String(size.text)}`);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await row.click();
+  await expect(page.getByRole("dialog").getByText("Haan, bolo.")).toBeVisible();
+  for (const size of sizes) await growsWith(page, size, `both calls at ${String(size.width)} px, ${String(size.text)}`);
 });
