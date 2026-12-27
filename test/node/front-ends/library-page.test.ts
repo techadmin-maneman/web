@@ -100,7 +100,11 @@ const FORCED = [
  */
 const OPEN_ALONE = [
   "calendar: pointer over",
+  "calendar: pressed",
   "calendar: keyboard focus",
+  "date-range-panel: pointer over",
+  "date-range-panel: pressed",
+  "date-range-panel: keyboard focus",
   "forms: keyboard focus",
   "time-grid: pointer over",
 ];
