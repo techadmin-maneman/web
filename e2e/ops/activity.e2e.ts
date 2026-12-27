@@ -4,6 +4,7 @@
 
 import { readFile } from "node:fs/promises";
 import type { Page, Route } from "@playwright/test";
+import { calendarHolds } from "../calendars.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, fails, json } from "./fixtures.ts";
@@ -335,4 +336,11 @@ test("lists a client's record on a thread on their History tab, each line's time
   await card.getByRole("button", { name: activity.details(activity.when(activity.today, "11:14 am")) }).click();
   await expect(page.getByRole("dialog", { name: activity.detailsTitle })).toContainText("ops.lead@maneman.in");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("the days of the activity hold their calendar at every width and text size", async ({ page }) => {
+  await calendarHolds(page, tables.period, async () => {
+    await open(page);
+    return daysButton(page.getByRole("main"), tables.period);
+  });
 });

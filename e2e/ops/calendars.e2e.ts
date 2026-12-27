@@ -1,5 +1,5 @@
 // The console's periods, each on its own screen, at every width and text size (../calendars.ts): one for each way a period
-// stands. Those whose data only one file holds are walked there: activity, cohorts, ledger and supply-plan.
+// stands. The activity's is walked beside its data (./activity.e2e.ts).
 
 import type { Locator, Page } from "@playwright/test";
 import { grievances } from "../../apps/ops/src/content/decisions.ts";
