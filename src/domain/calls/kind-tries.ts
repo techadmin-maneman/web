@@ -6,13 +6,7 @@ import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
 import { FirstScore } from "../../policy/call-reviews.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
-import {
-  saidIn,
-  triedOn,
-  type ScoredTry,
-  type Tried,
-  type TriedVersion,
-} from "../../policy/call-tries.ts";
+import { saidIn, triedOn, type ScoredTry, type Tried, type TriedVersion } from "../../policy/call-tries.ts";
 import type { CallKind } from "./call-kinds.ts";
 
 type Versions = Pick<CallKind, "id" | "live" | "draft">;

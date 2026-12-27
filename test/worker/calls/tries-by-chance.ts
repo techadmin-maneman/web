@@ -151,7 +151,10 @@ export async function wrongIn(seed: number, steps = 40): Promise<string[]> {
     discard: () => world.discard(clock),
     retire,
     "calls on or off": () => (world.isOn = !world.isOn),
-    "one is rung and ends": async () => (await press(), end()),
+    "one is rung and ends": async () => {
+      await press();
+      end();
+    },
     "read the tries": async () => (seen = await countsNow()),
   };
 

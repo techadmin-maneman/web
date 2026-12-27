@@ -5,11 +5,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
-import type { Kind, Shape, Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
+import type { Kind, Shape } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { CLOSE, DISMISS, states } from "../../packages/ui/words.ts";
-import { countedIn } from "../../src/policy/call-tries.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { NOT_TRIED } from "./kind-not-tried.ts";
@@ -72,10 +71,6 @@ let isLost: boolean;
 let isFailed: boolean;
 /** Refuses the next write by this, whatever it is. */
 let refusal: { code: string; fields?: string[] } | null;
-/** The kind's test calls as the server has them: an approval names every one that counts. */
-let tries: Tries;
-/** Answers the next read of the test calls, in the place of the server. */
-let triesAnswer: (() => Promise<Response>) | null;
 
 const STATUS = new Map([
   ["invalid_request", 400],
@@ -90,7 +85,7 @@ const refused = (code: string, fields?: string[]) =>
 /** The key an answer is kept by: a new one is given none. */
 const keyOf = ({ key }: { key: string | null }) => key ?? "added";
 
-type Given = { revision?: string; tries?: string[] } & Partial<Shape>;
+type Given = { revision?: string } & Partial<Shape>;
 function write(path: string, given: Given): Response {
   first?.();
   first = null;
@@ -98,7 +93,6 @@ function write(path: string, given: Given): Response {
   const act = path.split("/")[4] ?? "change";
   if (refusal !== null) return refused(refusal.code, refusal.fields);
   if (read !== undefined && read !== kind.revision) return refused("superseded");
-  if (act === "approve" && String(given.tries) !== String(countedIn(tries.callers))) return refused("superseded");
   const newest = kind.draft ?? kind.live;
   if (newest === null) throw new Error("no version");
   if (act === "change") {
@@ -130,7 +124,6 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
   kind = kindOf();
   [sent, first, isLost, isFailed, refusal] = [[], null, false, false, null];
-  [tries, triesAnswer] = [NOT_TRIED, null];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   vi.stubGlobal(
@@ -138,11 +131,7 @@ beforeEach(() => {
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
       if (path === "/api/whoami") return Promise.resolve(Response.json(WHOAMI));
-      if (path.endsWith("/tries")) {
-        const answer = triesAnswer?.() ?? Promise.resolve(Response.json(tries));
-        triesAnswer = null;
-        return answer;
-      }
+      if (path.endsWith("/tries")) return Promise.resolve(Response.json(NOT_TRIED));
       if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ kind }));
       const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
       sent.push({ path, body });
@@ -714,68 +703,6 @@ describe("a kind of call's approval", () => {
     expect(top().textContent).toContain(`First call${copy.approve.held(1, "What holds them back")}`);
     expect(linksIn(top())).toEqual([["First call", "/settings/flows/first_call"]]);
     expect(buttonIn(top(), copy.approve.anyway)).toBeUndefined();
-  });
-});
-
-describe("a kind of call's approval, by its test calls", () => {
-  beforeEach(onPhone);
-  const caller = (score: number, was: number, is: "better" | "worse") => ({
-    ...{ id: "c-1", name: "Busy, call later", part: "In a meeting.", goes_well: "It asks when to call.", is },
-    ...{ why: "It asked for a day at once.", broken: [], now: { id: "was", score: was }, next: { id: "is", score } },
-  });
-  const GOOD: Tries = {
-    ...{ ...NOT_TRIED, stands: "as_good", averages: { now: 80, next: 90 } },
-    callers: [caller(90, 80, "better")],
-  };
-  const WORSE: Tries = { ...GOOD, stands: "worse", callers: [caller(70, 80, "worse")] };
-  const namesOf = (foot: readonly string[]) => foot.filter((name) => buttonIn(top(), name) !== undefined);
-  const { button, anyway, keep, endedSince, fell } = copy.approve;
-
-  it("is Approve where none did worse, and names every test call that was read", async () => {
-    tries = GOOD;
-    await open();
-    await press(button);
-    expect(namesOf([button, anyway, keep])).toEqual([button]);
-    await press(button);
-    expect(sent.at(-1)?.body.tries).toEqual(["is", "was"]);
-    expect(document.body.textContent).toContain(copy.approve.done);
-  });
-
-  it("keeps changing where one did worse, and is given anyway all the same", async () => {
-    tries = WORSE;
-    await open();
-    await press(button);
-    // The way out is "Keep changing" alone, so that both stand in one row on a phone.
-    expect(namesOf([button, anyway, keep, DISMISS.cancel])).toEqual([anyway, keep]);
-    await press(keep);
-    expect([document.querySelector("dialog"), kind.live?.version, sent]).toEqual([null, 1, []]);
-    await press(button);
-    await press(anyway);
-    expect(kind.live?.version).toBe(2);
-  });
-
-  it("is held where a test call ended as it was read, and shows it before the next press", async () => {
-    await open();
-    await press(button);
-    tries = WORSE;
-    await press(anyway);
-    expect([alerts(), kind.live?.version]).toEqual([[endedSince], 1]);
-    expect(top().textContent).toContain(fell("Busy, call later", caller(70, 80, "worse")));
-    await press(anyway);
-    expect([alerts(), kind.live?.version]).toEqual([[], 2]);
-  });
-
-  it("waits for its test calls, and offers no approval where they cannot be read", async () => {
-    let arrive: (answer: Response) => void = () => undefined;
-    triesAnswer = () => new Promise((done) => (arrive = done));
-    await open();
-    await press(button);
-    expect(namesOf([button, anyway, keep])).toEqual([]);
-    arrive(refused("internal_error"));
-    await settle();
-    expect(namesOf([button, anyway, keep])).toEqual([]);
-    await press(states.retry);
-    expect(namesOf([button, anyway, keep])).toEqual([anyway]);
   });
 });
 
