@@ -203,17 +203,14 @@ describe("the report on CI's health", () => {
     expect([calls.uses, calls.name]).toEqual(["./.github/workflows/ci.yml", undefined]);
   });
 
-  // A review that comes after its wait is run again by hand, as every one of Renovate's is, and fails nothing else.
+  // Each fails with the job it waits for, and passes once that one is run again.
   it("never names a job flaky that only waits, and knows each by the name ci gives it", async () => {
     const waited = WAITING_JOBS.flatMap((name) => [aJob(name, "failure", 0, 1), aJob(name, "success", 20, 21)]);
     const { report } = await reportOn([aRun(1, { run_attempt: 2 })], { 1: waited });
     expect(report).toContain("None of these jobs failed and then passed on the same commit.");
 
     const ci = workflow("ci.yml");
-    const gate = jobOf(workflow("review-gate.yml"), "review").name ?? "";
-    const names = [`review / ${gate}`, jobOf(ci, "full-suite").name, jobOf(ci, "checks").name];
-    expect(jobOf(ci, "review").uses).toBe("./.github/workflows/review-gate.yml");
-    expect(WAITING_JOBS).toEqual(names);
+    expect(WAITING_JOBS).toEqual([jobOf(ci, "full-suite").name, jobOf(ci, "checks").name]);
   });
 
   it("says a week with no runs had none", async () => {

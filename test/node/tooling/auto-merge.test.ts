@@ -21,6 +21,7 @@ const PULL: PullRequest = {
   state: "open",
   draft: false,
   headSha: "b",
+  review: "success",
   headRepository: "o/r",
   baseRepository: "o/r",
   labels: [],
@@ -52,6 +53,10 @@ describe("a pull request merging itself", () => {
     const withoutSuite = { ...FULL, jobs: [{ name: "full suite", conclusion: "skipped" }] };
     expect(mergeVerdict(PULL, withoutSuite)).toEqual({ merge: false, reason: "the run did not pass the full suite" });
     expect(mergeVerdict(PULL, { ...FULL, conclusion: "failure" }).merge).toBe(false);
+    expect(mergeVerdict(PULL, { ...FULL, conclusion: null })).toEqual({
+      merge: false,
+      reason: "its checks have not ended",
+    });
     expect(mergeVerdict({ ...PULL, draft: true }, FULL).merge).toBe(false);
     expect(mergeVerdict({ ...PULL, headSha: "c" }, FULL)).toEqual({
       merge: false,

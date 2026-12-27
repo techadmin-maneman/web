@@ -216,7 +216,8 @@ describe("ci.yml on a pull request", () => {
 // The repository is public: anyone can open a pull request from a fork.
 describe("a fork's pull request", () => {
   it("never runs with a secret or a write token, and never runs its code where one is", () => {
-    for (const file of WORKFLOW_FILES) {
+    // The one that hears the reviewed label holds a write token; the test below holds what it may do with it.
+    for (const file of WORKFLOW_FILES.filter((each) => each !== "auto-merge.yml")) {
       expect(Object.keys(workflow(file).on as object), file).not.toContain("pull_request_target");
     }
     const CI = workflow("ci.yml");
@@ -227,10 +228,24 @@ describe("a fork's pull request", () => {
     expect(readFileSync(".github/workflows/ci.yml", "utf8")).not.toContain("secrets.");
   });
 
-  it("is never merged by auto-merge, which runs main's own scripts", () => {
-    const merge = jobOf(workflow("auto-merge.yml"), "merge");
+  it("is never merged by auto-merge, which runs main's own scripts and puts nothing of an event in a script's text", () => {
+    const flow = workflow("auto-merge.yml");
+    expect(flow.on).toEqual({
+      workflow_run: { workflows: ["ci"], types: ["completed"] },
+      status: null,
+      pull_request_target: { types: ["labeled"] },
+    });
+    expect(Object.keys(flow.jobs)).toEqual(["merge"]);
+    const merge = jobOf(flow, "merge");
     expect(merge.if).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
-    expect(merge.steps?.filter((step) => step.with?.ref !== undefined)).toEqual([]);
+    expect(merge.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
+    const [checkout, ...others] = merge.steps ?? [];
+    expect(checkout?.uses).toMatch(/^actions\/checkout@/);
+    expect(checkout?.with).toEqual({ ref: "main", "persist-credentials": false });
+    for (const step of others) {
+      expect(step.uses ?? "").not.toContain("checkout");
+      expect(step.run ?? "").not.toContain("${{");
+    }
   });
 });
 

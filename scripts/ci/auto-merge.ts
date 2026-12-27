@@ -1,18 +1,25 @@
-// Merges the pull request a passed CI run checked, if it should merge itself (scripts/lib/auto-merge.ts), and then
-// starts the staging deploy: a merge made with the workflow's own token starts no workflow by its push.
+// Merges the pull request a CI run checked, if it should merge itself (scripts/lib/auto-merge.ts), and then starts the
+// staging deploy: a merge made with the workflow's own token starts no workflow by its push. The run is named where its
+// end is what asks; where the review or the label asks, the commit is, and the run is the newest on it.
 //
 //   GITHUB_TOKEN=… node scripts/ci/auto-merge.ts --repository owner/repo --run <ci run id>
+//   GITHUB_TOKEN=… node scripts/ci/auto-merge.ts --repository owner/repo --commit <sha>
 
 import { parseArgs } from "node:util";
-import { mergeVerdict } from "../lib/auto-merge.ts";
+import { mergeVerdict, REVIEW_STATUS } from "../lib/auto-merge.ts";
 
-const { values } = parseArgs({ options: { repository: { type: "string" }, run: { type: "string" } } });
+const { values } = parseArgs({
+  options: { repository: { type: "string" }, run: { type: "string" }, commit: { type: "string" } },
+});
 const repository = values.repository ?? "";
 const runId = values.run ?? "";
+const commit = values.commit ?? "";
+/** GitHub's own address, which every runner names. */
+const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const token = process.env.GITHUB_TOKEN ?? "";
 
 async function github(method: string, path: string, body?: object): Promise<unknown> {
-  const response = await fetch(`https://api.github.com/repos/${repository}${path}`, {
+  const response = await fetch(`${api}/repos/${repository}${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -22,12 +29,17 @@ async function github(method: string, path: string, body?: object): Promise<unkn
 }
 
 interface RunAnswer {
-  conclusion: string;
+  id: number;
+  conclusion: string | null;
   head_sha: string;
+  head_repository: { full_name: string } | null;
   pull_requests: { number: number }[];
 }
 interface JobsAnswer {
   jobs: { name: string; conclusion: string | null }[];
+}
+interface StatusesAnswer {
+  statuses: { context: string; state: string }[];
 }
 interface PullAnswer {
   number: number;
@@ -61,14 +73,24 @@ async function changedFiles(number: number): Promise<string[]> {
   }
 }
 
-const run = (await github("GET", `/actions/runs/${runId}`)) as RunAnswer;
-const [first] = run.pull_requests;
-if (first === undefined) {
-  console.log("no pull request: nothing to merge");
+/** The newest run of ci on the commit, whatever became of it; a fork's, which can share the commit, never counts. */
+async function newestRun(): Promise<RunAnswer | undefined> {
+  const path = `/actions/workflows/ci.yml/runs?head_sha=${commit}&event=pull_request&per_page=100`;
+  const { workflow_runs: runs } = (await github("GET", path)) as { workflow_runs: RunAnswer[] };
+  const own = runs.filter((run) => run.head_repository?.full_name === repository);
+  return own.sort((a, b) => b.id - a.id)[0];
+}
+
+const run = runId === "" ? await newestRun() : ((await github("GET", `/actions/runs/${runId}`)) as RunAnswer);
+const [first] = run?.pull_requests ?? [];
+if (run === undefined || first === undefined) {
+  console.log("no run of ci on a pull request: nothing to merge");
   process.exit(0);
 }
-const jobs = (await github("GET", `/actions/runs/${runId}/jobs?per_page=100`)) as JobsAnswer;
+const jobs = (await github("GET", `/actions/runs/${String(run.id)}/jobs?per_page=100`)) as JobsAnswer;
 const pull = (await github("GET", `/pulls/${String(first.number)}`)) as PullAnswer;
+// GitHub answers with the newest status of each name.
+const { statuses } = (await github("GET", `/commits/${pull.head.sha}/status?per_page=100`)) as StatusesAnswer;
 const files = await changedFiles(pull.number);
 
 const verdict = mergeVerdict(
@@ -77,6 +99,7 @@ const verdict = mergeVerdict(
     state: pull.state,
     draft: pull.draft,
     headSha: pull.head.sha,
+    review: statuses.find((status) => status.context === REVIEW_STATUS)?.state ?? null,
     headRepository: pull.head.repo?.full_name ?? null,
     baseRepository: pull.base.repo.full_name,
     labels: pull.labels.map((label) => label.name),
@@ -89,7 +112,7 @@ if (!verdict.merge) {
   process.exit(0);
 }
 
-const merged = await fetch(`https://api.github.com/repos/${repository}/pulls/${String(pull.number)}/merge`, {
+const merged = await fetch(`${api}/repos/${repository}/pulls/${String(pull.number)}/merge`, {
   method: "PUT",
   headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
   body: JSON.stringify({

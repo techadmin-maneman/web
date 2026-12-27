@@ -122,10 +122,10 @@ once for each head commit (`headRefOid`), so a push has the label asked for agai
    so it would stay open in silence. Send its worker back. If it had the owner's label, the push takes the label off: say
    it will be needed again.
 7. **Checks still running:** leave it.
-8. **Checks passed, and still open at the next look:** most often the label came after the checks, and a label starts
-   nothing here. Run its CI again, once for each head commit, and it merges itself: `gh run rerun <run id>`, the number
-   after `/runs/` in the link of a check whose workflow is `ci` (never from a list by branch name, which a stranger's
-   fork can share). Still open after that: say so.
+8. **Checks passed, and still open at the next look:** the review or the label starts the merge when it comes last, so read
+   why the newest `auto-merge` run left it open. Where none ran, run its CI again, once for each head commit:
+   `gh run rerun <run id>`, the number after `/runs/` in the link of a check whose workflow is `ci` (never from a list
+   by branch name, which a stranger's fork can share). Still open after that: say so.
 
 To send a worker back, set the Next line in its `HANDOFF.md` to: the pull request is open already; merge `origin/main` in
 (or: fix the failed check, named), run the named checks, review again as the rule says, push, then set
