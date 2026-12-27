@@ -250,9 +250,11 @@
     gap: var(--sp-12);
   }
 
+  /* Its room makes it as high as another cell's second line, so a row with one there is no taller than the rest. */
   .rowHeadMeta {
     display: block;
     margin-top: var(--sp-2);
+    padding-block: var(--hairline);
     color: var(--ui-text-muted);
   }
 

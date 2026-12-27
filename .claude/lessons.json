@@ -8445,6 +8445,19 @@
   },
   {
    "id": "M719",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a text style changed inside a shared table or list part: every row is measured against rows whose other cells hold a second line, at every width where a column gives way, and every browser file that asks for rows alike (git grep expectRowsAlike) runs by name before the review",
+   "source": "PR 72, CI on fc2927a8c",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/technicians-pay-grade.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M720",
    "class": "concurrency",
    "triggers": [
     "form",
@@ -8458,7 +8471,7 @@
    "automate": "test"
   },
   {
-   "id": "M720",
+   "id": "M721",
    "class": "layout",
    "triggers": [
     "style",
@@ -8472,7 +8485,7 @@
    "automate": "visual"
   },
   {
-   "id": "M721",
+   "id": "M722",
    "class": "privacy",
    "triggers": [
     "data",
@@ -8486,7 +8499,7 @@
    "automate": "test"
   },
   {
-   "id": "M722",
+   "id": "M723",
    "class": "concurrency",
    "triggers": [
     "form",
@@ -8500,7 +8513,7 @@
    "automate": "test"
   },
   {
-   "id": "M723",
+   "id": "M724",
    "class": "layout",
    "triggers": [
     "style",
