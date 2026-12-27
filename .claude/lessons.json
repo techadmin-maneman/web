@@ -9036,6 +9036,20 @@
    "added": "2026-12-27",
    "ref": "test/dom/ops-kind-callers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M761",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page drawn from two reads (a thing, and how it did): whichever a refusal, a lost answer or a closed drawer brings anew, the other is read again too, so the page is never half of before and half of after",
+   "source": "#1201 round 2",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-callers.test.ts",
+   "automate": "test"
   }
  ]
 }

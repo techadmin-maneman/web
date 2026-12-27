@@ -251,8 +251,9 @@ interface AskedProps {
   readonly kind: Kind;
   readonly acts: KindActs;
   readonly onKind: (kind: Kind) => void;
-  /** A test call was scored, or may have been since its drawer closed. */
   readonly onScored: () => void;
+  /** Closed with nothing sent: its drawer read the test calls anew, so the page behind it is read again, the kind too. */
+  readonly onClosed: () => void;
 }
 
 /** What is asked in a drawer of its own: a test call, and the approval. */
@@ -261,6 +262,7 @@ function AskedDrawer({
   acts: { ask, say, setCame },
   onKind,
   onScored,
+  onClosed,
   asked,
   no,
 }: AskedProps & { readonly asked: Extract<Asked, { what: "approve" | "test" }>; readonly no: () => void }) {
@@ -268,10 +270,9 @@ function AskedDrawer({
     no();
     setCame({ tone: "warning", words });
   };
-  /** Either has read the test calls anew, so the page behind it is read again. */
   const closed = () => {
     no();
-    onScored();
+    onClosed();
   };
   if (asked.what === "test") {
     return (

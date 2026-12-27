@@ -282,7 +282,11 @@ function chance(seed: number): () => number {
     return state / 2147483647;
   };
 }
-const drawn = () => [document.querySelector("h2"), document.querySelector("table")].map((each) => each?.textContent);
+/** What the page has of the scores, and of the kind: Approve is there only while it has a draft. */
+const drawn = () => [
+  ...[document.querySelector("h2"), document.querySelector("table")].map((each) => each?.textContent),
+  ...acts(),
+];
 
 it("has the scores of the words it shows, whoever approved, changed or discarded them first", async () => {
   for (let seed = 1; seed <= 12; seed += 1) {

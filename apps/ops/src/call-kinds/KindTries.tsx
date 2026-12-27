@@ -202,6 +202,7 @@ interface Props {
   readonly badges: RecordHead["badges"];
   readonly onKind: (kind: Kind) => void;
   readonly onScored: () => void;
+  readonly onClosed: () => void;
 }
 
 function Drawers(
@@ -212,7 +213,7 @@ function Drawers(
     readonly ring: (caller: Caller) => void;
   },
 ) {
-  const { kind, tries, acts, onKind, onScored, open, setOpen, mayRing, ring } = props;
+  const { kind, tries, acts, onKind, onScored, onClosed, open, setOpen, mayRing, ring } = props;
   const close = () => {
     setOpen(null);
     focusHead();
@@ -220,7 +221,7 @@ function Drawers(
   const heard = typeof open === "object" ? tries.callers.find(({ id }) => id === open?.caller) : undefined;
   return (
     <>
-      <KindAsked {...{ kind, acts, onKind, onScored }} />
+      <KindAsked {...{ kind, acts, onKind, onScored, onClosed }} />
       {heard !== undefined && (
         <BothCalls
           kind={kind}

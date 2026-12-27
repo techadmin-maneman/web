@@ -234,7 +234,7 @@ describe("the kinds of call", () => {
       draft: held(2, "Ask one thing. Then stop.", false),
     };
     act(() => {
-      root.render(createElement(KindPage, { kind, onKind: () => undefined }));
+      root.render(createElement(KindPage, { kind, onKind: () => undefined, rereadKind: () => Promise.resolve() }));
     });
     expect([...page.querySelectorAll("[class*=words] p")].map((each) => each.textContent)).toEqual([
       "Hello {first name}.",
@@ -265,7 +265,9 @@ describe("the kinds of call", () => {
       },
     }));
     act(() => {
-      root.render(createElement(KindPage, { key: "narrow", kind, onKind: () => undefined }));
+      root.render(
+        createElement(KindPage, { key: "narrow", kind, onKind: () => undefined, rereadKind: () => Promise.resolve() }),
+      );
     });
     expect(page.textContent).not.toContain(copy.scorecard.title);
     act(() => {

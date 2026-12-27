@@ -110,13 +110,15 @@ function Parts({ name, parts }: { name: string; parts: Readonly<Record<Tab, Reac
 interface PageProps {
   readonly kind: Kind;
   readonly onKind: (kind: Kind) => void;
+  /** Reads the kind again, keeping what is shown until it comes. */
+  readonly rereadKind: () => Promise<void>;
 }
 
 /**
  * How its callers did, read again whenever a test call may have been scored, and whenever the kind has other words than
  * they were read with: a press refused as somebody was first, or whose answer was lost, brings those with no write heard of.
  */
-function useTries({ id, revision, live }: Kind) {
+function useTries({ id, revision, live }: Kind, rereadKind: () => Promise<void>) {
   const [loaded, retry, , reread] = useLoad(
     useCallback(() => kindsApi.tries(id), [id]),
     `tries of ${id}`,
@@ -129,12 +131,16 @@ function useTries({ id, revision, live }: Kind) {
     readWith.current = words;
     onScored();
   }, [words, onScored]);
-  return { loaded, retry, onScored };
+  const onClosed = () => {
+    onScored();
+    void rereadKind();
+  };
+  return { loaded, retry, onScored, onClosed };
 }
 
-function TriesPage({ kind, onKind }: PageProps) {
+function TriesPage({ kind, onKind, rereadKind }: PageProps) {
   const acts = useKindActs(kind, onKind);
-  const { loaded, retry, onScored } = useTries(kind);
+  const { loaded, retry, onScored, onClosed } = useTries(kind, rereadKind);
   // The draft is what is tried: whether calls go by the kind is its own page's to say.
   const badges = useMemo(() => {
     const all = badgesOf(kind, false);
@@ -142,15 +148,15 @@ function TriesPage({ kind, onKind }: PageProps) {
   }, [kind]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  return <KindTries {...{ kind, acts, badges, onKind, onScored }} tries={loaded.value} />;
+  return <KindTries {...{ kind, acts, badges, onKind, onScored, onClosed }} tries={loaded.value} />;
 }
 
-export function KindPage({ kind, onKind }: PageProps) {
+export function KindPage({ kind, onKind, rereadKind }: PageProps) {
   const phone = useIsPhone();
   const [version, setVersion] = useState<Shown>("new");
   const [editing, setEditing] = useState<Editing | null>(null);
   const acts = useKindActs(kind, onKind);
-  const { loaded, retry, onScored } = useTries(kind);
+  const { loaded, retry, onScored, onClosed } = useTries(kind, rereadKind);
   useKindHead(kind, phone);
   useAgentOnItsWay(kind, onKind);
   // Nothing goes by a retired kind, so what it last went by is all there is to read, or its draft where nothing did.
@@ -197,7 +203,7 @@ export function KindPage({ kind, onKind }: PageProps) {
       <AgentSays kind={kind} acts={acts} onKind={onKind} />
       <Parts name={kind.name} parts={parts} />
       <KindButtons {...{ kind, acts, phone }} stands={valueOfLoad(loaded)?.stands ?? null} />
-      <KindAsked {...{ kind, acts, onKind, onScored }} />
+      <KindAsked {...{ kind, acts, onKind, onScored, onClosed }} />
       {editing !== null && (
         <KindEdits
           kind={kind}
@@ -214,7 +220,7 @@ export function KindPage({ kind, onKind }: PageProps) {
 }
 
 export function KindScreen({ kindId, isTries = false }: { readonly kindId: string; readonly isTries?: boolean }) {
-  const [loaded, retry, answered] = useLoad(
+  const [loaded, retry, answered, rereadKind] = useLoad(
     useCallback(() => kindsApi.kind(kindId), [kindId]),
     `kind of call ${kindId}`,
   );
@@ -230,5 +236,5 @@ export function KindScreen({ kindId, isTries = false }: { readonly kindId: strin
     return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   }
   const Page = isTries ? TriesPage : KindPage;
-  return <Page kind={loaded.value.kind} onKind={onKind} />;
+  return <Page kind={loaded.value.kind} {...{ onKind, rereadKind }} />;
 }
