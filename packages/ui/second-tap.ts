@@ -72,6 +72,12 @@ function pointerDown({ button, clientX: x, clientY: y, pointerType, target, time
   isTaken = takes(on, { x, y, reach }, timeStamp, isThere);
 }
 
+/**
+ * Whether the finger's or the mouse's press on its way counts, for a part that acts as a finger moves or is lifted, which
+ * no click tells of (./StarRating.tsx). Asked as the press is made, and yes where a page has not started the rule.
+ */
+export const pressCounts = (): boolean => isTaken !== false;
+
 function clicked(event: MouseEvent): void {
   // One with no count is a key's, a screen reader's or the page's own.
   if (event.detail === 0) return;

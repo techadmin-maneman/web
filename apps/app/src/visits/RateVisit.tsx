@@ -19,7 +19,7 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
   const copy = visits.detail.rating;
   const [given, setGiven] = useState<Given | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, once] = useOneAtATime();
+  const [, once] = useOneAtATime();
   const rated = given ?? visit.rating;
   const rate = (stars: number) =>
     once(async () => {
@@ -41,8 +41,7 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
         label={copy.label}
         starLabel={copy.star}
         value={rated?.stars ?? null}
-        disabled={busy}
-        {...(rated === null ? { onRate: (stars: number) => void rate(stars) } : {})}
+        {...(rated === null ? { onRate: rate } : {})}
       />
       <div role="status">
         {rated !== null && !rated.low && <p className={typeLook("body", styles.invoiceLine)}>{copy.thanks}</p>}

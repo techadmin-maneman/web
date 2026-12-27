@@ -88,12 +88,6 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known(
     ALL,
-    "no star is drawn until it is closed to change, and none is paler",
-    "StarRating: Empty = Not usable",
-    "StarRating: Not usable = ",
-  ),
-  ...known(
-    ALL,
     "a pointer only darkens its edge, which the strip it stands in takes away",
     "StatTile: Pointer over = ",
   ),
