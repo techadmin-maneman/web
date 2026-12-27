@@ -1,7 +1,7 @@
 // A kind of call tried before it goes on calls (docs/decisions/0467-a-change-is-tried-first.md): changed, rung, scored and
 // approved, over a server made up here, as nobody may be rung from a test; and what the drawer does where that goes wrong.
 
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json } from "./fixtures.ts";
@@ -28,6 +28,8 @@ class Server {
   rung: { id: string; caller: string; to: string; language: string; revision: string }[] = [];
   approved: unknown[] = [];
   isOver = false;
+  /** Whether one that ended since the last read did worse, for which the approval on its way is refused. */
+  isWorse = false;
 
   private one(id: string): NonNullable<Tries["latest"]> {
     const call = { ...TEST_CALL, id, caller: CALLER, staff: ME };
@@ -38,15 +40,16 @@ class Server {
   private tries(named: string | null): Tries {
     const last = this.rung.at(-1)?.id;
     const isTried = last !== undefined && this.isOver;
+    const [tried, is, score] = this.isWorse ? (["worse", "worse", 60] as const) : (["as_good", "better", 88] as const);
     return {
       ...TRIES.none,
-      ...{ stands: isTried ? "as_good" : "not_tested", averages: isTried ? { now: 75, next: 88 } : null },
+      ...{ stands: isTried ? tried : "not_tested", averages: isTried ? { now: 75, next: score } : null },
       ...{ hours: this.hours, phones: [ME] },
       callers: [
         {
           ...{ id: CALLER, name: CALLER, part: "Ask what a patch costs.\nThen take the Sunday time.", goes_well: "" },
-          ...{ is: isTried ? "better" : "not_rung", why: null, broken: [], now: ON_CALLS },
-          next: isTried ? { id: last, score: 88 } : null,
+          ...{ is: isTried ? is : "not_rung", why: null, broken: [], now: ON_CALLS },
+          next: isTried ? { id: `${last}${is}`, score } : null,
         },
       ],
       latest: last !== undefined && (named === last || isTried) ? this.one(last) : null,
@@ -76,6 +79,7 @@ class Server {
       },
       "POST /api/call-kinds/{kind}/approve": (route) => {
         this.approved.push(route.request().postDataJSON());
+        if (this.isWorse) return fails(409, "superseded")(route);
         this.kind = { ...this.kind, live: this.kind.draft, draft: null };
         return json({ kind: this.kind })(route);
       },
@@ -125,7 +129,7 @@ test("changes a kind, rings its caller, reads the score and approves it", async 
   await drawerOf(page, copy.approve.title).getByRole("button", { name: copy.approve.button, exact: true }).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
   await expect(button(page, copy.approve.button)).toHaveCount(0);
-  const read = [ON_CALLS.id, server.rung[0]?.id].toSorted();
+  const read = [ON_CALLS.id, `${String(server.rung[0]?.id)}better`].toSorted();
   expect(server.approved).toEqual([{ revision, tries: read }]);
 });
 
@@ -171,3 +175,79 @@ test("has no way to ring outside the hours, which may end while the drawer is op
   await expect(button(page, copy.test.now)).toHaveCount(0);
   expect(server.rung).toEqual([]);
 });
+
+/** The middle of where two buttons that take each other's place both stand. */
+async function spotOf(one: Locator, other: () => Promise<Locator>): Promise<readonly [number, number]> {
+  const first = await one.boundingBox();
+  const second = await (await other()).boundingBox();
+  if (first === null || second === null) throw new Error("a button is not drawn");
+  const left = Math.max(first.x, second.x);
+  const right = Math.min(first.x + first.width, second.x + second.width);
+  if (right - left < 4) throw new Error("neither stands where the other was");
+  return [(left + right) / 2, first.y + first.height / 2];
+}
+/** Longer than what has just come takes no press for (docs/decisions/0469-a-second-tap-is-the-firsts.md). */
+const REST_MS = 600;
+
+for (const width of [1440, 390]) {
+  test(`rings nobody by a second press where Ring now has just come, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const server = new Server();
+    await server.stands(page);
+    await button(page, copy.test.button).click();
+    const now = button(page, copy.test.now);
+    const again = button(page, copy.test.again);
+    await expect(now).toBeVisible();
+    const spot = await spotOf(now, async () => {
+      await now.click();
+      server.isOver = true;
+      await expect(again).toBeVisible();
+      return again;
+    });
+    await page.waitForTimeout(REST_MS);
+    await page.mouse.click(...spot);
+    await expect(now).toBeVisible();
+    // A second press, on what the first has just brought.
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(REST_MS);
+    expect(server.rung).toHaveLength(1);
+    await page.mouse.click(...spot);
+    await expect.poll(() => server.rung.length).toBe(2);
+    // One made in the frame the score comes, which a wait by the locator would see too late.
+    await page.waitForFunction(
+      (name) => [...document.querySelectorAll("button")].some((each) => each.textContent === name),
+      copy.test.again,
+    );
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(REST_MS);
+    await expect(again).toBeVisible();
+    await page.mouse.click(...spot);
+    await expect(now).toBeVisible();
+  });
+
+  test(`leaves nothing by a second press where Approve's foot has changed, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const server = new Server();
+    server.rung = [{ id: TEST_CALL.id, caller: CALLER, to: ME, language: "hi", revision: DEMO_BOOKING.revision }];
+    server.isOver = true;
+    await server.stands(page);
+    await button(page, copy.approve.button).click();
+    const drawer = drawerOf(page, copy.approve.title);
+    const approve = drawer.getByRole("button", { name: copy.approve.button, exact: true });
+    const keep = drawer.getByRole("button", { name: copy.approve.keep, exact: true });
+    await expect(approve).toBeVisible();
+    await page.waitForTimeout(REST_MS);
+    server.isWorse = true;
+    const spot = await spotOf(approve, async () => {
+      await approve.click();
+      await expect(keep).toBeVisible();
+      return keep;
+    });
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(REST_MS);
+    await expect(drawer.getByText(copy.approve.endedSince)).toBeVisible();
+    expect(server.approved).toHaveLength(1);
+    await page.mouse.click(...spot);
+    await expect(drawer).toBeHidden();
+  });
+}
