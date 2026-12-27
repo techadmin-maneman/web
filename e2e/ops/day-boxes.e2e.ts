@@ -9,7 +9,7 @@ import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { dayBoxHolds, WINDOWS } from "../calendars.ts";
-import { test } from "../support.ts";
+import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD } from "./clients-fixtures.ts";
 import { CLIENT, json, SERVICES, TASKS_READ_ON } from "./fixtures.ts";
 import { NEW_RECORD } from "./fixtures/clients.ts";
@@ -97,3 +97,19 @@ for (const [sized, windows] of Object.entries(WINDOWS))
     test(`a day's box and its calendar hold ${where}, ${sized}`, async ({ page }) => {
       await dayBoxHolds(page, windows, label, await open(page), day);
     });
+
+test("a day chosen before, which may be chosen no more, is still told from the rest", async ({ page }) => {
+  await page.clock.setFixedTime(TASKS_READ_ON);
+  await openSettings(page, "/settings/discount-codes");
+  const { discountCodes: codes } = settings;
+  await page.getByRole("radiogroup", { name: codes.views.label }).getByText(codes.views.all).click();
+  await page.getByRole("button", { name: codes.open("TYPO10"), exact: true }).click();
+  const record = page.getByRole("dialog", { name: "TYPO10" });
+  await record.getByRole("button", { name: codes.change, exact: true }).click();
+  await record.getByRole("combobox", { name: codes.expires }).click();
+  const days = page.getByRole("dialog", { name: codes.expires, exact: true });
+  const groundOf = (date: string) =>
+    days.locator(`[data-day="${date}"]`).evaluate((day) => getComputedStyle(day).backgroundColor);
+  await expect(days.locator('[data-day="2027-09-01"]')).toBeDisabled();
+  expect(await groundOf("2027-09-01")).not.toBe(await groundOf("2027-09-02"));
+});
