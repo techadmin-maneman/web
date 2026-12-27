@@ -74,6 +74,7 @@ const keep = ({ name }: { name: string }) => {
 
 beforeEach(() => {
   openDialogsAsJsdomCan();
+  vi.useFakeTimers({ now: new Date(SET.at), toFake: ["Date"] });
   forgetKept();
   [kind, tries, slow] = [KIND, TRIES, Promise.resolve()];
   adding = (given) => {
@@ -112,6 +113,7 @@ afterEach(() => {
     root.unmount();
   });
   document.body.replaceChildren();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 /** Opens the page anew, as the server has it now. */
