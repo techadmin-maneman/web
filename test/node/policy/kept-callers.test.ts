@@ -82,6 +82,13 @@ describe("a caller kept", () => {
     ["Rai", "राय"],
     ["Gyan", "ज्ञान"],
     ["Gourav", "गौरव"],
+    ["Bhatia", "भाटिया"],
+    ["Zia", "ज़िया"],
+    ["Verma", "वर्मा"],
+    ["Pandey", "पांडे"],
+    ["Nair", "नायर"],
+    ["Menon", "मेनन"],
+    ["Desai", "देसाई"],
   ])(
     "is refused for %s, spelt otherwise than it sounds, where it is told as %s, and the other way round",
     (english, hindi) => {
@@ -136,6 +143,7 @@ describe("a caller kept", () => {
     ["Puri Kale", "बात पूरी नहीं, बाल काले नहीं।"],
     ["Dar Umar", "मदद चाहिए, डर है, उम्र 34 है।"],
     ["Madad Rana", "मदद चाहिए।"],
+    ["Dia Dey", "समय दिया है, आधे पैसे दे दो।"],
   ])("of %s may say the everyday %s", (name, part) => {
     expect(callerRefusal({ ...CALLER, part }, { name, places: [] })).toBeNull();
   });

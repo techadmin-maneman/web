@@ -91,6 +91,7 @@ const HINDI_EVERYDAY: ReadonlySet<string> = new Set(
   [
     "बात बातें कम खाना खाने करना करने करनी दस बाल बालों पूरा पूरी पूरे काला काली काले मदद डर उम्र",
     "साल दिन घर समय पैसे पैसा जाना आना देना लेना रहना कहना पता सही बड़ा बड़ी छोटा छोटी नया नई",
+    "दे दी दिया दिए आधा आधे",
   ].flatMap((line) => line.normalize("NFC").split(" ")),
 );
 /** Said to anybody, so it is no name for sounding as one: "मैं" is not Naina. */
@@ -101,14 +102,19 @@ const isEveryday = (word: string): boolean =>
 const SPELT = [
   [/^david$/, "devid"],
   [/^palm$/, "pam"],
+  [/^menon$/, "menan"],
   [/^geo/, "jo"],
   [/rge$/, "rj"],
   [/^iye/, "y"],
   [/qu(?=i)/g, "k"],
   [/ei/g, "e"],
-  [/er(?=j)/g, "r"],
+  [/er(?=[jm])/g, "r"],
   [/med$/, "md"],
   [/ay$/, "ai"],
+  [/ey$/, "e"],
+  [/sai$/, "si"],
+  [/air$/, "ayr"],
+  [/ia/g, "iya"],
   [/ou(?=r)/g, "o"],
   [/tor$/, "tr"],
   [/ज्ञ/g, "ग्य"],
