@@ -1,6 +1,6 @@
 // A period's calendar pressed as fast as a hand goes (packages/ui/DateRangePanel.tsx): what closes it, pressed twice, does
 // nothing to what it uncovers, nor does a month to the day beneath it; and quick work on what stays counts every press
-// (docs/decisions/0469-a-second-tap-is-the-first-ones.md).
+// (docs/decisions/0469-a-second-tap-is-the-firsts.md).
 
 import type { Locator, Page } from "@playwright/test";
 import { listFilters } from "../../apps/ops/src/content/client-city.ts";
