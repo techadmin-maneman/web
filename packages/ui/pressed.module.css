@@ -1,0 +1,20 @@
+/*
+ * What stands on --ui-pressed: held down, chosen, or its menu open. Quiet words and late ones take the inks that read
+ * there. Each part that takes the ground composes one of these, by what puts it there
+ * (test/node/front-ends/row-grounds.test.ts).
+ */
+
+@layer base, ui;
+
+@layer ui {
+  .held:active:not(:disabled, [aria-disabled="true"]),
+  .holds:has(> th > .held:active),
+  .opened[aria-expanded="true"],
+  .chosen {
+    --ui-text-muted: var(--ui-text-pressed);
+    --ui-text-soft: var(--ui-text-pressed);
+    --status-note: var(--ui-text-pressed);
+    --status-error: var(--status-error-pressed);
+    --ui-error: var(--status-error-pressed);
+  }
+}

@@ -94,6 +94,8 @@
   }
 
   .option {
+    composes: held from "./pressed.module.css";
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;

@@ -5,6 +5,8 @@
 @layer ui {
   /* The name and its sign, the sign's own room kept out of the cell's so it lines up with the head above. */
   .toggle {
+    composes: held from "./pressed.module.css";
+
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
@@ -34,6 +36,8 @@
   }
 
   .over {
+    composes: holds from "./pressed.module.css";
+
     --table-row-height: calc(var(--sp-48) + var(--sp-4));
     --figure-weight: var(--weight-semibold);
   }
@@ -59,11 +63,6 @@
 
   .over:has(.toggle:active) {
     --row-ground: var(--ui-pressed);
-    --ui-text-muted: var(--ui-text-pressed);
-    --ui-text-soft: var(--ui-text-pressed);
-    --status-note: var(--ui-text-pressed);
-    --status-error: var(--status-error-pressed);
-    --ui-error: var(--status-error-pressed);
   }
 
   /* The rows it opens to come down from under it. */

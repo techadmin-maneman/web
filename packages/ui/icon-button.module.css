@@ -12,6 +12,8 @@
   }
 
   .iconButton {
+    composes: held from "./pressed.module.css";
+
     --icon-button-size: var(--icon-button-md);
 
     position: relative;
