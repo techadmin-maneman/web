@@ -8445,6 +8445,19 @@
   },
   {
    "id": "M719",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a text style changed inside a shared table or list part: every row is measured against rows whose other cells hold a second line, at every width where a column gives way, and every browser file that asks for rows alike (git grep expectRowsAlike) runs by name before the review",
+   "source": "PR 72, CI on fc2927a8c",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/technicians-pay-grade.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M720",
    "class": "form",
    "triggers": [
     "form",
@@ -8458,7 +8471,7 @@
    "automate": "test"
   },
   {
-   "id": "M720",
+   "id": "M721",
    "class": "logic",
    "triggers": [
     "list",
@@ -8473,7 +8486,7 @@
    "automate": "test"
   },
   {
-   "id": "M721",
+   "id": "M722",
    "class": "async",
    "triggers": [
     "async",
@@ -8487,7 +8500,7 @@
    "automate": "test"
   },
   {
-   "id": "M722",
+   "id": "M723",
    "class": "async",
    "triggers": [
     "search",
@@ -8501,7 +8514,7 @@
    "automate": "test"
   },
   {
-   "id": "M723",
+   "id": "M724",
    "class": "async",
    "triggers": [
     "async",
@@ -8515,7 +8528,7 @@
    "automate": "test"
   },
   {
-   "id": "M724",
+   "id": "M725",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8530,7 +8543,7 @@
    "automate": "visual"
   },
   {
-   "id": "M725",
+   "id": "M726",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8544,7 +8557,7 @@
    "automate": "test"
   },
   {
-   "id": "M726",
+   "id": "M727",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8558,7 +8571,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M728",
    "class": "ui",
    "triggers": [
     "style"
@@ -8571,7 +8584,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M729",
    "class": "form",
    "triggers": [
     "form",
@@ -8585,7 +8598,7 @@
    "automate": "test"
   },
   {
-   "id": "M729",
+   "id": "M730",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8600,7 +8613,7 @@
    "automate": "visual"
   },
   {
-   "id": "M730",
+   "id": "M731",
    "class": "form",
    "triggers": [
     "form",
@@ -8614,7 +8627,7 @@
    "automate": "test"
   },
   {
-   "id": "M731",
+   "id": "M732",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8629,7 +8642,7 @@
    "automate": "test"
   },
   {
-   "id": "M732",
+   "id": "M733",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8644,7 +8657,7 @@
    "automate": "test"
   },
   {
-   "id": "M733",
+   "id": "M734",
    "class": "form",
    "triggers": [
     "form",
@@ -8658,7 +8671,7 @@
    "automate": "test"
   },
   {
-   "id": "M734",
+   "id": "M735",
    "class": "form",
    "triggers": [
     "form",
@@ -8672,7 +8685,7 @@
    "automate": "test"
   },
   {
-   "id": "M735",
+   "id": "M736",
    "class": "async",
    "triggers": [
     "async",
@@ -8686,7 +8699,7 @@
    "automate": "test"
   },
   {
-   "id": "M736",
+   "id": "M737",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8700,7 +8713,7 @@
    "automate": "test"
   },
   {
-   "id": "M737",
+   "id": "M738",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8715,7 +8728,7 @@
    "automate": "test"
   },
   {
-   "id": "M738",
+   "id": "M739",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8730,7 +8743,7 @@
    "automate": "test"
   },
   {
-   "id": "M739",
+   "id": "M740",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8744,7 +8757,7 @@
    "automate": "test"
   },
   {
-   "id": "M740",
+   "id": "M741",
    "class": "state",
    "triggers": [
     "ui",
@@ -8758,7 +8771,7 @@
    "automate": "test"
   },
   {
-   "id": "M741",
+   "id": "M742",
    "class": "state",
    "triggers": [
     "ui",

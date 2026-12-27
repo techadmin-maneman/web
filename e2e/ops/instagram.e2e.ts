@@ -90,12 +90,16 @@ test("takes the keyboard nowhere as it opens, and keeps a long account clear of 
   await open(page, {}, long);
   await expect(side(page).getByLabel(words.name)).toBeVisible();
   await expect(page.getByRole("main").locator(":focus")).toHaveCount(0);
-  // Instagram's mark on the account's own line, which shortens for it.
+  // Instagram's mark on the account's own line, which shortens for it, both clear of the row's arrow.
   const row = page.getByRole("button", { name: /^venkatanarasimha/ });
-  const [account, mark] = [row.getByText(long.instagram), row.locator("svg")];
-  const [at, beside] = [await account.boundingBox(), await mark.boundingBox()];
+  const mark = row.locator("span", { hasText: new RegExp(`^${words.mark}$`) }).locator("svg");
+  const [account, arrow] = [row.getByText(long.instagram), row.locator("svg").last()];
+  await expect(row.locator("svg")).toHaveCount(2);
+  const [at, beside, end] = [await account.boundingBox(), await mark.boundingBox(), await arrow.boundingBox()];
   expect(beside?.y).toBeGreaterThanOrEqual(at?.y ?? Infinity);
   expect((beside?.y ?? 0) + (beside?.height ?? 0)).toBeLessThanOrEqual((at?.y ?? 0) + (at?.height ?? 0) + 1);
+  expect((at?.x ?? Infinity) + (at?.width ?? 0)).toBeLessThanOrEqual(beside?.x ?? 0);
+  expect((beside?.x ?? Infinity) + (beside?.width ?? 0)).toBeLessThanOrEqual(end?.x ?? 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await page.getByRole("button", { name: /^venkatanarasimha/ }).click();
