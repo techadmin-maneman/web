@@ -17,17 +17,32 @@ import { CLOSE } from "../../packages/ui/words.ts";
 import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { NOT_TRIED } from "./kind-not-tried.ts";
 import { answered } from "./render-hook.ts";
 
 type Listed = KindList["kinds"][number];
 const kind = (id: string, name: string, changes: Partial<Listed> = {}): Listed => ({
-  ...{ id, name, team: "care", retired: false, approved: false, changed: true, missing: [], agent: null },
+  ...{
+    id,
+    name,
+    team: "care",
+    retired: false,
+    approved: false,
+    changed: true,
+    missing: [],
+    agent: null,
+    last_test: null,
+  },
   ...changes,
 });
 const LIST: KindList = {
   teams: ["growth"],
   kinds: [
-    kind("demo_booking", "Demo booking", { team: "growth", approved: true }),
+    kind("demo_booking", "Demo booking", {
+      last_test: { score: 92, at: "2026-12-20T10:00:00.000Z" },
+      team: "growth",
+      approved: true,
+    }),
     kind("visit_reminder", "Visit reminder", { approved: true, changed: false }),
     kind("service_due", "Service due", { missing: ["brief", "voice"] }),
     kind("calls_to_us", "Calls to us", { missing: ["opening_hi"] }),
@@ -60,6 +75,7 @@ beforeEach(() => {
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       if (url.endsWith("/api/whoami")) return Promise.reject(new TypeError("not asked here"));
+      if (url.endsWith("/tries")) return Promise.resolve(Response.json(NOT_TRIED));
       if (init?.method !== "POST") {
         reads += 1;
         return Promise.resolve(Response.json(LIST));
@@ -106,14 +122,14 @@ describe("the kinds of call", () => {
     });
     await answered();
     const rows = [...page.querySelectorAll("tbody tr")].map((row) =>
-      [...row.querySelectorAll("a, [class*=secondary], td")].map((each) => each.textContent),
+      [...row.querySelectorAll("a, [class*=secondary], td")].map((each) => each.textContent.replaceAll("\u00a0", " ")),
     );
     expect(rows).toEqual([
-      ["Demo booking", "Growth", copy.toApprove],
-      ["Visit reminder", "Care", ""],
-      ["Service due", "Care", copy.toDo.brief],
-      ["Calls to us", "Care", copy.toDo.opening_hi],
-      ["Festival greeting", "Care", ""],
+      ["Demo booking", "Growth", "92, 20 Dec", copy.toApprove],
+      ["Visit reminder", "Care", copy.lastTest.none, ""],
+      ["Service due", "Care", "", copy.toDo.brief],
+      ["Calls to us", "Care", "", copy.toDo.opening_hi],
+      ["Festival greeting", "Care", "", ""],
     ]);
     expect(page.textContent).toContain(copy.status.retired);
     expect(page.querySelector("tbody a")?.getAttribute("href")).toBe("/settings/kinds-of-call/demo_booking");

@@ -17,24 +17,6 @@
   padding: var(--sp-16) var(--row-inset);
 }
 
-.said {
-  display: grid;
-  gap: var(--sp-16);
-  max-width: var(--call-words);
-  margin: 0;
-}
-
-.who,
-.words {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* What the person said stands in from the agent's. */
-.theirs {
-  padding-inline-start: var(--sp-24);
-}
-
 /* A phone's button, at the foot of the window as the page scrolls, between the call before and the one after. */
 .foot {
   position: sticky;

@@ -26,12 +26,18 @@ import { FlowLinks } from "./FlowLinks.tsx";
 import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
 import { useInSight } from "../lib/in-sight.ts";
-import { kindsApi, type Kind } from "./kinds-api.ts";
+import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
+import { TestKind } from "./TestKind.tsx";
 import { saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";
 
 /** What is asked before it is done: `back` with the version it goes back to. */
-type Asked = { readonly what: "approve" | "discard" | "retire" } | { readonly what: "back"; readonly version: number };
+type Asked =
+  | { readonly what: "approve" }
+  | { readonly what: "discard" | "retire" }
+  | { readonly what: "back"; readonly version: number }
+  /** A test call, with the caller to play where one was pressed. */
+  | { readonly what: "test"; readonly caller?: string };
 
 interface Came {
   readonly tone: "bad" | "warning";
@@ -174,7 +180,14 @@ function More({ kind, acts: { ask, setCame, busy }, phone }: { kind: Kind; acts:
 }
 
 /** The kind's buttons, for whoever may change it: in the page's head, or at the foot of a phone's. */
-export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs; phone: boolean }) {
+export function KindButtons(props: {
+  readonly kind: Kind;
+  readonly acts: KindActs;
+  readonly phone: boolean;
+  /** How the draft stands by its tries; null until that is read. */
+  readonly stands: Tries["stands"] | null;
+}) {
+  const { kind, acts, phone, stands } = props;
   if (!kind.mine) return null;
   if (kind.retired !== null) {
     return (
@@ -185,12 +198,24 @@ export function KindButtons({ kind, acts, phone }: { kind: Kind; acts: KindActs;
       </PageActions>
     );
   }
+  // A draft nobody tried, or one its tries hold up, is rung before it is approved.
+  const isTestFirst = kind.draft !== null && (stands === "not_tested" || stands === "worse");
   const buttons = (
     <>
       <More kind={kind} acts={acts} phone={phone} />
+      <Button
+        words
+        variant={isTestFirst ? "primary" : "secondary"}
+        disabled={acts.busy}
+        onClick={() => {
+          acts.ask({ what: "test" });
+        }}
+      >
+        {copy.test.button}
+      </Button>
       {kind.draft !== null && (
         <Button
-          variant={APPROVE_LOOK}
+          variant={stands === null || isTestFirst ? "secondary" : APPROVE_LOOK}
           disabled={acts.busy}
           onClick={() => {
             acts.ask({ what: "approve" });
@@ -221,30 +246,71 @@ export function KindCame({ came, toast }: KindActs) {
   );
 }
 
+interface AskedProps {
+  readonly kind: Kind;
+  readonly acts: KindActs;
+  readonly onKind: (kind: Kind) => void;
+  /** A test call was scored, or may have been since its drawer closed. */
+  readonly onScored: () => void;
+}
+
+/** What is asked in a drawer of its own: a test call, and the approval. */
+function AskedDrawer({
+  kind,
+  acts: { ask, say, setCame },
+  onKind,
+  onScored,
+  asked,
+  no,
+}: AskedProps & { readonly asked: Extract<Asked, { what: "approve" | "test" }>; readonly no: () => void }) {
+  const gone = (words: string) => {
+    no();
+    setCame({ tone: "warning", words });
+  };
+  if (asked.what === "test") {
+    return (
+      <TestKind
+        kind={kind}
+        caller={asked.caller}
+        onKind={onKind}
+        onScored={onScored}
+        onGone={gone}
+        onClose={() => {
+          no();
+          onScored();
+        }}
+      />
+    );
+  }
+  return (
+    <ApproveKind
+      kind={kind}
+      onKind={onKind}
+      onClose={no}
+      onApproved={() => {
+        no();
+        say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
+      }}
+      onTest={() => {
+        ask({ what: "test" });
+      }}
+      onGone={gone}
+    />
+  );
+}
+
 /** What is asked before it is done, in a sheet, and the approval in its drawer. */
-export function KindAsked({ kind, acts, onKind }: { kind: Kind; acts: KindActs; onKind: (kind: Kind) => void }) {
-  const { asked, ask, say, setCame, discard, goBack, retire } = acts;
+export function KindAsked(props: AskedProps) {
+  const { kind, acts } = props;
+  const { asked, ask, discard, goBack, retire } = acts;
   const no = () => {
     ask(null);
   };
   if (asked === null) return null;
   switch (asked.what) {
+    case "test":
     case "approve":
-      return (
-        <ApproveKind
-          kind={kind}
-          onKind={onKind}
-          onClose={no}
-          onApproved={() => {
-            no();
-            say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
-          }}
-          onGone={(words) => {
-            no();
-            setCame({ tone: "warning", words });
-          }}
-        />
-      );
+      return <AskedDrawer {...props} asked={asked} no={no} />;
     case "discard": {
       const many = kind.live === null ? 0 : changesBetween(kind.live.shape, newestShape(kind)).length;
       const { asks, body, stays, button, no: keep } = copy.discard;

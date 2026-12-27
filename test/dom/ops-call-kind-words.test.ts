@@ -14,6 +14,7 @@ import { newKind } from "../../src/policy/call-kinds.ts";
 import { STANDINGS, type Standing } from "../fixtures/agent-standings.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { NOT_TRIED } from "./kind-not-tried.ts";
 import { answered } from "./render-hook.ts";
 
 /** 4:32 pm in India, a Sunday. */
@@ -114,6 +115,7 @@ beforeEach(() => {
     contractChecked("ops", (url: string) => {
       const { pathname } = new URL(url, "https://ops.maneman.test");
       if (pathname === "/api/whoami") return Promise.reject(new TypeError("not asked here"));
+      if (pathname.endsWith("/tries")) return Promise.resolve(Response.json(NOT_TRIED));
       return Promise.resolve(
         Response.json(pathname === "/api/call-kinds" ? { kinds: [listed], teams: ["growth"] } : { kind }),
       );
@@ -201,6 +203,7 @@ it.each(Object.keys(STANDINGS) as Standing[])(
               name: "Demo booking",
               team: "growth",
               retired: false,
+              last_test: null,
               approved: true,
               missing: [],
             },

@@ -1,0 +1,98 @@
+/* A kind's test calls: what one came to, the drawer that rings one, how each caller did, and two calls side by side. */
+
+.inset {
+  padding: var(--sp-16) var(--row-inset);
+}
+
+.mark {
+  margin: 0 0 var(--sp-12);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-12);
+  align-items: baseline;
+  margin: 0;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ui-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  margin: var(--sp-12) 0 0;
+}
+
+.bad {
+  color: var(--ui-error);
+}
+
+.rows {
+  margin: var(--sp-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--sp-16);
+  padding-block: var(--sp-8);
+  overflow-wrap: anywhere;
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.row:last-child {
+  border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+.row > :nth-child(3),
+.row > .quiet {
+  grid-column: 1 / -1;
+}
+
+.part {
+  margin: var(--sp-20) 0 var(--sp-8);
+}
+
+.steps {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding-inline-start: var(--sp-20);
+}
+
+/* ---- The page of its callers --------------------------------------------- */
+
+.head {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.head > * {
+  margin: 0;
+}
+
+/* ---- Both calls with one caller ------------------------------------------ */
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--sp-20);
+  margin-top: var(--sp-16);
+}
+
+.side {
+  display: grid;
+  gap: var(--sp-8);
+  align-content: start;
+  min-width: 0;
+}
+
+.side > h3,
+.lead {
+  margin: 0;
+}

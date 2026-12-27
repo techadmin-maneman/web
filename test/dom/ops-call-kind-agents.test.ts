@@ -64,7 +64,7 @@ const listed = (
   agent: KindListed["agent"],
   changes: Partial<KindListed> = {},
 ): KindListed => ({
-  ...{ id, name, team: "growth", retired: false, approved: true, changed: false, missing: [], agent },
+  ...{ id, name, team: "growth", retired: false, approved: true, changed: false, missing: [], agent, last_test: null },
   ...changes,
 });
 const refusedInList = { state: "not_updated", why: "refused", changed_outside: false } as const;
@@ -488,13 +488,13 @@ describe("the agents in the list", () => {
     await show(KindsScreen, {});
     const { refused, tooLong, outside: changed } = copy.agent.toDo;
     expect(rows()).toEqual([
-      { says: ["Demo booking", refused], hasAct: true },
-      { says: ["Visit reminder", refused], hasAct: false },
-      { says: ["After a fit", tooLong], hasAct: false },
-      { says: ["Hair check", copy.toApprove], hasAct: true },
-      { says: ["Old lead", copy.toApprove], hasAct: false },
-      { says: ["Service due", changed], hasAct: false },
-      { says: ["Calls to us", copy.toApprove], hasAct: false },
+      { says: ["Demo booking", copy.lastTest.none, refused], hasAct: true },
+      { says: ["Visit reminder", copy.lastTest.none, refused], hasAct: false },
+      { says: ["After a fit", copy.lastTest.none, tooLong], hasAct: false },
+      { says: ["Hair check", copy.lastTest.none, copy.toApprove], hasAct: true },
+      { says: ["Old lead", copy.lastTest.none, copy.toApprove], hasAct: false },
+      { says: ["Service due", copy.lastTest.none, changed], hasAct: false },
+      { says: ["Calls to us", copy.lastTest.none, copy.toApprove], hasAct: false },
     ]);
     write = () => {
       kinds = [listed("demo_booking", "Demo booking", { ...refusedInList, state: "updating", why: null })];
@@ -502,7 +502,7 @@ describe("the agents in the list", () => {
     };
     await press(copy.agent.tryAgain);
     expect(sent.map(({ path }) => path)).toEqual(["/api/call-kinds/demo_booking/try-again"]);
-    expect(rows()).toEqual([{ says: ["Demo booking", ""], hasAct: false }]);
+    expect(rows()).toEqual([{ says: ["Demo booking", copy.lastTest.none, ""], hasAct: false }]);
     expect(says(copy.agent.updating)).toBe(true);
   });
 

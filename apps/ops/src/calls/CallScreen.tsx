@@ -23,6 +23,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { CallTurns } from "../lib/CallTurns.tsx";
 import { useCity } from "../lib/city.ts";
 import { foundWords } from "../lib/found-answer.ts";
 import { useInSight } from "../lib/in-sight.ts";
@@ -70,16 +71,7 @@ function Said({ call }: { readonly call: Call }) {
   if (call.turns.length === 0) return <EmptyState look="line" line={copy.noWords} />;
   const agent = call.voice === null ? copy.assistant : callKinds.voices[call.voice];
   const person = hasName(call.person) ? firstNameOf(call.person) : nameOf(call);
-  return (
-    <dl className={styles.said}>
-      {call.turns.map(({ who, said }, nth) => (
-        <div key={String(nth)} className={who === "person" ? styles.theirs : undefined}>
-          <dt className={typeLook("secondary", styles.who)}>{who === "assistant" ? agent : person}</dt>
-          <dd className={typeLook("body", styles.words)}>{said}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <CallTurns turns={call.turns} agent={agent} person={person} />;
 }
 
 function Found({ found }: { readonly found: Call["found"] }) {

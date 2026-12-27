@@ -117,7 +117,7 @@ describe("an approval, by its test calls", () => {
   let nextRead: (() => Promise<Response>) | null;
   let named: string[][];
   let root: Root;
-  const [onApproved, onClose] = [vi.fn(), vi.fn()];
+  const [onApproved, onClose, onTest] = [vi.fn(), vi.fn(), vi.fn()];
   const refused = (status: number, code: string) => Response.json({ error: { code, request_id: "r-1" } }, { status });
   beforeEach(async () => {
     openDialogsAsJsdomCan();
@@ -151,13 +151,14 @@ describe("an approval, by its test calls", () => {
     vi.unstubAllGlobals();
   });
   const open = async () => {
-    const on = { onApproved, onClose, onKind: () => undefined, onGone: () => undefined };
+    const on = { onApproved, onClose, onTest, onKind: () => undefined, onGone: () => undefined };
     act(() => {
       root.render(createElement(ApproveKind, { kind: KIND, ...on }));
     });
     await settle();
   };
-  const offered = () => [button, anyway, keep, DISMISS.cancel].filter((name) => buttonIn(top(), name) !== undefined);
+  const offered = () =>
+    [callKinds.test.button, button, anyway, keep, DISMISS.cancel].filter((name) => buttonIn(top(), name) !== undefined);
 
   it("is Approve where none did worse, and names every test call that was read", async () => {
     tries = GOOD;
@@ -179,7 +180,7 @@ describe("an approval, by its test calls", () => {
     expect(offered()).toEqual([button, DISMISS.cancel]);
     const titles = [...top().querySelectorAll("h3")].map((each) => each.textContent);
     expect(titles).not.toContain(callKinds.approve.tries);
-    expect(titles).not.toContain(callKinds.approve.test);
+    expect(titles).not.toContain(callKinds.test.button);
   });
 
   it("keeps changing where one did worse, which is the way out, and is given anyway all the same", async () => {
@@ -216,6 +217,19 @@ describe("an approval, by its test calls", () => {
     await settle();
     expect(offered()).toEqual([]);
     await press(states.retry);
-    expect(offered()).toEqual([anyway, DISMISS.cancel]);
+    expect(offered()).toEqual([callKinds.test.button, anyway, DISMISS.cancel]);
+    await press(callKinds.test.button);
+    expect(onTest).toHaveBeenCalledOnce();
+  });
+
+  it("offers no approval once refused until its test calls are read again", async () => {
+    tries = GOOD;
+    await open();
+    tries = WORSE;
+    nextRead = () => Promise.resolve(refused(500, "internal_error"));
+    await press(button);
+    expect(offered()).toEqual([DISMISS.cancel]);
+    await press(states.retry);
+    expect(offered()).toEqual([anyway, keep]);
   });
 });

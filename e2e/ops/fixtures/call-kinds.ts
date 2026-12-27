@@ -86,7 +86,7 @@ const caller = (
 const HOME = caller("Has to ask at home", "same", 80, 80);
 const PRICE = caller("Asks the price twice", "better", 75, 88, "It now says the technician tells them.");
 const AT_REST: Tries = {
-  ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [] },
+  ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [], latest: null },
   hours: { opens: 600, closes: 1140, rings: "now" },
 };
 /** How the kind's test calls stand: none made of the draft, none that did worse, one that did, and at their longest. */
@@ -216,7 +216,7 @@ export const withAgent = (agent: Agent, kind: Kind = DEMO_BOOKING): Kind => ({
 
 type Listed = KindList["kinds"][number];
 const listed = (id: string, name: string, team: Listed["team"], changes: Partial<Listed> = {}): Listed => ({
-  ...{ id, name, team, retired: false, approved: true, changed: false, missing: [] },
+  ...{ id, name, team, retired: false, approved: true, changed: false, missing: [], last_test: null },
   agent: { state: "up_to_date", why: null, changed_outside: false },
   ...changes,
 });

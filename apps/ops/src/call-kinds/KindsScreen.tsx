@@ -87,6 +87,12 @@ function toDoOf({ retired, changed, missing: [first], agent }: KindListed): stri
   return first === undefined ? copy.toApprove : copy.toDo[first];
 }
 
+/** Its last test call's score and day, or that its newest words have none; nothing where nobody could mind yet. */
+function lastTestOf({ last_test: last, approved, retired }: KindListed): string {
+  if (last !== null) return copy.lastTest.scored(last.score, last.at);
+  return approved && !retired ? copy.lastTest.none : "";
+}
+
 const nameIdOf = ({ id }: KindListed): string => `kind-${id}`;
 
 interface TableProps {
@@ -103,6 +109,7 @@ function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
         <thead>
           <tr>
             <th scope="col">{copy.columns.kind}</th>
+            <th scope="col">{copy.columns.lastTest}</th>
             <th scope="col">{copy.columns.toDo}</th>
             {hasActs && (
               <th scope="col" className={ACTIONS}>
@@ -123,6 +130,7 @@ function KindTable({ list: { kinds, teams }, onSent }: TableProps) {
                 </span>
                 <span className={typeLook("secondary")}>{copy.teams[kind.team]}</span>
               </th>
+              <td>{lastTestOf(kind)}</td>
               <td>{toDoOf(kind)}</td>
               {hasActs && <td className={ACTIONS}>{canSend(kind) && <TryAgain kind={kind} onSent={onSent} />}</td>}
             </tr>

@@ -9,7 +9,8 @@ export function Told({
   words,
   names,
 }: {
-  tone: "bad" | "warning";
+  /** `info` is told as it goes on; the others stop a reader with what came of it. */
+  tone: "bad" | "warning" | "info";
   words: string;
   /** What the words are about, before them: links to what still uses a file. */
   names?: ReactNode;
@@ -21,7 +22,7 @@ export function Told({
   return (
     <div ref={note} className={styles.note}>
       <Notice tone={tone}>
-        <span role="alert">
+        <span role={tone === "info" ? "status" : "alert"}>
           {names}
           {words}
         </span>
