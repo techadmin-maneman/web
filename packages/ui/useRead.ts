@@ -30,6 +30,9 @@ export const UNHURRIED = { "data-unhurried": "" } as const;
 const isUnhurried = ({ target }: Press): boolean =>
   target instanceof Element && target.closest("[data-unhurried]") !== null;
 
+/** When each panel had been read: all in it has stood by then (./standing.ts). */
+export const READ = new WeakMap<Element, number>();
+
 /** What each panel says that can't be read yet: a question may come, or go, while another stands in the same drawer. */
 const UNREAD = new WeakMap<Element, Set<() => void>>();
 
@@ -45,38 +48,6 @@ function markUnread(panel: Element | null): () => void {
   all.add(unmark);
   panel.setAttribute("data-unread", "");
   return unmark;
-}
-
-/**
- * What stands in `part` has just come back where something else was pressed: it takes no press begun before now, a finger
- * down already included, or within half a second after. Marked meanwhile, so none is drawn pressed.
- */
-export function comesBack(part: Element): void {
-  const unmark = markUnread(part);
-  let isRead = false;
-  const stop = () => {
-    window.removeEventListener("pointerdown", stopOnceRead, true);
-    window.removeEventListener("click", click, true);
-  };
-  // A press begun from here on is of what stands there.
-  const stopOnceRead = () => {
-    if (isRead) stop();
-  };
-  const click = (event: MouseEvent) => {
-    // One with no count is a key's or a screen reader's, which begins as it is made.
-    const began = isRead && event.detail === 0;
-    if (!began && event.target instanceof Node && part.contains(event.target)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-    stopOnceRead();
-  };
-  window.addEventListener("pointerdown", stopOnceRead, true);
-  window.addEventListener("click", click, true);
-  window.setTimeout(() => {
-    isRead = true;
-    unmark();
-  }, UNREAD_MS);
 }
 
 /** The label pressed, but on its box itself, which is clicked once. */
@@ -149,6 +120,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
     const unmark = markUnread(panel);
     const read = window.setTimeout(() => {
       readable.current = true;
+      if (panel !== null) READ.set(panel, performance.now());
       unmark();
     }, UNREAD_MS);
     return () => {

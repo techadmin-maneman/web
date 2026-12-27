@@ -12,6 +12,13 @@ import "./styles/global.css";
 
 reportUncaughtErrors();
 keepTheKeyboard();
+// Fetched behind the first screen, which has its own script's room to keep to (scripts/build/build-ops.ts). Without it a
+// second tap counts as any other.
+import("@maneman/ui/second-tap")
+  .then(({ refuseSecondTaps }) => {
+    refuseSecondTaps();
+  })
+  .catch(() => undefined);
 // A tap on a notification asks before it leaves a page with words in it (packages/web-kit/sw-open.ts).
 if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.

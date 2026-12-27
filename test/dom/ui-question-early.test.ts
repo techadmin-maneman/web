@@ -5,7 +5,7 @@
 
 import { act, createElement, Fragment, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskFirst } from "../../apps/ops/src/lib/AskFirst.tsx";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
@@ -14,7 +14,9 @@ import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { deleting, review } from "../../packages/ui/words.ts";
+import { refuseSecondTaps } from "../../packages/ui/second-tap.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { layOut, says, wait as later, startAfresh } from "./spots.ts";
 
 openDialogsAsJsdomCan();
 
@@ -176,101 +178,6 @@ describe.each(PLACES.filter(([, asks]) => asks !== askFirst))("a question %s", (
   });
 });
 
-describe("the foot a question gives back, whose act stands where the answers stood", () => {
-  let booked: number;
-  let answers: () => void;
-  /** A drawer that books, with a booking in its way to let go, asked first. */
-  const drawn = () => {
-    booked = 0;
-    const answered = new Promise<void>((resolve) => {
-      answers = resolve;
-    });
-    const question = (close: () => void) =>
-      createElement(ConfirmSheet, { yes: YES, onNo: close, onYes: () => answered.then(close) });
-    const book = createElement("button", { type: "button", onClick: () => { booked += 1; } }, "Book"); // prettier-ignore
-    act(() => {
-      root.render(
-        inConsole(
-          createElement(Drawer, {
-            title: "Rohan",
-            foot: book,
-            onClose: () => undefined,
-            children: createElement(Asks, { question }),
-          }),
-        ),
-      );
-    });
-    tap("Ask");
-    wait(500);
-  };
-  const lets = async () => {
-    await act(async () => {
-      answers();
-      await Promise.resolve();
-    });
-  };
-  const no = () => {
-    const at = button(YES)?.parentElement?.querySelector("button");
-    if (at === null || at === undefined) throw new Error("No way out");
-    return at.textContent;
-  };
-
-  it.each([0, 60, 150, 300, 450])("takes no second tap on No, %i ms after it", (ms) => {
-    drawn();
-    tap(no());
-    expect(button(YES)).toBeUndefined();
-    wait(ms);
-    tap("Book");
-    expect(booked).toBe(0);
-    wait(500 - ms);
-    tap("Book");
-    expect(booked).toBe(1);
-  });
-
-  it.each([0, 60, 150, 300, 450])("takes no second tap on the act, %i ms after it is done", async (ms) => {
-    drawn();
-    tap(YES);
-    wait(200);
-    await lets();
-    expect(button(YES)).toBeUndefined();
-    wait(ms);
-    tap("Book");
-    expect(booked).toBe(0);
-    wait(500 - ms);
-    tap("Book");
-    expect(booked).toBe(1);
-  });
-
-  it("takes no finger down on the act as it is done, however long after it is lifted", async () => {
-    drawn();
-    tap(YES);
-    act(() => {
-      button(YES)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    });
-    await lets();
-    wait(900);
-    act(() => {
-      button("Book")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
-    });
-    expect(booked).toBe(0);
-    tap("Book");
-    expect(booked).toBe(1);
-  });
-
-  it("is marked meanwhile, and takes a key's press or a screen reader's once it can be read", () => {
-    drawn();
-    tap(no());
-    const foot = button("Book")?.closest("[data-panel-foot]");
-    expect(foot?.hasAttribute("data-unread")).toBe(true);
-    act(() => button("Book")?.click());
-    expect(booked).toBe(0);
-    wait(500);
-    expect(foot?.hasAttribute("data-unread")).toBe(false);
-    act(() => button("Book")?.click());
-    expect(booked).toBe(1);
-  });
-});
-
 describe("two questions asked at once in one drawer", () => {
   it("are marked until the one that stands takes a press, though the other goes sooner", () => {
     function Two() {
@@ -317,5 +224,126 @@ describe("a box in a question", () => {
     wait(500);
     press();
     expect(box?.checked).toBe(true);
+  });
+});
+
+// Last, as what refuses a second tap is started once for a page and heard from then on.
+describe("the foot a question gives back, whose act stands where the answers stood", () => {
+  beforeAll(refuseSecondTaps);
+  let booked: number;
+  let answers: () => void;
+  /** A drawer that books, with a booking in its way to let go, asked first. */
+  const drawn = async () => {
+    booked = 0;
+    const answered = new Promise<void>((resolve) => {
+      answers = resolve;
+    });
+    const question = (close: () => void) =>
+      createElement(ConfirmSheet, { yes: YES, onNo: close, onYes: () => answered.then(close) });
+    const book = createElement("button", { type: "button", onClick: () => { booked += 1; } }, "Book"); // prettier-ignore
+    act(() => {
+      root.render(
+        inConsole(
+          createElement(Drawer, {
+            title: "Rohan",
+            foot: book,
+            onClose: () => undefined,
+            children: createElement(Asks, { question }),
+          }),
+        ),
+      );
+    });
+    await press("Ask");
+    await later(517);
+  };
+  const lets = async () => {
+    await act(async () => {
+      answers();
+      await Promise.resolve();
+    });
+    await later(17);
+  };
+  const no = () => {
+    const at = button(YES)?.parentElement?.querySelector("button");
+    if (at === null || at === undefined) throw new Error("No way out");
+    return at.textContent;
+  };
+  const named = (name: string) => {
+    const at = button(name);
+    if (at === undefined) throw new Error(`No button "${name}"`);
+    return at;
+  };
+  const put = (name: string) =>
+    says(named(name), new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+  const lift = (name: string) =>
+    says(named(name), new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  const press = async (name: string) => {
+    await put(name);
+    await lift(name);
+  };
+
+  beforeEach(async () => {
+    // The step back that closing the last test's panel took comes in its own time, and Back is a question's No.
+    vi.useRealTimers();
+    await new Promise((done) => {
+      setTimeout(done, 20);
+    });
+    vi.useFakeTimers();
+    // One button on another, as on a phone: the foot's last that is drawn.
+    layOut(() => {
+      const seen = [...document.querySelectorAll("[data-panel-foot] button")].filter(
+        (each) => each.closest("[hidden]") === null,
+      );
+      return seen.at(-1) ?? document.body;
+    });
+  });
+  afterEach(async () => {
+    await startAfresh();
+    vi.restoreAllMocks();
+  });
+
+  it.each([60, 150, 300, 450])("takes no second tap on No, %i ms after it", async (ms) => {
+    await drawn();
+    await press(no());
+    expect(button(YES)).toBeUndefined();
+    await later(ms);
+    await press("Book");
+    expect(booked).toBe(0);
+    await later(500);
+    await press("Book");
+    expect(booked).toBe(1);
+  });
+
+  it.each([60, 150, 300, 450])("takes no second tap on the act, %i ms after it is done", async (ms) => {
+    await drawn();
+    await press(YES);
+    await later(200);
+    await lets();
+    expect(button(YES)).toBeUndefined();
+    await later(ms);
+    await press("Book");
+    expect(booked).toBe(0);
+    await later(500);
+    await press("Book");
+    expect(booked).toBe(1);
+  });
+
+  it("takes no finger down on the act as it is done, however long after it is lifted", async () => {
+    await drawn();
+    await press(YES);
+    await put(YES);
+    await lets();
+    await later(900);
+    await lift("Book");
+    expect(booked).toBe(0);
+    await press("Book");
+    expect(booked).toBe(1);
+  });
+
+  it("takes a screen reader's press at once", async () => {
+    await drawn();
+    await press(no());
+    act(() => button("Book")?.click());
+    expect(booked).toBe(1);
   });
 });

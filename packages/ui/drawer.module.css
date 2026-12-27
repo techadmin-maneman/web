@@ -35,9 +35,8 @@
     flex-direction: column;
   }
 
-  /* What will not answer the question that has just come, or the foot it has just gone from (./useRead.ts), is not drawn
-     pressed. */
-  :where(.drawer[data-unread], .foot[data-unread]) :where(a, button, input, label) {
+  /* What will not answer the question that has just come (./useRead.ts) is not drawn pressed. */
+  :where(.drawer[data-unread]) :where(a, button, input, label) {
     pointer-events: none;
   }
 

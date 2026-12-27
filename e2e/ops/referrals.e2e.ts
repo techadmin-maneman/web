@@ -113,6 +113,39 @@ test("says so when someone else has decided the grant already", async ({ page })
   await expect(page.getByText(FIRST)).toBeVisible();
 });
 
+// Each row has its Release on one line, so the next one moves up under the finger as the first goes.
+for (const after of [60, 300]) {
+  test(`releases one reward by a second tap ${String(after)} ms after its row has gone, and the next by a press of its own`, async ({
+    page,
+  }) => {
+    const alike = HELD.held.map((each) => ({ ...each, signals: HELD.held[0]?.signals ?? [] }));
+    const sent: string[] = [];
+    await page.clock.setFixedTime(TASKS_READ_ON);
+    await answer(page, {
+      "GET /api/referrals/held": json({ ...HELD, held: alike }),
+      "GET /api/referrers": json(REFERRERS),
+      "POST /api/referrals/{id}/decision": async (route) => {
+        sent.push(new URL(route.request().url()).pathname);
+        await json({ state: "approved" })(route);
+      },
+    });
+    await page.goto("/referrals");
+    const release = page.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true });
+    await expect(release).toHaveCount(alike.length);
+    const box = await release.first().boundingBox();
+    if (box === null) throw new Error("no Release drawn");
+    const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    await page.mouse.click(...spot);
+    await expect(release).toHaveCount(alike.length - 1);
+    await page.waitForTimeout(after);
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(600);
+    expect(sent).toHaveLength(1);
+    await page.mouse.click(...spot);
+    await expect.poll(() => sent.length).toBe(2);
+  });
+}
+
 // A grant held for a consultation and fit not yet paid can be refused, and released once it is paid.
 test("says a release waits for the friend’s payment, and keeps the grant held", async ({ page }) => {
   await open(page, fails(409, "not_paid"));
