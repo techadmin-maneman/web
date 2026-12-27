@@ -39,7 +39,7 @@ export interface CallerTried {
 }
 
 /** How the new words stand, for whoever approves them. */
-export type TriesStand = "nothing_said" | "not_tested" | "worse" | "as_good" | "nothing_to_compare";
+type TriesStand = "nothing_said" | "not_tested" | "worse" | "as_good" | "nothing_to_compare";
 export interface Tried {
   readonly callers: readonly CallerTried[];
   readonly counts: Readonly<Record<Compared, number>>;

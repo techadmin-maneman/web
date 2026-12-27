@@ -18,6 +18,9 @@ export const moreHistory = (ago: string): string[] => [
    SELECT 'swp-' || i, '{}', 0, 'history', '${ago}' FROM n`,
   `INSERT INTO call_reviews (id, call_id, person_id, nth, what, by, at)
    SELECT 'cr-' || i, 'reviewed-' || i, 'p-' || i, 1, 'agreed', 'history', '${ago}' FROM n`,
+  `INSERT INTO call_tries (id, kind_id, caller_id, staff, language, shape, said, sent_hash, provider, state, placed_at, ended_at)
+   SELECT 'cy-' || i, 'demo_booking', 'demo_booking_1', 'history', 'hi', '{}', 's', 'h', 'sparrow', 'nobody', '${ago}',
+     '${ago}' FROM n`,
   `INSERT INTO call_tallies (id, kind_id, kind_version, placed_on, answered, broken, lines)
    SELECT 'ct-' || i, 'service_due', 1, substr('${ago}', 1, 10), 1, 0, '{}' FROM n`,
 ];
