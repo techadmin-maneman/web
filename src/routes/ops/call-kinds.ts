@@ -9,6 +9,7 @@ import { addCallKind } from "../../domain/calls/call-kind-record.ts";
 import { callKind, listCallKinds, newestOf, type CallKind, type KindVersion } from "../../domain/calls/call-kinds.ts";
 import { FAULTS } from "../../domain/calls/keeping-agents.ts";
 import { tooLongTogether } from "../../domain/calls/kind-library.ts";
+import { lastTests } from "../../domain/calls/kind-tries.ts";
 import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
 import { libraryItems } from "../../domain/calls/library.ts";
 import { written } from "../../http/audit.ts";
@@ -206,6 +207,9 @@ const listRoute = opsRoute({
                         "How its agent stands, why its last try failed, and whether somebody changed our words of it " +
                         "at the call provider, for its page to show; null while it has none.",
                     }),
+                  last_test: z
+                    .union([z.object({ score: z.number().int(), at: z.iso.datetime() }).strict(), z.null()])
+                    .openapi({ description: "Its last test call scored on its newest words; null where none was." }),
                 })
                 .strict(),
             ),
@@ -330,8 +334,9 @@ export function registerOpsCallKinds(app: App): void {
   app.openapi(listRoute, async (c) => {
     const kinds = await listCallKinds(c.env.DB);
     const { callAgents, now } = c.var.deps;
-    const [agents, changed] = await Promise.all([
+    const [agents, tests, changed] = await Promise.all([
       standingsFor(c),
+      lastTests(c.env.DB, kinds),
       callAgents === null ? null : changedOutside(c.env.DB, { provider: callAgents.name, kinds, now: now() }),
     ]);
     const mayChange = await Promise.all(TEAMS.map((team) => wouldPermit(c, managingKindsOf(team))));
@@ -355,6 +360,7 @@ export function registerOpsCallKinds(app: App): void {
                     why: agent.fault?.why ?? null,
                     changed_outside: hasOurWords(changed?.get(id)),
                   },
+            last_test: tests.get(id) ?? null,
           };
         }),
         teams: TEAMS.filter((_, at) => mayChange[at]),

@@ -81,6 +81,7 @@ describe("who a kind of call is open to", () => {
       changed: true,
       missing: ["brief", "opening_en", "opening_hi", "voice"],
       agent: null,
+      last_test: null,
     });
     expect([(await read(growth, DEMO)).mine, (await read(care, DEMO)).mine]).toEqual([true, false]);
   });

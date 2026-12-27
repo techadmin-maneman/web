@@ -36,6 +36,8 @@ interface Placing {
   readonly times: CallTimes;
   readonly log: Logger;
   readonly pause: (ms: number) => Promise<void>;
+  /** The time as it goes: a try may wait for another's before it rings. */
+  readonly clock: () => Date;
 }
 interface TryAsked {
   /** Named by whoever asks, so that the same press sent twice rings once. */
@@ -65,7 +67,7 @@ const isPhoneFree = (mobile: number, since: number): string =>
 
 /** Rings the member of staff as a client would be by the kind's newest version, which no client's call goes by for it. */
 export async function tryKind(
-  { db, provider, keeper, settings, times, log, pause }: Placing,
+  { db, provider, keeper, settings, times, log, pause, clock }: Placing,
   { id, kind: kindId, team, revision, caller, to, language }: TryAsked,
   written: Written,
 ): Promise<TryPlaced> {
@@ -130,6 +132,10 @@ export async function tryKind(
     {
       id,
       spec: made.spec,
+      mayStill: async () => {
+        const still = await testMobileOf(db, to);
+        return ringsFrom(times, clock()) === "now" && typeof still !== "string" && still.mobileE164 === mobileE164;
+      },
       call: {
         ...{ firstName: isNamed ? firstName : null, mobileE164, language, asks: shape.finds },
         // A kind belongs to no flow, so no flow's words are said, on either version.

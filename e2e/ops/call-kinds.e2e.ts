@@ -511,6 +511,10 @@ for (const size of [
     await button(page, copy.approve.button).click();
     await expect(drawerOf(page, copy.approve.title)).toBeVisible();
     await holds(page, size, "its approval", SCREEN);
+    await button(drawerOf(page, copy.approve.title), copy.approve.keep).click();
+    await button(page, copy.test.button).click();
+    await expect(button(page, copy.test.now)).toBeVisible();
+    await holds(page, size, "its test call", SCREEN);
   });
 
   test(`holds what is said of an agent at ${named(size)}`, async ({ page }) => {

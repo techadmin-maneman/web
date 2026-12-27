@@ -95,7 +95,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 
 ## A test call of a kind
 
-One of the team is rung by a kind's newest words before calls go by them ([ADR 0467](../decisions/0467-a-change-is-tried-first.md)). The job `call_tries` reads each minute what came of those that are open:
+One of the team is rung by a kind's newest words before calls go by them ([ADR 0467](../decisions/0467-a-change-is-tried-first.md)). It is "Test call" on the kind's page. The drawer reads the call it rang every 3 seconds, and the job `call_tries` reads each minute all that are open:
 
 ```sql
 SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM call_tries ORDER BY placed_at DESC LIMIT 10;
@@ -103,9 +103,9 @@ SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM 
 
 - **`placing`:** Bolna did not answer the ring. It is looked for under `try:<id>` for 10 minutes, then `not_known`. It is never placed again, so ring again by hand.
 - **`calling` long after they hung up:** Bolna has not said it ended. It is read for a day. The phone is free after 15 minutes all the same.
-- **`not_placed`:** nobody was rung. `call_try_not_ready` or `call_try_not_placed` in the log has why; `call_try_held` is a kind whose agent was being brought up to date, or had another test call too long: ring again in a minute.
+- **`not_placed`:** nobody was rung. `call_try_not_ready` or `call_try_not_placed` in the log has why; `call_try_held` is a kind whose agent was being brought up to date, or had another test call too long: ring again in a minute, or in 10 where a request ended before it let the kind go. One that waited is not rung either where the calling hours ended meanwhile, or the phone changed hands.
 - **`call_try_not_ours` in the log:** the call Bolna gave back carries another reference, so nothing of it is written down.
-- **`call_try_failed` in the log:** reading one failed. The others were read, and it is read again the next minute.
+- **`call_try_failed` in the log:** reading one failed. The others were read, and it is read again the next minute, for a day at most.
 
 ## Switching it off
 

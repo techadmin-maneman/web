@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { request } from "../helpers.ts";
+import { appFor, fakeDependencies, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { aKindToTry, ARJUN, DEMO, kindNow, NEHA } from "./trying-a-kind.ts";
 
@@ -29,10 +29,22 @@ const post = (app: App, path: string, body: object) =>
     headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-const read = async (app: App) =>
-  (await request(app, `${PATH}/tries`)).json<{
+/** Neha's console where calls are on. */
+const opsOn = (dependencies: Parameters<typeof fakeDependencies>[0]) =>
+  appFor(
+    "local",
+    fakeDependencies({
+      access: { verify: () => Promise.resolve({ ok: true as const, identity: person(NEHA) }) },
+      ...dependencies,
+    }),
+    {},
+    "ops",
+  );
+const read = async (app: App, query = "") =>
+  (await request(app, `${PATH}/tries${query}`)).json<{
     callers: { id: string }[];
     phones: string[];
+    latest: object | null;
   }>();
 const asked = async () => {
   const { draft, live } = await kindNow();
@@ -53,7 +65,7 @@ it("is read by whoever may read the kind, with the phones for whoever may ring t
   expect((await read(growth)).callers.map(({ id }) => id)).toEqual(
     [1, 2, 3, 4].map((n) => `demo_booking_${String(n)}`),
   );
-  expect(await read(care)).toMatchObject({ phones: [] });
+  expect(await read(care)).toMatchObject({ phones: [], latest: null });
   expect((await request(growth, "/api/call-kinds/no_such_kind/tries")).status).toBe(404);
 });
 
@@ -68,9 +80,33 @@ it("refuses an approval that names no try read, as an older page sends it, and t
   const id = crypto.randomUUID();
   await world.ring(id);
   world.ends("call-1", { answers: {} });
-  await world.minute(2);
+  // Read as its drawer has it, before the minute's job has been by.
+  const reading = opsOn({ calling: world.provider });
+  expect(await read(reading, `?try=${id}`)).toMatchObject({
+    latest: { id, state: "scored", score: 100, words: "newest" },
+  });
   expect((await read(growth)).callers[0]).toMatchObject({ is: "rung", now: null, next: { id, score: 100 } });
   const revision = (await kindNow()).draft?.revision;
   expect(await codeOf(await post(growth, `${PATH}/approve`, { revision }))).toEqual([409, "superseded"]);
   expect((await post(growth, `${PATH}/approve`, { revision, tries: [id] })).status).toBe(200);
+});
+
+it("rings by a caller, an address in capitals as well, and says why it does not", async () => {
+  const on = opsOn({
+    calling: world.provider,
+    callAgents: world.line.keeper,
+    now: () => new Date("2026-12-24T06:30:00.000Z"),
+  });
+  const once = await asked();
+  const rung = await post(on, `${PATH}/tries`, { ...once, to: NEHA.toUpperCase() });
+  expect([rung.status, await rung.json()]).toEqual([201, { state: "calling" }]);
+  const again = async (given: object) => {
+    const answer = await post(on, `${PATH}/tries`, { ...once, id: crypto.randomUUID(), ...given });
+    const { error } = await answer.json<{ error: { code: string; fields?: string[] } }>();
+    return [answer.status, error.code, ...(error.fields ?? [])];
+  };
+  expect(await again({})).toEqual([409, "in_progress"]);
+  expect(await again({ caller: "nobody" })).toEqual([400, "invalid_request", "caller"]);
+  expect(await again({ to: ARJUN })).toEqual([400, "invalid_request", "to"]);
+  expect(await again({ revision: crypto.randomUUID() })).toEqual([409, "superseded"]);
 });

@@ -33,7 +33,7 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
    whoever may read the kind reads how its callers did (`GET`). Its row and its audit entry are written before the provider is asked for
    anything. It tells the caller what a client would be told, of nobody real, and no flow's words, as a kind belongs to none.
 9. **One phone takes one try at a time,** held by the insert itself, and is free again after 15 minutes whatever is known of that one.
-10. **What a try came to is read each minute,** by the job `call_tries`. The first to write an end writes the last: nothing changes one that
+10. **What a try came to is read each minute,** by the job `call_tries`, and every 3 seconds by the drawer that rang it, while that is open. The first to write an end writes the last: nothing changes one that
     ended. A ring the provider did not answer is looked for by our reference for 10 minutes, and never placed again. One that rang is read
     for a day. After that it is not known.
 11. **An approval names every try that counted as its draft was read,** and its write asks that they still are the ones. One that ended in

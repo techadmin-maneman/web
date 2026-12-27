@@ -1,13 +1,14 @@
 // The words of Settings · Calls · Kinds of call: the list, adding one, and a kind's own page.
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
-import { clockOf, indiaDate } from "@maneman/web-kit/dates";
+import { clockAt, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
+import { dayTime, plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { said } from "./said.ts";
 import { atTime } from "./when.ts";
 
 type Tried = components["schemas"]["CallKindTries"]["callers"][number];
@@ -24,6 +25,8 @@ const dayAndClock = (at: string, today: string): string =>
 /** A count in a sentence: "over the four". */
 const inWords = (many: number): string =>
   ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][many] ?? String(many);
+const minuteOf = (minute: number): string =>
+  clockAt(`${String(Math.floor(minute / 60))}:${String(minute % 60).padStart(2, "0")}`).replace(":00", "");
 const capital = (words: string): string => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
@@ -57,7 +60,11 @@ const CHOICES = "Give two choices or more, with commas between.";
 
 export const callKinds = {
   title: "Kinds of call",
-  columns: { kind: "Kind", toDo: "To do", actions: "Actions" },
+  columns: { kind: "Kind", lastTest: "Last test", toDo: "To do", actions: "Actions" },
+  lastTest: {
+    none: "Not tested",
+    scored: (score: number, at: string) => keptWhole(`${String(score)}, ${plainDate(indiaDate(at))}`),
+  },
   teams: { growth: "Growth", care: "Care" } satisfies Record<Listed["team"], string>,
   status: { on: "On", notApproved: "Not approved", retired: "Retired" },
   /** The first thing a kind waits for. */
@@ -175,6 +182,52 @@ export const callKinds = {
   tabs: { says: "Says", finds: "Finds out", knows: "Knows", test: "Test" },
   latestTest: "Latest test call",
   notRung: "Nobody has rung this yet.",
+  /** A test call of its newest words, with one of the team as a caller. */
+  test: {
+    button: "Test call",
+    ring: "Ring",
+    language: "Language",
+    play: "You play",
+    part: "Your part",
+    now: "Ring now",
+    again: "Test again",
+    choose: "Choose",
+    you: (name: string) => `${name} (you)`,
+    /** `who` is null for the reader. */
+    calling: (who: string | null) =>
+      who === null
+        ? "Calling you now. The score comes when you hang up."
+        : `Calling ${who} now. The score comes when they hang up.`,
+    /** The hours in minutes past midnight, as ops set them. */
+    hours: (opens: number, closes: number, day: "today" | "tomorrow") =>
+      keptWhole(`Calls go out from ${minuteOf(opens)} to ${minuteOf(closes)}. Ring ${day} from ${minuteOf(opens)}.`),
+    came: {
+      nobody: "Nobody answered. Nothing was scored.",
+      not_scored: "Not scored. Ring again.",
+      not_placed: "The call didn’t go out. Ring again.",
+      not_known: "We can’t tell if this call went out.",
+      held: "Its words are being sent. Ring again in a minute.",
+      later: "No score yet. It will be on this page.",
+      changed: "This kind has changed. Ring now to try it as it is.",
+    },
+    errors: (who: string | null) => ({
+      ...callSaid.test.errors(who ?? "Your"),
+      not_ready: `${who === null ? "Your" : `${who}’s`} mobile isn’t on the list for test calls.`,
+      in_progress: `${who === null ? "Your" : `${who}’s`} phone is on a test call. Ring again when it ends.`,
+      caller: "That caller is gone. Choose another.",
+    }),
+    toChoose: "Choose who to ring.",
+    noCallers: "No callers yet.",
+    noPhones: said.test.nobody,
+    missingOne: (toDo: string) => `${toDo} before this is rung.`,
+    missing: (names: readonly string[]) => `Write these before it can be rung: ${names.join(", ")}.`,
+    /** Beneath a score: "of 100. On calls now: 75". */
+    of: (now: number | null) => `of 100${now === null ? "" : `. On calls now: ${String(now)}`}`,
+    phone: (who: string | null) => (who === null ? "Your phone" : `${who}’s phone`),
+    played: (who: string | null, caller: string) => `${who === null ? "You" : "They"} played: ${caller}`,
+    at: (at: string, today: string) => dayAndClock(at, today),
+    words: { newest: null, on_calls: "The version on calls now.", earlier: "An earlier version." },
+  },
   missing: "No kind of call at this link.",
   /** An answer or a line the draft added. */
   new: "New",
@@ -238,7 +291,6 @@ export const callKinds = {
       `${many === 1 ? "1 change by" : `${changes(many)}, the last by`} ${who}, ${
         isToday(at, today) ? "today" : plainDay(indiaDate(at))
       }, ${clockOf(at)}`,
-    test: "Test call",
     notTested: "Not tested since these changes",
     neverTested: "Not tested yet",
     tries: "Tries",
@@ -246,7 +298,7 @@ export const callKinds = {
     /** After what those rung came to: "One not rung." */
     left: (many: number) => `${capital(inWords(many))} not rung.`,
     averages: ({ now, next }: { now: number; next: number }, many: number) =>
-      `New ${String(next)}, on calls now ${String(now)}, over the ${inWords(many)}`,
+      `New ${String(next)}, on calls now ${String(now)}${many === 1 ? "" : `, over the ${inWords(many)}`}`,
     /** A caller that holds it up: "Busy, call later: 70, was 80." */
     fell: (caller: string, { next, now, broken, why }: Pick<Tried, "next" | "now" | "broken" | "why">) =>
       [

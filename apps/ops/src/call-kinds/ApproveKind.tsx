@@ -32,7 +32,6 @@ import { FileLinks } from "./KindFiles.tsx";
 import { kindsApi, type Kind, type Shape, type Tries } from "./kinds-api.ts";
 import { saysFirstOverPage, sendOver, wasMine, whoDid } from "./sending.ts";
 
-type Draft = NonNullable<Kind["draft"]>;
 type Changed = Extract<CameFirst, { what: "changed" }>;
 
 /** Each part of a kind, in the order its page has them. */
@@ -43,22 +42,24 @@ const PARTS: readonly Part[] = [
 const partsOf = (changes: readonly KindChange[]): Part[] =>
   PARTS.filter((part) => changes.some((change) => change.part === part));
 
-/** Whether something but a missing part keeps it back: a flow, or the library files it uses. */
-const isHeld = ({ held_by, draft, files, too_long }: Kind): boolean =>
-  held_by.length > 0 || retiredOf(draft?.shape, files).length > 0 || too_long !== null;
+/** Whether the library files its newest version uses keep it back. */
+export const isFilesHeld = (kind: Kind): boolean =>
+  retiredOf(newestShape(kind), kind.files).length > 0 || kind.too_long !== null;
+/** Whether something but a missing part keeps it back: a flow, or those files. */
+const isHeld = (kind: Kind): boolean => kind.held_by.length > 0 || isFilesHeld(kind);
 
 interface BlockedProps {
   readonly kind: Kind;
-  readonly draft: Draft;
+  readonly shape: Shape;
   readonly line: RefObject<HTMLSpanElement | null>;
   /** Whether it answers a press, and is told as it comes. */
   readonly isRefusal: boolean;
 }
 
 /** The library files that keep it back: retired, or too long together. */
-function FilesBlock({ kind: { files, too_long: long }, draft, line, isRefusal }: BlockedProps) {
+export function FilesBlock({ kind: { files, too_long: long }, shape, line, isRefusal }: BlockedProps) {
   const role = isRefusal ? "alert" : undefined;
-  const retired = retiredOf(draft.shape, files);
+  const retired = retiredOf(shape, files);
   if (retired.length > 0) {
     return (
       <Notice tone="bad">
@@ -82,9 +83,9 @@ function FilesBlock({ kind: { files, too_long: long }, draft, line, isRefusal }:
 
 /** Why it cannot be approved as it stands; null where it can. */
 function Blocked(props: BlockedProps) {
-  const { kind, draft, line, isRefusal } = props;
+  const { kind, shape, line, isRefusal } = props;
   const role = isRefusal ? "alert" : undefined;
-  const missing = missingFrom(draft.shape);
+  const missing = missingFrom(shape);
   const [first] = missing;
   if (first !== undefined) {
     const { needed, missing: several } = copy.approve;
@@ -99,7 +100,7 @@ function Blocked(props: BlockedProps) {
     );
   }
   if (kind.held_by.length === 0 || kind.live === null) return <FilesBlock {...props} />;
-  const lost = answersLost(kind.live.shape, draft.shape);
+  const lost = answersLost(kind.live.shape, shape);
   const name = kind.live.shape.finds.find(({ key }) => key === lost[0]?.key)?.name ?? null;
   return (
     <Notice tone="bad">
@@ -130,6 +131,8 @@ interface Props {
   readonly kind: Kind;
   readonly onKind: (kind: Kind) => void;
   readonly onApproved: () => void;
+  /** Rung first, as nobody has tried it. */
+  readonly onTest: () => void;
   /** Closed with nothing of it left to approve here, and why. */
   readonly onGone: (why: string) => void;
   readonly onClose: () => void;
@@ -140,13 +143,20 @@ function useApprove({ kind, tries: loaded, onKind, onApproved, onGone }: Props &
   const [opened] = useState(kind);
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<{ first: Changed; since: Shape } | null>(null);
-  const [tries, setTries] = useState(loaded);
+  /** Null while what they are now could not be read: nothing is approved until it is. */
+  const [tries, setTries] = useState<Tries | null>(loaded);
+  const readAgain = async () => {
+    const again = await kindsApi.tries(read.id);
+    setTries(again.ok ? again.body : null);
+    return again.ok ? again.body : null;
+  };
   /** Whether a test call ended as it was read, which is to be read before the next press. */
   const [isEnded, setEnded] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const approve = () =>
     once(async () => {
+      if (tries === null) return;
       setRefusal(null);
       setEnded(false);
       const counted = countedIn(tries.callers);
@@ -164,9 +174,8 @@ function useApprove({ kind, tries: loaded, onKind, onApproved, onGone }: Props &
         onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
         return;
       }
-      const again = await kindsApi.tries(read.id);
-      if (again.ok) setTries(again.body);
-      const isOneEnded = again.ok && countedIn(again.body.callers).join() !== counted.join();
+      const again = await readAgain();
+      const isOneEnded = again !== null && countedIn(again.callers).join() !== counted.join();
       if (first !== null) setLate({ first, since: newestShape(read) });
       // What holds it, or is still missing, is said over its words, in the place of what was changed before this press.
       else if (now !== null && isHeld(now)) setLate(null);
@@ -177,36 +186,61 @@ function useApprove({ kind, tries: loaded, onKind, onApproved, onGone }: Props &
       if (now !== null) setRead(now);
     });
   const isRefused = read !== opened;
-  return { read, tries, isEnded, late, refusal, busy, approve, isRefused, line: useInSight(isRefused ? read : null) };
+  return {
+    read,
+    tries,
+    readAgain,
+    isEnded,
+    late,
+    refusal,
+    busy,
+    approve,
+    isRefused,
+    line: useInSight(isRefused ? read : null),
+  };
+}
+
+/** What may be pressed, by how its tries stand: rung first where nobody tried it, and changed where one did worse. */
+function Foot(
+  props: Pick<Props, "onTest" | "onClose"> & {
+    readonly stands: Tries["stands"] | null;
+    readonly isBlocked: boolean;
+    readonly busy: boolean;
+    readonly onApprove: () => void;
+  },
+) {
+  const { stands, isBlocked, busy, onApprove, onTest, onClose } = props;
+  const isKept = !isBlocked && stands === "worse";
+  const isUntested = !isBlocked && stands === "not_tested";
+  return (
+    <>
+      {/* "Keep changing" is the way out where it stands. */}
+      {!isKept && <CancelButton disabled={busy} onClick={onClose} />}
+      {!isBlocked && stands !== null && (
+        <Button words variant={isKept || isUntested ? "secondary" : APPROVE_LOOK} busy={busy} onClick={onApprove}>
+          {isKept || isUntested ? copy.approve.anyway : copy.approve.button}
+        </Button>
+      )}
+      {(isKept || isUntested) && (
+        <Button words={isUntested} variant="primary" disabled={busy} onClick={isKept ? onClose : onTest}>
+          {isKept ? copy.approve.keep : copy.test.button}
+        </Button>
+      )}
+    </>
+  );
 }
 
 function Approval(props: Props & { readonly tries: Tries }) {
-  const { read, tries, isEnded, late, refusal, busy, approve, isRefused, line } = useApprove(props);
+  const { read, tries, readAgain, isEnded, late, refusal, busy, approve, isRefused, line } = useApprove(props);
   const { live, draft } = read;
   if (draft === null) return null;
   const before = live?.shape ?? null;
   const changes = before === null ? [] : changesBetween(before, draft.shape);
   const isBlocked = missingFrom(draft.shape).length > 0 || isHeld(read);
   const today = todayInIndia(apiNow());
-  const { stands } = tries;
+  const stands = tries?.stands ?? null;
   const isTested = stands === "as_good" || stands === "nothing_to_compare";
-  const isKept = !isBlocked && stands === "worse";
-  const foot = (
-    <>
-      {/* "Keep changing" is the way out where it stands. */}
-      {!isKept && <CancelButton disabled={busy} onClick={props.onClose} />}
-      {!isBlocked && (
-        <Button words variant={isKept ? "secondary" : APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
-          {isTested || stands === "nothing_said" ? copy.approve.button : copy.approve.anyway}
-        </Button>
-      )}
-      {isKept && (
-        <Button variant="primary" disabled={busy} onClick={props.onClose}>
-          {copy.approve.keep}
-        </Button>
-      )}
-    </>
-  );
+  const foot = <Foot {...{ stands, isBlocked, busy }} onApprove={() => void approve()} {...props} />;
   return (
     <Drawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
       {late !== null && (
@@ -228,7 +262,7 @@ function Approval(props: Props & { readonly tries: Tries }) {
           </span>
         </Notice>
       )}
-      <Blocked kind={read} draft={draft} line={line} isRefusal={isRefused && late === null} />
+      <Blocked kind={read} shape={draft.shape} line={line} isRefusal={isRefused && late === null} />
       {draft.set !== null && before !== null && (
         <p className={typeLook("secondary", styles.by)}>
           {copy.approve.by(changes.length, whoDid(draft.set), draft.set.at, today)}
@@ -236,13 +270,14 @@ function Approval(props: Props & { readonly tries: Tries }) {
       )}
       {stands === "not_tested" && (
         <section className={form.group}>
-          <h3 className={typeLook("card", form.ruleTitle)}>{copy.approve.test}</h3>
+          <h3 className={typeLook("card", form.ruleTitle)}>{copy.test.button}</h3>
           <p className={styles.tested}>
             <Badge tone="attention">{before === null ? copy.approve.neverTested : copy.approve.notTested}</Badge>
           </p>
         </section>
       )}
-      {(isTested || stands === "worse") && <ApproveTries tries={tries} />}
+      {tries === null && <PanelFailed onRetry={() => void readAgain()} requestId={null} />}
+      {tries !== null && (isTested || stands === "worse") && <ApproveTries tries={tries} />}
       {late !== null && <WhileReading {...late} now={draft.shape} files={read.files} />}
       {(before === null ? PARTS : partsOf(changes)).map((part) => (
         <PartRead
