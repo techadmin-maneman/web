@@ -144,14 +144,17 @@ const PLACES: Readonly<Record<string, (page: Page) => Promise<Locator>>> = {
   },
 };
 
-/** A width and text size at which a screen's own columns leave its track no room. */
-const ROOMLESS: Readonly<Record<string, string>> = {
-  "a reply or a note": "1440 at 2",
-  "a kind of call's versions": "320 at 2",
+/**
+ * Where a screen's own columns leave its track no room at one width and text size, and where its words keep closer to
+ * their sides: the longest day on a phone's board, clear of its arrows.
+ */
+const APART: Readonly<Record<string, { readonly roomless?: string; readonly side?: number }>> = {
+  "a reply or a note": { roomless: "1440 at 2" },
+  "a kind of call's versions": { roomless: "320 at 2" },
+  "the dispatch board": { side: 4 },
 };
 
 for (const [what, opened] of Object.entries(PLACES))
   test(`the track of ${what} holds its words`, async ({ page }) => {
-    const roomless = ROOMLESS[what];
-    await trackHolds(await opened(page), what, roomless === undefined ? {} : { roomless });
+    await trackHolds(await opened(page), what, APART[what]);
   });
