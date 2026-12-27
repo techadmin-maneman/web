@@ -241,6 +241,8 @@ export const callKinds = {
       string
     >,
     next: "Ring next",
+    /** "New 79, on calls now 78, over the three rung", where each one rung has both scores. */
+    averages: (words: string, both: number, rung: number) => (both > 1 && both === rung ? `${words} rung` : words),
     ring: (caller: string, again: boolean) => `${again ? "Ring again" : "Ring"}: ${caller}`,
     again: "Ring again",
     /** On a phone: "New 70 · Now 80 · It asked for a day." */

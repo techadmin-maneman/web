@@ -43,6 +43,10 @@
   margin: 0;
 }
 
+.which {
+  margin-top: var(--sp-16);
+}
+
 .sides {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));

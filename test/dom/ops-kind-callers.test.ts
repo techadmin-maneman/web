@@ -127,7 +127,7 @@ it("has what holds the draft up first, then who else was rung, then who was not"
   await open();
   expect(names()).toEqual(["Busy", "Ends at once", "At home", "Asks the price", "Speaks Hindi"]);
   expect(document.querySelector("h2")?.textContent).toBe("Better in 2, worse in 1, same in 1, 1 not rung");
-  expect(document.body.textContent).toContain(approve.averages({ now: 78, next: 79 }, 4));
+  expect(document.body.textContent).toContain("New 79, on calls now 78, over the four rung");
 });
 
 it.each([

@@ -87,15 +87,17 @@ export function BothCalls(props: {
         </p>
       )}
       {isOneAtATime && (
-        <Segmented
-          label={callKinds.version}
-          options={sides.map(({ side, score }) => [
-            side,
-            copy.side(side === "now" ? copy.shortNow : copy.columns.next, score),
-          ])}
-          value={shown}
-          onChange={setShown}
-        />
+        <div className={styles.which}>
+          <Segmented
+            label={callKinds.version}
+            options={sides.map(({ side, score }) => [
+              side,
+              copy.side(side === "now" ? copy.shortNow : copy.columns.next, score),
+            ])}
+            value={shown}
+            onChange={setShown}
+          />
+        </div>
       )}
       <div className={styles.sides}>
         {sides

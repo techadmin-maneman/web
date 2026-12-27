@@ -8,7 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
@@ -81,7 +81,7 @@ function CallerTable({ tries: { alone }, callers, onOpen, onRing }: RowsProps) {
         <tbody>
           {callers.map((caller) => (
             <tr key={caller.id}>
-              <th scope="row">
+              <RowHead>
                 {isHeard(caller) ? (
                   <TextButton
                     compact
@@ -95,13 +95,17 @@ function CallerTable({ tries: { alone }, callers, onOpen, onRing }: RowsProps) {
                 ) : (
                   caller.name
                 )}
-              </th>
+              </RowHead>
               <td>
                 <State is={caller.is} />
               </td>
               {hasNow && <td>{caller.now?.score}</td>}
               {hasNext && (
-                <td className={holdsItUp(caller) ? classes(strong, red.worse) : undefined}>{caller.next?.score}</td>
+                <td>
+                  <span className={holdsItUp(caller) ? classes(strong, red.worse) : undefined}>
+                    {caller.next?.score}
+                  </span>
+                </td>
               )}
               {hasWhy && <td>{caller.why}</td>}
               {onRing !== null && (
@@ -269,7 +273,9 @@ function InWords({ tries, mayRing }: { readonly tries: Tries; readonly mayRing: 
     <div className={styles.head}>
       <h2 className={typeLook("section")}>{triesInWords({ counts, alone, callers })}</h2>
       {averages !== null && hasMore && (
-        <p className={typeLook("secondary", styles.quiet)}>{callKinds.approve.averages(averages, compared)}</p>
+        <p className={typeLook("secondary", styles.quiet)}>
+          {copy.averages(callKinds.approve.averages(averages, compared), compared, callers.length - counts.not_rung)}
+        </p>
       )}
     </div>
   );
