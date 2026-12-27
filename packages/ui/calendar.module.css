@@ -193,7 +193,9 @@
     outline-offset: var(--focus-inset);
   }
 
+  /* The clear outlines here and on the band are drawn in high contrast colours, which take grounds and shadows away. */
   .today {
+    outline: var(--focus-width) solid transparent;
     box-shadow: inset 0 0 0 calc(var(--hairline) * 1.5) var(--ui-line-control);
   }
 
@@ -209,6 +211,7 @@
 
   /* The days between the period's two ends run together in one band, which each end joins on its own side. */
   .between {
+    outline: var(--hairline) solid transparent;
     background: var(--ui-pressed);
     background-clip: content-box;
   }
@@ -222,6 +225,9 @@
   }
 
   .between .pick:enabled {
+    /* Today's ring, told on the band too. */
+    --ui-line-control: color-mix(in srgb, currentcolor 60%, transparent);
+
     border-radius: 0;
     background: none;
   }
@@ -245,16 +251,12 @@
   .months {
     display: grid;
     gap: var(--sp-8);
-    outline: 0;
   }
 
   .quarter {
     display: grid;
+    grid-auto-rows: var(--day);
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--sp-8);
-  }
-
-  .quarter .pick {
-    height: var(--day);
   }
 }

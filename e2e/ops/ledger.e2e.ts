@@ -11,7 +11,6 @@ import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
 import { daysButton } from "./period.ts";
 import { expectBadgeInColumn, expectTableFits, expectTotals } from "./table-fits.ts";
-import { ratio } from "../row-looks.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
@@ -444,26 +443,4 @@ for (const [sized, windows] of Object.entries(WINDOWS))
       await page.goto("/ledger");
       return daysButton(page.getByRole("main"), copy.between);
     });
-  });
-
-for (const colorScheme of ["light", "dark"] as const)
-  test(`marks today at the end of the days chosen, in the ${colorScheme} console`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-09-21T06:00:00.000Z"));
-    await page.emulateMedia({ colorScheme });
-    await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
-    await page.goto("/ledger");
-    await daysButton(page.getByRole("main"), copy.between).click();
-    const day = page.getByRole("dialog").locator("[aria-current=date]");
-    await expect(day).toHaveAccessibleName(/21 September/);
-    const [ring, tile] = await day.evaluate((node) => {
-      const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-      if (pen === null) throw new Error("no colour can be read");
-      const { backgroundColor, boxShadow } = getComputedStyle(node);
-      return [/^.*\)/.exec(boxShadow)?.[0] ?? backgroundColor, backgroundColor].map((colour) => {
-        pen.fillStyle = colour;
-        pen.fillRect(0, 0, 1, 1);
-        return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(" ");
-      }) as [string, string];
-    });
-    expect(ratio(ring, tile)).toBeGreaterThanOrEqual(3);
   });

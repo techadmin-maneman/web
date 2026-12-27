@@ -11,7 +11,8 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { tables } from "../../packages/ui/words.ts";
 import { calendarHolds, WINDOWS } from "../calendars.ts";
-import { test } from "../support.ts";
+import { ratio } from "../row-looks.ts";
+import { expect, test } from "../support.ts";
 import { answer, GRIEVANCES, json, signedInLocally, TASKS_READ_ON } from "./fixtures.ts";
 import { leadGroups } from "./fixtures/cohorts.ts";
 import { LEADS_READ_AT, leadsFound, OPEN_LEADS } from "./fixtures/leads.ts";
@@ -94,3 +95,66 @@ for (const [sized, windows] of Object.entries(WINDOWS))
     test(`a period's calendar holds ${where}, ${sized}`, async ({ page }) => {
       await calendarHolds(page, windows, label, () => opened(page));
     });
+
+/** The colours of today's ring and of what it is drawn on, as they are seen: each laid over those beneath it. */
+const ringOf = (today: Locator) =>
+  today.evaluate((node) => {
+    const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (pen === null) throw new Error("no colour can be read");
+    const over = (colour: string) => {
+      pen.fillStyle = colour;
+      pen.fillRect(0, 0, 1, 1);
+      return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(" ");
+    };
+    const under: Element[] = [];
+    for (let part: Element | null = node; part !== null; part = part.parentElement) under.unshift(part);
+    const ground = under.map((part) => over(getComputedStyle(part).backgroundColor)).at(-1) ?? "";
+    const ring = /^(.+\)) 0px 0px 0px 1\.5px inset$/.exec(getComputedStyle(node).boxShadow)?.[1];
+    return { ground, ring: ring === undefined ? ground : over(ring) };
+  });
+
+/** The leads joined from the first to the last of the days, their calendar open, on 14 December. */
+async function openJoined(page: Page, from: string, to: string): Promise<Locator> {
+  await page.clock.setFixedTime(LEADS_READ_AT);
+  await answer(page, {
+    "GET /api/whoami": signedInLocally(["Gurgaon", "Delhi"]),
+    "POST /api/leads/find": json(leadsFound(OPEN_LEADS)),
+  });
+  await page.goto(`/leads?joined_from=${from}&joined_to=${to}`);
+  await daysButton(page.locator("body"), listFilters.joined).click();
+  return page.getByRole("dialog", { name: listFilters.joined, exact: true });
+}
+
+const STANDS = {
+  "outside the days chosen": ["2026-12-01", "2026-12-05"],
+  "between their ends": ["2026-12-01", "2026-12-31"],
+  "at their end": ["2026-12-01", "2026-12-14"],
+} as const;
+
+for (const colorScheme of ["light", "dark"] as const)
+  for (const [where, [from, to]] of Object.entries(STANDS))
+    test(`marks today ${where}, in the ${colorScheme} console`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      const today = (await openJoined(page, from, to)).locator('[data-day][aria-current="date"]');
+      await expect(today).toHaveAccessibleName(/14 December/);
+      const { ring, ground } = await ringOf(today);
+      expect(ratio(ring, ground)).toBeGreaterThanOrEqual(3);
+    });
+
+test("tells today, the days chosen and those between in high contrast colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const panel = await openJoined(page, "2026-12-01", "2026-12-31");
+  const lookOf = (date: string) =>
+    panel.locator(`[data-day="${date}"]`).evaluate((node) => {
+      const isOutlined = (part: Element) => {
+        const { outlineColor, outlineStyle } = getComputedStyle(part);
+        return outlineStyle === "solid" && outlineColor !== "rgba(0, 0, 0, 0)";
+      };
+      const isHeavy = Number(getComputedStyle(node).fontWeight) >= 600;
+      return { isHeavy, isRinged: isOutlined(node), isInBand: isOutlined(node.closest("td") ?? node) };
+    });
+  expect(await lookOf("2026-12-01")).toEqual({ isHeavy: true, isRinged: false, isInBand: false });
+  expect(await lookOf("2026-12-10")).toEqual({ isHeavy: false, isRinged: false, isInBand: true });
+  expect(await lookOf("2026-12-14")).toEqual({ isHeavy: false, isRinged: true, isInBand: true });
+  expect(await lookOf("2027-01-05")).toEqual({ isHeavy: false, isRinged: false, isInBand: false });
+});
