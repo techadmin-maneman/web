@@ -196,7 +196,7 @@ function Approval(props: Props & { readonly tries: Tries }) {
       {/* "Keep changing" is the way out where it stands. */}
       {!isKept && <CancelButton disabled={busy} onClick={props.onClose} />}
       {!isBlocked && (
-        <Button variant={isKept ? "secondary" : APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
+        <Button words variant={isKept ? "secondary" : APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
           {isTested || stands === "nothing_said" ? copy.approve.button : copy.approve.anyway}
         </Button>
       )}

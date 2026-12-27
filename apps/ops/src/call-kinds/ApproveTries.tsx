@@ -1,6 +1,7 @@
 // How a draft's callers did, over what it changes, for whoever approves it: those that hold it up by name, else the averages.
 
-import { typeLook } from "@maneman/ui/type";
+import { strong, typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { comparedInWords, triesInWords, type Compared } from "@rules/policy/call-tries.ts";
 import { callKinds } from "../content/call-kinds.ts";
@@ -21,7 +22,7 @@ function Line({ callers, alone }: Pick<Tries, "callers" | "alone">) {
       {comparedInWords(counts).map(({ is, words }, at) => (
         <span key={is}>
           {at === 0 ? "" : ", "}
-          <span className={is === "worse" ? styles.worse : undefined}>
+          <span className={is === "worse" ? classes(strong, styles.worse) : undefined}>
             {at === 0 ? words.charAt(0).toUpperCase() + words.slice(1) : words}
           </span>
         </span>

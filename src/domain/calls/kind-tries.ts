@@ -17,7 +17,7 @@ const triedVersion = async (version: CallKind["live"]): Promise<TriedVersion | n
   version === null ? null : { said: await saidHash(version.shape), shape: version.shape };
 
 /** A card one of the team plays. */
-export type Caller = Pick<Rows["call_callers"], "id" | "name" | "part" | "goes_well">;
+type Caller = Pick<Rows["call_callers"], "id" | "name" | "part" | "goes_well">;
 
 export interface TriedNow {
   readonly callers: readonly Caller[];

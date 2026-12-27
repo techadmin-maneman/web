@@ -53,4 +53,4 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
 - A console opened before this release names no try, so its approval is refused where one counts, until the page is read again.
 - Tests: `test/node/policy/call-tries.test.ts`, `test/worker/calls/call-tries.test.ts`, `test/worker/calls/ringing-tries.test.ts`,
   `test/worker/calls/placing-tries.test.ts`, `test/worker/calls/kind-tries.test.ts`, `test/worker/calls/tries-by-chance.test.ts`,
-  `test/worker/calls/call-tries-routes.test.ts`, `test/node/architecture/tries-alone.test.ts`.
+  `test/worker/calls/call-kinds-tries-routes.test.ts`, `test/node/architecture/tries-alone.test.ts`.

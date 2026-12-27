@@ -1,4 +1,4 @@
-// The tries of a kind over the console's routes (src/routes/ops/call-tries.ts): who may ring and who may read, and what
+// The tries of a kind over the console's routes (src/routes/ops/call-kinds.tries.ts): who may ring and who may read, and what
 // an approval is refused by. Calls are off here, as they are everywhere today. Everybody in it is made up.
 
 import { env } from "cloudflare:workers";
