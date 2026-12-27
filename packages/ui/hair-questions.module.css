@@ -17,7 +17,7 @@
   /* As a section's title: navy, at the design's 20 px. */
   .title {
     margin: 0;
-    color: var(--navy-900);
+    color: var(--ui-title);
   }
 
   .stageQuestion {
