@@ -34,12 +34,24 @@ keys, and each of their options was a stop of its own. Five stars sent on a tap 
 7. **What stands beside its button has one frame**, a menu's and a picker's (`beside-panel.module.css`). `useBeside`
    measures a picker and marks it where what it holds side by side is wider than the window (`data-stacked`), or taller
    (`data-scrolls`). No width is written down for either, since the reader's text decides it as much as the window.
+8. **A day or a month has one box**, `DatePicker`, which may be typed in or opens the calendar: beside it at a desk, in a
+   sheet on a phone and in both phone apps. A day typed with no year is the nearest that may be chosen, or the next to
+   come where days `ahead` are asked for, so an expiry typed in December is never last July's.
+9. **Words that name no day or time are never sent as none.** The box passes on "" and keeps the words, with why beneath.
+   A native form is held by the box's own validity. Anything else asks `goToUnread` as it is pressed, which takes the
+   reader to the box: `useMissing`, `EditableRow`, `AddForm`, `CheckPanel` and the technician's `StepFrame` do. A button
+   that sends by hand goes through `useMissing({}).press`. Words left in a box give way to a value given from outside it,
+   and to the box being turned off.
+10. **The phone apps' builds leave out what stands beside a box** (`sheets` in `scripts/build/app-vite-config.ts`), since
+    every picker there opens in a sheet, and their service workers keep every script (0284).
 
 ## Consequences
 
 - `Chip` and `TickBox` are gone, and `ToggleButton` with `asRadio` or `filled`.
+- `DateInput` and `DayInput` are gone, and `test/node/architecture/shared-controls.test.ts` refuses the browser's own box.
 - A part that acts on a finger's own events, not a click, asks `pressCounts` too.
 - Tests: `test/dom/ui-choice-keys.test.ts`, `test/dom/ui-choice-card.test.ts`, `test/dom/ui-star-rating.test.ts`,
   `test/dom/ui-star-second-tap.test.ts` and `test/dom/ops-chats.test.ts`. `e2e/tracks.ts` measures every track on its
   own screen, from 320 to 1440 px and at text up to 200%. `e2e/calendars.ts` does the same for a period's panel, and
-  `test/dom/ui-calendar-months.test.ts` says where the keyboard is after each press.
+  `test/dom/ui-calendar-months.test.ts` says where the keyboard is after each press. `test/dom/ui-day-callers.test.ts`
+  sends a day from every shape of box the screens ask for, and `test/dom/ui-unread-day.test.ts` holds each way of sending.
