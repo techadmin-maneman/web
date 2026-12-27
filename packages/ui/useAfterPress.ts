@@ -33,10 +33,9 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
       pointerup: () => setTimeout(letGo),
       dragend: letGo,
       keydown: letGo,
-      // Pressed by voice or a script, with no pointer: a tick has turned by now, and says so first.
+      // Pressed next by a script, with no pointer: a tick has turned by now, and says so first.
       click: ({ target }) => {
-        if (!(press.current.isOwed || isAway(target))) return;
-        if (target instanceof Element && target.closest("input, label") === null) flushSync(read);
+        if (press.current.isOwed && target instanceof Element && !target.closest("input, label")) flushSync(read);
       },
     };
     const gone = new AbortController();

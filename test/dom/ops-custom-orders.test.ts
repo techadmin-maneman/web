@@ -88,12 +88,13 @@ function type(label: string, value: string) {
   const input = boxOf(label);
   act(() => {
     if (input === null) return;
-    // Whoever types has the keyboard in the box, and a press after it may leave it there.
     input.focus();
     const kind = input instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
     Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(input, value);
     input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
+  // Whoever presses a button next leaves the box first.
+  act(() => input?.blur());
 }
 
 /** Answers every read with the book `shown()` gives, and each write in turn with `answers`, the last kept. */

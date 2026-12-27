@@ -164,13 +164,18 @@ it("says why only once the press that left the box has landed, so nothing moves 
   expect(sent).not.toHaveBeenCalled();
 });
 
-it("sends what is typed by a press that leaves the keyboard in the box, as a voice or a finger may", async () => {
+it("sends what is typed by a press that leaves the keyboard in the box, as a finger's may", async () => {
   act(() => {
     root.render(createElement(Pressed));
   });
   type(box(), "21 Oct 2026");
+  const save = page.querySelector<HTMLButtonElement>("form > button");
+  for (const each of ["mousedown", "mouseup"])
+    act(() => {
+      save?.dispatchEvent(new Event(each, { bubbles: true }));
+    });
   await act(async () => {
-    page.querySelector<HTMLButtonElement>("form > button")?.click();
+    save?.click();
     await Promise.resolve();
   });
   expect(document.activeElement).toBe(box());
