@@ -36,8 +36,8 @@ const story = (page: Page) => page.getByRole("region", { name: copy.title, exact
 const lines = (page: Page) => story(page).getByRole("listitem");
 const filter = (page: Page, name: string) =>
   story(page)
-    .getByRole("group", { name: copy.show })
-    .getByRole("button", { name: new RegExp(`^${name} ?\\d+$`) });
+    .getByRole("radiogroup", { name: copy.show })
+    .getByRole("radio", { name: new RegExp(`^${name} ?\\d+$`) });
 
 /** A line's words, and where it leads. */
 const told = (page: Page) =>
@@ -311,18 +311,18 @@ for (const { who, width, over } of [
 
 test("narrows to one kind, offering only the kinds there are, on one row", async ({ page }) => {
   await openStory(page);
-  await expect(filter(page, copy.kinds.all)).toHaveAttribute("aria-pressed", "true");
+  await expect(filter(page, copy.kinds.all)).toBeChecked();
   await filter(page, copy.kinds.payment).click();
   await expect(lines(page)).toHaveCount(3);
-  await expect(filter(page, copy.kinds.payment)).toHaveAttribute("aria-pressed", "true");
+  await expect(filter(page, copy.kinds.payment)).toBeChecked();
   for (const { width, height } of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize({ width, height });
     const tops = await story(page)
-      .getByRole("group", { name: copy.show })
-      .getByRole("button")
+      .getByRole("radiogroup", { name: copy.show })
+      .getByRole("radio")
       .evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)));
     expect(new Set(tops).size, `${String(width)} px`).toBe(1);
   }

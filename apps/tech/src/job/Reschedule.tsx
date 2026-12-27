@@ -76,7 +76,6 @@ function RescheduleSheet(props: {
           {REASONS.map((each) => (
             <ToggleButton
               key={each}
-              filled
               disabled={busy}
               pressed={reason === each}
               onClick={() => {

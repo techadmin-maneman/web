@@ -2,6 +2,7 @@
 // patch they wear, their follow-up and the day they joined. On a phone these stand in a drawer beside the search.
 
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { CHANNELS } from "@rules/policy/channels.ts";
 import { LEAD_STEPS } from "@rules/policy/leads.ts";
 import { useEffect, useRef } from "react";
@@ -36,12 +37,10 @@ export function LeadSteps({ query, found, onQuery }: NarrowProps) {
     row.scrollLeft += chosen.left + chosen.width / 2 - (room.left + room.width / 2);
   }, [query.step, counted]);
   return (
-    <div ref={steps} className={styles.steps} role="radiogroup" aria-label={copy.view}>
+    <ToggleGroup ref={steps} className={styles.steps} label={copy.view}>
       {(["open", ...LEAD_STEPS] as const).map((each) => (
         <ToggleButton
           key={each}
-          asRadio
-          filled
           pressed={(query.step ?? "open") === each}
           count={found?.counts[each]}
           onClick={() => {
@@ -54,7 +53,7 @@ export function LeadSteps({ query, found, onQuery }: NarrowProps) {
           {copy.steps[each]}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 

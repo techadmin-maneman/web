@@ -14,8 +14,6 @@ const EDGES: Readonly<Record<string, readonly string[]>> = {
   "--ink-line-strong": ["--ink", "--ink-deep"],
   // A control chosen, or refused.
   "--ink": ["--cool-100", "--white"],
-  // A choice card chosen: navy on white (packages/ui/base.css), as above; the console's light ink in its dark theme.
-  "--choice-on": ["--ink", "--ink-deep", "--ink-night"],
   "--error-on-ink": ["--ink", "--ink-deep"],
   // The roles a part reads, on whichever ground it stands (packages/brand/tokens.css).
   "--border-control": ["--cool-100", "--white", "--ink", "--ink-deep"],
@@ -24,9 +22,8 @@ const EDGES: Readonly<Record<string, readonly string[]>> = {
   "--ui-line-control": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
   "--ui-strong": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
   "--ui-error": ["--cool-100", "--white", "--ink", "--ink-deep", "--ink-night"],
-  // Drawn light on the ink, and a choice card's edge, whatever the theme (the site sets its own: white and stone).
+  // Drawn light on the ink, whatever the theme (the site sets its own).
   "--on-ink": ["--ink", "--ink-deep"],
-  "--choice-edge": ["--cool-100", "--white"],
   // A day or a time to pick, and the one picked.
   "--pick-edge": ["--cool-100", "--white"],
   "--pick-on": ["--cool-100", "--white"],

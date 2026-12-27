@@ -39,30 +39,24 @@ export function AddOnChoice({
       {offered.map((addOn) => {
         const checked = ticked.includes(addOn.code);
         return (
-          <div key={addOn.code} className={classes(styles.addOn, checked && styles.addOnOn)}>
-            <Checkbox
-              className={styles.addOnLine}
-              checked={checked}
-              onChange={(event) => {
-                onChange(event.target.checked ? [...ticked, addOn.code] : ticked.filter((code) => code !== addOn.code));
-              }}
-              label={
-                <span className={styles.addOnWords}>
-                  <span>
-                    <span className={typeLook("body", bookingSheet.windowName)}>{addOn.name}</span>
-                    <span className={classes(typeLook("secondary", bookingSheet.serviceTime), CARD_NOTE)}>
-                      {copy.addOnMinutes(addOn.minutes)}
-                    </span>
-                  </span>
-                  {chosen?.oneVisit !== true && (
-                    <span className={classes(typeLook("body", bookingSheet.windowName), styles.addOnPrice)}>
-                      {keptWhole(rupees(addOn.price.amount))}
-                    </span>
-                  )}
+          <Checkbox
+            key={addOn.code}
+            card
+            className={styles.addOn}
+            checked={checked}
+            onChange={(event) => {
+              onChange(event.target.checked ? [...ticked, addOn.code] : ticked.filter((code) => code !== addOn.code));
+            }}
+            label={
+              <>
+                {addOn.name}
+                <span className={classes(typeLook("secondary", bookingSheet.serviceTime), CARD_NOTE)}>
+                  {copy.addOnMinutes(addOn.minutes)}
                 </span>
-              }
-            />
-          </div>
+              </>
+            }
+            end={chosen?.oneVisit === true ? undefined : keptWhole(rupees(addOn.price.amount))}
+          />
         );
       })}
     </div>

@@ -12,7 +12,6 @@
   --ui-quiet: var(--ui-tint);
 
   --screen-gutter: var(--sp-20);
-  --radio-size: var(--sp-20);
 
   /* The tab bar on white: its current tab in navy under a 2 px navy mark; a sheet's panel on white. */
   --nav-ground: var(--ui-raised);
@@ -28,19 +27,9 @@
   --nav-count-ground: var(--ui-strong);
   --nav-count-text: var(--ui-on-strong);
   --nav-count-weight: var(--weight-semibold);
-  /* A choice of views, as Visits' Upcoming, Past and Issues: an edged track as wide as the page, the chosen one filled
-     in navy, a count boxed in brass. */
-  --segmented-display: flex;
-  --segmented-grow: 1 1 0;
-  --segmented-edge: var(--ui-line);
-  --segmented-track: var(--ui-raised);
-  --segmented-weight: var(--weight-medium);
-  --segmented-on: var(--ui-strong);
-  --segmented-on-edge: var(--ui-strong);
-  --segmented-on-text: var(--ui-on-strong);
-  --segmented-count: var(--ui-accent);
-  --segmented-count-text: var(--ui-strong);
-  --segmented-on-count: var(--gilt);
+  /* A choice of views, as Visits' Upcoming, Past and Issues: as wide as the page. */
+  --segmented-display: grid;
+  --segmented-pad: var(--sp-8);
   --sheet-ground: var(--ui-raised);
   --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, ruled above the first and below the last as the design

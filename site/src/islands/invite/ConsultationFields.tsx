@@ -83,22 +83,18 @@ function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
       {offered.map((addOn) => {
         const checked = ticked.includes(addOn.code);
         return (
-          <div key={addOn.code} class={`${styles.addOn ?? ""} ${checked ? (styles.addOnOn ?? "") : ""}`}>
-            <Checkbox
-              className={styles.addOnLine}
-              checked={checked}
-              onChange={(event) => {
-                const others = ticked.filter((code) => code !== addOn.code);
-                onChange(event.currentTarget.checked ? [...others, addOn.code] : others);
-              }}
-              label={
-                <span class={styles.addOnWords}>
-                  <span>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
-                  <span class={styles.addOnPrice}>{keptWhole(rupees(addOn.price.amount))}</span>
-                </span>
-              }
-            />
-          </div>
+          <Checkbox
+            key={addOn.code}
+            card
+            className={styles.addOn}
+            checked={checked}
+            onChange={(event) => {
+              const others = ticked.filter((code) => code !== addOn.code);
+              onChange(event.currentTarget.checked ? [...others, addOn.code] : others);
+            }}
+            label={formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}
+            end={keptWhole(rupees(addOn.price.amount))}
+          />
         );
       })}
     </>
@@ -136,7 +132,7 @@ export function PlanChoice(props: {
           <ChoiceCard
             key={option.id}
             name="plan"
-            look="round"
+            look="lead"
             className={styles.window}
             checked={plan === option.id}
             onChange={() => {

@@ -10,6 +10,7 @@ import { funnel as copy } from "../../apps/ops/src/content/funnel.ts";
 import { roundRupees, rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { trackHolds } from "../tracks.ts";
 
 const NO_STEPS = { fitted: 0, no_shows: 0, leads_fitted: 0, first_reply_minutes: null, tiers: [], lost: [] };
 const NONE = {
@@ -150,4 +151,10 @@ test("shows no revenue after the first fit to someone who may not see money", as
   await expect(page.getByRole("region", { name: copy.toFitted.title, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: copy.heard.title })).toBeVisible();
   await expect(page.getByRole("region", { name: copy.cohorts.title })).toHaveCount(0);
+});
+
+test("holds its two periods' words at every width and text size", async ({ page }) => {
+  await answer(page, { "GET /api/growth/acquisition": json(FIGURES) });
+  await page.goto("/funnel");
+  await trackHolds(page.getByRole("radiogroup", { name: copy.period }), "the funnel");
 });

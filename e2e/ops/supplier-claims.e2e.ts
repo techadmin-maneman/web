@@ -17,7 +17,8 @@ import { CLOSE, DISMISS, firstShown, states } from "../../packages/ui/words.ts";
 import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { inCurrency } from "../../packages/web-kit/money.ts";
 import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
-import { BOOK as PURCHASING_BOOK, posted } from "./purchasing-fixtures.ts";
+import { BOOK as PURCHASING_BOOK, CLAIM, CLAIMS, PHOTO_ID, PIECE, posted } from "./purchasing-fixtures.ts";
+import { trackHolds } from "../tracks.ts";
 
 const ORDERS = {
   orders: [],
@@ -32,51 +33,6 @@ const ORDERS = {
   receipt_checks: [],
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
-
-const CLAIM = {
-  id: "cl-1",
-  number: 1,
-  supplier_id: "sup-1",
-  consumable_code: "solvent",
-  name: "Solvent",
-  quantity: 2,
-  reason: "damaged" as const,
-  order_number: 3,
-  piece_code: null,
-  unit_price: 250,
-  currency: "USD",
-  state: "drafted" as const,
-  outcome: null,
-  credit_amount: null,
-  note: null,
-  note_sent: null,
-  note_settled: null,
-  note_withdrawn: null,
-  drafted_at: "2026-09-21T06:30:00.000Z",
-  sent_at: null,
-  decided_at: null,
-  photo_id: null,
-  failed_points: null,
-  books: "none" as const,
-  books_refused: null,
-};
-
-const PHOTO_ID = "5b0c7a8e-3f1d-4c2b-9a6e-1d2f3a4b5c6d";
-
-const PIECE = {
-  id: "ret-1",
-  piece_code: "MM-ESS-0000001-B",
-  name: "Mane Man Essential 8x10 1B",
-  reason: "Lifting at the front",
-  returned_at: "2026-10-01T06:30:00.000Z",
-  handed_in_at: "2026-10-02T06:30:00.000Z",
-  handed_in_to: "Gurgaon stockroom",
-  supplier_id: "sup-1",
-  warranty_ends_on: "2026-12-20",
-  in_warranty: true,
-};
-
-const CLAIMS = { claims: [CLAIM], more: false, returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
@@ -762,4 +718,11 @@ test("counts a claim sent and a piece settled in the figure and on the switch, a
   await expect(page.getByRole("region", { name: copy.claims.title })).toContainText(copy.claims.none);
   await expect(figure).toHaveText(`${copy.figures.claims}0`);
   await expect(views.getByText("2", { exact: true })).toHaveCount(0);
+});
+
+test("holds its two views' words and counts at every width and text size", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json(PURCHASING_BOOK) });
+  const track = page.getByRole("radiogroup", { name: copy.show });
+  await expect(track.getByText(/^\d+$/)).toHaveCount(2);
+  await trackHolds(track, "Purchasing");
 });

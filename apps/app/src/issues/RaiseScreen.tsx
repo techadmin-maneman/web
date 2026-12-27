@@ -5,6 +5,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { PROBLEM_MAX_CHARS } from "@rules/policy/problems.ts";
@@ -115,12 +116,10 @@ export function RaiseScreen() {
           <h2 className={typeLook("section", styles.question)} id="about">
             {copy.about}
           </h2>
-          <div className={styles.chips} role="radiogroup" aria-labelledby="about">
+          <ToggleGroup className={styles.chips} labelledBy="about">
             {CATEGORIES.map(([key, words]) => (
               <ToggleButton
                 key={key}
-                asRadio
-                filled
                 pressed={about === key}
                 onClick={() => {
                   setAbout(key);
@@ -129,7 +128,7 @@ export function RaiseScreen() {
                 {words}
               </ToggleButton>
             ))}
-          </div>
+          </ToggleGroup>
         </section>
         <Field label={copy.what}>
           {(control) => (

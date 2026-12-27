@@ -72,7 +72,7 @@ test("a list's filters are one size, and a row's name is as large as the facts b
   const days = main.getByRole("button", { name: /join date/i });
   await expect(days).toBeVisible();
   expect(await main.locator("select").count()).toBeGreaterThan(1);
-  expect(await sizesOf(main.locator("select").or(days))).toEqual(["14px"]);
+  expect(await sizesOf(main.locator("select").or(days))).toEqual(["13px"]);
   expect(await sizesOf(main.getByRole("rowheader").getByRole("link"))).toEqual(["14px"]);
   expect(await sizesOf(main.getByRole("cell").filter({ hasText: /^Gurgaon$/ }))).toEqual(["14px"]);
 });

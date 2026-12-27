@@ -14,11 +14,11 @@ import { NavGroup, NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { TabBar, TabBarItem } from "../../packages/ui/TabBar.tsx";
 import { CellDetail, RowOpener, rowRule } from "../../packages/ui/Table.tsx";
 import { ToggleButton } from "../../packages/ui/ToggleButton.tsx";
+import { ToggleGroup } from "../../packages/ui/ToggleGroup.tsx";
 import { tables } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
-const classOf = (markup: string) => /class="([^"]*)"/.exec(markup)?.[1] ?? "";
 
 describe("the navigation's groups", () => {
   const markup = renderToStaticMarkup(
@@ -510,25 +510,40 @@ describe("a table row that opens a drawer", () => {
 
 describe("a filter's count", () => {
   it("follows its words, and is read with them", () => {
-    const markup = renderToStaticMarkup(
-      createElement(ToggleButton, { pressed: true, asRadio: true, count: 12, children: "Overdue" }),
-    );
+    const markup = renderToStaticMarkup(createElement(ToggleButton, { pressed: true, count: 12, children: "Overdue" }));
     expect(markup).toMatch(
-      /^<button role="radio" aria-checked="true" type="button" class="[^"]+">Overdue<span class="[^"]+">12<\/span><\/button>$/,
+      /^<button aria-pressed="true" type="button" class="[^"]+">Overdue<span class="[^"]+">12<\/span><\/button>$/,
     );
     expect(renderToStaticMarkup(createElement(ToggleButton, { pressed: false, children: "All" }))).not.toContain(
       "<span",
     );
   });
 
-  it("fills the chosen one in ink where asked, and only where asked", () => {
-    const edged = classOf(renderToStaticMarkup(createElement(ToggleButton, { pressed: true, children: "All" })));
-    const filled = classOf(
-      renderToStaticMarkup(createElement(ToggleButton, { pressed: true, filled: true, children: "All" })),
+  it("is a radio in a group of which one is chosen", () => {
+    const pill = createElement(ToggleButton, { pressed: true, children: "All" });
+    const markup = renderToStaticMarkup(createElement(ToggleGroup, { label: "Show", children: pill }));
+    expect(markup).toMatch(/^<div role="radiogroup" aria-label="Show"><button role="radio" aria-checked="true"/);
+  });
+
+  it("fills the chosen one in the ink, its words as heavy as before", () => {
+    const chosen = /\.pill:is\(\.on, \[aria-pressed="true"\], \[aria-checked="true"\]\) \{([^}]*)\}/.exec(
+      css("pill.module.css"),
+    )?.[1];
+    expect(chosen).toContain("background: var(--pill-over)");
+    expect(css("pill.module.css")).toMatch(/\.pill \{[^}]*--pill-over: var\(--ui-strong\);/);
+    expect(chosen).not.toContain("font-weight");
+  });
+
+  it("has a cross of its own beside its words, named by what it takes off", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ToggleButton, {
+        pressed: true,
+        removeLabel: "Remove Gurgaon",
+        onRemove: () => undefined,
+        children: "Gurgaon",
+      }),
     );
-    expect(filled.split(" ")).toHaveLength(edged.split(" ").length + 1);
-    expect(css("toggle-button.module.css")).toMatch(
-      /\.filled:is\(\[aria-pressed="true"\], \[aria-checked="true"\]\) \{[^}]*background: var\(--ui-strong\)/,
-    );
+    expect(markup.match(/<button/g)).toHaveLength(1);
+    expect(markup).toMatch(/>Gurgaon<\/span><button type="button" class="[^"]+" aria-label="Remove Gurgaon">/);
   });
 });

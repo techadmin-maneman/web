@@ -79,6 +79,11 @@ const DRAWS_NOTHING = [
   "words",
 ];
 
+/** The library's files that draw nothing and may hold a look's classes. */
+const LOOK_FILES = readdirSync(UI)
+  .filter((file) => file.endsWith(".ts"))
+  .map((file) => ({ file, text: readFileSync(`${UI}/${file}`, "utf8") }));
+
 /**
  * The states a stylesheet may have a look for, and the word in their samples' names. The picture run asks more: a sample
  * for each rule (e2e/kit/rules.ts), but only of what is on the page at rest.
@@ -126,9 +131,11 @@ describe("the library's page", () => {
       .filter((file) => file.endsWith(".module.css"))
       .map((sheet) => ({ sheet, rules: readFileSync(`${UI}/${sheet}`, "utf8") }));
     const owed = sheets.flatMap(({ sheet, rules }) => {
-      // A sheet others compose is drawn by their parts.
+      // A sheet others compose is drawn by their parts, and a look kept in a file of its own, as the pill's is, by the
+      // parts that wear it.
       const from = [
         sheet,
+        ...LOOK_FILES.filter(({ text }) => text.includes(`"./${sheet}"`)).map(({ file }) => file),
         ...sheets.filter((each) => each.rules.includes(`from "./${sheet}"`)).map((each) => each.sheet),
       ];
       const parts = modules.flatMap(({ text }) =>
@@ -157,13 +164,14 @@ describe("the library's page", () => {
     expect(held).toEqual(said);
   });
 
-  it("lists the eleven groups", () => {
+  it("lists the twelve groups", () => {
     expect(LIBRARY_GROUPS).toEqual([
       "buttons",
       "sheets",
       "boxes",
       "ticks",
       "days",
+      "choices",
       "messages",
       "lists",
       "tables",
@@ -175,7 +183,7 @@ describe("the library's page", () => {
 });
 
 describe("the pictures kept of it", () => {
-  it("are the ones the run takes: a look's eleven groups, and each thing that opens", () => {
+  it("are the ones the run takes: a look's twelve groups, and each thing that opens", () => {
     const taken = [
       ...LIBRARY_GROUPS,
       ...LIBRARY_SAMPLES.flatMap(({ opens }) => (opens === undefined ? [] : `open-${opens}`)),

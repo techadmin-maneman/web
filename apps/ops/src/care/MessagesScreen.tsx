@@ -6,11 +6,13 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Checkbox } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { valueOfLoad } from "@maneman/ui/useLoad";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Conversation, ConversationCounts, ConversationView } from "./care-api.ts";
 import { OfALead } from "../lib/access.ts";
 import { care as copy } from "../content/care.ts";
@@ -36,12 +38,10 @@ type Counts = ConversationCounts | null;
 function ViewChoice(props: { view: ConversationView; onView: (view: ConversationView) => void; counts: Counts }) {
   const { view, onView, counts } = props;
   return (
-    <div className={styles.views} role="radiogroup" aria-label={copy.show}>
+    <ToggleGroup className={styles.views} label={copy.show}>
       {VIEWS.map((each) => (
         <ToggleButton
           key={each}
-          asRadio
-          filled
           pressed={view === each}
           count={each === "closed" || each === "all" ? undefined : counts?.[each]}
           onClick={() => {
@@ -51,7 +51,7 @@ function ViewChoice(props: { view: ConversationView; onView: (view: Conversation
           {copy.views[each]}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -147,17 +147,20 @@ function useCounted(counts: ConversationCounts | null, onCounts: (counts: Conver
   }, [counts, onCounts]);
 }
 
-/** The view's chats, kept current while it is in view, and older pages added beneath on asking. */
+/**
+ * The view's chats, kept current while it is in view, and older pages added beneath on asking: drawn in the list's
+ * column, `list`, beside the chat open.
+ */
 function Conversations(props: {
   view: ConversationView;
   search: string;
   /** Whether chats of our own messages alone are listed too. */
   ours: boolean;
-  tools: ReactNode;
+  list: HTMLElement;
   /** The chips' counts, each time the list is read. */
   onCounts: (counts: ConversationCounts) => void;
 }) {
-  const { view, search, ours, tools, onCounts } = props;
+  const { view, search, ours, list, onCounts } = props;
   const { loaded, refresh, retry, loadingOlder, olderFailed, showOlder } = useChats(view, search, ours);
   const latest = valueOfLoad(loaded)?.latest ?? null;
   const pane = useRef<HTMLDivElement>(null);
@@ -174,42 +177,42 @@ function Conversations(props: {
     changed(chat);
   };
   if (loaded.state !== "loaded")
-    return (
-      <div className={styles.inbox}>
-        <div className={styles.list}>
-          {tools}
-          {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-        </div>
-      </div>
+    return createPortal(
+      loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />,
+      list,
     );
   const { rows: conversations, next } = loaded.value;
   // At a desk the first chat opens beside the list until another is chosen, as the redesign draws it; a phone lists.
   const isNewer = answered !== null && answered.over === latest && answered.chat.id === opened?.id;
   const open = isNewer ? answered.chat : (conversations.find((each) => each.id === opened?.id) ?? opened);
   return (
-    <div className={styles.inbox} data-open={filling ? "" : undefined}>
-      <div className={styles.list}>
-        {tools}
-        {conversations.length === 0 ? (
-          <Note>{copy.none}</Note>
-        ) : (
-          <ChatList
-            conversations={conversations}
-            openId={open?.id ?? null}
-            more={next !== null}
-            onOpen={(chat) => {
-              openChat(chat);
-              pane.current?.scrollIntoView({ block: "nearest" });
-            }}
-          />
-        )}
-        {olderFailed !== null && next !== null && (
-          <PanelFailed onRetry={() => void showOlder()} requestId={olderFailed.requestId} />
-        )}
-        {next !== null && <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder()} />}
-      </div>
+    <>
+      {createPortal(
+        <>
+          {conversations.length === 0 ? (
+            <Note>{copy.none}</Note>
+          ) : (
+            <ChatList
+              conversations={conversations}
+              openId={open?.id ?? null}
+              more={next !== null}
+              onOpen={(chat) => {
+                openChat(chat);
+                pane.current?.scrollIntoView({ block: "nearest" });
+              }}
+            />
+          )}
+          {olderFailed !== null && next !== null && (
+            <PanelFailed onRetry={() => void showOlder()} requestId={olderFailed.requestId} />
+          )}
+          {next !== null && (
+            <More shown={conversations.length} loading={loadingOlder} onMore={() => void showOlder()} />
+          )}
+        </>,
+        list,
+      )}
       {/* The chat names itself; the box only holds it. */}
-      <div className={styles.pane} ref={pane}>
+      <div className={styles.pane} ref={pane} data-open={filling ? "" : undefined}>
         {open !== null && (
           <OfALead value={open.lead}>
             <Thread key={open.id} conversation={open} onChanged={moved} onBack={filling ? close : undefined} />
@@ -218,7 +221,7 @@ function Conversations(props: {
       </div>
       {open !== null && <ChatClient key={open.id} conversation={open} onChanged={moved} />}
       {news.said !== null && <Toast key={news.said}>{news.said}</Toast>}
-    </div>
+    </>
   );
 }
 
@@ -231,14 +234,11 @@ export function MessagesScreen() {
   const holdsOurs = view === "closed" || view === "all";
   // Kept here, so another view's chips keep their counts while it is read.
   const [counts, setCounts] = useState<Counts>(null);
+  const [list, setList] = useState<HTMLElement | null>(null);
   return (
-    <Conversations
-      key={`${view}:${search}`}
-      view={view}
-      search={search}
-      ours={holdsOurs && ours}
-      onCounts={setCounts}
-      tools={
+    <div className={styles.inbox}>
+      {/* Outside what another view draws anew, so the keyboard keeps its place on the views and in the search. */}
+      <div className={styles.list} ref={setList}>
         <div className={styles.tools}>
           <ViewChoice view={view} onView={setView} counts={counts} />
           <Search search={search} onSearch={setSearch} />
@@ -252,8 +252,18 @@ export function MessagesScreen() {
             />
           )}
         </div>
-      }
-    />
+      </div>
+      {list !== null && (
+        <Conversations
+          key={`${view}:${search}`}
+          view={view}
+          search={search}
+          ours={holdsOurs && ours}
+          list={list}
+          onCounts={setCounts}
+        />
+      )}
+    </div>
   );
 }
 

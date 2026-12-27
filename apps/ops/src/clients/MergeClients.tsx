@@ -281,7 +281,7 @@ export function TwoRecords({ merge }: { merge: Merge }) {
               <ChoiceCard
                 key={record.id}
                 name="keep"
-                look="round"
+                look="lead"
                 checked={merge.kept === record.id}
                 disabled={merge.busy}
                 onChange={() => {

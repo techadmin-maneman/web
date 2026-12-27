@@ -123,7 +123,6 @@ function ReasonList(props: { reasons: Job["partial_reasons"]; picked: string | n
         {props.reasons.map((one) => (
           <li key={one.id}>
             <ToggleButton
-              filled
               pressed={props.picked === one.id}
               onClick={() => {
                 props.onPick(one.id);

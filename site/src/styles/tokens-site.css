@@ -184,21 +184,10 @@
   --outline-off-edge: var(--ui-line);
   --focus-colour: var(--site-focus);
   --box-typing: var(--ui-strong); /* a box typed in is navy, as in the apps: gold is never a state */
-  /* A choice of views (packages/ui Segmented), as the client app draws it: an edged track the column's width, the
-     chosen one filled in navy. */
-  --segmented-display: flex;
-  --segmented-grow: 1 1 0;
-  --segmented-edge: var(--site-line);
-  --segmented-track: transparent; /* the section's own ground shows through, as the boards draw it */
-  --segmented-weight: var(--weight-medium);
+  /* A choice of views (packages/ui Segmented), the column's width. */
+  --segmented-display: grid;
   /* Only the words in each, as the boards draw them, so a range's four options stand in one phone row. */
-  --segmented-pad: var(--sp-4);
-  --segmented-on: var(--site-navy);
-  --segmented-on-edge: var(--site-navy);
-  --segmented-on-text: var(--site-on-navy);
-  --segmented-count: var(--site-band);
-  --segmented-count-text: var(--site-navy);
-  --segmented-on-count: var(--site-gold);
+  --segmented-pad: var(--sp-8);
   /* A before and after (packages/ui Compare): a white line and a round white handle with navy arrows, over the cool
      ground while its pictures load. */
   --compare-ground: var(--site-band);
@@ -217,7 +206,6 @@
   /* A step's panels are titled at the app's size: its own title above them is the fluid one (--flow-title). */
   --type-section-size: var(--fs-20);
   --type-section-line: calc(26 / 20);
-  --radio-size: var(--sp-20);
   --screen-gutter: var(--site-gutter);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);

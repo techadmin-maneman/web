@@ -5,7 +5,7 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
-import { ChoiceCard, TickBox } from "@maneman/ui/ChoiceCard";
+import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { ChoiceGroup } from "@maneman/ui/Field";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { TextLink } from "@maneman/ui/TextLink";
@@ -100,13 +100,12 @@ function TierChoice(props: {
   return (
     <ChoiceCard
       name="replacement-tier"
-      look="ticked"
+      look="lead"
       className={styles.tier}
       checked={props.checked}
       onChange={props.onChoose}
     >
       <span className={styles.tierHead}>
-        <TickBox checked={props.checked} />
         <span className={typeLook("card", styles.tierName)}>{hairSystemName(offered, worn, props.packages)}</span>
         {how !== null && <Badge tone={how === copy.keep ? "neutral" : "attention"}>{how}</Badge>}
       </span>
@@ -114,15 +113,17 @@ function TierChoice(props: {
         <span className={typeLook("secondary", styles.tierWords)}>{offered.description}</span>
       )}
       {facts !== undefined && (
-        <PackageFacts
-          inLabel
-          priceTerm={hairSystems.replacementPrice}
-          price={offered.price}
-          parts={offered.parts}
-          months={facts.replace_after_months}
-          service={facts.service}
-          everyDays={facts.service_every_days}
-        />
+        <span className={typeLook("body")}>
+          <PackageFacts
+            inLabel
+            priceTerm={hairSystems.replacementPrice}
+            price={offered.price}
+            parts={offered.parts}
+            months={facts.replace_after_months}
+            service={facts.service}
+            everyDays={facts.service_every_days}
+          />
+        </span>
       )}
     </ChoiceCard>
   );

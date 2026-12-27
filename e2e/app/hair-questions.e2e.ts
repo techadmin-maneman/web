@@ -256,9 +256,12 @@ test("a stage's name keeps to one line, whatever the width and the size of the t
   await expect(stage(page, copy.notSure)).toBeVisible();
   for (const size of [...SIZES, { width: 320, zoom: 1 }, { width: 390, zoom: 1.3 }]) {
     await page.setViewportSize({ width: size.width, height: 844 });
-    const lines = await page.getByText(/^Stage\s[IV]+$/).evaluateAll((names, zoom) => {
+    const cards = page.locator("label").filter({ hasText: /^Stage\s[IV]+/ });
+    const lines = await cards.evaluateAll((labels, zoom) => {
       document.documentElement.style.setProperty("zoom", String(zoom));
-      return names.map((name) => {
+      return labels.map((label) => {
+        // The name is the card's own words, before the line that says what the stage is.
+        const name = document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode() ?? label;
         const words = document.createRange();
         words.selectNodeContents(name);
         return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;

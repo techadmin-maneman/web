@@ -8,8 +8,17 @@ import styles from "./library-page.module.css";
 import { focused, Kept, named, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import { FIELDS, LONG_LINE, STATES } from "./words.ts";
 
-const tick = (props: { on?: boolean; off?: boolean; some?: boolean; row?: boolean; label?: string }) => (
+const tick = (props: {
+  on?: boolean;
+  off?: boolean;
+  some?: boolean;
+  row?: boolean;
+  card?: boolean;
+  label?: string;
+}) => (
   <Checkbox
+    card={props.card === true}
+    end={props.card === true ? FIELDS.addOnPrice : undefined}
     row={props.row === true}
     some={props.some === true}
     label={props.label ?? FIELDS.tick}
@@ -66,6 +75,12 @@ export const choices: readonly Sample[] = [
       ...focused(() => tick({ row: true })),
       [STATES.chosen, () => tick({ row: true, on: true })],
       [STATES.lines, () => tick({ row: true, label: LONG_LINE })],
+    ]),
+    ...named("A card", [
+      ...touched(() => tick({ card: true })),
+      [STATES.chosen, () => tick({ card: true, on: true })],
+      [STATES.off, () => tick({ card: true, off: true })],
+      [STATES.lines, () => tick({ card: true, label: LONG_LINE })],
     ]),
   ]),
   ...shown("Radio", [

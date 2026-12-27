@@ -1,4 +1,4 @@
-/* A card to choose (./ChoiceCard.tsx). A look may set its ground, words and chosen fill (--pick-*, --choice-on*). */
+/* A card to choose (./ChoiceCard.tsx), and a card to tick (./ticks.tsx), which wears `edged` too. */
 
 @layer base, ui;
 
@@ -6,16 +6,10 @@
   .card {
     position: relative;
     display: flex;
+    gap: calc(var(--sp-12) + var(--sp-2));
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-16);
     width: 100%;
-    min-height: var(--tap-row);
-    padding: 0 var(--sp-16);
-    border: var(--hairline) solid var(--choice-edge);
-    border-radius: var(--radius-card);
-    background: var(--pick-ground);
-    color: var(--pick-text);
+    color: var(--ui-text);
     text-align: left;
     cursor: pointer;
   }
@@ -31,7 +25,109 @@
     cursor: inherit;
   }
 
-  .card:has(.radio:focus-visible) {
+  /* Its edge is drawn over what it holds, so a picture may fill it edge to edge, cut to its corner. */
+  .edged {
+    position: relative;
+    padding: var(--sp-16);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--ui-raised);
+  }
+
+  .edged::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-line);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    .edged:hover:not(:has(input:disabled))::after {
+      box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+    }
+  }
+
+  .edged:active:not(:has(input:disabled)) {
+    background: var(--ui-tint);
+  }
+
+  .edged:has(input:checked):not(:has(input:disabled))::after {
+    box-shadow: inset 0 0 0 var(--rule-strong) var(--ui-strong);
+  }
+
+  .edged:has(input:disabled) {
+    background: var(--ui-shade);
+    color: var(--ui-text-muted);
+    cursor: default;
+  }
+
+  .words > :last-child {
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: auto;
+  }
+
+  .lead > .radio + * {
+    flex-shrink: 0;
+  }
+
+  .card.pictured {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-8);
+  }
+
+  .frame {
+    position: relative;
+    display: block;
+    border-radius: var(--radius-card);
+  }
+
+  .frame > :first-child {
+    border-radius: inherit;
+  }
+
+  @media (hover: hover) {
+    .pictured:hover .frame {
+      box-shadow:
+        0 0 0 var(--sp-2) var(--ui-raised),
+        0 0 0 calc(var(--sp-2) + var(--hairline)) var(--ui-strong);
+    }
+  }
+
+  .pictured:active .frame {
+    box-shadow:
+      0 0 0 var(--sp-2) var(--ui-raised),
+      0 0 0 var(--sp-4) var(--ui-line-control);
+  }
+
+  .pictured:has(.radio:checked) .frame {
+    box-shadow:
+      0 0 0 var(--sp-2) var(--ui-raised),
+      0 0 0 var(--sp-4) var(--ui-strong);
+  }
+
+  .tick {
+    position: absolute;
+    top: var(--sp-8);
+    right: var(--sp-8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--sp-24);
+    height: var(--sp-24);
+    border-radius: 50%;
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
+  .pictured:has(.radio:checked) .tick {
+    display: flex;
+  }
+
+  .edged:has(.radio:focus-visible) {
     --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
 
     outline: var(--focus-width) solid transparent;
@@ -39,129 +135,13 @@
     box-shadow: var(--focus-ring);
   }
 
-  .filled:has(.radio:checked) {
-    border-color: var(--choice-on);
-    background: var(--choice-on);
-    color: var(--choice-on-text);
-  }
-
-  .filled:has(.radio:checked) .note {
-    color: var(--pick-on-muted);
-  }
-
-  /* A picture may fill it edge to edge, so what it holds is cut to its corner. */
-  .ticked {
-    display: block;
-    padding: 0;
-    overflow: hidden;
-    background: none;
-  }
-
-  .ticked:has(.radio:checked) {
-    border-color: var(--ink);
-  }
-
-  /* Its own padding and spacing are the screen's, as a drawing or a photograph needs. */
-  .picture {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0;
-    padding: 0;
-    color: var(--pick-muted);
-  }
-
-  .picture:has(.radio:checked) {
-    border-color: var(--ink);
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--hairline) var(--ink);
-    color: var(--pick-text);
-  }
-
-  .round {
-    justify-content: flex-start;
-    gap: calc(var(--sp-12) + var(--sp-2));
-    padding: var(--sp-16);
-    border-color: var(--ui-line);
-    background: var(--ui-box);
-    color: var(--ui-text);
-    font-weight: var(--weight-medium);
-  }
-
-  .round:has(.radio:checked) {
-    border-color: var(--ui-strong);
-    box-shadow:
-      var(--focus-ring, var(--no-ring)),
-      inset 0 0 0 var(--hairline) var(--ui-strong);
-  }
-
-  /* A round's edge is a control's, 3:1 on its ground (WCAG 1.4.11); chosen, it takes the strong ink and a dot. */
-  .dot {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: var(--radio-size);
-    height: var(--radio-size);
-    border: var(--rule-strong) solid var(--ui-line-control);
-    border-radius: 50%;
-  }
-
-  .round:has(.radio:checked) .dot {
-    border-color: var(--ui-strong);
-  }
-
-  .round:has(.radio:checked) .dot::after {
-    content: "";
-    width: 50%;
-    height: 50%;
-    border-radius: 50%;
-    background: var(--ui-strong);
-  }
-
-  .onInk {
-    border-color: var(--ink-line-strong);
-    background: transparent;
-    color: var(--ink-soft);
-  }
-
-  .onInk:has(.radio:checked) {
-    border-color: var(--on-ink);
-    background: var(--ink);
-    color: var(--on-ink);
-  }
-
-  .card:has(.radio:disabled) {
-    border-color: var(--choice-off);
-    background: var(--choice-off);
-    color: var(--ui-text-muted);
-    cursor: default;
+  /* Outside the ring of one chosen, so the two are told apart. */
+  .pictured:has(.radio:focus-visible) .frame {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: calc(var(--sp-4) + var(--focus-offset));
   }
 
   .note {
-    color: var(--pick-muted);
-  }
-
-  /* Why a choice cannot be taken ("Full") is read on its shaded ground, chosen before or not: the soft words. */
-  .card:has(.radio:disabled) .note {
-    color: var(--ui-text-soft);
-  }
-
-  .box {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: var(--sp-20);
-    height: var(--sp-20);
-    border: var(--hairline) solid var(--choice-edge);
-    border-radius: var(--radius-tick);
-  }
-
-  .boxOn {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--on-ink);
+    color: var(--ui-text-muted);
   }
 }

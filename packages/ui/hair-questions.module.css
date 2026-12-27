@@ -42,28 +42,13 @@
     height: auto;
   }
 
-  /* Chosen, the card's heavier edge shows around its photograph too. */
-  .stages input:checked + .photo {
-    clip-path: inset(var(--hairline) var(--hairline) 0);
-  }
-
-  .words {
-    display: flex;
-    flex-direction: column;
-    padding: var(--sp-8);
-  }
-
-  .stage {
-    color: var(--ink-900);
-  }
-
   .name {
-    color: var(--ink-500);
+    display: block;
+    color: var(--ui-text-muted);
   }
 
   /* No photograph: its words in the middle of the card. */
   .stages .notSure {
-    align-items: center;
     justify-content: center;
   }
 

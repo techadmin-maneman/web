@@ -176,7 +176,7 @@
 /* On a phone they share the row, while a reader's text leaves both the room: the stepper takes what Day or Week leaves, its day or week at the middle. */
 @media (max-width: 600px) {
   .controls {
-    --segmented-pad: var(--sp-8);
+    --segmented-pad: var(--sp-4); /* the longest day keeps clear of its arrows at 360 px */
 
     gap: var(--sp-8);
   }

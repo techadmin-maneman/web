@@ -162,7 +162,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
       <p className={typeLook("caption", styles.finishAsk)}>{copy.finish.ask}</p>
       <div className={styles.asks}>
         {ASKS.map((each) => (
-          <ToggleButton key={each} filled pressed={asked === each} disabled={busy} onClick={() => void ask(each)}>
+          <ToggleButton key={each} pressed={asked === each} disabled={busy} onClick={() => void ask(each)}>
             {copy.finish.asks[each]}
           </ToggleButton>
         ))}

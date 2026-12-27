@@ -3,104 +3,11 @@
 @layer base, ui;
 
 @layer ui {
-  /* A filter's pill, as the filters beside it are drawn (./field.module.css), the cross a button of its own in it. */
-  .pill {
-    display: inline-flex;
-    max-width: 100%;
-    align-items: stretch;
-    min-height: var(--control-height);
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--toggle-radius, var(--radius-control));
-    background: var(--ui-box);
-    color: var(--ui-text);
-  }
-
   .opens {
     align-items: stretch;
-  }
-
-  .opener,
-  .clear {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  /* As tall as the pill, its edge included. */
-  .opener {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-8);
-    /* On one line, and on two where larger text makes it wider than its row. */
     min-width: 0;
-    min-height: var(--control-height);
-    margin-block: calc(-1 * var(--hairline));
-    padding: 0 var(--field-inset) 0 var(--sp-12);
-    border-radius: inherit;
-    text-align: left;
   }
 
-  .clears .opener {
-    padding-right: var(--sp-4);
-  }
-
-  .clear {
-    display: grid;
-    place-items: center;
-    width: var(--sp-32);
-    margin-block: calc(-1 * var(--hairline));
-    border: var(--hairline) solid transparent;
-    border-left: 0;
-    border-radius: 0 var(--toggle-radius, var(--radius-control)) var(--toggle-radius, var(--radius-control)) 0;
-    background-clip: padding-box;
-    color: var(--ui-text-muted);
-  }
-
-  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
-  @media (pointer: coarse) {
-    .clear {
-      --reach-x: 0% calc(var(--sp-8) / -2); /* halfway to the filter after it, and not over the words before it */
-
-      position: relative;
-    }
-
-    .clear::after {
-      content: "";
-      position: absolute;
-      inset-block: var(--reach-y);
-      inset-inline: var(--reach-x);
-    }
-  }
-
-  .on {
-    border-color: var(--ui-strong);
-  }
-
-  .on .opener {
-    font-weight: var(--weight-medium);
-  }
-
-  .opener:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline: 0;
-  }
-
-  .pill:has(.opener:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  .clear:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  .pill:has([aria-expanded="true"]),
   .line[aria-expanded="true"] {
     border-color: var(--ui-strong);
     box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
@@ -183,24 +90,8 @@
   }
 
   @media (hover: hover) {
-    .pill:has(.opener:hover),
     .line:enabled:hover:not([aria-invalid="true"]) {
       border-color: var(--box-over, var(--ui-strong));
-    }
-
-    .pill:has(.opener:hover),
-    .clear:hover {
-      background-color: var(--ui-shade);
-    }
-
-    .clear:hover {
-      color: var(--ui-text);
-    }
-  }
-
-  @media (max-width: 600px) {
-    .clear {
-      width: var(--tap);
     }
   }
 }

@@ -162,7 +162,6 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
       <div className={styles.angles} role="group" aria-label={photos.angle}>
         {ANGLES.map((each) => (
           <ToggleButton
-            filled
             pressed={each === angle}
             key={each}
             className={styles.angle}

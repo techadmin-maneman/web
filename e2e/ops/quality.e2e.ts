@@ -17,6 +17,7 @@ import { DISMISS, states, tables } from "../../packages/ui/words.ts";
 import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
+import { trackHolds } from "../tracks.ts";
 
 const BOOK = {
   recalls: [],
@@ -577,4 +578,16 @@ test("narrows the recalls to the days they were started on", async ({ page }) =>
     { from: "2026-09-01", to: "2026-09-30" },
     { kept: row(1), gone: row(2) },
   );
+});
+
+test("holds its three views' words and counts at every width and text size", async ({ page }) => {
+  await answer(page, {
+    "GET /api/recalls": json(RAISED),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  const track = page.getByRole("radiogroup", { name: copy.show });
+  await expect(track.getByText("1", { exact: true })).toHaveCount(2);
+  await trackHolds(track, "Quality");
 });

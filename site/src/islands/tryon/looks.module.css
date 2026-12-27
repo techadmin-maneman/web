@@ -19,8 +19,6 @@
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
   background: var(--site-band);
 }
 
@@ -31,17 +29,6 @@
   object-fit: cover;
   /* The square picture in a 4:3 frame, from near its top: the whole hairstyle, which is the point, to the chin. */
   object-position: 50% 20%;
-}
-
-.lookText {
-  display: block;
-  min-height: var(--btn-lg);
-  padding: var(--sp-12);
-}
-
-.lookName {
-  display: block;
-  color: var(--site-text);
 }
 
 .lookDetail {

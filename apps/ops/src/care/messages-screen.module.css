@@ -205,11 +205,11 @@
 
 /* On a phone the chat open stands in the list's place, its reply box in view above the tab bar. */
 @media (max-width: 600px) {
-  .inbox[data-open] .list {
+  .inbox:has(> .pane[data-open]) .list {
     display: none;
   }
 
-  .inbox[data-open] .pane {
+  .inbox > .pane[data-open] {
     height: calc(100cqh - var(--ops-chats-above));
     border-top: 0;
   }

@@ -49,22 +49,24 @@ describe("how tall a control stands", () => {
     expect(px(new Map(), "--touch")).toBe(48);
     for (const part of [
       "button",
-      "date-range",
       "date-strip",
       "disclosure",
       "icon-button",
+      "pill",
       "popover",
-      "star-rating",
       "stepper",
       "tabs",
       "text-link",
       "time-choice",
-      "toggle-button",
     ]) {
       expect(readFileSync(`packages/ui/${part}.module.css`, "utf8"), part).toMatch(
         /::after \{[^}]*inset-block: var\(--reach-y\);\s*inset-inline: var\(--reach-x\);/,
       );
     }
+    // A star is drawn as large as it answers.
+    expect(readFileSync("packages/ui/star-rating.module.css", "utf8")).toMatch(
+      /\.star \{[^}]*width: var\(--touch\);\s*height: var\(--touch\);/,
+    );
   });
 
   it("gives a mouse 44 px and a finger 48, from one place", () => {

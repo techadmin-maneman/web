@@ -12,6 +12,7 @@ import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowPage } from "../../apps/ops/src/content/flows.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
+import { trackHolds } from "../tracks.ts";
 
 const PHONE = { width: 390, height: 844 };
 
@@ -269,4 +270,11 @@ test("only reads a message's words, new and past, for a Care manager", async ({ 
   await at(page, "follow_up").click();
   await expect(drawer).toContainText("how was the demo?");
   await expect(drawer.getByRole("button")).toHaveCount(1);
+});
+
+test("holds a step's versions and languages at every width and text size", async ({ page }) => {
+  await open(page, OPEN, { "GET /api/message-words/{message}": json({ message: rewritten() }) });
+  await at(page, "follow_up").click();
+  const drawer = page.getByRole("dialog");
+  for (const name of [said.version, said.language]) await trackHolds(drawer.getByRole("radiogroup", { name }), name);
 });

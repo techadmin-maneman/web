@@ -5,6 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -68,12 +69,10 @@ function Narrow({
     onQuery(view === undefined ? rest : { ...rest, view });
   };
   return (
-    <div className={styles.listStates} role="radiogroup" aria-label={copy.view}>
+    <ToggleGroup className={styles.listStates} label={copy.view}>
       {(["", ...VIEWS] as const).map((view) => (
         <ToggleButton
           key={view}
-          asRadio
-          filled
           pressed={(query.view ?? "") === view}
           count={view === "" ? undefined : (counts?.[view] ?? undefined)}
           onClick={() => {
@@ -83,7 +82,7 @@ function Narrow({
           {view === "" ? tasks.filters.views.all : copy.views[view]}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 

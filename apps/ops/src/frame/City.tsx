@@ -8,6 +8,7 @@ import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Popover } from "@maneman/ui/Popover";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { classes } from "@maneman/ui/classes";
 import { Suspense } from "react";
 import { shell, tables } from "../content.ts";
@@ -64,13 +65,11 @@ export function CityChips({ className }: { readonly className?: string }) {
     );
   if (cities.length === 0) return null;
   return (
-    <div className={className} role="radiogroup" aria-label={shell.city.name}>
+    <ToggleGroup className={className} label={shell.city.name}>
       <div className={styles.chips}>
         {choicesOf(cities, everyCity).map((each) => (
           <ToggleButton
             key={each ?? ""}
-            asRadio
-            filled
             pressed={each === city}
             onClick={() => {
               choose(each);
@@ -80,7 +79,7 @@ export function CityChips({ className }: { readonly className?: string }) {
           </ToggleButton>
         ))}
       </div>
-    </div>
+    </ToggleGroup>
   );
 }
 

@@ -9,6 +9,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useState, type ReactNode } from "react";
 import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../api.ts";
@@ -64,12 +65,10 @@ function viewCounts(codes: DiscountCodeList): ViewCounts {
 /** The views, a chip each with how many it holds, every one in sight. */
 function ViewChoice(props: { view: View; counts: ViewCounts | null; onView: (view: View) => void }) {
   return (
-    <div className={styles.views} role="radiogroup" aria-label={copy.views.label} inert={props.counts === null}>
+    <ToggleGroup className={styles.views} label={copy.views.label} inert={props.counts === null}>
       {VIEWS.map((each) => (
         <ToggleButton
           key={each}
-          asRadio
-          filled
           pressed={props.view === each}
           count={props.counts?.[each] ?? null}
           onClick={() => {
@@ -79,7 +78,7 @@ function ViewChoice(props: { view: View; counts: ViewCounts | null; onView: (vie
           {copy.views[each]}
         </ToggleButton>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
