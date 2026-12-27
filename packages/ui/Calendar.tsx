@@ -56,7 +56,7 @@ function movedBy(key: string, day: string): string | null {
 
 /** How a day stands to the period: one of its ends, between them, or neither. */
 function placeIn(day: string, { from, to }: DayRange): string | undefined {
-  if (day === from || day === to) return classes(styles.end, from !== "" && to !== "" && from !== to && styles.joined);
+  if (day === from || day === to) return from !== "" && to !== "" && from !== to ? styles.joined : "";
   return from !== "" && to !== "" && day > from && day < to ? styles.between : undefined;
 }
 
@@ -105,7 +105,7 @@ function Month(props: {
                     className={classes(
                       styles.pick,
                       day === props.today && styles.today,
-                      (day === range.from || day === range.to) && strong,
+                      (day === range.from || day === range.to) && classes(strong, styles.chosen),
                     )}
                     aria-label={say(weekdayDate(day))}
                     aria-current={day === props.today ? "date" : undefined}

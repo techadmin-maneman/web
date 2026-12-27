@@ -226,15 +226,15 @@
     background: none;
   }
 
-  .end .pick:enabled,
   .chosen.pick:enabled {
+    /* Today's ring, told on the tile's ground too. */
+    --ui-line-control: color-mix(in srgb, currentcolor 60%, transparent);
+
     background: var(--ui-strong);
-    box-shadow: none;
     color: var(--ui-on-strong);
   }
 
   /* Within the tile, whose ground is the ring's own colour. */
-  .end .pick:focus-visible,
   .chosen.pick:focus-visible {
     --focus-ring: var(--no-ring);
 
