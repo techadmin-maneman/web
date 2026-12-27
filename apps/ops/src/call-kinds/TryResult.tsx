@@ -18,7 +18,7 @@ const { page } = calls;
 const small = typeLook("secondary", styles.quiet);
 
 /** What was said on one: ours by the voice the kind has, and whose phone it was. */
-export function TryTurns({ kind, tried }: { readonly kind: Kind; readonly tried: TryRead }) {
+function TryTurns({ kind, tried }: { readonly kind: Kind; readonly tried: TryRead }) {
   const { voice } = newestShape(kind);
   if (tried.turns.length === 0) return <p className={small}>{page.noWords}</p>;
   const agent = voice === null ? page.assistant : callKinds.voices[voice];
@@ -26,7 +26,7 @@ export function TryTurns({ kind, tried }: { readonly kind: Kind; readonly tried:
 }
 
 /** The score its caller has on the words calls go by, to hold a new one against; null where the two are not compared. */
-export const scoreNow = ({ callers, alone }: Tries, { caller, words }: TryRead): number | null =>
+const scoreNow = ({ callers, alone }: Tries, { caller, words }: TryRead): number | null =>
   alone === null && words === "newest" ? (callers.find(({ id }) => id === caller)?.now?.score ?? null) : null;
 
 const isBad = (answer: string): boolean => answer === "no" || answer === "partly";
