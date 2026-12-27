@@ -181,14 +181,15 @@ export const callKinds = {
   } satisfies Record<KindChange["part"], string>,
   tabs: { says: "Says", finds: "Finds out", knows: "Knows", test: "Test" },
   latestTest: "Latest test call",
-  notRung: "Nobody has rung this yet.",
+  notRung: "Not tested yet.",
   /** A test call of its newest words, with one of the team as a caller. */
   test: {
     button: "Test call",
     ring: "Ring",
     language: "Language",
-    play: "You play",
-    part: "Your part",
+    /** `who` plays the caller, null for the reader. */
+    play: (who: string | null) => (who === null ? "You play" : "They play"),
+    part: (who: string | null) => (who === null ? "Your part" : "Their part"),
     now: "Ring now",
     again: "Test again",
     choose: "Choose",
@@ -196,8 +197,8 @@ export const callKinds = {
     /** `who` is null for the reader. */
     calling: (who: string | null) =>
       who === null
-        ? "Calling you now. The score comes when you hang up."
-        : `Calling ${who} now. The score comes when they hang up.`,
+        ? "Calling you now. The score comes when you hang\u00a0up."
+        : `Calling ${who} now. The score comes when they hang\u00a0up.`,
     /** The hours in minutes past midnight, as ops set them. */
     hours: (opens: number, closes: number, day: "today" | "tomorrow") =>
       keptWhole(`Calls go out from ${minuteOf(opens)} to ${minuteOf(closes)}. Ring ${day} from ${minuteOf(opens)}.`),
@@ -213,7 +214,7 @@ export const callKinds = {
     errors: (who: string | null) => ({
       ...callSaid.test.errors(who ?? "Your"),
       not_ready: `${who === null ? "Your" : `${who}’s`} mobile isn’t on the list for test calls.`,
-      in_progress: `${who === null ? "Your" : `${who}’s`} phone is on a test call. Ring again when it ends.`,
+      in_progress: `${who === null ? "Your" : `${who}’s`} phone is on a test call. Ring again when it\u00a0ends.`,
       caller: "That caller is gone. Choose another.",
     }),
     toChoose: "Choose who to ring.",

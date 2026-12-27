@@ -9,7 +9,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -139,12 +139,13 @@ interface Props {
 }
 
 /** Approves the draft as it was read here; what somebody changed since is read here before the next press. */
-function useApprove({ kind, tries: loaded, onKind, onApproved, onGone }: Props & { readonly tries: Tries }) {
+function useApprove({ kind, onKind, onApproved, onGone }: Props, loaded: Tries | null) {
   const [opened] = useState(kind);
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<{ first: Changed; since: Shape } | null>(null);
-  /** Null while what they are now could not be read: nothing is approved until it is. */
-  const [tries, setTries] = useState<Tries | null>(loaded);
+  /** Undefined until they are first read, and null while what they are now could not be: nothing is approved until it is. */
+  const [tries, setTries] = useState<Tries | null>();
+  if (tries === undefined && loaded !== null) setTries(loaded);
   const readAgain = async () => {
     const again = await kindsApi.tries(read.id);
     setTries(again.ok ? again.body : null);
@@ -156,7 +157,7 @@ function useApprove({ kind, tries: loaded, onKind, onApproved, onGone }: Props &
   const [busy, once] = useOneAtATime();
   const approve = () =>
     once(async () => {
-      if (tries === null) return;
+      if (!tries) return;
       setRefusal(null);
       setEnded(false);
       const counted = countedIn(tries.callers);
@@ -230,8 +231,14 @@ function Foot(
   );
 }
 
-function Approval(props: Props & { readonly tries: Tries }) {
-  const { read, tries, readAgain, isEnded, late, refusal, busy, approve, isRefused, line } = useApprove(props);
+/** One drawer from its opening on. Its tries are read as it opens, as one may have ended since the page was. */
+export function ApproveKind(props: Props) {
+  const { id } = props.kind;
+  const [loaded, retry] = useLoad(useCallback(() => kindsApi.tries(id), [id]));
+  const { read, tries, readAgain, isEnded, late, refusal, busy, approve, isRefused, line } = useApprove(
+    props,
+    valueOfLoad(loaded),
+  );
   const { live, draft } = read;
   if (draft === null) return null;
   const before = live?.shape ?? null;
@@ -241,8 +248,16 @@ function Approval(props: Props & { readonly tries: Tries }) {
   const stands = tries?.stands ?? null;
   const isTested = stands === "as_good" || stands === "nothing_to_compare";
   const foot = <Foot {...{ stands, isBlocked, busy }} onApprove={() => void approve()} {...props} />;
+  const frame = { title: copy.approve.title, sub: read.name, busy, foot, onClose: props.onClose };
+  if (tries === undefined) {
+    return (
+      <Drawer {...frame}>
+        {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
+      </Drawer>
+    );
+  }
   return (
-    <Drawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
+    <Drawer {...frame}>
       {late !== null && (
         <Notice tone="bad">
           <span ref={line} role="alert">
@@ -287,19 +302,7 @@ function Approval(props: Props & { readonly tries: Tries }) {
           {...{ before, now: draft.shape, files: read.files }}
         />
       ))}
-      {refusal !== null && <Refusal said={refusal} />}
-    </Drawer>
-  );
-}
-
-/** Its tries are read as it opens, as one may have ended since the page was. */
-export function ApproveKind(props: Props) {
-  const { id, name } = props.kind;
-  const [loaded, retry] = useLoad(useCallback(() => kindsApi.tries(id), [id]));
-  if (loaded.state === "loaded") return <Approval {...props} tries={loaded.value} />;
-  return (
-    <Drawer title={copy.approve.title} sub={name} onClose={props.onClose}>
-      {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {refusal !== null && <Refusal said={refusal} className={styles.refusal} />}
     </Drawer>
   );
 }
