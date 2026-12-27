@@ -9064,6 +9064,20 @@
    "added": "2026-12-27",
    "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M763",
+   "class": "ui",
+   "triggers": [
+    "shared",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a shared part's size, room or type changed: its screens at 130% and 200% text and at 320 and 360 px, and the parts that dress it otherwise (a list drawn as an icon), are run by name before the review, not left to CI as 'the shared look alone'",
+   "source": "PR 1200, CI on a3b5084e8",
+   "added": "2026-12-27",
+   "ref": "e2e/site-sizes.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
