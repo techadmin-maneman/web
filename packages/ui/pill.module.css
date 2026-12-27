@@ -13,6 +13,7 @@
     --pill-on-pressed: var(--ui-strong-pressed);
     --pill-over: var(--ui-strong);
     --pill-pressed: var(--ui-pressed);
+    --pill-quiet: var(--words-quiet);
 
     display: inline-flex;
     align-items: center;
@@ -58,6 +59,7 @@
 
   .pill:is(.on, [aria-pressed="true"], [aria-checked="true"]) {
     --pill-pressed: var(--pill-on-pressed);
+    --pill-quiet: var(--strong-quiet);
 
     border-color: var(--pill-over);
     background: var(--pill-over);
@@ -80,10 +82,16 @@
     --pill-on-pressed: color-mix(in srgb, var(--on-ink) 80%, transparent);
     --pill-over: var(--on-ink);
     --pill-pressed: color-mix(in srgb, var(--on-ink) 20%, transparent);
+    --pill-quiet: var(--words-whole); /* its words are the muted ink already */
 
     border-color: var(--edge-on-ink);
     background: none;
     color: var(--pill-off);
+  }
+
+  /* The muted ink is under 4.5:1 on the ground a press gives it. */
+  .onInk:active:not(:disabled) {
+    --pill-off: var(--on-ink);
   }
 
   /* A choice's words with a quieter line beneath. */
@@ -100,11 +108,11 @@
   }
 
   .sub {
-    color: color-mix(in srgb, currentcolor 75%, transparent);
+    color: color-mix(in srgb, currentcolor var(--pill-quiet), transparent);
   }
 
   .count {
-    color: color-mix(in srgb, currentcolor 75%, transparent);
+    color: color-mix(in srgb, currentcolor var(--pill-quiet), transparent);
     font-variant-numeric: tabular-nums;
   }
 

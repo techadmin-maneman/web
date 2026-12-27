@@ -235,6 +235,8 @@
   --z-skip: 100; /* the skip link, over any bar a page fixes in place */
 
   /* ---- Opacity ---------------------------------------------------------------- */
+  --words-quiet: 75%; /* how much of its words' ink a pill's count and second line take */
+  --words-whole: 100%;
 
   /* ---- The viewport: no board draws these; each lets a layout reach past its column -------------- */
   --app-column-max: 480px; /* the phone apps' column, filling a phone wider than the design's 390 px */
@@ -286,6 +288,7 @@
   --ui-on-strong-soft: var(--ink-tag); /* softer words on --ui-strong, as a first fit's time on the dispatch day */
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--navy-700);
+  --strong-quiet: var(--words-quiet); /* how much of --ui-on-strong a quieter word takes */
   --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
   --chart-line: var(--ui-text-soft); /* a figure's line over time */
 
@@ -352,6 +355,7 @@
   --ui-strong: var(--gilt);
   --ui-on-strong: var(--ink);
   --ui-strong-pressed: var(--gilt-pressed);
+  --strong-quiet: var(--words-whole); /* on gold, less than the whole is under 4.5:1 */
   --ui-quiet: var(--ink);
   --surface: var(--ink);
   --on-surface: var(--white);

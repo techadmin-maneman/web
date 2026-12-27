@@ -211,6 +211,89 @@ describe("the dark theme", () => {
   });
 });
 
+// A pill's count and its second line are its own words let through in part: they read on every ground it takes.
+describe("a pill's quieter words (packages/ui/pill.module.css)", () => {
+  const read = (file: string) => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const pill = read("packages/ui/pill.module.css");
+  const tokens = read("packages/brand/tokens.css");
+
+  /** What a sheet's rules for one selector set a name to, the last winning. */
+  const setTo = (css: string, selector: string, name: string): string => {
+    const value = css
+      .split(`${selector} {`)
+      .slice(1)
+      .flatMap((rest) => new RegExp(`${name}:\\s*([^;]+);`).exec(rest.slice(0, rest.indexOf("}")))?.[1] ?? [])
+      .at(-1);
+    if (value === undefined) throw new Error(`${selector} sets no ${name}`);
+    return value;
+  };
+  /** A share of the ink, by the palette's name for it. */
+  const part = (named: string) =>
+    Number.parseFloat(setTo(tokens, ":root", /var\((--[\w-]+)\)/.exec(named)?.[1] ?? named)) / 100;
+  const mixed = (over: string, under: string, share: number) =>
+    `#${[1, 3, 5]
+      .map((at) => {
+        const [top, below] = [over, under].map((hex) => Number.parseInt(hex.slice(at, at + 2), 16));
+        return Math.round((top ?? 0) * share + (below ?? 0) * (1 - share))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")}`;
+
+  const dark = read("apps/ops/src/styles/theme.css");
+  const NAVY = new Map([...LIGHT, ...aliases("packages/brand/tokens.css", '[data-ground="ink"]')]);
+  const GROUNDED = [
+    ["light", LIGHT, setTo(tokens, ":root", "--strong-quiet")],
+    ["dark", DARK, setTo(dark, ':root[data-theme="dark"]', "--strong-quiet")],
+    ["navy", NAVY, setTo(tokens, '[data-ground="ink"]', "--strong-quiet")],
+  ] as const;
+
+  it.each([".sub", ".count"])("%s is drawn at the pill's own share", (rule) => {
+    expect(setTo(pill, rule, "color")).toBe("color-mix(in srgb, currentcolor var(--pill-quiet), transparent)");
+  });
+
+  it("takes the theme's share once chosen", () => {
+    const chosen = '.pill:is(.on, [aria-pressed="true"], [aria-checked="true"])';
+    expect(setTo(pill, chosen, "--pill-quiet")).toBe("var(--strong-quiet)");
+  });
+
+  it.each(
+    GROUNDED.flatMap(([name, theme, chosen]) => {
+      const off = setTo(pill, ".pill", "--pill-quiet");
+      return [
+        [name, "off", theme, "--ui-text", "--ui-raised", off],
+        [name, "held", theme, "--ui-text", "--ui-pressed", off],
+        [name, "chosen", theme, "--ui-on-strong", "--ui-strong", chosen],
+        [name, "chosen and held", theme, "--ui-on-strong", "--ui-strong-pressed", chosen],
+      ] as const;
+    }),
+  )("%s, %s: 4.5:1", (_name, _state, theme, words, ground, share) => {
+    const under = hexOf(theme, ground);
+    expect(ratio(mixed(hexOf(theme, words), under, part(share)), under)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The look for a navy ground: edged at rest, paper once chosen, and under a press some of the paper's white.
+  it("reads on the ink's own look, off, held, chosen and both", () => {
+    const ink = hexOf(LIGHT, "--ink");
+    const white = hexOf(LIGHT, "--on-ink");
+    const whiteOf = (name: string) => {
+      const share = /^color-mix\(in srgb, var\(--on-ink\) (\d+%), transparent\)$/.exec(setTo(pill, ".onInk", name));
+      return mixed(white, ink, Number.parseFloat(share?.[1] ?? "") / 100);
+    };
+    const words = (rule: string) => hexOf(LIGHT, /var\((--[\w-]+)\)/.exec(setTo(pill, rule, "--pill-off"))?.[1] ?? "");
+    const off = part(setTo(pill, ".onInk", "--pill-quiet"));
+    const chosen = part(setTo(tokens, ":root", "--strong-quiet"));
+    const drawn = [
+      ["off", words(".onInk"), ink, off],
+      ["held", words(".onInk:active:not(:disabled)"), whiteOf("--pill-pressed"), off],
+      ["chosen", ink, white, chosen],
+      ["chosen and held", ink, whiteOf("--pill-on-pressed"), chosen],
+    ] as const;
+    const under = drawn.filter(([, over, ground, share]) => ratio(mixed(over, ground, share), ground) < 4.5);
+    expect(under.map(([state]) => state)).toEqual([]);
+  });
+});
+
 it("draws a box's example words in the hint's colour, not the browser's own grey", () => {
   const field = readFileSync("packages/ui/field.module.css", "utf8");
   expect(field).toMatch(/\.box::placeholder \{\s*color: var\(--ui-hint\);\s*opacity: 1;/);
