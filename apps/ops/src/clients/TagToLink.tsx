@@ -4,11 +4,12 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
+import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fieldset } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -157,19 +158,12 @@ export function TagToLink(props: Tagging) {
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const tagging = useTagging(props, links);
   const [removing, removal] = useRemoval(clientId);
+  // The question opened, by how often one had been closed: a pick or a save closes it too.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
   const foot = (
-    <div className={styles.foot}>
-      <Button
-        type="submit"
-        variant="primary"
-        form={form}
-        busy={tagging.busy}
-        busyLabel={copy.saving}
-        settling={removing}
-        disabled={!tagging.ready}
-      >
-        {copy.save}
-      </Button>
+    <>
+      {/* The question on taking the tag off has a Cancel of its own. */}
+      {askedAt !== tagging.closed && <CancelButton disabled={tagging.busy || removing} onClick={props.onClose} />}
       {props.tag !== null && (
         <DeleteAction
           key={tagging.closed}
@@ -182,6 +176,7 @@ export function TagToLink(props: Tagging) {
           words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
           send={removal}
           onAsking={(asking) => {
+            setAskedAt(asking ? tagging.closed : null);
             if (asking) tagging.forget();
           }}
           refusal={(code) => errorText(foundUs.errors, { code })}
@@ -190,10 +185,21 @@ export function TagToLink(props: Tagging) {
           }}
         />
       )}
-    </div>
+      <Button
+        type="submit"
+        variant="primary"
+        form={form}
+        busy={tagging.busy}
+        busyLabel={copy.saving}
+        settling={removing}
+        disabled={!tagging.ready}
+      >
+        {copy.save}
+      </Button>
+    </>
   );
   return (
-    <FormDrawer
+    <Drawer
       title={copy.title(name)}
       busy={tagging.busy}
       onClose={props.onClose}
@@ -222,6 +228,6 @@ export function TagToLink(props: Tagging) {
           <Refused failed={tagging.refused} errors={foundUs.errors} />
         </form>
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

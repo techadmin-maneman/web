@@ -4,7 +4,7 @@
 import { typeLook } from "@maneman/ui/type";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -113,7 +113,7 @@ export function AddFile(props: {
   const name = nameOf(given, file).trim();
   const unnamed = name === "" ? "name" : null;
   return (
-    <FormDrawer title={copy.add} onClose={close}>
+    <Drawer title={copy.add} onClose={close}>
       <AddForm
         title={copy.add}
         words={{ add: copy.add }}
@@ -143,6 +143,6 @@ export function AddFile(props: {
         )}
       </AddForm>
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }

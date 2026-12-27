@@ -1,5 +1,5 @@
 // Sharing an invite: which card, the consent its own photographs need, and then the preview
-// of the invite. The card choice and the preview fill the screen, as drawn; the consent is a sheet over the dark ground.
+// of the invite. The card choice and the preview fill the screen, as drawn; the consent is a sheet over it.
 //
 // Choosing their own card without having agreed to the cards' lines opens those lines instead of choosing
 // it. What the sheet does is ./share-flow.ts, and how each step draws it ./ShareSteps.tsx.
@@ -11,9 +11,10 @@
 import { Sheet } from "@maneman/ui/Sheet";
 import { useEffect, useRef } from "react";
 import type { Refer } from "../api.ts";
+import { refer as copy } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useShareFlow } from "./share-flow.ts";
-import { ChoiceStep, ConsentStep, ShareStep, TITLE_ID } from "./ShareSteps.tsx";
+import { ChoiceStep, ConsentFoot, ConsentStep, ShareStep, TITLE_ID } from "./ShareSteps.tsx";
 import styles from "./refer.module.css";
 
 export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: (changed: boolean) => void }) {
@@ -23,22 +24,25 @@ export function ShareSheet({ refer: opened, onClose }: { refer: Refer; onClose: 
 
   // Each step's heading takes the focus the last step's button took with it.
   useEffect(() => {
-    focusIfLost(dialog.current?.querySelector<HTMLElement>(`#${TITLE_ID}`) ?? null);
+    focusIfLost(dialog.current?.querySelector("h2") ?? null);
   }, [step]);
 
   const close = () => dialog.current?.close();
+  const asks = step === "consent" || step === "composing";
+  const head = asks
+    ? { title: copy.consent.title, closeLabel: copy.close, foot: <ConsentFoot flow={flow} /> }
+    : { labelledBy: TITLE_ID, className: styles.dialog };
   return (
     <Sheet
       ref={dialog}
-      className={styles.dialog}
-      labelledBy={TITLE_ID}
+      {...head}
       busy={flow.busy}
       onClose={() => {
         onClose(flow.changed());
       }}
     >
       {step === "choice" && <ChoiceStep flow={flow} onClose={close} />}
-      {(step === "consent" || step === "composing") && <ConsentStep flow={flow} onClose={close} />}
+      {asks && <ConsentStep flow={flow} />}
       {step === "share" && <ShareStep flow={flow} onClose={close} />}
     </Sheet>
   );

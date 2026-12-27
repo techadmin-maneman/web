@@ -7,7 +7,7 @@ import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { type Word } from "../api.ts";
 import { words as copy } from "../content/words.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -15,14 +15,24 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { placeOf } from "./WordForm.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
 import styles from "../lib/word-history.module.css";
 import { wordsApi } from "./words-api.ts";
 
 const versions = copy.versions;
 
 function UseButton({ label, onUse }: { label: string; onUse: () => void }) {
+  const changed = useContext(DrawerChanged);
   return (
-    <RowButton icon={VERBS.restore} beside aria-label={label} onClick={onUse}>
+    <RowButton
+      icon={VERBS.restore}
+      beside
+      aria-label={label}
+      onClick={() => {
+        changed();
+        onUse();
+      }}
+    >
       {versions.use}
     </RowButton>
   );

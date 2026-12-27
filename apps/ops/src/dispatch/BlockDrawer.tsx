@@ -12,7 +12,7 @@ import { lengthShort } from "@maneman/web-kit/visit-length";
 import { clockOf } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { OpsLink } from "../frame/Shell.tsx";
-import { CLOSE, dispatch } from "../content.ts";
+import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
 import { phoneWords } from "../lib/phone.ts";
@@ -180,8 +180,7 @@ export function BlockDrawer(props: Props) {
         block.draft ? copy.draft(job.technician.name) : job.technician.name,
       )}
       aside={<span className={badgeLook("brass", styles.badge)}>{copy.badges[block.badge]}</span>}
-      close={CLOSE}
-      onDismiss={onClose}
+      onClose={onClose}
       foot={<Foot {...props} />}
     >
       {person !== null && <Contacts person={person} />}

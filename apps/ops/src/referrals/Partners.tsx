@@ -21,7 +21,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type Partner, type Partners as PartnerList } from "../api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { BOOKING_URL } from "../content/common.ts";
 import { partners as copy } from "../content/partners.ts";
 import { useAccess } from "../lib/access.ts";
@@ -231,14 +231,14 @@ export function Partners() {
           />
         )}
         {opened !== undefined && (
-          <FormDrawer
+          <Drawer
             title={opened.name}
             onClose={() => {
               setOpen(null);
             }}
           >
             <PartnerRecord partner={opened} list={list} site={SITE} onSaved={setChanged} />
-          </FormDrawer>
+          </Drawer>
         )}
       </Panel>
     </>

@@ -32,9 +32,14 @@ const READS = [
   "apps/tech/src/steps/ProfileFields.tsx",
   "packages/ui/DateRangePanel.tsx",
   "packages/ui/hold-open.ts",
+  "packages/ui/useMenuKeys.ts",
+  "packages/ui/useScrollStop.ts",
   // Beside the shared question: a button of its own let go of first; a press that has the keyboard still.
   "apps/ops/src/clients/BookVisit.tsx",
   "apps/ops/src/lib/useListKeyboard.ts",
+  "packages/ui/PanelHead.tsx",
+  // What had it as a panel opened; as it closes, beside the shared question, whether it is in one closed under it.
+  "packages/ui/useModal.ts",
   // A page just come to, whose heading is the one the page would give it to.
   "apps/ops/src/frame/Shell.tsx",
   // A box held while its drawer sends: the page moves nothing while it stands, and once it goes the drawer is first.

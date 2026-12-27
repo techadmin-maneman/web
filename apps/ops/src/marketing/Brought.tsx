@@ -8,7 +8,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { PickerSheet } from "@maneman/ui/PickerSheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { Popover } from "@maneman/ui/Popover";
 import { RowHead } from "@maneman/ui/RowHead";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -18,7 +18,7 @@ import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { tables as sorts } from "@maneman/ui/words";
+import { CLOSE, tables as sorts } from "@maneman/ui/words";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -196,14 +196,15 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
           }}
         />
         {sheet && (
-          <PickerSheet
+          <Sheet
             title={copy.brought.columns}
+            closeLabel={CLOSE}
             onClose={() => {
               setSheet(false);
             }}
           >
-            {() => <Chooser b={b} then={then} />}
-          </PickerSheet>
+            <Chooser b={b} then={then} />
+          </Sheet>
         )}
       </>
     );

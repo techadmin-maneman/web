@@ -4,7 +4,7 @@
 // has none to offer, and closes with no reason, as it did.
 
 import { Button } from "@maneman/ui/Button";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useId, useState } from "react";
 import type { Job } from "../api.ts";
@@ -22,23 +22,35 @@ function CannotFitSheet(props: {
   readonly onClose: (reason: string | null) => Promise<void>;
   readonly onCancel: () => void;
 }) {
-  const titleId = useId();
+  const whyId = useId();
   const [reason, setReason] = useState<string | null>(null);
   const [busy, keep] = useSheetKeeps(props.onCancel);
   const asks = props.reasons.length > 0;
   return (
-    <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
-      <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.title}
-        </h2>
+    <Sheet
+      title={copy.title}
+      closeLabel={copy.dismiss}
+      held={busy}
+      foot={
+        <Button
+          variant="primary"
+          size="action"
+          disabled={asks && reason === null}
+          busy={busy}
+          onClick={() => void keep(() => props.onClose(reason))}
+        >
+          {copy.close}
+        </Button>
+      }
+      onClose={props.onCancel}
+    >
+      <div className={styles.panel}>
         {asks && (
           <>
-            <p className={typeLook("secondary", classes(strong, styles.why))} id={`${titleId}-why`}>
+            <p className={typeLook("secondary", classes(strong, styles.why))} id={whyId}>
               {copy.why}
             </p>
-            <div className={styles.reasons} role="group" aria-labelledby={`${titleId}-why`}>
+            <div className={styles.reasons} role="group" aria-labelledby={whyId}>
               {props.reasons.map((each) => (
                 <ToggleButton
                   key={each.id}
@@ -56,16 +68,7 @@ function CannotFitSheet(props: {
           </>
         )}
         {asks && reason === null && <p className={typeLook("secondary", styles.missing)}>{copy.pickFirst}</p>}
-        <Button
-          variant="primary"
-          size="action"
-          disabled={asks && reason === null}
-          busy={busy}
-          onClick={() => void keep(() => props.onClose(reason))}
-        >
-          {copy.close}
-        </Button>
-      </SheetPanel>
+      </div>
     </Sheet>
   );
 }

@@ -111,7 +111,8 @@ async function openAt(path: string) {
 }
 
 const asked = () => Object.fromEntries(new URLSearchParams(window.location.search));
-const drawer = () => page.querySelector("dialog[open]");
+/** The drawer stands in the page's body, over the board. */
+const drawer = () => document.querySelector<HTMLElement>("dialog[open]");
 
 function press(name: string, within: ParentNode = page) {
   const found = [...within.querySelectorAll("button")].find(
@@ -152,7 +153,11 @@ describe("the dispatch board’s place in the address", () => {
     const find = boxFor(opsCopy.dispatch.tools.find) as HTMLInputElement | null;
     if (find === null) throw new Error(`No search in: ${page.textContent}`);
     press(opsCopy.shell.city.label(opsCopy.tables.allCities));
-    press("Delhi");
+    // The list's own file comes as it is first opened.
+    await vi.waitFor(async () => {
+      await settle();
+      press("Delhi");
+    });
     choose(find, "Rohit");
     expect(asked()).toEqual({ from: "2025-09-19", city: "Delhi", find: "Rohit" });
 
@@ -173,6 +178,7 @@ describe("the dispatch board’s place in the address", () => {
 
     // Every city again, for the tests after this one.
     press(opsCopy.shell.city.label("Delhi"));
+    await settle();
     press(opsCopy.tables.allCities);
   });
 
@@ -192,5 +198,60 @@ describe("the dispatch board’s place in the address", () => {
 
     expect(drawer()).toBeNull();
     expect(page.querySelector("[role=alert]")?.textContent).toBe("That visit isn’t on this board.");
+  });
+
+  describe("on a phone, where the drawer has an entry of its own in the history", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width"),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    });
+
+    const back = async () => {
+      const landed = new Promise((resolve) => {
+        window.addEventListener("popstate", resolve, { once: true });
+      });
+      await act(async () => {
+        window.history.back();
+        await landed;
+      });
+    };
+
+    it("names the visit still, once Back has left the client opened from its drawer", async () => {
+      await openAt("/dispatch?from=2025-09-19");
+      act(() => {
+        [...page.querySelectorAll("button")].find((each) => each.textContent.includes("Rohit M."))?.click();
+      });
+      const client = drawer()?.querySelector<HTMLAnchorElement>('a[href^="/clients/"]');
+      act(() => {
+        client?.click();
+      });
+      expect(window.location.pathname).toMatch(/^\/clients\//);
+      await back();
+      expect(window.location.pathname).toBe("/dispatch");
+      expect(asked()).toEqual({ from: "2025-09-19", visit: ROHIT });
+    });
+
+    it.each([
+      [
+        "its cross",
+        async () => {
+          press(CLOSE, drawer() ?? page);
+          await settle();
+        },
+      ],
+      ["Back", back],
+    ])("names no visit once the drawer a link opened is closed by %s", async (_, close) => {
+      await openAt(`/dispatch?from=2025-09-19&visit=${ROHIT}`);
+      expect(window.history.state).not.toBeNull();
+      await close();
+      await vi.waitFor(() => {
+        expect(window.history.state).toBeNull();
+      });
+      expect(drawer()).toBeNull();
+      expect(asked()).toEqual({ from: "2025-09-19" });
+    });
   });
 });

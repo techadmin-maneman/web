@@ -2,6 +2,9 @@
 // them as jsdom can, by the attribute alone. Nor does it lay anything out to scroll, so bringing a question asked in a
 // drawer into view does nothing, unless a test watches it with its own.
 
+import { act } from "react";
+import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
+
 export function openDialogsAsJsdomCan(): void {
   Reflect.set(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -12,4 +15,20 @@ export function openDialogsAsJsdomCan(): void {
   if (!Reflect.has(Element.prototype, "scrollIntoView")) {
     Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   }
+}
+
+/** The words a person sees in a part, without those drawn for a screen reader alone. */
+export function wordsInSight(part: Element | null | undefined): string {
+  const drawn = part?.cloneNode(true) as Element | undefined;
+  for (const hidden of drawn?.querySelectorAll(`.${hiddenLook}`) ?? []) hidden.remove();
+  return drawn?.textContent ?? "";
+}
+
+/** A press on the page beside the dialog opened last, begun and ended there: all but its corner is, laid out by jsdom. */
+export function pressBeside(): void {
+  const dialog = [...document.querySelectorAll("dialog[open]")].at(-1);
+  act(() => {
+    for (const type of ["pointerdown", "click"])
+      dialog?.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }));
+  });
 }

@@ -1,26 +1,64 @@
-/* The Safety sheet (./Safety.tsx): the location line, the SOS held to send, then ops' line and 112 side by side. */
+/* The Safety sheet (./Safety.tsx): the location line, or "I'm safe" in its place; then at its foot, which never scrolls,
+   what became of the SOS, the SOS held to send, and ops' line and 112. Each place is kept, empty or not, so nothing on
+   the sheet ever moves. In a short window the space about the words goes, never the words. */
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
+/* Every room of a place, and what is drawn in it, in one cell: the tallest sets its height. */
+.first,
+.words,
+.place {
+  display: grid;
 }
 
-.title {
+.first > *,
+.words > *,
+.place > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.room {
+  visibility: hidden;
+}
+
+.kept {
   margin: 0;
-  color: var(--ui-strong);
 }
 
-.note {
+.kept::after {
+  content: attr(data-words);
+}
+
+.sharing {
   margin: 0;
   color: var(--ui-text-soft);
 }
 
-/* The SOS: the height the prototype draws it at, a thumb's hold; its words 18/600, the line beneath 14. */
-.sos {
-  min-height: calc(var(--sp-64) + var(--sp-12));
-  font-size: var(--fs-18);
-  font-weight: var(--weight-semibold);
+/* To the left of the cross, clear of it by a finger's width. */
+.first > .safe {
+  margin-inline-end: calc(2 * var(--sp-48) - var(--sp-12));
+  padding-inline: var(--sp-8);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  container-type: inline-size;
+}
+
+/* What is said stands by what it is of: the SOS beneath, or "I'm safe" above. */
+.words > * {
+  align-self: end;
+}
+
+.words > .safeFailed {
+  align-self: start;
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
 }
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
@@ -33,24 +71,24 @@
   border-radius: var(--radius-card);
 }
 
-.sentAt {
+.sentAt,
+.failedLine,
+.safeFailed {
   margin: 0;
   color: var(--ui-error);
 }
 
-.sentBody {
-  margin: 0;
-  color: var(--ui-text);
-}
-
+.sentBody,
 .sending {
   margin: 0;
   color: var(--ui-text);
 }
 
-.failed {
-  margin: 0;
-  color: var(--ui-error);
+/* The SOS: the height the prototype draws it at, a thumb's hold; its words 18/600, the line beneath 14. */
+.sos {
+  height: 100%;
+  min-height: calc(var(--sp-64) + var(--sp-12));
+  font-size: var(--fs-18);
 }
 
 /* Side by side, or one above the other where a label would break. */
@@ -63,4 +101,63 @@
 .calls > * {
   flex: 1 0 calc((100% - var(--sp-8)) / 2);
   min-width: fit-content;
+  padding-inline: var(--sp-8);
+}
+
+/* A short window, as a phone's on its side. */
+@media (max-height: 600px) {
+  .sheet {
+    max-height: 100%;
+  }
+
+  .foot {
+    gap: var(--sp-8);
+  }
+
+  .sent {
+    padding: var(--sp-8);
+  }
+
+  .sos {
+    min-height: var(--sp-56);
+    padding-block: var(--sp-4);
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .sent,
+  .failed {
+    gap: 0;
+  }
+
+  .sent {
+    padding: var(--sp-4) var(--sp-8);
+  }
+}
+
+/* A small phone whose text is drawn larger: the SOS has its name alone, and the calls keep to one row. */
+@container (width < 17rem) {
+  .sub {
+    display: none;
+  }
+
+  .sent,
+  .failed {
+    gap: 0;
+  }
+
+  .sent {
+    padding: var(--sp-4) var(--sp-8);
+  }
+
+  .calls {
+    flex-wrap: nowrap;
+  }
+
+  .calls > * {
+    flex-basis: 0;
+    min-width: 0;
+    padding-inline: var(--sp-4);
+  }
 }

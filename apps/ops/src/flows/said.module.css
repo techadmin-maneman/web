@@ -135,6 +135,6 @@
 }
 
 .live:empty:first-child + * {
-  margin-top: calc(-1 * var(--sp-16));
+  margin-top: calc(-1 * var(--focus-reach));
   border-top: 0;
 }

@@ -10,7 +10,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
 import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
@@ -149,7 +149,7 @@ function Steps({
       {firstWasMine && <Note>{copy.order.yoursFirst}</Note>}
       {/* Gone once the order is cancelled, or anything else leaves it past cancelling. */}
       {cancelling && cancellable && (
-        <FormDrawer title={copy.order.cancel} sub={copy.number(order.number)} onClose={keep}>
+        <Drawer title={copy.order.cancel} sub={copy.number(order.number)} onClose={keep}>
           <CancelOrder
             orderId={order.id}
             onCancelled={(answer) => {
@@ -158,7 +158,7 @@ function Steps({
             }}
             onKeep={keep}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

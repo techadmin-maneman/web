@@ -11,7 +11,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { FormRefusal } from "@maneman/ui/Refusal";
@@ -185,7 +185,7 @@ export function LineDrawer(props: {
   const mayDecide = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve") && line.state === "proposed";
   const where = whereOf(line);
   return (
-    <FormDrawer
+    <Drawer
       title={keptWhole(line.name)}
       sub={line.kind === "transfer" ? copy.line.to(where) : copy.line.from(where)}
       onClose={props.onClose}
@@ -211,6 +211,6 @@ export function LineDrawer(props: {
           }}
         />
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

@@ -17,7 +17,7 @@ import {
 } from "../../apps/ops/src/flows/said.ts";
 import { SaidTop } from "../../apps/ops/src/flows/SaidTop.tsx";
 import { SendTest } from "../../apps/ops/src/flows/SendTest.tsx";
-import { FormDrawer } from "../../packages/ui/FormDrawer.tsx";
+import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const NAME: Detail = { mark: "{{1}}", name: "first name", en: "Rohan", hi: "रोहन" };
@@ -63,7 +63,7 @@ const draw = (element: ReactElement) => {
 /** In a drawer, as the console has them: there a value's box opens in its row's place. */
 const drawWords = (said: StepSaid) => {
   draw(
-    createElement(FormDrawer, {
+    createElement(Drawer, {
       title: "After the demo",
       onClose: vi.fn(),
       children: createElement(SaidTop, { said }),

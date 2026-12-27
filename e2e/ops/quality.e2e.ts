@@ -106,12 +106,13 @@ test("says why a recall was refused in its drawer, and waits, saying why, with n
   await raising.getByLabel(copy.reason).fill("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
   const asking = page.getByRole("dialog", { name: copy.askRaise(LOT) });
-  await expect(asking).toBeFocused();
+  // A step in the same drawer: its title takes the focus, so it is read out.
+  await expect(asking.getByRole("heading", { level: 2 })).toBeFocused();
   await asking.getByRole("button", { name: copy.raiseLot("BAD-0921"), exact: true }).click();
   await expect(asking.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
   // Back keeps what was typed, and leaves the refusal behind.
   await asking.getByRole("button", { name: DISMISS.back, exact: true }).click();
-  await expect(raising).toBeFocused();
+  await expect(raising.getByRole("heading", { level: 2 })).toBeFocused();
   await expect(raising.getByLabel(copy.reason)).toHaveValue("Supplier warned of shedding");
   await raising.getByRole("button", { name: copy.confirmRaise }).click();
   await expect(asking.getByRole("alert")).toHaveCount(0);

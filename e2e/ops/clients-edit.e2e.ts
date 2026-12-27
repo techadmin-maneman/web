@@ -159,7 +159,7 @@ test.describe("a client's name", () => {
     await expect(drawer(page).getByRole("searchbox", { name: merging.find })).toBeFocused();
     await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
     await expect(box).toHaveValue("Rohit Mehrotra");
-    await expect(drawer(page)).toBeFocused();
+    await expect(drawer(page).getByRole("heading", { level: 2 }).first()).toBeFocused();
   });
 
   test("is empty for someone who has given none, whose number heads their page", async ({ page }) => {
@@ -254,7 +254,7 @@ test.describe("a client's other record", () => {
 
   test("goes back to the search with what was typed and found still there", async ({ page }) => {
     await both(page);
-    await expect(drawer(page)).toBeFocused();
+    await expect(drawer(page).getByRole("heading", { level: 2 }).first()).toBeFocused();
     await drawer(page).getByRole("button", { name: DISMISS.back, exact: true }).click();
     await expect(drawer(page).getByRole("searchbox", { name: merging.find })).toHaveValue("rohit");
     await expect(drawer(page).getByRole("list", { name: merging.found }).getByRole("button")).toHaveCount(3);

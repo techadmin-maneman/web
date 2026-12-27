@@ -9,7 +9,7 @@ import { useOneAtATime } from "./useOneAtATime.ts";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
-import { InDrawer } from "./FormDrawer.tsx";
+import { InDrawer } from "./Drawer.tsx";
 import { FormRefusal } from "./Refusal.tsx";
 import form from "./forms.module.css";
 

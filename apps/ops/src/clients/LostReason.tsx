@@ -12,7 +12,7 @@ import { useState } from "react";
 import { type ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { typeLook } from "@maneman/ui/type";
@@ -90,7 +90,7 @@ export function LostReason({
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
-    <FormDrawer title={copy.label} busy={busy} onClose={onClose}>
+    <Drawer title={copy.label} busy={busy} onClose={onClose}>
       <Field label={copy.label} labelHidden error={boxError(copy.errors, failure, "lost_reason")}>
         {(control) => (
           <Select
@@ -112,6 +112,6 @@ export function LostReason({
         <CancelButton />
       </FormActions>
       <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
-    </FormDrawer>
+    </Drawer>
   );
 }

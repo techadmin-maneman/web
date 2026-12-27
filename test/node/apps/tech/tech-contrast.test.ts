@@ -196,6 +196,8 @@ const REDRAWN = [
   "apps/tech/src/frame/ErrorBoundary.tsx",
   "apps/tech/src/frame/interrupted.module.css",
   "apps/tech/src/frame/Interrupted.tsx",
+  "apps/tech/src/frame/safety.module.css",
+  "apps/tech/src/frame/Safety.tsx",
   "apps/tech/src/waiting/",
   "apps/tech/src/guides/",
   "apps/tech/src/alerts/",

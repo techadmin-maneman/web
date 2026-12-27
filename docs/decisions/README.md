@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0462. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0463. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -75,6 +75,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0421](0421-one-campaign-link-a-person.md) One campaign link a person, and ops' tag over it
 - [0423](0423-cohorts-by-the-day-they-joined.md) Cohorts by the day people joined, and where each stands
 - [0459](0459-one-page-for-every-part.md) Every shared part stands on one page, and its picture is compared
+- [0462](0462-one-sheet-one-drawer-one-menu.md) One sheet, one drawer, one menu
 
 ### Booking and visits
 
@@ -716,7 +717,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0222](0222-consumables-short-of-expected.md) | Consumables short of what a visit expects are said why, and checked | 2026-10-25 | accepted |  |
 | [0223](0223-reach-from-home.md) | Reach from home, drawn on the city's map and checked at the address | 2026-10-26 | accepted | [0289](0289-who-takes-a-visit.md) |
 | [0224](0224-demand-and-the-next-to-open.md) | Demand, and the next pincodes to open | 2026-10-26 | accepted |  |
-| [0225](0225-the-console-on-a-desk-and-a-phone.md) | The console on a desk and a phone, to the November redesign | 2026-11-02 | accepted | [0226](0226-the-console-frame-redesigned.md), [0227](0227-today-by-home-and-tasks-as-one-table.md), [0229](0229-dispatch-and-booking-redesigned.md), [0230](0230-clients-redesigned.md), [0231](0231-messages-redesigned.md), [0232](0232-technicians-stock-and-money-redesigned.md), [0233](0233-settings-redesigned.md), [0235](0235-full-size-check-fixes.md), [0236](0236-second-design-pass.md) |
+| [0225](0225-the-console-on-a-desk-and-a-phone.md) | The console on a desk and a phone, to the November redesign | 2026-11-02 | accepted | [0226](0226-the-console-frame-redesigned.md), [0227](0227-today-by-home-and-tasks-as-one-table.md), [0229](0229-dispatch-and-booking-redesigned.md), [0230](0230-clients-redesigned.md), [0231](0231-messages-redesigned.md), [0232](0232-technicians-stock-and-money-redesigned.md), [0233](0233-settings-redesigned.md), [0235](0235-full-size-check-fixes.md), [0236](0236-second-design-pass.md), [0462](0462-one-sheet-one-drawer-one-menu.md) |
 | [0226](0226-the-console-frame-redesigned.md) | The console's frame, to the November redesign | 2026-11-02 | accepted | [0228](0228-the-header-city-within-a-persons-reach.md) |
 | [0227](0227-today-by-home-and-tasks-as-one-table.md) | Today by home, and Tasks as one table | 2026-11-02 | accepted | [0228](0228-the-header-city-within-a-persons-reach.md), [0238](0238-third-design-pass.md), [0282](0282-tasks-chosen-together.md) |
 | [0228](0228-the-header-city-within-a-persons-reach.md) | The header's city, within a person's reach | 2026-11-02 | accepted |  |
@@ -738,7 +739,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0244](0244-the-visit-engine.md) | The visit engine, its plan, and the photographs | 2026-11-11 | accepted | [0245](0245-the-steps.md) |
 | [0245](0245-the-steps.md) | The visit's steps in the new look | 2026-11-12 | accepted | [0246](0246-closed-and-sent-back.md), [0258](0258-the-technician-design-pass.md), [0296](0296-no-empty-reference-photograph.md), [0404](0404-two-profile-pages-and-a-silent-store.md) |
 | [0246](0246-closed-and-sent-back.md) | Closed, and a step sent back | 2026-11-11 | accepted |  |
-| [0247](0247-the-steps-left.md) | The steps left from PR 7 | 2026-11-11 | accepted |  |
+| [0247](0247-the-steps-left.md) | The steps left from PR 7 | 2026-11-11 | accepted | [0462](0462-one-sheet-one-drawer-one-menu.md) |
 | [0248](0248-safety.md) | A technician's safety on a visit | 2026-11-11 | accepted |  |
 | [0249](0249-schedule-kit-and-me.md) | Schedule, Kit and Me | 2026-11-11 | accepted | [0258](0258-the-technician-design-pass.md), [0298](0298-past-weeks-on-schedule.md), [0378](0378-tools-and-kits.md) |
 | [0250](0250-guides-and-alerts.md) | Guides and alerts | 2026-11-11 | accepted | [0378](0378-tools-and-kits.md) |
@@ -775,7 +776,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0281](0281-the-consoles-first-load-counts-today.md) | The console's first load counts Today, and Today holds its room | 2026-11-19 | accepted | [0284](0284-the-first-screen-and-the-precache.md) |
 | [0282](0282-tasks-chosen-together.md) | Tasks chosen together, and the keys a desk moves by | 2026-11-19 | accepted |  |
 | [0283](0283-changed-and-deleted-while-unused.md) | What ops configure is changed, and deleted while nothing uses it | 2026-11-19 | accepted | [0354](0354-deleting-links-that-converted-no-one.md) |
-| [0284](0284-the-first-screen-and-the-precache.md) | A phone app's budget counts its first screen, and its precache has a ceiling of its own | 2026-11-19 | accepted |  |
+| [0284](0284-the-first-screen-and-the-precache.md) | A phone app's budget counts its first screen, and its precache has a ceiling of its own | 2026-11-19 | accepted | [0462](0462-one-sheet-one-drawer-one-menu.md) |
 | [0285](0285-every-site-booking-is-a-sign-in.md) | Every booking on the site asks the WhatsApp code, and signs the client in | 2026-11-19 | accepted, on the owner's rulings of 19 November 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0286](0286-the-icons-are-the-mark.md) | The browser's and the home screen's icons are the mark | 2026-11-19 | accepted, on the owner's ruling of 19 November 2026 | [0312](0312-the-consoles-favicon-everywhere.md), [0409](0409-the-new-logo.md) |
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
@@ -948,3 +949,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |
+| [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted |  |

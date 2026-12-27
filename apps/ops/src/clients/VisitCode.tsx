@@ -18,7 +18,7 @@ import { useState } from "react";
 import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { useAccess } from "../lib/access.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./clients.module.css";
@@ -124,7 +124,7 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
       } else setFailure(said(answer.code));
     });
   return (
-    <FormDrawer title={copy.drawerTitle(plainDate(visit.date))} busy={busy} onClose={onClose}>
+    <Drawer title={copy.drawerTitle(plainDate(visit.date))} busy={busy} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -152,6 +152,6 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
           </Button>
         </FormActions>
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }

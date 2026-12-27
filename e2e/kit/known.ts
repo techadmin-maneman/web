@@ -131,9 +131,14 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
   ...known(
-    [...PHONES, "site-1440"],
-    "the ring on its Close is navy or brass on the dimmed page, under 3 to 1",
-    "open-sheet: Keyboard focus",
+    ["site-390", "site-1440"],
+    "the console's lists and menus, whose ring is brass on white on the site",
+    "PickList: Keyboard focus (card) = ",
+  ),
+  ...known(
+    ["site-1440"],
+    "the console's lists and menus, whose ring is brass on white on the site",
+    "open-menu: Keyboard focus",
   ),
   ...known(
     PHONES,

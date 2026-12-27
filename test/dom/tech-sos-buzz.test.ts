@@ -31,7 +31,7 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(Safety, { jobId: null }));
+    root.render(createElement(Safety, { jobId: "a1000000-0000-4000-8000-000000000001" }));
   });
 });
 

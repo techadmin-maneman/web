@@ -20,7 +20,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import { type Consumable, type Consumables as ConsumableList } from "../api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -248,7 +248,7 @@ export function Consumables() {
           >
             {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
             {opened !== undefined && (
-              <FormDrawer title={nameOf(opened)} onClose={close}>
+              <Drawer title={nameOf(opened)} onClose={close}>
                 <ConsumableRecord
                   consumable={opened}
                   consumables={current}
@@ -259,7 +259,7 @@ export function Consumables() {
                     close();
                   }}
                 />
-              </FormDrawer>
+              </Drawer>
             )}
           </ItemPanel>
         </div>

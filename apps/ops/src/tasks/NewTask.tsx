@@ -14,7 +14,7 @@ import { indiaInstant, todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { DEPARTMENTS, type Department } from "@rules/policy/access.ts";
 import { useState } from "react";
-import { CLOSE, tasks } from "../content.ts";
+import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
 import { ClientChoice, type Found } from "./ClientChoice.tsx";
 import { tasksApi } from "./tasks-api.ts";
@@ -240,8 +240,8 @@ export function NewTask(props: {
     <Drawer
       titleId={TITLE_ID}
       title={copy.title}
-      close={busy ? null : CLOSE}
-      onDismiss={props.onDismiss}
+      busy={busy}
+      onClose={props.onDismiss}
       onSubmit={(event) => {
         event.preventDefault();
         void add();

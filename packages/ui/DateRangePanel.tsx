@@ -14,10 +14,11 @@ import { classes } from "./classes.ts";
 import { DATES } from "./date-words.ts";
 import { realDays } from "./period-words.ts";
 import { Field, TextInput } from "./Field.tsx";
-import { PickerSheet } from "./PickerSheet.tsx";
+import { Sheet } from "./Sheet.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { useBeside } from "./useBeside.ts";
 import { useChoosingDays, type End, type RangeProps } from "./useChoosingDays.ts";
+import { CLOSE } from "./words.ts";
 import styles from "./date-range-panel.module.css";
 
 /** One of the period's days to type; what cannot be taken stays as typed, with why beneath. */
@@ -204,9 +205,10 @@ export function RangePopover({
 
 /** The panel in a sheet, one month at a time. */
 export function RangeSheet({ onClose, ...props }: RangeProps & { onClose: () => void }) {
+  const sheet = useRef<HTMLDialogElement>(null);
   return (
-    <PickerSheet title={props.label} say={props.say} onClose={onClose}>
-      {(close) => <RangePanel {...props} months={1} close={close} />}
-    </PickerSheet>
+    <Sheet ref={sheet} title={props.label} closeLabel={props.say?.(CLOSE) ?? CLOSE} onClose={onClose}>
+      <RangePanel {...props} months={1} close={() => sheet.current?.close()} />
+    </Sheet>
   );
 }

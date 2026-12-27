@@ -3,7 +3,7 @@
 // and on a phone a row each, searched and narrowed alike.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -131,7 +131,7 @@ function People<Row extends Person>(props: { list: List<Row>; people: readonly R
 }
 
 /** The drawer, its title counting the people it lists, or before they come what the figure said. */
-function Drawer<Row extends Person>(props: {
+function ListDrawer<Row extends Person>(props: {
   list: List<Row>;
   read: () => Promise<Answer<{ readonly people: readonly Row[] }>>;
   figure: number;
@@ -142,11 +142,11 @@ function Drawer<Row extends Person>(props: {
   const [loaded, retry] = useLoad(props.read);
   const count = loaded.state === "loaded" ? loaded.value.people.length : props.figure;
   return (
-    <FormDrawer titleId={titleId} title={props.title(count)} onClose={props.onClose}>
+    <Drawer titleId={titleId} title={props.title(count)} onClose={props.onClose}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <People list={props.list} people={loaded.value.people} titleId={titleId} />}
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -158,13 +158,15 @@ interface Opened {
 
 export function LinkPeople({ id, name, ...opened }: Opened & { readonly id: string; readonly name: string }) {
   const read = useCallback(() => campaignLinksApi.people(id), [id]);
-  return <Drawer list={ON_A_LINK} read={read} title={(count) => campaignLinks.peopleFrom(count, name)} {...opened} />;
+  return (
+    <ListDrawer list={ON_A_LINK} read={read} title={(count) => campaignLinks.peopleFrom(count, name)} {...opened} />
+  );
 }
 
 export const ReferredPeople = (opened: Opened) => (
-  <Drawer list={REFERRED} read={campaignLinksApi.referred} title={copy.ofReferrals} {...opened} />
+  <ListDrawer list={REFERRED} read={campaignLinksApi.referred} title={copy.ofReferrals} {...opened} />
 );
 
 export const OtherPeople = (opened: Opened) => (
-  <Drawer list={NEITHER} read={campaignLinksApi.neither} title={copy.ofNeither} {...opened} />
+  <ListDrawer list={NEITHER} read={campaignLinksApi.neither} title={copy.ofNeither} {...opened} />
 );

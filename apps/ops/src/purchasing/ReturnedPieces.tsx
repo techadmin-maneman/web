@@ -4,7 +4,7 @@
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -115,7 +115,7 @@ function WriteOff({
         {copy.returns.writeOff}
       </RowButton>
       {open && (
-        <FormDrawer title={copy.returns.writeOffLabel(piece.piece_code)} onClose={close}>
+        <Drawer title={copy.returns.writeOffLabel(piece.piece_code)} onClose={close}>
           <WriteOffForm
             piece={piece}
             onAnswer={(answer, said) => {
@@ -124,7 +124,7 @@ function WriteOff({
             }}
             onCancel={close}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

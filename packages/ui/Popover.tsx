@@ -1,6 +1,7 @@
 // A button that opens a small panel beside it (WAI-ARIA's disclosure pattern): the account's menu, a row's further
-// actions. Escape, a press outside it, or choosing inside it closes it, and the keyboard goes back to the button. A
-// panel that would run past the page's edge, as from a button at a phone's right, moves in from it.
+// actions. Escape, a press outside it, or choosing inside it closes it, and the keyboard goes back to the button. It
+// stands over everything beside its button, inside the window and scrolling where it must (./useBeside.ts), and the
+// arrows and letters move along it (./useMenuKeys.ts). On a phone it is a sheet.
 //
 //   <Popover label={copy.account} button={initials}>
 //     {(close) => <PopoverItem onClick={() => { close(); signOut(); }}>{copy.signOut}</PopoverItem>}
@@ -12,83 +13,36 @@
 //     {(close) => cities.map((city) => <PopoverChoice key={city} chosen={city === chosen} … />)}
 //   </Popover>
 //
-// One that holds more than a list, as a calendar, is `bare`: what it holds draws its own frame, over everything, beside
-// the button it is given, where a drawer's edge cannot cut it (./useBeside.ts).
+// One that holds more than a list, as a calendar, draws its own frame: ./BesideButton.tsx.
 
 import { quantity } from "@maneman/web-kit/figures";
 import { ICONS } from "@maneman/brand/icons";
 import {
-  useEffect,
+  Suspense,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type Dispatch,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
 } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { lazyScreen } from "./lazyScreen.ts";
+import { useIsPhone } from "./media.ts";
+import { leave } from "./overlay-leave.ts";
 import { typeLook } from "./type.ts";
+import { useBeside } from "./useBeside.ts";
+import { useDismissed } from "./useDismissed.ts";
+import { focusMenu, MENU_ITEM, useMenuKeys } from "./useMenuKeys.ts";
+import { CLOSE } from "./words.ts";
 import styles from "./popover.module.css";
 
-/** The room kept between the page's edge and a panel moved in from it, in pixels. */
-const GAP = 8;
-
-/** Moves a panel in from an edge of the page it runs past; one within the page stays at its button. */
-function keepOnPage(panel: HTMLElement): void {
-  panel.style.setProperty("--panel-x", "0px");
-  const { left, right } = panel.getBoundingClientRect();
-  const page = document.documentElement.clientWidth;
-  if (left >= 0 && right <= page) return;
-  const by = right > page ? Math.max(page - GAP - right, GAP - left) : GAP - left;
-  panel.style.setProperty("--panel-x", `${String(Math.round(by))}px`);
-}
-
-/** The panel, kept on the page from before it is first seen, and as the window changes size. */
-function usePanelOnPage(open: boolean) {
-  const panel = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      if (panel.current !== null) keepOnPage(panel.current);
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("resize", place);
-    };
-  }, [open]);
-  return panel;
-}
-
-/** A press outside the popover closes it, and so does Escape, which hands the keyboard back to its button. */
-function useDismissed(
-  open: boolean,
-  root: RefObject<HTMLElement | null>,
-  trigger: RefObject<HTMLElement | null>,
-  setOpen: (open: boolean) => void,
-): void {
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // The popover alone, not the drawer it may stand in, which the browser would close on the same key.
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open, root, trigger, setOpen]);
-}
+/** A phone's alone, so a desk's first page does without it. */
+const Sheet = lazyScreen(() => import("./Sheet.tsx").then((module) => module.Sheet));
 
 const TRIGGERS = {
   plain: typeLook("secondary", styles.trigger),
@@ -97,17 +51,102 @@ const TRIGGERS = {
   ink: styles.ink,
 } as const;
 
+/** What the button shows: its words, a field's icon and arrow, a box's count. */
+function Shown(props: {
+  readonly look: keyof typeof TRIGGERS;
+  readonly icon: string | undefined;
+  readonly count: number | undefined;
+  readonly children: ReactNode;
+}) {
+  const { icon, count, children } = props;
+  if (props.look === "field")
+    return (
+      <>
+        {icon !== undefined && <Icon d={icon} size="xs" />}
+        <span className={styles.chosen}>{children}</span>
+        <Icon d={ICONS.selectArrow} size="xs" />
+      </>
+    );
+  return (
+    <>
+      {children}
+      {count !== undefined && count > 0 && <span className={styles.count}>{quantity(count)}</span>}
+    </>
+  );
+}
+
+/** The panel, for as long as it is open; a copy of it is seen going back to its button (./overlay-leave.ts). */
+function Panel(props: {
+  readonly id: string;
+  readonly align: "start" | "end";
+  readonly trigger: RefObject<HTMLButtonElement | null>;
+  /** Opened from the keyboard, which then goes into it. */
+  readonly byKey: RefObject<boolean>;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}) {
+  const { byKey } = props;
+  const panel = useRef<HTMLDivElement>(null);
+  const takeBack = useRef<(() => void) | null>(null);
+  const keys = useMenuKeys(panel, props.onClose);
+  useBeside(true, props.trigger, panel, { align: props.align, room: "side" });
+  useLayoutEffect(() => {
+    const shown = panel.current;
+    if (shown === null) return undefined;
+    // As it is developed, React takes each part off the page and puts it back at once: that one was never leaving.
+    takeBack.current?.();
+    if (byKey.current) focusMenu(shown);
+    return () => {
+      takeBack.current = leave(shown);
+    };
+  }, [byKey]);
+  return (
+    // The keys move along its items, each a button or a link of its own.
+    // eslint-disable-next-line jsx-a11y-x/no-static-element-interactions
+    <div ref={panel} id={props.id} popover="manual" className={styles.panel} data-ground="card" onKeyDown={keys}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Puts the keyboard in the panel, where it is open already. */
+function focusOpen(id: string): boolean {
+  const shown = document.getElementById(id);
+  if (shown !== null) focusMenu(shown);
+  return shown !== null;
+}
+
+/** What opens it: a press on its button, or the down arrow, which goes on into it. Neither does while the button waits. */
+function openers(
+  id: string,
+  waits: boolean,
+  byKey: RefObject<boolean>,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+): Pick<ButtonHTMLAttributes<HTMLButtonElement>, "onKeyDown" | "onClick"> {
+  return {
+    onKeyDown: (event) => {
+      if (event.key !== "ArrowDown" || waits) return;
+      event.preventDefault();
+      byKey.current = true;
+      if (!focusOpen(id)) setOpen(true);
+    },
+    onClick: ({ detail }) => {
+      byKey.current = detail === 0;
+      if (!waits) setOpen((now) => !now);
+    },
+  };
+}
+
 export function Popover({
   label,
+  title,
   button,
   align = "end",
   look = "plain",
-  side = "below",
   icon,
   count,
   busy = false,
   settling = false,
-  bare,
   className,
   children,
 }: {
@@ -116,6 +155,8 @@ export function Popover({
    * words it shows: "City: All cities".
    */
   readonly label: string;
+  /** Its name over it on a phone, where it is a sheet; its label unless it says otherwise. */
+  readonly title?: string;
   /** What the button shows: initials, an icon, or a picker's choice. */
   readonly button: ReactNode;
   /** Which edge of the button the panel lines up with. */
@@ -126,7 +167,7 @@ export function Popover({
    * ink, as the account in its foot.
    */
   readonly look?: "plain" | "field" | "box" | "ink";
-  /** Whether the panel opens beneath the button or above it, as from the foot of the window. */
+  /** Kept for the flow builder: it opens on the side that has the room. */
   readonly side?: "below" | "above";
   /** A field's icon, before its words. */
   readonly icon?: string | undefined;
@@ -136,21 +177,16 @@ export function Popover({
   readonly busy?: boolean;
   /** Another beside it is working: it keeps its look, and a press does nothing. */
   readonly settling?: boolean;
-  /** No frame of its own, as what it holds draws one; and its button's own look, with what a form's Field gives it. */
-  readonly bare?: ButtonHTMLAttributes<HTMLButtonElement>;
   readonly className?: string | undefined;
   readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const byKey = useRef(false);
   const id = useId();
-  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const panel = usePanelOnPage(open);
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  useDismissed(open, root, trigger, setOpen);
+  const inSheet = useIsPhone();
+  const [root, close] = useDismissed(open && !inSheet, trigger, setOpen);
+  const held = open && children(close, trigger);
   return (
     <div className={classes(styles.root, className)} ref={root}>
       <button
@@ -159,34 +195,35 @@ export function Popover({
         className={TRIGGERS[look]}
         aria-label={label}
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
         {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
-        {...bare}
-        onClick={() => {
-          if (!busy && !settling) setOpen((now) => !now);
-        }}
+        {...openers(id, busy || settling, byKey, setOpen)}
       >
-        {look === "field" && icon !== undefined && <Icon d={icon} size="xs" />}
-        {look === "field" ? <span className={styles.chosen}>{button}</span> : button}
-        {look === "field" && <Icon d={ICONS.selectArrow} size="xs" />}
-        {look !== "field" && count !== undefined && count > 0 && (
-          <span className={styles.count}>{quantity(count)}</span>
-        )}
+        <Shown look={look} icon={icon} count={count}>
+          {button}
+        </Shown>
       </button>
-      <div
-        ref={panel}
-        id={id}
-        className={classes(
-          bare === undefined ? styles.panel : styles.bare,
-          styles[align],
-          side === "above" && styles.above,
-        )}
-        hidden={!open}
-        data-ground="card"
-      >
-        {open && children(close, trigger)}
-      </div>
+      {open && inSheet && (
+        <Suspense fallback={null}>
+          <Sheet
+            title={title ?? label}
+            closeLabel={CLOSE}
+            onClose={() => {
+              setOpen(false);
+            }}
+          >
+            <div id={id} className={typeLook("body", styles.inSheet)}>
+              {held}
+            </div>
+          </Sheet>
+        </Suspense>
+      )}
+      {open && !inSheet && (
+        <Panel id={id} align={align} trigger={trigger} byKey={byKey} onClose={close}>
+          {held}
+        </Panel>
+      )}
     </div>
   );
 }
@@ -220,6 +257,7 @@ export function PopoverChoice({
 }) {
   return (
     <button
+      {...MENU_ITEM}
       type="button"
       className={classes(typeLook("body", styles.item), styles.choice)}
       aria-current={chosen ? "true" : undefined}
@@ -276,6 +314,7 @@ export function PopoverItem({
 }) {
   return (
     <button
+      {...MENU_ITEM}
       type="button"
       className={classes(typeLook("body", styles.item), tone === "danger" && styles.danger)}
       {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
@@ -299,7 +338,7 @@ export function PopoverLink({
   readonly children: ReactNode;
 }) {
   return (
-    <a className={typeLook("body", styles.item)} href={href} onClick={onClick}>
+    <a {...MENU_ITEM} className={typeLook("body", styles.item)} href={href} onClick={onClick}>
       {children}
     </a>
   );

@@ -10,7 +10,7 @@ import { Field, TextArea, TextInput } from "@maneman/ui/Field";
 import { useLiveLoad, useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, shortDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { api, isErased } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -22,6 +22,7 @@ import { careApi } from "./care-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
 import form from "@maneman/ui/forms.module.css";
+import { DrawerChanged } from "@maneman/ui/hold-open";
 import styles from "./care.module.css";
 
 const copy = care.quick;
@@ -89,7 +90,9 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
   const [title, setTitle] = useState(reply?.title ?? "");
   const [text, setText] = useState(reply?.text ?? "");
   const box = useRef<HTMLTextAreaElement>(null);
+  const changed = useContext(DrawerChanged);
   const insert = (hole: string) => {
+    changed();
     const at = box.current?.selectionStart ?? text.length;
     const end = box.current?.selectionEnd ?? at;
     setText(text.slice(0, at) + hole + text.slice(end));

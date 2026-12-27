@@ -5,7 +5,7 @@ import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import form from "@maneman/ui/forms.module.css";
@@ -185,7 +185,7 @@ export function ApproveKind(props: Props) {
     </>
   );
   return (
-    <FormDrawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
+    <Drawer title={copy.approve.title} sub={read.name} busy={busy} foot={foot} onClose={props.onClose}>
       {late !== null && (
         <Notice tone="bad">
           <span ref={line} role="alert">
@@ -219,6 +219,6 @@ export function ApproveKind(props: Props) {
           {...{ before, now: draft.shape, files: read.files }}
         />
       ))}
-    </FormDrawer>
+    </Drawer>
   );
 }

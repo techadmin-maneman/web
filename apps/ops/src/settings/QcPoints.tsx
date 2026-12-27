@@ -15,7 +15,7 @@ import {
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -224,7 +224,7 @@ export function QcPoints() {
       />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {open !== undefined && (
-        <FormDrawer
+        <Drawer
           title={open.name}
           onClose={() => {
             setOpened(null);
@@ -240,7 +240,7 @@ export function QcPoints() {
               void reread();
             }}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

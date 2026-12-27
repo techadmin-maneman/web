@@ -11,7 +11,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
@@ -115,7 +115,7 @@ function AlertList(props: {
         </div>
       )}
       {props.adding && (
-        <FormDrawer title={copy.formTitle} onClose={props.onCancel}>
+        <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AlertForm
             clientId={clientId}
             onAdded={(read) => {
@@ -124,7 +124,7 @@ function AlertList(props: {
             }}
             onCancel={props.onCancel}
           />
-        </FormDrawer>
+        </Drawer>
       )}
     </>
   );

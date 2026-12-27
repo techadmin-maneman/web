@@ -8,7 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { IconButton } from "@maneman/ui/IconButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { addressLine } from "@maneman/web-kit/address";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { longDate } from "@maneman/web-kit/dates";
@@ -97,7 +97,7 @@ export function VisitAddress({
       }
     >
       {recording && (
-        <FormDrawer title={givenAddress.title} onClose={stopRecording}>
+        <Drawer title={givenAddress.title} onClose={stopRecording}>
           <GivenAddressForm
             clientId={clientId}
             address={address}
@@ -108,7 +108,7 @@ export function VisitAddress({
             }}
             onCancel={stopRecording}
           />
-        </FormDrawer>
+        </Drawer>
       )}
       {address === null ? <EmptyState look="line" line={copy.noAddress} /> : <AddressRows address={address} />}
       {saved && <Toast>{givenAddress.saved}</Toast>}

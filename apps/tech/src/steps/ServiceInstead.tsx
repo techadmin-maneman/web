@@ -7,17 +7,16 @@ import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Job, ServiceInsteadOffer } from "../api.ts";
 import { steps } from "../content.ts";
 import { clock } from "../lib/when.ts";
 import { changeNow, offerOf, type NotChanged } from "./service-change.ts";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./cannot-service.module.css";
 
 const copy = steps.serviceInstead;
@@ -28,13 +27,8 @@ interface Said {
   readonly problem: NotChanged | null;
 }
 
-function Offer(props: {
-  readonly offer: ServiceInsteadOffer;
-  readonly problem: NotChanged | null;
-  readonly busy: boolean;
-  readonly onChange: () => void;
-}) {
-  const { offer, problem, busy, onChange } = props;
+function Offer(props: { readonly offer: ServiceInsteadOffer; readonly problem: NotChanged | null }) {
+  const { offer, problem } = props;
   return (
     <>
       <dl className={classes(endsLook, styles.facts)}>
@@ -43,9 +37,6 @@ function Offer(props: {
         {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
       </dl>
       {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-      <Button variant="primary" size="action" busy={busy} busyLabel={copy.changing} onClick={onChange}>
-        {copy.change}
-      </Button>
     </>
   );
 }
@@ -56,17 +47,24 @@ function InsteadSheet(props: {
   readonly onChange: () => void;
   readonly onClose: () => void;
 }) {
-  const titleId = useId();
   const { offer, problem } = props.said;
   // One with no room is no mistake to put right: it is said as plain words.
   const plain = problem === "no_room";
   return (
-    <Sheet labelledBy={titleId} rises={false} held={props.busy} onClose={props.onClose}>
-      <SheetClose onClose={props.onClose}>{copy.dismiss}</SheetClose>
-      <SheetPanel className={styles.panel}>
-        <h2 className={typeLook("section", styles.title)} id={titleId}>
-          {copy.action}
-        </h2>
+    <Sheet
+      title={copy.action}
+      closeLabel={copy.dismiss}
+      held={props.busy}
+      foot={
+        offer === null ? undefined : (
+          <Button variant="primary" size="action" busy={props.busy} busyLabel={copy.changing} onClick={props.onChange}>
+            {copy.change}
+          </Button>
+        )
+      }
+      onClose={props.onClose}
+    >
+      <div className={styles.panel}>
         {problem !== null && offer === null && !plain && (
           <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>
         )}
@@ -75,8 +73,8 @@ function InsteadSheet(props: {
             {copy.failed.no_room}
           </p>
         )}
-        {offer !== null && <Offer offer={offer} problem={problem} busy={props.busy} onChange={props.onChange} />}
-      </SheetPanel>
+        {offer !== null && <Offer offer={offer} problem={problem} />}
+      </div>
     </Sheet>
   );
 }
