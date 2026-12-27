@@ -2,7 +2,7 @@
 // launch or the API refuse, and a file's changes before they are saved.
 
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import type { CsvRead, CsvRow } from "./csv.ts";
 import { neighbourhoodsAllowed } from "./rules.ts";
 

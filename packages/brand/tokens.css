@@ -54,6 +54,7 @@
   --mist-300: #a9b2c1; /* words beneath words on the camera's dark */
   --camera-900: #0b0f16; /* the camera's chrome: its head and its shutter's bar */
   --camera-700: #3b3f46; /* the camera's view before a picture shows in it */
+  --camera-read: #86d0a4; /* a label read, over the camera's picture */
 
   /* ---- Colour: the client app's ground -----------------------------------
      The client redesign's table (docs/prompts/client-redesign.md, "Design tokens"), where the technician app's above
@@ -194,7 +195,7 @@
   --btn-lg: var(--sp-56);
   --btn-md: var(--sp-48);
   --btn-client: 52px; /* the client app's and the site's main button, and their fields */
-  --tap-row: var(--sp-64); /* rows, tabs, the code's boxes, a visit's times */
+  --tap-row: var(--sp-64); /* rows, tabs, a visit's times */
   --tracking-number: 0.04em; /* a mobile number, spaced for reading */
   --note-h: 80px; /* a short note's box, as a no-show's reason is drawn */
   --busy-opacity: 0.6; /* a part that waits or cannot be used, but for a button */
@@ -211,6 +212,7 @@
   --radius-tick: 6px; /* a box to tick */
 
   /* ---- Motion: how long, and the one curve, apart ------------------------ */
+  --duration-mark: 120ms; /* a tick drawn, a count rolling over */
   --duration-quick: 160ms; /* a state changing: a colour, a fade, a message */
   --duration-travel: 240ms; /* something crossing a distance, in and out: a sheet, a drawer, a menu */
   --duration-phrase: 3200ms; /* how long each phrase of the hero's opening line shows before the next */
@@ -219,6 +221,7 @@
   /* A spinner's one turn, round and round while a payment is confirmed (packages/ui/Spinner.tsx). */
   --duration-spin: 800ms;
   --duration-wait: 150ms; /* how long a wait lasts before its spinner shows, as packages/ui/useLate.ts has it */
+  --duration-shape: 200ms; /* how long a wait lasts before its shape shows, as packages/ui/States.tsx has it */
   --duration-dim: 1200ms; /* a spinner's one fade and back, for someone who asked for less motion */
 
   /* ---- Layers: what sits over what, from low to high ---------------------- */
@@ -264,6 +267,8 @@
   --ui-pressed: var(--cool-200); /* a quiet thing pressed, the current tab's pill */
   --ui-shade: var(--disabled); /* a button not yet usable, a loading block */
   --ui-box-off: var(--disabled); /* a box that cannot be used */
+  --box-off-text: var(--ui-text-muted); /* its words */
+  --box-over: var(--ui-strong); /* the edge of one pointed at */
   --ui-wash: var(--amber-wash); /* the one note a screen marks warmly */
   --ui-quiet: var(--ui-raised); /* a quiet button's fill, by the ground it stands on */
   --ui-text: var(--ink-900); /* words */
@@ -331,6 +336,9 @@
   --ui-ground: var(--ink);
   --ui-raised: var(--ink);
   --ui-box: var(--ink);
+  --ui-box-off: var(--ink-raised);
+  --box-off-text: var(--ink-muted);
+  --box-over: var(--white); /* a box pointed at: gold is never a state */
   --ui-tint: var(--ink-raised);
   --ui-pressed: var(--ink-disabled);
   --ui-shade: var(--ink-disabled);

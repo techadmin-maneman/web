@@ -1,4 +1,4 @@
-/* A Delete button, the question it asks, and why a delete was refused (./DeleteAction.tsx). The caller places it. */
+/* A Delete button (./DeleteAction.tsx). The caller places it. */
 
 @layer base, ui;
 
@@ -19,28 +19,5 @@
      record's foot spaces its own. */
   td > .beside:not(:first-child) {
     margin-left: var(--sp-8);
-  }
-
-  /* The question takes a line of its own, in a record's foot too, whose buttons wrap as one row; in a table row's
-     buttons, which keep to one line, its words still run on rather than past the panel's edge. */
-  .asking {
-    flex-basis: 100%;
-    margin-top: var(--sp-8);
-    white-space: normal;
-  }
-
-  .typed {
-    margin-top: var(--sp-8);
-  }
-
-  .warning {
-    margin: 0;
-    color: var(--ui-text);
-  }
-
-  /* Why it was refused takes a line of its own too. */
-  .error {
-    flex-basis: 100%;
-    margin: var(--sp-8) 0 0;
   }
 }

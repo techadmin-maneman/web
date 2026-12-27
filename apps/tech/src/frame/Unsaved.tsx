@@ -5,7 +5,7 @@ import { Button } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import { formLine } from "@maneman/web-kit/kept-whole";
 import { useSyncExternalStore } from "react";
-import { broken, unsaved } from "../content.ts";
+import { broken, unsaved } from "../content/first.ts";
 import { isStoreSilent, onStoreSilent } from "../store/failing.ts";
 import styles from "./banner.module.css";
 

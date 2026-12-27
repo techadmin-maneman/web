@@ -2,6 +2,8 @@
 
 /* The screen inside the job's frame, whose body keeps no gutter of its own. */
 .page {
+  --place-inset: 0;
+
   padding: 0 var(--screen-gutter);
 }
 

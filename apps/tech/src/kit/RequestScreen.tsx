@@ -128,7 +128,6 @@ function ItemRow(props: {
           className={styles.left}
           label={copy.left(pluralOf(item.unit))}
           error={leftOf(left) === "wrong" ? copy.leftWrong : null}
-          look={{ label: styles.leftLabel, error: styles.leftError }}
         >
           {(control) => (
             <TextInput

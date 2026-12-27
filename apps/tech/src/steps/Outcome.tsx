@@ -197,7 +197,6 @@ function useCloseNotes(
             <TextArea
               {...control}
               maxLength={HANDOFF_MAX_CHARS}
-              rows={3}
               value={note}
               onChange={(event) => {
                 setNote(event.currentTarget.value);
@@ -210,7 +209,6 @@ function useCloseNotes(
         {(control) => (
           <TextArea
             {...control}
-            rows={2}
             maxLength={ALERT_MAX_CHARS}
             value={alert}
             onChange={(event) => {

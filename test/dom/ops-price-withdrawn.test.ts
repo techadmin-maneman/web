@@ -8,7 +8,9 @@ import { packagesCopy as packages } from "../../apps/ops/src/content/packages.ts
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import type { Price } from "../../apps/ops/src/api.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
+import { plain } from "../node/front-ends/plain-text.ts";
 
 const price = (valid_from: string, amount: number, in_force: boolean): Price => ({
   item: "consultation",
@@ -25,7 +27,10 @@ const TO_COME = price("2026-10-01", 120_000, false);
 let page: HTMLDivElement;
 let root: Root;
 
+drawMessages();
+
 beforeEach(() => {
+  vi.setSystemTime(new Date("2026-09-21T06:00:00.000Z"));
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   Reflect.set(Element.prototype, "scrollIntoView", () => undefined);
   page = document.createElement("div");
@@ -39,6 +44,7 @@ afterEach(() => {
   });
   page.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("a price to come that can no longer be withdrawn", () => {
@@ -80,6 +86,10 @@ describe("a price to come that can no longer be withdrawn", () => {
     });
     expect(reads).toBe(1);
     expect(withdraw()).toBeNull();
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe(words);
+    const said = document.querySelector('[data-messages] [role="alert"]')?.textContent ?? "";
+    expect(plain(said)).toMatch(/^Rs\. 1,200 .* from Thu 1 Oct/);
+    expect(said.endsWith(`: ${words}`)).toBe(true);
+    // Another press would be refused for the same reason.
+    expect(document.querySelector("[data-messages] button")).toBeNull();
   });
 });

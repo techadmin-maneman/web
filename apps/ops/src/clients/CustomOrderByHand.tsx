@@ -9,13 +9,14 @@ import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { inCurrency, paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import type { CustomOrders } from "./RaiseCustomOrder.tsx";
@@ -37,7 +38,7 @@ export const paidByHand = (order: Order): boolean => WAYS.some((way) => way === 
 /** Editing the boxes, reviewing what sending them does, or sending them. */
 export type Step = "editing" | "checking" | "saving";
 
-/** A reference used already is said on its box; any other refusal by the box it names, else under the form. */
+/** A reference used already is said on its box; any other refusal by the box it names, else above its buttons. */
 export function refusedAt(errors: Readonly<Record<string, string>>, failure: Failure | null) {
   return (box: string) =>
     box === "reference" && failure?.code === "reference_used"
@@ -48,7 +49,8 @@ export function refusedAt(errors: Readonly<Record<string, string>>, failure: Fai
 /** The boxes reviewed, or Review and Cancel beneath them. */
 export function ReviewOrSend(props: {
   step: Step;
-  ready: boolean;
+  /** The press of Review, once nothing is missing. */
+  press: ReturnType<typeof useMissing>["press"];
   check: { lines: readonly string[]; warnings?: readonly string[] };
   setStep: (step: Step) => void;
   send: () => Promise<void>;
@@ -60,10 +62,9 @@ export function ReviewOrSend(props: {
         <CancelButton onClick={props.onCancel} />
         <Button
           variant="primary"
-          disabled={!props.ready}
-          onClick={() => {
+          onClick={props.press(() => {
             props.setStep("checking");
-          }}
+          })}
         >
           {copy.pay.review}
         </Button>
@@ -227,6 +228,15 @@ function PaymentForm(props: {
   const [failure, setFailure] = useState<Failure | null>(null);
   const errors = { ...copy.errors, amount: copy.pay.onlyPrice(rupees(order.amount)) };
   const reference = draft.reference.trim().toUpperCase();
+  const missing = useMissing<string>(
+    {
+      amount: draft.amount.trim() === "" ? "" : null,
+      method: draft.way === "" ? "" : null,
+      reference: reference === "" ? "" : null,
+      paid_on: draft.paidOn === "" ? "" : null,
+    },
+    refusedAt(errors, failure),
+  );
   const send = async () => {
     if (draft.way === "") return;
     setStep("saving");
@@ -261,21 +271,16 @@ function PaymentForm(props: {
           setDraft({ ...draft, ...change });
           setStep("editing");
         }}
-        refused={refusedAt(errors, failure)}
+        refused={missing.at}
       />
+      <Refused errors={errors} failed={failure?.code === "reference_used" ? null : failure} boxes={PAYMENT_BOXES} />
       <ReviewOrSend
         step={step}
-        ready={draft.amount.trim() !== "" && draft.way !== "" && reference !== "" && draft.paidOn !== ""}
+        press={missing.press}
         check={{ lines }}
         setStep={setStep}
         send={send}
         onCancel={props.onCancel}
-      />
-      <FormRefusal
-        className={form.error}
-        errors={errors}
-        failure={failure?.code === "reference_used" ? null : failure}
-        boxes={PAYMENT_BOXES}
       />
     </div>
   );

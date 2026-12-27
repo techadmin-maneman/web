@@ -44,8 +44,8 @@
 }
 
 /* A day with none, or leave, said 8 px under the day's name as its visits are. */
-.section > p,
-.section > div > p:only-child {
+.section > div:has(> p:only-child),
+.section > div:not(.none) > div:has(> p:only-child) {
   padding: 0;
 }
 

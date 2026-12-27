@@ -197,7 +197,6 @@ function LineBoxes({ typed, type }: { typed: LineTyped; type: (next: LineTyped) 
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             maxLength={LONGEST.yes_when}
             value={typed.yesWhen}
             onChange={(event) => {

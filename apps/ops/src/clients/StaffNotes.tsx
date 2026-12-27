@@ -15,12 +15,14 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import type { Failure } from "@maneman/web-kit/refusal";
-import { useCallback, useRef, useState } from "react";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
 import { staffName } from "../lib/who.ts";
@@ -28,6 +30,7 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
+import { firstWords } from "./first-words.ts";
 
 const copy = staffNotes;
 
@@ -70,13 +73,13 @@ function NoteForm({
           />
         )}
       </Field>
+      <Refused className={styles.noteRefused} errors={copy.errors} failed={refused} />
       <div className={styles.noteActions}>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button variant="primary" busy={busy} busyLabel={copy.saving} onClick={() => void save()}>
           {copy.save}
         </Button>
       </div>
-      <FormRefusal className={styles.noteRefused} errors={copy.errors} failure={refused} boxes={[]} />
     </div>
   );
 }
@@ -102,7 +105,6 @@ function AddNoteForm(props: { clientId: string; onAdded: (notes: readonly Note[]
             <TextArea
               {...control}
               autoFocus
-              rows={3}
               value={body}
               maxLength={STAFF_NOTE_MAX_CHARS}
               onChange={(event) => {
@@ -130,14 +132,54 @@ function withChanging(notes: readonly Note[], changing: Changing | null): readon
 
 /** Taking a note off, and why the last one asked for stays. */
 function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void) {
-  const [refused, setRefused] = useState<Failure | null>(null);
-  const takeOff = async (note: string) => {
+  const [refused, setRefused] = useState<{ readonly note: Note; readonly said: string } | null>(null);
+  const takeOff = async (note: Note) => {
     setRefused(null);
-    const answer = await clientsApi.takeOffStaffNote(clientId, note);
-    if (answer.ok) onNotes(answer.body.notes);
-    else setRefused(answer);
+    const answer = await clientsApi.takeOffStaffNote(clientId, note.id);
+    if (!answer.ok) {
+      setRefused({ note, said: errorText(copy.errors, answer) });
+      return;
+    }
+    onNotes(answer.body.notes);
+    say({ words: SAID.removed });
   };
-  return { refused, takeOff };
+  return {
+    takeOff,
+    refusal: refused !== null && (
+      <RefusedPress row={firstWords(refused.note.body)} said={refused.said} again={() => void takeOff(refused.note)} />
+    ),
+  };
+}
+
+/** Saves a note changed, and closes its box, but no other's. */
+function useWrite(props: Pick<Parameters<typeof NoteList>[0], "clientId" | "onNotes" | "changing" | "setChanging">) {
+  const { clientId, onNotes, changing, setChanging } = props;
+  const latest = useRef(changing);
+  useLayoutEffect(() => {
+    latest.current = changing;
+  });
+  /** What was typed in each refused with its box gone: there again as it is taken up. */
+  const typed = useRef(new Map<string, string>());
+  const write = async (body: string, note: Note) => {
+    const replaces = note.id;
+    const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
+    // Another note may have been taken up meanwhile: its box stays, and what became of this one is said at the foot.
+    const isStill = latest.current?.note.id === replaces;
+    if (!answer.ok) {
+      if (!isStill) {
+        typed.current.set(replaces, body);
+        say({ words: `${firstWords(note.body)}: ${errorText(copy.errors, answer)}`, tone: "failed" });
+      }
+      return { code: answer.code, fields: answer.fields };
+    }
+    typed.current.delete(replaces);
+    onNotes(answer.body.notes);
+    if (isStill) setChanging(null);
+    say({ words: SAID.saved });
+    return null;
+  };
+  const wordsOf = (note: Note) => typed.current.get(note.id) ?? note.body;
+  return { write, wordsOf, forget: (note: Note) => typed.current.delete(note.id) };
 }
 
 /** The notes, the one being changed if any, and the box to add one. */
@@ -154,15 +196,10 @@ function NoteList(props: {
   setChanging: (changing: Changing | null) => void;
 }) {
   const { clientId, notes, onNotes, mayWrite, changing, setChanging } = props;
-  const write = async (body: string, replaces: string | null) => {
-    const answer = await clientsApi.writeStaffNote(clientId, body, replaces);
-    if (!answer.ok) return { code: answer.code, fields: answer.fields };
-    onNotes(answer.body.notes);
-    setChanging(null);
-    return null;
-  };
-  const { refused, takeOff } = useTakeOff(clientId, onNotes);
+  const { write, wordsOf, forget } = useWrite(props);
+  const { refusal, takeOff } = useTakeOff(clientId, onNotes);
   const close = () => {
+    if (changing !== null) forget(changing.note);
     setChanging(null);
   };
   const listed = withChanging(notes, changing);
@@ -173,7 +210,7 @@ function NoteList(props: {
         {listed.map((note, at) =>
           changing?.note.id === note.id ? (
             <li key={note.id}>
-              <NoteForm initial={note.body} onSave={(body) => write(body, note.id)} onCancel={close} />
+              <NoteForm initial={wordsOf(note)} onSave={(body) => write(body, note)} onCancel={close} />
             </li>
           ) : (
             <li key={note.id} className={styles.noteItem}>
@@ -191,7 +228,7 @@ function NoteList(props: {
                   >
                     {copy.change}
                   </RowButton>
-                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note.id)}>
+                  <RowButton icon={VERBS.delete} onClick={() => void takeOff(note)}>
                     {copy.takeOff}
                   </RowButton>
                 </span>
@@ -200,11 +237,7 @@ function NoteList(props: {
           ),
         )}
       </ul>
-      {refused !== null && (
-        <div className={styles.addNote}>
-          <FormRefusal errors={copy.errors} failure={refused} boxes={[]} />
-        </div>
-      )}
+      {refusal}
       {props.adding && (
         <Drawer title={copy.formTitle} onClose={props.onCancel}>
           <AddNoteForm

@@ -2,10 +2,10 @@
 // the panel on the Messages page where a Customer Care manager approves or declines those above the limit.
 
 import { firstShown, WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { VERBS } from "@maneman/brand/action-icons";
 import { Note } from "@maneman/ui/Note";
-import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { NoValue } from "@maneman/ui/NoValue";
 import {
@@ -30,6 +30,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import form from "@maneman/ui/forms.module.css";
@@ -42,7 +43,6 @@ import { foundBy } from "../lib/found-by.ts";
 import { calledOf } from "../lib/called.ts";
 import { useAccess } from "../lib/access.ts";
 import { useDaysAsked } from "../lib/days-asked.ts";
-import { useSaid } from "../lib/said.ts";
 import { Refusal, Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -113,6 +113,9 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ note: note.trim() === "" ? WAITING_FOR.note : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const give = () =>
     once(async () => {
       setFailure(null);
@@ -124,19 +127,13 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
       props.onGiven(answer.body.state === "given" ? copy.given(visits) : copy.awaiting);
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void give();
-      }}
-    >
+    <form onSubmit={missing.press(give)}>
       <div className={form.fields}>
         <Choices visits={visits} reason={reason} onVisits={setVisits} onReason={setReason} failure={failure} />
-        <Field label={copy.note} className={form.field} error={boxError(copy.errors, failure, "note")}>
+        <Field label={copy.note} className={form.field} error={missing.at("note")}>
           {(control) => (
             <TextArea
               {...control}
-              rows={3}
               maxLength={REASON_MAX_CHARS}
               value={note}
               onChange={(event) => {
@@ -146,36 +143,27 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={note.trim() === ""}
-          aria-describedby={describedBy("remedy-waits", note.trim() === "")}
-        >
+        <Button type="submit" variant="primary" busy={busy}>
           {copy.give}
         </Button>
       </FormActions>
-      <Missing id="remedy-waits" what={note.trim() === "" ? WAITING_FOR.note : null} />
-      <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
     </form>
   );
 }
 
-/** Free visits given from the chat, in a drawer beside it, and what came of the last. */
+/** Free visits given from the chat, in a drawer beside it. */
 export function RemedyForm({ personId }: { readonly personId: string }) {
-  const [said, say] = useSaid();
   return (
     <div className={styles.action}>
-      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <DrawerButton size="small" icon={VERBS.remedy} label={copy.open}>
         {(close) => (
           <RemedyFields
             personId={personId}
             onGiven={(words) => {
-              say(words);
+              say({ words });
               close();
             }}
             onCancel={close}
@@ -338,6 +326,7 @@ export function RemediesPanel() {
       const why = copy.refused(whom(remedy), errorText(copy.errors, answer));
       setRefused((others) => [...others.filter((each) => each !== why), why]);
     }
+    if (answer.ok) say({ words: approve ? copy.given(remedy.visits) : SAID.saved });
     if (answer.ok || answer.code === "not_found") retry();
   };
   return (

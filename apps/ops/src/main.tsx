@@ -1,4 +1,5 @@
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
+import { answerTheWorker } from "@maneman/web-kit/mid-act";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
@@ -11,6 +12,8 @@ import "./styles/global.css";
 
 reportUncaughtErrors();
 keepTheKeyboard();
+// A tap on a notification asks before it leaves a page with words in it (packages/web-kit/sw-open.ts).
+if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
 

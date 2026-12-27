@@ -12,7 +12,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { enterSheet } from "./sheetHistory.ts";
-import { hasBeside } from "./useBeside.ts";
+import { hasBeside } from "./has-beside.ts";
 import { topmost, useModal } from "./useModal.ts";
 
 export interface WaysOut {

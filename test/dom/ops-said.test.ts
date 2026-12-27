@@ -1,9 +1,11 @@
-// What a console screen says it did (apps/ops/src/lib/said.ts), in its toast: the same words said again show again.
+// What a console screen says it did (apps/ops/src/lib/said.ts), in the message at the foot of the window: the same words
+// said again show again.
 
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useSaid } from "../../apps/ops/src/lib/said.ts";
+import { Messages } from "../../packages/ui/Messages.tsx";
 import { Toast } from "../../packages/ui/Toast.tsx";
 
 function Screen() {
@@ -18,6 +20,7 @@ function Screen() {
     null,
     save,
     said !== null && createElement(Toast, { key: said.nth, children: said.words }),
+    createElement(Messages),
   );
 }
 

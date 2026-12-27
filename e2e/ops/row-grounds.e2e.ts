@@ -1,23 +1,26 @@
 // A row stands on one ground in every state it can be in, to its last cell, in light and in dark: shut, open or chosen,
 // each at rest, under the pointer and held down; in a table whose last column holds buttons, one without, a phone's list,
-// a list that opens to cards, the lines beneath an open row, a fold, the chats, and what a search found. Each ground is
-// told from the one before it, and every word on it is read at 4.5:1 as drawn (WCAG 1.4.3). Every name is made up.
+// a list that opens to cards, the lines beneath an open row, those ticked or refused among them, a fold, the chats, and
+// what a search found. Each ground is told from the one before it, and every word on it is read at 4.5:1 as drawn
+// (WCAG 1.4.3). Every name is made up.
 
 import type { Page } from "@playwright/test";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { clientCity } from "../../apps/ops/src/content/client-city.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { marketing } from "../../apps/ops/src/content/marketing.ts";
+import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { ratio, three } from "../row-looks.ts";
 import { expect, test } from "../support.ts";
-import { answer, json } from "./answer.ts";
+import { answer, fails, json } from "./answer.ts";
 import { openClient, READ_RECORD } from "./clients-fixtures.ts";
 import { CLIENT, NEW_RECORD } from "./fixtures.ts";
 import { ARJUN, chats, threadOf, type Conversation } from "./fixtures/chats.ts";
 import { KITS } from "./fixtures/kits.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { allBut } from "./fixtures/whoami.ts";
-import { openToSend } from "./stock-to-send-fixtures.ts";
+import { LATE_TRANSFER, openToSend } from "./stock-to-send-fixtures.ts";
 
 const kits = async (page: Page, mayChange: boolean) => {
   await answer(page, {
@@ -83,6 +86,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(rest, "the card's own ground, as a shut row's").toBe(shut);
     });
   }
+
+  test(`an open row and its lines keep one ground ticked, and with a press refused, ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await openToSend(page, {
+      [`POST /api/stock/transfers/${LATE_TRANSFER}/send-back`]: fails(503, "unavailable"),
+    });
+    const main = page.getByRole("main");
+    const opener = page.getByRole("button", { name: /^Tape strips/ });
+    await expect(opener, "the item needed first opens by itself").toHaveAttribute("aria-expanded", "true");
+    const lines = main.locator("tbody").filter({ has: opener }).locator("tr:not(:has([aria-expanded])) > th");
+    await expect(lines).toHaveCount(2);
+    const plain = [await three(page, opener, "open"), await three(page, lines.last(), "a line")];
+    const box = main.getByRole("checkbox", { name: tables.choose("Tape strips"), exact: true });
+    await box.click();
+    await expect(box).toBeChecked();
+    await main.getByRole("button", { name: stockTransit.sendBackLabel("Tape strips", "National warehouse") }).click();
+    await expect(page.getByRole("alert")).toContainText("Tape strips");
+    expect(await three(page, opener, "ticked")).toEqual(plain[0]);
+    expect(await three(page, lines.last(), "a line ticked")).toEqual(plain[1]);
+    expect(await three(page, lines.first(), "the line refused")).toEqual(plain[1]);
+  });
 
   test(`an ad beneath its campaign is one ground in every state, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });

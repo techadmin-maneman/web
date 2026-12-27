@@ -273,10 +273,12 @@ test("lets the technician check in to a visit today past the geofence, with a re
 
   const panel = page.getByRole("dialog", { name: "Allow Imran Qureshi to check in" });
   const confirm = panel.getByRole("button", { name: opsCopy.dispatch.drawer.letIn });
-  await expect(confirm).toBeDisabled();
+  await confirm.click();
+  expect(sent).toEqual([]);
   await panel.getByRole("textbox", { name: opsCopy.dispatch.letIn.reason }).fill("The pin is at the society gate");
   await confirm.click();
-  await expect(panel.getByRole("status")).toContainText("Imran Qureshi can check in now");
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText(opsCopy.dispatch.letIn.done("Imran Qureshi"));
   expect(sent).toEqual([{ reason: "The pin is at the society gate" }]);
 });
 
@@ -441,8 +443,9 @@ test("sends a landed step back to the technician with what to fix, and says so b
   const words = opsCopy.dispatch.drawer.story.sendBack;
   await story.getByRole("button", { name: words.action }).click();
   const confirm = story.getByRole("button", { name: words.confirm });
-  await expect(confirm).toBeDisabled();
-  await expect(story.getByText(words.needsReason)).toHaveCount(1);
+  await confirm.click();
+  await expect(story.getByRole("textbox", { name: words.reason })).toBeFocused();
+  expect(sent).toEqual([]);
   // Beside its Cancel, not over it.
   const cancel = await story.getByRole("button", { name: DISMISS.cancel }).boundingBox();
   expect(cancel?.y).toBe((await confirm.boundingBox())?.y);

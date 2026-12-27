@@ -185,7 +185,6 @@ describe("a sheet under a finger", () => {
     act(() => {
       root.render(
         createElement(ConfirmSheet, {
-          onPaper: true,
           title: "Sure?",
           yes: "Yes",
           no: "No",
@@ -194,6 +193,6 @@ describe("a sheet under a finger", () => {
         }),
       );
     });
-    expect(document.querySelector("dialog [aria-hidden]")).toBeNull();
+    expect(document.querySelector("dialog [aria-hidden]:not(button *)")).toBeNull();
   });
 });

@@ -117,7 +117,7 @@ export const kits = {
     send: "Send",
     sent: "Items sent.",
     /** What Send waits for. */
-    waits: { item: "Add an item", quantity: "Enter a quantity", check: "Check the quantities." },
+    waits: { item: "Add an item", quantity: "Enter a quantity" },
   },
   /** What the place sent from holds of an item: "14 in the warehouse", "3 at Gurgaon hub". */
   held: (count: number, at: { readonly kind: string; readonly name: string }, short: boolean) => {

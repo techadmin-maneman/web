@@ -4,11 +4,13 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { aboveFoot, lastReached, versionWaiting } from "../version-waiting.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
+import { fakeServiceInstead } from "./fake-service-instead.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
-import { startedThrough } from "./steps-fixtures.ts";
+import { shots, startedThrough, stepAction } from "./steps-fixtures.ts";
 import { closeUnsent } from "./unsent-sos.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -206,3 +208,151 @@ test("shares where the phone is every two minutes while a visit is under way", a
   await expect.poll(() => fake.positions.length).toBeGreaterThan(before);
   expect(fake.positions.at(-1)).toMatchObject({ lat: 28.39, lng: 77.07 });
 });
+
+/** Whether a press in the middle of the SOS reaches it, once the sheet has slid in. */
+async function reached(page: Page): Promise<boolean> {
+  await page
+    .getByRole("dialog", { name: safety.title })
+    .evaluate((sheet) => Promise.all(sheet.getAnimations().map((moving) => moving.finished)));
+  return sos(page).evaluate((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+}
+
+/** How far the message stands above the sheet's title. */
+async function room(page: Page): Promise<number> {
+  const said = await page.locator("[data-messages]").getByRole("status").boundingBox();
+  const title = await page.getByRole("heading", { name: safety.title }).boundingBox();
+  if (said === null || title === null) throw new Error("no message, or no Safety");
+  return title.y - said.y - said.height;
+}
+
+/** How far the message stands above the SOS: the whole of it, not its middle alone. */
+async function clearOfSos(page: Page): Promise<number> {
+  const said = await page.locator("[data-messages]").getByRole("status").boundingBox();
+  const button = await sos(page).boundingBox();
+  if (said === null || button === null) throw new Error("no message, or no SOS");
+  return button.y - said.y - said.height;
+}
+
+for (const height of [844, 664, 568]) {
+  test.describe(`with a message said, on a phone ${String(height)} px high`, () => {
+    test.use({ viewport: { width: height === 568 ? 320 : 390, height }, reducedMotion: "no-preference" });
+
+    test("the SOS is never beneath it", async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      await atTheDoor(page);
+      await page.goto(`/jobs/${JOB_ID}`);
+      await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+      const said = page.locator("[data-messages]").getByRole("status");
+      await expect(said).toHaveText(techCopy.notHome.door.arrived("40 m"));
+      await page.getByRole("button", { name: safety.open }).click();
+      expect(await reached(page)).toBe(true);
+      await expect(said).toBeVisible();
+      expect(await room(page)).toBeGreaterThan(0);
+      // Were the sheet to grow, the message would go up with it, or stand above its foot where the window has no room.
+      await page.getByRole("dialog", { name: safety.title }).evaluate((sheet) => {
+        const panel = sheet.firstElementChild;
+        if (panel instanceof HTMLElement) panel.style.minHeight = `${String(panel.offsetHeight + 80)}px`;
+      });
+      if (height > 568) await expect.poll(() => room(page)).toBeGreaterThan(0);
+      await expect.poll(() => clearOfSos(page)).toBeGreaterThan(0);
+      expect(await reached(page)).toBe(true);
+    });
+
+    test("a new version waits until Safety is closed", async ({ page }) => {
+      await versionWaiting(page);
+      const fake = await fakeTech(page);
+      await atTheDoor(page);
+      startedThrough(fake, "before_photos");
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await expect(ready).toBeVisible();
+      await page.getByRole("button", { name: safety.open }).click();
+      expect(await reached(page)).toBe(true);
+      await expect(ready).toHaveCount(0);
+      await closeUnsent(page);
+      await expect(ready).toBeVisible();
+    });
+
+    test("a new version leaves the page's last control to be scrolled to and pressed", async ({ page }) => {
+      await versionWaiting(page);
+      const fake = await fakeTech(page);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+      await expect(ready).toBeVisible();
+      await expect.poll(() => lastReached(page)).toBe(true);
+
+      fake.type = "consultation";
+      fake.mayBeService = true;
+      await fakeServiceInstead(page, fake, {
+        offer: { minutes: 60, ends_at: "2026-12-21T05:10:00.000Z", price: 120_000 },
+        refusal: null,
+      });
+      startedThrough(fake, "before_photos");
+      await page.goto(`/jobs/${JOB_ID}/checklist`);
+      await expect(page.getByRole("button", { name: techCopy.steps.serviceInstead.action })).toBeVisible();
+      await expect(ready).toBeVisible();
+      await expect.poll(() => lastReached(page)).toBe(true);
+      // The words set larger while it stands, it grows, and the room with it.
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "130%";
+      });
+      await expect.poll(() => lastReached(page)).toBe(true);
+      const spills = await page
+        .getByRole("button", { name: techCopy.steps.serviceInstead.action })
+        .evaluate((button) => button.scrollHeight - button.clientHeight);
+      expect(spills).toBeLessThanOrEqual(0);
+    });
+
+    test("a new version waits while the camera is open, its tiles and shutter clear", async ({ page }) => {
+      await versionWaiting(page);
+      await fakeTech(page);
+      await atTheDoor(page);
+      const ready = page.getByRole("button", { name: techCopy.update.action });
+      await page.goto(`/jobs/${JOB_ID}/before-photos`);
+      const shutter = page.getByRole("button", { name: techCopy.capture.take });
+      await expect(shutter).toBeEnabled();
+      // Seen on the plan, so the version is known to be waiting as the camera opens again.
+      await page.getByRole("button", { name: techCopy.capture.close }).click();
+      await expect(ready).toBeVisible();
+      await page.goBack();
+      await expect(shutter).toBeEnabled();
+      await expect(ready).toHaveCount(0);
+      await shutter.click();
+      await expect(page.getByText(shots(1), { exact: true })).toBeVisible();
+      await expect(ready).toHaveCount(0);
+    });
+
+    test("what was said at the door stands clear of the camera's shutter", async ({ page }) => {
+      const fake = await fakeTech(page);
+      fake.startsAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      await atTheDoor(page);
+      await page.goto(`/jobs/${JOB_ID}`);
+      await page.getByRole("button", { name: techCopy.notHome.arrived.action }).click();
+      const said = page.locator("[data-messages]").getByRole("status");
+      await expect(said).toHaveText(techCopy.notHome.door.arrived("40 m"));
+      await page.getByRole("button", { name: techCopy.notHome.door.take, exact: true }).click();
+      const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
+      await expect(shutter).toBeVisible();
+      const [message, key] = [await said.boundingBox(), await shutter.boundingBox()];
+      if (message === null || key === null) throw new Error("no message, or no shutter");
+      expect(message.y + message.height).toBeLessThan(key.y);
+    });
+
+    test("a new version stands clear of a step's action, and of the line it gains above it", async ({ page }) => {
+      await versionWaiting(page);
+      const fake = await fakeTech(page);
+      startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
+      await page.goto(`/jobs/${JOB_ID}/sign-off`);
+      await expect(page.getByRole("button", { name: techCopy.update.action })).toBeVisible();
+      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
+      await stepAction(page).click();
+      await expect(page.locator("[data-page-foot] p")).toHaveText(techCopy.signOff.unfinished);
+      await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
+    });
+  });
+}

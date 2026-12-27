@@ -1,7 +1,6 @@
 /*
- * A deletion request, opened in its drawer (./DeletionsScreen.tsx). The erasure's confirmation is the Technicians
- * page's revoke carried further: the warning in red, then what is destroyed and what is kept, then a check that the
- * request came from the client, before the button is usable at all.
+ * A deletion request, opened in its drawer (./DeletionsScreen.tsx), and the ticks an erasure's question asks for
+ * (./EraseQuestion.tsx).
  */
 
 /* ---- One request ----------------------------------------------------------- */
@@ -24,28 +23,7 @@
   color: var(--ui-text-muted);
 }
 
-/* ---- The confirmation ------------------------------------------------------ */
-
-.confirm {
-  max-width: var(--measure-column);
-  margin-top: var(--sp-16);
-  padding: var(--sp-16) var(--sp-16);
-  border: var(--hairline) solid var(--status-error);
-  border-radius: var(--radius-card);
-}
-
-/* The panel takes focus as it opens, so the outline has to be its own. */
-.confirm:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline: var(--focus-width) solid var(--status-error);
-  outline-offset: var(--focus-offset);
-}
-
-.warning {
-  margin: 0;
-  color: var(--status-error);
-}
+/* ---- What is confirmed before an erasure ------------------------------------ */
 
 .checkLine {
   margin-top: var(--sp-16);

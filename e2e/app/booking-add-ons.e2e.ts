@@ -100,6 +100,9 @@ test("ticks and unticks an add-on from a tap near its box's edge", async ({ page
     .locator("label")
     .filter({ has: page.getByRole("checkbox", { name: /^Dye/ }) })
     .locator("..");
+  await expect(boxOf(page, "Dye")).not.toBeChecked();
+  // The sheet takes no press until it can be read, and a tap on what is no control does not wait for that.
+  await expect(page.locator("dialog[data-unread]")).toHaveCount(0);
   await box.click({ position: { x: 4, y: 4 } });
   await expect(boxOf(page, "Dye")).toBeChecked();
   await box.click({ position: { x: 4, y: 4 } });

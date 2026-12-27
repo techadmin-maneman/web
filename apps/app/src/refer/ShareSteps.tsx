@@ -7,7 +7,7 @@ import { classes } from "@maneman/ui/classes";
 import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { whatsappShare } from "@maneman/web-kit/whatsapp";
 import type { Refer } from "../api.ts";
@@ -108,7 +108,7 @@ export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
   return (
     <div className={referSheet.sheet}>
       <p className={typeLook("body", referSheet.line)}>
-        <NoticeLine
+        <ConsentLine
           line={{ says: profile.referralCards.line, link: null }}
           href={noticeUrl("photos")}
           more={CLIENT_WORDS.noticeMore}

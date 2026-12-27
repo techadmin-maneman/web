@@ -13,10 +13,13 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
 import { usePressed } from "@maneman/ui/usePressed";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
@@ -119,7 +122,10 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 }
 
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
-  const { busy, failure, send } = useSend(props.onChanged);
+  const { busy, failure, send } = useSend(() => {
+    say({ words: SAID.removed });
+    props.onChanged();
+  });
   const pressed = usePressed(busy);
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (
@@ -173,6 +179,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   const others = props.team.filter((each) => each.on_team && each.email !== props.member.email);
   const [asking, setAsking] = useState(false);
   const [to, setTo] = useState(others[0]?.email ?? "");
+  const missing = useMissing({ to: to === "" ? "" : null });
   const { busy, failure, send } = useSend(() => {
     setAsking(false);
     void props.onDone();
@@ -195,7 +202,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   return (
     <div className={styles.teamForm}>
       <div className={form.fields}>
-        <Field label={copy.moveAllTo} className={form.wide}>
+        <Field label={copy.moveAllTo} className={form.wide} error={missing.at("to")}>
           {(control) => (
             <Select
               {...control}
@@ -214,6 +221,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
           )}
         </Field>
       </div>
+      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <CancelButton
           onClick={() => {
@@ -223,13 +231,11 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         <Button
           variant="primary"
           busy={busy}
-          disabled={to === ""}
-          onClick={() => void send(() => careApi.moveAllClients(props.member.email, to))}
+          onClick={missing.press(() => send(() => careApi.moveAllClients(props.member.email, to)))}
         >
           {copy.move}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} />
     </div>
   );
 }
@@ -274,7 +280,9 @@ function MemberRecord(props: {
           member={member}
           onDone={async (added) => {
             setAdding(false);
-            if (added) await reread();
+            if (!added) return;
+            say({ words: SAID.added });
+            await reread();
           }}
         />
       )}
@@ -306,7 +314,7 @@ export function CareTeam() {
   const { loaded, reread, retry } = useLiveLoad(load, EVERY_MS);
   const [open, setOpen] = useState<string | null>(null);
   const mayManage = useAccess().mayCall("POST /api/care-team/days-off");
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <PanelLoading people />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const { team } = loaded.value;
   if (team.length === 0) {

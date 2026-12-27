@@ -4,25 +4,27 @@
 
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useRef, useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
-import { Refused } from "@maneman/ui/Refusal";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
 import { SpendImport } from "./SpendImport.tsx";
-import { dayOf, SpendTable } from "./SpendTable.tsx";
+import { dayOf, entryName, SpendFilters, SpendTable } from "./SpendTable.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -143,6 +145,9 @@ function SpendForm({
   });
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
+  const missing = useMissing({ amount: isRupees(draft.amount) ? null : "" }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const add = () =>
     once(async () => {
       setFailure(null);
@@ -163,49 +168,69 @@ function SpendForm({
       onAdded(answer.body);
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void add();
-      }}
-    >
+    <form onSubmit={missing.press(add)}>
       <SpendFields
         list={list}
         draft={draft}
         onDraft={(change) => {
           setDraft({ ...draft, ...change });
         }}
-        refused={(box) => boxError(copy.errors, failure, box)}
+        refused={missing.at}
       />
+      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
-        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding} disabled={!isRupees(draft.amount)}>
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding}>
           {copy.add}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
     </form>
   );
 }
 
 const latestFirst = (one: SpendEntry, other: SpendEntry) => dayOf(other).localeCompare(dayOf(one));
 
+/** One entry taken off by its own row, and the last that was refused. */
+function useRemoving(takeOff: (ids: ReadonlySet<string>) => void) {
+  const [kept, setKept] = useState<{ readonly entry: SpendEntry; readonly failure: Failure } | null>(null);
+  // Those on their way, each pressed once: another's Remove goes beside it.
+  const going = useRef(new Set<string>());
+  const remove = async (entry: SpendEntry) => {
+    if (going.current.has(entry.id)) return;
+    going.current.add(entry.id);
+    setKept(null);
+    const answer = await spendApi.remove(entry.id);
+    going.current.delete(entry.id);
+    if (answer.ok) say({ words: SAID.removed });
+    if (answer.ok) takeOff(new Set([entry.id]));
+    else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
+  };
+  return { kept, remove };
+}
+
 function Spend(props: { onImported: (rows: number, already: number) => void }) {
   const [loaded, retry, setList] = useLoad(spendApi.list);
   const list = valueOfLoad(loaded);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const access = useAccess();
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (list === null) return <PanelLoading />;
   const takeOff = (ids: ReadonlySet<string>) => {
     setList((now) => ({ ...now, entries: now.entries.filter((entry) => !ids.has(entry.id)) }));
   };
-  const remove = async (id: string) => {
-    setFailure(null);
-    const answer = await spendApi.remove(id);
-    if (answer.ok) takeOff(new Set([id]));
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
+  const { kept, remove } = useRemoving(takeOff);
+  const access = useAccess();
+  if (loaded.state !== "loaded" || list === null) {
+    return (
+      <>
+        <WaitingAction loaded={loaded} label={copy.addOne} may={access.mayCall("POST /api/spend")} />
+        <WaitingAction
+          loaded={loaded}
+          label={copy.importOne}
+          icon={VERBS.upload}
+          may={access.mayCall("POST /api/spend") && access.mayCall("POST /api/spend/import")}
+        />
+        <SpendFilters />
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </>
+    );
+  }
   return (
     <>
       {access.mayCall("POST /api/spend") && (
@@ -217,6 +242,7 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
                 onAdded={(entry) => {
                   setList((now) => ({ ...now, entries: [entry, ...now.entries].sort(latestFirst) }));
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />
@@ -237,11 +263,17 @@ function Spend(props: { onImported: (rows: number, already: number) => void }) {
           )}
         </PageActions>
       )}
-      <Refused failed={failure} errors={copy.errors} />
+      {kept !== null && (
+        <RefusedPress
+          row={entryName(kept.entry)}
+          said={errorText(copy.errors, kept.failure)}
+          again={() => void remove(kept.entry)}
+        />
+      )}
       <SpendTable
         entries={list.entries}
         mayRemove={access.mayCall("POST /api/spend/{id}/remove")}
-        onRemove={(id) => void remove(id)}
+        onRemove={(entry) => void remove(entry)}
         onRemoved={takeOff}
       />
     </>

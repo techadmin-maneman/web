@@ -2,7 +2,7 @@
 
 /* Beneath a form's agreement: the terms and privacy notice that apply, each a link (./LegalLinks.tsx). */
 .legal {
-  padding-left: calc(var(--check-box-size) + var(--sp-8));
+  padding-left: calc(var(--check-box-size) + var(--sp-12));
   color: var(--site-text-muted);
 }
 

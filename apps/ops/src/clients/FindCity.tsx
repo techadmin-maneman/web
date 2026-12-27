@@ -111,6 +111,8 @@ function Find({
 export function FindCity(props: FindProps) {
   const [loaded, retry] = useLoad(clientsApi.citiesToFind);
   if (loaded.state === "loaded") return <Find {...props} cities={loaded.value} />;
+  // Among a form's boxes it comes shut, a box alone; in a row of its own it comes with its cities open beneath it.
+  if (loaded.state === "loading" && props.inForm === true) return <PanelLoading shape="box" />;
   return (
     <div className={styles.coming}>
       {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}

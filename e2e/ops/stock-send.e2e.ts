@@ -117,7 +117,9 @@ test("sends another amount from another place", async ({ page }) => {
   ]);
   await from.selectOption("central");
   await drawer(page).getByRole("textbox").fill("");
-  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toBeDisabled();
+  await press(page, copy.drawer.send.transfer);
+  await expect(drawer(page).getByRole("textbox")).toBeFocused();
+  expect(sent).toEqual([]);
   await drawer(page).getByRole("textbox").fill("3");
   await press(page, copy.drawer.send.transfer);
   await expect(drawer(page)).toHaveCount(0);
@@ -180,7 +182,9 @@ test("takes a piece off and adds another, the number and the labels always the s
   await expect(howMany(page)).toHaveValue("1");
   await press(page, stockLabels.removeLabel("MM-ACT-0000003-C"));
   await expect(chosen(page)).toHaveCount(0);
-  await expect(drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true })).toBeDisabled();
+  await press(page, copy.drawer.send.transfer);
+  await expect(howMany(page)).toBeFocused();
+  expect(sent).toEqual([]);
   await howMany(page).fill("3");
   await expect(chosen(page)).toHaveCount(3);
   await press(page, stockLabels.removeLabel("MM-ACT-0000002-B"));
@@ -492,7 +496,9 @@ test("asks where to send what its city has nowhere for", async ({ page }) => {
   });
   await act(page, copy.transferLabel("Bonding glue", copy.nobody));
   const send = drawer(page).getByRole("button", { name: copy.drawer.send.transfer, exact: true });
-  await expect(send).toBeDisabled();
+  await send.click();
+  await expect(drawer(page).getByRole("combobox", { name: copy.columns.to })).toBeFocused();
+  expect(sent).toEqual([]);
   // Named by where it leaves alone, until where it goes is chosen.
   const parcel = drawer(page).getByRole("heading", { level: 3 }).locator("span").first();
   await expect(parcel).toHaveText("Gurgaon stockroom");

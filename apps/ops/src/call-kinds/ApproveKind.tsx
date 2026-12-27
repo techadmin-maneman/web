@@ -6,7 +6,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -181,7 +181,6 @@ export function ApproveKind(props: Props) {
           {copy.approve.anyway}
         </Button>
       )}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
@@ -219,6 +218,7 @@ export function ApproveKind(props: Props) {
           {...{ before, now: draft.shape, files: read.files }}
         />
       ))}
+      {refusal !== null && <Refusal said={refusal} />}
     </Drawer>
   );
 }

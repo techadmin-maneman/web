@@ -51,21 +51,14 @@ const offerOf = (advance: Advance): Offer | null =>
       };
 
 /** The advance's light sheet, as Change to a service's: the figures, one line, and the one action. */
-function AdvanceSheet(props: { offer: Offer; busy: boolean; onSend: () => void; onClose: () => void }) {
+function AdvanceSheet(props: { offer: Offer; onSend: () => void; onClose: () => void }) {
   const { offer } = props;
   return (
     <Sheet
       title={copy.sheet.title}
       closeLabel={copy.sheet.close}
-      held={props.busy}
       foot={
-        <Button
-          variant="primary"
-          size="action"
-          busy={props.busy}
-          busyLabel={closeOut.payment.sending}
-          onClick={props.onSend}
-        >
+        <Button variant="primary" size="action" onClick={props.onSend}>
           {copy.sheet.send}
         </Button>
       }
@@ -130,15 +123,13 @@ function AdvanceAsk(props: {
   step: "offer" | "sure";
   offer: Offer;
   who: string;
-  busy: boolean;
   onStep: (step: "offer" | "sure" | null) => void;
-  onSend: () => void;
+  onSend: () => Promise<null>;
 }) {
   const { offer, onStep } = props;
   return props.step === "offer" ? (
     <AdvanceSheet
       offer={offer}
-      busy={props.busy}
       onSend={() => {
         onStep("sure");
       }}
@@ -148,10 +139,9 @@ function AdvanceAsk(props: {
     />
   ) : (
     <ConfirmSheet
-      onPaper
-      safeLast
       title={copy.sure.title(props.who, rupees(offer.amount))}
       yes={copy.sheet.send}
+      sending={closeOut.payment.sending}
       no={copy.sure.no}
       onYes={props.onSend}
       onNo={() => {
@@ -182,10 +172,8 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
     setSends((was) => afterFailure(was, code));
     say((copy.failed as Partial<Record<string, string>>)[code] ?? copy.failed.unknown);
   };
-  const send = () =>
-    once(async () => {
-      // Back to the sheet, its button saying it is sending, until the answer comes.
-      setStep("offer");
+  const send = async () => {
+    await once(async () => {
       const answer = await api.sendAdvance(job.id);
       setStep(null);
       if (!answer.ok) {
@@ -198,6 +186,9 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
       setStanding(standing);
       say(outcome === "sent" ? copy.said.sent : lineOf(standing));
     });
+    // What came of it is said on the page, a refusal too: a link that may have gone is not sent again from here.
+    return null;
+  };
   // A link that closed is read again, for the figures a new one would ask for today; an open one has none of them.
   const readAgain = async () => {
     const read = await api.job(job.id);
@@ -245,7 +236,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
       </div>
       <SaidLine said={said} shown={state} wrong={sends.wrong} />
       {offer !== null && step !== null && (
-        <AdvanceAsk step={step} offer={offer} who={who} busy={busy} onStep={setStep} onSend={() => void send()} />
+        <AdvanceAsk step={step} offer={offer} who={who} onStep={setStep} onSend={send} />
       )}
     </section>
   );

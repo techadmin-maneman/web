@@ -2,7 +2,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -43,7 +43,13 @@ export function StaffTaskDone({
           {copy.done}
         </RowButton>
       )}
-      {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
+      {failed !== null && (
+        <RefusedPress
+          row={task.detail ?? undefined}
+          said={errorText(copy.errors, { code: failed })}
+          again={() => void mark()}
+        />
+      )}
     </>
   );
 }

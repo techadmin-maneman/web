@@ -3,7 +3,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { type Loaded, useLoad } from "@maneman/ui/useLoad";
-import { type RefObject, useCallback } from "react";
+import { useCallback, type ComponentProps } from "react";
 import { type ChargePreview } from "../api.ts";
 import { noShows } from "../content.ts";
 import { paymentsApi } from "./payments-api.ts";
@@ -16,27 +16,15 @@ export const keepsNothing = (preview: Loaded<ChargePreview>): boolean =>
 
 export function ChargeButton(props: {
   caseId: string;
-  sending: boolean;
   disabled: boolean;
-  waits: string | undefined;
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  onClick: () => void;
+  onClick: ComponentProps<typeof Button>["onClick"];
 }) {
   const { caseId } = props;
   const [preview] = useLoad(useCallback(() => paymentsApi.chargePreview(caseId), [caseId]));
   const closes = keepsNothing(preview);
   const words = closes ? copy.closeNoShow : copy.charge;
   return (
-    <Button
-      variant="primary"
-      size="small"
-      ref={props.buttonRef}
-      busy={props.sending}
-      busyLabel={copy.deciding}
-      disabled={props.disabled}
-      aria-describedby={props.waits}
-      onClick={props.onClick}
-    >
+    <Button variant="primary" size="small" disabled={props.disabled} onClick={props.onClick}>
       {words}
     </Button>
   );

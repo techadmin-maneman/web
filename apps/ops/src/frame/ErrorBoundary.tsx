@@ -3,33 +3,36 @@
 // whole console, for a failure in the frame itself, offers a reload and the way in again.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { Broken } from "@maneman/ui/Broken";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { ErrorBoundary } from "@maneman/ui/ErrorBoundary";
 import { reportRenderError } from "@maneman/web-kit/client-errors";
 import type { ReactNode } from "react";
 import { broken } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
 import shared from "./states.module.css";
-import styles from "./error-boundary.module.css";
 
 const reload = () => {
   window.location.reload();
 };
 
-function Broken({ home }: { home: boolean }) {
+function Failure({ home }: { home: boolean }) {
   return (
-    <div className={typeLook("body", shared.failed)}>
-      <p role="alert">{broken.message}</p>
-      <div className={styles.actions}>
-        <Button variant="primary" size="small" onClick={reload}>
-          {broken.reload}
-        </Button>
-        {home && (
-          <ButtonLink variant="secondary" size="small" href="/" icon={VERBS.home}>
-            {broken.home}
-          </ButtonLink>
-        )}
-      </div>
+    <div className={shared.failed}>
+      <Broken
+        title={broken.message}
+        main={
+          <Button variant="primary" size="small" onClick={reload}>
+            {broken.reload}
+          </Button>
+        }
+        other={
+          home && (
+            <ButtonLink variant="secondary" size="small" href="/" icon={VERBS.home}>
+              {broken.home}
+            </ButtonLink>
+          )
+        }
+      />
     </div>
   );
 }
@@ -37,7 +40,7 @@ function Broken({ home }: { home: boolean }) {
 /** Round one page, inside the frame and keyed by its path, so a failure stays behind when ops move on. */
 export function PageBoundary({ children }: { children: ReactNode }) {
   return (
-    <ErrorBoundary fallback={<Broken home={false} />} onError={reportRenderError}>
+    <ErrorBoundary fallback={<Failure home={false} />} onError={reportRenderError}>
       {children}
     </ErrorBoundary>
   );
@@ -46,7 +49,7 @@ export function PageBoundary({ children }: { children: ReactNode }) {
 /** Round the whole console. */
 export function AppBoundary({ children }: { children: ReactNode }) {
   return (
-    <ErrorBoundary fallback={<Broken home />} onError={reportRenderError}>
+    <ErrorBoundary fallback={<Failure home />} onError={reportRenderError}>
       {children}
     </ErrorBoundary>
   );

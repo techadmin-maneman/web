@@ -23,7 +23,7 @@ import { hiddenLook, VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
-import { ops, safety as copy } from "../content.ts";
+import { ops, safety as copy } from "../content/first.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
 import {
@@ -248,7 +248,8 @@ function SafetySheet({
         onClose();
       }}
     >
-      <div className={styles.first}>
+      {/* Marked as its foot is, so a message with no room above the sheet stands clear of "I'm safe" too. */}
+      <div className={styles.first} data-panel-foot="">
         <Room lines={[["secondary", copy.sharing]]} />
         <span
           className={buttonLook({

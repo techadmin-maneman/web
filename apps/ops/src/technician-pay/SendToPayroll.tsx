@@ -74,7 +74,7 @@ function SendQuestion({ month, onRead, onSent, onClose }: SendProps & { readonly
       onAct={() => void send()}
       onClose={onClose}
     >
-      {statement.state === "loading" && <PanelLoading />}
+      {statement.state === "loading" && <PanelLoading shape="line" />}
       {statement.state === "failed" && <PanelFailed onRetry={retry} requestId={statement.requestId} />}
       {statement.state === "loaded" && <Note>{coveredBy(statement.value.lines)}</Note>}
     </AskFirst>

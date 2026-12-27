@@ -4,7 +4,7 @@
 // prompt's budget: "first load under 150 KB of gzipped JavaScript"
 // (docs/prompts/phase2-frontend.md), what the first screen loads. The client's
 // is 200 KB, for its redesign (docs/decisions/0252-client-app-redesign.md); the
-// technician app's is 158 KB, its sign-in and the SOS alone
+// technician app's is 148 KB, its sign-in and the SOS alone
 // (docs/decisions/0462-one-sheet-one-drawer-one-menu.md); the console's is 175 KB
 // (docs/decisions/0295-the-consoles-first-load.md); what the phone apps' service
 // workers keep has a ceiling of its own (docs/decisions/0284-the-first-screen-and-the-precache.md).
@@ -37,6 +37,11 @@ export interface SpaBuild {
    */
   readonly signedIn?: { readonly chunk: string; readonly budgetBytes: number };
   /**
+   * The most its one stylesheet may come to, in gzipped bytes, where the first paint is held to a slow phone's time: past
+   * about 30,000 it takes one round trip more to arrive, 150 ms.
+   */
+  readonly stylesheetBytes?: number;
+  /**
    * Whether its service worker keeps the build; the console's only shows a push
    * (docs/decisions/0388-every-message-in-the-chat.md), so it has no precache to hold to a budget.
    */
@@ -56,7 +61,7 @@ export interface BuildOptions {
 const BUDGET_BYTES: Readonly<Record<SpaBuild["app"], number>> = {
   app: 200 * 1024,
   ops: 175 * 1024,
-  tech: 158 * 1024,
+  tech: 148 * 1024,
 };
 
 /** Everything a phone app's service worker keeps, in gzipped bytes, which a first visit fetches after the first screen. */
@@ -157,7 +162,14 @@ export function precachedScripts(dist: string): string[] {
 const gzipped = (files: readonly string[]): number =>
   files.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0);
 
-/** Says what a build's JavaScript comes to against its budget, and stops the build where it is over. */
+/** Every stylesheet a build serves from its assets. */
+export function stylesheets(dist: string): string[] {
+  return readdirSync(`${dist}/assets`)
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => `${dist}/assets/${file}`);
+}
+
+/** Says what a build's files come to against its budget, and stops the build where it is over. */
 function heldTo(label: string, what: string, bytes: number, budget: number): void {
   console.log(`${what}: ${(bytes / 1024).toFixed(1)} KB gzipped, of a ${String(budget / 1024)} KB budget`);
   if (bytes > budget) {
@@ -198,6 +210,9 @@ export function buildSpa(build: SpaBuild, { environment, allowPlaceholders }: Bu
   if (build.signedIn !== undefined) {
     const { chunk, budgetBytes } = build.signedIn;
     heldTo(build.label, `${build.app} JavaScript, signed in`, gzipped(firstLoadScripts(dist, chunk)), budgetBytes);
+  }
+  if (build.stylesheetBytes !== undefined) {
+    heldTo(build.label, `${build.app} stylesheet`, gzipped(stylesheets(dist)), build.stylesheetBytes);
   }
   const kept = build.precache === false ? [] : precachedScripts(dist);
   if (kept.length > 0) heldTo(build.label, `${build.app} precache`, gzipped(kept), PRECACHE_BUDGET_BYTES);

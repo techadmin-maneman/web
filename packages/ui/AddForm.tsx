@@ -1,5 +1,5 @@
 // A new record's few boxes and its Add (docs/decisions/0212-editing-in-place.md): Enter or Add sends it, Cancel puts
-// it away. A refusal is said on the box it names, else under the form, and nothing typed is lost.
+// it away. A refusal is said on the box it names, else above its buttons, and nothing typed is lost.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
@@ -10,7 +10,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
 import { InDrawer } from "./Drawer.tsx";
-import { FormRefusal } from "./Refusal.tsx";
+import { Refused } from "./Refusal.tsx";
 import form from "./forms.module.css";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
@@ -72,13 +72,13 @@ export function AddForm<Body>(props: {
         <RefusedBoxes.Provider value={(box) => boxError(props.errors, failed, box)}>
           {props.children}
         </RefusedBoxes.Provider>
+        <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
         <FormActions>
           {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
           <Button variant="primary" type="submit" busy={busy} icon={VERBS.add}>
             {props.words.add}
           </Button>
         </FormActions>
-        <FormRefusal className={form.error} errors={props.errors} failure={failed} boxes={props.boxes} />
       </Fieldset>
     </form>
   );

@@ -62,6 +62,7 @@ export function SwitchOff({
     <div className={styles.asking}>
       <p className={typeLook("secondary", styles.warning)}>{copy.warning(technician.visits_to_come)}</p>
       <CollectLine technicianId={technician.id} />
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <div className={styles.actions}>
         <CancelButton
           disabled={sending}
@@ -81,7 +82,6 @@ export function SwitchOff({
           {copy.confirm}
         </Button>
       </div>
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </div>
   );
 }
@@ -111,6 +111,7 @@ export function SwitchOn({
 
   return (
     <>
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <div className={styles.actions}>
         <Button
           variant="secondary"
@@ -125,7 +126,6 @@ export function SwitchOn({
           {copy.open}
         </Button>
       </div>
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </>
   );
 }

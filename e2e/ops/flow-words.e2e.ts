@@ -160,7 +160,7 @@ test("asks before Back or Escape loses what is typed, and leaves by Back once to
   await page.getByRole("link", { name: OPEN.name, exact: true }).click();
   const change = page.getByRole("button", { name: `${EDITING.change} ${said.words}` });
   const words = page.getByRole("textbox", { name: said.words });
-  const asks = page.getByRole("dialog", { name: said.unsaved.asks });
+  const asks = page.getByRole("group", { name: said.unsaved.asks });
   await at(page, "follow_up").click();
   await change.click();
   await words.fill("Hi {first name}, half a sentence");

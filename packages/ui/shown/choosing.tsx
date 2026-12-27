@@ -10,6 +10,7 @@ import {
   ChosenSaid,
   type Choosing,
 } from "../ChosenActions.tsx";
+import { Messages } from "../Messages.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ChooseAll, Table } from "../Table.tsx";
 import { LISTS } from "./page-words.ts";
@@ -87,10 +88,13 @@ export const choosing: readonly Sample[] = [
     ],
   ]),
   opening("ChosenSaid", STATES.wrong, "not-deleted", () => (
-    <ChosenSaid
-      count={0}
-      said={{ words: `${LISTS.delete.notDone(1)}. ${LISTS.delete.refused}`, refused: true, nth: 1 }}
-    />
+    <>
+      <ChosenSaid
+        count={0}
+        said={{ words: `${LISTS.delete.notDone(1)}. ${LISTS.delete.refused}`, refused: true, nth: 1 }}
+      />
+      <Messages />
+    </>
   )),
   ...shown("ChosenActions", [[STATES.rest, () => <WithChoosing>{choosingTable}</WithChoosing>]]),
 ];

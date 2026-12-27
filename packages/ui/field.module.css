@@ -1,8 +1,9 @@
 /*
- * A field (./Field.tsx), as the ops console draws a held grant's reason: a white
- * box, its label and hint in the muted ink above and beneath. The box's edge
- * is --ui-line-control, 3:1 on the page and on a card (WCAG 1.4.11), and its
- * focus ring is drawn inside it, so the panel around it never cuts the ring.
+ * A field (./Field.tsx): a white box, its label above it and its one line, the
+ * hint or what is wrong, beneath. The box's edge is --ui-line-control, 3:1 on
+ * the page and on a card (WCAG 1.4.11): navy under a pointer, twice as wide
+ * and drawn inside while it is typed in, so nothing moves and the panel around
+ * it never cuts it; red where it is wrong; none where it cannot be typed in.
  */
 
 @layer base, ui;
@@ -11,6 +12,21 @@
   .label {
     display: block;
     color: var(--ui-text);
+  }
+
+  .optional {
+    color: var(--ui-text-muted);
+  }
+
+  .labelLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--sp-12);
+  }
+
+  .inkWords .optional {
+    color: inherit;
   }
 
   .answer {
@@ -25,8 +41,8 @@
   .box {
     display: block;
     width: 100%;
-    margin-top: var(--sp-8);
-    padding: var(--sp-12) var(--sp-16);
+    margin-top: var(--field-gap);
+    padding: var(--sp-12) var(--field-inset);
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
     background: var(--ui-box);
@@ -48,7 +64,7 @@
   .line {
     max-width: min(100%, var(--box-text-max));
     height: var(--field-height);
-    padding: 0 var(--sp-8);
+    padding: 0 var(--field-inset);
   }
 
   /* On the ink: the box's edge and its words in the ink's own tones, its ground the ink beneath. */
@@ -68,7 +84,6 @@
     max-width: 100%;
   }
 
-  .labelOnInk,
   .inkWords .label,
   .inkWords .hint {
     color: var(--ink-muted);
@@ -78,29 +93,184 @@
     color: var(--error-on-ink);
   }
 
+  /* A box with an icon at an end: the icon as far in as the words would be, the words a gap past it. Its holder is as
+     wide as the box, so the icon stands in it however wide the page. */
   .withIcon {
     position: relative;
-    margin-top: var(--sp-8);
+    max-width: min(100%, var(--box-text-max));
+    margin-top: var(--field-gap);
   }
 
-  .withIcon .icon {
+  .withIcon > .box {
+    margin-top: 0;
+  }
+
+  .icon,
+  .endIcon {
     position: absolute;
     top: 50%;
-    left: var(--sp-16);
+    display: flex;
     transform: translateY(-50%);
+    color: var(--ui-text-muted);
     pointer-events: none;
   }
 
-  .withIcon .box {
-    margin-top: 0;
-    padding-left: var(--sp-48);
+  .icon {
+    left: var(--field-inset);
   }
 
-  /* The same line inside a table row, as tall as the small button beside it. */
-  .compact {
-    height: var(--small-height);
-    margin-top: 0;
-    padding: 0 var(--sp-8);
+  .endIcon {
+    right: var(--field-inset);
+  }
+
+  .iconFirst > .box {
+    padding-left: calc(var(--field-inset) + var(--field-icon) + var(--field-icon-gap));
+  }
+
+  .iconLast > .box {
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+  }
+
+  /* Clear, its cross where an icon at the end stands and its press the whole of the box's end. */
+  .clearLast > .box {
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+  }
+
+  .clear.clear {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: max(var(--sp-36), calc(var(--icon-sm) + var(--field-inset) * 2));
+    border-radius: var(--radius-control);
+    color: var(--ui-text-muted);
+  }
+
+  .clear:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  /* A box that holds more than what is typed: a figure with its sign or its unit, a mobile number after +91. The edge
+     is the holder's, and what is typed lies in it with none. */
+  .holder {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .bare {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--field-inset);
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .bare:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  .bare::placeholder {
+    color: var(--ui-hint);
+    opacity: 1;
+  }
+
+  .beside {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    white-space: nowrap;
+    color: var(--ui-text-muted);
+    cursor: text;
+  }
+
+  .before {
+    padding-left: var(--field-inset);
+  }
+
+  .before + .figureRoom > * {
+    padding-left: var(--field-icon-gap);
+  }
+
+  .unit {
+    padding-right: var(--field-inset);
+  }
+
+  .figureRoom {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .figureRoom:has(+ .unit) > * {
+    padding-right: var(--field-icon-gap);
+  }
+
+  /* The lock stands in the box's own width, so it is no wider once it can't be changed. */
+  .holder.locked {
+    position: relative;
+    padding-right: calc(var(--field-inset) + var(--icon-sm));
+  }
+
+  .locked > .figureRoom > * {
+    padding-right: var(--field-icon-gap);
+  }
+
+  /* As wide as its figure's box alone would be, and its unit's words past it. */
+  .holder.holdsUnit {
+    width: fit-content;
+    min-width: var(--figure-room);
+    max-width: 100%;
+  }
+
+  .widthFigure {
+    --figure-room: var(--box-figure);
+  }
+
+  .widthAmount {
+    --figure-room: var(--box-amount);
+  }
+
+  .holdsUnit > .figureRoom {
+    width: var(--figure-room);
+  }
+
+  /* A figure at rest, with its commas, over the figure as typed, which is seen again once the box is typed in. */
+  .read {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    padding: 0 var(--field-inset);
+    overflow: hidden;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .hasRead:not(:focus) {
+    color: transparent;
+  }
+
+  .hasRead:focus + .read {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .read {
+      display: none;
+    }
   }
 
   /* A figure is typed, never nudged by a spinner. */
@@ -138,18 +308,48 @@
     max-width: 100%;
   }
 
+  /* Its arrow is the set's (selectArrow, @maneman/brand/icons) at 18 px, drawn as two strokes in the words' own tone, since
+     a select holds nothing but its choices: each a square's diagonal, a hair off its middle, meeting at the arrow's tip. */
   .select {
-    padding-right: var(--sp-32);
+    --arrow: calc(var(--hairline) * 6);
+    --arrow-half: calc(var(--hairline) * 0.75);
+    --arrow-off: calc(var(--hairline) * 0.53);
+    --arrow-ink: var(--ui-text);
+    --arrow-stroke:
+      transparent calc(50% + var(--arrow-off) - var(--arrow-half) - calc(var(--hairline) * 0.4)),
+      var(--arrow-ink) calc(50% + var(--arrow-off) - var(--arrow-half) + calc(var(--hairline) * 0.1)),
+      var(--arrow-ink) calc(50% + var(--arrow-off) + var(--arrow-half) - calc(var(--hairline) * 0.1)),
+      transparent calc(50% + var(--arrow-off) + var(--arrow-half) + calc(var(--hairline) * 0.4));
+    --arrow-middle: calc(var(--field-inset) + var(--icon-sm) / 2);
+
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
     appearance: none;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--ui-text) 50%),
-      linear-gradient(135deg, var(--ui-text) 50%, transparent 50%);
-    /* The two halves of one caret, side by side. */
+    background-image: linear-gradient(45deg, var(--arrow-stroke)), linear-gradient(-45deg, var(--arrow-stroke));
     background-position:
-      calc(100% - var(--sp-20)) 50%,
-      calc(100% - var(--sp-16)) 50%;
-    background-size: var(--sp-4) var(--sp-4);
+      right var(--arrow-middle) top 50%,
+      right calc(var(--arrow-middle) - var(--arrow)) top 50%;
+    background-size: var(--arrow) var(--arrow);
     background-repeat: no-repeat;
+  }
+
+  .select:disabled {
+    --arrow-ink: var(--ui-text-muted);
+  }
+
+  .select.onInk {
+    --arrow-ink: var(--on-ink);
+  }
+
+  /* Nothing chosen yet: its first choice says so, as a hint does. */
+  .select:not(.pill, :disabled):has(> option:first-child[value=""]:checked) {
+    color: var(--ui-hint);
+  }
+
+  /* The browser's own list keeps its own ground, whatever the box's. */
+  .select option,
+  .select optgroup {
+    background: var(--ui-box);
+    color: var(--ui-text);
   }
 
   /* A list that narrows a table, as the redesign's filter chip draws it ("Status: All" on a pill, its caret after): as
@@ -175,7 +375,7 @@
   .box:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline-color: var(--focus-colour);
+    outline-color: var(--box-typing, var(--focus-colour));
     outline-offset: var(--focus-inset);
   }
 
@@ -186,13 +386,22 @@
     align-items: center;
   }
 
+  /* Narrowed: any choice but its first, which is all of them. */
+  .select.pill:not(:disabled):has(option:checked):not(:has(> option:first-child:checked)) {
+    --arrow-ink: var(--ui-on-strong);
+
+    border-color: var(--ui-strong);
+    background-color: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
   /* With no mark at its end, as a list has, its words stand as far from one end as the other. */
   .day.pill {
     padding-right: var(--sp-12);
   }
 
   .day:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
+    outline: var(--focus-width) solid var(--box-typing, var(--focus-colour));
     outline-offset: var(--focus-inset);
   }
 
@@ -211,20 +420,108 @@
     cursor: pointer;
   }
 
-  .box:disabled {
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
+  .holder:focus-within {
+    outline: var(--focus-width) solid var(--box-typing, var(--focus-colour));
+    outline-offset: var(--focus-inset);
   }
 
+  @media (hover: hover) {
+    /* Wrong, read only or not in use, a box keeps its own edge, said of itself or of the input it holds. */
+    .box:hover:not(
+        :is(:disabled, [readonly], [aria-invalid="true"]),
+        :has(input:is(:disabled, [readonly], [aria-invalid="true"]))
+      ) {
+      border-color: var(--box-over, var(--ui-strong));
+    }
+
+    .onInk {
+      --box-over: var(--on-ink);
+    }
+  }
+
+  /* Read and not changed: no edge, on the tint, a lock at its end (./Field.tsx, TextInput). */
+  .box[readonly],
+  .holder:has([readonly]) {
+    border-color: transparent;
+    background: var(--ui-tint);
+  }
+
+  .box:disabled,
+  .holder:has(:disabled) {
+    border-color: transparent;
+    background-color: var(--ui-box-off);
+    color: var(--ui-text-muted);
+    opacity: 1;
+  }
+
+  .onInk:disabled,
+  .onInk:has(:disabled) {
+    background-color: var(--ink-raised);
+    color: var(--ink-muted);
+  }
+
+  /* From three lines to eight, then it scrolls. */
   .area {
+    --area-edges: calc(var(--area-pad-y, var(--sp-24)) + var(--hairline) * 2);
+
+    min-height: calc(3lh + var(--area-edges));
+    max-height: calc(8lh + var(--area-edges));
     padding: var(--area-pad);
     max-width: var(--box-note-max);
     resize: none;
+    field-sizing: content;
   }
 
+  .counted {
+    max-width: var(--box-note-max);
+  }
+
+  .count {
+    margin: 0;
+    padding-top: var(--sp-4);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted);
+  }
+
+  .inkWords .count {
+    color: var(--ink-muted);
+  }
+
+  /* Its room is the words' own padding, which a screen's rule for its paragraphs' margins leaves as it is. */
   .hint,
   .error {
-    margin: var(--sp-8) 0 0;
+    margin: 0;
+    padding-top: var(--field-gap);
+  }
+
+  /* What is wrong. Empty, it takes no room of a
+     grid's or a column's; with no hint in its place to swap with, it opens. */
+  .told {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+
+  .told:empty {
+    position: absolute;
+  }
+
+  .told:has(> .toldRoom) {
+    grid-template-rows: 1fr;
+  }
+
+  .opens {
+    transition: grid-template-rows var(--duration-quick) var(--ease-house);
+  }
+
+  .opens .toldRoom {
+    --less-motion: var(--fade);
+  }
+
+  .toldRoom {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .hint {
@@ -235,92 +532,84 @@
     color: var(--ui-error);
   }
 
-  .box[aria-invalid="true"] {
+  .box[aria-invalid="true"],
+  .day:has([aria-invalid="true"]),
+  .holder:has([aria-invalid="true"]) {
     border-color: var(--ui-error);
   }
 
-  .onInk[aria-invalid="true"] {
+  .onInk[aria-invalid="true"],
+  .onInk:has([aria-invalid="true"]) {
     border-color: var(--error-on-ink);
   }
 
-  /* ---- A box to tick ------------------------------------------------------- */
+  /* Typed in while it is wrong, it stays the red its words are, as a code's boxes do (./code-field.module.css). */
+  .box[aria-invalid="true"]:focus-visible,
+  .day:has([aria-invalid="true"]):focus-within,
+  .holder:has([aria-invalid="true"]):focus-within {
+    outline-color: var(--ui-error);
+  }
 
-  /* A box and its words, drawn as they are, but a finger's press at least the tap's height: an area laid under the
-     box and the words, out from the line's middle where the line is shorter. The line is the label, so a press on
-     the area chooses; the box, the words and a link among them stay above it, pressed as themselves. */
-  .checkLine {
+  .onInk[aria-invalid="true"]:focus-visible,
+  .onInk:has([aria-invalid="true"]):focus-within {
+    outline-color: var(--error-on-ink);
+  }
+
+  /* ---- A choice drawn as a card, and the long list beside any (./select-box.tsx, ./long-list.tsx) ---- */
+
+  .choiceCard {
     position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: var(--sp-12);
-    cursor: pointer;
-  }
-
-  .checkLine::before {
-    content: "";
-    position: absolute;
-    inset-block: var(--reach-y);
-    inset-inline: 0;
-  }
-
-  .check,
-  .checkLabel {
-    position: relative;
-  }
-
-  /* A choice's name is as heavy as its card says (./choice-card.module.css). */
-  .checkLabel {
-    font-weight: inherit;
-  }
-
-  .tick {
-    position: relative;
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: var(--sp-20);
-    height: var(--sp-20);
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--btn-md);
+    padding: 0 calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap)) 0 var(--sp-16);
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-tick);
-    background: var(--ui-box);
+    color: var(--ui-text);
+    border-radius: var(--radius-control);
   }
 
-  .tickInput {
+  .choiceCard.onInk {
+    border-color: var(--ink-line-strong);
+    color: var(--on-ink);
+  }
+
+  .choiceName {
+    color: var(--ui-text-muted);
+  }
+
+  .choiceCard.onInk .choiceName {
+    color: var(--ink-muted);
+  }
+
+  .choiceOver {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    margin: 0;
     opacity: 0;
     cursor: pointer;
   }
 
-  /* A box with no words beside it, in a table's row: its tap a finger's, centred on the box drawn. */
-  .tickAlone .tickInput {
-    inset: auto;
+  .choiceArrow {
+    position: absolute;
     top: 50%;
-    left: 50%;
-    width: var(--tap);
-    height: var(--tap);
-    transform: translate(-50%, -50%);
-  }
-
-  .tickMark {
-    visibility: hidden;
+    right: var(--field-inset);
+    transform: translateY(-50%);
     pointer-events: none;
   }
 
-  .tick:has(.tickInput:is(:checked, :indeterminate)) {
-    border-color: var(--ui-strong);
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
+  @media (hover: hover) {
+    .choiceCard:hover {
+      border-color: var(--ui-strong);
+    }
+
+    .choiceCard.onInk:hover {
+      border-color: var(--on-ink);
+    }
   }
 
-  .tick:has(.tickInput:is(:checked, :indeterminate)) .tickMark {
-    visibility: visible;
-  }
-
-  .tick:has(.tickInput:focus-visible) {
+  .choiceCard:has(.choiceOver:focus-visible) {
     --focus-ring: 0 0 0 var(--focus-offset) var(--ui-raised), 0 0 0 var(--focus-reach) var(--focus-colour);
 
     outline: var(--focus-width) solid transparent;
@@ -328,109 +617,22 @@
     box-shadow: var(--focus-ring);
   }
 
-  .tick:has(.tickInput:disabled) {
-    border-color: var(--ui-shade);
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
-  }
+  /* As wide as its box, or as a menu where the box is narrower. */
+  .long.long {
+    --beside-width: 100%;
 
-  .tickInput:disabled {
-    cursor: default;
-  }
-
-  .tickOnInk {
-    border-color: var(--ink-line-strong);
-    background: transparent;
-    color: var(--ink);
-  }
-
-  .tickOnInk:has(.tickInput:checked) {
-    border-color: var(--on-ink);
-    background: var(--on-ink);
-  }
-
-  .tick:has(.tickInput[aria-invalid="true"]) {
-    border-color: var(--ui-error);
-  }
-
-  .tickOnInk:has(.tickInput[aria-invalid="true"]) {
-    border-color: var(--error-on-ink);
-  }
-
-  /* Level with the first line of its words. */
-  .check {
-    flex-shrink: 0;
-    width: var(--radio-size);
-    height: var(--radio-size);
-    margin: calc((var(--type-body-size) * var(--type-body-line) - var(--radio-size)) / 2) 0 0;
-    accent-color: var(--ui-strong);
-  }
-
-  .checkDetail {
-    display: block;
-    color: var(--ui-text-muted);
-  }
-
-  .tickOnInk + .checkLabel {
-    color: var(--on-ink);
-  }
-
-  /* ---- A file picked (./FilePick.tsx) ----------------------------------------- */
-
-  /* The redesign's upload box: dashed, its glyph and words at the middle, the browser's own box unseen over it. */
-  .filePick {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-8);
-    max-width: var(--box-text-max);
-    margin-top: var(--sp-8);
-    padding: var(--sp-20);
-    border: var(--hairline) dashed var(--ui-line-control);
-    border-radius: var(--radius-control);
-    background: var(--ui-box);
-    color: var(--ui-text);
-    cursor: pointer;
-  }
-
-  .filePick:hover:not(:has(:disabled)) {
-    border-color: var(--ui-strong);
-  }
-
-  .filePick:has(:disabled) {
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
-  }
-
-  .filePickInput:disabled {
-    cursor: default;
-  }
-
-  .filePick:focus-within {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  .filePickInput {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
+    min-width: max(calc(var(--sp-8) * 29), var(--beside-width));
   }
 
   /* ---- A choice with boxes of its own ---------------------------------------- */
 
-  /* Its boxes set in beneath its words (./Field.tsx, RadioWithFields), in view while another way is chosen, and
-     quieter then: their words and what is typed in them muted, a ticked box drawn as one that is off. */
+  /* Its boxes set in beneath its words (./RadioWithFields.tsx), past its dot and in view whichever way is chosen. */
   .optionFields {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
     margin-top: var(--sp-8);
-    padding-left: calc(var(--radio-size) + var(--sp-12));
+    padding-left: calc(var(--sp-24) + var(--sp-12));
   }
 
   /* Its boxes close beneath their way, whatever room they keep above them elsewhere. */
@@ -441,22 +643,6 @@
   /* One way's boxes set well apart from the next way, so each way reads as its own. */
   .option + .option {
     margin-top: var(--sp-24);
-  }
-
-  .unchosen .optionFields,
-  .unchosen .optionFields .box,
-  .unchosen .optionFields [data-period] [aria-expanded] {
-    color: var(--ui-text-muted);
-  }
-
-  .unchosen .optionFields [data-period] [aria-expanded] {
-    background: var(--ui-box-off);
-  }
-
-  .unchosen .optionFields .tick:has(.tickInput:checked) {
-    border-color: var(--ui-line-control);
-    background: var(--ui-box-off);
-    color: var(--ui-text-muted);
   }
 
   /* ---- Choices that answer one question ------------------------------------- */
@@ -489,71 +675,7 @@
     gap: var(--sp-8) var(--sp-20);
   }
 
-  /* Unruled lines a gap apart: each line's press stops halfway to the next one's, so a press picks the line nearest it.
-     A ruled list's rows are each the tap's height already. */
-  .unruled .checkLine::before {
-    inset-block: max(calc(var(--sp-8) / -2), var(--reach-y));
-  }
-
-  /* On a touch screen each unruled line is a finger's height, its words at the middle, and is pressed anywhere in it. */
-  @media (pointer: coarse) {
-    /* The first line's own padding stands it off its legend, in the group's top margin's place. */
-    .unruled:has(.checkLine) {
-      row-gap: 0;
-      margin-top: 0;
-    }
-
-    .unruled .checkLine {
-      min-height: var(--tap);
-      padding-block: calc((var(--tap) - 1lh) / 2);
-    }
-
-    .unruled .checkLine::before {
-      inset-block: 0;
-    }
-  }
-
-  /* ---- A file, and a value along a scale ------------------------------------ */
-
-  /* A file to choose, or to drop: the browser takes a file dropped on its chooser, drawn here as a dashed box. */
-  .file {
-    width: 100%;
-    max-width: var(--box-text-max);
-    padding: var(--sp-20);
-    border: var(--hairline) dashed var(--ui-line-control);
-    border-radius: var(--radius-card);
-    background: var(--ui-ground);
-    color: var(--ui-text-muted);
-    cursor: pointer;
-  }
-
-  .file:hover:not(:disabled) {
-    border-color: var(--ui-strong);
-  }
-
-  .file:disabled {
-    background: var(--ui-box-off);
-    cursor: default;
-  }
-
-  .file::file-selector-button {
-    min-height: var(--tap);
-    margin-right: var(--sp-12);
-    padding: 0 var(--sp-16);
-    border: var(--hairline) solid var(--ui-strong);
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--ui-text);
-    font: inherit;
-    font-weight: var(--weight-semibold);
-    cursor: pointer;
-  }
-
-  .file:disabled::file-selector-button {
-    border-color: var(--ui-line-control);
-    color: var(--ui-text-muted);
-    cursor: default;
-  }
+  /* ---- A value along a scale ------------------------------------------------- */
 
   .range {
     width: 100%;

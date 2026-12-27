@@ -343,7 +343,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const movingId = moving?.visit_id;
   const offeredDate = offer?.date;
   const offeredWindow = offer?.window;
-  const firstDay = from;
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, dispatch] = useReducer(nextStep, { kind: "loading" });
   const picking = picksFirst(services, moving);
@@ -352,7 +351,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [busy, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
   const [remind, setRemind] = useState(false);
-  const sheet = useSheetData({ dispatch, movingId, firstDay, offeredDate, offeredWindow, wanted, setWanted });
+  const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
   const { days, reminders, switchOnReminders, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
   // Each step's heading takes the focus the last step's button took with it, as it does when "Later dates" goes with
@@ -386,6 +385,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       ref={dialog}
       className={styles.dialog}
       labelledBy={TITLE_ID}
+      says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
       onClose={() => {
         // Stepping out of Checkout's way is not the client closing the sheet (Sheet ignores that close's
         // event if it arrives after the sheet has risen again).

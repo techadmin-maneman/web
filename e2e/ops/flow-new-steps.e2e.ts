@@ -301,7 +301,7 @@ for (const kind of ["message", "call"] as const)
     const drawer = await add(page, kind);
     await field(drawer, copy.words).fill("Hello, is now a good time?");
     await page.goBack();
-    await button(page.getByRole("dialog", { name: said.unsaved.asks }), said.unsaved.yes).click();
+    await button(page.getByRole("group", { name: said.unsaved.asks }), said.unsaved.yes).click();
     await expect(page).toHaveURL(/\/settings\/flows$/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -329,7 +329,7 @@ test("keeps the form open where someone makes a draft first, though what is live
   await expect(field(drawer, copy.name)).toHaveValue("Pick another day");
 });
 
-test("leaves the keyboard on Add after a refusal, and on the page once it is added", async ({ page }) => {
+test("takes the keyboard to the box refused, and leaves it on the page once it is added", async ({ page }) => {
   let isRefused = true;
   await open(page, {
     "POST /api/flow-messages": (route) =>
@@ -340,9 +340,9 @@ test("leaves the keyboard on Add after a refusal, and on the page once it is add
   await fillMessage(drawer);
   await button(drawer, words.add.message).click();
   await expect(field(drawer, copy.words)).toHaveAttribute("aria-invalid", "true");
-  await expect(button(drawer, words.add.message)).toBeFocused();
+  await expect(field(drawer, copy.words)).toBeFocused();
   isRefused = false;
-  await page.keyboard.press("Enter");
+  await button(drawer, words.add.message).press("Enter");
   await expect(drawer).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });

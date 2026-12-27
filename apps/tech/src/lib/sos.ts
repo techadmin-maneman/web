@@ -10,7 +10,7 @@
 // another visit: the visit, who, and the last place known, which every request of it carries. A sheet closed, a failure,
 // a reload or a sign-out changes what is shown of it, and never the record.
 
-import { holdPage } from "@maneman/web-kit/page-hold";
+import { begin } from "@maneman/web-kit/mid-act";
 import { useSyncExternalStore } from "react";
 import { api, type Position } from "../api.ts";
 import type { components } from "../api-schema.ts";
@@ -141,6 +141,16 @@ const goingFrom = (by: string | null): boolean => {
 /** Counts what changes where it stands, so a read that set out before never undoes it. */
 let turn = 0;
 
+/** Lets the page go again; null while none holds it. */
+let letGo: (() => void) | null = null;
+
+function hold(now: boolean): void {
+  const before = letGo;
+  // Taken afresh at each change, so one raised late in the last one's time has its own.
+  letGo = now ? begin("sos") : null;
+  before?.();
+}
+
 /** How many times ops are being asked, as somebody signs in, what became of one that is still to be said. */
 let asking = 0;
 
@@ -148,7 +158,7 @@ function set(change: Partial<Account>): void {
   account = { ...account, ...change };
   const { sos, sending, sheets, untold } = account;
   // Loaded again now, the page would lose one on its way, or what became of it before that is read.
-  holdPage(asking > 0 || sending || untold || sos.state === "failed" || (sos.state === "sent" && sheets > 0));
+  hold(asking > 0 || sending || untold || sos.state === "failed" || (sos.state === "sent" && sheets > 0));
   for (const listener of listeners) listener();
 }
 

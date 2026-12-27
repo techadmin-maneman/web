@@ -18,11 +18,20 @@ const modules = Object.entries(exported)
   .filter(([name, file]) => name !== "./shown" && /\.tsx?$/.test(file))
   .map(([name, file]) => ({ name: name.slice(2), text: readFileSync(`${UI}/${file.slice(2)}`, "utf8") }));
 
+/** The components a module gives out from a file of its own beside it, as Field does its boxes. */
+const givenOut = (text: string): string[] =>
+  [...text.matchAll(/^export \{ ([^}]+) \} from "\.\/([^"]+\.tsx)";/gm)].flatMap(([, names = "", file = ""]) => {
+    const drawn = drawnBy(readFileSync(`${UI}/${file}`, "utf8"));
+    return names.split(", ").filter((name) => drawn.includes(name));
+  });
+
 /** The components a module exports: a function or a class whose name opens with a capital. */
-const drawnBy = (text: string): string[] =>
-  [...text.matchAll(/^export (?:function|class|const) ([A-Z]\w*[a-z]\w*)(?=[(<:\s])(?! = createContext)/gm)].map(
+const drawnBy = (text: string): string[] => [
+  ...givenOut(text),
+  ...[...text.matchAll(/^export (?:function|class|const) ([A-Z]\w*[a-z]\w*)(?=[(<:\s])(?! = createContext)/gm)].map(
     (match) => match[1] ?? "",
-  );
+  ),
+];
 
 /** The modules that draw nothing: looks, hooks, words and the browser's own ways. It may only get shorter. */
 const DRAWS_NOTHING = [
@@ -40,21 +49,26 @@ const DRAWS_NOTHING = [
   "motion",
   "page-address",
   "period-words",
+  "question-place",
   "refresh",
+  "say",
   "scanned",
   "sheetHistory",
   "target",
   "type",
+  "useAct",
   "useAskFocus",
   "useAsync",
   "useCamera",
   "useFocusOnMount",
   "useLoad",
   "useMinute",
+  "useMissing",
   "useNearView",
   "useOneAtATime",
   "useOtpChallenge",
   "usePressed",
+  "useRead",
   "useRowPanel",
   "useRowSelection",
   "useScreenTitle",
@@ -85,12 +99,15 @@ const OPEN_ALONE = [
   "time-grid: pointer over",
 ];
 
+/** A part with no look at all, which a page opens from a button of its own. */
+const UNSEEN = ["FileInput"];
+
 const shown = new Set(LIBRARY_SAMPLES.map(({ part }) => part));
 
 describe("the library's page", () => {
   it("shows every part the package exports", () => {
     const missing = modules.flatMap(({ text }) => drawnBy(text)).filter((part) => !shown.has(part));
-    expect(missing).toEqual([]);
+    expect(missing).toEqual(UNSEEN);
   });
 
   it("leaves out only the modules that draw nothing", () => {
@@ -139,11 +156,12 @@ describe("the library's page", () => {
     expect(held).toEqual(said);
   });
 
-  it("lists the ten groups", () => {
+  it("lists the eleven groups", () => {
     expect(LIBRARY_GROUPS).toEqual([
       "buttons",
       "sheets",
       "boxes",
+      "ticks",
       "days",
       "messages",
       "lists",
@@ -156,7 +174,7 @@ describe("the library's page", () => {
 });
 
 describe("the pictures kept of it", () => {
-  it("are the ones the run takes: a look's ten groups, and each thing that opens", () => {
+  it("are the ones the run takes: a look's eleven groups, and each thing that opens", () => {
     const taken = [
       ...LIBRARY_GROUPS,
       ...LIBRARY_SAMPLES.flatMap(({ opens }) => (opens === undefined ? [] : `open-${opens}`)),

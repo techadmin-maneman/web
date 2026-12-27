@@ -1,29 +1,11 @@
-/* What ./NoticeLine.tsx alone draws; what it shares is in ./dispatch.module.css. */
+/* Where ./NoticeLine.tsx stands: in line with the toolbar's chips and the board beneath (./toolbar.module.css). */
 
-.done,
-.refusal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-8) var(--sp-16);
-  margin-bottom: var(--sp-12);
-  padding: var(--sp-8) var(--sp-32);
-  border-bottom: var(--hairline) solid var(--ui-line);
+.line {
+  margin: 0 var(--sp-32) var(--sp-12);
 }
 
-/* In line with the toolbar's chips and the board beneath (./toolbar.module.css). */
 @media (max-width: 600px) {
-  .done,
-  .refusal {
-    padding-inline: var(--sp-16);
+  .line {
+    margin-inline: var(--sp-16);
   }
-}
-
-.noticeText {
-  margin: 0;
-}
-
-.refusal {
-  color: var(--status-error);
 }

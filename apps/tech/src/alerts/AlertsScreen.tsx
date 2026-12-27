@@ -21,7 +21,7 @@ export function AlertsScreen({ back }: { readonly back: string }) {
   return (
     <CardFrame title={copy.title} back={back} foot={null}>
       {loaded.state === "loaded" && <Inbox alerts={loaded.value} />}
-      {loaded.state === "loading" && <Loading onPaper />}
+      {loaded.state === "loading" && <Loading onPaper shape="rows" />}
       {loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}
@@ -33,6 +33,7 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   const lines = linesOf(alerts.alerts, apiDate());
   const [settings, setSettings] = useState<AlertSettings>(alerts.settings);
   const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState<readonly AlertKind[]>([]);
   const unread = alerts.alerts.some((alert) => !alert.read);
 
   // Seen, so read: the bell's count goes once the API has them as read.
@@ -44,9 +45,12 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
   }, [unread]);
 
   const toggle = async (kind: AlertKind) => {
+    setSending((all) => [...all, kind]);
     const answer = await api.alertSettings({ [kind]: !settings[kind] });
+    setSending((all) => all.filter((each) => each !== kind));
     setFailed(!answer.ok);
-    if (answer.ok) setSettings(answer.body);
+    // Its own alone: two switched at once may be answered in either order.
+    if (answer.ok) setSettings((now) => ({ ...now, [kind]: answer.body[kind] }));
   };
 
   return (
@@ -56,6 +60,7 @@ function Inbox({ alerts }: { readonly alerts: Alerts }) {
         on={settings}
         notice={{ leaveMinutes: alerts.leave_notice_min, dayAheadHour: alerts.day_ahead_hour }}
         onToggle={(kind) => void toggle(kind)}
+        sending={sending}
         failed={failed}
       />
       {alerts.push_key !== null && <OnPhone pushKey={alerts.push_key} />}

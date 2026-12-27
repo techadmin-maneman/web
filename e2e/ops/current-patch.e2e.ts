@@ -15,6 +15,7 @@ import { openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
 import { changedBy, CLIENT, fails, json, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { NEW_RECORD, PIECES } from "./fixtures/clients.ts";
 import { allBut, signedInLocally } from "./fixtures/whoami.ts";
+import { expectNoPanel } from "./panel-leaving.ts";
 import { CLOSABLE, detail, open, row } from "./tasks-fixtures.ts";
 
 const SAVE = `POST ${RECORD_PATH}/current-patch` as const satisfies Call;
@@ -119,8 +120,9 @@ test("is marked from its card, what is due worked out, and says when Care call",
   await expect(card(page)).toContainText(copy.none);
   await mark(page).click();
   const marks = drawer(page).getByRole("button", { name: copy.mark, exact: true });
-  // Nothing is picked for them, and someone marked wears one.
-  await expect(marks).toBeDisabled();
+  // Nothing is picked for them, and someone marked wears one: pressed so, it goes to the kind.
+  await marks.click();
+  await expect(drawer(page).getByLabel(copy.kind)).toBeFocused();
   await expect(drawer(page).getByRole("option", { name: copy.kinds.none })).toHaveCount(0);
   await expect(drawer(page)).not.toContainText(copy.welcome.goes);
   await drawer(page).getByLabel(copy.brand).fill(" Norvane ");
@@ -253,8 +255,8 @@ test("goes where they are ours by now, the page saying so above what it has", as
   await change(page).click();
   await drawer(page).getByLabel(copy.kind).selectOption("silk");
   await save(page).click();
+  await expectNoPanel(page);
   await expect(page.getByText(copy.errors.not_found)).toBeVisible();
-  await expect(drawer(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: clients.glance.title })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();

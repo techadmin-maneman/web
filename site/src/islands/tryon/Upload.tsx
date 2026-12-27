@@ -3,7 +3,7 @@ import { FileInput } from "@maneman/ui/Field";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
@@ -61,7 +61,7 @@ async function noteFor(photo: Blob): Promise<string | null> {
 function PhotoAgreement() {
   const { line } = notices.photo;
   if (line === undefined) return null;
-  return <NoticeLine line={line} href={line.href} more={CLIENT_WORDS.noticeMore} tone="onNavy" />;
+  return <ConsentLine line={line} href={line.href} more={CLIENT_WORDS.noticeMore} tone="onNavy" />;
 }
 
 /** Where the photo being looked at came from: this page's camera, the phone's own, or the files. */

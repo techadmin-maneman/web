@@ -3,7 +3,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -59,7 +59,7 @@ export function CallAboutMove({
           onClick={() => void record()}
         />
       )}
-      {failed && <Refusal inline said={copy.failed} />}
+      {failed && <RefusedPress row={subject} said={copy.failed} again={() => void record()} />}
     </span>
   );
 }

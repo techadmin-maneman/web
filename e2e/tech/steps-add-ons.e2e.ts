@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { closeOut, steps } from "../../apps/tech/src/content.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
+import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import { addedOf, DYE, fakeAddOns, SCALP, type Added, type AddOns, type Offered } from "./fake-add-ons.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
@@ -61,6 +62,20 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   await expect(addRow(page)).not.toContainText("Scalp treatment");
   // The sheet gives the keyboard back to the row it came from, still there for Dye.
   await expect(addRow(page)).toBeFocused();
+});
+
+test("a second tap on a row of the list does not add it", async ({ page }) => {
+  const { fake } = await onThePlan(page, [DYE, SCALP]);
+  const sheet = sheetOf(page, SCALP);
+  for (const after of SECOND_TAPS) {
+    await addRow(page).click();
+    await page.waitForTimeout(600);
+    await tapTwice(page, listOf(page).getByRole("button", { name: /^Scalp treatment/ }), after);
+    await page.waitForTimeout(600);
+    expect(written(fake, "POST")).toEqual([]);
+    await sheet.getByRole("button", { name: copy.dismiss, exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test("says when it runs into the next visit, when the kit has none, and a free visit's price", async ({ page }) => {
@@ -219,11 +234,12 @@ test("Remove asks once, saying what goes back, and Keep it sends nothing", async
   });
   await page.getByRole("button", { name: copy.removeOne(DYE.name) }).click();
   await sureOf(page).getByRole("button", { name: copy.sure.yes }).click();
-  // Named as it reads while its tap is on its way.
-  const removing = page.getByRole("button", { name: copy.removingOne(DYE.name), exact: true });
-  await expect(removing).toHaveText(copy.removing);
-  await expect(removing).toHaveAttribute("aria-busy", "true");
+  // The question waits for its answer, and No with it.
+  const removing = sureOf(page).locator("[aria-busy=true]");
+  await expect(removing).toContainText(copy.removing);
+  await expect(sureOf(page).getByRole("button", { name: copy.sure.no })).toBeDisabled();
   letGo();
+  await expect(sureOf(page)).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: copy.takenOff(DYE.name) })).toBeVisible();
   await expect(page.getByRole("button", { name: copy.removeOne(DYE.name) })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();

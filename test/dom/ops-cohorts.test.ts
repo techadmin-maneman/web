@@ -21,6 +21,9 @@ import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { afterSend, callsOf, leadGroups, member, sendAnswer, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 // As once WhatsApp has approved every next version, when the send's words are no longer the template it is asked for by.
 vi.mock("../../src/config/template-versions.ts", async (original) => {

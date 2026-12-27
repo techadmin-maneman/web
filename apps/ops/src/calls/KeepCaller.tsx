@@ -38,7 +38,6 @@ function Boxes({ caller, give }: { readonly caller: Caller; readonly give: (call
         {(control) => (
           <TextArea
             {...control}
-            rows={5}
             maxLength={LONGEST_CALLER.part}
             value={caller.part}
             onChange={(event) => {

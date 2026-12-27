@@ -6,6 +6,8 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { DISMISS } from "@maneman/ui/words";
 import { Panel } from "@maneman/ui/Panel";
 import { TextLink, textLinkLook } from "@maneman/ui/TextLink";
 import { rowPath } from "@maneman/ui/target";
@@ -17,22 +19,19 @@ import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, columnWidth, type ColumnWidth, FIGURE, RowActions, RowHead, Table } from "@maneman/ui/Table";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { useCallback, useEffect, useState } from "react";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RaiseCustomOrder, type CustomOrders } from "./RaiseCustomOrder.tsx";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { clientsApi } from "./clients-api.ts";
 import { type Answer, type Order, paidByHand, RecordPayment, REFUND_REASONS } from "./CustomOrderByHand.tsx";
@@ -114,7 +113,6 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
     });
   return (
     <div className={form.fields}>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
       <Field label={copy.refundWhy} className={form.field}>
         {(control) => (
           <Select
@@ -133,6 +131,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
           </Select>
         )}
       </Field>
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       <FormActions>
         <CancelButton onClick={props.onCancel} />
         <Button variant="destructive" busy={busy} onClick={() => void refund()}>
@@ -143,23 +142,48 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   );
 }
 
+/** Sends the payment link again, for one the client was never sent. */
+function SendLink({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const send = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await clientsApi.sendCustomOrderLink(order.id);
+      if (!answer.ok) setFailure({ code: answer.code, fields: answer.fields });
+      // Answered, and still never sent: Razorpay would not make the link.
+      else if (answer.body.orders.some((each) => each.id === order.id && each.link_sent_at === null))
+        setFailure({ code: "unknown" });
+      else onAnswer(answer, copy.sent);
+    });
+  return (
+    <>
+      <RowButton icon={VERBS.send} busy={busy} onClick={() => void send()}>
+        {copy.sendAgain}
+      </RowButton>
+      {failure !== null && (
+        <RefusedPress
+          row={copy.number(order.number)}
+          said={errorText(copy.errors, failure)}
+          again={() => void send()}
+        />
+      )}
+    </>
+  );
+}
+
 /** Whether the order is free and nothing of it ordered yet: its purchase order still a draft, so it may be cancelled. */
 const freeUnsent = (order: Order) => order.paid_by === "free" && order.may_cancel;
 
-function Steps(props: {
-  order: Order;
-  supplier: string;
-  onAnswer: (answer: Answer, said: string) => void;
-  cancel: Cancel;
-}) {
-  const { order, onAnswer, cancel } = props;
+function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
+  const { order, onAnswer } = props;
   const access = useAccess();
-  const mayCancel = access.mayCall("POST /api/custom-orders/{id}/cancel") && !cancel.asking;
+  const mayCancel = access.mayCall("POST /api/custom-orders/{id}/cancel");
   if (freeUnsent(order))
     return (
       mayCancel && (
         <RowActions>
-          <CancelOpen cancel={cancel} />
+          <Cancel order={order} onAnswer={onAnswer} />
         </RowActions>
       )
     );
@@ -167,71 +191,51 @@ function Steps(props: {
   return (
     <RowActions>
       {order.link_sent_at === null && access.mayCall("POST /api/custom-orders/{id}/send-link") && (
-        <RowButton
-          icon={VERBS.send}
-          onClick={() =>
-            void clientsApi.sendCustomOrderLink(order.id).then((answer) => {
-              onAnswer(answer, copy.sent);
-            })
-          }
-        >
-          {copy.sendAgain}
-        </RowButton>
+        <SendLink order={order} onAnswer={onAnswer} />
       )}
       {access.mayCall("POST /api/custom-orders/{id}/payment") && <RecordPayment {...props} />}
-      {mayCancel && <CancelOpen cancel={cancel} />}
+      {mayCancel && <Cancel order={order} onAnswer={onAnswer} />}
     </RowActions>
-  );
-}
-
-/** The row's cancel: asked, the button gives way to its question on a line of its own beneath the row. */
-interface Cancel {
-  readonly asking: boolean;
-  readonly ask: () => void;
-  readonly opener: ReturnType<typeof useAskFocus<HTMLButtonElement>>["opener"];
-}
-
-function CancelOpen({ cancel }: { cancel: Cancel }) {
-  return (
-    <RowButton icon={VERBS.cancelOrder} ref={cancel.opener} onClick={cancel.ask}>
-      {copy.cancelOrder}
-    </RowButton>
   );
 }
 
 /**
  * Cancel, asked once more: an unpaid order's payment link stops working, and a free order's draft purchase order is
- * cancelled with it. The ask opens on Keep, and Keep goes back.
+ * cancelled with it.
  */
-function CancelAsk(props: {
-  order: Order;
-  onAnswer: (answer: Answer, said: string) => void;
-  focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
-  onKeep: () => void;
-}) {
-  const { order, onAnswer, focus } = props;
-  // One cancelling per intent: a second press inside the first's round trip asks nothing.
-  const [busy, once] = useOneAtATime();
-  const ask = freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk;
+function Cancel({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const cancel = async () => {
+    const answer = await clientsApi.cancelCustomOrder(order.id);
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code, fields: answer.fields });
+    setAsking(false);
+    onAnswer(answer, copy.cancelled);
+    return null;
+  };
   return (
-    <div ref={focus.question} role="group" aria-label={ask}>
-      <p className={typeLook("secondary", classes(strong, form.fieldLabel))}>{ask}</p>
-      <FormActions>
-        <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
-        <Button
-          variant="destructive"
-          busy={busy}
-          busyLabel={copy.cancelling}
-          onClick={() =>
-            void once(async () => {
-              onAnswer(await clientsApi.cancelCustomOrder(order.id), copy.cancelled);
-            })
-          }
-        >
-          {copy.cancelYes}
-        </Button>
-      </FormActions>
-    </div>
+    <>
+      <RowButton
+        icon={VERBS.cancelOrder}
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {copy.cancelOrder}
+      </RowButton>
+      {asking && (
+        <ConfirmSheet
+          title={freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk}
+          yes={copy.cancelYes}
+          sending={copy.cancelling}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={cancel}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -245,11 +249,9 @@ function statusOf(order: Order): string {
 /** The orders' columns by what each holds: the order's number, what it is made to, its price and its state. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "state"];
 
-/** One order's row; its cancel asked on a line of its own beneath it, as wide as the table. */
+/** One order's row. */
 function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
   const { order, onAnswer } = props;
-  const [asking, setAsking] = useState(false);
-  const focus = useAskFocus(asking);
   return (
     <>
       <tr>
@@ -285,38 +287,9 @@ function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: An
           </span>
         </td>
         <td className={ACTIONS}>
-          <Steps
-            order={order}
-            supplier={props.supplier}
-            onAnswer={onAnswer}
-            cancel={{
-              asking,
-              ask: () => {
-                setAsking(true);
-              },
-              opener: focus.opener,
-            }}
-          />
+          <Steps order={order} supplier={props.supplier} onAnswer={onAnswer} />
         </td>
       </tr>
-      {asking && (order.status === "awaiting_payment" || freeUnsent(order)) && (
-        <tr>
-          <td colSpan={WIDTHS.length + 1}>
-            <CancelAsk
-              order={order}
-              onAnswer={(answer, said) => {
-                // Answered, or refused as the order moved on, the ask is over; any other refusal may be tried again.
-                if (answer.ok || answer.code === "order_state") setAsking(false);
-                onAnswer(answer, said);
-              }}
-              focus={focus}
-              onKeep={() => {
-                setAsking(false);
-              }}
-            />
-          </td>
-        </tr>
-      )}
     </>
   );
 }
@@ -362,7 +335,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const [loaded, retry, setCustomOrders] = useLoad(load);
   const [raising, setRaising] = useState(false);
   const [said, say] = useSaid();
-  const [failure, setFailure] = useState<Failure | null>(null);
   const access = useAccess();
   const current = loaded.state === "loaded" ? loaded.value : null;
   // A change takes the button that made it with it, as Cancel the order or Send the link: the focus lands on the
@@ -373,12 +345,9 @@ export function CustomOrders({ clientId }: { clientId: string }) {
   const changed = (next: CustomOrders, words: string) => {
     setCustomOrders(next);
     say(words);
-    setFailure(null);
-    setRaising(false);
   };
   const answered = (answer: Answer, words: string) => {
     if (answer.ok) changed(answer.body, words);
-    else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <Panel titleId={TITLE_ID} title={copy.title}>
@@ -395,7 +364,10 @@ export function CustomOrders({ clientId }: { clientId: string }) {
           <RaiseCustomOrder
             clientId={clientId}
             customOrders={current}
-            onRaised={changed}
+            onRaised={(next, words) => {
+              changed(next, words);
+              setRaising(false);
+            }}
             onReread={setCustomOrders}
             onClose={() => {
               setRaising(false);
@@ -423,7 +395,6 @@ export function CustomOrders({ clientId }: { clientId: string }) {
           </FormActions>
         )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Panel>
   );
 }

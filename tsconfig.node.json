@@ -33,6 +33,7 @@
   // goes in its app's dom/ folder.
   "exclude": [
     // A service worker's own code, checked with its WebWorker types by apps/*/sw/tsconfig.json.
+    "packages/web-kit/sw-open.ts",
     "packages/web-kit/sw-shell.ts",
     "test/node/front-ends/**",
     "test/node/apps/*/dom/**",
@@ -42,6 +43,7 @@
     "packages/web-kit/client-errors.ts",
     "packages/web-kit/documents.ts",
     "packages/web-kit/load-or-reload.ts",
+    "packages/web-kit/mid-act.ts",
     "packages/web-kit/new-build.ts",
     "packages/web-kit/small-jpeg.ts",
     "packages/web-kit/sw-update.ts",

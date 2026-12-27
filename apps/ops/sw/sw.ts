@@ -3,6 +3,7 @@
 // nothing and answers no request, so the console is read from the network as ever and nothing about a client reaches
 // the device's disk.
 
+import { openAt } from "../../../packages/web-kit/sw-open.ts";
 import { noticeOf, pageOf, type Notice } from "./notice.ts";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -42,20 +43,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(show(noticeOf(saidBy(event))));
 });
 
-/** Opens the console on `path`, in the window already open where there is one. */
-async function openConsole(path: string): Promise<void> {
-  const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const opened = open.find((client) => new URL(client.url).origin === self.location.origin);
-  if (opened === undefined) {
-    await self.clients.openWindow(path);
-    return;
-  }
-  await opened.focus();
-  // A window the worker does not control yet cannot be sent elsewhere; a new one opens instead.
-  await opened.navigate(path).catch(() => self.clients.openWindow(path));
-}
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openConsole(pageOf(event.notification.data as Partial<Notice> | null)));
+  event.waitUntil(openAt(self, pageOf(event.notification.data as Partial<Notice> | null), { beside: true }));
 });

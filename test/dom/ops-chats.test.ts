@@ -16,6 +16,9 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { ARJUN, STRANGER } from "./ops-messages-fixtures.ts";
 import { answered } from "./render-hook.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const { thread } = copy;
 

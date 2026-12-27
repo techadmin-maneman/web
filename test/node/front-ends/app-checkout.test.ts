@@ -205,6 +205,18 @@ describe("paying in Checkout", () => {
     expect(razorpay.opened[0]).toMatchObject({ timeout: 720 });
   });
 
+  it("gives a fit, with no hold to end it, as long as a booking", async () => {
+    vi.useFakeTimers();
+    windowStandIn.setTimeout = setTimeout;
+    windowStandIn.clearTimeout = clearTimeout;
+    const razorpay = standInRazorpay();
+    const { pay } = await checkout();
+    const outcome = pay(ORDER, null);
+    expect(razorpay.opened[0]).toMatchObject({ timeout: 720 });
+    await vi.advanceTimersByTimeAsync(730_000);
+    expect(await outcome).toBe("dismissed");
+  });
+
   it("counts Checkout as closed when it has not closed itself ten seconds after its time is up", async () => {
     vi.useFakeTimers({ now: Date.parse("2026-09-21T06:30:00.000Z") });
     windowStandIn.setTimeout = setTimeout;

@@ -14,10 +14,13 @@ function headerOf(route: Route) {
   return { kind: "back", ...(title === undefined ? {} : { title }), to: backOf(route), label: profile.back } as const;
 }
 
+/** The pages that are one list, drawn as rows from the first, as they are while the list itself comes. */
+const LISTS: ReadonlySet<Route["page"]> = new Set(["alerts", "payments", "visits"]);
+
 export function PageLoading({ route }: { route: Route }) {
   return (
     <Shell header={headerOf(route)} tab={tabOf(route)}>
-      <Loading />
+      <Loading shape={LISTS.has(route.page) ? "rows" : "page"} />
     </Shell>
   );
 }

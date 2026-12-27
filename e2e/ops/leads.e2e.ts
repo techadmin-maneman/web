@@ -28,6 +28,7 @@ import {
 } from "./fixtures/leads.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 
 const FIND = "POST /api/leads/find";
 const LOG = "POST /api/leads/{id}/contacts";
@@ -103,7 +104,7 @@ test("keeps the calendar's labels clear of its boxes, opened from the filters", 
   await open(page);
   await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
   const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
-  await expect(box).toHaveCSS("margin-top", "8px");
+  await expect(box).toHaveCSS("margin-top", "6px");
 });
 
 // A phone opens the calendar in a sheet, whose own entry in the history took the address with it as it went.
@@ -239,8 +240,10 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await logButton(page, KARAN.name).click();
   const contact = form(page, KARAN.name);
   const save = contact.getByRole("button", { name: copy.log.save, exact: true });
-  // Nothing is picked for them.
-  await expect(save).toBeDisabled();
+  // Nothing is picked for them: saved so, it goes to what happened and sends nothing.
+  await save.click();
+  await expect(happened(page, "spoke")).toBeFocused();
+  expect(sent).toEqual([]);
   await happened(page, "later").click();
   await expect(contact.getByLabel(copy.lost.open)).toHaveCount(0);
   await happened(page, "no_answer").click();
@@ -255,6 +258,8 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await expect(contact.getByLabel(copy.log.followUp)).not.toHaveAttribute("aria-invalid", "true");
   expect(sent).toEqual([]);
   await contact.getByLabel(copy.log.time, { exact: true }).fill("18:30");
+  // The times offered stand over Save until the box is left.
+  await page.keyboard.press("Tab");
   expect(await axeViolations(page)).toEqual([]);
   await save.click();
   await expect(contact).toHaveCount(0);
@@ -303,7 +308,9 @@ test("asks why of one not interested, and marks the box the API refuses", async 
   const save = contact.getByRole("button", { name: copy.log.save, exact: true });
   await happened(page, "not_interested").click();
   await expect(contact.getByLabel(copy.log.followUp)).toHaveCount(0);
-  await expect(save).toBeDisabled();
+  await save.click();
+  await expect(contact.getByLabel(copy.lost.reason)).toBeFocused();
+  await expect(contact.getByLabel(copy.lost.reason)).toHaveAttribute("aria-invalid", "true");
   await contact.getByLabel(copy.lost.reason).selectOption("price");
   await contact.getByLabel(copy.lost.objection).fill("Waiting for my bonus");
   await contact.getByLabel(copy.lost.again).fill("2027-03-15");
@@ -345,7 +352,11 @@ test("reopens one lost, and says why one could not be", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
   const reopen = row(page, GAURAV.name).getByRole("button", { name: copy.lost.reopenLabel(GAURAV.name) });
   await reopen.click();
-  await expect(row(page, GAURAV.name).getByText(copy.lost.errors.unknown)).toBeVisible();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: withoutRetry(`${GAURAV.name}: ${copy.lost.errors.unknown}`, states.retry) }),
+  ).toBeVisible();
   taken = true;
   await reopen.click();
   await expect(page.getByText(copy.lost.reopened)).toBeVisible();

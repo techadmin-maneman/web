@@ -2,7 +2,8 @@
 // answer lost, the last of them, and what may only be read. Every
 // person and word is made up.
 
-import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { describe, expect, it, vi } from "vitest";
 import type { Verdict } from "../../apps/ops/src/calls/calls-api.ts";
 import { nextOf } from "../../apps/ops/src/calls/reviewing.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
@@ -80,6 +81,9 @@ describe("a call to review", () => {
     await show("list");
     expect(document.body.textContent).toContain(copy.last);
     leave();
+    act(() => {
+      vi.advanceTimersByTime(12_000);
+    });
     await show("list");
     expect(document.body.textContent).not.toContain(copy.last);
   });

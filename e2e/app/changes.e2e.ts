@@ -59,7 +59,14 @@ test("C7: a visit more than 24 hours out moves for free, its payment carried ove
   await scan(page);
   await sheet.getByRole("button", { name: appCopy.change.move.pick }).click();
   // The furthest day, so the visit stays more than 24 hours out for the cancel below.
+  const moves: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/reschedule")) moves.push(request.url());
+  });
   await pickAnother(page, "last");
+  // The review stands where Continue stood: a tap already on its way confirms nothing.
+  await page.getByRole("button", { name: appCopy.change.confirmMove }).click({ force: true });
+  expect(moves).toEqual([]);
   // Nothing to pay for a free move: what was paid carries over, and nothing asks to pay.
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText("Service visit · moved")).toBeVisible();
@@ -110,6 +117,10 @@ test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep
   expect(await wrappedButtons(page)).toEqual([]);
   await sheet.getByRole("button", { name: appCopy.change.move.cancelInstead }).click();
   const cancel = page.getByRole("dialog", { name: /^Cancel \w+day’s visit$/ });
+  // What it costs has only just come: a tap already on its way is no answer to it.
+  const held = await holdOpen(page, "**/api/appointments/*/cancel");
+  await cancel.getByRole("button", { name: appCopy.change.cancel.accept }).click({ force: true });
+  expect(held.asked()).toBe(0);
   await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toBeVisible();
   await expect(cancel.getByRole("button", { name: appCopy.change.cancel.accept })).toBeVisible();
   expect(await wrappedButtons(page)).toEqual([]);

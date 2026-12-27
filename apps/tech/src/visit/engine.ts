@@ -5,7 +5,7 @@
 // it, before the hair system.
 
 import type { Job } from "../api.ts";
-import { visit as copy } from "../content.ts";
+import { visit as copy } from "../content/first.ts";
 import type { InJobStep } from "../route.ts";
 import { PLANS, planOf, SCREEN_STEPS, type PlanScreen, type VisitPlan } from "@rules/policy/visit-plan.ts";
 

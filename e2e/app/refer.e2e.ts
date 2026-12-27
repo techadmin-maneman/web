@@ -253,6 +253,7 @@ test("shows a client’s stored card in the preview, and sends that card", async
   await page.getByRole("button", { name: appCopy.refer.inviteOnWhatsApp }).click();
   const theirOwn = page.getByRole("radio", { name: /My before and after/ });
   await expect(theirOwn).toBeChecked();
+  await expect(page.locator("dialog[data-unread]")).toHaveCount(0);
   // The two cards are native radio buttons, which the arrow keys move between.
   await theirOwn.focus();
   await page.keyboard.press("ArrowDown");

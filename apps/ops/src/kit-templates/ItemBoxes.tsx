@@ -16,8 +16,11 @@ export interface ItemBox {
 
 export function ItemBoxes(props: {
   readonly boxes: readonly ItemBox[];
+  /** What the first box says where none has a figure and one is needed. */
+  readonly empty?: string | null;
   readonly onChange: (code: string, typed: string) => void;
 }) {
+  const first = props.boxes.find((box) => box.item.tool) ?? props.boxes[0];
   return ([true, false] as const).map((tool) => {
     const boxes = props.boxes.filter((box) => box.item.tool === tool);
     if (boxes.length === 0) return null;
@@ -34,7 +37,7 @@ export function ItemBoxes(props: {
               key={item.code}
               label={tool ? item.name : words.box(item.name, item.sku)}
               hint={hint}
-              error={error}
+              error={error ?? (item.code === first?.item.code ? props.empty : null)}
               className={form.field}
             >
               {(control) => (

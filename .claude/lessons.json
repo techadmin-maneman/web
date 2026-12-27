@@ -8552,6 +8552,435 @@
    "added": "2026-12-27",
    "ref": "test/worker/messages/said-stop-on-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M727",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a file that takes another's place, slow or unreadable: from the moment it is given, what the first one held can no longer be sent",
+   "source": "PR 69 round 1, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-file-pick.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M728",
+   "class": "logic",
+   "triggers": [
+    "list",
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a choice made by its place in a list that may be read again while it is open: choose by its value, and nothing once it is gone or its box is out of use",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-long-list-load.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M729",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part fetched as it is first used, inside a form: where its code cannot be had, what is typed beside it stays and a plainer way answers",
+   "source": "PR 69 round 1, logic and UI FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-long-list-load.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M730",
+   "class": "async",
+   "triggers": [
+    "search",
+    "async"
+   ],
+   "check": "automated",
+   "text": "suggestions whose answer comes after their box is left: they open over nothing, and come back only with the box",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/building-search.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M731",
+   "class": "async",
+   "triggers": [
+    "async",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "something handed over as a part leaves the page: only its own button may do that, never whatever else closed it",
+   "source": "PR 69 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-qr-camera.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M732",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a mark placed at a box's end stands in the box however wide its room is, and a list hung from a box is as wide as the box",
+   "source": "PR 69 round 1, UI FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/kit/judge.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M733",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "words that press a control beside them, chosen to be copied: the control stays as it is, a consent first",
+   "source": "PR 69 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-fields.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M734",
+   "class": "privacy",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a secret drawn as words over the box that holds it: a recording masks the box alone, so the words are named to it too",
+   "source": "PR 69 round 1, security FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-code-field.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M735",
+   "class": "ui",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a role one ground sets and what stands on it does not set back: a white card on navy, the whole technician app, took navy's edge and lost it",
+   "source": "PR 69, own find in the library's pictures after round 1",
+   "added": "2026-12-25",
+   "ref": "test/node/architecture/control-edges.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M736",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a fault mended in a shared part: each caller opened and tried, one by one; a file's box takes no other file while its rows are being added or saved, on every screen that has one",
+   "source": "PR 69 round 2, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M737",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "something brought into view at a phone's width: at a desk it may be taller than the window, and push out what it is about; tried at 1440 by 900 and by 700, with the box, the words and the button all in view",
+   "source": "PR 69 round 2, UI FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M738",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "something given up (a file, a choice, a draft): list every state that still holds its changes, a question, a refusal with a button to send again, an earlier press's, a save still out, and clear each with it",
+   "source": "PR 69 round 3, logic and security FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M739",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed beside a box: tried taller than the window too, its box past the window's top and past its foot, and all of it kept inside",
+   "source": "PR 69 round 3, logic should-fix",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M740",
+   "class": "scroll",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a panel placed again as things scroll: scrolled itself, to its very end, in a window shorter than it is; its own scroll never places it again",
+   "source": "PR 69 run 11, own find",
+   "added": "2026-12-25",
+   "ref": "test/dom/ui-beside.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M741",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "two saves that can be out at once on one screen: what each answer empties, names as saving, closes or leaves open is its own, and a question left open is closed once what it was asked of has changed",
+   "source": "PR 69 round 4, logic fix first",
+   "added": "2026-12-25",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M742",
+   "class": "form",
+   "triggers": [
+    "form",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a box that sends itself once full: tried full, refused and filled by the browser, with the caret at its start, middle and end, on Preact as on React, and pressed in a real browser; what it sends is what was typed, and nothing left of what was refused",
+   "source": "PR 69 audit 1",
+   "added": "2026-12-26",
+   "ref": "test/dom/ui-code-field.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M743",
+   "class": "async",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "one guard shared by every row of a list: pressing a second row while the first is on its way sends nothing and says nothing; each row holds its own guard, tested by two rows pressed and two writes sent",
+   "source": "PR 71 round 1, logic FAIL",
+   "added": "2026-12-25",
+   "ref": "test/dom/ops-partly-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M744",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a message at the window's foot lifted by a fixed height: a page's own foot grows by a line, or stands where the height does not count it, and the message lies over it; measure the foot that is there, again as it changes, and mark a new one data-page-foot",
+   "source": "PR 71 round 1, ui FAIL",
+   "added": "2026-12-25",
+   "ref": "e2e/tech/safety.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M745",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a thing that stays over a page until it is answered: the page scrolled to its end leaves its last control beneath it, by finger and by Tab; the page is given room at its end for as long as it stands, and a new page's body is marked data-page-end",
+   "source": "PR 71 round 2, ui FAIL",
+   "added": "2026-12-26",
+   "ref": "e2e/tech/safety.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M746",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "shared",
+    "scroll"
+   ],
+   "check": "automated",
+   "text": "a message that stays until it is answered, over a screen that is all controls and never scrolls (the camera): it waits until that screen is left; every page of the phone apps marks its end or its foot, or is named as clear with why, and a passing message stands above the shutter",
+   "source": "PR 71 round 3, logic and ui FAIL",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/message-room.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M747",
+   "class": "concurrency",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an answer that comes late changes only the form, question, step or row it was asked for: one opened since stays open, a refusal names whose it is, and what was typed is kept",
+   "source": "PR 71 audit 1, must 2",
+   "added": "2026-12-26",
+   "ref": "test/dom/late-answers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M748",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "whatever may load a page again, cover it or leave it asks the one list of acts under way first, and every act on that list has a longest time, so none holds the page for good",
+   "source": "PR 71 audits 1 and 2",
+   "added": "2026-12-26",
+   "ref": "test/dom/web-kit-mid-act.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M749",
+   "class": "state",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part of an app that cannot load while something is under way says so, with a way to try again, and what is typed stays: it never waits in silence",
+   "source": "PR 71 audit 2, point 3",
+   "added": "2026-12-26",
+   "ref": "test/dom/web-kit-mid-act.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M750",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A press that opens a question never answers it: what asked and an answer may stand in one place, so nothing drawn under a finger takes a press begun before it could be read, by finger, mouse or a key held, ticks included, and two asked at once are each marked till read.",
+   "source": "PR 71, review round 7 (security)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-question-early.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M751",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "What stands in for a thing is as tall as it and as wide: a box's shape in a box's place (a field that holds no box takes the whole row), and a state inside what is inset already adds no room of its own, above and beneath included.",
+   "source": "PR 71, review round 7 (UI)",
+   "added": "2026-12-27",
+   "ref": "test/node/front-ends/stands-in.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M752",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "A box touches its label where its part takes the shared gap away (a search under a field, a box drawn for a table's row): read by name in every form's scan.",
+   "source": "PR 71, review round 7 (UI)",
+   "added": "2026-12-27",
+   "ref": "e2e/box-rooms.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M753",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "A page test's timers and frames end with its file: one that outlives it runs with no window and fails whatever is beside it, by chance.",
+   "source": "PR 72, CI on dfc4746df",
+   "added": "2026-12-27",
+   "ref": "test/dom/nothing-left.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M754",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A rule every caller must remember is one some caller forgets: every sheet takes no press begun before it could be read, as it opens and as its title changes, by the library's own default, never by a prop a screen passes; one drawn after a camera or a list opens with its button where the shutter or the row was.",
+   "source": "PR 71, review round 9 (security)",
+   "added": "2026-12-27",
+   "ref": "test/node/architecture/one-question.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M755",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "What takes the keyboard to a box marked wrong does so once for each press: a refusal made anew as the form is drawn moves it with every letter typed, so it is kept as the press found it.",
+   "source": "PR 71, review round 10 (logic)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-call-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M756",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "What a question gives back as it goes stands where its answers stood: the drawer's own act takes no press begun before then, or within half a second after, so No or an act tapped twice never presses it.",
+   "source": "PR 71, review round 11 (logic)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-question-early.test.ts",
+   "automate": "test"
   }
  ]
 }

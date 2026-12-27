@@ -8,7 +8,10 @@ import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refused } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
@@ -29,9 +32,15 @@ const copy = tasks.close;
 const OWN_WORDS = "own";
 
 /** Why, in ops' own words. */
-function InWords(props: { label: string; value: string; busy: boolean; onChange: (words: string) => void }) {
+function InWords(props: {
+  label: string;
+  value: string;
+  busy: boolean;
+  error: string | null;
+  onChange: (words: string) => void;
+}) {
   return (
-    <Field label={props.label} className={form.wide}>
+    <Field label={props.label} className={form.wide} error={props.error}>
       {(control) => (
         <TextArea
           {...control}
@@ -49,13 +58,13 @@ function InWords(props: { label: string; value: string; busy: boolean; onChange:
 }
 
 /** Why the rest of a failed refund is not sent: agreed for less, or in ops' own words. */
-function WhyNotSent(props: { busy: boolean; onChange: (reason: string) => void }) {
+function WhyNotSent(props: { busy: boolean; error: string | null; onChange: (reason: string) => void }) {
   const [chosen, setChosen] = useState("");
   const [words, setWords] = useState("");
   const { refundLeft } = copy;
   return (
     <>
-      <Field label={refundLeft.label} className={form.wide}>
+      <Field label={refundLeft.label} className={form.wide} error={chosen === OWN_WORDS ? null : props.error}>
         {(control) => (
           <Select
             {...control}
@@ -80,6 +89,7 @@ function WhyNotSent(props: { busy: boolean; onChange: (reason: string) => void }
           label={refundLeft.ownWords}
           value={words}
           busy={props.busy}
+          error={props.error}
           onChange={(next) => {
             setWords(next);
             props.onChange(next);
@@ -115,25 +125,29 @@ export function CloseTask({
   const [fault, setFault] = useState("");
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
   const close = () =>
     once(async () => {
       setFailed(null);
       const answer = await tasksApi.closeTask(as, task.id, { reason: reason.trim(), ...besides(task, fault) });
-      if (answer.ok) onClosed();
-      else setFailed(answer);
+      if (answer.ok) {
+        say({ words: SAID.saved });
+        onClosed();
+      } else setFailed(answer);
     });
   return (
     <Drawer title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void close();
-        }}
-      >
+      <form onSubmit={missing.press(close)}>
         <div className={form.fields}>
-          {as === "payment_to_refund" && <WhyNotSent busy={busy} onChange={setReason} />}
+          {as === "payment_to_refund" && <WhyNotSent busy={busy} error={missing.at("reason")} onChange={setReason} />}
           {asksWhy && as !== "payment_to_refund" && (
-            <InWords label={closeWords(as).label} value={reason} busy={busy} onChange={setReason} />
+            <InWords
+              label={closeWords(as).label}
+              value={reason}
+              busy={busy}
+              error={missing.at("reason")}
+              onChange={setReason}
+            />
           )}
           {as === "fit_guarantee_claim" && task.person !== null && (
             <Suspense fallback={null}>
@@ -147,13 +161,13 @@ export function CloseTask({
             </Suspense>
           )}
         </div>
+        <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
         <FormActions>
           <CancelButton disabled={busy} onClick={onClose} />
-          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing} disabled={reason.trim() === ""}>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing}>
             {copy.confirm}
           </Button>
         </FormActions>
-        <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
       </form>
     </Drawer>
   );

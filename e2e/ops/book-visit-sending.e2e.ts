@@ -5,6 +5,7 @@ import { expect, test } from "../support.ts";
 import { CLIENT, empty, fails, json } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { HOLD, LINK_SENT, gate, openVisits, panel } from "./book-visit-fixtures.ts";
+import { askedIn } from "../../packages/ui/words.ts";
 
 // Left then, the visit would be booked with nobody told, and booked again.
 test("cannot be left by the cross or Escape while a booking is on its way", async ({ page }) => {
@@ -137,6 +138,23 @@ test("gives the focus back to the time Enter was pressed on, once the booking is
   await expect(booking.getByRole("radio", { name: "12:30 pm", exact: true })).toBeChecked();
 });
 
+/** An unpaid booking in the way of the one being made. */
+const HELD_BOOKING = json({
+  visit: null,
+  held: [
+    {
+      hold_id: HOLD,
+      type: "service",
+      date: "2027-09-22",
+      starts_at: "2027-09-22T06:30:00.000Z",
+      amount: 200000,
+      url: "https://rzp.io/i/stub4417",
+      open_until: "2027-09-22T02:00:00.000Z",
+      paid: false,
+    },
+  ],
+});
+
 test("brings the booking in the way into view, and cannot be left while it is let go", async ({ page }) => {
   const released = gate();
   await openVisits(page, {
@@ -145,21 +163,7 @@ test("brings the booking in the way into view, and cannot be left while it is le
       await released.passed;
       await empty()(route);
     },
-    "GET /api/clients/{id}/held-bookings": json({
-      visit: null,
-      held: [
-        {
-          hold_id: HOLD,
-          type: "service",
-          date: "2027-09-22",
-          starts_at: "2027-09-22T06:30:00.000Z",
-          amount: 200000,
-          url: "https://rzp.io/i/stub4417",
-          open_until: "2027-09-22T02:00:00.000Z",
-          paid: false,
-        },
-      ],
-    }),
+    "GET /api/clients/{id}/held-bookings": HELD_BOOKING,
   });
   const foot = await pressBook(page);
   const inTheWay = opsCopy.clients.visits.book.inTheWay;
@@ -169,7 +173,7 @@ test("brings the booking in the way into view, and cannot be left while it is le
 
   await letGo.click();
   await panel(page)
-    .getByRole("group", { name: inTheWay.letGoAsk })
+    .getByRole("group", { name: askedIn(inTheWay.letGoAsk)[0] })
     .getByRole("button", { name: inTheWay.letGo, exact: true })
     .click();
   const cross = panel(page).getByRole("button", { name: opsCopy.CLOSE });
@@ -179,3 +183,37 @@ test("brings the booking in the way into view, and cannot be left while it is le
   released.open();
   await expect(cross).toBeVisible();
 });
+
+for (const answered of ["letGo", "keep"] as const) {
+  test(`a second tap on the answer to what is in the way books nothing: ${answered}`, async ({ page }) => {
+    let bookings = 0;
+    await openVisits(page, {
+      "POST /api/visits": async (route) => {
+        bookings += 1;
+        await fails(409, "already_booked")(route);
+      },
+      "POST /api/holds/{id}/let-go": empty(),
+      "GET /api/clients/{id}/held-bookings": HELD_BOOKING,
+    });
+    await pressBook(page);
+    const { inTheWay } = opsCopy.clients.visits.book;
+    await panel(page).getByRole("button", { name: inTheWay.letGo }).click();
+    const question = panel(page).getByRole("group", { name: askedIn(inTheWay.letGoAsk)[0] });
+    const act = question.getByRole("button", { name: inTheWay.letGo, exact: true });
+    const answer = answered === "letGo" ? act : question.getByRole("button").first();
+    await answer.click({ trial: true });
+    const box = await answer.boundingBox();
+    if (box === null) throw new Error("no answer drawn");
+    // At its right, where the drawer's own act is widest.
+    const spot = [box.x + box.width - 8, box.y + box.height / 2] as const;
+    await page.mouse.click(...spot);
+    while (await question.isVisible()) await page.mouse.click(...spot);
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(600);
+    expect(bookings).toBe(1);
+    if (answered === "keep") return;
+    // Book stands there: another press, now it can be read, is one of its own.
+    await page.mouse.click(...spot);
+    await expect.poll(() => bookings).toBe(2);
+  });
+}

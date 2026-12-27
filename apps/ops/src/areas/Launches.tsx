@@ -2,6 +2,7 @@
 // the launches ops have scheduled, each cancelled once asked; the chosen pincodes scheduled for a later day, with what
 // their city still needs; and served ones paused, taking no new clients till a day, or resumed.
 
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { VERBS } from "@maneman/brand/action-icons";
 import { AreaSection } from "./AreaSection.tsx";
 import { Badge } from "@maneman/ui/Badge";
@@ -10,13 +11,14 @@ import { Button } from "@maneman/ui/Button";
 import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useContext, useState } from "react";
 import type { LaunchReadiness, PincodeLaunch } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";
@@ -94,41 +96,47 @@ export function LaunchList() {
     once(async () => {
       setCode(null);
       const answer = await areasApi.cancelLaunch(launch.id);
+      if (!answer.ok) {
+        setCode(answer.code);
+        return;
+      }
       setAsking(null);
-      if (answer.ok) say(copy.cancelled);
-      else setCode(answer.code);
+      say(copy.cancelled);
     });
 
   return (
     <AreaSection id="area-launches" title={copy.title}>
-      {launches.length === 0 && <p className={typeLook("body", shared.note)}>{copy.none}</p>}
+      {launches.length === 0 && <EmptyState look="panel" line={copy.none} />}
       {asking !== null && (
         <CheckPanel
           question={copy.cancelCheck(asking.city, plainDay(asking.go_live_on))}
           busy={busy}
+          refused={code === null ? null : errorText(copy.errors, { code })}
           onSend={() => void cancel(asking)}
           onBack={() => {
             setAsking(null);
+            setCode(null);
           }}
         />
       )}
-      <ul className={shared.launchList}>
-        {launches.map((launch) => (
-          <LaunchRow
-            key={launch.id}
-            launch={launch}
-            onCancel={
-              mayCancel && launch.state === "scheduled"
-                ? () => {
-                    setAsking(launch);
-                  }
-                : null
-            }
-          />
-        ))}
-      </ul>
+      {launches.length > 0 && (
+        <ul className={shared.launchList}>
+          {launches.map((launch) => (
+            <LaunchRow
+              key={launch.id}
+              launch={launch}
+              onCancel={
+                mayCancel && launch.state === "scheduled"
+                  ? () => {
+                      setAsking(launch);
+                    }
+                  : null
+              }
+            />
+          ))}
+        </ul>
+      )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </AreaSection>
   );
 }
@@ -179,6 +187,7 @@ function ScheduleForm(props: {
   const [day, setDay] = useState(tomorrow);
   const [busy, once] = useOneAtATime();
   const [code, setCode] = useState<string | null>(null);
+  const missing = useMissing({ day: day === "" ? "" : null });
   const schedule = () =>
     once(async () => {
       setCode(null);
@@ -192,7 +201,7 @@ function ScheduleForm(props: {
       <Readiness city={props.city} pincodes={props.pincodes} />
       {off && <CheckWarning>{copy.switchesOn(props.city)}</CheckWarning>}
       <div className={form.fields}>
-        <Field label={copy.day}>
+        <Field label={copy.day} error={missing.at("day")}>
           {(control) => (
             <DateInput
               {...control}
@@ -205,19 +214,13 @@ function ScheduleForm(props: {
           )}
         </Field>
       </div>
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       <FormActions>
         <BackButton onClick={props.onBack} />
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.scheduling}
-          disabled={day === ""}
-          onClick={() => void schedule()}
-        >
+        <Button variant="primary" busy={busy} busyLabel={copy.scheduling} onClick={missing.press(schedule)}>
           {copy.schedule}
         </Button>
       </FormActions>
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </Fieldset>
   );
 }
@@ -245,10 +248,12 @@ function PauseForm(props: {
       props.onDone(until, until === null ? words.resumed(count) : words.paused(count, plainDay(until)));
     });
   const pressed = usePressed(busy);
+  const missing = useMissing({ day: day === "" ? "" : null });
+  const pause = pressed("pause", () => send(day));
   return (
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
-        <Field label={words.until}>
+        <Field label={words.until} error={missing.at("day")}>
           {(control) => (
             <DateInput
               {...control}
@@ -261,6 +266,7 @@ function PauseForm(props: {
           )}
         </Field>
       </div>
+      {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
       <FormActions>
         <BackButton onClick={props.onBack} />
         {props.anyPaused && (
@@ -268,11 +274,10 @@ function PauseForm(props: {
             {words.resume}
           </Button>
         )}
-        <Button variant="primary" busyLabel={words.pausing} {...pressed("pause", () => send(day), day === "")}>
+        <Button variant="primary" busyLabel={words.pausing} {...pause} onClick={missing.press(pause.onClick)}>
           {words.pause}
         </Button>
       </FormActions>
-      {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
     </Fieldset>
   );
 }

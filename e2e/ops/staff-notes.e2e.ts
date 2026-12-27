@@ -78,12 +78,12 @@ test("says why a note could not be taken off, which stays, until it is", async (
   });
   const strip = page.getByRole("region", { name: copy.title });
   await strip.getByRole("button", { name: copy.takeOff }).click();
-  await expect(strip.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeVisible();
   await expect(strip.getByRole("listitem")).toHaveText([new RegExp(`^${NOTE.body}`)]);
   expect(await axeViolations(page)).toEqual([]);
 
   refuses = false;
   await strip.getByRole("button", { name: copy.takeOff }).click();
   await expect(strip.getByRole("listitem")).toHaveCount(0);
-  await expect(strip.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

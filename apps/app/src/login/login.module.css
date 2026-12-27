@@ -77,10 +77,6 @@
   color: var(--ui-text-muted);
 }
 
-.error {
-  margin: var(--sp-16) 0 0;
-}
-
 /* Turnstile's box takes no space unless Cloudflare shows its check. */
 .turnstile:not(:empty) {
   margin-top: var(--sp-16);

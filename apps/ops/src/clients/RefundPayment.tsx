@@ -9,8 +9,10 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { dataChanged } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -71,11 +73,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
     if (pressed.current && !open) focusIfLost(document.getElementById(titleId), { preventScroll: true });
   }, [open, entry, titleId]);
   if (asked !== null && !(listed && counted(entry, asked))) {
-    return (
-      <span role="status" className={typeLook("secondary", styles.closedLine)}>
-        {copy.refundAsked(rupees(asked.amount))}
-      </span>
-    );
+    return <span className={typeLook("secondary", styles.closedLine)}>{copy.refundAsked(rupees(asked.amount))}</span>;
   }
   if (!refundable(entry) || !mayRefund) return null;
   const left = entry.amount - entry.refunds.given_back;
@@ -105,6 +103,7 @@ export function RefundPayment(props: { entry: Refundable; titleId: string; inFul
             onAsked={(sent) => {
               setAsked(sent);
               close();
+              say({ words: copy.refundAsked(rupees(sent.amount)) });
             }}
             onCancel={close}
           />
@@ -144,6 +143,10 @@ function RefundForm(props: {
   const amountFits = amount !== null && amount > 0 && amount <= left;
   // An empty box asks for itself; a value that cannot go back says why.
   const amountWrong = amountText.trim() === "" || amountFits ? null : amountProblem(amount, left);
+  const missing = useMissing({
+    reason: reason.trim() === "" ? "" : null,
+    amount: amountFits ? null : (amountWrong ?? ""),
+  });
   const refund = () =>
     once(async () => {
       setFailed(null);
@@ -158,14 +161,9 @@ function RefundForm(props: {
       }
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void refund();
-      }}
-    >
+    <form onSubmit={missing.press(refund)}>
       <div className={form.fields}>
-        <Field label={copy.refundReason} className={form.wide}>
+        <Field label={copy.refundReason} className={form.wide} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -182,18 +180,18 @@ function RefundForm(props: {
         <RefundAmount
           inFull={props.inFull}
           text={amountText}
-          wrong={amountWrong}
+          wrong={amountWrong ?? missing.at("amount")}
           busy={busy}
           onChange={setAmountText}
         />
       </div>
+      {failed !== null && <Refusal className={form.error} said={failed} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button type="submit" variant="destructive" busy={busy} disabled={reason.trim() === "" || !amountFits}>
+        <Button type="submit" variant="destructive" busy={busy}>
           {copy.refundConfirm(rupees(amountFits ? amount : left))}
         </Button>
       </FormActions>
-      {failed !== null && <Refusal className={form.error} said={failed} />}
     </form>
   );
 }

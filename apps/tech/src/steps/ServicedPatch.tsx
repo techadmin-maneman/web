@@ -88,11 +88,10 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
           onChange({ ...form, brandUnknown });
         }}
         box={
-          <Field label={brand} look={{ label: shared.fieldLabel }}>
+          <Field label={brand}>
             {(control) => (
               <TextInput
                 {...control}
-                className={shared.box64}
                 value={form.brandUnknown ? "" : form.brand}
                 disabled={form.brandUnknown}
                 maxLength={BRAND_MAX_CHARS}
@@ -120,12 +119,11 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
           onChange({ ...form, monthUnknown });
         }}
         box={
-          <Field label={fitted} look={{ label: shared.fieldLabel }}>
+          <Field label={fitted}>
             {(control) => (
               <DateInput
                 month
                 {...control}
-                className={shared.box64}
                 value={form.monthUnknown ? "" : form.month}
                 disabled={form.monthUnknown}
                 max={monthNow()}

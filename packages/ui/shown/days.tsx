@@ -10,7 +10,6 @@ import { Field, NumberInput } from "../Field.tsx";
 import { HairQuestions } from "../HairQuestions.tsx";
 import { RadioWithFields } from "../RadioWithFields.tsx";
 import { Segmented } from "../Segmented.tsx";
-import { SelectCard } from "../SelectCard.tsx";
 import { StarRating } from "../StarRating.tsx";
 import { TimeChoice } from "../TimeChoice.tsx";
 import { TimePicker } from "../TimePicker.tsx";
@@ -31,7 +30,6 @@ import {
   reached,
   shown,
   touched,
-  type Ground,
   type Sample,
 } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, LONG_NAME, SAID, STATES } from "./words.ts";
@@ -110,21 +108,6 @@ const times = (name: string) => (
 const segments = () => (
   <Kept<"day" | "week" | "month" | null> start="day">
     {(view, keep) => <Segmented label={DAYS.views} options={views} value={view} onChange={keep} />}
-  </Kept>
-);
-
-const shades = (ground: Ground) => (
-  <Kept<string> start="1b">
-    {(shade, keep) => (
-      <SelectCard
-        onInk={ground === "ink"}
-        label={DAYS.shade}
-        shown={DAYS.shades.find(({ value }) => value === shade)?.label}
-        value={shade}
-        options={DAYS.shades}
-        onChange={keep}
-      />
-    )}
   </Kept>
 );
 
@@ -305,7 +288,6 @@ export const days: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("SelectCard", [[STATES.rest, shades], reached(shades)], EVERY_GROUND),
   ...shown("StarRating", [
     [STATES.empty, unrated],
     over(unrated, 3),

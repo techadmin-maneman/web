@@ -1,7 +1,7 @@
 // What the review asks the client to tick before Pay: the reminder and the agreement to the terms.
 
 import { Checkbox } from "@maneman/ui/Field";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { TextLink } from "@maneman/ui/TextLink";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { booking, LEGAL_URLS } from "../../content.ts";
@@ -11,7 +11,7 @@ import styles from "../booking.module.css";
 /** The reminder box's words: a yes to WhatsApp about the visit, with its link to the notice. */
 function RemindLine() {
   return (
-    <NoticeLine
+    <ConsentLine
       line={{ says: booking.pay.remind, link: null }}
       href={noticeUrl("whatsapp")}
       more={CLIENT_WORDS.noticeMore}

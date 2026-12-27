@@ -13,6 +13,9 @@ import { answered } from "./render-hook.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const RECALL = {
   id: "rc-1",

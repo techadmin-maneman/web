@@ -3,7 +3,7 @@
 // deleted from those who hold it. On Staff, a person's roles read in one line, and their record gives and takes one
 // back, saying what that adds or takes away, and what their roles let them see.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
@@ -11,6 +11,7 @@ import { wordsStart } from "./words-start.ts";
 import { roles as copy } from "../../apps/ops/src/content/roles.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { askedIn } from "../../packages/ui/words.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -127,6 +128,11 @@ test("reads a built-in role's levels, and copies it to make one of the business'
   expect(await axeViolations(page)).toEqual([]);
 });
 
+/** The question in the drawer, its title and the words beneath it. */
+async function expectAsked(drawer: Locator, words: string) {
+  for (const said of askedIn(words)) await expect(drawer.locator("[data-question]")).toContainText(said ?? "");
+}
+
 test("changes one of the business's own an area at a time, and asks before deleting it from those who hold it", async ({
   page,
 }) => {
@@ -151,7 +157,7 @@ test("changes one of the business's own an area at a time, and asks before delet
   });
 
   await drawer.getByRole("button", { name: copy.deleting.label("Night desk") }).click();
-  await expect(drawer.getByText(copy.heldWarning("Night desk", "gurgaon.lead@maneman.in"))).toBeVisible();
+  await expectAsked(drawer, copy.heldWarning("Night desk", "gurgaon.lead@maneman.in"));
   const removal = sent(page, "DELETE", "/api/roles/night");
   await drawer.getByRole("button", { name: copy.deleting.confirm, exact: true }).click();
   expect((await removal).url()).toContain("confirm=true");
@@ -304,7 +310,7 @@ test("deletes a role nobody was named holding unconfirmed, and reads who holds i
   expect((await removal).url()).toContain("confirm=false");
   await expect(drawer.getByText(copy.errors.in_use)).toBeVisible();
   await drawer.getByRole("button", { name: copy.deleting.label("Spare desk") }).click();
-  await expect(drawer.getByText(copy.heldWarning("Spare desk", "new.lead@maneman.in"))).toBeVisible();
+  await expectAsked(drawer, copy.heldWarning("Spare desk", "new.lead@maneman.in"));
 });
 
 test("gives a Zone manager only a zone, and Admin no place but national", async ({ page }) => {

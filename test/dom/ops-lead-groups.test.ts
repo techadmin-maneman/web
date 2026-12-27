@@ -30,6 +30,9 @@ import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays } from "./pickers.ts";
 import { answered } from "./render-hook.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 // Sunday 6 December 2026, 3:30 pm in India; a time that morning, and one days before.
 const NOW = new Date("2026-12-06T10:00:00.000Z");

@@ -4,7 +4,7 @@
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { Button } from "@maneman/ui/Button";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
@@ -140,7 +140,7 @@ function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake
 function VisitPhotos() {
   return (
     <p className={typeLook("caption", styles.consents)}>
-      <NoticeLine line={{ says: photoLine(), link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
+      <ConsentLine line={{ says: photoLine(), link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
     </p>
   );
 }

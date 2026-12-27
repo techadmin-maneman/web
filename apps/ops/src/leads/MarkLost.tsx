@@ -4,6 +4,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -27,6 +28,9 @@ export function MarkLost(props: {
   const asked = useLostAsked({ never: lead.no_contact });
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing<string>({ lost_reason: asked.said === null ? copy.errors.lost_reason : null }, (box) =>
+    boxError(copy.errors, failed, box),
+  );
   const save = () =>
     once(async () => {
       const { said } = asked;
@@ -49,33 +53,19 @@ export function MarkLost(props: {
       foot={
         <>
           <CancelButton />
-          <Button
-            type="submit"
-            variant="primary"
-            form={id}
-            busy={busy}
-            busyLabel={copy.saving}
-            disabled={asked.said === null}
-          >
+          <Button type="submit" variant="primary" form={id} busy={busy} busyLabel={copy.saving}>
             {copy.save}
           </Button>
         </>
       }
     >
-      <form
-        id={id}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
+      <form id={id} noValidate onSubmit={missing.press(save)}>
         <div className={form.fields}>
           <LostFields
             asked={asked}
             reasons={props.choices.lost_reasons}
             busy={busy}
-            refused={(box) => boxError(copy.errors, failed, box === "try_on" ? box : `lost_${box}`)}
+            refused={(box) => missing.at(box === "try_on" ? box : `lost_${box}`)}
           />
         </div>
         <Refused failed={failed} errors={copy.errors} boxes={["lost_reason", "lost_objection", "try_on"]} />

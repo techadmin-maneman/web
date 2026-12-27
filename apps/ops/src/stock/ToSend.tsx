@@ -6,20 +6,18 @@ import { typeLook } from "@maneman/ui/type";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ChosenPlace, useChoosingRows } from "@maneman/ui/ChosenActions";
 import { useOpened } from "@maneman/ui/ExpandRows";
-import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Panel } from "@maneman/ui/Panel";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { SelectionBar } from "@maneman/ui/SelectionBar";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import type { Stock, StockToSend } from "../api.ts";
 import { dispatch } from "../content/dispatch.ts";
 import { stockToSend as copy } from "../content/stock-to-send.ts";
@@ -121,7 +119,7 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
     <>
       {!cards && <Unmatched fits={value.unmatched} className={typeLook("body", styles.fitsAbove)} />}
       {value.moves.length === 0 ? (
-        <EmptyState look="panel" line={copy.none(value.days)} />
+        <EmptyState look="panel" done line={copy.none(value.days)} />
       ) : (
         <>
           <MovesList list={list} moves={value.moves} />
@@ -135,42 +133,40 @@ function Listed({ list, value }: { readonly list: Listing; readonly value: Stock
   );
 }
 
-/** Why one could not be sent back, brought into view, as the row pressed may be far down the list. */
-function NotSentBack({ failure }: { readonly failure: Failure }) {
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    line.current?.scrollIntoView({ block: "center" });
-  }, [failure]);
-  return (
-    <div ref={line}>
-      <Refusal className={form.error} said={errorText(stockTransit.errors, failure)} />
-    </div>
-  );
-}
-
 /** The transfers received or sent back here: each row goes with its answer, not with the list's next read. */
 function useSettling({ stock, onChanged, onSaid }: PageProps, onGone: () => void) {
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [notSent, setNotSent] = useState<{ readonly move: Move; readonly failure: Failure } | null>(null);
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
-  const [, once] = useOneAtATime();
+  // Those on their way, each pressed once: another's goes beside it.
+  const going = useRef(new Set<string>());
   const onSettled = (id: string, next: Stock) => {
     setSettled((was) => new Set([...was, id]));
     onChanged(next);
     onGone();
   };
-  const sendBack = (id: string) =>
-    once(async () => {
-      setFailure(null);
-      const answer = await stockApi.sendBack(id);
-      if (!answer.ok) {
-        setFailure({ code: answer.code, fields: answer.fields });
-        return;
-      }
-      // Sent back but not read again: the page reads for itself after any write.
-      onSettled(id, answer.body ?? stock);
-      onSaid(stockTransit.sentBack);
-    });
-  return { failure, settled, onSettled, sendBack };
+  const sendBack = async (move: Move) => {
+    const id = move.sent?.transfer_id;
+    if (id === undefined || going.current.has(id)) return;
+    going.current.add(id);
+    setNotSent(null);
+    const answer = await stockApi.sendBack(id);
+    going.current.delete(id);
+    if (!answer.ok) {
+      setNotSent({ move, failure: { code: answer.code, fields: answer.fields } });
+      return;
+    }
+    // Sent back but not read again: the page reads for itself after any write.
+    onSettled(id, answer.body ?? stock);
+    onSaid(stockTransit.sentBack);
+  };
+  const refusal = notSent !== null && (
+    <RefusedPress
+      row={itemName(stock, notSent.move.consumable_code)}
+      said={errorText(stockTransit.errors, notSent.failure)}
+      again={() => void sendBack(notSent.move)}
+    />
+  );
+  return { refusal, settled, onSettled, sendBack };
 }
 
 /** A row's transfer as Receive opens it: from the list, as it may have been sent since the page's stock was read. */
@@ -191,7 +187,7 @@ export function ToSend(props: PageProps) {
   const goOn = () => {
     goOnFrom(() => heading.current);
   };
-  const { failure, settled, onSettled, sendBack } = useSettling(props, goOn);
+  const { refusal, settled, onSettled, sendBack } = useSettling(props, goOn);
   const sending = useSending(props, read, goOn);
   const list: Listing = {
     stock,
@@ -200,8 +196,8 @@ export function ToSend(props: PageProps) {
     onReceive: (move) => {
       setReceiving(transferOf(move));
     },
-    onSendBack: ({ sent }) => {
-      if (sent !== null) void sendBack(sent.transfer_id);
+    onSendBack: (move) => {
+      void sendBack(move);
     },
   };
   const moves =
@@ -223,7 +219,7 @@ export function ToSend(props: PageProps) {
       headingRef={heading}
       {...(counts === "" ? {} : { count: <>{counts}</> })}
     >
-      {failure !== null && <NotSentBack failure={failure} />}
+      {refusal}
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={readAgain} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Listed list={list} value={{ ...loaded.value, moves }} />}

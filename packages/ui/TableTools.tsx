@@ -157,6 +157,7 @@ export function Narrowing<Row, Sorting = Row>({
   search,
   finding,
   className,
+  waiting,
   children,
 }: {
   view: TableView<Row>;
@@ -168,6 +169,8 @@ export function Narrowing<Row, Sorting = Row>({
   /** A search the page sends to the API itself, in place of the table's over its own rows. */
   finding?: ReactNode;
   className?: string;
+  /** Before the rows come: drawn where it will stand, and not yet usable. */
+  waiting?: boolean;
   /** A choice of the page's own after the table's, as the period its figures count over. */
   children?: ReactNode;
 }) {
@@ -181,6 +184,7 @@ export function Narrowing<Row, Sorting = Row>({
   const bar = (
     <Toolbar
       label={label}
+      waiting={waiting}
       className={classes(styles.bar, forDesk ? undefined : styles.phoneBar, className)}
       end={view.narrowed && counted ? copy.count(view.matching, view.total) : undefined}
       onClear={view.narrowed ? view.clear : undefined}

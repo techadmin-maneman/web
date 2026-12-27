@@ -341,14 +341,14 @@ test("finds any city in India for a lead from a call, as on their page, and send
   await form.getByLabel(foundUs.call.name).fill("Vikram Rao");
   await form.getByLabel(foundUs.call.mobile).fill("9811113333");
   await form.getByLabel(foundUs.call.channel).selectOption("society");
-  await expect(saveLead).toBeEnabled();
-
   await city.fill("ja");
   await expect(cities).toHaveText(["JaipurRajasthan", "JalandharPunjab"]);
   // A name typed and not chosen is asked for, never sent.
-  await expect(saveLead).toBeDisabled();
+  await saveLead.click();
+  await expect(city).toBeFocused();
   await expect(form).toContainText(copy.errors.city);
   expect(await axeViolations(page)).toEqual([]);
+  expect(sent).toEqual([]);
   await cities.filter({ hasText: /^Jaipur/ }).click();
   await expect(city).toHaveValue("Jaipur");
   await expect(form).toContainText(copy.joins("Jaipur", null));

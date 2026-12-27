@@ -104,47 +104,37 @@
     --progress-todo: initial;
     /* A panel's figures (./FigureGrid.tsx): each over its name, unless the app's look names it first. */
     --figure-direction: initial;
-    /* A notice (./Notice.tsx): a note in its own wash, an icon before its words. Information on the tint, something to
-       put right on the warm wash, something wrong on the red, unless the app's look gives its own. */
-    --notice-pad-y: var(--sp-12);
-    --notice-pad-x: var(--sp-16);
-    --notice-gap: var(--sp-8);
-    --notice-radius: var(--radius-card);
-    --notice-info-ground: var(--ui-tint);
-    --notice-warning-ground: var(--status-warning-wash);
-    --notice-bad-ground: var(--status-error-wash);
-    /* Nothing yet in a panel (./EmptyState.tsx): a tick in a ring of the tint, unless the app's look gives its own. */
-    --empty-pad-y: var(--sp-40);
-    --empty-pad-x: var(--sp-24);
-    --empty-ring: var(--sp-40);
-    --empty-ring-ground: var(--ui-tint);
-    --empty-ring-ink: var(--ui-title);
     /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, in the strong ink, or the
        accent for the one thing a screen marks, unless the app's look gives its own. */
     --meter-height: var(--progress-line);
     --meter-track: var(--ui-tint);
     --meter-fill: var(--ui-title);
     --meter-accent: var(--ui-accent);
-    /* A field's box, as tall as the main action beneath it. */
+    /* A field's box, as tall as the main action beneath it, the room at its sides, an icon's distance from its words,
+       and how far its label stands over it and its one line beneath. */
     --field-height: var(--btn-client);
+    --field-inset: calc(var(--sp-12) + var(--sp-2));
+    --field-icon-gap: var(--sp-8);
+    --field-icon: var(--icon-md);
+    --field-gap: calc(var(--sp-4) + var(--sp-2));
     /* A box of several lines: the room around its words. */
-    --area-pad: var(--sp-12) var(--sp-16);
-    /* A mobile number's box: the room at its figures' sides. */
-    --mobile-pad: var(--sp-16);
-    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
-       table row's height, a checklist row's and its box's. */
+    --area-pad: var(--sp-12) var(--field-inset);
+    --area-pad-y: var(--sp-24);
+    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, and a
+       table row's height. */
     --drawer-width: var(--app-column);
     --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
+    /* A box to tick, and the keys either side of a count (./Stepper.tsx). */
+    --check-box-size: var(--sp-24);
+    --step-key: var(--btn-lg);
     /* How far in a table's first column starts: in a fold, where the fold's name does (./Disclosure.tsx). */
     --table-start: var(--sp-20);
     /* A figure's weight in a table's cell: heavier on a row that unfolds, which sums up those beneath it. */
     --figure-weight: var(--weight-regular);
-    --check-row-height: var(--tap-row);
-    --check-box-size: var(--sp-36);
     /* A day's column of hours (./DayColumn.tsx): as narrow as its widest time, unless the app gives its own. */
     --day-column-hour: 0;
-    /* How far above the window's foot a toast sits (./Toast.tsx): an app with a bar there sets it higher. */
+    /* How far above the window's foot a toast sits (./Messages.tsx): an app with a bar there sets it higher. */
     --toast-lift: var(--sp-24);
     /* The eight text styles' sizes, and their lines as a ratio of them (./type.module.css): both apps', which the
        console sets smaller and the site, for its titles, larger. */
@@ -223,6 +213,8 @@
     --row-inset: var(--sp-20);
     /* How far in a panel's loading shape or failure stands (./states.module.css). */
     --state-inset: var(--sp-24);
+    /* The same of a page's own, in the apps; nothing in what is set in from the screen's edge already. */
+    --place-inset: var(--sp-20);
     /* Where a long table's heads stay as it scrolls: over the room above, where what scrolls has some (./Table.tsx). */
     --heads-top: 0;
     /* A fact's name and value at the two ends of a row (./DescriptionList.tsx), one size for both. */
@@ -266,6 +258,8 @@
     --tab-count-text: var(--nav-count-text);
     /* A block standing for what is still loading (./States.tsx). */
     --loading-ground: var(--ui-shade);
+    /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
+    --message-mark: flex;
     /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
        unless the app's look edges the track and fills the chosen one. */
     --segmented-display: inline-flex;
@@ -323,9 +317,8 @@
     --step-mark-size: var(--sp-24);
     /* A before and after opened large, under its slider (./ComparePair.tsx): 520 px. */
     --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
-    /* A scanner's aim (./ScanField.tsx): the frame a label is held in, the prototype's 230 by 66. */
-    --scan-frame-width: calc(var(--sp-72) * 3 + var(--sp-12) + var(--sp-2));
-    --scan-frame-height: calc(var(--sp-64) + var(--sp-2));
+    /* The frame a label is held in, over a camera's picture (./QrCamera.tsx): 84 px. */
+    --scan-frame: calc(var(--sp-72) + var(--sp-12));
     /* The picture's height and its ground before it shows: 4:3 on the ink, unless a screen sets its own. */
     --scan-height: auto;
     --scan-ground: var(--ink);
@@ -469,6 +462,7 @@
    */
   :root {
     --focus-gap: initial; /* the line within the ring: the card's white, but over a photograph */
+    --box-typing: initial; /* the edge of a box typed in, where its page's ring is another colour */
   }
 
   /*

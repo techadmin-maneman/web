@@ -20,6 +20,7 @@ import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -196,7 +197,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   );
 }
 
-/** A recall closed once it is dealt with; a refusal said beneath its button. */
+/** A recall closed once it is dealt with; a refusal said above its button. */
 function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -207,12 +208,12 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   };
   return (
     <>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
       </FormActions>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>
   );
 }
@@ -305,9 +306,10 @@ function LotAndReason(props: {
   readonly onNext: () => void;
 }) {
   const { lots, lot, reason } = props;
+  const missing = useMissing({ lot: lot === "" ? "" : null, reason: reason.trim() === "" ? "" : null });
   return (
     <div className={form.group}>
-      <Field label={copy.lot} className={form.field}>
+      <Field label={copy.lot} className={form.field} error={missing.at("lot")}>
         {(control) => (
           <Select
             {...control}
@@ -325,7 +327,7 @@ function LotAndReason(props: {
           </Select>
         )}
       </Field>
-      <Field label={copy.reason} className={form.field}>
+      <Field label={copy.reason} className={form.field} error={missing.at("reason")}>
         {(control) => (
           <TextInput
             {...control}
@@ -339,13 +341,7 @@ function LotAndReason(props: {
       </Field>
       <FormActions>
         <CancelButton />
-        <Button
-          words
-          variant="secondary"
-          tone="danger"
-          disabled={lot === "" || reason.trim() === ""}
-          onClick={props.onNext}
-        >
+        <Button words variant="secondary" tone="danger" onClick={missing.press(props.onNext)}>
           {copy.confirmRaise}
         </Button>
       </FormActions>

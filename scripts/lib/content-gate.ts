@@ -12,7 +12,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { ENABLED_SURFACES, SURFACES, type Surface } from "../../src/config/environments.ts";
 
-/** A surface's copy written one file a feature, as the client app's and the console's are. */
+/** A surface's copy written one file a feature, as the apps' are. */
 const featureFiles = (dir: string): string[] =>
   readdirSync(dir)
     .filter((name) => name.endsWith(".ts"))
@@ -24,7 +24,7 @@ export const CONTENT_FILES = {
   site: ["site/src/content/referral.ts", "site/src/content/site.ts", ...featureFiles("site/src/content/site")],
   app: ["apps/app/src/content.ts", ...featureFiles("apps/app/src/content")],
   ops: ["apps/ops/src/content.ts", ...featureFiles("apps/ops/src/content")],
-  tech: ["apps/tech/src/content.ts"],
+  tech: ["apps/tech/src/content.ts", ...featureFiles("apps/tech/src/content")],
   api: ["src/config/job-sheet.ts", "src/config/message-templates.ts"],
 } as const;
 

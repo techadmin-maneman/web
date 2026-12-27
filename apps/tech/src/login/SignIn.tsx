@@ -6,7 +6,7 @@
 import { useOtpChallenge } from "@maneman/ui/useOtpChallenge";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Field } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/field-frame";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -22,7 +22,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { api, type Challenge } from "../api.ts";
-import { session, signIn as copy } from "../content.ts";
+import { session, signIn as copy } from "../content/first.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -61,6 +61,8 @@ const messageFor = (code: string, fallback: string) => MESSAGES[code] ?? fallbac
 /** A refusal, worded as it is drawn, so a switch of language rewords one already showing. */
 interface Refusal {
   readonly say: () => string;
+  /** It is the code typed that is wrong, whose boxes say so too. */
+  readonly ofCode?: boolean;
 }
 const refusal = (say: () => string): Refusal => ({ say });
 const refusedWith = (code: string): Refusal => refusal(() => messageFor(code, copy.errors.unknown));
@@ -129,7 +131,7 @@ function NumberField(props: {
           {...control}
           ref={props.number}
           prefix={copy.prefix}
-          value={formatMobileField(props.mobile)}
+          value={props.mobile}
           onChange={(event) => {
             props.onMobile(fieldDigits(event.target.value));
           }}
@@ -141,25 +143,51 @@ function NumberField(props: {
   );
 }
 
+/** Beneath the number: why the screen is showing, or what is wrong. */
+function NumberLines({ note, shown }: { note: string | null; shown: string | null }) {
+  return (
+    <>
+      {note !== null && <p className={typeLook("secondary", styles.note)}>{note}</p>}
+      {shown !== null && (
+        <InlineMessage tone="error" className={styles.error}>
+          {shown}
+        </InlineMessage>
+      )}
+    </>
+  );
+}
+
 /** The code's six boxes, shown once a code is out; the sixth digit sends it. */
 function CodeStep(props: {
   boxes: Ref<HTMLInputElement>;
   code: string;
+  /** What went wrong last, with the code or with asking for another; only a wrong code marks the boxes. */
+  error: Refusal | null;
+  checking: boolean;
   onCode: (code: string) => void;
   onComplete: (code: string) => void;
 }) {
   return (
-    <div className={styles.codeBlock}>
-      <div className={typeLook("secondary", classes(strong, styles.label))}>{copy.codeLabel}</div>
-      <CodeField
-        ref={props.boxes}
-        className={styles.code}
-        value={props.code}
-        label={copy.codeLabel}
-        onChange={props.onCode}
-        onComplete={props.onComplete}
-      />
-    </div>
+    <Field
+      className={styles.codeBlock}
+      label={copy.codeLabel}
+      look={{ label: styles.label }}
+      error={props.error?.say() ?? null}
+    >
+      {(control) => (
+        <CodeField
+          id={control.id}
+          ref={props.boxes}
+          value={props.code}
+          label={copy.codeLabel}
+          invalid={props.error?.ofCode === true}
+          describedBy={control["aria-describedby"]}
+          checking={props.checking}
+          onChange={props.onCode}
+          onComplete={props.onComplete}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -221,6 +249,25 @@ async function askForCode(
   }
 }
 
+/**
+ * Asks for a code; null where they went back to the number meanwhile (`leave`), as it is for one they have left.
+ * Turnstile is invisible unless Cloudflare needs the technician to act.
+ */
+function useAsk() {
+  const turnstile = useTurnstile(appSiteKey(import.meta.env.MM_ENV));
+  const returns = useRef(0);
+  const ask = async (digits: string | null) => {
+    if (digits === null) return { ok: false, error: refusal(() => copy.mobileError) } as const;
+    const before = returns.current;
+    const asked = await askForCode(digits, turnstile);
+    return returns.current === before ? asked : null;
+  };
+  const leave = () => {
+    returns.current += 1;
+  };
+  return { ask, leave, box: turnstile.box };
+}
+
 export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promise<void> }) {
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
@@ -234,8 +281,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   const [left, setLeft] = useState(false);
   const number = useRef<HTMLInputElement | null>(null);
   const codeBoxes = useRef<HTMLInputElement | null>(null);
-  // Asking for a code needs Turnstile, invisible unless Cloudflare needs the technician to act.
-  const turnstile = useTurnstile(appSiteKey(import.meta.env.MM_ENV));
+  const { ask, leave, box } = useAsk();
 
   // Once a code is out, the keyboard opens on its boxes: a gloved technician need not tap into them.
   useEffect(() => {
@@ -245,13 +291,9 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   const digits = mobileDigits(mobile);
 
   async function sendOnce(): Promise<void> {
-    if (digits === null) {
-      setError(refusal(() => copy.mobileError));
-      return;
-    }
-    const asked = await askForCode(digits, turnstile);
-    if (!asked.ok) {
-      setError(asked.error);
+    const asked = await ask(digits);
+    if (asked?.ok !== true) {
+      if (asked !== null) setError(asked.error);
       return;
     }
     otp.sent(asked.challenge);
@@ -263,6 +305,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {
+    leave();
     otp.forget();
     setCode("");
   }
@@ -288,7 +331,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     }
     if (verdict.again) startAgain();
     else if (verdict.wrong) setCode("");
-    setError(verdict.error);
+    setError({ ...verdict.error, ofCode: verdict.wrong });
   }
   const verify = (typed: string = code) => once(() => verifyOnce(typed));
 
@@ -330,7 +373,12 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         <CodeStep
           boxes={codeBoxes}
           code={code}
-          onCode={setCode}
+          error={error}
+          checking={through || (working && !resend.busy)}
+          onCode={(typed) => {
+            setCode(typed);
+            setError(null);
+          }}
           onComplete={(typed) => {
             if (!working && !through) void verify(typed);
           }}
@@ -352,14 +400,9 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
         />
       )}
 
-      {note !== null && <p className={typeLook("secondary", styles.note)}>{note}</p>}
-      {shown !== null && (
-        <InlineMessage tone="error" className={styles.error}>
-          {shown}
-        </InlineMessage>
-      )}
+      {challenge === null && <NumberLines note={note} shown={shown} />}
 
-      <div ref={turnstile.box} className={styles.turnstile} />
+      <div ref={box} className={styles.turnstile} />
 
       {challenge === null && <NewNumber />}
 

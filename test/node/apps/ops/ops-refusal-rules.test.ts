@@ -1,4 +1,4 @@
-// A refusal in the console names every rule that what was typed can break, and what greys a button is said beside it: a
+// A refusal in the console names every rule that what was typed can break, and what a form still needs is said beside it: a
 // shorter line that a refused value already meets leaves nobody a way on. And a message only queued is not said to be sent.
 
 import { describe, expect, it } from "vitest";
@@ -59,7 +59,7 @@ describe("a message that is queued is on its way, not sent", () => {
   });
 });
 
-describe("a greyed button’s reason is said beside it", () => {
+describe("what a form still needs is said beside it", () => {
   it("of a disputed charge: its note is required", () => {
     expect(noShows.dispute.reason.label).toContain("required");
   });

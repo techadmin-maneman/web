@@ -78,15 +78,13 @@ test("says so where the task is gone, and stays on the tab with the latest", asy
   await expect(panel(page)).toContainText(copy.none);
 });
 
-test("says a refusal across the table, beneath the row it is about, the button where it was", async ({ page }) => {
+test("says a refusal by the name of the row it is about, the button where it was", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
   await openSnoozed(page, fails(403, "not_permitted"));
   const button = panel(page).getByRole("button", { name: copy.unsnooze });
   const before = await button.boundingBox();
   await button.click();
-  const refusal = panel(page).getByRole("alert");
-  await expect(refusal).toContainText(copy.errors.not_permitted);
-  expect((await refusal.boundingBox())?.height ?? 999).toBeLessThan(40);
+  await expect(page.getByRole("alert")).toContainText(`${WHO}: ${copy.errors.not_permitted}`);
   expect(await button.boundingBox()).toEqual(before);
   await expect(button).toBeFocused();
 });

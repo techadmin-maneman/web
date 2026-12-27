@@ -8,8 +8,6 @@ import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { useEffect, useRef } from "react";
 import { errors, states, whatsapp } from "../content.ts";
 import { useSession } from "../session.ts";
-import { typeLook } from "@maneman/ui/type";
-import styles from "./states.module.css";
 
 /** Calls `onBack` once the app, offline, has heard from the API again. */
 export function useBackOnline(offline: boolean, onBack: () => void): void {
@@ -30,8 +28,6 @@ export function PageFailed({ onRetry, offlineLine = states.waiting }: { onRetry:
       onRetry={onRetry}
       button="primary"
       polite={offline}
-      className={typeLook("body")}
-      retryClassName={styles.retry}
       also={
         offline ? null : (
           <ButtonLink variant="secondary" size="small" href={whatsappChat(whatsapp.number)} rel="noopener">

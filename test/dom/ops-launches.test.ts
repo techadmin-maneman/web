@@ -12,6 +12,9 @@ import { review } from "../../apps/ops/src/content.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+
+openDialogsAsJsdomCan();
 
 // The year its days are in, so that none of them is said with it.
 beforeEach(() => {
@@ -177,6 +180,19 @@ describe("the chosen bar", () => {
     await press(button(areas.pause.resume));
     expect(sent[0]).toEqual({ path: "/api/service-area/pause", body: { pincodes: ["110001"], until: null } });
     expect(onPaused).toHaveBeenCalledWith(["110001"], null);
+  });
+
+  it("pauses nothing with no day, and marks its box", async () => {
+    bar([row("110001", true)]);
+    await press(button(areas.pause.pause));
+    const day = page.querySelector<HTMLInputElement>("input[type=date]");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(day, "");
+      day?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(button(areas.pause.pause));
+    expect(sent).toEqual([]);
+    expect(day?.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("says what stopping leaves booked before it asks", async () => {

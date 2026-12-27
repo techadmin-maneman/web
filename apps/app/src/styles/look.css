@@ -13,8 +13,6 @@
 
   --screen-gutter: var(--sp-20);
   --radio-size: var(--sp-20);
-  --check-row-height: var(--tap);
-  --check-box-size: var(--sp-24);
 
   /* The tab bar on white: its current tab in navy under a 2 px navy mark; a sheet's panel on white. */
   --nav-ground: var(--ui-raised);

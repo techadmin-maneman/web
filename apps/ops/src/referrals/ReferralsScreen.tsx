@@ -11,6 +11,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FIGURE, Table } from "@maneman/ui/Table";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -23,14 +24,16 @@ import { useAccess } from "../lib/access.ts";
 import { daysUntil } from "../lib/due.ts";
 import { useLog } from "../lib/older-pages.ts";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./referrals.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { WAITING_FOR } from "../content/common.ts";
 import { referralsApi } from "./referrals-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -43,7 +46,7 @@ type Decision =
   | { readonly step: "open" }
   | { readonly step: "asking" }
   | { readonly step: "sending"; readonly choice: Choice }
-  | { readonly step: "failed"; readonly code: string };
+  | { readonly step: "failed"; readonly code: string; readonly choice: Choice };
 
 const HOUR = 3_600_000;
 
@@ -85,8 +88,6 @@ function GrantHead({ grant, now }: { grant: Held; now: Date }) {
 
 /** Why it is refused, asked for where Refuse stood; Cancel hands the keyboard back to it. */
 function RefuseReason(props: {
-  /** The grant's, so the line saying what Refuse waits for is its own. */
-  readonly id: string;
   readonly reason: string;
   readonly onReason: (reason: string) => void;
   readonly sending: boolean;
@@ -94,9 +95,10 @@ function RefuseReason(props: {
   readonly onCancel: () => void;
 }) {
   const copy = referrals.queue;
+  const missing = useMissing({ reason: props.reason.trim() === "" ? WAITING_FOR.reason : null });
   return (
     <div className={styles.reason}>
-      <Field label={copy.reason.label} hint={copy.reason.final}>
+      <Field label={copy.reason.label} hint={copy.reason.final} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -117,17 +119,11 @@ function RefuseReason(props: {
           variant="destructive"
           busy={props.sending}
           busyLabel={copy.deciding}
-          disabled={props.reason.trim() === ""}
-          aria-describedby={describedBy(`keep-waits-${props.id}`, props.reason.trim() === "" && !props.sending)}
-          onClick={props.onKeep}
+          onClick={missing.press(props.onKeep)}
         >
           {copy.reason.confirm}
         </Button>
       </div>
-      <Missing
-        id={`keep-waits-${props.id}`}
-        what={props.reason.trim() === "" && !props.sending ? WAITING_FOR.reason : null}
-      />
     </div>
   );
 }
@@ -142,7 +138,7 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
     setDecision({ step: "sending", choice });
     const answer = await referralsApi.decideReferral(grant.id, choice, choice === "reject" ? reason.trim() : null);
     if (answer.ok) onDecided();
-    else setDecision({ step: "failed", code: answer.code });
+    else setDecision({ step: "failed", code: answer.code, choice });
   };
 
   // Released at once; refused only once ops have said why.
@@ -160,7 +156,6 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
       </ul>
       {asking && (
         <RefuseReason
-          id={grant.id}
           reason={reason}
           onReason={setReason}
           sending={sending}
@@ -198,7 +193,11 @@ function HeldGrant({ grant, now, mayDecide, onDecided }: HeldGrantProps) {
         </div>
       )}
       {decision.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: decision.code })} />
+        <RefusedPress
+          row={grant.referrer.name}
+          said={errorText(copy.errors, { code: decision.code })}
+          again={() => void decide(decision.choice)}
+        />
       )}
     </>
   );
@@ -212,13 +211,28 @@ function ReviewQueue() {
   // Read again once a decision lands, so the count follows the queue.
   const held = loaded.state === "loaded" ? loaded.value.held.length : 0;
   useHeaderSub(held === 0 ? undefined : copy.heldCount(held));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="held" title={copy.title}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   return (
     <DecisionQueue titleId="held" title={copy.title} items={loaded.value.held} rowKind="held" empty={copy.empty}>
-      {(grant, decided) => <HeldGrant grant={grant} now={now} mayDecide={mayDecide} onDecided={decided} />}
+      {(grant, decided) => (
+        <HeldGrant
+          grant={grant}
+          now={now}
+          mayDecide={mayDecide}
+          onDecided={() => {
+            decided();
+            say({ words: SAID.saved });
+          }}
+        />
+      )}
     </DecisionQueue>
   );
 }
@@ -282,8 +296,14 @@ function ReferrersTable() {
     page: Number.POSITIVE_INFINITY,
   });
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="referrers" title={copy.title}>
+        <Narrowing view={view} label={copy.narrow} waiting />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
   const { rows: referrers, next } = loaded.value;
 
   return (

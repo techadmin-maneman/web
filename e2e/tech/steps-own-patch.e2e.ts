@@ -179,6 +179,33 @@ test.describe("a patch that can’t be serviced", () => {
     expect(fake.photos).toEqual(["after-hair"]);
   });
 
+  test("is not closed by a second tap on the shutter, where the button that closes the visit comes to stand", async ({
+    page,
+  }) => {
+    const fake = await onTheService(page, ACCEPTED);
+    await page.getByRole("button", { name: copy.action }).click();
+    await sheetOf(page).getByRole("button", { name: copy.take, exact: true }).click();
+    const shutter = page.getByRole("button", { name: onePhoto.shutter });
+    await expect(shutter).toBeEnabled();
+    const box = await shutter.boundingBox();
+    if (box === null) throw new Error("no shutter");
+    const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    // One finger tapping on until the sheet is back, and once more.
+    const taken = sheetOf(page).getByText(/^Taken /);
+    while (!(await taken.isVisible())) await page.mouse.click(...spot);
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(600);
+    expect(writesTo(fake, "outcome")).toEqual([]);
+    const under = await closeOf(page).evaluate(
+      (button, [x, y]) => button.contains(document.elementFromPoint(x, y)),
+      spot,
+    );
+    expect(under).toBe(true);
+    // Another tap, now the sheet can be read, is the one that closes the visit.
+    await page.mouse.click(...spot);
+    await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
+  });
+
   for (const badge of ["credit", "free"] as const) {
     test(`says nothing of a refund where the visit is ${badge}`, async ({ page }) => {
       const fake = await fakeTech(page);

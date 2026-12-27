@@ -15,7 +15,7 @@ import { missing, profile } from "../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./profile.module.css";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 
 type Grievance = Profile["grievances"][number];
 
@@ -49,13 +49,20 @@ function sendProblem(code: string): "limited" | "failed" {
 /** What the client writes to us: a grievance, up to the most it may be. */
 function GrievanceField({ text, onText }: { text: string; onText: (text: string) => void }) {
   return (
-    <WordsField
-      className={styles.formField}
-      label={profile.data.field}
-      text={text}
-      max={GRIEVANCE_MAX_CHARS}
-      onText={onText}
-    />
+    <Field className={styles.formField} label={profile.data.field}>
+      {(control) => (
+        <TextArea
+          {...control}
+          count
+          required
+          maxLength={GRIEVANCE_MAX_CHARS}
+          value={text}
+          onChange={(event) => {
+            onText(event.target.value);
+          }}
+        />
+      )}
+    </Field>
   );
 }
 

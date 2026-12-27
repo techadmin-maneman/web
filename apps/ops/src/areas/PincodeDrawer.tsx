@@ -8,7 +8,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import type { ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { useAccess } from "../lib/access.ts";
 import form from "@maneman/ui/forms.module.css";
 import { rowOf, type Row } from "./served-draft.ts";
@@ -40,7 +40,6 @@ function PincodeBoxes({ next, onChange }: { next: Row; onChange: (next: Row) => 
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             value={next.neighbourhoods}
             onChange={(event) => {
               onChange({ ...next, neighbourhoods: event.target.value });
@@ -94,6 +93,7 @@ export function PincodeDrawer({
   return (
     <Drawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       <FormActions>
         <CancelButton onClick={onClose} />
         <Button
@@ -105,7 +105,6 @@ export function PincodeDrawer({
           {copy.save}
         </Button>
       </FormActions>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
       {pincode.deletable && !pincode.served && mayDelete && (
         <div className={form.recordFoot}>
           <DeleteAction

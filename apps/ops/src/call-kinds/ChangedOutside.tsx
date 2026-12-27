@@ -5,7 +5,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -73,7 +73,6 @@ export function ChangedOutside(props: Props) {
       >
         {outside.use}
       </Button>
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   ) : undefined;
   return (
@@ -91,6 +90,7 @@ export function ChangedOutside(props: Props) {
           files={files}
         />
       ))}
+      {refusal !== null && <Refusal said={refusal} />}
       {isAsked && (
         <ConfirmSheet
           title={outside.asks}

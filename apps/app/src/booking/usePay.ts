@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type Dispatch, type RefObject } from "reac
 import { api, type Hold } from "../api.ts";
 import { booking } from "../content.ts";
 import { apiNow } from "@maneman/web-kit/clock";
+import { during } from "@maneman/web-kit/mid-act";
 import { loadCheckout, type Paid } from "./checkout.ts";
 import { usage } from "../lib/usage.ts";
 import { holdOf, type BookingEvent, type Step } from "./flow.ts";
@@ -100,6 +101,8 @@ export function usePay(step: Step, context: Paying) {
     }
     // The client tapped Pay while the API was answering.
     if (isPaying()) return;
+    // What the payment was refused is not said of the next time picked.
+    context.setProblem(null);
     dispatch({ kind: "lapsed" });
     letGo(hold);
   };
@@ -125,7 +128,7 @@ export function usePay(step: Step, context: Paying) {
       starting.current = true;
       context.setProblem(null);
       setDismissedOn(null);
-      const outcome = await startPaying(hold, context, { paying, ordered }).finally(() => {
+      const outcome = await during("paying", () => startPaying(hold, context, { paying, ordered })).finally(() => {
         starting.current = false;
       });
       if (outcome === "paid") {

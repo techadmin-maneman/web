@@ -10,7 +10,7 @@ import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links
 import { clients, shell } from "../../apps/ops/src/content.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { clientFilters } from "../../apps/ops/src/content/client-city.ts";
-import { CLOSE, deleting, tables } from "../../packages/ui/words.ts";
+import { askedIn, CLOSE, deleting, tables } from "../../packages/ui/words.ts";
 import { expectNoPanel, leavingOf } from "./panel-leaving.ts";
 import { daysButton, expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
@@ -562,7 +562,8 @@ test("asks before deleting a link whose visits brought no one, saying they stay"
     .getByRole("button", { name: deleting.label("Tried once") })
     .click();
 
-  await expect(record(page)).toContainText(copy.deletingWithVisits("Tried once", 4));
+  for (const said of askedIn(copy.deletingWithVisits("Tried once", 4)))
+    await expect(record(page).locator("[data-question]")).toContainText(said ?? "");
 });
 
 // It was told to a screen reader alone: the form named a box for it that it does not draw.

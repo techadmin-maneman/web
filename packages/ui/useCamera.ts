@@ -1,5 +1,5 @@
 // A camera, held open only while its screen is in front of the person, for the technician app's photographs and any
-// label read by camera (./ScanField.tsx).
+// label read by camera (./QrCamera.tsx).
 //
 // A phone that goes to the background keeps its camera busy for nothing, and an iPhone hands back a black or frozen
 // picture when it returns to a stream it held all along. A track can also end on its own: another app took the

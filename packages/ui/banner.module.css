@@ -1,0 +1,53 @@
+/* One line across the window (./Banner.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4) var(--sp-12);
+    align-items: center;
+    justify-content: center;
+    min-height: var(--sp-40);
+    padding: var(--sp-4) var(--sp-16);
+    border-radius: var(--radius-control);
+    font-size: var(--fs-14);
+    font-weight: var(--weight-medium);
+  }
+
+  .navy {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .amber {
+    background: var(--status-warning-wash);
+    color: var(--status-warning);
+  }
+
+  .red {
+    background: var(--red-700);
+    color: var(--white);
+  }
+
+  .said {
+    display: flex;
+    gap: var(--sp-8);
+    align-items: center;
+    min-width: 0;
+  }
+
+  .icon {
+    flex: none;
+  }
+
+  .words {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .action {
+    flex: none;
+  }
+}

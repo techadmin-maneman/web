@@ -305,3 +305,22 @@ test("the client's history says a consumable the catalog holds in Hindi", async 
   await expect(page.locator("main")).toContainText("2 टेप स्ट्रिप · 10 ml सॉल्वेंट · Walker tape × 3");
   await expect(page.locator("main")).toContainText("आप · हो गया");
 });
+
+// The line that says all is uploaded ran off the right of Profile and Kit; Today's wrapped.
+test("the line at the head of Profile and Kit is whole in Hindi at 320 px, with the text at 130%", async ({ page }) => {
+  await fakeTech(page);
+  await keptHindi(page);
+  await page.setViewportSize({ width: 320, height: 760 });
+  for (const path of ["/me", "/kit"]) {
+    await page.goto(path);
+    const line = page.locator("header").getByRole("status");
+    await expect(line).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "130%";
+    });
+    const ends = await line.evaluate((said) =>
+      Math.max(...[...said.children].map((part) => part.getBoundingClientRect().right)),
+    );
+    expect(ends, path).toBeLessThanOrEqual(320);
+  }
+});

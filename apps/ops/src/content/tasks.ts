@@ -630,8 +630,6 @@ export const tasks = {
     done: (done: number) => keptWhole(`${String(done)} done.`),
     partly: (done: number, failed: number, why: string) =>
       keptWhole(`${String(done)} done, ${String(failed)} not changed. ${why}`),
-    /** What Close waits for. */
-    whyFirst: "Say why first.",
   },
   /**
    * A visit left partly done closed without a follow-up, with why
@@ -722,7 +720,7 @@ export const tasks = {
     outcomes: {
       resent: "Sent again.",
       sent: "Link created and sent.",
-      not_texted: "Test number, not sent.",
+      not_texted: "Test number, not\u00a0sent.",
       paid: "Already paid.",
       refused: "Razorpay refused it. Send one from Razorpay.",
       closed: "Link closed. Send one from Razorpay.",

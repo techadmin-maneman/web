@@ -112,8 +112,6 @@ export const areas = {
     city: "Add them to",
     add: (count: number) => keptWhole(count === 1 ? "Add 1 pincode" : `Add ${String(count)} pincodes`),
     adding: "Adding…",
-    /** Beneath Add while pincodes are ticked and no city is chosen. */
-    cityFirst: "Choose a city first.",
     added: (count: number, city: string, held: number) =>
       keptWhole(
         `${String(count)} added to ${city}, not served yet.${held === 0 ? "" : ` ${String(held)} already held.`}`,
@@ -322,6 +320,11 @@ export const areas = {
       ),
     save: "Save",
     saving: "Saving…",
+    /** Pincodes a message is about: "122001, 122002 and 4 more". */
+    named: (pincodes: readonly string[]) => {
+      if (pincodes.length < 4) return pincodes.join(", ");
+      return `${pincodes.slice(0, 2).join(", ")} and ${String(pincodes.length - 2)} more`;
+    },
     saved: (changed: number, alerted: number) => {
       const pincodes = changed === 1 ? "One pincode changed." : `${String(changed)} pincodes changed.`;
       if (alerted === 0) return pincodes;

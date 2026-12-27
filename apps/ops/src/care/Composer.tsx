@@ -69,7 +69,6 @@ function ReplyBox(props: {
           {...control}
           ref={props.ref}
           className={styles.box}
-          rows={3}
           maxLength={4096}
           value={text}
           onChange={(event) => {
@@ -197,7 +196,7 @@ function tooLongWords(written: { text: string; isReply: boolean; onInstagram: bo
 }
 
 /** What is being written: its words, reply or note, its photograph, how Send stands, and why it was refused. */
-function useWriting(
+export function useWriting(
   conversationId: string,
   onInstagram: boolean,
   onThread: (thread: ChatThread, said: string) => void,
@@ -230,7 +229,8 @@ function useWriting(
         if (answer.fields.includes("photo_id")) photo.clear();
         return;
       }
-      setText("");
+      // What was typed since is not what was sent.
+      setText((now) => (now === text ? "" : now));
       if (picked !== null) photo.clear();
       onThread(answer.body, saidOf(mode, answer.body));
     });
@@ -288,7 +288,7 @@ export function Composer(props: {
           error={tooLong ?? boxError(copy.errors, failure, "text")}
         />
         <div className={styles.composeFoot}>
-          <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} />
+          <Segmented label={compose.label} options={MODES} value={mode} onChange={writing.switchTo} disabled={busy} />
           <div className={styles.composeEnd}>
             {mode === "reply" && !props.onInstagram && (
               <PhotoPick
@@ -376,12 +376,12 @@ function CloseForm(props: {
           onChange={setFault}
         />
       )}
+      <Refused failed={failure} errors={copy.errors} boxes={["reason", "failure_reason"]} />
       <FormActions>
         <Button variant="primary" busy={busy} onClick={() => void shut()}>
           {compose.closeChat}
         </Button>
       </FormActions>
-      <Refused failed={failure} errors={copy.errors} boxes={["reason", "failure_reason"]} />
     </div>
   );
 }

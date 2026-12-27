@@ -2,13 +2,13 @@
 // (docs/decisions/0246-closed-and-sent-back.md). Their phone opens the step again and shows the reason. No board
 // draws it.
 
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -33,6 +33,7 @@ export function SendBackForm({
   const [reason, setReason] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
 
   const send = () =>
     once(async () => {
@@ -43,13 +44,8 @@ export function SendBackForm({
     });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-    >
-      <Field className={styles.field} label={copy.reason}>
+    <form onSubmit={missing.press(send)}>
+      <Field className={styles.field} label={copy.reason} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -63,21 +59,13 @@ export function SendBackForm({
           />
         )}
       </Field>
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.sending}
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("send-back-waits", reason.trim() === "")}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
         </Button>
       </FormActions>
-      <Missing id="send-back-waits" what={reason.trim() === "" ? copy.needsReason : null} />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
   );
 }

@@ -38,8 +38,7 @@ function refusalWords(refusal: FileRefusal): string {
 
 /** What the file's box waits for, before the file can be sent. */
 export function fileError(chosen: Chosen): string {
-  if (chosen.state === "refused") return refusalWords(chosen.refusal);
-  return chosen.state === "reading" ? copy.reading : copy.choose;
+  return chosen.state === "refused" ? refusalWords(chosen.refusal) : copy.choose;
 }
 
 const leftOutWords = (left: LeftOut): string =>
@@ -75,15 +74,16 @@ export function FileField(props: {
 }) {
   const { chosen, choose, sending } = props.file;
   const refused = chosen.state === "refused" ? <Refused refusal={chosen.refusal} others={props.others} /> : undefined;
-  const waits = props.missing === true && chosen.state !== "read" ? fileError(chosen) : undefined;
+  const reading = chosen.state === "reading";
+  const waits = props.missing === true && chosen.state === "none" ? fileError(chosen) : undefined;
   const leftOut = chosen.state === "read" ? chosen.leftOut.map(leftOutWords).join(" ") : "";
   return (
     <Field
       label={copy.file}
       className={classes(form.field, form.wide)}
-      box="file"
+      // Nothing is wrong with a file still being read, though its form was pressed.
+      box={reading ? undefined : "file"}
       hint={leftOut === "" ? undefined : <span role="status">{leftOut}</span>}
-      announce={chosen.state === "refused" || waits !== undefined}
       error={refused ?? waits}
     >
       {(control) => (
@@ -92,9 +92,8 @@ export function FileField(props: {
           words={copy.pick}
           accept=".txt,.docx,.pdf"
           disabled={sending}
-          onChange={(event) => {
-            choose(event.target.files?.[0] ?? null);
-          }}
+          reading={reading}
+          onFile={choose}
         />
       )}
     </Field>

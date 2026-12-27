@@ -15,10 +15,10 @@ import { type DiscountCode, type DiscountCodes as DiscountCodeList } from "../ap
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Drawer } from "@maneman/ui/Drawer";
 import { CodeRecord } from "./CodeRecord.tsx";
-import { CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
+import { CodesFilters, CodesTable, coversOf, dayOf, discountOf, endsOf, stateOf, usesOf } from "./CodesTable.tsx";
 import { DiscountCodeForm } from "./DiscountCodeForm.tsx";
 import { FindForm } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
@@ -31,13 +31,13 @@ import { EveryUse } from "./EveryUse.tsx";
 const copy = settings.discountCodes;
 
 /** What every code has come to together, standing uses only. */
-function Figures({ totals }: { totals: DiscountCodeList["totals"] }) {
-  const figures: readonly (readonly [string, string])[] = [
-    [copy.figures.live, String(totals.live)],
-    [copy.figures.uses, String(totals.uses)],
-    [copy.figures.clients, String(totals.clients)],
-    [copy.figures.given, roundRupees(totals.given)],
-    [copy.figures.paid, roundRupees(totals.paid)],
+function Figures({ totals }: { totals: DiscountCodeList["totals"] | null }) {
+  const figures: readonly (readonly [string, string | null])[] = [
+    [copy.figures.live, totals && String(totals.live)],
+    [copy.figures.uses, totals && String(totals.uses)],
+    [copy.figures.clients, totals && String(totals.clients)],
+    [copy.figures.given, totals && roundRupees(totals.given)],
+    [copy.figures.paid, totals && roundRupees(totals.paid)],
   ];
   return (
     <StatTiles>
@@ -62,16 +62,16 @@ function viewCounts(codes: DiscountCodeList): ViewCounts {
 }
 
 /** The views, a chip each with how many it holds, every one in sight. */
-function ViewChoice(props: { view: View; counts: ViewCounts; onView: (view: View) => void }) {
+function ViewChoice(props: { view: View; counts: ViewCounts | null; onView: (view: View) => void }) {
   return (
-    <div className={styles.views} role="radiogroup" aria-label={copy.views.label}>
+    <div className={styles.views} role="radiogroup" aria-label={copy.views.label} inert={props.counts === null}>
       {VIEWS.map((each) => (
         <ToggleButton
           key={each}
           asRadio
           filled
           pressed={props.view === each}
-          count={props.counts[each]}
+          count={props.counts?.[each] ?? null}
           onClick={() => {
             props.onView(each);
           }}
@@ -112,7 +112,6 @@ function OpenCode(props: {
 
 /** Making codes, from the list's head, for a person who may. */
 function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => void }) {
-  if (!useAccess().mayCall("POST /api/discount-codes")) return null;
   return (
     <DrawerButton variant="primary" label={copy.make}>
       {(close) => <DiscountCodeForm today={codes.today} most={codes.batch_most} onMade={onMade} onClose={close} />}
@@ -121,12 +120,12 @@ function MakeCodes({ codes, onMade }: { codes: DiscountCodeList; onMade: () => v
 }
 
 /** The page's two views, under its figures: the codes, or every use of them (./EveryUse.tsx). */
-function CodesOrUses(props: { readonly children: ReactNode }) {
+function CodesOrUses(props: { readonly waiting?: boolean; readonly children: ReactNode }) {
   const [shown, setShown] = useState<"codes" | "uses">("codes");
   const words = copy.shown;
   return (
     <>
-      <Toolbar label={words.label}>
+      <Toolbar label={words.label} waiting={props.waiting ?? false}>
         <Segmented
           label={words.label}
           options={[
@@ -149,14 +148,28 @@ export function DiscountCodes() {
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [view, setView] = useState<View>("live");
+  const mayMake = useAccess().mayCall("POST /api/discount-codes");
 
   const opening = (id: string) => {
     say(null);
     setOpen(id);
   };
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <>
+        <WaitingAction loaded={loaded} label={copy.make} may={mayMake} />
+        {loaded.state === "loading" && <Figures totals={null} />}
+        <CodesOrUses waiting>
+          <Panel titleId="discount-codes" title={copy.title}>
+            <ViewChoice view={view} counts={null} onView={setView} />
+            <CodesFilters finding={<FindForm finding={finding} onFind={setFinding} />} />
+            <PanelWaits loaded={loaded} onRetry={retry} />
+          </Panel>
+        </CodesOrUses>
+      </>
+    );
+  }
   const codes = loaded.value;
   const none = codes.codes.length === 0;
   const why = finding === null ? copy.none : copy.noneFound;
@@ -164,9 +177,7 @@ export function DiscountCodes() {
 
   return (
     <>
-      <PageActions>
-        <MakeCodes codes={codes} onMade={() => void reread()} />
-      </PageActions>
+      <PageActions>{mayMake && <MakeCodes codes={codes} onMade={() => void reread()} />}</PageActions>
       <Figures totals={codes.totals} />
       <CodesOrUses>
         <Panel titleId="discount-codes" title={copy.title}>

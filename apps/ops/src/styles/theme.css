@@ -49,7 +49,7 @@
   --scrim: var(--console-dark-scrim);
   --shadow-float: var(--console-dark-float);
   --nav-ground: var(--console-dark-nav);
-  --notice-info-ground: var(--console-dark-blue-wash);
+  --kind-new-ground: var(--console-dark-blue-wash);
   --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
   /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */
@@ -120,7 +120,7 @@
     --scrim: var(--console-dark-scrim);
     --shadow-float: var(--console-dark-float);
     --nav-ground: var(--console-dark-nav);
-    --notice-info-ground: var(--console-dark-blue-wash);
+    --kind-new-ground: var(--console-dark-blue-wash);
     --ops-untouchable: color-mix(in srgb, var(--ui-line-control) 50%, transparent);
 
     /* What rests on the pressed grey in the light: a person's initials, a loading block, a choice of views' track. */

@@ -9,6 +9,8 @@ import { rawValues } from "../raw-values.ts";
 
 const SOURCE = "site/src";
 const TOKENS = "packages/brand/tokens.css";
+/** The shared parts' own sizes, a field's gap among them, which the site takes with them (site/src/styles/global.css). */
+const SHARED_TOKENS = "packages/ui/base.css";
 /** The site's own layer, where its values are written, as tokens.css's are. */
 const SITE_TOKENS = "site/src/styles/tokens-site.css";
 
@@ -28,7 +30,7 @@ function cssOf(path: string): string {
 
 const styled = files(SOURCE).filter((path) => /\.(astro|css)$/.test(path) && path !== SITE_TOKENS);
 const defined = new Set(
-  [TOKENS, SITE_TOKENS].flatMap((file) =>
+  [TOKENS, SHARED_TOKENS, SITE_TOKENS].flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1] ?? ""),
   ),
 );
@@ -134,6 +136,8 @@ function sharedStyles(): { path: string; css: string }[] {
       .map((path) => join("packages/ui", path).replace(/\\/g, "/")),
   );
   const seen = new Set<string>();
+  // By its exact name: a disk that takes ./messages.tsx for Messages.tsx would follow a page's part to another's.
+  const parts = new Set(readdirSync("packages/ui"));
   const queue = [...entries];
   while (queue.length > 0) {
     const path = queue.pop() ?? "";
@@ -142,16 +146,8 @@ function sharedStyles(): { path: string; css: string }[] {
     if (path.endsWith(".css")) continue;
     for (const match of readFileSync(path, "utf8").matchAll(/from "\.\/([\w.-]+)"|import "\.\/([\w.-]+)"/g)) {
       const name = match[1] ?? match[2] ?? "";
-      const local = ["", ".tsx", ".ts"]
-        .map((end) => `packages/ui/${name}${end}`)
-        .find((file) => {
-          try {
-            return statSync(file).isFile();
-          } catch {
-            return false;
-          }
-        });
-      if (local !== undefined) queue.push(local);
+      const local = ["", ".tsx", ".ts"].map((end) => `${name}${end}`).find((file) => parts.has(file));
+      if (local !== undefined) queue.push(`packages/ui/${local}`);
     }
   }
   return [...seen].filter((path) => path.endsWith(".css")).map((path) => ({ path, css: readFileSync(path, "utf8") }));

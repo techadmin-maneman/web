@@ -46,7 +46,7 @@ function SignOutSheet(props: {
   const none = props.lost ? copy.sheet.unknown : undefined;
   return (
     <ConfirmSheet
-      onPaper
+      tone="danger"
       title={copy.sheet.title}
       body={props.unsent > 0 ? copy.sheet.lost(props.unsent) : none}
       yes={copy.signOut}
@@ -133,7 +133,7 @@ export function MeScreen() {
         <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
           {copy.title}
         </h1>
-        <SyncLabel />
+        <SyncLabel wraps />
       </header>
       <p className={styles.name}>{me.name}</p>
       <p className={typeLook("secondary", styles.who)}>

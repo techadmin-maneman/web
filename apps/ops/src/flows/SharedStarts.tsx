@@ -100,7 +100,11 @@ export function useSharing({ flow, was, now, goesOn, busy }: Going): Sharing {
       />
     ) : (
       <section className={form.group}>
-        {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
+        {loaded.state === "failed" ? (
+          <PanelFailed onRetry={retry} requestId={loaded.requestId} />
+        ) : (
+          <PanelLoading shape="box" />
+        )}
       </section>
     ),
   };
@@ -122,7 +126,6 @@ function OtherFlow({ each, others, isMissing, busy, onChoice }: Omit<RowsProps, 
     <Field
       label={name}
       className={form.field}
-      announce
       hint={stays === "off" && inIt > 0 ? copy.finish(inIt) : undefined}
       error={isMissing && stays === undefined ? copy.choose : undefined}
     >

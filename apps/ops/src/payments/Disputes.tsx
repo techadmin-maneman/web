@@ -18,12 +18,16 @@ import { noShows } from "../content.ts";
 import { REFUNDING_A_DISPUTE, useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Panel } from "@maneman/ui/Panel";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { Distance } from "./Distance.tsx";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./no-shows.module.css";
 import styles from "./disputes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
+import { useMissing } from "@maneman/ui/useMissing";
 import { usePressed } from "@maneman/ui/usePressed";
 import { paymentsApi } from "./payments-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -112,6 +116,7 @@ interface DisputeProps {
 function Dispute({ each, now, may, onRuled }: DisputeProps) {
   const [reason, setReason] = useState("");
   const [step, setStep] = useState<Step>({ kind: "open" });
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null });
 
   const rule = async (ruling: DisputeRuling) => {
     setStep({ kind: "sending" });
@@ -121,8 +126,9 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   };
 
   const sending = step.kind === "sending";
-  const noReason = reason.trim() === "";
   const pressed = usePressed(sending);
+  const refund = pressed("refund", () => rule("refunded"));
+  const uphold = pressed("uphold", () => rule("upheld"));
   // Not "dispute-…", which is the queue row's own id, and the address a task links to.
   const titleId = `dispute-title-${each.id}`;
   return (
@@ -144,7 +150,7 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
       <Evidence each={each} />
       {may.uphold && (
         <>
-          <Field label={copy.reason.label} look={{ label: shared.reasonLabel }}>
+          <Field label={copy.reason.label} look={{ label: shared.reasonLabel }} error={missing.at("reason")}>
             {(control) => (
               <TextArea
                 {...control}
@@ -158,20 +164,20 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
               />
             )}
           </Field>
+          {step.kind === "failed" && (
+            <Refusal className={shared.error} said={errorText(copy.errors, { code: step.code })} />
+          )}
           <div className={shared.actions} role="group" aria-label={copy.ruling}>
             {may.refund && (
-              <Button variant="primary" size="small" {...pressed("refund", () => rule("refunded"), noReason)}>
+              <Button variant="primary" size="small" {...refund} onClick={missing.press(refund.onClick)}>
                 {copy.refund}
               </Button>
             )}
-            <Button words variant="secondary" size="small" {...pressed("uphold", () => rule("upheld"), noReason)}>
+            <Button words variant="secondary" size="small" {...uphold} onClick={missing.press(uphold.onClick)}>
               {copy.uphold}
             </Button>
           </div>
         </>
-      )}
-      {step.kind === "failed" && (
-        <Refusal className={shared.error} said={errorText(copy.errors, { code: step.code })} />
       )}
     </section>
   );
@@ -188,8 +194,13 @@ export function Disputes({ onRuled, onCount }: { onRuled: () => void; onCount: (
   useEffect(() => {
     onCount(waiting);
   }, [onCount, waiting]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="disputes" title={copy.queueTitle}>
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const uphold = access.mayCall("POST /api/no-shows/disputes/{id}/ruling");
@@ -211,6 +222,7 @@ export function Disputes({ onRuled, onCount }: { onRuled: () => void; onCount: (
           onRuled={() => {
             ruled();
             setRuledHere((ids) => [...ids, each.id]);
+            say({ words: SAID.saved });
             onRuled();
           }}
         />

@@ -4,7 +4,7 @@
 // cross-fades both sides together. It opens on the first visit with photographs against the latest.
 
 import { ToggleButton } from "@maneman/ui/ToggleButton";
-import { SelectCard } from "@maneman/ui/SelectCard";
+import { ChoiceOptions, Select } from "@maneman/ui/Field";
 import { classes } from "@maneman/ui/classes";
 import { Compare, COMPARE_BEFORE } from "@maneman/ui/Compare";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
@@ -30,16 +30,18 @@ const photoOf = (visit: Visit, angle: Angle) =>
 
 function Picker(props: { label: string; visits: readonly Visit[]; chosen: Visit; onChoose: (visit: Visit) => void }) {
   return (
-    <SelectCard
+    <Select
+      look="card"
       label={props.label}
       shown={fullDate(props.chosen.date)}
       value={props.chosen.visit_id}
-      options={props.visits.map((visit) => ({ value: visit.visit_id, label: fullDate(visit.date) }))}
-      onChange={(value) => {
-        const visit = props.visits.find((each) => each.visit_id === value);
+      onChange={(event) => {
+        const visit = props.visits.find((each) => each.visit_id === event.target.value);
         if (visit !== undefined) props.onChoose(visit);
       }}
-    />
+    >
+      <ChoiceOptions choices={props.visits.map((visit) => [visit.visit_id, fullDate(visit.date)])} />
+    </Select>
   );
 }
 

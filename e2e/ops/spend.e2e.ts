@@ -1,7 +1,7 @@
 // Spend, under Growth (docs/decisions/0150-spend.md, amended by 0288), which no board draws: a day's spend added, one
 // taken off, and an ad account's CSV brought in. Every name and figure is made up.
 
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, keeping, type OpsReply } from "./answer.ts";
@@ -221,6 +221,30 @@ test("takes an entry off the figures", async ({ page }) => {
   await expect(page.getByText(copy.none)).toBeVisible();
 });
 
+for (const height of [844, 664]) {
+  test.describe(`on a phone ${String(height)} px high`, () => {
+    test.use({ viewport: { width: 390, height }, reducedMotion: "no-preference" });
+
+    test("a refused Remove is clear of the form's own buttons, and gives way as Add is pressed", async ({ page }) => {
+      await open(page, { "POST /api/spend/{id}/remove": fails(503, "unavailable") });
+      const label = copy.removeLabel(fullDate("2026-08-14"), "Gurgaon", "Rs. 25,000");
+      await page.getByRole("button", { name: label }).click();
+      const refused = page.locator("[data-messages]").getByRole("alert");
+      await expect(refused).toBeVisible();
+      await page.getByRole("button", { name: copy.addOne }).click();
+      const form = page.getByRole("dialog", { name: copy.addOne });
+      await form.evaluate((sheet) => Promise.all(sheet.getAnimations().map((moving) => moving.finished)));
+      const add = form.getByRole("button", { name: copy.add });
+      await expect(refused).toBeVisible();
+      const said = await refused.boundingBox();
+      const acts = await add.boundingBox();
+      expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual(acts?.y ?? 0);
+      await add.click();
+      await expect(refused).toHaveCount(0);
+    });
+  });
+}
+
 const ADDED = {
   ...FLYERS,
   id: "6d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
@@ -270,10 +294,10 @@ test("says an entry whose answer never came may have gone, and sends it again un
   expect(keys[1]).toBe(keys[0]);
 });
 
-/** Opens the import's form and chooses a Google Ads report of two days. */
-async function chooseReport(page: Page) {
-  await page.getByRole("button", { name: copy.importOne }).click();
-  const form = page.getByRole("dialog", { name: copy.importOne });
+/** Chooses a Google Ads report of two days in the import's form, opened first where it is not already. */
+async function chooseReport(page: Page, opened?: Locator) {
+  if (opened === undefined) await page.getByRole("button", { name: copy.importOne }).click();
+  const form = opened ?? page.getByRole("dialog", { name: copy.importOne });
   await form.getByLabel(copy.import.file).setInputFiles({
     name: "campaigns.csv",
     mimeType: "text/csv",
@@ -349,6 +373,32 @@ test("says a report holds a day too old to bring in", async ({ page }) => {
   await expect(form.getByText(copy.errors.rows)).toBeInViewport();
 });
 
+test("says nothing of a report still being read, neither that one is missing nor why the last was refused", async ({
+  page,
+}) => {
+  await open(page, { "POST /api/spend/import": fails(400, "invalid_request", ["rows"]) });
+  await page.getByRole("button", { name: copy.importOne }).click();
+  const empty = page.getByRole("dialog", { name: copy.importOne });
+  await empty.getByRole("button", { name: copy.import.submit }).click();
+  await expect(empty.getByText(copy.import.missing)).toBeVisible();
+  const form = await chooseReport(page, empty);
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(form.getByText(copy.errors.rows)).toBeVisible();
+
+  await page.evaluate(() => {
+    File.prototype.text = () => new Promise<never>(() => undefined);
+  });
+  await form.getByLabel(copy.import.file).setInputFiles({
+    name: "tuesday.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Day,Campaign,Cost"),
+  });
+  await expect(form.getByText("tuesday.csv")).toBeVisible();
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(form.getByLabel(copy.import.file)).not.toHaveAttribute("aria-invalid");
+});
+
 test("keeps an entry with no campaign or note as tall as the others on a laptop", async ({ page }) => {
   const bare = { ...FLYERS, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: null, note: null };
   await open(page, { "GET /api/spend": json({ ...LIST, entries: [FLYERS, bare] }) });
@@ -401,7 +451,7 @@ test("the order's icon says the order in force as it is chosen", async ({ page }
   const sort = page.getByLabel(tables.sortBy);
   await page.getByRole("searchbox").focus();
   while (!(await sort.evaluate((list) => list === document.activeElement))) await page.keyboard.press("Tab");
-  const tip = page.locator("[popover]");
+  const tip = page.locator("[popover]:not([data-messages])");
   await expect(tip).toHaveText(tables.asListed);
   const byCity = tables.sortedAs(copy.columns.city, true);
   await sort.selectOption({ label: byCity });
@@ -420,6 +470,8 @@ test.describe("under a finger", () => {
 
   test("the order's icon is a finger's square", async ({ page }) => {
     await open(page);
+    // Others stand in place of the list's own while it is read.
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
     const sort = await page.getByLabel(tables.sortBy).boundingBox();
     expect(sort?.width).toBeGreaterThanOrEqual(44);
     expect(sort?.height).toBeGreaterThanOrEqual(44);

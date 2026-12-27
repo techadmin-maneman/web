@@ -195,7 +195,7 @@ export function StepFrame({
         <Safety jobId={job.id} className={styles.safety} />
       </header>
       {where !== null && <StepBar jobId={job.id} where={where} />}
-      <div className={styles.body}>
+      <div className={styles.body} data-page-end="">
         {stopped !== null && (
           <ProblemCard className={styles.notice} title={stopped.title} live>
             {stopped.said}

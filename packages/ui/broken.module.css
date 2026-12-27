@@ -1,0 +1,32 @@
+/* What stands in a failed screen's place (./Broken.tsx): a tint, its words and its ways on at the middle. */
+
+@layer base, ui;
+
+@layer ui {
+  .broken {
+    --ui-quiet: var(--ui-raised); /* its second way on stands white on the tint */
+    --ui-quiet-line: var(--ui-line);
+
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--sp-16) + var(--sp-2));
+    align-items: center;
+    padding: calc(var(--sp-32) + var(--sp-4)) var(--sp-20);
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .title {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    justify-content: center;
+  }
+}

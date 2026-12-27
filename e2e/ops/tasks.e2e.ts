@@ -34,7 +34,10 @@ test("narrows to the person's own, nobody's or the overdue, each counted", async
   await expect(row(page, "Deepak Rao")).toHaveCount(1);
   await page.getByRole("searchbox", { name: opsCopy.tasks.filters.search }).fill("zzz");
   await expect(view(page, views.nobody)).toHaveText(`${views.nobody}0`);
-  await expect(page.getByText(opsCopy.tasks.empty)).toBeVisible();
+  const none = page.getByText(opsCopy.tasks.empty);
+  await expect(none).toBeVisible();
+  // The tick is for a queue worked through, not for a search that finds nothing.
+  await expect(none.locator("..").locator("svg")).toHaveCount(0);
 });
 
 test("writes how long each has left in words, and marks what has run over", async ({ page }) => {

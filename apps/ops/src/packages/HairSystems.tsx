@@ -17,7 +17,7 @@ import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { PriceRow, priceText } from "../prices/index.ts";
 import { MoneyRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { itemsApi } from "../items/index.ts";
@@ -73,6 +73,7 @@ function HairSystemFoot(props: {
   const deleteErrors = { ...errors, ...(piece.offered ? ITEM_KEPT : RETIRED_ITEM_KEPT) };
   const restore = () =>
     once(async () => {
+      setRefused(null);
       const answer = await itemsApi.restoreConsumable(piece.code);
       if (!answer.ok) {
         setRefused(errorText(errors, answer));
@@ -114,7 +115,7 @@ function HairSystemFoot(props: {
           }}
         />
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress row={piece.name} said={refused} again={() => void restore()} />
     </div>
   );
 }

@@ -79,6 +79,8 @@ function spills(page: Page, within: string) {
       // A field's words are its value, drawn inside it and scrolled there, never laid out as the page's own; its box is
       // still held to its parent's edge below.
       if (["TEXTAREA", "SELECT"].includes(box.tagName)) return [];
+      // A file's name is cut at its middle on purpose, its end drawn whole beside it (packages/ui/FilePick.tsx).
+      if (box.matches("[data-cut-middle]")) return [];
       const own = [...box.childNodes].filter(
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
       );

@@ -1,20 +1,27 @@
-/* A switch (./Switch.tsx): a round knob that moves to the right, the track filled in the ink, when it is on. */
+/* A switch (./Switch.tsx): a round knob in a track, which slides to the right as the track fills when it is on. */
 
 @layer base, ui;
 
 @layer ui {
   .switch {
+    --knob: calc(var(--sp-24) + var(--sp-2));
+    --knob-in: calc(var(--hairline) * 3);
+    --knob-pressed: calc(var(--knob) + var(--sp-4));
+
     position: relative;
-    display: flex;
     flex-shrink: 0;
-    align-items: center;
-    justify-content: flex-start;
-    width: var(--switch-width);
-    height: var(--sp-24);
-    padding: var(--sp-2);
-    border: var(--hairline) solid var(--ui-line-control);
+    width: calc(var(--sp-48) + var(--sp-4));
+    height: var(--sp-32);
+    padding: 0;
+    border: 0;
     border-radius: var(--radius-pill);
-    background: var(--ui-box);
+    background: var(--ui-line-control);
+    cursor: pointer;
+    transition: background-color var(--duration-quick) var(--ease-house);
+  }
+
+  /* The words that name it turn it too. */
+  :global([data-turns]) {
     cursor: pointer;
   }
 
@@ -26,26 +33,55 @@
     inset-inline: var(--reach-x);
   }
 
-  /* Off, the knob in a control's edge colour, 3:1 against the box, so off reads as off and not as unusable. */
   .knob {
-    width: var(--sp-20);
-    height: var(--sp-20);
-    border-radius: 50%;
-    background: var(--ui-line-control);
+    position: absolute;
+    top: var(--knob-in);
+    left: var(--knob-in);
+    display: grid;
+    place-items: center;
+    width: var(--knob);
+    height: var(--knob);
+    border-radius: var(--radius-pill);
+    background: var(--ui-box);
+    color: var(--ui-text);
+    transition:
+      left var(--duration-quick) var(--ease-house),
+      width var(--duration-quick) var(--ease-house);
   }
 
   .switch[aria-checked="true"] {
-    justify-content: flex-end;
-    border-color: var(--ui-strong);
     background: var(--ui-strong);
   }
 
-  .switch[aria-checked="true"] .knob {
-    background: var(--ui-on-strong);
+  .switch[aria-checked="true"] > .knob {
+    left: calc(100% - var(--knob) - var(--knob-in));
+  }
+
+  /* Pressed, the knob widens towards the side it will go to. */
+  .switch:active:not(:disabled, [aria-busy="true"]) > .knob {
+    width: var(--knob-pressed);
+  }
+
+  .switch[aria-checked="true"]:active:not(:disabled, [aria-busy="true"]) > .knob {
+    left: calc(100% - var(--knob-pressed) - var(--knob-in));
+  }
+
+  .switch[aria-busy="true"] {
+    cursor: progress;
   }
 
   .switch:disabled {
     cursor: default;
     opacity: var(--busy-opacity);
+  }
+
+  @media (forced-colors: active) {
+    .switch {
+      outline: var(--hairline) solid;
+    }
+
+    .knob {
+      background: ButtonText;
+    }
   }
 }

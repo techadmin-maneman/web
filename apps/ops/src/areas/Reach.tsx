@@ -11,7 +11,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback, useEffect, useState } from "react";
 import type { CityReach } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { useAccess } from "../lib/access.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";

@@ -6,17 +6,16 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { useSaid } from "../lib/said.ts";
 import { AreaSection } from "./AreaSection.tsx";
 import { Button } from "@maneman/ui/Button";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Checkbox, ChoiceGroup, Field, Select } from "@maneman/ui/Field";
 import { ChooseAll, columnWidth, type ColumnWidth, FIGURE, MUTED_ROW, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { DirectoryDistrict, DirectoryPincode, ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
-import { titled } from "../content/areas.ts";
+import { areas, titled } from "../content/areas.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
@@ -62,6 +61,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
       else setCode(answer.code);
     });
 
+  const missing = useMissing({ districts: picked.size === 0 ? "" : null });
   const show = () =>
     once(async () => {
       setCode(null);
@@ -85,7 +85,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
         )}
       </Field>
       {districts !== null && (
-        <ChoiceGroup legend={copy.districts} inline className={shared.field}>
+        <ChoiceGroup legend={copy.districts} inline className={shared.field} error={missing.at("districts")}>
           {districts.map((each) => (
             <Checkbox
               key={each.district}
@@ -98,6 +98,7 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
           ))}
         </ChoiceGroup>
       )}
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {districts !== null && (
         <div className={shared.actions}>
           <Button
@@ -106,14 +107,12 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
             size="small"
             busy={busy}
             busyLabel={copy.showing}
-            disabled={picked.size === 0}
-            onClick={() => void show()}
+            onClick={missing.press(show)}
           >
             {copy.show}
           </Button>
         </div>
       )}
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
     </>
   );
 }
@@ -122,6 +121,8 @@ function ChooseDistricts({ onShown }: { onShown: (pincodes: readonly DirectoryPi
 function PincodeTicks(props: {
   pincodes: readonly DirectoryPincode[];
   ticked: ReadonlySet<string>;
+  /** Pressed Add with none ticked. */
+  wrong: boolean;
   onTicked: (next: ReadonlySet<string>) => void;
 }) {
   const { pincodes, ticked, onTicked } = props;
@@ -133,6 +134,7 @@ function PincodeTicks(props: {
           <th scope="col" className={columnWidth("fit")}>
             <ChooseAll
               label={copy.all}
+              aria-invalid={props.wrong ? true : undefined}
               disabled={free.length === 0}
               checked={free.length > 0 && free.every((each) => ticked.has(each))}
               some={free.some((each) => ticked.has(each)) && !free.every((each) => ticked.has(each))}
@@ -241,17 +243,18 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
       );
       if (result.added.length > 0) props.onAdded(result.added);
       if (result.code !== null) setCode(result.code);
-      else setPincodes(null);
+      // Other districts may have been shown meanwhile: their list stays.
+      else setPincodes((now) => (now === pincodes ? null : now));
       say(copy.added(result.added.length, city, result.held));
     });
 
-  const waitsForCity = pincodes !== null && city === "" && ticked.size > 0;
+  const missing = useMissing({ city: city === "" ? "" : null, ticks: ticked.size === 0 ? "" : null });
   return (
     <AreaSection id="area-open-city" title={copy.title}>
       <ChooseDistricts onShown={shown} />
       {/* The city and Add stand above the list, which may run to a state's pincodes. */}
       {pincodes !== null && (
-        <Field label={copy.city} className={shared.field}>
+        <Field label={copy.city} className={shared.field} error={missing.at("city")}>
           {(control) => (
             <Select
               {...control}
@@ -270,25 +273,18 @@ export function OpenCity(props: { cities: readonly string[]; onAdded: (added: re
           )}
         </Field>
       )}
+      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
       {pincodes !== null && (
         <div className={shared.actions}>
-          <Button
-            variant="primary"
-            size="small"
-            busy={busy}
-            busyLabel={copy.adding}
-            disabled={city === "" || ticked.size === 0}
-            aria-describedby={describedBy("open-city-waits", waitsForCity)}
-            onClick={() => void add()}
-          >
+          <Button variant="primary" size="small" busy={busy} busyLabel={copy.adding} onClick={missing.press(add)}>
             {copy.add(ticked.size)}
           </Button>
         </div>
       )}
-      <Missing id="open-city-waits" what={waitsForCity ? copy.cityFirst : null} />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
-      {pincodes !== null && <PincodeTicks pincodes={pincodes} ticked={ticked} onTicked={setTicked} />}
+      {pincodes !== null && (
+        <PincodeTicks pincodes={pincodes} ticked={ticked} wrong={missing.at("ticks") !== null} onTicked={setTicked} />
+      )}
     </AreaSection>
   );
 }

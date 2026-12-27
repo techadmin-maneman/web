@@ -22,6 +22,9 @@ import { Shell } from "../../apps/ops/src/frame/Shell.tsx";
 import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { chooseDays } from "./pickers.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const LEAVE = { id: "7b0c8e3a-4d59-4a6b-8c7d-2e3f4a5b6c7d", from: "2026-10-20", to: "2026-10-22" };
 /** Our reply in a chat: sent, read (delivered by then) or not; or refused, with WhatsApp's code. */

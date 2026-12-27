@@ -67,13 +67,6 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   panel.style.setProperty("--beside-y", `${String(Math.round(Math.max(top + EDGE, y)))}px`);
 }
 
-/**
- * Whether a panel stands beside its button in this dialog, a menu or a search's results: a press outside closes that
- * first, and the dialog at the next.
- */
-export const hasBeside = (dialog: Element | null): boolean =>
-  dialog !== null && dialog.querySelector("[data-beside]:not([data-leaving])") !== null;
-
 export function useBeside(
   open: boolean,
   at: RefObject<HTMLElement | null>,

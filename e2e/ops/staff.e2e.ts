@@ -256,18 +256,36 @@ test("starts enforcing only once asked, for someone who may switch it", async ({
   const enforcing = changedBy(BOOK, { ...BOOK, enforced: { on: true, set_by: "owner@maneman.in", set_at: AT } });
   await open(page, { "GET /api/staff": enforcing.read, "POST /api/staff/enforcement": enforcing.write });
   await page.getByRole("button", { name: copy.enforcement.starting.label() }).click();
-  await expect(page.getByText(copy.enforcement.starting.warning())).toBeVisible();
+  const [title = "", detail = ""] = copy.enforcement.starting.warning().split("? ");
+  await expect(page.getByRole("dialog", { name: `${title}?` })).toContainText(detail);
   const request = posted(page, "/api/staff/enforcement");
   await page.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({ on: true });
   await expect(page.getByRole("button", { name: copy.enforcement.stopping.label() })).toBeVisible();
 
-  // Turning it off reaches everyone: it looks dangerous, and waits for the word.
+  // Turning it off reaches everyone: pressed without the word, it sends nothing and goes to the box.
   await page.getByRole("button", { name: copy.enforcement.stopping.label() }).click();
   const off = page.getByRole("button", { name: copy.enforcement.stopping.confirm, exact: true });
-  await expect(off).toBeDisabled();
-  await page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) }).fill("off");
-  await expect(off).toBeEnabled();
+  const word = page.getByRole("textbox", { name: deleting.typeToConfirm(copy.enforcement.typed) });
+  // As every box: 6 px beneath its label, and as tall as any.
+  const label = page.getByText(deleting.typeToConfirm(copy.enforcement.typed), { exact: true });
+  for (const [width, height] of [
+    [390, 48],
+    [1440, 40],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await label.evaluate((words) => words.getBoundingClientRect().bottom);
+    const box = await word.evaluate((each) => each.getBoundingClientRect().toJSON() as DOMRect);
+    expect([Math.round(box.top - over), box.height], `${String(width)} px`).toEqual([6, height]);
+  }
+  await off.click();
+  await expect(word).toBeFocused();
+  await expect(word).toHaveAttribute("aria-invalid", "true");
+  await word.fill(copy.enforcement.typed);
+  await expect(word).not.toHaveAttribute("aria-invalid", "true");
+  const switched = posted(page, "/api/staff/enforcement");
+  await off.click();
+  expect((await switched).postDataJSON()).toEqual({ on: false });
 });
 
 test("shows how enforcing stands once read again, where a change was answered as an earlier one had been", async ({
@@ -285,7 +303,8 @@ test("shows how enforcing stands once read again, where a change was answered as
   const panel = page.getByRole("region", { name: copy.enforcement.title });
   await panel.getByRole("button", { name: copy.enforcement.starting.label() }).click();
   const before = read;
-  await panel.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
+  const question = page.getByRole("dialog");
+  await question.getByRole("button", { name: copy.enforcement.starting.confirm, exact: true }).click();
   await expect.poll(() => read).toBeGreaterThan(before);
   await expect(panel.getByText(copy.enforcement.off, { exact: true })).toBeVisible();
   await expect(panel.getByText(copy.enforcement.on, { exact: true })).toBeHidden();

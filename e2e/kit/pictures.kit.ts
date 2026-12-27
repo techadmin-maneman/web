@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STILL } from "../../scripts/lib/still.ts";
 import { holds } from "../holds.ts";
-import { ringUnseen, spilt, stretched, unshown, widths } from "./judge.ts";
+import { ringUnseen, spilt, strayed, stretched, unshown, widths } from "./judge.ts";
 import { KNOWN, type Known } from "./known.ts";
 import { KIT_LOOKS } from "./looks.ts";
 import { PLANTED, PLANTED_IN } from "./planted.ts";
@@ -14,6 +14,7 @@ const GROUPS = [
   "buttons",
   "sheets",
   "boxes",
+  "ticks",
   "days",
   "messages",
   "lists",
@@ -155,8 +156,8 @@ test.beforeEach(async ({ page }) => {
   // The site's cookie bar is answered already, so it covers nothing (site/src/lib/analytics.ts, CONSENT_KEY).
   await page.addInitScript(() => {
     localStorage.setItem("mm-ad-consent", "denied");
-    // What leaves or counts by itself stays for its picture however slow the machine: a toast, gone after 2.6 seconds, and
-    // a held button's count, down one each second.
+    // What moves on by itself, as a message after its seconds and a held button's count each second, stays as it was drawn
+    // for its picture, however slow the machine.
     const soon = window.setTimeout.bind(window);
     window.setTimeout = ((run: () => void, after = 0) => (after < 1000 ? soon(run, after) : 0)) as typeof setTimeout;
     // A picture of a whole page tells it, for a moment, that it is 1 px wide: a part that draws itself anew for a phone
@@ -213,6 +214,7 @@ for (const group of GROUPS) {
     const found = [
       ...(await spilt(page, "[data-state] > div")),
       ...(await stretched(page)),
+      ...(await strayed(page)),
       ...(await unshown(page, still)),
     ];
     const parts = await page
@@ -236,7 +238,7 @@ for (const { change, group, css, named } of PLANTED) {
     const compared = expect(page).toHaveScreenshot(`${group}.png`, { fullPage: true });
     await expect(compared, "the comparison fails it").rejects.toThrow(/pixels \(ratio .+\) are different/);
     if (named === undefined) return;
-    const found = [...(await stretched(page)), ...(await unshown(page, still))];
+    const found = [...(await stretched(page)), ...(await strayed(page)), ...(await unshown(page, still))];
     expect(
       found.filter((each) => each.startsWith(named)),
       "the judge names it",

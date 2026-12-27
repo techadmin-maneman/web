@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { safety } from "../../apps/tech/src/content.ts";
 import { putAway, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
-import { pageHeld } from "../../packages/web-kit/page-hold.ts";
+import { isFree } from "../../packages/web-kit/mid-act.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -271,14 +271,14 @@ it("buzzes as it fails", async () => {
 
 it("holds the page from loading again while it is on its way, and until its failure is read", async () => {
   await held(known);
-  expect(pageHeld()).toBe(true);
+  expect(isFree()).toBe(false);
   await pass(16_000);
   expect(sheet()?.textContent).toContain(safety.failed);
-  expect(pageHeld()).toBe(true);
+  expect(isFree()).toBe(false);
   await pass(600);
   close();
   expect(sheet()).toBeNull();
-  expect(pageHeld()).toBe(false);
+  expect(isFree()).toBe(true);
 });
 
 it("holds the page once it has gone too, until the sheet that says so is closed", async () => {
@@ -286,8 +286,8 @@ it("holds the page once it has gone too, until the sheet that says so is closed"
   await held(known);
   await pass(600);
   expect(sheet()?.textContent).toContain(safety.sentBody);
-  expect(pageHeld()).toBe(true);
+  expect(isFree()).toBe(false);
   close();
   expect(sheet()).toBeNull();
-  expect(pageHeld()).toBe(false);
+  expect(isFree()).toBe(true);
 });

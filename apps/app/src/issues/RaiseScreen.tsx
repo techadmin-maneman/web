@@ -6,7 +6,7 @@
 import { Button } from "@maneman/ui/Button";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { PROBLEM_MAX_CHARS } from "@rules/policy/problems.ts";
 import { useState } from "react";
 import { api, type ProblemAbout } from "../api.ts";
@@ -131,7 +131,20 @@ export function RaiseScreen() {
             ))}
           </div>
         </section>
-        <WordsField label={copy.what} text={text} max={PROBLEM_MAX_CHARS} onText={setText} />
+        <Field label={copy.what}>
+          {(control) => (
+            <TextArea
+              {...control}
+              count
+              required
+              maxLength={PROBLEM_MAX_CHARS}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          )}
+        </Field>
         <RaisePhotos photos={photos} onChange={setPhotos} />
         <RaiseVisit chosen={visit} onChoose={setVisit} />
         {hours !== null && (

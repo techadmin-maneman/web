@@ -32,11 +32,6 @@
   padding: var(--sp-16) var(--row-pad-x) var(--sp-8);
 }
 
-/* What stopped the group's approval, clear of the first line under it. */
-.phoneRefusal {
-  padding-bottom: var(--sp-8);
-}
-
 /* The one search over both panels stands on the page, in line with them. */
 .narrowing {
   margin: 0;

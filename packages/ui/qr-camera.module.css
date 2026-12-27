@@ -1,0 +1,96 @@
+/*
+ * The camera's picture as it looks for a QR code (./QrCamera.tsx), its room kept from before it opens: the frame a label
+ * is held in, green with a tick once one is read and its name beneath it, and what is said under the picture.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  .camera {
+    display: grid;
+    gap: var(--sp-8);
+    /* As wide as the box a label is typed in, above it, however wide the page. */
+    max-width: min(100%, var(--box-text-max));
+    margin-top: var(--sp-8);
+  }
+
+  /* Brought into view, they stand clear of a phone's tab bar and what is beneath it. */
+  .note,
+  .retry {
+    scroll-margin-block: var(--sp-64) calc(var(--sp-64) + var(--sp-16) + env(safe-area-inset-bottom));
+  }
+
+  .view {
+    position: relative;
+  }
+
+  /* 4:3, or the height and ground a screen sets, as the technician's hair patch step does. */
+  .video {
+    display: block;
+    width: 100%;
+    height: var(--scan-height);
+    min-height: calc(var(--sp-64) * 2 + var(--sp-4));
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-card);
+    object-fit: cover;
+    background: var(--scan-ground);
+  }
+
+  /* Where the label is held, at the picture's middle. */
+  .frame {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: var(--scan-frame);
+    height: var(--scan-frame);
+    border: calc(var(--hairline) * 3) solid currentcolor;
+    border-radius: var(--radius-card);
+    color: var(--white);
+    transform: translate(-50%, -50%);
+  }
+
+  /* On a ground of its own: a label's code is black on white, and a tick over it would be lost. */
+  .read {
+    background: var(--camera-900);
+    color: var(--camera-read);
+  }
+
+  .read > svg {
+    width: var(--sp-36);
+    height: var(--sp-36);
+  }
+
+  .aim {
+    position: absolute;
+    right: 0;
+    bottom: var(--sp-12);
+    left: 0;
+    color: var(--white);
+    text-align: center;
+  }
+
+  /* The label read, in the room the aim's words have, so nothing beneath the picture moves. */
+  .aim.name {
+    right: auto;
+    left: 50%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 var(--sp-8);
+    border-radius: var(--radius-inner);
+    background: var(--camera-900);
+    transform: translateX(-50%);
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    margin: 0;
+    color: var(--ui-text-muted);
+  }
+
+  .retry {
+    justify-self: start;
+    margin-bottom: var(--sp-4);
+  }
+}

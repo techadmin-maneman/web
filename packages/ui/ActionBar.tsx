@@ -23,7 +23,7 @@ export function ActionBar({
   const helperId =
     helper === undefined || helper === null || helper === false || helper === "" ? undefined : `${id}-helper`;
   return (
-    <div className={classes(styles.bar, className)}>
+    <div className={classes(styles.bar, className)} data-page-foot="">
       {helperId !== undefined && (
         <p className={typeLook("secondary", styles.helper)} id={helperId}>
           {helper}

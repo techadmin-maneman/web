@@ -1,3 +1,4 @@
+import { expectBoxRooms } from "../box-rooms.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { signIn } from "./signed-in.ts";
@@ -158,6 +159,13 @@ test("refuses an address without a six-digit pincode", async ({ page }) => {
   await expect(pincode).toHaveAttribute("aria-invalid", "true");
   await expect(pincode).toHaveAccessibleDescription(appCopy.profile.form.invalid);
   await expect(pincode).toBeFocused();
+  // Red while it is typed in too, or the box that is wrong is the one box that does not look it.
+  const edge = await pincode.evaluate((box) => [
+    getComputedStyle(box).outlineColor,
+    getComputedStyle(box).borderTopColor,
+  ]);
+  expect(edge[0]).toBe(edge[1]);
+  await expectBoxRooms(page, 9);
   await expect(page.getByLabel(appCopy.profile.form.city)).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel(appCopy.profile.form.city)).toHaveAttribute("required", "");
 });

@@ -14,14 +14,15 @@ import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
 import { type OpsSetting } from "../api.ts";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useTargetRow } from "@maneman/ui/target";
 import { settingsPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { RuleRows, saveRule } from "./RuleFields.tsx";
 import { QcPoints } from "./QcPoints.tsx";
 import {
@@ -54,14 +55,20 @@ interface Allowed {
  */
 function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSaved: (saved: OpsSetting) => void }) {
   const [busy, once] = useOneAtATime();
-  const [refused, setRefused] = useState<string | null>(null);
+  /** Refused of the rule as it stood: changed since in its row, there is nothing to try again. */
+  const [refused, setRefused] = useState<{
+    readonly said: string;
+    readonly value: OpsSetting["value"] | null;
+    readonly of: OpsSetting;
+  } | null>(null);
   const [undo, setUndo] = useState<OpsSetting["value"] | null>(null);
   const send = (value: OpsSetting["value"] | null) =>
     once(async () => {
+      setRefused(null);
       const held = rule.value;
       const said = await saveRule(rule, value, onSaved);
-      setRefused(said);
       if (said === null) setUndo(value === null ? held : null);
+      else setRefused({ said, value, of: rule });
     });
   if (rule.set_by === null && undo === null) return null;
   return (
@@ -87,7 +94,9 @@ function Standard({ rule, onSaved }: { readonly rule: OpsSetting; readonly onSav
           </Button>
         </>
       )}
-      {refused !== null && <Refusal className={styles.refusal} said={refused} />}
+      {refused?.of === rule && (
+        <RefusedPress row={rule.title} said={refused.said} again={() => void send(refused.value)} />
+      )}
     </div>
   );
 }
@@ -177,10 +186,11 @@ function Meter({ name, held, most }: { readonly name: string; readonly held: num
   );
 }
 
-/** What photographs and referral cards hold in R2, and the database, once read; nothing while they are not. */
-function Storage() {
-  const [loaded] = useLoad(settingsApi.storage);
-  if (loaded.state !== "loaded") return null;
+/** What photographs and referral cards hold in R2, and the database. */
+export function Storage() {
+  const [loaded, retry] = useLoad(settingsApi.storage);
+  if (loaded.state === "loading") return <PanelLoading shape="text" />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const storage = loaded.value;
   return (
     <div className={typeLook("body", styles.storage)} data-roomed="">
@@ -202,8 +212,14 @@ export function Rules({ groups }: { readonly groups: readonly RuleGroupId[] }) {
   useTargetRow(loaded.state === "loaded", "start");
   useHeaderSub(allowed.mayChange ? undefined : copy.viewOnly);
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (latest === null) return <PanelLoading />;
+  if (latest === null || loaded.state !== "loaded") {
+    const [first] = groups;
+    return (
+      <Panel titleId="rules" title={first === undefined ? settings.title : GROUP_NAMES[first]}>
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </Panel>
+    );
+  }
 
   const sections = sectionsOf(latest.settings).filter((section) => groups.includes(section.id));
   const keep = (next: OpsSetting) => {

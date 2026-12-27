@@ -1,10 +1,10 @@
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { ICONS } from "@maneman/brand/icons";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { numberCode as numberCodeWords, tryOn, type Notice } from "../../content/site.ts";
-import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
+import { NumberCodeField } from "../NumberCodeField.tsx";
 import { MobileField, NameField } from "../PersonFields.tsx";
 import type { FormRef } from "../useInvalidFocus.ts";
 import { Title, type HeadingRef } from "./Title.tsx";
@@ -12,9 +12,6 @@ import { typeLook } from "@maneman/ui/type";
 import styles from "./gate.module.css";
 import shared from "./TryOn.module.css";
 import { LegalLinks } from "../LegalLinks.tsx";
-
-/** The WhatsApp code's field, on the gate's white. */
-const CODE_FIELD: CodeFieldClasses = { error: styles.error };
 
 /** The code sent to the number typed, while it waits to be entered. */
 export interface GateCode {
@@ -84,8 +81,8 @@ export function Gate(props: {
               idPrefix="gate"
               code={code.value}
               failure={code.failure}
+              checking={code.checking}
               onInk={false}
-              classes={CODE_FIELD}
               onInput={code.onInput}
               onAgain={code.onAgain}
             />
@@ -105,7 +102,7 @@ export function Gate(props: {
           </Button>
           {props.notice.line !== undefined && (
             <p class={typeLook("caption", styles.reassurance)}>
-              <NoticeLine line={props.notice.line} href={props.notice.line.href} more={CLIENT_WORDS.noticeMore} />
+              <ConsentLine line={props.notice.line} href={props.notice.line.href} more={CLIENT_WORDS.noticeMore} />
             </p>
           )}
         </div>

@@ -18,7 +18,7 @@ import { keepAddress } from "@maneman/ui/page-address";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
-import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { PageActions, useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { csvText } from "../lib/csv.ts";
 import { useLog } from "../lib/older-pages.ts";
 import { saveFile } from "../lib/save-file.ts";
@@ -162,7 +162,7 @@ function Applied({ filters, onApply }: { filters: Filters; onApply: (filters: Fi
 export function ActivityScreen() {
   const [filters, setFilters] = useState(() => filtersOf(window.location.search));
   // Kept while the log reads again, so the head holds its line and the bar its place.
-  const [days, setDays] = useState<string>();
+  const [days, setDays] = useState<string | undefined>(SUB_WAITS);
   useHeaderSub(days);
   const apply = (next: Filters, state: unknown = window.history.state) => {
     // The same filters again read nothing again.

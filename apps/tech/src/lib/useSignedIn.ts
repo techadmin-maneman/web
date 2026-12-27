@@ -30,12 +30,19 @@ export function useFetchedAhead(atSignIn: boolean): void {
   }, [atSignIn]);
 }
 
-/** The part, or null until it is here. One that will not load is thrown, for the error boundary to say. */
+/**
+ * The part, or null until it is here. One that will not load is thrown, for the error boundary to say: where an SOS holds
+ * the page too, which loads again once that is over.
+ */
 export function useSignedIn(): SignedIn | null {
   const [part, setPart] = useState<{ readonly here: SignedIn | null; readonly error?: Error }>({ here: kept });
   useEffect(() => {
     if (part.here !== null) return;
-    loadOrReload(fetchSignedIn).then(
+    const saysStuck = () => {
+      setPart({ here: null, error: new Error("The signed-in part did not load") });
+      return () => undefined;
+    };
+    loadOrReload(fetchSignedIn, saysStuck).then(
       (here) => {
         setPart({ here });
       },

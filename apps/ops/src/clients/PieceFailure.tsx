@@ -6,13 +6,17 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DateInput, Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Refused } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { useRefreshPage } from "@maneman/ui/refresh";
+import { say } from "@maneman/ui/say";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { SAID } from "@maneman/ui/words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { FormActions } from "@maneman/ui/FormActions";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
@@ -58,6 +62,9 @@ function MarkForm(props: {
   const [on, setOn] = useState(today);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ failure_reason: reason === "" ? "" : null, failed_on: on === "" ? "" : null }, (box) =>
+    boxError(copy.errors, failure, box),
+  );
   const mark = () =>
     once(async () => {
       setFailure(null);
@@ -76,13 +83,10 @@ function MarkForm(props: {
       <form
         // The picker keeps to the fit and today; a day typed outside them is the API's to refuse, in our words.
         noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void mark();
-        }}
+        onSubmit={missing.press(mark)}
       >
         <div className={form.fields}>
-          <Field label={copy.reason} error={boxError(copy.errors, failure, "failure_reason")}>
+          <Field label={copy.reason} error={missing.at("failure_reason")}>
             {(control) => (
               <Select
                 {...control}
@@ -96,7 +100,7 @@ function MarkForm(props: {
               </Select>
             )}
           </Field>
-          <Field label={copy.failedOn} error={boxError(copy.errors, failure, "failed_on")}>
+          <Field label={copy.failedOn} error={missing.at("failed_on")}>
             {(control) => (
               <DateInput
                 {...control}
@@ -110,19 +114,13 @@ function MarkForm(props: {
             )}
           </Field>
         </div>
+        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
         <FormActions>
           <CancelButton disabled={busy} onClick={props.onCancel} />
-          <Button
-            type="submit"
-            variant="primary"
-            busy={busy}
-            busyLabel={copy.marking}
-            disabled={reason === "" || on === ""}
-          >
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.marking}>
             {copy.mark}
           </Button>
         </FormActions>
-        <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
       </form>
     </Drawer>
   );
@@ -133,13 +131,13 @@ export function PieceFailure(props: {
   readonly clientId: string;
   readonly piece: Piece;
   readonly reasons: readonly Reason[];
-  /** Undo refused, or null as it is pressed again: said beneath the table, where there is room for it. */
-  readonly onRefused: (failure: Failure | null) => void;
   readonly onChanged: (pieces: ClientPieces) => void;
 }) {
-  const { clientId, piece, reasons, onRefused, onChanged } = props;
+  const { clientId, piece, reasons, onChanged } = props;
   const access = useAccess();
   const [marking, setMarking] = useState(false);
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const refresh = useRefreshPage();
   const [busy, once] = useOneAtATime();
   const failed = piece.failed_at !== null;
   const mayUndo = failed && access.mayCall("DELETE /api/clients/{id}/pieces/{code}/failure");
@@ -150,16 +148,20 @@ export function PieceFailure(props: {
     access.mayCall("POST /api/clients/{id}/pieces/{code}/failure");
   const undo = () =>
     once(async () => {
-      onRefused(null);
+      setRefused(null);
       const answer = await clientsApi.undoPieceFailure(clientId, piece.piece_code);
       if (!answer.ok) {
-        onRefused({ code: answer.code });
+        setRefused({ code: answer.code });
         return;
       }
-      // Taken back: the tab is read again, as it now stands, or says why it could not be.
+      // Taken back: the tab is read again as it now stands, and where that fails the page is, which says why itself.
       const now = await clientsApi.clientPieces(clientId);
-      if (now.ok) onChanged(now.body);
-      else onRefused({ code: now.code });
+      if (now.ok) {
+        onChanged(now.body);
+        return;
+      }
+      say({ words: SAID.saved });
+      refresh(null);
     });
   return (
     <>
@@ -184,6 +186,9 @@ export function PieceFailure(props: {
         >
           {copy.mark}
         </RowButton>
+      )}
+      {refused !== null && (
+        <RefusedPress row={piece.piece_code} said={errorText(copy.errors, refused)} again={() => void undo()} />
       )}
       {marking && (
         <MarkForm

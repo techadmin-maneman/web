@@ -17,6 +17,7 @@ import { useTableView } from "@maneman/ui/useTableView";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useMissing } from "@maneman/ui/useMissing";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -25,13 +26,13 @@ import { type Grievance } from "../api.ts";
 import { Reach } from "../clients/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useHeaderSub } from "../frame/PageHead.tsx";
-import { grievances } from "../content.ts";
+import { grievances } from "../content/decisions.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./grievances.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -59,6 +60,7 @@ interface AnswerProps {
 function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   const [answering, setAnswering] = useState<Answering>({ step: "open" });
   const [response, setResponse] = useState("");
+  const missing = useMissing({ answer: response.trim() === "" ? "" : null });
 
   const send = async () => {
     setAnswering({ step: "sending" });
@@ -84,7 +86,7 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
       <blockquote className={styles.words}>{each.text}</blockquote>
       {mayAnswer && (
         <div className={styles.answer}>
-          <Field label={copy.label}>
+          <Field label={copy.label} error={missing.at("answer")}>
             {(control) => (
               <TextArea
                 {...control}
@@ -97,22 +99,21 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
               />
             )}
           </Field>
+          {answering.step === "failed" && (
+            <Refusal className={styles.error} said={errorText(copy.errors, { code: answering.code })} />
+          )}
           <div className={styles.actions}>
             <Button
               variant="primary"
               size="small"
               busy={sending}
               busyLabel={copy.sending}
-              disabled={response.trim() === ""}
-              onClick={() => void send()}
+              onClick={missing.press(send)}
             >
               {copy.send}
             </Button>
           </div>
         </div>
-      )}
-      {answering.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: answering.code })} />
       )}
     </>
   );
@@ -192,8 +193,14 @@ export function GrievancesScreen() {
   const view = useTableView(items, [{ label: copy.columns[2], day: (each) => indiaDate(each.raised_at) }], {
     page: Infinity,
   });
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="grievances" title={grievances.title} headingRef={heading}>
+        <Narrowing view={view} label={copy.narrow} waiting />
+        <PanelWaits loaded={loaded} onRetry={retry} />
+      </Panel>
+    );
+  }
 
   const now = new Date(apiNow());
   const opened = items.find((each) => each.id === open) ?? null;
@@ -204,7 +211,7 @@ export function GrievancesScreen() {
     // Titled as its page, so its heading is read, not shown again, and its count stands beside the page's title.
     <Panel titleId="grievances" title={grievances.title} count={items.length} headingRef={heading}>
       {items.length === 0 ? (
-        <EmptyState look="panel" line={copy.empty} />
+        <EmptyState look="panel" done line={copy.empty} />
       ) : (
         <>
           <Narrowing view={view} label={copy.narrow} />

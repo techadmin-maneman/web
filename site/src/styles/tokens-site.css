@@ -155,7 +155,7 @@
 
   /* ---- A WhatsApp code's boxes: /book's and /try's, and a city's hero, which is not a booking page ---- */
   --flow-code-max: 420px; /* a WhatsApp code's boxes, and /book's pincode row, at their widest */
-  --flow-code-box-h: 58px; /* a WhatsApp code box, wherever the site asks for one */
+  --flow-code-box-h: var(--sp-56); /* the code's button in the hero, as tall as the boxes beside it */
 
   /* ---- The focus ring over a photograph: the site's brass, as on every ground ---- */
   --focus-over-photo: var(--site-focus);
@@ -183,6 +183,7 @@
   --type-section-line: var(--site-lh-section);
   --outline-off-edge: var(--ui-line);
   --focus-colour: var(--site-focus);
+  --box-typing: var(--ui-strong); /* a box typed in is navy, as in the apps: gold is never a state */
   /* A choice of views (packages/ui Segmented), as the client app draws it: an edged track the column's width, the
      chosen one filled in navy. */
   --segmented-display: flex;
@@ -209,7 +210,7 @@
 
 /*
  * The booking pages take the client app's look for every shared part (ADR 0265; apps/app/src/styles/look.css): labels in
- * the words' ink and medium weight, 24 px boxes and 20 px radios, the day strip's figures and
+ * the words' ink and medium weight, 24 px boxes and radios, the day strip's figures and
  * three start times to a row in Plex's semibold. Site.astro marks their body.
  */
 .app-look {
@@ -217,8 +218,6 @@
   --type-section-size: var(--fs-20);
   --type-section-line: calc(26 / 20);
   --radio-size: var(--sp-20);
-  --check-row-height: var(--tap);
-  --check-box-size: var(--sp-24);
   --screen-gutter: var(--site-gutter);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);
@@ -265,6 +264,7 @@
 /* The focus ring is brass on navy too. */
 [data-ground="ink"] {
   --focus-colour: var(--site-focus);
+  --box-typing: var(--site-focus);
 }
 
 :root {

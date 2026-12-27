@@ -17,13 +17,11 @@ import {
   type ColumnWidth,
   type GivesWay,
 } from "@maneman/ui/Table";
-import { Refused } from "@maneman/ui/Refusal";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate, indiaDate, shortMonth } from "@maneman/web-kit/dates";
 import { dotsKept, dotted } from "@maneman/web-kit/kept-whole";
-import type { Failure } from "@maneman/web-kit/refusal";
-import { Suspense, useCallback, useState, type ReactNode } from "react";
+import { Suspense, useCallback, type ReactNode } from "react";
 import { isMadeLabel } from "@rules/config/pieces.ts";
 import { typeOfBase } from "@rules/config/patch-kinds.ts";
 import type { Piece, TheirPatch } from "../api.ts";
@@ -136,7 +134,6 @@ export function Pieces({ clientId }: { clientId: string }) {
 function PieceTable({ clientId }: { clientId: string }) {
   const load = useCallback(() => clientsApi.clientPieces(clientId), [clientId]);
   const [loaded, retry, setChanged] = useLoad(load);
-  const [refused, setRefused] = useState<Failure | null>(null);
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
@@ -172,13 +169,7 @@ function PieceTable({ clientId }: { clientId: string }) {
                     key={piece.piece_code}
                     piece={piece}
                     actions={
-                      <PieceFailure
-                        clientId={clientId}
-                        piece={piece}
-                        reasons={reasons}
-                        onRefused={setRefused}
-                        onChanged={setChanged}
-                      />
+                      <PieceFailure clientId={clientId} piece={piece} reasons={reasons} onChanged={setChanged} />
                     }
                   />
                 ))}
@@ -188,7 +179,6 @@ function PieceTable({ clientId }: { clientId: string }) {
               </tbody>
             </Table>
           </TableScroll>
-          <Refused failed={refused} errors={copy.failure.errors} />
         </>
       )}
     </Panel>

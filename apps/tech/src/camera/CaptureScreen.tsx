@@ -414,7 +414,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
         </div>
         {/* No camera and nothing taken: no strip or shutter, as drawn; once a photo is taken they stay, with Done. */}
         {!(refusedCamera && taken.length === 0) && (
-          <div className={styles.dock}>
+          <div className={styles.dock} data-page-foot="">
             <Tiles taken={taken} now={angle} pictures={pictures} onRetake={(frameId) => void retake(frameId)} />
             <Controls
               all={angle === undefined}

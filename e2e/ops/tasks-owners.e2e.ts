@@ -187,7 +187,9 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
   await manish.getByRole("button", { name: "Close without follow-up · Manish Tandon" }).click();
   const why = closing(page).getByLabel(opsCopy.tasks.close.label);
   const closeIt = closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm });
-  await expect(closeIt).toBeDisabled();
+  await closeIt.click();
+  await expect(why).toBeFocused();
+  expect(reasons).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
 
   await why.fill("Moving to Pune; wants no more visits.");

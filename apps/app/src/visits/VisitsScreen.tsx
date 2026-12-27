@@ -213,7 +213,7 @@ function Held() {
     if (gone) readAgain.current();
   }, [gone]);
   return whenLoaded(loaded, {
-    loading: <Loading />,
+    loading: <Loading shape="rows" />,
     failed: <PageFailed onRetry={retry} offlineLine={visits.offline} />,
     loaded: ({ held }) =>
       held.length === 0 ? (
@@ -313,7 +313,7 @@ export function VisitsScreen({ show = "upcoming" }: { show?: Show }) {
         <IssueList />
       ) : (
         whenLoaded(loaded, {
-          loading: <Loading />,
+          loading: <Loading shape="rows" />,
           failed: <PageFailed onRetry={retry} offlineLine={visits.offline} />,
           loaded: (list) => (shown === "upcoming" ? <UpcomingList list={list} me={me} /> : <PastList list={list} />),
         })

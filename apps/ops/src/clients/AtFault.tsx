@@ -6,11 +6,12 @@ import { Field, Select } from "@maneman/ui/Field";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useCallback } from "react";
 import { clients } from "../content.ts";
+import { AtFaultWaits } from "./AtFaultWaits.tsx";
 import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.atFault;
 
-/** The choice, once the reasons have come; nothing while they come, or where they cannot. */
+/** The choice, once the reasons have come; its shape while they come, and nothing where they cannot. */
 export function AtFault(props: {
   readonly clientId: string;
   /** The reason picked, by its code; empty for No. */
@@ -23,6 +24,7 @@ export function AtFault(props: {
   const { clientId, onChange } = props;
   const load = useCallback(() => clientsApi.clientPieces(clientId), [clientId]);
   const [loaded] = useLoad(load);
+  if (loaded.state === "loading") return <AtFaultWaits className={props.className} />;
   if (loaded.state !== "loaded" || loaded.value.failure_reasons.length === 0) return null;
   return (
     <Field label={copy.label} error={props.error ?? null} className={props.className}>

@@ -125,7 +125,7 @@ function CallRows({ calls, today }: { calls: readonly CallListed[]; today: strin
 function List({ calls, tab }: { readonly calls: readonly CallListed[]; readonly tab: CallTab }) {
   const phone = useIsPhone();
   const today = todayInIndia(apiNow());
-  if (calls.length === 0) return <EmptyState look="panel" line={copy.none[tab]} />;
+  if (calls.length === 0) return <EmptyState look="panel" line={copy.none[tab]} done={tab === "waiting"} />;
   return (
     <Panel titleId="calls" title={copy.label} titleHidden>
       {phone ? (
