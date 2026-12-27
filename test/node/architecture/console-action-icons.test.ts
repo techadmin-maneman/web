@@ -137,8 +137,10 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
  */
 const IN_WORDS: Readonly<Record<string, string>> = {
   "areas/NotReady.tsx copy.launch": "the last press of the launch, its reason typed above it",
-  'call-kinds/ApproveKind.tsx isTested || stands === "nothing_said" ? copy.approve.button : copy.approve.anyway':
+  "call-kinds/ApproveKind.tsx isKept || isUntested ? copy.approve.anyway : copy.approve.button":
     "the last press of an approval, anyway where a test call did worse, which a tick would not say",
+  "call-kinds/KindActions.tsx copy.approve.button":
+    "the page's main act once its draft was tried, and the same words until then",
   "care/CareTeam.tsx copy.takeBack": "cancels a leave, where the hand takes a task",
   "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",

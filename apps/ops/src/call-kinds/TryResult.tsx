@@ -3,13 +3,16 @@
 
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { classes } from "@maneman/ui/classes";
+import form from "@maneman/ui/forms.module.css";
 import { strong, typeLook } from "@maneman/ui/type";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { CallTurns } from "../lib/CallTurns.tsx";
 import { foundWords } from "../lib/found-answer.ts";
+import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
 import { newestShape } from "./came-first.ts";
+import red from "./kind-changes.module.css";
 import type { Kind, Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import styles from "./tries.module.css";
@@ -48,20 +51,20 @@ export function TryResult(props: {
         <span className={small}>{callKinds.test.of(scoreNow(tries, tried))}</span>
       </p>
       <p className={small}>{under}</p>
-      <ul className={styles.rows}>
+      <ul className={classes(form.rules, styles.lines)}>
         {broken.map(({ rule, why }) => (
-          <li key={rule} className={styles.row}>
-            <span className={classes(typeLook("body"), strong, styles.bad)}>{page.rule(rule)}</span>
-            {why !== null && <span className={small}>{why}</span>}
+          <li key={rule} className={scored.row}>
+            <span className={typeLook("body", classes(strong, red.worse))}>{page.rule(rule)}</span>
+            {why !== null && <span className={typeLook("secondary", styles.why)}>{why}</span>}
           </li>
         ))}
         {lines.map(({ question, answer, why }) => (
-          <li key={question} className={styles.row}>
+          <li key={question} className={scored.row}>
             <span className={typeLook("body")}>{question}</span>
-            <span className={classes(typeLook("body"), isBad(answer) && strong, isBad(answer) && styles.bad)}>
+            <span className={typeLook("body", isBad(answer) ? classes(strong, red.worse) : undefined)}>
               {page.answers[answer]}
             </span>
-            {isBad(answer) && why !== null && <span className={small}>{why}</span>}
+            {isBad(answer) && why !== null && <span className={typeLook("secondary", styles.why)}>{why}</span>}
           </li>
         ))}
       </ul>

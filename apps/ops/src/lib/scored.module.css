@@ -1,0 +1,19 @@
+/* A call's score and its words within a panel, on its own page and as a kind's latest test call. */
+
+.inset {
+  padding: var(--sp-16) var(--row-inset);
+}
+
+/* A question, its answer, and whatever stands past it. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--sp-12);
+  align-items: center;
+  padding-block: var(--sp-8);
+  overflow-wrap: anywhere;
+}
+
+.row + .row {
+  border-top: var(--hairline) solid var(--ui-line);
+}

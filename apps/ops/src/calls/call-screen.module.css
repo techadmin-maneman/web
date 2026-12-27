@@ -13,10 +13,6 @@
   min-width: 0;
 }
 
-.inset {
-  padding: var(--sp-16) var(--row-inset);
-}
-
 /* A phone's button, at the foot of the window as the page scrolls, between the call before and the one after. */
 .foot {
   position: sticky;
@@ -76,20 +72,11 @@
   margin-top: var(--sp-16);
 }
 
-/* A question, its answer, and the pencil of whoever may change it: with none, the answer ends where the row does. */
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+/* As high as the pencil of whoever may change it, past the answer: with none, the answer ends where the row does. */
+.changed {
   grid-auto-flow: column;
   grid-auto-columns: auto;
-  gap: var(--sp-12);
-  align-items: center;
   min-height: calc(var(--tap) + var(--hairline));
-  padding-block: var(--sp-8);
-}
-
-.row + .row {
-  border-top: var(--hairline) solid var(--ui-line);
 }
 
 .notes {

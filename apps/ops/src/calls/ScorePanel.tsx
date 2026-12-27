@@ -17,6 +17,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { focusHead } from "../lib/focus-head.ts";
 import { useSaid } from "../lib/said.ts";
+import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
 import { kindPath } from "../route.ts";
 import { AddToLibrary } from "./AddToLibrary.tsx";
@@ -172,7 +173,7 @@ function LostRule({ rule, onOpen }: Changes & { readonly rule: Call["never"][num
 
 function Row({ name, value, pencil }: { readonly name: string; readonly value: string; readonly pencil: ReactNode }) {
   return (
-    <div className={styles.row}>
+    <div className={classes(scored.row, styles.changed)}>
       <span className={typeLook("body")}>{name}</span>
       <span className={typeLook("body")}>{value}</span>
       {pencil}

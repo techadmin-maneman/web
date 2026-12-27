@@ -213,6 +213,7 @@ export function KindButtons(props: {
       </Button>
       {kind.draft !== null && (
         <Button
+          words
           variant={stands === null || isTestFirst ? "secondary" : APPROVE_LOOK}
           disabled={acts.busy}
           onClick={() => {

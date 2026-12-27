@@ -34,6 +34,7 @@ import { callsApi, nameOf, waitingKey, type Call, type CallListed } from "./call
 import { Either, Place } from "./Either.tsx";
 import { useAgree, useMet, type Held } from "./reviewing.ts";
 import { ScorePanel, type Open } from "./ScorePanel.tsx";
+import scored from "../lib/scored.module.css";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -78,7 +79,7 @@ function Found({ found }: { readonly found: Call["found"] }) {
   if (found.every(({ answer }) => answer === null)) return null;
   return (
     <Panel titleId="call-found" title={copy.found}>
-      <div className={styles.inset}>
+      <div className={scored.inset}>
         <DescriptionList
           layout="beside"
           items={found.map((each) => ({ term: each.name, details: foundWords(each) }))}
@@ -112,7 +113,7 @@ function Parts({ call, score }: { readonly call: Call; readonly score: ReactNode
     <div className={styles.page}>
       <div className={styles.column}>
         <Panel titleId="call-said" title={copy.said}>
-          <div className={call.turns.length === 0 ? undefined : styles.inset}>
+          <div className={call.turns.length === 0 ? undefined : scored.inset}>
             <Said call={call} />
           </div>
         </Panel>

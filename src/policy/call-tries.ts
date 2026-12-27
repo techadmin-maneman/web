@@ -11,7 +11,7 @@ export function saidIn({ team: _team, low_below: _low, worked: _worked, ...said 
   return JSON.stringify(said);
 }
 
-/** Where a try stands, and all that is ever written of it (docs/decisions/0467-a-change-is-tried-first.md). */
+/** Where a try stands, and all that is ever written of it. */
 export const TRY_STATES = ["placing", "calling", "scored", "not_scored", "nobody", "not_placed", "not_known"] as const;
 /** Which words a try was rung by: the newest, those calls go by where a draft came after them, or some before both. */
 export const TRIED_WORDS = ["newest", "on_calls", "earlier"] as const;

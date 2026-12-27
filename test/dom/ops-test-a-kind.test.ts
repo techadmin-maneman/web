@@ -8,13 +8,14 @@ import type { Kind, Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import type { TryRead } from "../../apps/ops/src/call-kinds/trying.ts";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { alerts, buttonIn, top } from "./in-a-drawer.ts";
 import { NOT_TRIED } from "./kind-not-tried.ts";
+import { WHOAMI } from "./ops-call-fixtures.ts";
 
 const { test: copy } = callKinds;
 const NEHA = "neha.kapoor@maneman.test";
@@ -72,8 +73,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: new Date("2026-12-20T10:00:00.000Z") });
   [kind, tries, state, rung] = [KIND, TRIES, "calling", []];
   ringing = () => Response.json({ state: "calling" }, { status: 201 });
-  const api = contractChecked("ops", (url, init) => {
+  const api: Parameters<typeof contractChecked>[1] = (url, init) => {
     const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
+    if (pathname === "/api/whoami") return Response.json({ ...WHOAMI, signed_in_as: NEHA });
     if (pathname.endsWith("/tries") && init.method === "POST") {
       rung.push(JSON.parse(typeof init.body === "string" ? init.body : "{}") as (typeof rung)[number]);
       return ringing();
@@ -82,10 +84,8 @@ beforeEach(() => {
     if (named !== null) asked += 1;
     if (pathname.endsWith("/tries")) return Response.json({ ...tries, latest: named === null ? null : read(named) });
     return Response.json({ kind });
-  });
-  vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) =>
-    url.includes("whoami") ? Promise.resolve(Response.json({ signed_in_as: NEHA })) : api(url, init),
-  );
+  };
+  vi.stubGlobal("fetch", contractChecked("ops", api));
   frame = {
     ...{ setSub: nothing, setOver: nothing, setRecord: nothing, setHeading: nothing, setRecordHead: nothing },
     ...{ actions: document.body.appendChild(document.createElement("div")), aside: null },
@@ -131,18 +131,24 @@ it("rings the first not rung on the reader's own phone, and shows its score as s
   expect(top().textContent).toContain(copy.calling(null));
   await passes(3200);
   expect(top().textContent).toContain(copy.calling(null));
+  const panel = top();
   state = "scored";
   await passes(3200);
+  expect(top(), "one panel, which would slide in again if it were another").toBe(panel);
   expect(top().textContent).toContain(copy.of(75));
   expect(top().textContent.replaceAll("\u00a0", " ")).toContain("Your phone, 2 min 10 sec. You played: Caller c");
-  expect(buttonIn(top(), copy.again)).toBeDefined();
+  await pressed(copy.again);
+  expect(top()).toBe(panel);
+  expect(buttonIn(top(), copy.now)).toBeDefined();
 });
 
-it("may be closed as it rings, and asks nothing more", async () => {
+it("may be closed as it rings by its cross, with no Cancel to read as the call's, and asks nothing more", async () => {
   await open();
   await pressed(copy.button);
+  expect(buttonIn(top(), DISMISS.cancel)).toBeDefined();
   await pressed(copy.now);
-  await pressed(DISMISS.cancel);
+  expect(buttonIn(top(), DISMISS.cancel)).toBeUndefined();
+  await pressed(CLOSE);
   await passes(500);
   expect(document.querySelector("dialog")).toBeNull();
   const before = asked;

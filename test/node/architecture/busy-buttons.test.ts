@@ -49,9 +49,12 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
   "apps/app/src/profile/DeletionCard.tsx": ["props.onNo"],
   "apps/app/src/profile/SessionsCard.tsx": ["() => { props.onAsk(true); }", "() => { props.onAsk(false); }"],
   "apps/app/src/refer/TrackerScreen.tsx": ["() => { setAsking(false); setFailed(false); }"],
-  // "Keep changing", the way out where a test call did worse, as Cancel is elsewhere.
-  "apps/ops/src/call-kinds/ApproveKind.tsx": ["props.onClose"],
-  "apps/ops/src/call-kinds/KindActions.tsx": ['() => { acts.ask({ what: "approve" }); }'],
+  // "Keep changing", the way out where a test call did worse, as Cancel is elsewhere; or the drawer that rings one.
+  "apps/ops/src/call-kinds/ApproveKind.tsx": ["isKept ? onClose : onTest"],
+  "apps/ops/src/call-kinds/KindActions.tsx": [
+    '() => { acts.ask({ what: "test" }); }',
+    '() => { acts.ask({ what: "approve" }); }',
+  ],
   "apps/ops/src/clients/BookSteps.tsx": [
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, -STRIP_DAYS)); }",
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, STRIP_DAYS)); }",

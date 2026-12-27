@@ -3,12 +3,13 @@
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
+import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
 import type { Kind, Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
@@ -24,7 +25,7 @@ function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
 
 function Latest({ kind, tries, tried }: { readonly kind: Kind; readonly tries: Tries; readonly tried: TryRead }) {
   return (
-    <div className={styles.inset}>
+    <div className={scored.inset}>
       {tried.words !== "newest" && (
         <p className={styles.mark}>
           <Badge tone="attention">{copy.approve.notTested}</Badge>
@@ -43,8 +44,7 @@ export function LatestTest(props: {
   const { kind, loaded, onRetry } = props;
   return (
     <Panel titleId="test" title={copy.latestTest}>
-      {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={onRetry} requestId={loaded.requestId} />}
+      {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={onRetry} />}
       {loaded.state === "loaded" &&
         (loaded.value.latest === null ? (
           <EmptyState look="line" line={copy.notRung} />
