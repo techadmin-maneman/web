@@ -282,6 +282,7 @@
   --ui-on-strong-warning: var(--error-on-ink); /* a late visit's rule and time on --ui-strong */
   --ui-strong-pressed: var(--navy-700);
   --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
+  --chart-line: var(--ui-text-soft); /* a figure's line over time */
 
   /* A state's words, and its wash behind them. Gold is never a state. */
   --status-error: var(--red-700); /* wrong, late, failed, out */
@@ -336,6 +337,7 @@
   --ui-text: var(--white);
   --ui-title: var(--white);
   --ui-text-soft: var(--mist-300);
+  --chart-line: var(--ui-text-soft);
   --ui-text-muted: var(--mist-300);
   --ui-text-quiet: var(--mist-300);
   --ui-text-pressed: var(--mist-300);

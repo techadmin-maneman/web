@@ -10,9 +10,10 @@ const TYPE_NAMES = new Set(["string", "number", "boolean"]);
 
 /**
  * A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`,
- * and of a question calls are scored by, as in `{ key: ..., question: ... }`, are none.
+ * of a question calls are scored by, as in `{ key: ..., question: ... }`, and of the answer that says one worked, as in
+ * `{ key: ..., is: ... }`, are none.
  */
-const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)(?!\w*", question:)/g;
+const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)(?!\w*", (?:question|is):)/g;
 
 /** A key's fixed start: up to its first ":" or interpolation, as "payment_link" for `payment_link:${visit}`. */
 const prefixOf = (key: string): string => key.split(/[:$<]/)[0] ?? key;

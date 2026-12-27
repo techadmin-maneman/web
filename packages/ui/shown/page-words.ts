@@ -214,6 +214,24 @@ export const PICTURES = {
     { key: "care", label: "Care at home", value: 11, shown: "11" },
     { key: "bill", label: "A payment", value: 5, shown: "5" },
   ],
+  went: {
+    label: "Score, by week",
+    points: [71, 73, 70, 81, 83, 82, 82, 78].map((value, nth) => ({
+      ...{ key: String(nth), label: keptWhole(`${String(nth + 1)} Nov`), value },
+      ...{ of: keptWhole(`${String(12 + nth * 3)} calls`), ofShort: String(12 + nth * 3) },
+    })),
+    marks: [{ key: "brief", at: 2.7, label: keptWhole("Approved 3 Nov, Neha"), short: keptWhole("3 Nov") }],
+    low: { value: 70, label: keptWhole("Low, below 70") },
+  },
+  wentLow: {
+    label: "Score, by day",
+    points: [64, null, 38, 41].map((value, nth) => ({
+      ...{ key: String(nth), label: keptWhole(`${String(nth + 1)} Dec`), value },
+      ...{ of: keptWhole(value === null ? "0 calls" : "6 calls"), ofShort: value === null ? "0" : "6" },
+    })),
+    marks: [],
+    low: { value: 60, label: keptWhole("Low, below 60") },
+  },
   sources: "Bookings by source",
   bars: [
     { key: "search", label: "Search", value: 48, shown: "48%" },

@@ -69,6 +69,8 @@ export const said = {
     asks: "Leave without saving?",
     body: (typed: readonly string[]) =>
       `The ${listed(typed)} you typed ${typed.length > 1 ? "aren’t" : "isn’t"} saved.`,
+    /** Where a save was sent and nothing told whether it was made. */
+    unsure: (typed: readonly string[]) => `The ${listed(typed)} you typed may not be saved.`,
     of: {
       name: "name",
       en: "English",
@@ -79,9 +81,13 @@ export const said = {
       list: "list",
       number: "number",
       tries: "change to the tries",
+      why: "reason",
+      note: "note",
+      part: "part",
     },
     /** Of what is chosen, not typed. */
     choices: "The choices you made aren’t saved.",
+    choicesUnsure: "The choices you made may not be saved.",
     yes: "Leave",
     no: "Keep editing",
   },

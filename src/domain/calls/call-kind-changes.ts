@@ -8,6 +8,7 @@ import {
   CallKindShape,
   DETAILS,
   missingFrom,
+  workedStill,
   type Find,
   type Line,
   type Needed,
@@ -24,7 +25,7 @@ import {
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { AuditAction } from "../platform/audit-actions.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
-import { callKind, newestOf, type KindVersion } from "./call-kinds.ts";
+import { asKept, callKind, newestOf, type KindVersion } from "./call-kinds.ts";
 import { picksStand, picksStandSql, tooLongTogether } from "./kind-library.ts";
 import { branchesSql, flowsBranchingOn, type FlowNamed } from "./kind-uses.ts";
 
@@ -126,7 +127,8 @@ export async function changeCallKind(
   const picks = (given.library ?? []).filter((id) => !shape.library.includes(id));
   if (!(await picksStand(db, picks))) return { outcome: "files" };
   const said = Object.fromEntries(Object.entries<unknown>(given).filter(([, value]) => value !== undefined));
-  const next = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
+  const asGiven = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
+  const next = { ...asGiven, worked: workedStill(asGiven) };
   return keep(db, { ...move, kind, shape: next, picks }, written);
 }
 
@@ -150,26 +152,27 @@ async function keep(
     return letGo(db, { id, team, draft, action }, written);
   }
   const revision = crypto.randomUUID();
-  const values = [JSON.stringify(shape), revision, written.actor.id, written.now.toISOString()];
+  const kept = asKept(shape);
+  const values = [kept.shape, revision, written.actor.id, written.now.toISOString()];
   const version = draft?.version ?? newest.version + 1;
-  const [kept] = await db.batch([
+  const [made] = await db.batch([
     draft === null
       ? db
           .prepare(
-            `INSERT INTO call_kind_versions (shape, revision, set_by, set_at, id, version, kind_id)
-             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${stillTheirs(7)} AND ${picksStandSql(9)}
+            `INSERT INTO call_kind_versions (shape, revision, set_by, set_at, id, version, kind_id, worked)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?10 WHERE ${stillTheirs(7)} AND ${picksStandSql(9)}
              ON CONFLICT (kind_id, version) DO NOTHING`,
           )
-          .bind(...values, crypto.randomUUID(), version, id, team, JSON.stringify(picks))
+          .bind(...values, crypto.randomUUID(), version, id, team, JSON.stringify(picks), kept.worked)
       : db
           .prepare(
-            `UPDATE call_kind_versions SET shape = ?1, revision = ?2, set_by = ?3, set_at = ?4
+            `UPDATE call_kind_versions SET shape = ?1, revision = ?2, set_by = ?3, set_at = ?4, worked = ?9
              WHERE revision = ?5 AND approved_at IS NULL AND ${stillTheirs(6)} AND ${picksStandSql(8)}`,
           )
-          .bind(...values, draft.revision, id, team, JSON.stringify(picks)),
+          .bind(...values, draft.revision, id, team, JSON.stringify(picks), kept.worked),
     entered(db, written, { action, id, version }),
   ]);
-  return { outcome: kept?.meta.changes === 1 ? "done" : "conflict" };
+  return { outcome: made?.meta.changes === 1 ? "done" : "conflict" };
 }
 
 /** Takes a draft away, which leaves the version calls go by. */

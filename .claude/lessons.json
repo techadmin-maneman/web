@@ -8455,6 +8455,76 @@
    "added": "2026-12-27",
    "ref": "e2e/ops/technicians-pay-grade.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M720",
+   "class": "concurrency",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two or more people change one record at once (a call's lines and rules, ticks, tags): it is held as it was opened against how it now stands, every change since is told, not the last alone, and each person's own is laid over it, never one whole set over the other",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "test/dom/ops-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M721",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words drawn on a chart: over random series, marks and widths nothing drawn touches any word; each has a strip or column where nothing else is ever drawn",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/calls.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M722",
+   "class": "privacy",
+   "triggers": [
+    "data",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new table that hangs on a row an older release deletes or moves: the database takes it along (a trigger), not a sweep, which reads the whole table each run",
+   "source": "PR-52-round-1",
+   "added": "2026-12-26",
+   "ref": "test/worker/calls/reviews-by-chance.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M723",
+   "class": "concurrency",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a verdict on something read (agree, approve, score) is kept only of it as the screen showed it: any change since, one's own from another tab or a lost answer included, draws it again and waits for another press; after a save not confirmed it is read again before anything is sent or left, and a random run with lost answers and reads holds that whatever was left stands as it was shown",
+   "source": "PR-52-round-3",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M724",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that ends a panel for some people and not for others (acts shown only to who may act): the room beneath it is measured for both, each fold shut and open; a box with an edge inside padding is never let run to the panel's foot",
+   "source": "PR-52-round-3",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/panel-foot.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

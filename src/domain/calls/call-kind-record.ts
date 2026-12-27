@@ -5,7 +5,7 @@ import { ANSWERS_OUR_LINE, newKind, type Team } from "../../policy/call-kinds.ts
 import { kindNameRefusal } from "../../policy/call-kind-words.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
-import { listCallKinds, newestOf } from "./call-kinds.ts";
+import { asKept, listCallKinds, newestOf } from "./call-kinds.ts";
 import { liveFilesStand, liveFilesStandSql } from "./kind-library.ts";
 import { flowsUsing, usesSql, type FlowNamed } from "./kind-uses.ts";
 
@@ -40,6 +40,7 @@ export async function addCallKind(
   if (given.copyFrom !== null && copied === undefined) return { outcome: "no_copy" };
   const shape = copied === undefined ? newKind(given.team) : { ...newestOf(copied).shape, team: given.team };
 
+  const versioned = asKept(shape);
   const id = `kind_${crypto.randomUUID()}`;
   const [by, at] = [written.actor.id, written.now.toISOString()];
   const [kept] = await db.batch([
@@ -52,10 +53,10 @@ export async function addCallKind(
       .bind(id, name, given.team, by, at),
     db
       .prepare(
-        `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_by, set_at)
-         SELECT ?1, id, 1, ?3, ?4, ?5, ?6 FROM call_kinds WHERE id = ?2`,
+        `INSERT INTO call_kind_versions (id, kind_id, version, shape, revision, set_by, set_at, worked)
+         SELECT ?1, id, 1, ?3, ?4, ?5, ?6, ?7 FROM call_kinds WHERE id = ?2`,
       )
-      .bind(crypto.randomUUID(), id, JSON.stringify(shape), crypto.randomUUID(), by, at),
+      .bind(crypto.randomUUID(), id, versioned.shape, crypto.randomUUID(), by, at, versioned.worked),
     auditStatementWhen(
       db,
       opsEntry(written, "call_kind.add", subjectOf(id), { team: given.team }),

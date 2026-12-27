@@ -147,6 +147,7 @@
      consultation on a blue wash and edge, a replacement on the amber wash on the brand's brass edge. */
   --visit-service-edge: var(--ink);
   --visit-service-ground: var(--ui-raised);
+  --chart-line: var(--console-blue);
   --visit-consultation-edge: var(--console-blue);
   --visit-consultation-ground: var(--console-blue-wash);
   /* A consultation and fit in one visit: the first fit's ink, on the light blue edge that sets it apart. */
@@ -216,6 +217,10 @@
   --kind-test: 28.5rem;
   --kind-test-narrow: 24rem;
   --kind-words: 68ch;
+  /* A call's page: its score beside what was said, as wide as the drawer that changes it, and a line of the talk. */
+  --call-score: 27.5rem;
+  --call-score-narrow: 22rem;
+  --call-words: 35rem;
   /* Its words that a draft adds: blue, in either theme. */
   --kind-new-ground: var(--notice-info-ground);
   --kind-new-edge: var(--visit-consultation-edge);

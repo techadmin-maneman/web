@@ -23,6 +23,9 @@ export const crmLeadKey = (leadId: string): string => `crm_lead:${leadId}`;
 export const crmErasureKey = (personId: string): string => `crm_erasure:${personId}`;
 /** A deletion request near the end of the days it must be decided in. */
 export const deletionWaitingKey = (requestId: string): string => `deletion_waiting:${requestId}`;
+/** What a kind's calls came to in a week, told to the team that reviews them. */
+export const callWeekKey = (team: "growth" | "care", kind: string, week: string): string =>
+  `call_week_${team}:${kind}:${week}`;
 /** The webhooks a provider posts to us, each refused at our door when its signature or token does not match. */
 export type Webhook = "razorpay" | "msg91" | "evolution" | "frappe" | "calls" | "whatsapp_forms";
 /** Deliveries refused in a row before ops are told: one can be a stray post, three are the secret. */
@@ -93,6 +96,7 @@ export const CUSTOMER_CARE_KINDS = [
   "deletion_waiting",
   "books_erasure",
   "crm_contact_erasure",
+  "call_week_care",
 ];
 
 const FINANCE_KINDS = [
@@ -174,7 +178,13 @@ const OPERATIONS_KINDS = [
 ];
 
 /** About what calls and campaigns say. */
-const GROWTH_KINDS = ["library_not_made", "library_file_missing", "call_agent_not_updated", "call_agent_found"];
+const GROWTH_KINDS = [
+  "library_not_made",
+  "library_file_missing",
+  "call_agent_not_updated",
+  "call_agent_found",
+  "call_week_growth",
+];
 
 const DEPARTMENT_OF_KIND: ReadonlyMap<string, Department> = new Map([
   ...CUSTOMER_CARE_KINDS.map((kind) => [kind, "customer_care"] as const),

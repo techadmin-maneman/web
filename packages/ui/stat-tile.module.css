@@ -56,6 +56,18 @@
     );
   }
 
+  /* Five that do not fit in one row leave no empty room: the tiles of the last share its width. A phone has its own. */
+  @media (min-width: 601px) {
+    .stripRow:not(.pairs):has(> .tile:nth-child(5):last-child) {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .stripRow:not(.pairs):has(> .tile:nth-child(5):last-child) > .tile {
+      flex: 1 1 var(--stat-min);
+    }
+  }
+
   /* StatTiles' `pairs`: four tiles of long amounts, two to a row; all in one where each has the room, and one to a row
      where two have not. */
   .pairsBox {

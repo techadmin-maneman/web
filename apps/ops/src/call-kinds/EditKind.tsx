@@ -21,7 +21,7 @@ import { callKinds as copy } from "../content/call-kinds.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
 import { changesIn, newestShape, type CameFirst } from "./came-first.ts";
 import type { Part } from "./changed-lines.ts";
-import { useInSight } from "./in-sight.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { Theirs } from "./KindChanges.tsx";
 import { kindsApi, type Kind, type KindGiven, type Shape } from "./kinds-api.ts";
 import { saysFirst, sendOver } from "./sending.ts";

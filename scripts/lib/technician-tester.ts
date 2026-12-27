@@ -38,6 +38,7 @@ function clearFlows(persons: string): string[] {
   return [
     `UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN
        (SELECT id FROM flow_runs WHERE person_id IN (${persons}));`,
+    `DELETE FROM call_reviews WHERE person_id IN (${persons});`,
     `DELETE FROM calls WHERE person_id IN (${persons});`,
     `DELETE FROM call_stops WHERE person_id IN (${persons});`,
     `DELETE FROM call_asks WHERE person_id IN (${persons});`,

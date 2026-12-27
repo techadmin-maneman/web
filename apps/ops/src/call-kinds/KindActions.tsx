@@ -25,7 +25,7 @@ import { newestShape } from "./came-first.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
 import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
-import { useInSight } from "./in-sight.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import { saysFirstOverPage, sendOver, wasMine } from "./sending.ts";
 import styles from "./kind-screen.module.css";

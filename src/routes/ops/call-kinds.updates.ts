@@ -20,7 +20,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { permits } from "../../http/staff-access.ts";
 import { refusedField } from "../../policy/call-kind-words.ts";
 import { CallKindShape, managingKindsOf, type Team } from "../../policy/call-kinds.ts";
-import { answer, asItStands, NO_KIND, NOT_THEIRS, params, PATH, type Ops } from "./call-kinds.ts";
+import { answer, asItStands, NO_KIND, NOT_THEIRS, PATH, type Ops } from "./call-kinds.ts";
+import { params } from "../schemas/call-kinds.ts";
 
 const LATE =
   "superseded: the kind changed, went to another team or was approved since it was read; not_changeable: it is retired";

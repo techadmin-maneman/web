@@ -537,3 +537,56 @@ describe("many people, in any order", () => {
     expect(approvedAs.size).toBeGreaterThan(1);
   });
 });
+
+describe("the answer that says a call worked", () => {
+  const kept = () =>
+    env.DB.prepare("SELECT worked ->> '$.key' AS k FROM call_kind_versions WHERE kind_id = ?1 ORDER BY version DESC")
+      .bind(DEMO)
+      .first("k");
+
+  it("comes with a kind that came ready, and is its version's own once approved", async () => {
+    expect((await stands()).draft?.shape.worked).toEqual({ key: "wants_demo", is: "true" });
+    expect((await stands("service_due")).draft?.shape.worked).toBeNull();
+    await live();
+    expect(await kept()).toBe("wants_demo");
+  });
+
+  it("is never in the shape, which the release before this one reads whole and refuses with a key it does not know", async () => {
+    await live();
+    await change({ worked: null });
+    await change({ worked: { key: "wants_demo", is: "false" }, brief: "Ask if they want a demo." });
+    const { results } = await env.DB.prepare(
+      "SELECT DISTINCT p.key FROM call_kind_versions v, json_each(v.shape) p",
+    ).all<{
+      key: string;
+    }>();
+    expect(results.map(({ key }) => key).toSorted()).toEqual(
+      [
+        ...["brief", "books", "finds", "library", "low_below", "model", "never"],
+        ...["opening_en", "opening_hi", "scorecard", "team", "told", "voice"],
+      ].toSorted(),
+    );
+  });
+
+  it("is none once a release that does not know of it took out the answer it names", async () => {
+    await env.DB.prepare(
+      "UPDATE call_kind_versions SET shape = json_set(shape, '$.finds', json('[]')) WHERE kind_id = ?1",
+    )
+      .bind(DEMO)
+      .run();
+    expect((await stands()).draft?.shape.worked).toBeNull();
+  });
+
+  it("stays unset once somebody takes it off", async () => {
+    expect((await change({ worked: null })).outcome).toBe("done");
+    expect((await stands()).draft?.shape.worked).toBeNull();
+    await live();
+    expect(await kept()).toBeNull();
+  });
+
+  it("goes with the answer it names", async () => {
+    const finds = newestOf(await stands()).shape.finds.filter(({ key }) => key !== "wants_demo");
+    expect((await change({ finds })).outcome).toBe("done");
+    expect((await stands()).draft?.shape.worked).toBeNull();
+  });
+});

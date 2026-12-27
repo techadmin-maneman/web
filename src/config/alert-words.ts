@@ -309,6 +309,17 @@ export const ALERT_WORDS = {
       gone: `Ask who deleted the kind of call “${a.kind}” at the call provider: it is being made again, and its calls wait.`,
       twice: `Nothing to do: the kind of call “${a.kind}” was at the call provider twice, and the one no call used was deleted.`,
     })[a.found],
+  /** `score` is the average of those scored, and `broken` how many of those answered broke a rule. */
+  call_week: (a: {
+    readonly kind: string;
+    readonly placed: number;
+    readonly answered: number;
+    readonly score: number | null;
+    readonly broken: number;
+  }) =>
+    `Look at last week's calls of the kind “${a.kind}”: ${String(a.answered)} of ${String(a.placed)} answered, ` +
+    `${a.score === null ? "none scored" : `average score ${String(a.score)}`}, ` +
+    `${a.broken === 0 ? "no rule broken" : `a rule broken on ${String(a.broken)}`}.`,
   /** Asked again the next day, not sooner. */
   call_agent_look_refused: (a: { readonly kind: string }) =>
     `Tell the developers: the call provider refused the daily check of the kind of call “${a.kind}”, so what was ` +

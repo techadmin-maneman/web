@@ -19,7 +19,7 @@ export const FLOW_PURPOSES = {
   call_wordings:
     "Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.",
   calls:
-    "Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).",
+    "Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).",
   call_stops:
     "Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).",
   library_items:
@@ -34,6 +34,12 @@ export const FLOW_PURPOSES = {
     "What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).",
   call_asks:
     "Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).",
+  call_reviews:
+    "What a team said of a call's score, each kept: agreed, a line or the rules changed, or a note (ADR 0465).",
+  call_tallies:
+    "What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).",
+  call_callers:
+    "Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).",
   call_kinds: "Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).",
   call_kind_versions:
     "Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).",

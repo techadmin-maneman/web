@@ -38,7 +38,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `refund_asks`, `refunds_owed`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit; a refund the system came to owe since, and had not sent, is forgotten | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `call_asks`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `flow_events`, `flow_runs`, `flow_steps_done`, `calls`, `call_stops`, `call_asks`, `call_reviews`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -67,7 +67,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
-| The kinds of call ops set up | `call_kinds`, `call_kind_versions` | A kind added since is gone, and one changed, approved or retired since is as it was | Setting it up again on the console and approving it |
+| The kinds of call ops set up | `call_kinds`, `call_kind_versions`, `call_callers`, `call_tallies` | A kind added since is gone, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since | Setting it up again on the console and approving it |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 | The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
@@ -91,11 +91,14 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [call_agent_edits](#call_agent_edits): What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
 - [call_agents](#call_agents): The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 - [call_asks](#call_asks): Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
+- [call_callers](#call_callers): Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).
 - [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 - [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
+- [call_reviews](#call_reviews): What a team said of a call's score, each kept: agreed, a line or the rules changed, or a note (ADR 0465).
 - [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
+- [call_tallies](#call_tallies): What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
-- [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
+- [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -767,11 +770,31 @@ Indexes:
 
 Triggers: `call_asks_left_with_their_record`.
 
+## call_callers
+
+Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).
+
+Made by `0335_call_reviews.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
+| `name` | TEXT | no |  |  |  |
+| `part` | TEXT | no |  |  | What to say, a line each. |
+| `goes_well` | TEXT | no |  |  |  |
+| `kept_by` | TEXT | no |  |  |  |
+| `kept_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `call_callers_by_name`: unique on (`kind_id`, `name`)
+
 ## call_kind_versions
 
 Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 
-Made by `0332_call_kinds.sql`.
+Made by `0332_call_kinds.sql`; changed by `0335_call_reviews.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -784,6 +807,7 @@ Made by `0332_call_kinds.sql`.
 | `set_at` | TEXT | no |  |  |  |
 | `approved_by` | TEXT | yes |  |  | NULL until someone approves it. |
 | `approved_at` | TEXT | yes |  |  |  |
+| `worked` | TEXT | yes |  |  | The answer that says a call of this version worked, as JSON: { key, is }, `is` being true or false in words for a yes or a no; NULL while none is chosen. Beside the shape, which the release before this one reads whole and would refuse. |
 
 Indexes:
 
@@ -810,6 +834,33 @@ Indexes:
 
 - `call_kinds_by_name`: unique on (`name`)
 
+## call_reviews
+
+What a team said of a call's score, each kept: agreed, a line or the rules changed, or a note (ADR 0465).
+
+Made by `0335_call_reviews.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `call_id` | TEXT | no |  |  |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `nth` | INTEGER | yes |  |  | Which review of the call it is, from 1; NULL for a note, which is no verdict. |
+| `what` | TEXT | no |  |  |  |
+| `line` | TEXT | yes |  |  | The line changed, and its new answer. |
+| `answer` | TEXT | yes |  |  |  |
+| `broken` | TEXT | yes |  |  | The rules it broke, by this review, as JSON. |
+| `said` | TEXT | yes |  |  | Why, where they said, or the note itself. |
+| `score` | INTEGER | yes |  |  | The score it left. |
+| `by` | TEXT | no |  |  |  |
+| `at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `call_reviews_by_call`: on (`call_id`, `at`)
+- `call_reviews_by_person`: on (`person_id`)
+- `call_reviews_in_turn`: unique on (`call_id`, `nth`), where `nth IS NOT NULL`
+
 ## call_stops
 
 Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
@@ -826,6 +877,30 @@ Made by `0321_calls.sql`.
 Indexes:
 
 - `call_stops_by_person`: on (`person_id`, `at`)
+
+## call_tallies
+
+What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).
+
+Made by `0335_call_reviews.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
+| `kind_version` | INTEGER | no |  |  |  |
+| `placed_on` | TEXT | no |  |  | The day in India it was placed. |
+| `city` | TEXT | yes |  |  |  |
+| `answered` | INTEGER | no |  |  |  |
+| `worked` | INTEGER | yes |  |  | Whether it came to the answer its kind is made for; NULL where its kind has none. |
+| `score` | INTEGER | yes |  |  |  |
+| `broken` | INTEGER | no |  |  |  |
+| `lines` | TEXT | no |  |  | Each line's answer by its key, as JSON. |
+| `cost_cents` | REAL | yes |  |  |  |
+
+Indexes:
+
+- `call_tallies_by_kind`: on (`kind_id`, `placed_on`)
 
 ## call_wordings
 
@@ -852,9 +927,9 @@ Indexes:
 
 ## calls
 
-Each AI call a flow makes: its tries, what it came to, what was said, the note and the answers asked for; no recording and no number (ADR 0441).
+Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -884,17 +959,30 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.s
 | `missed_on` | TEXT | yes |  |  |  |
 | `kind_id` | TEXT | yes |  |  | The kind of call a try went by, and the version its agent carried as it was placed; NULL where it needed no agent. |
 | `kind_version` | INTEGER | yes |  |  |  |
+| `scored` | TEXT | yes |  |  | As the provider first scored it, as JSON: { lines: [{ key, answer, why }], broken: [{ rule, why }] }, a rule by its place in its version's list. Never written over; NULL where none came. |
+| `score` | INTEGER | yes |  |  | The score that comes to, to 100; NULL where the call was not scored. |
+| `cost_cents` | REAL | yes |  |  | What its tries cost together, in US cents as the provider reports them. |
+| `judged` | TEXT | yes |  |  | How it stands, as first scored and then as reviews change it, as JSON: { lines: { key: answer }, broken: [rule] }. NULL where no score came and nobody gave one. |
+| `score_now` | INTEGER | yes |  |  |  |
+| `broken_now` | INTEGER | no | `0` |  | How many rules it broke, as it stands. |
+| `reviewed_by` | TEXT | yes |  |  | Who last agreed or changed it, and when; NULL while it waits for its team. |
+| `reviewed_at` | TEXT | yes |  |  |  |
+| `reviews` | INTEGER | no | `0` |  | How many times it was agreed with or changed: a review names the number it was made over. |
+| `first_placed_at` | TEXT | yes |  |  | When it was first placed, whatever its tries since: the week it counts in, kept as that try ends. NULL while the first is under way, where the provider took none of them, and for one placed by a release that does not keep it, which counts by its last try. |
 
 Indexes:
 
 - `calls_answered_not_known`: on (`ended_at`), where `state = 'ended' AND result = 'failed' AND seconds > 0`
 - `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
+- `calls_by_kind`: on (`kind_id`, `null`), where `kind_id IS NOT NULL`
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_by_state`: on (`state`, `due_at`)
+- `calls_reviewed`: on (`reviewed_at`), where `reviewed_at IS NOT NULL`
+- `calls_to_review`: on (`kind_id`), where `reviewed_at IS NULL AND kind_id IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
-Triggers: `calls_left_with_their_record`.
+Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
 
 ## campaign_links
 

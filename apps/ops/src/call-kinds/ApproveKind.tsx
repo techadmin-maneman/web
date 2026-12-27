@@ -20,7 +20,7 @@ import { APPROVE_LOOK } from "./approve-look.ts";
 import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
 import type { Compared, Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
-import { useInSight } from "./in-sight.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import styles from "./kind-changes.module.css";
 import { PartRead } from "./KindChanges.tsx";
 import { retiredOf } from "./kind-files.ts";
@@ -34,7 +34,7 @@ type Changed = Extract<CameFirst, { what: "changed" }>;
 /** Each part of a kind, in the order its page has them. */
 const PARTS: readonly Part[] = [
   ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-  ...(["never", "low_below", "told", "library", "voice", "model", "books", "team"] as const),
+  ...(["never", "low_below", "told", "library", "voice", "model", "books", "worked", "team"] as const),
 ];
 const partsOf = (changes: readonly KindChange[]): Part[] =>
   PARTS.filter((part) => changes.some((change) => change.part === part));

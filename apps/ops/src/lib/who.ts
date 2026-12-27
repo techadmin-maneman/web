@@ -15,6 +15,9 @@ export const staffName = (email: string): string =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ") || email;
 
+/** The first of a member of staff's names: "Priya". */
+export const staffFirstName = (email: string): string => staffName(email).split(" ")[0] ?? email;
+
 /** One who recorded something: a person by their e-mail, and a token, however the Staff list labels it, as System. */
 export const recordedBy = (who: string): string =>
   who.includes("@") && !who.endsWith(".access") ? who : shell.serviceToken;

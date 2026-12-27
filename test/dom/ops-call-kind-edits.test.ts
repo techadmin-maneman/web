@@ -12,7 +12,7 @@ import { CLOSE } from "../../packages/ui/words.ts";
 import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
-import { answered } from "./render-hook.ts";
+import { alerts, buttonIn, choose, linksIn, nameOf, press, settle, top, type } from "./in-a-drawer.ts";
 
 const ASHA = "asha@team.test";
 const ROHIT = "rohit@team.test";
@@ -151,9 +151,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const settle = async () => {
-  for (let turn = 0; turn < 4; turn += 1) await answered();
-};
 async function open(): Promise<void> {
   act(() => {
     root.render(createElement(KindScreen, { kindId: kind.id }));
@@ -167,39 +164,6 @@ async function reopen(): Promise<void> {
   root = createRoot(page);
   await open();
 }
-/** The question asked over everything, else the drawer, else the page. */
-const top = (): Element => [...document.querySelectorAll("dialog")].at(-1) ?? page;
-const nameOf = (each: Element) => each.getAttribute("aria-label") ?? each.textContent;
-const buttonIn = (within: Element, name: string) =>
-  [...within.querySelectorAll("button")].find((each) => nameOf(each) === name);
-async function press(name: string): Promise<void> {
-  const button = buttonIn(top(), name);
-  if (button === undefined) throw new Error(`no button called ${name}`);
-  act(() => {
-    button.click();
-  });
-  await settle();
-}
-function type(value: string, at = 0): void {
-  const box = top().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")[at];
-  if (box === undefined) throw new Error("no box to type in");
-  act(() => {
-    const kindOfBox = box instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
-    Object.getOwnPropertyDescriptor(kindOfBox.prototype, "value")?.set?.call(box, value);
-    box.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-}
-/** Chooses the option at a place in the drawer's first list. */
-function choose(at: number): void {
-  const list = top().querySelector("select");
-  if (list === null) throw new Error("no list to choose from");
-  list.selectedIndex = at;
-  list.dispatchEvent(new Event("change", { bubbles: true }));
-}
-const alerts = () => [...document.querySelectorAll("[role=alert]")].map((each) => each.textContent);
-const linksIn = (within: Element) =>
-  [...within.querySelectorAll("a")].map((each) => [each.textContent, each.getAttribute("href")]);
-
 /** Somebody else's change, saved as the reader's own is on its way. */
 const rohitChanges = (changes: Partial<Shape>) => () => {
   const shape = { ...(kind.draft ?? kind.live)?.shape, ...changes } as Shape;
@@ -373,6 +337,28 @@ describe("a kind of call's change", () => {
     await press(said.unsaved.yes);
     expect(document.querySelector("dialog")).toBeNull();
     expect(sent).toEqual([]);
+  });
+
+  it("chooses the answer that says a call worked, of its yes-or-no answers and lists alone", async () => {
+    await open();
+    const row = () => [...page.querySelectorAll("tr")].find((each) => each.textContent.startsWith(copy.parts.worked));
+    expect(row()?.textContent).toBe(`${copy.parts.worked}${copy.notChosen}`);
+    await press(copy.parts.worked);
+    const list = [...top().querySelectorAll("select")].find(
+      (each) => each.labels[0]?.textContent === copy.parts.worked,
+    );
+    expect([...(list?.options ?? [])].map(({ text }) => text)).toEqual([
+      ...[copy.notChosen, "Wants a demo", "Wants a demo: No"],
+      ...["What holds them back: Time", "What holds them back: Family"],
+    ]);
+    act(() => {
+      if (list !== undefined) list.selectedIndex = 1;
+      list?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await press(copy.save);
+    const { revision: _, ...changes } = sent[0]?.body ?? {};
+    expect(changes).toEqual({ worked: { key: "wants_demo", is: "true" } });
+    expect(row()?.textContent).toContain("Wants a demo");
   });
 
   it("of one answer keeps an answer somebody else added meanwhile", async () => {

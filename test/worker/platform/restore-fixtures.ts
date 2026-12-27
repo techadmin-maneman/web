@@ -101,6 +101,12 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('cw1', 'after', 'call', 1, '{}', 'r1', 'ops@example.com', '${AT}', 'ops@example.com', '${AT}')`,
   `INSERT INTO calls (id, person_id, flow_run_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, result, seconds, created_at, ended_at)
      VALUES ('ca1', 'p1', 'fr1', 'after', 'call', 1, 'ended', 1, 2, '${AT}', 'done', 48, '${AT}', '${AT}')`,
+  `INSERT INTO call_reviews (id, call_id, person_id, nth, what, by, at)
+   VALUES ('cr1', 'k1', 'p1', 1, 'agreed', 'neha.kapoor@example.com', '${AT}')`,
+  `INSERT INTO call_callers (id, kind_id, name, part, goes_well, kept_by, kept_at)
+   VALUES ('cc1', 'service_due', 'Has to ask at home', 'You have two minutes.', 'It agrees to call again', 'neha.kapoor@example.com', '${AT}')`,
+  `INSERT INTO call_tallies (id, kind_id, kind_version, placed_on, answered, broken, lines)
+   VALUES ('ct1', 'service_due', 1, '2026-01-01', 1, 0, '{}')`,
   `INSERT INTO call_stops (id, person_id, source, at) VALUES ('cs1', 'p1', 'on_call', '${AT}')`,
   `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at, outcome, ended_at, decided_by)
      VALUES ('ck1', 'ca1', 'p1', 'after', 'call', '${AT}', 'call', '${AT}', 'growth@example.com')`,

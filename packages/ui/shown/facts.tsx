@@ -104,6 +104,7 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
     ["In a row", () => <DescriptionList items={FACTS.items} />],
     ["In a list", () => <DescriptionList layout="list" items={FACTS.items} />],
     ["Name left, value right", () => <DescriptionList layout="ends" items={FACTS.items} />],
+    ["Close lines", () => <DescriptionList layout="beside" items={FACTS.items} />],
     [
       STATES.long,
       () => (

@@ -102,6 +102,12 @@ const CampaignLinksScreen = lazyScreen(() =>
   import("./campaign-links/CampaignLinksScreen.tsx").then((module) => module.CampaignLinksScreen),
 );
 const CohortsScreen = lazyScreen(() => import("./cohorts/CohortsScreen.tsx").then((module) => module.CohortsScreen));
+const CallsScreen = lazyScreen(() => import("./calls/CallsScreen.tsx").then((module) => module.CallsScreen));
+const CallScreen = lazyScreen(() => import("./calls/CallScreen.tsx").then((module) => module.CallScreen));
+const WeeksScreen = lazyScreen(() => import("./calls/WeeksScreen.tsx").then((module) => module.WeeksScreen));
+const KindWeeksScreen = lazyScreen(() =>
+  import("./calls/KindWeeksScreen.tsx").then((module) => module.KindWeeksScreen),
+);
 const LedgerScreen = lazyScreen(() => import("./ledger/LedgerScreen.tsx").then((module) => module.LedgerScreen));
 const CareNumbersScreen = lazyScreen(() =>
   import("./care/CareNumbersScreen.tsx").then((module) => module.CareNumbersScreen),
@@ -168,6 +174,11 @@ function Page({ route }: { route: Route }) {
   if (route.page === "suppliers") {
     if (route.supplierId === null) return <SuppliersScreen />;
     return <SupplierScreen supplierId={route.supplierId} tab={route.tab} />;
+  }
+  if (route.page === "calls-to-review")
+    return route.callId === null ? <CallsScreen /> : <CallScreen callId={route.callId} />;
+  if (route.page === "call-weeks") {
+    return route.kindId === null ? <WeeksScreen /> : <KindWeeksScreen kindId={route.kindId} />;
   }
   const Screen = SCREENS[route.page];
   return <Screen />;

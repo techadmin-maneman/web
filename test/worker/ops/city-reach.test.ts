@@ -66,6 +66,7 @@ function pathOf(route: string): string {
     .replace(/^\/api\/count-tasks\/\{id\}/, `/api/count-tasks/${TASK}`)
     .replace(/^\/api\/cohorts\/\{id\}/, `/api/cohorts/${String(COHORT)}`)
     .replace(/^\/api\/lead-groups\/\{id\}/, "/api/lead-groups/times")
+    .replace(/^\/api\/call-weeks\/\{kind\}/, "/api/call-weeks/service_due")
     .replace("{code}", "tape_strips")
     .replace("{image}", "look")
     .replace(/\{[a-z_]+\}/g, ELSEWHERE_ID);

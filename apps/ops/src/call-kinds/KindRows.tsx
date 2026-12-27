@@ -1,6 +1,7 @@
 // The rest of what a kind of call holds, a table each: what it finds out, how its calls are scored, what it is told of
 // the person, and its set up, folded to a line. A row's name opens what changes it (./KindEdits.tsx).
 
+import { workedWhen } from "@rules/policy/call-kinds.ts";
 import { VERBS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
 import { Badge } from "@maneman/ui/Badge";
@@ -96,13 +97,14 @@ function Add({ label, edit, onEdit }: { label: string; edit: Editing; onEdit: On
   );
 }
 
-function setUpOf({ voice, model, books, team }: Shape): Row[] {
+function setUpOf({ voice, model, books, worked, finds, team }: Shape): Row[] {
   const { setUpRows: names, notChosen } = copy;
   const edit = { what: "set_up" } as const;
   return [
     { key: "voice", name: names.voice, value: voice === null ? notChosen : copy.voices[voice], edit },
     { key: "model", name: names.model, value: model === null ? notChosen : copy.models[model], edit },
     { key: "books", name: names.books, value: copy.books[books], edit },
+    { key: "worked", name: copy.parts.worked, value: workedWhen({ worked, finds }) ?? notChosen, edit },
     { key: "team", name: names.team, value: copy.teams[team], edit },
   ];
 }

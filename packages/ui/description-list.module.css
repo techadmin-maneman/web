@@ -53,16 +53,42 @@
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
+  /* Close lines, the values in one column past the longest name, which takes half the width at most. */
+  .beside {
+    display: grid;
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    gap: var(--sp-4) var(--sp-16);
+  }
+
+  .beside .item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+
+  .beside .term {
+    overflow-wrap: anywhere;
+  }
+
+  .beside .details {
+    overflow-wrap: anywhere;
+  }
+
   /* Ending a panel, which runs to it: the panel's edge is the last row's rule. */
   :where([data-panel]) > .facts:last-child > .item:last-child {
     border-bottom: 0;
   }
 
+  .ends .term,
+  .beside .term {
+    font-size: var(--facts-ends-size);
+    line-height: var(--facts-ends-line);
+  }
+
   /* The name keeps to its line; a long value wraps beside it. */
   .ends .term {
     flex-shrink: 0;
-    font-size: var(--facts-ends-size);
-    line-height: var(--facts-ends-line);
     color: var(--ui-text-soft);
   }
 
