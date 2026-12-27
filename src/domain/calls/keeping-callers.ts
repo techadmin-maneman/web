@@ -56,9 +56,8 @@ const TRIES = 3;
 export async function keepCaller(
   db: D1Database,
   seen: readonly TeamSeen[],
-  { id, caller }: { readonly id: string; readonly caller: Caller },
+  { id, caller, tries = TRIES }: { readonly id: string; readonly caller: Caller; readonly tries?: number },
   written: Written,
-  tries = TRIES,
 ): Promise<CallerKept> {
   const call = await personOnCall(db, seen, id);
   if (call === null) return { outcome: "nothing" };
@@ -101,5 +100,5 @@ export async function keepCaller(
     .first<number>("same");
   if (isSame !== null) return { outcome: isSame === 1 ? "done" : "taken" };
   // Something of theirs was added since it was read: it is held against that too.
-  return tries > 1 ? keepCaller(db, seen, { id, caller }, written, tries - 1) : { outcome: "nothing" };
+  return tries > 1 ? keepCaller(db, seen, { id, caller, tries: tries - 1 }, written) : { outcome: "nothing" };
 }
