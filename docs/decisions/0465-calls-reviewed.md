@@ -22,7 +22,8 @@ say whether a call went well, or whether a kind of call does what it is for.
    since the call was opened, by whom and why, before their own is laid over it, and what they left alone stays as the first put it.
    A change of their own, from another tab, is drawn and named to nobody: what they say then waits for another press all the
    same. Where an answer was lost the call is read again at once, and a review found on it, with none after it, is theirs and
-   done. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
+   done. Where that read is lost too, the next press reads it before anything else, even one that would change nothing. Whoever was
+   told that somebody else was first can agree until the last review is their own. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
    the call is still its team's and in their cities, and answers with nothing: a write's answer is kept for a day, where an erasure
    would leave what was said on the call. The log of who opened what names each call opened, and so its person.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
@@ -42,7 +43,9 @@ say whether a call went well, or whether a kind of call does what it is for.
     [0199](0199-derived-state-in-the-domain.md): a release that knows nothing of reviews still erases and merges people.
 11. **A caller kept from a call is a card of its kind's,** in words of ours. It names no call, so it outlives it. One is refused where a
     word is written as, or across English letters and Hindi sounds as, the person's name, the one they gave on the call or a place we
-    have of them, or where it has a long number, in figures or in words. A name spelt some other way, or a place we do not have, can get through: whoever keeps the card reads it first.
+    have of them, or where it has a long number, in figures or in words, English or Hindi. Times and round amounts in
+    figures, as "10:30" and "2,00,000", are let through. A name or a number spelt some other way, or a place we do not have, can get
+    through: whoever keeps the card reads it first.
 12. **Each Monday morning the team that reviews a kind is told its week in a line:** calls, average score and rules broken, the kind by
     its ID and nobody by name. The next Monday's closes it.
 13. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.

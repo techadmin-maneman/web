@@ -3,6 +3,7 @@
 
 import { CITY_WORDS } from "./city-words.ts";
 import { EVERYDAY } from "./everyday-words.ts";
+import { HINDI_NUMBERS } from "./hindi-numbers.ts";
 import { soundAlike } from "./names-in-text.ts";
 import { COMMUNITIES, NOT_NAMES } from "./said-names.ts";
 import { asRead, nameKey } from "./word-checks.ts";
@@ -19,8 +20,12 @@ export type CallerRefusal = {
   readonly why: "empty" | "length" | "line_break" | "person" | "number" | "place";
 };
 
-/** Four figures together, or six however they are spaced: a pincode, a phone, a flat, a code. "11:30" is none. */
-const NUMBER = /[\d०-९]{4}|[\d०-९](?:[\s().,+/\p{Pd}]*[\d०-९]){5}/u;
+/** Figures with nothing but spaces and marks between them. */
+const RUN = /[\d०-९](?:[\s().,+/:_\p{Pd}]*[\d०-९])*/gu;
+const TIME = "(?:[01०१]?[\\d०-९]|[2२][0-3०-३]):[0-5०-५][\\d०-९]";
+const MONEY = "[\\d०-९]{1,2}(?:,[\\d०-९]{2})*,[\\d०-९][0०]{2}";
+/** Times and round amounts alone, as "10:30, 11:30" and "2,00,000" are written. */
+const TIMES_OR_MONEY = new RegExp(`^(?:${TIME}|${MONEY})(?:[\\s,/\\p{Pd}]+(?:${TIME}|${MONEY}))*$`, "u");
 /** Each figure as it is said, in English and in Hindi, in either script; "ninety" is a 9, as "ninety eight" is 98. */
 const FIGURES: ReadonlyMap<string, string> = new Map([
   ...[
@@ -41,26 +46,36 @@ const FIGURES: ReadonlyMap<string, string> = new Map([
   ..."twenty thirty forty fifty sixty seventy eighty ninety"
     .split(" ")
     .map((word, nth) => [word, String(nth + 2)] as const),
+  ...HINDI_NUMBERS.flatMap((said, nth) =>
+    said.split(" ").map((word) => [word.normalize("NFKC"), String(nth + 10)] as const),
+  ),
+  ...["hundred", "sau", "सौ"].map((word) => [word, "00"] as const),
 ]);
 const TIMES: ReadonlyMap<string, number> = new Map([
   ...["double", "डबल"].map((word) => [word, 2] as const),
   ...["triple", "ट्रिपल"].map((word) => [word, 3] as const),
 ]);
-/** A text with each figure said in words put as a figure, so "nine eight double one" is read as 9 8 11. */
+/** A text with each figure said in words put as a figure, so "nine eight double one" and "9 8 double 1" are 9 8 11. */
 function inFigures(text: string): string {
   let times = 1;
-  return text.normalize("NFKC").replaceAll(/[\p{L}\p{M}ः]+/gu, (said) => {
+  return text.normalize("NFKC").replaceAll(/[\p{L}\p{M}ः]+|[\d०-९]+/gu, (said) => {
     const word = said.toLowerCase();
     const many = TIMES.get(word);
     if (many !== undefined) {
       times = many;
       return "";
     }
-    const put = FIGURES.get(word)?.repeat(times) ?? said;
+    const figure = /^[\d०-९]$/.test(word) ? word : FIGURES.get(word);
+    const put = figure?.repeat(times) ?? said;
     times = 1;
     return put;
   });
 }
+/** Whether it has four figures together, or six however they are spaced: a pincode, a phone, a flat, a code. */
+const hasNumber = (text: string): boolean =>
+  (inFigures(text).match(RUN) ?? []).some(
+    (run) => (/[\d०-९]{4}/.test(run) || run.replaceAll(/[^\d०-९]/g, "").length >= 6) && !TIMES_OR_MONEY.test(run),
+  );
 const LINE_BREAK = /[\r\n\v\f\u0085\u2028\u2029]/;
 
 /** A text's whole words, so that "Dev" is not found in "develop". */
@@ -156,7 +171,7 @@ export function callerRefusal(
     if (text.trim() === "") return { at, why: "empty" };
     if (text.length > LONGEST_CALLER[at]) return { at, why: "length" };
     if (at !== "part" && LINE_BREAK.test(text.trim())) return { at, why: "line_break" };
-    if (NUMBER.test(inFigures(text))) return { at, why: "number" };
+    if (hasNumber(text)) return { at, why: "number" };
     if (names.some((name) => says(text, name))) return { at, why: "person" };
     if (places.some((place) => says(text, place))) return { at, why: "place" };
   }
