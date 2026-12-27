@@ -1,39 +1,120 @@
-/* One month or two of days to choose from (./Calendar.tsx). */
+/* One month or two of days to choose from (./Calendar.tsx), and a year's months (./CalendarMonths.tsx). */
 
 @layer base, ui;
 
 @layer ui {
-  /* The months side by side between their two arrows, which stand on the line of the months' names. */
+  /* The months side by side between their two arrows, which stand on the line of the months' names. A day is a square at
+     a desk; under a finger it is a finger's height. */
   .calendar {
-    --day: var(--sp-36);
-    --month: calc(var(--day) * 7);
+    --day: var(--sp-40);
+    --month: calc(var(--sp-40) * 7);
+    --icon-button-md: var(--day);
 
     position: relative;
-    display: flex;
-    justify-content: center;
-    gap: var(--sp-24);
+    /* What slides in as the months turn is not seen past them. */
+    overflow-x: clip;
   }
 
-  /* One month, in a sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
-  .one {
-    --day: var(--tap);
+  @media (pointer: coarse) {
+    .calendar {
+      --day: var(--touch);
+    }
+  }
+
+  /* One month alone, in a sheet: its whole width, up to a finger's size a day. */
+  .single {
     --month: 100%;
+
+    max-width: calc(var(--touch) * 7);
+    margin-inline: auto;
   }
 
-  .month {
-    border-collapse: collapse;
-    border-spacing: 0;
-    table-layout: fixed;
-    /* In a sheet, its whole width up to a finger's size a day: WebKit narrows no table given a length. */
+  .sides {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-16);
+  }
+
+  /* Its days, and the year over them, asked how much text its width holds. */
+  .side {
+    display: grid;
     width: var(--month);
-    max-width: calc(var(--day) * 7);
+    container: month / inline-size;
   }
 
-  .name {
-    height: var(--tap);
-    font-weight: var(--weight-medium);
-    line-height: var(--tap);
-    text-align: center;
+  .days,
+  .year {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .covered {
+    visibility: hidden;
+  }
+
+  .sides[data-turned] {
+    --less-motion: var(--fade);
+
+    animation: turn-on var(--duration-quick) var(--ease-house);
+  }
+
+  .sides[data-turned="back"] {
+    animation-name: turn-back;
+  }
+
+  @keyframes turn-on {
+    from {
+      transform: translateX(var(--sp-24));
+    }
+  }
+
+  @keyframes turn-back {
+    from {
+      transform: translateX(calc(-1 * var(--sp-24)));
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--day);
+    margin-bottom: var(--sp-8);
+  }
+
+  /* Clear of the arrows, which stand over its ends. */
+  .named {
+    justify-content: center;
+    padding-inline: var(--day);
+  }
+
+  .name,
+  .opens {
+    font-size: var(--fs-15);
+  }
+
+  .opens {
+    min-height: var(--day);
+    padding: 0 var(--sp-8);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    cursor: pointer;
+  }
+
+  .ofYear {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--sp-4) + var(--sp-2));
+  }
+
+  /* Every month's name alike, so nothing moves as they turn. */
+  @container month (width < 13.8rem) {
+    .ofYear {
+      display: flex;
+      justify-content: center;
+    }
   }
 
   .previous,
@@ -51,19 +132,43 @@
     right: 0;
   }
 
+  .month {
+    border-collapse: collapse;
+    border-spacing: 0;
+    table-layout: fixed;
+    width: 100%;
+  }
+
   .weekday {
     height: var(--sp-28);
     padding: 0;
     color: var(--ui-text-muted);
+    font-size: var(--fs-12);
     text-align: center;
+    /* Never broken inside the word. */
+    white-space: nowrap;
   }
 
+  /* Every other one a line beneath, where they would run together. */
+  @container month (width < 11.2rem) {
+    .weekday {
+      height: calc(2 * 1lh);
+      vertical-align: top;
+    }
+
+    .weekday:nth-child(even) {
+      vertical-align: bottom;
+    }
+  }
+
+  /* Two pixels between one week and the next. */
   .cell {
-    height: var(--day);
-    padding: var(--sp-2) 0;
+    height: calc(var(--day) + var(--sp-2));
+    padding: calc(var(--sp-2) / 2) 0;
   }
 
-  .day {
+  /* A day, and a month of the year. */
+  .pick {
     display: block;
     width: 100%;
     height: 100%;
@@ -72,33 +177,42 @@
     border-radius: var(--radius-control);
     background: none;
     color: inherit;
+    font-size: var(--fs-14);
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
 
-  .day:disabled {
-    color: var(--ui-text-muted);
-    opacity: var(--busy-opacity);
+  .pick:disabled {
+    color: var(--ui-line-control);
     cursor: default;
   }
 
-  .day:focus-visible {
+  .pick:focus-visible,
+  .opens:focus-visible {
     --focus-ring: var(--no-ring);
 
     outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
-  /* Today, ruled beneath its number. */
   .today {
-    text-decoration: underline;
-    text-decoration-thickness: var(--rule-strong);
-    text-underline-offset: var(--sp-4);
+    box-shadow: inset 0 0 0 calc(var(--hairline) * 1.5) var(--ui-line-control);
+  }
+
+  @media (hover: hover) {
+    :is(.pick, .opens):enabled:hover {
+      background: var(--ui-tint);
+    }
+  }
+
+  :is(.pick, .opens):enabled:active {
+    background: var(--ui-pressed);
   }
 
   /* The days between the period's two ends run together in one band, which each end joins on its own side. */
   .between,
   .joined {
-    background: var(--ui-shade);
+    background: var(--ui-pressed);
     background-clip: content-box;
   }
 
@@ -110,18 +224,32 @@
     background-image: linear-gradient(to left, var(--ui-raised) 50%, transparent 50%);
   }
 
-  .between .day {
+  .between .pick:enabled {
     border-radius: 0;
+    background: none;
   }
 
-  .end .day {
+  .end .pick:enabled,
+  .chosen.pick:enabled {
     background: var(--ui-strong);
+    box-shadow: none;
     color: var(--ui-on-strong);
+    font-weight: var(--weight-semibold);
   }
 
-  @media (hover: hover) {
-    .cell:not(.end) .day:enabled:hover {
-      background: var(--ui-shade);
-    }
+  .months {
+    display: grid;
+    gap: var(--sp-8);
+    outline: 0;
+  }
+
+  .quarter {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-8);
+  }
+
+  .quarter .pick {
+    height: var(--day);
   }
 }
