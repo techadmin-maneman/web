@@ -101,6 +101,13 @@ function form(start = "") {
   const set = (value: string) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
   };
+  const pressing = (at = 0) => {
+    act(() => {
+      input.focus();
+      input.click();
+      input.setSelectionRange(at, at);
+    });
+  };
   const marked = () => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0);
   return {
     told,
@@ -113,13 +120,11 @@ function form(start = "") {
         say.refused?.(is);
       });
     },
+    /** A press whose click has just ended: the caret is where it fell, and no timer has run. */
+    pressing,
     /** As a browser presses: the caret goes where the press fell, and once more after the click where that was marked. */
     press: async () => {
-      act(() => {
-        input.focus();
-        input.click();
-        input.setSelectionRange(0, 0);
-      });
+      pressing();
       await answered();
     },
     edit: ({ from, to = from, text = "", by = "insertText" }: Edit) => {
@@ -182,6 +187,48 @@ describe("a code refused", () => {
     expect(box.marked()).toBe("123456");
     box.type("654321");
     expect([box.input.value, box.sent]).toEqual(["654321", ["654321"]]);
+    box.close();
+  });
+
+  // On a busy phone the keys waiting are read before any timer, so before the code is marked.
+  it.each([0, 3, 6])("gives way to what is typed right after a press at place %i, marked yet or not", (at) => {
+    const box = form("123456");
+    box.refuse();
+    box.pressing(at);
+    expect(box.marked()).toBe("");
+    box.type("654321");
+    expect([box.input.value, box.caret(), box.sent]).toEqual(["654321", 6, ["654321"]]);
+    box.close();
+  });
+
+  it("gives way to part of a code pasted right after a press", () => {
+    const box = form("123456");
+    box.refuse();
+    box.pressing(3);
+    box.edit({ from: 3, text: "65", by: "insertFromPaste" });
+    expect([box.input.value, box.caret(), box.sent]).toEqual(["65", 2, []]);
+    box.close();
+  });
+
+  it("keeps its digits where a letter follows a press, and gives way to the digit after it", () => {
+    const box = form("123456");
+    box.refuse();
+    box.pressing(3);
+    box.edit({ from: 3, text: "a" });
+    expect(box.input.value).toBe("123456");
+    box.edit({ from: 3, text: "7" });
+    expect(box.input.value).toBe("7");
+    box.close();
+  });
+
+  it("is a code put right, not another, where its last digit is taken off after a press", () => {
+    const box = form("123456");
+    box.refuse();
+    box.pressing(6);
+    box.edit({ from: 5, to: 6, by: "deleteContentBackward" });
+    box.edit({ from: 5, text: "6" });
+    box.edit({ from: 6, text: "7" });
+    expect([box.input.value, box.sent]).toEqual(["123456", []]);
     box.close();
   });
 

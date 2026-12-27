@@ -64,9 +64,13 @@ interface Props {
   readonly ref?: Ref<HTMLInputElement>;
 }
 
-/** A whole code refused is marked, so that what is typed next begins another, and is known until none of it is left. */
+/**
+ * A whole code refused is marked, and is known until none of it is left. Once pressed, what is put in next begins
+ * another whether it is marked yet or not: keys waiting on a busy phone are read before the mark is drawn.
+ */
 function useRefused(own: RefObject<HTMLInputElement | null>, wrong: boolean) {
   const refused = useRef<string | null>(null);
+  const pressed = useRef(false);
   const mark = (input: HTMLInputElement) => {
     if (wrong && input.value === refused.current) input.setSelectionRange(0, input.value.length);
   };
@@ -79,9 +83,16 @@ function useRefused(own: RefObject<HTMLInputElement | null>, wrong: boolean) {
   }, [own, wrong]);
   return {
     mark,
+    press: () => {
+      pressed.current = true;
+    },
+    /** Whether what is put in now begins another code, the box having held `held` before it. */
+    begins: (held: string) => pressed.current && wrong && held === refused.current,
     left: () => refused.current !== null,
-    replaced: () => {
-      refused.current = null;
+    /** The box holds something else, and whether all of it was typed since. */
+    changed: (anew: boolean) => {
+      pressed.current = false;
+      if (anew) refused.current = null;
     },
   };
 }
@@ -108,7 +119,7 @@ export function CodeField(props: Props) {
     if (typeof ref === "function") ref(input);
     else if (ref) ref.current = input;
   };
-  const { mark, left, replaced } = useRefused(own, wrong);
+  const { mark, press, begins, left, changed } = useRefused(own, wrong);
 
   const typed = (input: HTMLInputElement, event: Event) => {
     if (checking) {
@@ -116,9 +127,10 @@ export function CodeField(props: Props) {
       return;
     }
     const put = putIn(input, event);
+    if (put !== "" && begins(value)) input.value = put;
     const code = settle(input, put);
     if (code === value) return;
-    if (code === put) replaced();
+    changed(code === put);
     onChange(code);
     if (code.length === ONE_TIME_CODE.digits && !left()) onComplete?.(code);
   };
@@ -135,8 +147,9 @@ export function CodeField(props: Props) {
         onChange={(event) => {
           typed(event.target, event.nativeEvent);
         }}
-        // Once the press is over: a browser takes the mark off words pressed on while marked, after their click.
         onClick={(event) => {
+          press();
+          // Once the press is over: a browser takes the mark off words pressed on while marked, after their click.
           setTimeout(mark, 0, event.currentTarget);
         }}
         onFocus={(event) => {

@@ -356,15 +356,40 @@ test("keeps the line under a title clear of the page's button at larger text", a
   expect(covered).toEqual([]);
 });
 
-// A record's one button takes a line of its own there; a Settings page's, whose arrow back is narrow, does not.
-test("keeps a Settings page's one button on its title's line at text a third larger", async ({ page }) => {
-  await page.setViewportSize({ width: 340, height: 650 });
+// A record's one button may take a line of its own there; a Settings page's, whose arrow back is narrow, does not.
+test("keeps a Settings page's one button on its title's line at text a third larger, read or not", async ({ page }) => {
+  await page.setViewportSize(PHONE);
   await answer(page, { "GET /api/discount-codes": json(DISCOUNT_CODES) });
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route("**/api/discount-codes", async (route) => {
+    await held;
+    await route.fallback();
+  });
   await page.goto("/settings/discount-codes");
-  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  const add = await page.getByRole("main").getByRole("button", { name: settings.discountCodes.make }).boundingBox();
-  if (title === null || add === null) throw new Error("the head is not drawn");
-  expect(add.y).toBeLessThan(title.y + title.height);
+  const add = page.getByRole("main").getByRole("button", { name: settings.discountCodes.make });
+  // Both in one look, as the button is drawn anew once the codes have come.
+  const head = (text: number) =>
+    add.evaluate((button, size) => {
+      document.documentElement.style.fontSize = `${String(size)}%`;
+      const place = (element: Element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const title = document.querySelector("h1");
+      if (title === null) throw new Error("the head is not drawn");
+      return { title: place(title), add: place(button) };
+    }, text);
+  await expect(add).toHaveAttribute("aria-disabled", "true");
+  const waiting = await head(130);
+  letGo();
+  await expect(add).not.toHaveAttribute("aria-disabled", "true");
+  const come = await head(130);
+  expect(come.add.y).toBeLessThan(come.title.y + come.title.height);
+  expect(come).toEqual(waiting);
+  await head(100);
 
   // Nor does its title break inside a word there, or on the narrowest phone.
   const broken: string[] = [];
