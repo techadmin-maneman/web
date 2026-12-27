@@ -287,7 +287,8 @@ const drawn = () => [document.querySelector("h2"), document.querySelector("table
 it("has the scores of the words it shows, whoever approved, changed or discarded them first", async () => {
   for (let seed = 1; seed <= 12; seed += 1) {
     const next = chance(seed);
-    let turn = 0;
+    // The kind's own revision is the first.
+    let turn = 1;
     const revised = () => `11111111-1111-4111-8111-${String((turn += 1)).padStart(12, "0")}`;
     const scores = (now: number, fresh: number | null) => {
       const is = fresh === null ? "not_rung" : fresh < now ? "worse" : "better";
