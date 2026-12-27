@@ -93,6 +93,30 @@ describe("a change of a kind of call whose answer was lost", () => {
     expect(answers.size).toBe(writes);
   });
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "is done whenever it is said to be, whatever is lost and whoever undoes it: seed %d",
+    async (seed) => {
+      let at = seed;
+      const next = () => (at = (at * 48_271) % 2_147_483_647) / 2_147_483_647;
+      for (let turn = 0; turn < 60; turn += 1) {
+        if (next() < 1 / 3) kind = START;
+        [isLost, isDeaf] = [next() < 1 / 2, next() < 1 / 2];
+        const wasClear = !isLost && !isDeaf;
+        const [send, isDone] =
+          next() < 1 / 2 ? [retire, () => kind.retired !== null] : [change, () => kind.draft?.shape.brief === MINE];
+        const sent = await send();
+        const when = { seed, turn };
+        if (sent.ok) expect({ ...when, isDone: isDone() }).toEqual({ ...when, isDone: true });
+        else
+          expect({ ...when, wasClear, code: sent.failure.code }).toEqual({
+            ...when,
+            wasClear: false,
+            code: "unconfirmed",
+          });
+      }
+    },
+  );
+
   it("is told to be checked, not to have failed, where the kind cannot be read again either", async () => {
     vi.stubGlobal("fetch", contractChecked("ops", notTheApi));
     expect(await retire()).toMatchObject({ ok: false, failure: { code: "unconfirmed" }, now: null, first: null });

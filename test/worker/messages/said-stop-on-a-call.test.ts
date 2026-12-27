@@ -12,6 +12,7 @@ import { stopByReply, toldToStop } from "../../../src/domain/messages/stop-messa
 import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase } from "../basics.ts";
+import { chanceOf } from "../calls/agents-by-chance.ts";
 import { run } from "../calls/someone-to-call.ts";
 import { aConsent, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -148,6 +149,49 @@ describe("what is about no visit booked, after a stop said on a call", () => {
     expect(await sent("first_check_in", "done")).toMatchObject(NOT_AGREED);
   });
 });
+
+it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+  "their last word decides, in whatever order they stop us and say yes, and a visit is booked or called off: seed %d",
+  async (seed) => {
+    const next = chanceOf(seed);
+    await booked("done", { status: "completed", window_start: later(-2 * DAY).toISOString() });
+    await booked("next");
+    let [agreed, stoppedOnCall, isBooked] = [true, false, true];
+    const turns = {
+      onACall: async (at: Date) => {
+        await saysStopOnACall(at);
+        stoppedOnCall = true;
+      },
+      onWhatsApp: async (at: Date) => {
+        await stopByReply(env.DB, { mobileE164: MOBILE, ...said(at) }, () => Promise.resolve([]));
+        agreed = false;
+      },
+      toStaff: async (at: Date) => {
+        const staff = { kind: "staff", id: "ops" } as const;
+        await env.DB.batch(toldToStop(env.DB, { ...said(at), source: "told_staff", staff }));
+        agreed = false;
+      },
+      yes: async (at: Date) => {
+        await agrees("whatsapp_visits", at);
+        [agreed, stoppedOnCall] = [true, false];
+      },
+      visit: async () => {
+        isBooked = !isBooked;
+        await run("UPDATE appointments SET status = ?1 WHERE id = 'next'", isBooked ? "scheduled" : "cancelled");
+      },
+    };
+    const names = Object.keys(turns) as (keyof typeof turns)[];
+    const past: string[] = [];
+    for (let turn = 0; turn < 25; turn += 1) {
+      const name = names[Math.floor(next() * names.length)] ?? "yes";
+      past.push(name);
+      await turns[name](later(-60 + turn));
+      const states = [await sent("visit_reminder", "next"), await sent("first_check_in", "done")];
+      const goes = states.map((row) => row?.state === "sent");
+      expect({ past, goes }).toEqual({ past, goes: [agreed && isBooked, agreed && !stoppedOnCall] });
+    }
+  },
+);
 
 describe("a lead with a visit booked, who says it on a call and whose number is then typed on the site", () => {
   const typed = {
