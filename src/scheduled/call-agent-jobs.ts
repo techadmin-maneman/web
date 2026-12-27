@@ -3,6 +3,7 @@
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { checkAgents } from "../domain/calls/checking-agents.ts";
+import { followTries } from "../domain/calls/ending-tries.ts";
 import { keepAgents, TOLD_AFTER_MS, type Keeping } from "../domain/calls/keeping-agents.ts";
 import { createCallBudget, type CallBudget } from "../lib/call-budget.ts";
 import type { CronContext, CronJob } from "./cron.ts";
@@ -82,7 +83,12 @@ async function callAgentsCheckJob(context: CronContext): Promise<unknown> {
   return STILL_RUNNING;
 }
 
+/** What the test calls of the kinds came to; one is given up in its time while calls are off too. */
+const callTriesJob = ({ env, deps, log, budget }: CronContext): Promise<void> =>
+  followTries({ db: env.DB, provider: deps.calling, budget: partOf(budget), now: deps.now(), log });
+
 export const CALL_AGENT_JOBS: readonly CronJob[] = [
+  { name: "call_tries", needs: "nothing", every: 1, at: 0, run: callTriesJob },
   { name: "call_agents", needs: "nothing", every: 5, at: 3, run: callAgentsJob },
   { name: "call_agents_check", needs: "nothing", every: 60, at: 52, slot: { hour: 5 }, run: callAgentsCheckJob },
 ];

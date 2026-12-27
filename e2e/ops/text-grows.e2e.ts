@@ -10,7 +10,7 @@ import { growsWith, LARGER_TEXT } from "../holds.ts";
 import { expect, test } from "../support.ts";
 import { openClient } from "./clients-fixtures.ts";
 import { answer, BOARD, CLIENT, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
-import { DEMO_BOOKING } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TRIES } from "./fixtures/call-kinds.ts";
 import { openToSend } from "./stock-to-send-fixtures.ts";
 import { detail, open as openTasks } from "./tasks-fixtures.ts";
 
@@ -79,7 +79,10 @@ test("a task's drawer keeps its title's words whole, beside the time left or ben
 
 test("a kind of call and its approval hold their words at larger text", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
-  await answer(page, { "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }) });
+  await answer(page, {
+    "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }),
+    "GET /api/call-kinds/{kind}/tries": json(TRIES.worse),
+  });
   await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}`);
   await expect(page.getByRole("heading", { name: callKinds.says })).toBeVisible();
   // At twice the size on the narrowest phone a state beside the page's title is a word wider than its column.

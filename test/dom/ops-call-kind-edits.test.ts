@@ -11,6 +11,7 @@ import { said } from "../../apps/ops/src/content/said.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { NOT_TRIED } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { alerts, buttonIn, choose, linksIn, nameOf, press, settle, top, type } from "./in-a-drawer.ts";
@@ -130,6 +131,7 @@ beforeEach(() => {
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
       if (path === "/api/whoami") return Promise.resolve(Response.json(WHOAMI));
+      if (path.endsWith("/tries")) return Promise.resolve(Response.json(NOT_TRIED));
       if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ kind }));
       const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Given;
       sent.push({ path, body });

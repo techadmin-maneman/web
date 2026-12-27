@@ -9,7 +9,7 @@ import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { madeUpAgents } from "../calls/made-up-agents.ts";
 
-const [keep] = CALL_AGENT_JOBS;
+const keep = CALL_AGENT_JOBS.find(({ name }) => name === "call_agents");
 let line: ReturnType<typeof madeUpAgents>;
 const alertOnce = vi.fn(() => Promise.resolve());
 const resolveAlert = vi.fn(() => Promise.resolve());

@@ -16,8 +16,12 @@
 .marked del {
   margin-inline-end: var(--sp-4);
   background: var(--status-error-wash);
-  color: var(--ui-error);
   text-decoration: line-through;
+}
+
+.marked del,
+.worse {
+  color: var(--ui-error);
 }
 
 .none,
@@ -27,6 +31,10 @@
 
 .by {
   margin-top: var(--sp-12);
+}
+
+.under {
+  margin: var(--sp-8) 0 0;
 }
 
 .tested {

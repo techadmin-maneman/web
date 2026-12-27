@@ -15,6 +15,7 @@ import {
   LONG_KIND,
   NOT_WRITTEN,
   REFUSED_IN_LIST,
+  TRIES,
   withAgent,
   type Kind,
 } from "./fixtures/call-kinds.ts";
@@ -23,6 +24,7 @@ import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 
 const LIST = "/settings/kinds-of-call";
 const KIND = "GET /api/call-kinds/{kind}";
+const ITS_TRIES = "GET /api/call-kinds/{kind}/tries";
 const PHONE = { width: 390, height: 844 };
 /** A phone with its browser's own bars drawn. */
 const SHORT_PHONE = { width: 390, height: 664 };
@@ -188,6 +190,7 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   const sent: unknown[] = [];
   await answer(page, {
     [KIND]: (route) => json(server)(route),
+    [ITS_TRIES]: json(TRIES.none),
     "POST /api/call-kinds/{kind}/approve": (route) => {
       sent.push(route.request().postDataJSON());
       if (sent.length > 1) return json({ kind: approved })(route);
@@ -205,7 +208,7 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   await expect(button(drawer, copy.approve.anyway)).toBeFocused();
   await button(drawer, copy.approve.anyway).click();
   await expect(page.getByText(copy.approve.done, { exact: true })).toBeVisible();
-  expect(sent).toEqual([{ revision: DEMO_BOOKING.revision }, { revision: theirs.revision }]);
+  expect(sent).toEqual([DEMO_BOOKING, theirs].map(({ revision }) => ({ revision, tries: [] })));
 });
 
 test("picks the library files a kind uses, our own item fixed among them", async ({ page }) => {
@@ -265,7 +268,7 @@ test("names the library files that keep a kind from its approval", async ({ page
   const server = {
     kind: { ...DEMO_BOOKING, too_long: { pages: 3, longest: { id: "library_questions", name: "Demo questions" } } },
   };
-  await answer(page, { [KIND]: (route) => json(server)(route) });
+  await answer(page, { [KIND]: (route) => json(server)(route), [ITS_TRIES]: json(TRIES.none) });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
   await button(page, copy.approve.button).click();
   const drawer = drawerOf(page, copy.approve.title);
@@ -293,6 +296,7 @@ test("says who was first in sight on a short phone, however far down the button 
   };
   await answer(page, {
     [KIND]: (route) => json(server)(route),
+    [ITS_TRIES]: json(TRIES.none),
     "PATCH /api/call-kinds/{kind}": (route) => refused()(route),
     "POST /api/call-kinds/{kind}/approve": (route) => refused()(route),
     "POST /api/call-kinds/{kind}/discard": (route) => refused()(route),
@@ -352,7 +356,7 @@ test("keeps the drawer an answer is added in until the answer is in", async ({ p
 
 for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {
   test(`${kind.name}'s page and its approval can be read by anyone, and the keyboard comes back`, async ({ page }) => {
-    await answer(page, { [KIND]: json({ kind }) });
+    await answer(page, { [KIND]: json({ kind }), [ITS_TRIES]: json(TRIES.none) });
     await page.goto(`${LIST}/${kind.id}`);
     await expect(heading(page, kind.name)).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
@@ -362,6 +366,27 @@ for (const kind of [DEMO_BOOKING, NOT_WRITTEN]) {
     expect(await axeViolations(page)).toEqual([]);
     await button(drawer, DISMISS.cancel).click();
     await expect(button(page, copy.approve.button)).toBeFocused();
+  });
+}
+
+for (const [stands, leads] of [
+  ["good", copy.approve.button],
+  ["worse", copy.approve.keep],
+] as const) {
+  test(`an approval whose test calls did ${stands} leads with "${leads}"`, async ({ page }) => {
+    await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }), [ITS_TRIES]: json(TRIES[stands]) });
+    for (const size of [{ width: 1440, height: 900 }, PHONE]) {
+      await page.setViewportSize(size);
+      await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
+      await button(page, copy.approve.button).click();
+      const drawer = drawerOf(page, copy.approve.title);
+      await expect(drawer.getByRole("heading", { name: copy.approve.tries })).toBeInViewport();
+      expect(await axeViolations(page)).toEqual([]);
+      const foot = drawer.locator("[data-panel-foot]").getByRole("button");
+      await expect(foot.last(), `at ${String(size.width)} px`).toHaveAccessibleName(leads);
+      const tops = await foot.evaluateAll((each) => each.map((one) => one.getBoundingClientRect().top));
+      expect(new Set(tops).size, `its buttons are in one row at ${String(size.width)} px`).toBe(1);
+    }
   });
 }
 
@@ -475,7 +500,7 @@ for (const size of [
   { width: 1280, zoom: 1 },
 ]) {
   test(`holds a kind with long words at ${named(size)}`, async ({ page }) => {
-    await answer(page, { [KIND]: json({ kind: LONG_KIND }) });
+    await answer(page, { [KIND]: json({ kind: LONG_KIND }), [ITS_TRIES]: json(TRIES.long) });
     await page.setViewportSize({ width: size.width, height: 760 });
     await page.goto(`${LIST}/${LONG_KIND.id}`);
     await expect(heading(page, LONG_KIND.name)).toBeVisible();

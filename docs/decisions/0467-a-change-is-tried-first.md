@@ -29,6 +29,17 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
    both. A rule broken holds the new words up, whatever the score is compared with.
 7. **A try is kept as long as its kind is,** with a copy of its version, as a draft is written over in place. It names no client and holds
    no number.
+8. **Whoever manages the team that has the kind may ring one** (`POST /api/call-kinds/{kind}/tries`), within the hours ops set for calls, and
+   whoever may read the kind reads how its callers did (`GET`). Its row and its audit entry are written before the provider is asked for
+   anything. It tells the caller what a client would be told, of nobody real, and no flow's words, as a kind belongs to none.
+9. **One phone takes one try at a time,** held by the insert itself, and is free again after 15 minutes whatever is known of that one.
+10. **What a try came to is read each minute,** by the job `call_tries`. The first to write an end writes the last: nothing changes one that
+    ended. A ring the provider did not answer is looked for by our reference for 10 minutes, and never placed again. One that rang is read
+    for a day. After that it is not known.
+11. **An approval names every try that counted as its draft was read,** and its write asks that they still are the ones. One that ended in
+    between, better or worse, is to be read first. One still ringing holds up nothing. The entry of the approval keeps how the tries stood.
+12. **A person always approves.** Where a try did worse or broke a rule the drawer says so first and leads with "Keep changing"; "Approve
+    anyway" stands beside it.
 
 ## Alternatives
 
@@ -39,5 +50,7 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
 ## Consequences
 
 - While a try is open, clients' calls of its kind are asked its questions too. The answers are not read.
+- A console opened before this release names no try, so its approval is refused where one counts, until the page is read again.
 - Tests: `test/node/policy/call-tries.test.ts`, `test/worker/calls/call-tries.test.ts`, `test/worker/calls/ringing-tries.test.ts`,
-  `test/node/architecture/tries-alone.test.ts`.
+  `test/worker/calls/placing-tries.test.ts`, `test/worker/calls/kind-tries.test.ts`, `test/worker/calls/tries-by-chance.test.ts`,
+  `test/worker/calls/call-kinds-tries-routes.test.ts`, `test/node/architecture/tries-alone.test.ts`.
