@@ -39,5 +39,5 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
 ## Consequences
 
 - While a try is open, clients' calls of its kind are asked its questions too. The answers are not read.
-- Tests: `test/node/policy/call-tries.test.ts`, `test/worker/calls/call-tries.test.ts`, `test/worker/calls/readying-tries.test.ts`,
+- Tests: `test/node/policy/call-tries.test.ts`, `test/worker/calls/call-tries.test.ts`, `test/worker/calls/ringing-tries.test.ts`,
   `test/node/architecture/tries-alone.test.ts`.

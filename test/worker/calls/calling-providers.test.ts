@@ -318,4 +318,27 @@ describe("our own provider", () => {
       },
     ]);
   });
+
+  it("rings a try by the version named, whatever is live, and says where that is gone", async () => {
+    const sent: unknown[] = [];
+    let status = 200;
+    const fetch = vi.fn((_url: unknown, init?: RequestInit) => {
+      sent.push(JSON.parse(init?.body as string));
+      return Promise.resolve(Response.json({ execution_id: "exec-2" }, { status }));
+    });
+    const agents = () => Promise.reject(new Error("a try asks for no agent in use"));
+    const provider = createBolnaCalling({ apiKey: "a-key", fromNumber: null }, { fetch, log: createLogger(), agents });
+    const tried = { id: "agent-1", version: "version-5" };
+    expect(await provider.placeTry(CALL, tried)).toEqual({ state: "placed", id: "exec-2" });
+    expect(sent).toMatchObject([{ agent_id: "agent-1", agent_version_id: "version-5" }]);
+    for (const [code, state] of [
+      [404, "gone"],
+      [401, "key_refused"],
+      [400, "refused"],
+      [500, "unknown"],
+    ] as const) {
+      status = code;
+      expect(await provider.placeTry(CALL, tried)).toMatchObject({ state });
+    }
+  });
 });

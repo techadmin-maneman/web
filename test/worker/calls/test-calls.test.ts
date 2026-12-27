@@ -57,6 +57,7 @@ const provider: CallingProvider = {
     rung.push(call);
     return Promise.resolve(placed);
   },
+  placeTry: () => Promise.reject(new Error("no try is rung here")),
   find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () => {

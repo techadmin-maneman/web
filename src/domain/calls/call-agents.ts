@@ -3,7 +3,7 @@
 
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { AgentInUse } from "../../providers/calling/index.ts";
-import { versionShapes } from "./call-kinds.ts";
+import { shapeOf, versionShapes, type KeptShape } from "./call-kinds.ts";
 import { ASKED_FOR_MS } from "./calls.ts";
 
 /** The agents new calls go by at a provider. One of a retired kind is none, and one never brought live waits. */
@@ -59,19 +59,34 @@ export async function versionInUse(db: D1Database, provider: string, kind: strin
   return found?.shape ?? null;
 }
 
-/** What the calls still open at a provider went on, each kind's versions: those to be read for what they were asked. */
+/**
+ * What the calls and the tries still open at a provider went on, each kind's versions: those to be read for what they were
+ * asked.
+ */
 export async function versionsInCalls(
   db: D1Database,
   provider: string,
   now: Date,
 ): Promise<ReadonlyMap<string, readonly CallKindShape[]>> {
-  const { results } = await db
+  const since = new Date(now.getTime() - ASKED_FOR_MS).toISOString();
+  const { results: calls } = await db
     .prepare(
       `SELECT DISTINCT kind_id AS kind, kind_version AS version FROM calls
        WHERE state IN ('placing', 'placed') AND provider = ?1 AND placed_at > ?2 AND kind_version IS NOT NULL`,
     )
-    .bind(provider, new Date(now.getTime() - ASKED_FOR_MS).toISOString())
+    .bind(provider, since)
     .all<{ readonly kind: string; readonly version: number }>();
-  const byKind = Map.groupBy(await versionShapes(db, results), ({ kind }) => kind);
+  const { results: tries } = await db
+    .prepare(
+      `SELECT kind_id AS kind, shape, worked FROM call_tries
+       WHERE state IN ('placing', 'calling') AND provider = ?1 AND placed_at > ?2`,
+    )
+    .bind(provider, since)
+    .all<KeptShape & { readonly kind: string }>();
+  const open = [
+    ...(await versionShapes(db, calls)),
+    ...tries.map(({ kind, ...kept }) => ({ kind, shape: shapeOf(kept) })),
+  ];
+  const byKind = Map.groupBy(open, ({ kind }) => kind);
   return new Map([...byKind].map(([kind, versions]) => [kind, versions.map(({ shape }) => shape)]));
 }

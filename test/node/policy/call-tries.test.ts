@@ -158,8 +158,11 @@ describe("what changed", () => {
 
   it("is the line that fell most of a worse call, whatever another gained", () => {
     const was = { a: ["no"], b: ["yes"], c: ["yes"], d: ["yes"] } as const;
-    const is = { a: ["yes", "Gained."], b: ["partly", "Half."], c: ["no", "It asked for a day."], d: ["no", "Later."] };
-    expect(whyOf(was, is as Of["lines"], [75, 38])).toBe("It asked for a day.");
+    const is = {
+      ...{ a: ["yes", "Gained."], b: ["partly", "Half."] },
+      ...{ c: ["no", "It asked for a day."], d: ["no", "Later."] },
+    } as const;
+    expect(whyOf(was, is, [75, 38])).toBe("It asked for a day.");
   });
 
   it("is the line that rose most of a better one", () => {

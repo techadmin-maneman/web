@@ -70,6 +70,7 @@ export async function aCallOfAKind(
       const kindVersion = await env.DB.prepare(carried).bind(KIND).first<number>("kind_version");
       return { state: "placed", id: `sparrow/${call.reference}`, kindVersion };
     },
+    placeTry: () => Promise.reject(new Error("no try is rung here")),
     find: () => Promise.resolve([]),
     stop: () => Promise.resolve(false),
     read: (id) => Promise.resolve(held.get(id) ?? { state: "under_way" }),
