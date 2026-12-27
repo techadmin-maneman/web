@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { gunzipSync } from "node:zlib";
 import { drawnHead, HEAD_HEIGHT, HEAD_WIDTH, type Rgb } from "../test/node/drawn-head.ts";
 import { contractErrors, type Surface } from "./contract.ts";
+import { atAPersonsPace } from "./pace.ts";
 import { startFrom } from "../packages/web-kit/clock.ts";
 import { plainSpaces } from "../packages/web-kit/kept-whole.ts";
 import { USAGE_SETTLE_MS } from "../packages/web-kit/usage.ts";
@@ -55,6 +56,7 @@ export const test = base.extend<{
   /** Whether the site's pages open with the cookie bar asking. Off, a decline is kept already, so it covers nothing. */
   consentBarAsks: boolean;
   consentAnswered: undefined;
+  personsPace: undefined;
   panelsGone: undefined;
   /** What the page sends PostHog, from before it opens (usageTraffic). */
   usage: UsageCall[];
@@ -140,6 +142,13 @@ export const test = base.extend<{
       });
       await use(undefined);
       expect(violations, "the page broke the content security policy").toEqual([]);
+    },
+    { auto: true },
+  ],
+  personsPace: [
+    async ({ page }, use, testInfo) => {
+      if (SURFACES[testInfo.project.name] !== "public") atAPersonsPace(page);
+      await use(undefined);
     },
     { auto: true },
   ],

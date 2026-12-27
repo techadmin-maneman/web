@@ -113,7 +113,6 @@ function Tasks({
     <StepFrame
       job={job}
       title={titleOf(job, shownDeclined)}
-      page={waits ? "waits" : at}
       action={last && !waits ? undefined : visit.nextTask}
       ready={!waits}
       unfinished={unsentAsk ?? ownPatch.waiting}

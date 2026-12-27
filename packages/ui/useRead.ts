@@ -2,6 +2,7 @@
 // on what has come in its place. Every sheet (./Sheet.tsx) and every question (./ConfirmSheet.tsx) keeps to it.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { READ, UNREAD_MS } from "./standing.ts";
 import { useFirst } from "./useModal.ts";
 
 /** What a press tells of itself, React's own event or the browser's. */
@@ -17,9 +18,6 @@ interface Click extends Press {
   readonly preventDefault: () => void;
   readonly stopPropagation: () => void;
 }
-
-/** How long a sheet, or what it has just come to say, takes no press. */
-export const UNREAD_MS = 500;
 
 /**
  * Spread on a button in a sheet: it takes a press only once none has been made anywhere on the sheet for
@@ -45,38 +43,6 @@ function markUnread(panel: Element | null): () => void {
   all.add(unmark);
   panel.setAttribute("data-unread", "");
   return unmark;
-}
-
-/**
- * What stands in `part` has just come back where something else was pressed: it takes no press begun before now, a finger
- * down already included, or within half a second after. Marked meanwhile, so none is drawn pressed.
- */
-export function comesBack(part: Element): void {
-  const unmark = markUnread(part);
-  let isRead = false;
-  const stop = () => {
-    window.removeEventListener("pointerdown", stopOnceRead, true);
-    window.removeEventListener("click", click, true);
-  };
-  // A press begun from here on is of what stands there.
-  const stopOnceRead = () => {
-    if (isRead) stop();
-  };
-  const click = (event: MouseEvent) => {
-    // One with no count is a key's or a screen reader's, which begins as it is made.
-    const began = isRead && event.detail === 0;
-    if (!began && event.target instanceof Node && part.contains(event.target)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-    stopOnceRead();
-  };
-  window.addEventListener("pointerdown", stopOnceRead, true);
-  window.addEventListener("click", click, true);
-  window.setTimeout(() => {
-    isRead = true;
-    unmark();
-  }, UNREAD_MS);
 }
 
 /** The label pressed, but on its box itself, which is clicked once. */
@@ -149,6 +115,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
     const unmark = markUnread(panel);
     const read = window.setTimeout(() => {
       readable.current = true;
+      if (panel !== null) READ.set(panel, performance.now());
       unmark();
     }, UNREAD_MS);
     return () => {

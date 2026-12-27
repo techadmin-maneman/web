@@ -8,7 +8,7 @@ import { leave } from "../../packages/ui/overlay-leave.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { onTopmost, topmost } from "../../packages/ui/useModal.ts";
-import { UNREAD_MS } from "../../packages/ui/useRead.ts";
+import { UNREAD_MS } from "../../packages/ui/standing.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();

@@ -8,7 +8,7 @@ import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
-import { UNREAD_MS } from "../../packages/ui/useRead.ts";
+import { UNREAD_MS } from "../../packages/ui/standing.ts";
 import { Toast } from "../../packages/ui/Toast.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 

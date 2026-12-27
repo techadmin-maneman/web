@@ -6,7 +6,7 @@
 // (packages/ui/useRead.ts) is over by then. A test of that half second keeps time itself (vi.useFakeTimers).
 
 import { act } from "react";
-import { UNREAD_MS } from "../../packages/ui/useRead.ts";
+import { UNREAD_MS } from "../../packages/ui/standing.ts";
 import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
 
 /** Whether the test turns the timers itself; one that fixes the date alone does not. */

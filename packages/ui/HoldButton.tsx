@@ -105,6 +105,7 @@ export function HoldButton({
   return (
     <button
       type="button"
+      data-at-once=""
       className={classes(typeLook("card", styles.hold), className)}
       data-holding={holding ? "" : undefined}
       disabled={disabled}

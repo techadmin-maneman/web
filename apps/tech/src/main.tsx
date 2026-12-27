@@ -8,11 +8,13 @@ import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
 import { ActionTips } from "@maneman/ui/ActionTips";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
+import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
 reportUncaughtErrors();
 keepTheKeyboard();
+refuseSecondTaps();
 takeSignInMark();
 
 const root = document.getElementById("root");

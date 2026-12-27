@@ -3,8 +3,8 @@
 // the step's own body, and one action at the foot, "Next: <the step after>". What the action still waits on is said
 // above it. A step the API refused says so in red.
 //
-// A step slides in on the house curve, 160 ms. A tap that lands while a step is still arriving was aimed at the
-// screen before it, so the action takes none until the slide is done.
+// A step slides in on the house curve, 160 ms. A second tap that lands as it arrives was the first one's, so it does
+// nothing (packages/ui/second-tap.ts).
 
 import { ICONS } from "@maneman/brand/icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
@@ -15,7 +15,7 @@ import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Job } from "../api.ts";
 import { steps as copy, visit } from "../content.ts";
 import { Safety } from "../frame/Safety.tsx";
@@ -28,29 +28,6 @@ import { screensOf } from "../visit/index.ts";
 import type { Stopped } from "./stopped.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./step-frame.module.css";
-
-/** Longer than the slide: a second tap of a gloved double tap lands inside it. */
-const SETTLE_MS = 350;
-
-const ARRIVING = Symbol("arriving");
-
-/**
- * Whether the screen, or the page of it now showing, has finished arriving. Until it has, its action is marked
- * unavailable to assistive technology and ignores a tap, without being drawn dim: a tap meant for the page before must
- * not finish this one.
- */
-function useSettled(page: unknown): boolean {
-  const [settledOn, setSettledOn] = useState<unknown>(ARRIVING);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSettledOn(page);
-    }, SETTLE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [page]);
-  return Object.is(settledOn, page);
-}
 
 /** Where the visit stands, from the step's address and the card it was opened with: no step needs to say where it is. */
 interface Where {
@@ -110,7 +87,6 @@ const sentBackLine = (reason: string | null): string | null =>
 /** The step's one action at the foot, dimmed while it waits on something, said above it, and busy while it keeps the step. */
 function StepAction(props: {
   readonly ready: boolean;
-  readonly settled: boolean;
   readonly unfinished: string | undefined;
   readonly onAction: () => void | Promise<void>;
   readonly children: string;
@@ -128,7 +104,6 @@ function StepAction(props: {
           size="action"
           disabled={!props.ready}
           busy={busy}
-          settling={!props.settled}
           aria-describedby={helperId}
           onClick={act}
         >
@@ -144,7 +119,6 @@ export function StepFrame({
   title,
   at,
   of,
-  page,
   action,
   ready,
   unfinished,
@@ -159,8 +133,6 @@ export function StepFrame({
   /** How far through this screen's own work it is: items done, tasks seen. */
   readonly at?: number;
   readonly of?: number;
-  /** Which page of the step is showing, where it has several: the action waits for each to arrive. */
-  readonly page?: number | string;
   /** The action's words where they are not "Next: <the step after>": the outcome's, say. */
   readonly action?: string;
   /** False keeps the action in place and dims it, with `unfinished` above it saying what is missing. */
@@ -174,7 +146,6 @@ export function StepFrame({
   readonly children: ReactNode;
 }) {
   const heading = useScreen(title);
-  const settled = useSettled(page);
   const where = useWhere(job);
   const label = action ?? labelOf(where);
   // A refusal says what to put right; failing one, what ops said when they sent the step back.
@@ -208,7 +179,7 @@ export function StepFrame({
         )}
         {children}
       </div>
-      <StepAction ready={ready} settled={settled} unfinished={unfinished} onAction={onAction}>
+      <StepAction ready={ready} unfinished={unfinished} onAction={onAction}>
         {label}
       </StepAction>
     </main>

@@ -8981,6 +8981,47 @@
    "added": "2026-12-27",
    "ref": "test/dom/ui-question-early.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M757",
+   "class": "logic",
+   "triggers": [
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a guard that came with the part it guards, moved behind a fetch of its own: a fetch that fails leaves the part without it for the session",
+   "source": "#1198 round 1",
+   "added": "2026-12-27",
+   "ref": "test/node/architecture/keyboard-handed-on.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M758",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a helper laid over every press of the browser tests (pace, a patched locator): run on a file that uses each method it patches, with and without options, and on one that does nothing (a box ticked already), before the push",
+   "source": "#1198 round 1",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/areas-file.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M759",
+   "class": "logic",
+   "triggers": [
+    "shared",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a random run's own model that forgets what the code forgets: each thing the rule says is remembered (what was pressed, what was sent) kept in the model past an event that lands on nothing (a tap on bare ground), and that event drawn often",
+   "source": "#1198 round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-second-tap-random.test.ts",
+   "automate": "test"
   }
  ]
 }
