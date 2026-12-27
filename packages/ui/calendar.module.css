@@ -143,7 +143,6 @@
     height: var(--sp-28);
     padding: 0;
     color: var(--ui-text-muted);
-    font-size: var(--fs-12);
     text-align: center;
     /* Never broken inside the word. */
     white-space: nowrap;
@@ -234,7 +233,6 @@
     background: var(--ui-strong);
     box-shadow: none;
     color: var(--ui-on-strong);
-    font-weight: var(--weight-semibold);
   }
 
   .months {

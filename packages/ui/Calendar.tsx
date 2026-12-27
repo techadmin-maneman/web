@@ -24,7 +24,7 @@ import { DATES } from "./date-words.ts";
 import { Icon } from "./Icon.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import { useEscapeCloses } from "./useEscapeCloses.ts";
 import styles from "./calendar.module.css";
 
@@ -107,7 +107,11 @@ function Month(props: {
                   <button
                     type="button"
                     data-day={day}
-                    className={classes(styles.pick, day === props.today && styles.today)}
+                    className={classes(
+                      styles.pick,
+                      day === props.today && styles.today,
+                      (day === range.from || day === range.to) && strong,
+                    )}
                     aria-label={say(weekdayDate(day))}
                     aria-current={day === props.today ? "date" : undefined}
                     tabIndex={day === props.stop ? 0 : -1}

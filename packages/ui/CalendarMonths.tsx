@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { addMonths, clamped, monthOf, within, type DayLimits } from "./calendar-days.ts";
 import { classes } from "./classes.ts";
 import { IconButton } from "./IconButton.tsx";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./calendar.module.css";
 
 const ROWS = [0, 3, 6, 9] as const;
@@ -76,7 +76,7 @@ function MonthCell(props: {
       <button
         type="button"
         data-month={month}
-        className={classes(styles.pick, props.current && styles.today, props.chosen && styles.chosen)}
+        className={classes(styles.pick, props.current && styles.today, props.chosen && classes(strong, styles.chosen))}
         aria-label={say(fullMonth(month))}
         aria-current={props.current ? "date" : undefined}
         tabIndex={props.stop ? 0 : -1}
