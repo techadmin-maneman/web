@@ -8783,6 +8783,63 @@
    "added": "2026-12-26",
    "ref": "test/dom/web-kit-mid-act.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M743",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A press that opens a question never answers it: what asked and an answer may stand in one place, so nothing drawn under a finger takes a press begun before it could be read, by finger, mouse or a key held, ticks included, and two asked at once are each marked till read.",
+   "source": "PR 71, review round 7 (security)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-question-early.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M744",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "What stands in for a thing is as tall as it and as wide: a box's shape in a box's place (a field that holds no box takes the whole row), and a state inside what is inset already adds no room of its own, above and beneath included.",
+   "source": "PR 71, review round 7 (UI)",
+   "added": "2026-12-27",
+   "ref": "test/node/front-ends/stands-in.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M745",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "A box touches its label where its part takes the shared gap away (a search under a field, a box drawn for a table's row): read by name in every form's scan.",
+   "source": "PR 71, review round 7 (UI)",
+   "added": "2026-12-27",
+   "ref": "e2e/box-rooms.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M746",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "A page test's timers and frames end with its file: one that outlives it runs with no window and fails whatever is beside it, by chance.",
+   "source": "PR 72, CI on dfc4746df",
+   "added": "2026-12-27",
+   "ref": "test/dom/nothing-left.test.ts",
+   "automate": "test"
   }
  ]
 }
