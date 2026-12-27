@@ -1,8 +1,8 @@
 // A rating of one to five stars (design/client-redesign, a past visit's "How was this visit?"), filled up to the one
 // under a finger, a pointer or the keyboard's place. A tap gives its star by its click; a finger may also slide along
-// them, and the star it is lifted from is the rating. Buttons, not radios: the arrow keys choose a radio as they reach it, which here would give a rating no
-// one meant, so they move, and Enter or Space gives it. On its way it stays filled and takes no other; refused, the
-// stars are empty again. Once given, they are shown and not chosen again.
+// them, and the star it is lifted from is the rating. Buttons, not radios: the arrow keys choose a radio as they reach
+// it, which here would give a rating no one meant, so they move, and Enter or Space gives it. On its way it stays filled
+// and takes no other; refused, the stars are empty again. Once given, they are shown and not chosen again.
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
@@ -88,6 +88,11 @@ function useRating(onRate: Rate) {
     },
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       lifted.current = false;
+      // Two fingers down are no slide, whichever is lifted first.
+      if (held.current !== null) {
+        letGo();
+        return;
+      }
       // On stars that have only just come, a finger slides no more than it taps (./second-tap.ts).
       if (event.button !== 0 || !pressCounts()) return;
       const { clientX: x, clientY: y } = event;
