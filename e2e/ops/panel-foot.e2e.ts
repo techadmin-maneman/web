@@ -36,7 +36,7 @@ const ofKind = (name: string, panel: string): Ends => ({
   answers: () => ({ "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }) }),
 });
 
-/** Every panel of the console that ends in a fold, or in an empty line inside a padded box. */
+/** Every panel of the console that ends in a fold, and those whose empty line could be given room twice. */
 const ENDS: readonly Ends[] = [
   ofCall("a low call's score", copy.score, LOW_CALL),
   ofCall("a good call's score", copy.score, GOOD_CALL),

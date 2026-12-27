@@ -104,7 +104,12 @@ function Parts({ call, score }: { readonly call: Call; readonly score: ReactNode
         {score}
         <Panel titleId="call-said" title={copy.said} titleHidden>
           <Disclosure summary={copy.whole(calls.length(call.seconds))}>
-            <Said call={call} />
+            {/* The fold has the room an empty line would bring. */}
+            {call.turns.length === 0 ? (
+              <p className={typeLook("body", styles.quiet)}>{copy.noWords}</p>
+            ) : (
+              <Said call={call} />
+            )}
           </Disclosure>
         </Panel>
         <Found found={call.found} />
