@@ -6,6 +6,7 @@
 import type { Success } from "@maneman/web-kit/api";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
+import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState, type Ref } from "react";
@@ -49,19 +50,26 @@ const ORDER_BOXES = ["supplier_id", "supplier_price", "amount", "promised_on", "
 function OrderEntry(props: {
   label: string;
   value: string;
-  type?: string;
+  /** A day, and not words. */
+  day?: boolean;
   /** A long one, the note, which takes the form's whole row. */
   wide?: boolean;
   onChange: (text: string) => void;
   error: string | null;
   box?: Ref<HTMLInputElement>;
 }) {
+  if (props.day === true) {
+    return (
+      <Field label={props.label} className={form.field} error={props.error}>
+        {(control) => <DatePicker {...control} ahead label={props.label} value={props.value} onDay={props.onChange} />}
+      </Field>
+    );
+  }
   return (
     <Field label={props.label} className={classes(form.field, props.wide === true && form.wide)} error={props.error}>
       {(control) => (
         <TextInput
           {...control}
-          type={props.type ?? "text"}
           ref={props.box}
           maxLength={200}
           value={props.value}
@@ -132,7 +140,7 @@ function OrderBoxes({
       )}
       <OrderEntry
         label={copy.raise.promised}
-        type="date"
+        day
         value={draft.promised}
         onChange={edit("promised")}
         error={refused("promised_on")}

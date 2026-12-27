@@ -285,7 +285,7 @@
   }
 
   /* A box's width by what it holds (./Field.tsx's BoxWidth), each the app's own (./base.css); a date's shows the whole
-     date and the picker's button, so the year is never cut. */
+     date and its calendar's mark, so the year is never cut. */
   .widthFigure {
     width: var(--box-figure);
   }
@@ -374,7 +374,7 @@
 
   /* As tall as the pills beside it, its words as large (./pill.module.css); its edge stays a field's. No heavier than
      one class, so a list drawn as its icon keeps its own size (./table-tools.module.css). */
-  :where(.select, .day).pill {
+  :where(.select).pill {
     --type-body-size: var(--pill-text);
 
     height: var(--pill-height);
@@ -388,13 +388,6 @@
     outline-offset: var(--focus-inset);
   }
 
-  /* A day written out over its unseen date input (./Field.tsx, DayInput), which takes the tap and the focus. */
-  .day {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
   /* Narrowed: any choice but its first, which is all of them. */
   .select.pill:not(:disabled):has(option:checked):not(:has(> option:first-child:checked)) {
     --arrow-ink: var(--ui-on-strong);
@@ -402,31 +395,6 @@
     border-color: var(--ui-strong);
     background-color: var(--ui-strong);
     color: var(--ui-on-strong);
-  }
-
-  /* With no mark at its end, as a list has, its words stand as far from one end as the other. */
-  .day.pill {
-    padding-right: var(--sp-12);
-  }
-
-  .day:focus-within {
-    outline: var(--focus-width) solid var(--box-typing, var(--focus-colour));
-    outline-offset: var(--focus-inset);
-  }
-
-  .dayShown {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dayInput {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
   }
 
   .holder:focus-within {
@@ -542,7 +510,6 @@
   }
 
   .box[aria-invalid="true"],
-  .day:has([aria-invalid="true"]),
   .holder:has([aria-invalid="true"]) {
     border-color: var(--ui-error);
   }
@@ -554,7 +521,6 @@
 
   /* Typed in while it is wrong, it stays the red its words are, as a code's boxes do (./code-field.module.css). */
   .box[aria-invalid="true"]:focus-visible,
-  .day:has([aria-invalid="true"]):focus-within,
   .holder:has([aria-invalid="true"]):focus-within {
     outline-color: var(--ui-error);
   }

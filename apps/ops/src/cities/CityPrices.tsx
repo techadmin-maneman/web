@@ -10,7 +10,8 @@ import { ACTIONS, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table"
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -201,11 +202,13 @@ function PriceFigures({ draft, edit }: { draft: Draft; edit: (change: Partial<Dr
       </Field>
       <Field label={copy.from} className={form.field} box="valid_from">
         {(control) => (
-          <DateInput
+          <DatePicker
+            ahead
             {...control}
+            label={copy.from}
             value={draft.from}
-            onChange={(event) => {
-              edit({ from: event.target.value });
+            onDay={(day) => {
+              edit({ from: day });
             }}
           />
         )}

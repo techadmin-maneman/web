@@ -3,7 +3,8 @@
 // hold a code, what will be made reads beneath them, so it is read before Make is pressed.
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Checkbox, ChoiceGroup, DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Checkbox, ChoiceGroup, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { useId, useState } from "react";
 import { CODE_LENGTH } from "@rules/policy/discount-codes.ts";
 import { settings } from "../content/settings.ts";
@@ -183,13 +184,14 @@ function Limits({ draft, today, edit }: { draft: Draft; today: string; edit: Edi
       <div className={form.fields}>
         <Field label={copy.expires} className={form.field} box="expires_on">
           {(control) => (
-            <DateInput
+            <DatePicker
               {...control}
-              width="date"
+              label={copy.expires}
+
               min={today}
               value={draft.expiresOn}
-              onChange={(event) => {
-                edit({ expiresOn: event.target.value });
+              onDay={(day) => {
+                edit({ expiresOn: day });
               }}
             />
           )}

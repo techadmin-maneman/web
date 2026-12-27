@@ -7,7 +7,8 @@ import { type Needs, useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Refused } from "@maneman/ui/Refusal";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -142,6 +143,7 @@ function SocietyFields(props: {
   list: CampaignLinks;
   draft: SocietyDraft;
   set: (change: Partial<SocietyDraft>) => void;
+  onDay: (day: string) => void;
   refused: (box: string) => string | null;
 }) {
   const { draft, set, refused } = props;
@@ -170,15 +172,7 @@ function SocietyFields(props: {
         }}
       />
       <Field label={copy.society.day} className={form.field} error={refused("held_date")}>
-        {(control) => (
-          <DateInput
-            {...control}
-            value={draft.day}
-            onChange={(event) => {
-              set({ day: event.target.value });
-            }}
-          />
-        )}
+        {(control) => <DatePicker ahead {...control} label={copy.society.day} value={draft.day} onDay={props.onDay} />}
       </Field>
       {SOCIETY_FIGURES.map((figure) => (
         <TextField
@@ -261,6 +255,9 @@ export function SocietyForm(props: {
       <SocietyFields
         list={props.list}
         draft={draft}
+        onDay={(day) => {
+          setDraft({ ...draft, day });
+        }}
         set={(change) => {
           setDraft({ ...draft, ...change });
         }}

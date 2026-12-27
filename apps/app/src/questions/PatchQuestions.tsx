@@ -2,7 +2,8 @@
 // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md): whose it is, the month it was fitted and its last
 // service, each only where nobody has said, and any of them may be left empty.
 
-import { DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, TextInput } from "@maneman/ui/Field";
 import { monthInIndia, todayInIndia } from "@maneman/web-kit/dates";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { BRAND_MAX_CHARS, MONTH } from "@rules/policy/current-patch.ts";
@@ -66,13 +67,15 @@ export function PatchQuestions(props: {
       {asked.fitted_month && (
         <Field label={copy.fitted}>
           {(control) => (
-            <DateInput
+            <DatePicker
+              sheet
               month
               {...control}
+              label={copy.fitted}
               value={answers.month}
               max={monthInIndia(now)}
-              onChange={({ target }) => {
-                onAnswers({ ...answers, month: target.value });
+              onDay={(day) => {
+                onAnswers({ ...answers, month: day });
               }}
             />
           )}
@@ -81,12 +84,14 @@ export function PatchQuestions(props: {
       {asked.last_service_date && (
         <Field label={copy.lastService}>
           {(control) => (
-            <DateInput
+            <DatePicker
+              sheet
               {...control}
+              label={copy.lastService}
               value={answers.lastService}
               max={todayInIndia(now)}
-              onChange={({ target }) => {
-                onAnswers({ ...answers, lastService: target.value });
+              onDay={(day) => {
+                onAnswers({ ...answers, lastService: day });
               }}
             />
           )}

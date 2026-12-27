@@ -3,7 +3,8 @@
 // (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field } from "@maneman/ui/Field";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -18,15 +19,7 @@ const copy = technicians.training;
 export function TrainingField({ value, onChange }: { value: string; onChange: (day: string) => void }) {
   return (
     <Field label={copy.optional}>
-      {(control) => (
-        <DateInput
-          {...control}
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      )}
+      {(control) => <DatePicker ahead {...control} label={copy.optional} value={value} onDay={onChange} />}
     </Field>
   );
 }
@@ -59,15 +52,7 @@ export function TrainingRow({
       {(control, typed, type) => (
         // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.
         <Field id={control.id} label={copy.until} className={styles.trainingBox}>
-          {() => (
-            <DateInput
-              {...control}
-              value={typed}
-              onChange={(event) => {
-                type(event.target.value);
-              }}
-            />
-          )}
+          {() => <DatePicker ahead {...control} label={copy.until} value={typed} onDay={type} />}
         </Field>
       )}
     </EditableRow>

@@ -2,7 +2,8 @@
 // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md): whose it is, its type and the month it was fitted, each
 // needed, Not known being an answer. It starts from what is on record, to check.
 
-import { DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { BRAND_MAX_CHARS, MONTH } from "@rules/policy/current-patch.ts";
 import type { ReactNode } from "react";
@@ -12,6 +13,7 @@ import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
 import { Chips } from "./ProfileFields.tsx";
 import shared from "./steps.module.css";
+import { sayNow } from "../lang/words.ts";
 import styles from "./profile-fields.module.css";
 
 type Serviced = NonNullable<ProfileRequest["hair_patch"]>;
@@ -120,14 +122,17 @@ export function ServicedPatch({ form, onChange }: { form: ServicedForm; onChange
         box={
           <Field label={fitted}>
             {(control) => (
-              <DateInput
+              <DatePicker
+                sheet
+                say={sayNow}
                 month
                 {...control}
+                label={fitted}
                 value={form.monthUnknown ? "" : form.month}
                 disabled={form.monthUnknown}
                 max={monthNow()}
-                onChange={(event) => {
-                  onChange({ ...form, month: event.target.value });
+                onDay={(day) => {
+                  onChange({ ...form, month: day });
                 }}
               />
             )}

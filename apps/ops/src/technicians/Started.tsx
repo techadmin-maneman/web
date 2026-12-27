@@ -2,7 +2,8 @@
 // as "Started 3 Mar 2026" in their head (docs/decisions/0305-a-technicians-start-date.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field } from "@maneman/ui/Field";
 import { longDate } from "@maneman/web-kit/dates";
 import { technicians } from "../content.ts";
 import { EDITING } from "../content/common.ts";
@@ -13,15 +14,7 @@ const copy = technicians.started;
 export function StartedField({ value, onChange }: { value: string; onChange: (day: string) => void }) {
   return (
     <Field label={copy.optional}>
-      {(control) => (
-        <DateInput
-          {...control}
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      )}
+      {(control) => <DatePicker {...control} label={copy.optional} value={value} onDay={onChange} />}
     </Field>
   );
 }
@@ -45,15 +38,7 @@ export function StartedRow({
       start={() => startDate ?? ""}
       save={(typed) => save(typed === "" ? null : typed)}
     >
-      {(control, typed, type) => (
-        <DateInput
-          {...control}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
+      {(control, typed, type) => <DatePicker {...control} label={copy.label} value={typed} onDay={type} />}
     </EditableRow>
   );
 }

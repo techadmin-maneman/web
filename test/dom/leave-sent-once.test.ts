@@ -1,0 +1,137 @@
+// Leave asked for in the technician app (apps/tech/src/me/LeaveScreen.tsx) and recorded on the console
+// (apps/ops/src/technicians/TechnicianLeave.tsx) while the answer is on its way: two taps ask once, the days sent are the
+// ones the box said as it was pressed, and a refusal keeps the days that stand there. Every name and day is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { TechnicianSummary } from "../../apps/ops/src/api.ts";
+import { technicians } from "../../apps/ops/src/content/technicians.ts";
+import { leave as techCopy } from "../../apps/tech/src/content.ts";
+import { SessionContext, type Session } from "../../apps/tech/src/session.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { chooseDays, openPanel } from "./pickers.ts";
+import { answered } from "./render-hook.ts";
+
+interface Sent {
+  readonly body: { readonly from: string; readonly to: string };
+  readonly answer: (how: unknown) => void;
+}
+const sent = vi.hoisted(() => [] as Sent[]);
+const held = (body: unknown) =>
+  new Promise((answer) => {
+    sent.push({ body: body as Sent["body"], answer });
+  });
+
+vi.mock("../../apps/ops/src/technicians/technicians-api.ts", () => ({
+  techniciansApi: {
+    standingLeave: () => Promise.resolve({ ok: true, body: { leave: [] } }),
+    recordLeave: (_id: string, body: unknown) => held(body),
+  },
+}));
+vi.mock("../../apps/tech/src/api.ts", async (original) => ({
+  ...(await original<object>()),
+  api: {
+    leave: () => Promise.resolve({ ok: true, body: { requests: [], balances: null } }),
+    askLeave: (body: unknown) => held(body),
+  },
+}));
+
+const { Leave } = await import("../../apps/ops/src/technicians/TechnicianLeave.tsx");
+const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
+
+const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
+const SESSION = { offline: false } as Session;
+const REFUSED = { ok: false, code: "internal_error", status: 500, requestId: null };
+
+let page: HTMLDivElement;
+let root: Root;
+
+const button = (words: string) =>
+  [...document.querySelectorAll("button")].find(
+    (each) => (each.getAttribute("aria-label") ?? each.textContent) === words,
+  );
+const daysBox = () => document.querySelector<HTMLButtonElement>(`button[aria-label^="${DATES.dates}: "]`);
+const answer = (at: number, how: unknown) =>
+  act(async () => {
+    sent[at]?.answer(how);
+    await answered();
+  });
+
+/** Each surface: its form drawn, and the button that sends it. */
+const SURFACES = [
+  {
+    where: "the technician app",
+    draw: createElement(SessionContext, { value: SESSION }, createElement(LeaveScreen)),
+    opens: null,
+    sends: techCopy.ask,
+  },
+  {
+    where: "the console",
+    draw: createElement(Leave, { technician: TECHNICIAN }),
+    opens: technicians.leave.addLabel(TECHNICIAN.name),
+    sends: technicians.leave.save,
+  },
+];
+
+beforeEach(() => {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  openDialogsAsJsdomCan();
+  vi.useFakeTimers({ now: new Date("2027-10-01T06:00:00Z"), toFake: ["Date"] });
+  // Who is signed in is unknown, so every action is shown and the API refuses what it must.
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response("{}", { status: 500 })));
+  sent.length = 0;
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function drawn({ draw, opens }: (typeof SURFACES)[number]) {
+  await act(async () => {
+    root.render(draw);
+    await answered();
+  });
+  if (opens !== null) act(() => button(opens)?.click());
+  await chooseDays(DATES.dates, { from: "12 Oct 2027", to: "14 Oct 2027" });
+}
+
+it.each(SURFACES)("asks once for two taps at once, in $where", async (surface) => {
+  await drawn(surface);
+  await act(async () => {
+    button(surface.sends)?.click();
+    button(surface.sends)?.click();
+    await answered();
+  });
+  act(() => button(surface.sends)?.click());
+  expect(sent.map(({ body }) => [body.from, body.to])).toEqual([["2027-10-12", "2027-10-14"]]);
+});
+
+it.each(SURFACES)("keeps the days chosen as the answer was on its way, once refused, in $where", async (surface) => {
+  await drawn(surface);
+  await act(async () => {
+    button(surface.sends)?.click();
+    await answered();
+  });
+  await chooseDays(DATES.dates, { from: "19 Oct 2027", to: "20 Oct 2027" });
+  // The calendar open again as the answer comes, and closed after it.
+  await openPanel(daysBox());
+  await answer(0, REFUSED);
+  await act(async () => {
+    button(surface.sends)?.click();
+    await answered();
+  });
+  expect(sent.map(({ body }) => [body.from, body.to])).toEqual([
+    ["2027-10-12", "2027-10-14"],
+    ["2027-10-19", "2027-10-20"],
+  ]);
+});
