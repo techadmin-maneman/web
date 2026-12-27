@@ -3,6 +3,7 @@
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import form from "@maneman/ui/forms.module.css";
+import { keepAddress } from "@maneman/ui/page-address";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -31,7 +32,7 @@ function keepView(view: View): void {
   const address = new URL(window.location.href);
   if (view === CLASSES) address.searchParams.set(TAB, view);
   else address.searchParams.delete(TAB);
-  window.history.replaceState(window.history.state, "", address.pathname + address.search + address.hash);
+  keepAddress(address.pathname + address.search + address.hash);
 }
 
 const viewHere = (): View => (new URLSearchParams(window.location.search).get(TAB) === CLASSES ? CLASSES : "tasks");

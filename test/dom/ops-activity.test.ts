@@ -6,11 +6,10 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataChanged } from "@maneman/ui/useLoad";
-import { tables } from "@maneman/ui/words";
+import { states, tables } from "@maneman/ui/words";
 import { ActivityScreen, RecordActivity } from "../../apps/ops/src/activity/ActivityScreen.tsx";
 import { shell } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
-import { FAILED } from "../../apps/ops/src/content/common.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays } from "./pickers.ts";
@@ -250,7 +249,8 @@ describe("the Activity page", () => {
     found = "hangs";
     await set("input", copy.findClient, "neha");
     await settle(300);
-    expect(page.textContent).toContain(copy.finding);
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(states.loading);
+    expect(page.textContent).not.toContain(shell.palette.none);
     found = "none";
     await set("input", copy.findClient, "nehal");
     await settle(300);
@@ -258,7 +258,8 @@ describe("the Activity page", () => {
     found = "refused";
     await set("input", copy.findClient, "nehali");
     await settle(300);
-    expect(page.textContent).toContain(FAILED);
+    expect(page.textContent).toContain(states.failed);
+    expect(page.textContent).not.toContain(shell.palette.none);
   });
 });
 

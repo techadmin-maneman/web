@@ -4,7 +4,7 @@
 import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
@@ -105,7 +105,7 @@ export function ReplaceFile(props: {
     });
 
   return (
-    <FormDrawer
+    <Drawer
       title={copy.replace.title}
       sub={over.name}
       busy={busy}
@@ -127,6 +127,6 @@ export function ReplaceFile(props: {
       {file.chosen.state === "reading" && <PanelLoading />}
       {read !== null && <Texts read={read} over={over} first={first} />}
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }

@@ -82,7 +82,6 @@ const OPEN_ALONE = [
   "calendar: pointer over",
   "calendar: keyboard focus",
   "forms: keyboard focus",
-  "search-menu: pointer over",
   "time-grid: pointer over",
 ];
 

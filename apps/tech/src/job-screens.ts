@@ -1,4 +1,4 @@
-// The screens of a job once opened, loaded together the first time one opens (./App.tsx): its card, the visit's plan,
+// The screens of a job once opened, loaded together the first time one opens (./SignedIn.tsx): its card, the visit's plan,
 // every step, the camera and the close-out.
 
 export { CaptureScreen } from "./camera/CaptureScreen.tsx";

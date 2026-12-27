@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { RefusedBoxes } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -198,15 +198,15 @@ export function EditDrawer(
   const foot = (
     <>
       <CancelButton disabled={busy} onClick={close} />
+      {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
       <Button variant="primary" type="submit" form={formId} busy={busy && !removal.busy} settling={removal.busy}>
         {copy.save}
       </Button>
-      {removing !== undefined && <Remove asks={removing.asks} body={removing.body} {...removal} />}
       {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
-    <FormDrawer title={title} sub={kind.name} busy={busy} foot={foot} onClose={close}>
+    <Drawer title={title} sub={kind.name} busy={busy} foot={foot} onClose={close}>
       {late !== null && (
         <Notice tone="bad">
           <span ref={line} role="alert">
@@ -228,7 +228,7 @@ export function EditDrawer(
       </form>
       {late !== null && <Theirs {...late} now={read} own={props.holds ?? parts} />}
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -243,7 +243,7 @@ export function AddDrawer(
   const { read, late, save } = useSave(props);
   const { close, within, question } = useUnsaved(onClose);
   return (
-    <FormDrawer title={title} sub={kind.name} onClose={close}>
+    <Drawer title={title} sub={kind.name} onClose={close}>
       <AddForm
         title={title}
         words={{ add: title }}
@@ -264,6 +264,6 @@ export function AddDrawer(
       </AddForm>
       {late !== null && <Theirs {...late} now={read} />}
       {question}
-    </FormDrawer>
+    </Drawer>
   );
 }

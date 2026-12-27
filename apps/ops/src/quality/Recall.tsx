@@ -7,7 +7,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
 import { codeWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
@@ -270,7 +270,7 @@ export function OpenRecall(props: {
   const [loaded, retry, setDetail] = useLoad(load);
   const everywhere = seesEveryPlace(useAccess());
   return (
-    <FormDrawer
+    <Drawer
       title={`${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`}
       onClose={props.onClose}
     >
@@ -291,7 +291,7 @@ export function OpenRecall(props: {
           </>
         )}
       </div>
-    </FormDrawer>
+    </Drawer>
   );
 }
 
@@ -394,7 +394,7 @@ export function RaiseRecall(props: {
     />
   );
   return (
-    <FormDrawer
+    <Drawer
       title={picked === undefined ? copy.raise : copy.askRaise(copy.lotLabel(picked.name, picked.lot_code))}
       busy={busy}
       foot={foot === false ? undefined : foot}
@@ -419,6 +419,6 @@ export function RaiseRecall(props: {
           </>
         )}
       </div>
-    </FormDrawer>
+    </Drawer>
   );
 }

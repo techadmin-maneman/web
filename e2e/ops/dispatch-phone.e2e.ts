@@ -113,6 +113,27 @@ test("lists a technician's week by day, each day's visits beneath it and its lea
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+// The visit was written into the drawer's own entry in the history, which the client's page took the place of.
+test("finds the visit open still on Back from its client, and closes it on Back without leaving the board", async ({
+  page,
+}) => {
+  await open(page, "day");
+  await visit(page, "9:00 am · Rohit M.").click();
+  const drawer = page.getByRole("dialog", { name: "Rohit Malhotra" });
+  await drawer.getByRole("heading").getByRole("link").click();
+  await expect(page).toHaveURL(/\/clients\//);
+  await page.goBack();
+  await expect(drawer).toBeVisible();
+  await expect(page).toHaveURL(/\/dispatch\?.*visit=/);
+
+  await page.goBack();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dispatch(?!.*visit=)/);
+  await page.reload();
+  await expect(technicianSelect(page)).toBeEnabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 // The week said a technician was away, and the day, where a desk draws a band, only that there were no visits.
 test("says a technician's leave on the day as on the week", async ({ page }) => {
   if (IMRAN === undefined || FAIZAN === undefined) throw new Error("the board has technicians");

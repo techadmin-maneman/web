@@ -76,7 +76,7 @@ const labelled = (label: string) => {
 };
 
 beforeEach(() => {
-  // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
+  // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   posted = [];
   answers = [];

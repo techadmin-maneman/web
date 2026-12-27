@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { JOB_ID } from "./fixtures.ts";
+import { JOB_ID, ME } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -93,4 +93,24 @@ test("caches no API answer: no day, no card, nobody signed in, no photograph", a
 
   const everything = Object.values(await cachedPaths(page)).flat();
   expect(everything.filter((path) => path.startsWith("/api/"))).toEqual([]);
+});
+
+test("an SOS that did not go is said over the sign-in with no connection at all", async ({ page, context }) => {
+  const fake = await fakeTech(page, false, context);
+  fake.signedIn = false;
+  await page.goto("/");
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.mobileLabel })).toBeVisible();
+  await installed(page);
+  await page.evaluate(
+    (mark) => {
+      localStorage.setItem("mm-tech-unsent-sos", JSON.stringify(mark));
+    },
+    { at: new Date().toISOString(), job_id: JOB_ID, technician_id: ME.id, place: null, read: false },
+  );
+  fake.online = false;
+  await context.setOffline(true);
+  await page.goto("/");
+  const sheet = page.getByRole("dialog", { name: techCopy.safety.title });
+  await expect(sheet.getByRole("alert").filter({ hasText: techCopy.safety.failed })).toBeVisible();
+  await expect(sheet.getByRole("link")).toHaveCount(2);
 });

@@ -212,12 +212,15 @@ test("picks the library files a kind uses, our own item fixed among them", async
   const { draft } = DEMO_BOOKING;
   if (draft === null) throw new Error("the kind has no draft");
   const sent: unknown[] = [];
+  let kind = DEMO_BOOKING;
   await answer(page, {
-    [KIND]: json({ kind: DEMO_BOOKING }),
+    // The page reads it again by itself, and finds what was saved.
+    [KIND]: (route) => json({ kind })(route),
     "PATCH /api/call-kinds/{kind}": (route) => {
       const { library } = route.request().postDataJSON() as { library: string[] };
       sent.push(library);
-      return json({ kind: { ...DEMO_BOOKING, draft: { ...draft, shape: { ...draft.shape, library } } } })(route);
+      kind = { ...DEMO_BOOKING, draft: { ...draft, shape: { ...draft.shape, library } } };
+      return json({ kind })(route);
     },
   });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
@@ -407,12 +410,14 @@ test("turns the busy mark of Try again only for its own press", async ({ page })
 
 test("makes a draft of what somebody changed at the provider", async ({ page }) => {
   const outside = withAgent(AGENTS.outside);
+  let kind: typeof outside = outside;
   const sent: unknown[] = [];
   await answer(page, {
-    [KIND]: json({ kind: outside }),
+    [KIND]: (route) => json({ kind })(route),
     "PATCH /api/call-kinds/{kind}": (route) => {
       sent.push(route.request().postDataJSON());
-      return json({ kind: { ...DEMO_BOOKING, agent: AGENTS.current } })(route);
+      kind = { ...DEMO_BOOKING, agent: AGENTS.current };
+      return json({ kind })(route);
     },
   });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);

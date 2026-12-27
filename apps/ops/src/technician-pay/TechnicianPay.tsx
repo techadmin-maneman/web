@@ -24,7 +24,7 @@ import { PayStatement } from "./PayStatement.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./technician-pay.module.css";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
@@ -139,14 +139,14 @@ function PayTechnicians({ pay, onChanged }: { pay: Pay; onChanged: (pay: Pay) =>
         <PayTable pay={pay} onOpen={setOpen} />
       )}
       {opened !== undefined && (
-        <FormDrawer
+        <Drawer
           title={opened.name}
           onClose={() => {
             setOpen(null);
           }}
         >
           <GradeOf pay={pay} technician={opened} onChanged={onChanged} />
-        </FormDrawer>
+        </Drawer>
       )}
     </Panel>
   );

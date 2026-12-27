@@ -4,7 +4,7 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
@@ -77,7 +77,7 @@ export function ChangedOutside(props: Props) {
     </>
   ) : undefined;
   return (
-    <FormDrawer title={outside.title} sub={kind.name} busy={busy} foot={foot} onClose={onClose}>
+    <Drawer title={outside.title} sub={kind.name} busy={busy} foot={foot} onClose={onClose}>
       <div className={form.record}>
         <ReadRow label={outside.putBack} value={outside.putBackAt(changed.put_back, todayInIndia(apiNow()))} />
       </div>
@@ -106,6 +106,6 @@ export function ChangedOutside(props: Props) {
           }}
         />
       )}
-    </FormDrawer>
+    </Drawer>
   );
 }

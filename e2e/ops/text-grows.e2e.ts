@@ -1,6 +1,7 @@
 // The console's Today and a client's page with a browser's own text at 130% and 200% on a phone: no word cut, nothing sideways
 // but a table (../holds.ts).
 
+import type { Locator } from "@playwright/test";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
@@ -11,6 +12,7 @@ import { openClient } from "./clients-fixtures.ts";
 import { answer, BOARD, CLIENT, json, TASKS, TASKS_READ_ON } from "./fixtures.ts";
 import { DEMO_BOOKING } from "./fixtures/call-kinds.ts";
 import { openToSend } from "./stock-to-send-fixtures.ts";
+import { detail, open as openTasks } from "./tasks-fixtures.ts";
 
 test("Today holds its words at larger text", async ({ page }) => {
   await page.clock.setFixedTime(TASKS_READ_ON);
@@ -41,6 +43,38 @@ test("the stock to send and its transfer hold their words at larger text", async
   await expect(page.getByRole("dialog")).toBeVisible();
   for (const size of LARGER_TEXT)
     await growsWith(page, size, `a transfer at ${String(size.width)} px, ${String(size.text)}`);
+});
+
+/** The words of a title drawn on more than one line, broken within. */
+const broken = (title: Locator): Promise<string[]> =>
+  title.evaluate((heading) => {
+    const text = heading.firstChild;
+    if (!(text instanceof Text)) throw new Error("The title is not one run of words");
+    return [...text.data.matchAll(/\S+/g)].flatMap((word) => {
+      const range = document.createRange();
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      return range.getClientRects().length > 1 ? [word[0]] : [];
+    });
+  });
+
+test("a task's drawer keeps its title's words whole, beside the time left or beneath it", async ({ page }) => {
+  await openTasks(page);
+  const drawer = await detail(page, "Kunal Mehta");
+  const title = drawer.getByRole("heading", { level: 2 });
+  for (const { width, text } of LARGER_TEXT) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.evaluate((by) => {
+      document.documentElement.style.fontSize = `${String(by * 100)}%`;
+    }, text);
+    const at = `at ${String(width)} px, ${String(text)}`;
+    expect(await broken(title), at).toEqual([]);
+    const room = await title.evaluate((heading) => ({
+      title: heading.getBoundingClientRect().width,
+      least: 7 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+    }));
+    expect(room.title, at).toBeGreaterThanOrEqual(room.least - 1);
+  }
 });
 
 test("a kind of call and its approval hold their words at larger text", async ({ page }) => {

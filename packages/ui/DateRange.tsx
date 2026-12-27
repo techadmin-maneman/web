@@ -15,14 +15,15 @@ import {
   type ReactNode,
 } from "react";
 import { NONE } from "./calendar-days.ts";
+import { BesideButton } from "./BesideButton.tsx";
 import { classes } from "./classes.ts";
 import { DATES } from "./date-words.ts";
 import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
+import { DrawerChanged } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { daysIn, filterWords, formWords, namedWords, realDays } from "./period-words.ts";
-import { Popover } from "./Popover.tsx";
 import type { RangeProps } from "./useChoosingDays.ts";
 import { typeLook } from "./type.ts";
 import styles from "./date-range.module.css";
@@ -80,13 +81,13 @@ function Opens({ sheet = false, ...props }: Opening & Opener & { readonly classN
   const { button, name, words, className, ...range } = props;
   if (phone || sheet) return <InSheet {...range} button={button} name={name} words={words} />;
   return (
-    <Popover bare={button} align="start" label={name} button={words} className={className}>
+    <BesideButton button={button} label={name} words={words} className={className}>
       {(close, beside) => (
         <Suspense fallback={null}>
           <RangePopover {...range} beside={beside} close={close} />
         </Suspense>
       )}
-    </Popover>
+    </BesideButton>
   );
 }
 
@@ -148,6 +149,7 @@ function DaysBox({
   readonly disabled: boolean;
 }) {
   const { label, range, say = asGiven } = props;
+  const changed = useContext(DrawerChanged);
   const [waiting, setWaiting] = useState<string | null>(null);
   const shown = waiting === null ? realDays(range) : { from: waiting, to: "" };
   const chosen = formWords(shown);
@@ -157,6 +159,10 @@ function DaysBox({
   return (
     <Opens
       {...props}
+      onRange={(days) => {
+        changed();
+        props.onRange(days);
+      }}
       onWaiting={setWaiting}
       button={{ ...control, disabled, className: typeLook("body", styles.line) }}
       className={styles.whole}

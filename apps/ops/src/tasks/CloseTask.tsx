@@ -4,7 +4,7 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Refused } from "@maneman/ui/Refusal";
@@ -123,7 +123,7 @@ export function CloseTask({
       else setFailed(answer);
     });
   return (
-    <FormDrawer title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
+    <Drawer title={copy.confirm} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -155,6 +155,6 @@ export function CloseTask({
         </FormActions>
         <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }

@@ -6,13 +6,16 @@
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Dialog } from "@maneman/ui/Dialog";
+import { classes } from "@maneman/ui/classes";
+import { ARRIVE } from "@maneman/ui/motion";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Shutter } from "@maneman/ui/Shutter";
 import { useCamera } from "@maneman/ui/useCamera";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useId, useRef, useState, type Ref } from "react";
 import { onePhoto as copy } from "../content.ts";
-import { StorageFull, Unsaved } from "../frame/Banners.tsx";
+import { StorageFull } from "../frame/Banners.tsx";
+import { Unsaved } from "../frame/Unsaved.tsx";
 import { captureFrame, openCamera, type Captured } from "./capture.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./one-photo.module.css";
@@ -93,7 +96,7 @@ export function OnePhoto({
       }
     });
   return (
-    <Dialog labelledBy={titleId} className={styles.overlay} canClose onDismiss={onCancel}>
+    <Dialog labelledBy={titleId} className={classes(styles.overlay, ARRIVE)} canClose onDismiss={onCancel}>
       {/* Why the photograph is not kept, which the app's own lines say beneath this screen. */}
       <StorageFull />
       <Unsaved />

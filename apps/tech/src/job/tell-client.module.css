@@ -29,10 +29,6 @@
   gap: var(--sp-12);
 }
 
-.title {
-  margin: 0;
-}
-
 .minutes {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -42,6 +38,13 @@
 .minute {
   min-width: 0;
   padding-inline: 0;
+}
+
+/* The two messages, one above the other. */
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
 }
 
 .word {

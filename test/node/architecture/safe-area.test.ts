@@ -5,13 +5,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-/** The declarations of the rule written for exactly this selector, comments taken out. */
+/** The declarations of every rule written for exactly this selector, a phone's among them, comments taken out. */
 function ruleFor(file: string, selector: string): string {
   const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-  const rule = rules.find(([, head = ""]) => head.replace(/\s+/g, " ").trim() === selector);
-  if (rule === undefined) throw new Error(`${file} has no rule for ${selector}`);
-  return rule[2] ?? "";
+  const own = rules.filter(([, head = ""]) => head.replace(/\s+/g, " ").trim() === selector);
+  if (own.length === 0) throw new Error(`${file} has no rule for ${selector}`);
+  return own.map(([, , body = ""]) => body).join("");
 }
 
 const BOTTOMS = [
@@ -30,11 +30,9 @@ const BOTTOMS = [
   ["apps/tech/src/waiting/waiting.module.css", ".list", "the last thing waiting to send"],
   ["packages/ui/tab-bar.module.css", ".bar", "the console's tabs on a phone"],
   ["packages/ui/drawer.module.css", ".foot", "a drawer's actions"],
-  [
-    "packages/ui/sheet.module.css",
-    ".panel",
-    "Pay, Continue and Move, Close under a photograph, and the invite's last step",
-  ],
+  ["packages/ui/sheet.module.css", ".foot", "a sheet's actions"],
+  ["packages/ui/sheet.module.css", ".body", "the last of a sheet with no actions at its foot"],
+  ["packages/ui/sheet.module.css", ".own", "Close under a photograph, and the invite's last step"],
 ] as const;
 
 describe("the foot of every phone screen", () => {

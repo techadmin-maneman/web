@@ -6,7 +6,6 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CLOSE } from "../content.ts";
 import { ledger as copy } from "../content/ledger.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { BooksSaid } from "../lib/BooksBadge.tsx";
@@ -30,8 +29,7 @@ export function PaymentDrawer(props: {
       titleId={titleId}
       title={person?.name ?? reference ?? date}
       sub={person === null ? date : dotted(date, reference)}
-      close={CLOSE}
-      onDismiss={props.onDismiss}
+      onClose={props.onDismiss}
     >
       <DescriptionList
         layout="list"

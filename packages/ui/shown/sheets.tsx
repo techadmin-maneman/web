@@ -1,6 +1,7 @@
 // The library page's sheets, drawers and menus (./LibraryPage.tsx). Each opens by its own name in the address, `?open=`.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { useEffect, useRef } from "react";
 import { Button } from "../Button.tsx";
 import { CancelButton } from "../CancelButton.tsx";
 import { ConfirmSheet } from "../ConfirmSheet.tsx";
@@ -10,7 +11,6 @@ import { Drawer } from "../Drawer.tsx";
 import { DrawerButton } from "../DrawerButton.tsx";
 import { FormActions } from "../FormActions.tsx";
 import { FormDrawer } from "../FormDrawer.tsx";
-import { PickerSheet } from "../PickerSheet.tsx";
 import {
   Popover,
   PopoverChoice,
@@ -20,24 +20,27 @@ import {
   PopoverLink,
   PopoverNote,
 } from "../Popover.tsx";
+import { PickList } from "../PickList.tsx";
 import { SearchMenu } from "../SearchMenu.tsx";
-import { Sheet, SheetClose, SheetPanel } from "../Sheet.tsx";
+import { Sheet, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
 import { FACTS, LISTS } from "./page-words.ts";
 import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import {
-  focused,
   Kept,
   named,
   nothing,
   onCards,
   opening,
   over,
+  pressed,
   PressedOpen,
+  reached,
   shown,
   touched,
+  TypedIn,
   type Sample,
 } from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, PEOPLE, SAID, STATES } from "./words.ts";
@@ -48,11 +51,51 @@ const people = [
 ];
 
 /** A search as the console's head holds it: a box of its own width, its results no wider. */
-const searched = (typed: string, groups: Parameters<typeof SearchMenu>[0]["groups"]) => (
+const searched = (
+  typed: string,
+  groups: Parameters<typeof SearchMenu>[0]["groups"],
+  state?: NonNullable<Parameters<typeof SearchMenu>[0]["state"]>,
+) => (
   <div className={styles.searched}>
-    <SearchMenu open label={FIELDS.find} value={typed} onChange={nothing} groups={groups} none={SAID.none} />
+    <SearchMenu
+      open
+      label={FIELDS.find}
+      value={typed}
+      onChange={nothing}
+      groups={groups}
+      none={SAID.none}
+      state={state ?? "settled"}
+    />
   </div>
 );
+
+const clientsFound = [{ key: "clients", name: LISTS.client, results: people }];
+
+/** Someone to choose, of a few read at a glance or of more than that. */
+const pick = (names: readonly string[], typed?: string) => {
+  const list = (close: () => void) => (
+    <PickList
+      label={ACTS.assign}
+      items={names.map((name, at) => ({
+        key: name,
+        label: name,
+        person: name,
+        ...(at < 2 ? { detail: at === 0 ? PEOPLE.area : PEOPLE.otherArea } : {}),
+      }))}
+      onChoose={nothing}
+      onClose={close}
+    />
+  );
+  return (close: () => void) => (typed === undefined ? list(close) : <TypedIn words={typed}>{list(close)}</TypedIn>);
+};
+
+const pickButton = (names: readonly string[], typed?: string) => (
+  <Popover look="field" align="start" label={ACTS.assign} button={ACTS.assign}>
+    {pick(names, typed)}
+  </Popover>
+);
+
+const pickMenu = (names: readonly string[], typed?: string) => <PressedOpen>{pickButton(names, typed)}</PressedOpen>;
 
 const cityMenu = () => (
   <Kept<string> start={FIELDS.cities[0]}>
@@ -104,35 +147,70 @@ const saveOrCancel = (
   </>
 );
 
-const drawer = (wide: boolean) => (
-  <Drawer
-    titleId="library-drawer"
-    title={DAYS.service}
-    sub={PEOPLE.rohan}
-    wide={wide}
-    close={ACTS.close}
-    onDismiss={nothing}
-    foot={saveOrCancel}
-  >
-    {wide ? <WithView>{paymentsTable}</WithView> : <DescriptionList layout="ends" items={FACTS.items} />}
+/** A drawer with a title, its facts and a foot, or as a sample changes it. */
+const drawer = (props: Partial<Parameters<typeof Drawer>[0]> = {}) => (
+  <Drawer title={DAYS.service} sub={PEOPLE.rohan} onClose={nothing} foot={saveOrCancel} {...props}>
+    {props.children ?? <DescriptionList layout="ends" items={FACTS.items} />}
   </Drawer>
 );
 
+const longBody = Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>);
+
+/** The same with the keyboard on the body that holds them, as Tab brings it there. */
+function LongBodyReached() {
+  const first = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    first.current?.parentElement?.focus();
+  }, []);
+  return (
+    <>
+      <span ref={first} hidden />
+      {longBody}
+    </>
+  );
+}
+
+/** A sheet with a title, a line and a foot, or as a sample changes it. */
+const sheet = (props: Partial<Omit<Parameters<typeof Sheet>[0], "labelledBy" | "ref">>) => (
+  <Sheet
+    title={DAYS.service}
+    closeLabel={ACTS.close}
+    foot={
+      <Button variant="primary" size="action">
+        {ACTS.next}
+      </Button>
+    }
+    onClose={nothing}
+    {...props}
+  >
+    {props.children ?? <p>{LONG_LINE}</p>}
+  </Sheet>
+);
+
 /** What a menu's panel holds. */
-const IN_MENUS = ["PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
+const IN_MENUS = ["PickList", "PopoverGroup", "PopoverHeading", "PopoverNote", "PopoverItem", "PopoverLink"];
 
 export const sheets: readonly Sample[] = onCards(IN_MENUS, [
-  opening("Sheet", STATES.open, "sheet", () => (
-    <Sheet labelledBy="library-sheet" onClose={nothing} onCancel={nothing}>
-      <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>
+  opening("Sheet", STATES.open, "sheet", () => sheet({})),
+  opening("Sheet", "A step in", "sheet-step", () => sheet({ onBack: nothing })),
+  opening("Sheet", "Held", "sheet-held", () => sheet({ held: true })),
+  opening("Sheet", "Long title", "sheet-title", () => sheet({ title: LONG_LINE })),
+  opening("Sheet", "Long body", "sheet-body", () =>
+    sheet({
+      children: longBody,
+    }),
+  ),
+  opening("Sheet", `Long body, ${STATES.focus.toLowerCase()}`, "sheet-body-focus", () =>
+    sheet({ children: <LongBodyReached /> }),
+  ),
+  opening("Sheet", "No foot", "sheet-no-foot", () => sheet({ foot: undefined })),
+  opening("SheetPanel", "Its own head", "sheet-panel", () => (
+    <Sheet labelledBy="library-sheet" onClose={nothing}>
       <SheetPanel>
-        <h2 className={typeLook("card")} id="library-sheet">
+        <h2 className={typeLook("section")} id="library-sheet">
           {DAYS.service}
         </h2>
         <p>{LONG_LINE}</p>
-        <Button variant="primary" size="action">
-          {ACTS.next}
-        </Button>
       </SheetPanel>
     </Sheet>
   )),
@@ -147,34 +225,6 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       ),
     ],
   ]),
-  ...shown(
-    "SheetClose",
-    [
-      ...focused(() => <SheetClose onClose={nothing}>{ACTS.close}</SheetClose>),
-      [
-        "Quiet",
-        () => (
-          <SheetClose quiet onClose={nothing}>
-            {ACTS.close}
-          </SheetClose>
-        ),
-      ],
-    ],
-    ["ink"],
-  ),
-  opening("PickerSheet", STATES.open, "picker-sheet", () => (
-    <PickerSheet title={DAYS.start} onClose={nothing}>
-      {(close) => (
-        <div className={styles.row}>
-          {[...DAYS.times, ...DAYS.laterTimes].map(({ id, label, open }) => (
-            <ToggleButton key={id} pressed={id === "1000"} disabled={!open} onClick={close}>
-              {label}
-            </ToggleButton>
-          ))}
-        </div>
-      )}
-    </PickerSheet>
-  )),
   opening("ConfirmSheet", "On navy", "question", () => (
     <ConfirmSheet
       title={SAID.refund}
@@ -208,8 +258,18 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       </div>
     </Dialog>
   )),
-  opening("Drawer", STATES.open, "drawer", () => drawer(false)),
-  opening("Drawer", "Wide", "drawer-wide", () => drawer(true)),
+  opening("Drawer", STATES.open, "drawer", () => drawer()),
+  opening("Drawer", "Wide", "drawer-wide", () =>
+    drawer({ wide: true, children: <WithView>{paymentsTable}</WithView> }),
+  ),
+  opening("Drawer", "A step in", "drawer-step", () => drawer({ onBack: nothing })),
+  opening("Drawer", "Held", "drawer-held", () => drawer({ busy: true })),
+  opening("Drawer", "Long title", "drawer-title", () => drawer({ title: LONG_LINE })),
+  opening("Drawer", "Long body", "drawer-body", () => drawer({ children: longBody })),
+  opening("Drawer", `Long body, ${STATES.focus.toLowerCase()}`, "drawer-body-focus", () =>
+    drawer({ children: <LongBodyReached /> }),
+  ),
+  opening("Drawer", "Tall", "drawer-tall", () => drawer({ tall: true, foot: undefined })),
   opening("FormDrawer", STATES.open, "form-drawer", () => (
     <FormDrawer
       title={FACTS.service}
@@ -309,9 +369,21 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
         </div>
       ),
     ],
+    // The pointer marks the row it is over, as the first is marked here: it has no look of its own.
+    pressed(() => searched(FIELDS.cities[0], clientsFound), 2),
   ]),
-  opening("SearchMenu", STATES.open, "search", () =>
-    searched(FIELDS.cities[0], [{ key: "clients", name: LISTS.client, results: people }]),
-  ),
+  opening("SearchMenu", STATES.open, "search", () => searched(FIELDS.cities[0], clientsFound)),
   opening("SearchMenu", STATES.empty, "search-empty", () => searched(PEOPLE.rohan, [])),
+  opening("SearchMenu", "Still asking", "search-finding", () => searched(PEOPLE.rohan, [], "finding")),
+  opening("SearchMenu", "Not answered", "search-failed", () => searched(PEOPLE.rohan, [], "failed")),
+  ...shown("PickList", [
+    [STATES.rest, () => pick(PEOPLE.many.slice(0, 3))(nothing)],
+    pressed(() => pick(PEOPLE.many.slice(0, 3))(nothing), 1),
+    reached(() => pick(PEOPLE.many.slice(0, 3))(nothing)),
+    ["Closed", () => pickButton(PEOPLE.many)],
+  ]),
+  opening("PickList", STATES.open, "pick", () => pickMenu(PEOPLE.many.slice(0, 3))),
+  opening("PickList", "Over ten", "pick-long", () => pickMenu(PEOPLE.many)),
+  opening("PickList", "Typed in", "pick-typed", () => pickMenu(PEOPLE.many, PEOPLE.typed)),
+  opening("PickList", STATES.empty, "pick-none", () => pickMenu(PEOPLE.many, PEOPLE.nobody)),
 ]);

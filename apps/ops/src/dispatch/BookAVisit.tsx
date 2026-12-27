@@ -4,7 +4,7 @@
 // the board read again.
 
 import { Button } from "@maneman/ui/Button";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Note } from "@maneman/ui/Note";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
@@ -56,7 +56,7 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
         {clients.visits.book.open}
       </Button>
       {open && record === null && (
-        <FormDrawer
+        <Drawer
           title={copy.title}
           onClose={() => {
             close(false);
@@ -67,7 +67,7 @@ export function BookAVisit({ onBooked }: { onBooked: () => void }) {
           ) : (
             <Reading client={client} onRead={setRecord} />
           )}
-        </FormDrawer>
+        </Drawer>
       )}
       {open && record !== null && (
         <BookVisit

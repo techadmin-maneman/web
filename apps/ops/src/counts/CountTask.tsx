@@ -3,7 +3,7 @@
 // the ledger held, and what each difference is worth if they may read costs.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { Toast } from "@maneman/ui/Toast";
 import { roundRupeesChange } from "@maneman/web-kit/money";
 import type { Success } from "@maneman/web-kit/api";
@@ -384,15 +384,15 @@ export function CountTaskPanel({
   };
   if (current === null) {
     return (
-      <FormDrawer title={heading} titleId={titleId} onClose={onClose}>
+      <Drawer title={heading} titleId={titleId} onClose={onClose}>
         <div id={panelId}>
           {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
         </div>
-      </FormDrawer>
+      </Drawer>
     );
   }
   return (
-    <FormDrawer title={headingOf(current.task)} titleId={titleId} onClose={onClose}>
+    <Drawer title={headingOf(current.task)} titleId={titleId} onClose={onClose}>
       <div id={panelId}>
         <Step
           task={current}
@@ -413,6 +413,6 @@ export function CountTaskPanel({
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
       </div>
-    </FormDrawer>
+    </Drawer>
   );
 }

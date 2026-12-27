@@ -11,10 +11,6 @@
   gap: var(--sp-12);
 }
 
-.title {
-  margin: 0;
-}
-
 .photo {
   display: flex;
   gap: var(--sp-12);

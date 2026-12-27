@@ -14,7 +14,7 @@ import { placeOf } from "../../apps/ops/src/words/WordForm.tsx";
 import { WORD_LINES } from "../../src/domain/words/catalogue.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
 
 const REPLY: Word = {
   key: "message:care_after_hours_v1",
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  // The drawers open beside the page, as modal dialogs (../../packages/ui/FormDrawer.tsx).
+  // The drawers open beside the page, as modal dialogs (../../packages/ui/Drawer.tsx).
   openDialogsAsJsdomCan();
   answers = new Map([
     ["GET /api/words", () => Response.json({ words: [REPLY, HERO], published: null })],
@@ -213,6 +213,9 @@ describe("the Words page", () => {
     await press(copy.open("Top of the page, title"));
     expect(document.body.textContent).toContain(copy.versions.by("growth@maneman.test", "Mon 5 Oct"));
     await press(copy.form.toCode);
+    expect(document.body.querySelector("textarea")?.value).toBe(HERO.text);
+    // Used and not saved yet, so a press beside the drawer does not lose it.
+    pressBeside();
     expect(document.body.querySelector("textarea")?.value).toBe(HERO.text);
     expect(sent).toEqual([]);
     await press(EDITING.save);

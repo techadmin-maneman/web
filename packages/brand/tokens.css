@@ -81,9 +81,6 @@
   --hero-scrim: rgba(11, 18, 32, 0.3);
   --tap-tint: rgba(22, 35, 58, 0.08); /* what a finger touches, as it touches it */
   --scrim: rgba(11, 18, 32, 0.36); /* the page behind a drawer, a dialog or a search */
-  /* The page behind a sheet of the client's and the technician's apps, dark enough for the white Close that stands on
-     it above the sheet. Once those sheets close by a cross in their own head, delete this and draw them on --scrim. */
-  --sheet-scrim: rgba(11, 18, 32, 0.72);
   /* What floats over a page with no scrim, a menu or a message: its hairline and its shadow. */
   --shadow-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(11, 18, 32, 0.16);
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */

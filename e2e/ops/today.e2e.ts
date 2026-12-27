@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { answer, BOARD, chooseCity, fails, json, TASKS, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
-import { shell, tables } from "../../apps/ops/src/content.ts";
+import { shell } from "../../apps/ops/src/content.ts";
 import { tasks } from "../../apps/ops/src/content/tasks.ts";
 import { today as copy } from "../../apps/ops/src/content/today.ts";
 import { states } from "../../packages/ui/words.ts";
@@ -327,7 +327,7 @@ test("offers a city head their one city in the header, and reads the board for i
   await page.goto("/today");
   const picker = page.getByRole("banner").getByRole("button", { name: shell.city.label("Gurgaon") });
   await picker.click();
-  await expect(page.getByRole("banner").getByRole("button", { name: tables.allCities })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("option")).toHaveText(["Gurgaon"]);
   await expect(page.getByText("Friday 19 September · Gurgaon", { exact: true })).toBeVisible();
   await expect.poll(() => asked.at(-1)).toBe("?city=Gurgaon");
 });

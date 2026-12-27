@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Checkbox, ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -120,7 +120,7 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
       else setFailed(answer);
     });
   return (
-    <FormDrawer
+    <Drawer
       title={words.title(name)}
       busy={busy}
       onClose={props.onClose}
@@ -168,7 +168,7 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
         </div>
         <Refused failed={failed} errors={copy.errors} boxes={["note"]} />
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }
 

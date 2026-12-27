@@ -4,7 +4,7 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
@@ -51,7 +51,7 @@ export function AssignTask({
       else setFailed(answer);
     });
   return (
-    <FormDrawer title={copy.title} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
+    <Drawer title={copy.title} sub={formSubOf(task, subject)} busy={busy} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -87,6 +87,6 @@ export function AssignTask({
         </FormActions>
         <Refused failed={failed} errors={copy.errors} />
       </form>
-    </FormDrawer>
+    </Drawer>
   );
 }

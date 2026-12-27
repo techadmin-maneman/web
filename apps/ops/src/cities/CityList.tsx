@@ -16,7 +16,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { useState } from "react";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Drawer } from "@maneman/ui/Drawer";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { cities as words } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
@@ -202,7 +202,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
         />
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {opened !== undefined && (
-          <FormDrawer
+          <Drawer
             title={opened.name}
             onClose={() => {
               setOpen(null);
@@ -224,7 +224,7 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
                 void reread();
               }}
             />
-          </FormDrawer>
+          </Drawer>
         )}
       </Panel>
     </>

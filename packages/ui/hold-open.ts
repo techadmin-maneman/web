@@ -49,6 +49,14 @@ export const Held = createContext(false);
 /** Closes the drawer this is drawn in, as its cross does: what a Cancel given nothing else to do does. Null outside one. */
 export const CloseDrawer = createContext<(() => void) | null>(null);
 
+const nothing = () => undefined;
+
+/**
+ * Told of a change to what is filled in that is neither typed nor marked as chosen, as a line taken out or a day picked:
+ * the drawer this is drawn in then stays for a press outside it, as for words typed (./Drawer.tsx).
+ */
+export const DrawerChanged = createContext<() => void>(nothing);
+
 /** Whether a write, or anything in a drawer, holds it, and what HoldOpen gives its contents. */
 export function useHolds(): readonly [boolean, () => () => void] {
   const [holds, setHolds] = useState(0);

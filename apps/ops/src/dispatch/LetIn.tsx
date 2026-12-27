@@ -15,7 +15,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { visitDialogStyles as styles } from "../clients/index.ts";
-import { dispatch, CLOSE } from "../content.ts";
+import { dispatch } from "../content.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { dispatchApi } from "./dispatch-api.ts";
 
@@ -89,7 +89,7 @@ export function LetIn({
     onClose(done);
   };
   return (
-    <Drawer titleId="let-in-title" title={copy.title(technician)} close={CLOSE} onDismiss={dismiss}>
+    <Drawer titleId="let-in-title" title={copy.title(technician)} onClose={dismiss}>
       {done ? (
         <InlineMessage tone="saved">{copy.done(technician)}</InlineMessage>
       ) : (
