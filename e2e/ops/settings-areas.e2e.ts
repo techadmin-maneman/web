@@ -286,6 +286,12 @@ test.describe("the service area", () => {
 
     const drawer = page.getByRole("dialog");
     const launch = drawer.getByRole("combobox", { name: served.columns[3] });
+    // Words that name no day are not saved as no launch: Save goes to their box, and the drawer stays.
+    await launch.fill("31 Feb");
+    await launch.blur();
+    await drawer.getByRole("button", { name: served.save }).click();
+    await expect(launch).toBeFocused();
+    await expect(launch).toHaveAttribute("aria-invalid", "true");
     await launch.fill("2026-09-02");
     await launch.blur();
     const sent = posted(page, "/api/service-area");

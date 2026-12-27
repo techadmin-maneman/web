@@ -123,6 +123,14 @@ test("a consultation’s outcome asks whether the client is going ahead, and why
   await page.getByRole("button", { name: patch.kinds.french_lace, exact: true }).click();
   await page.getByLabel(patch.fitted).fill("2026-09");
   expect(await axeViolations(page)).toEqual([]);
+  // Words that name no day are not sent as a service nobody knows of: the close goes to their box, until it is emptied.
+  const serviced = page.getByRole("combobox", { name: patch.lastService });
+  await serviced.fill("31 Feb");
+  await stepAction(page).click();
+  await expect(serviced).toBeFocused();
+  await expect(serviced).toHaveAttribute("aria-invalid", "true");
+  expect(writesTo(fake, "outcome")).toEqual([]);
+  await serviced.fill("");
   await stepAction(page).click();
 
   await expect
