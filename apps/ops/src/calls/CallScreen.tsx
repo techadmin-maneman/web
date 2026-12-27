@@ -168,7 +168,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   );
   const { calls: read, waiting } = valueOfLoad(list) ?? { calls: NONE, waiting: 0 };
   const at = read.findIndex(({ id }) => id === call.id);
-  const { busy, came, agree, isWaiting, tell } = useAgree(call, onCall, read, city);
+  const { busy, came, agree, isWaiting, tell, keepOpen } = useAgree(call, onCall, read, city);
   const place = isWaiting && at >= 0 ? copy.place(at + 1, waiting) : null;
   const line = useInSight(came);
   useCallHead(call, !isWaiting, place);
@@ -195,7 +195,10 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
           {button}
         </PageActions>
       )}
-      <Parts call={call} score={<ScorePanel call={call} onCall={onCall} onSince={tell} settling={busy} />} />
+      <Parts
+        call={call}
+        score={<ScorePanel call={call} onCall={onCall} onSince={tell} onFirst={keepOpen} settling={busy} />}
+      />
       {phone && (between !== null || button !== false) && (
         <ActionBar className={styles.foot}>
           {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}

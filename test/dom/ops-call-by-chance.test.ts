@@ -3,6 +3,8 @@
 
 import { expect, it, vi } from "vitest";
 import { calls } from "../../apps/ops/src/content/calls.ts";
+import { said } from "../../apps/ops/src/content/said.ts";
+import { CLOSE } from "../../packages/ui/words.ts";
 import {
   alertSaid,
   ARJUN,
@@ -29,7 +31,8 @@ const { show, leave } = view;
  * Neha changes a line or the rules, agrees or writes a note, while two others, and Neha in another tab, change any of
  * it, again and again, and now and then an answer or a read is lost: what Neha says is kept only of the call as the
  * page showed it, nothing of the others' is written over that Neha was not told of, what Neha left alone stays as it
- * was put, and Neha is never told of a change of their own.
+ * was put, and Neha is never told of a change of their own. Until a review of Neha's is kept, there is still the call to
+ * agree with, once a drawer is shut too.
  */
 it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
   "loses no change of any of three people unseen, by chance: seed %i",
@@ -42,6 +45,8 @@ it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
     };
     const ANSWERS = ["yes", "partly", "no", "not_known"] as const;
     const nameOf = (by: string) => (by === ARJUN ? "Arjun" : by === KABIR ? "Kabir" : "Neha");
+    /** What Neha said in another tab since the page was opened. */
+    let elsewhere = 0;
     const parts = () => [...server.call.lines, ...server.call.never];
     const stands = () => new Map(parts().map((each) => [nameIn(each), wordsOf(each)]));
     /** What the other two, and Neha in another tab, do before the next press lands: nothing now and then, else up to three things. */
@@ -52,6 +57,7 @@ it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
         const line = server.call.lines[pick(server.call.lines.length)];
         const broken = server.call.never.flatMap((_, nth) => (pick(2) === 0 ? [nth] : []));
         const what = pick(5);
+        if (by === NEHA) elsewhere += 1;
         if (what === 0) review({ what: "agreed" }, by);
         else if (what < 4 && line !== undefined) {
           const answer = ANSWERS[pick(4)] ?? "yes";
@@ -81,7 +87,9 @@ it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
       [server.call, server.waiting, server.saves, server.made] = [CALL, ["c-1"], 0, new Set()];
       window.history.replaceState(null, "", "/calls/c-1");
       if (pick(2) === 0) others();
+      elsewhere = 0;
       await show();
+      const wasOpen = server.call.reviewed === null;
       const [before, seen] = [stands(), server.call.reviews];
       const mine = new Map<string, string>();
       const doing = (["line", "line", "rules", "note", "agreed"] as const)[pick(5)] ?? "line";
@@ -140,10 +148,21 @@ it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
         if (does === "note") break;
       }
       [server.isLost, server.deaf] = [false, 0];
-      if (isOver() && !isKept()) expect(server.call.last?.by, "nothing left to agree with").toBe(NEHA);
-      if (asksNothing()) expect(stands(), "nothing left to change").toEqual(new Map([...stands(), ...mine]));
+      if (isOver() && !isKept()) {
+        expect(server.call.last?.by, "nothing left to agree with").toBe(NEHA);
+        expect(drawnOn(view.page), "drawn as it stands").toEqual(stands());
+      }
+      if (asksNothing()) {
+        expect(stands(), "nothing left to change").toEqual(new Map([...stands(), ...mine]));
+        expect(drawnOn(view.page), "drawn as it stands").toEqual(stands());
+      }
       const both = new Map([...theirs, ...(server.saves > saved ? mine : [])]);
       expect(stands(), `round ${String(round)}, ${does}`).toEqual(both);
+      if (document.querySelector("dialog") !== null) await press(CLOSE);
+      if (document.querySelector("dialog") !== null) await press(said.unsaved.yes);
+      if (wasOpen && elsewhere === 0 && server.saves === 0) {
+        expect(button(copy.agree), "still theirs to agree with").toBeDefined();
+      }
     }
   },
 );

@@ -17,6 +17,7 @@ import {
   button,
   CALL,
   choose,
+  KABIR,
   listed,
   NEHA,
   plain,
@@ -163,6 +164,41 @@ describe("a call to review", () => {
     await settle();
     if (then !== "slow") await press(copy.agree);
     expect([window.location.pathname, server.call.reviews]).toEqual(["/calls/c-2", 2]);
+  });
+
+  it.each([
+    ["a line", ASKED, "Yes", null, "Agree and next"],
+    ["the rules", copy.rules, copy.broken, null, "Agree and next"],
+    ["a line, reviewed before they opened it", ASKED, "Yes", KABIR, ""],
+  ])("tells in the drawer of %s who was first, and shut unsaved leaves what there was to press", async (...each) => {
+    const [, of, chosen, before, left] = each;
+    if (before !== null) review({ what: "agreed" }, before);
+    await show();
+    await press(copy.changeLabel(of));
+    choose(chosen);
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.line.save);
+    expect(alertSaid()).toContain("Arjun agreed with this score");
+    await press(CLOSE);
+    await press(said.unsaved.yes);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(plain(view.actions.textContent)).toContain(left);
+    expect(button(copy.agree) !== undefined).toBe(left !== "");
+  });
+
+  it("gives nothing to agree with where somebody changed a call reviewed before, while a note was written", async () => {
+    review({ what: "agreed" }, KABIR);
+    await show();
+    await press(copy.note.title);
+    type("Ring in the evening.");
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.note.title);
+    expect(alertSaid()).toContain("Arjun agreed with this score");
+    expect(button(copy.agree)).toBeUndefined();
   });
 
   it("is reviewed, with no more to press, once they change a line after somebody else was first", async () => {

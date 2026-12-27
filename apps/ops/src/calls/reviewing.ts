@@ -121,9 +121,14 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
   // Told that somebody else was first, they may still agree, until the last word on the call is their own.
   const [told, setTold] = useState<{ readonly id: string; readonly reviews: number } | null>(null);
   const isTold = told?.id === call.id && !(call.reviews > told.reviews && call.last?.by === me);
+  const isWaiting = call.reviewed === null || isTold;
+  // One reviewed before they opened it was never theirs to agree with.
+  const keepOpen = ({ reviews }: Since) => {
+    if (isWaiting) setTold({ id: call.id, reviews });
+  };
   const tell = (since: Since) => {
     setCame({ what: "first", since });
-    setTold({ id: call.id, reviews: since.reviews });
+    keepOpen(since);
   };
   // Somebody else's review takes the call off the list read again: what comes after it is known from the one it was on.
   const wasOn = useRef(read);
@@ -161,7 +166,9 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
     came,
     agree,
     /** Whether the call still waits for them, reviewed by somebody else or not. */
-    isWaiting: call.reviewed === null || isTold,
+    isWaiting,
+    /** Somebody else was first, as the drawer they are in tells them: the call stays open to agree with behind it. */
+    keepOpen,
     /** Forgets what came of the press before; what was said since a drawer opened, where it tells of it, is told. */
     tell: (since: Since | null) => {
       if (since === null) setCame(null);

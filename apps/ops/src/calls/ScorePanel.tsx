@@ -281,6 +281,8 @@ export function ScorePanel(props: {
    * not true of what is saved next.
    */
   readonly onSince: (since: Since | null) => void;
+  /** Somebody else was first where a line or the rules were saved. */
+  readonly onFirst: (since: Since) => void;
   readonly settling: boolean;
 }) {
   const { call, onCall } = props;
@@ -321,8 +323,8 @@ export function ScorePanel(props: {
           {onOpen !== null && <Acts call={call} onOpen={onOpen} />}
         </div>
       </Settling>
-      {line !== undefined && <LineDrawer {...drawer} line={line} />}
-      {open?.what === "rules" && <RulesDrawer {...drawer} />}
+      {line !== undefined && <LineDrawer {...drawer} onFirst={props.onFirst} line={line} />}
+      {open?.what === "rules" && <RulesDrawer {...drawer} onFirst={props.onFirst} />}
       {open?.what === "note" && <NoteDrawer {...drawer} onSince={props.onSince} />}
       {open?.what === "keep" && (
         <KeepCaller

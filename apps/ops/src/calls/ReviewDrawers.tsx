@@ -33,6 +33,10 @@ export interface DrawerProps {
   readonly onCall: (call: Call) => void;
   readonly onClose: () => void;
 }
+export interface ReviewProps extends DrawerProps {
+  /** Somebody else was first where it was saved. */
+  readonly onFirst: (since: Since) => void;
+}
 
 const scoreWords = (score: number | null): string => (score === null ? calls.notScored : String(score));
 
@@ -53,7 +57,7 @@ function First({ since, line }: { readonly since: Since; readonly line: string |
 
 /** Saves a verdict of the call as it is shown, having said all that others changed of it since the drawer opened. */
 function ReviewDrawer(
-  props: DrawerProps & {
+  props: ReviewProps & {
     readonly title: string;
     /** The line it changes; null for the rules. */
     readonly line: string | null;
@@ -94,7 +98,8 @@ function ReviewDrawer(
         return;
       }
       if (sent.what !== "kept") {
-        setRefused(sent.what === "refused" ? sent.failure : null);
+        if (sent.what === "first") props.onFirst(sent.since);
+        else setRefused(sent.failure);
         return;
       }
       const now = await callsApi.call(call.id);
@@ -174,7 +179,7 @@ function LineBoxes(props: {
   );
 }
 
-export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Line }) {
+export function LineDrawer({ line, ...props }: ReviewProps & { readonly line: Line }) {
   const { call } = props;
   // Null until they choose otherwise than it stands: what somebody else put meanwhile is then shown, and kept. Where it
   // may stand otherwise than it is shown, what they choose is theirs whatever it is.
@@ -258,7 +263,7 @@ const brokenIn = (never: Call["never"], changed: ReadonlyMap<number, boolean>): 
   never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : []));
 
 /** The rules this person changed, over the call as it now stands: what somebody else marked first is shown, and kept. */
-export function RulesDrawer(props: DrawerProps) {
+export function RulesDrawer(props: ReviewProps) {
   const { never, lines, first_score: first } = props.call;
   const [changed, setChanged] = useState<ReadonlyMap<number, boolean>>(new Map());
   const broken = new Set(brokenIn(never, changed));

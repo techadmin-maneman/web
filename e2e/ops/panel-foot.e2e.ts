@@ -98,6 +98,8 @@ for (const { name, widths, path, panel, answers } of ENDS)
           }
           // The fold grows to its height.
           await its.evaluate((each) => Promise.all(each.getAnimations({ subtree: true }).map((one) => one.finished)));
-          expect(await roomBeneath(its), isOpen ? "open" : "shut").toBeGreaterThanOrEqual(12);
+          const [room, how] = [await roomBeneath(its), isOpen ? "open" : "shut"];
+          expect(room, how).toBeGreaterThanOrEqual(12);
+          expect(room, `${how}, given room twice`).toBeLessThanOrEqual(24);
         }
       });
