@@ -168,6 +168,10 @@ export async function calendarHolds(
     for (const fault of await faultsOf(panel, text)) wrong.push(`${at}: ${fault}`);
     const before = await placesOf(panel);
     if ((await name.count()) === 0) return void wrong.push(`${at}: its month's name opens no year`);
+    // Scrolled to as a person does, whose wheel or finger says so: brought by the page to the spot last pressed, it would be
+    // taken for a second tap there (packages/ui/second-tap.ts).
+    await name.scrollIntoViewIfNeeded();
+    await name.dispatchEvent("wheel");
     await name.click();
     await expect(panel.getByRole("grid", { name: /^\d{4}$/ })).toBeVisible();
     for (const fault of await faultsOf(panel, text)) wrong.push(`${at}, on the year: ${fault}`);
@@ -181,6 +185,7 @@ export async function calendarHolds(
     await page.setViewportSize({ width, height });
     await (await opener()).click();
     await expect(panel.getByRole("grid").first(), size).toBeVisible();
+    await expect(page.locator("dialog[data-unread]"), size).toHaveCount(0);
     for (const text of TEXTS) {
       await texted(text);
       await measure(text, `${size}, text at ${String(text * 100)}%`);
