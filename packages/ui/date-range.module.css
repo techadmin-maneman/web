@@ -20,6 +20,7 @@
 
   /* One line high, and what has no room on it wraps out of sight: the count before the mark, the days never. */
   .line {
+    composes: held from "./pressed.module.css";
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;

@@ -21,6 +21,8 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
 
+vi.mock("../../packages/web-kit/clock.ts", () => ({ apiNow: () => Date.parse("2026-10-10T06:00:00Z") }));
+
 const sent = vi.fn<(day: string) => void>();
 const HELD = "2026-10-20";
 

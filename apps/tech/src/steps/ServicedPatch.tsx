@@ -13,7 +13,7 @@ import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
 import { Chips } from "./ProfileFields.tsx";
 import shared from "./steps.module.css";
-import { sayNow } from "../lang/words.ts";
+import { sayNow } from "../lang/index.ts";
 import styles from "./profile-fields.module.css";
 
 type Serviced = NonNullable<ProfileRequest["hair_patch"]>;

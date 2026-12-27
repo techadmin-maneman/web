@@ -13,7 +13,7 @@ import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
-import { sayNow } from "../lang/words.ts";
+import { sayNow } from "../lang/index.ts";
 import shared from "./steps.module.css";
 
 const copy = steps.currentPatch;

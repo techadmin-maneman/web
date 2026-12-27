@@ -10,6 +10,7 @@ import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { leave as techCopy } from "../../apps/tech/src/content.ts";
 import { SessionContext, type Session } from "../../apps/tech/src/session.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays, openPanel } from "./pickers.ts";
 import { answered } from "./render-hook.ts";
@@ -80,7 +81,10 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   vi.useFakeTimers({ now: new Date("2027-10-01T06:00:00Z"), toFake: ["Date"] });
   // Who is signed in is unknown, so every action is shown and the API refuses what it must.
-  vi.stubGlobal("fetch", () => Promise.resolve(new Response("{}", { status: 500 })));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => Promise.reject(new TypeError("offline"))),
+  );
   sent.length = 0;
   page = document.createElement("div");
   document.body.append(page);

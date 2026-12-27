@@ -29,6 +29,7 @@ const READS = [
   "apps/ops/src/lib/go-on-from.ts",
   "apps/ops/src/lib/older-pages.ts",
   "apps/ops/src/tasks/AskDecision.tsx",
+  "packages/ui/DatePicker.tsx",
   "packages/ui/DateRangePanel.tsx",
   "packages/ui/Messages.tsx",
   "packages/ui/hold-open.ts",
