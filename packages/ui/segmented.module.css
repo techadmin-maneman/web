@@ -1,12 +1,12 @@
 /* A view of a few (./Segmented.tsx): the options in one track, each as wide as the widest and on one row, the chosen one
-   a white tile that slides to it. An app says whether the track fills its line and how tall its options are. */
+   a white tile that slides to it. Where a longer word would be cut, it takes room from the shorter. An app says whether the track fills its line and how tall its options are. */
 
 @layer base, ui;
 
 @layer ui {
   .track {
     display: var(--segmented-display);
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(min-content, 1fr);
     grid-auto-flow: column;
     max-width: 100%;
     padding: var(--sp-4);
@@ -30,16 +30,24 @@
     border-radius: var(--radius-inner);
     background: none;
     color: var(--ui-text);
-    font-size: var(--fs-14);
+    font-size: min(var(--fs-14), var(--type-segment-max));
     font-weight: var(--weight-medium);
     cursor: pointer;
   }
 
-  /* Drawn inside the track's padding, and answering a tap the track's full height. */
+  /* Drawn inside the track's padding, and answering a tap to the track's own edges. */
   .segment::after {
     content: "";
     position: absolute;
     inset: calc(-1 * var(--sp-4)) 0;
+  }
+
+  .segment:first-child::after {
+    left: calc(-1 * var(--sp-4));
+  }
+
+  .segment:last-child::after {
+    right: calc(-1 * var(--sp-4));
   }
 
   /* Over the tile that slides beneath them. */

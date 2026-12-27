@@ -152,6 +152,7 @@
   --type-tab-max: 4.1vw;
   --type-weekday-max: 5vw;
   --type-day-max: 8vw;
+  --type-segment-max: 8vw; /* two or three choices side by side in one track */
   --type-drive-max: 4.4vw; /* a drive's one line on a day's hours */
 
   /* ---- Fixed spaces: a 4-point scale, and a 2 px step for what sits against a line ---------------- */

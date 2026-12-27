@@ -372,8 +372,11 @@
     }
   }
 
-  /* As tall as the pills beside it (./pill.module.css); its edge stays a field's. */
-  :is(.select, .day).pill {
+  /* As tall as the pills beside it, its words as large (./pill.module.css); its edge stays a field's. No heavier than
+     one class, so a list drawn as its icon keeps its own size (./table-tools.module.css). */
+  :where(.select, .day).pill {
+    --type-body-size: var(--pill-text);
+
     height: var(--pill-height);
     min-height: var(--pill-height);
   }
