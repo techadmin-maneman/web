@@ -158,6 +158,8 @@
   }
 
   .opens {
+    composes: held from "./pressed.module.css";
+
     min-height: max(var(--row-min-height), var(--touch));
     cursor: pointer;
   }
@@ -365,16 +367,15 @@
     }
   }
 
-  /* On this ground the mark's own would be lost, and quiet words and late ones take the inks that read on it. */
+  .current {
+    composes: chosen from "./pressed.module.css";
+  }
+
+  /* On this ground the mark's own would be lost. */
   .current,
   .opens:not(:disabled):active {
     --row-ground: var(--ui-pressed);
     --initials-ground: var(--ui-raised);
-    --ui-text-muted: var(--ui-text-pressed);
-    --ui-text-soft: var(--ui-text-pressed);
-    --status-note: var(--ui-text-pressed);
-    --status-error: var(--status-error-pressed);
-    --ui-error: var(--status-error-pressed);
   }
 
   /* ---- On its way: bars where the words will stand ------------------------------------------------------------- */

@@ -33,13 +33,18 @@ function sent(route: Route): { method: string; pathname: string } {
   return { method: request.method(), pathname: new URL(request.url()).pathname };
 }
 
-export const json =
-  (body: unknown, status = 200): Answer =>
-  (route) => {
+/** The replies that refuse a call (decidedBy). */
+const refusals = new WeakSet<Answer>();
+
+export function json(body: unknown, status = 200): Answer {
+  const reply: Answer = (route) => {
     const { method, pathname } = sent(route);
     assertInContract("ops", method, pathname, status, body);
     return route.fulfill({ status, json: body });
   };
+  if (status >= 400) refusals.add(reply);
+  return reply;
+}
 
 /** A reply with no body, as a 204 is. */
 export const empty =
@@ -75,6 +80,10 @@ export function changedBy(before: unknown, after: unknown, reply?: Answer): Reco
   const kept = keeping(before);
   return { read: kept.read, write: kept.to(after, reply) };
 }
+
+/** As changedBy, for a page's decision: accepted, `after` is read from then on; refused, the list stays as it was. */
+export const decidedBy = (before: unknown, after: unknown, reply: Answer): Record<"read" | "write", Answer> =>
+  refusals.has(reply) ? { read: json(before), write: reply } : changedBy(before, after, reply);
 
 export const jpeg =
   (body: Buffer): Answer =>

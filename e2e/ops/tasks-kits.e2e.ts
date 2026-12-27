@@ -2,8 +2,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { json, type OpsReply } from "./fixtures.ts";
-import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
+import { changedBy, json, type OpsReply } from "./fixtures.ts";
+import { CLOSABLE, detail, keptBoard, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { KITS, NO_ITEMS, THEIR_ITEMS } from "./fixtures/kits.ts";
 import { FAIZAN, IMRAN } from "./technicians-fixtures.ts";
@@ -83,10 +83,12 @@ test("lists a technician's asks, for items and to move a visit, and declines the
     ],
   };
   const declined: unknown[] = [];
+  const kept = keptBoard(board);
   await open(page, board, NO_ALERTS, {
+    "GET /api/tasks": kept.read,
     "POST /api/technicians/{id}/kit/requests/{request}/decline": async (route) => {
       declined.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown });
-      await json({ ...NO_ITEMS, has_kit: true })(route);
+      await kept.gone(json({ ...NO_ITEMS, has_kit: true }))(route);
     },
   });
   await expect
@@ -178,10 +180,14 @@ test("leaves out what the warehouse holds for those who do not see it", async ({
 });
 
 test("sends the items a technician asked for from the task, less what the warehouse has not got", async ({ page }) => {
-  await open(page, requested(300), NO_ALERTS, {
+  const board = requested(300);
+  const sentOff = json({ ...THEIR_ITEMS, request: null });
+  const { read, write } = changedBy(board, { ...board, groups: [] }, sentOff);
+  await open(page, board, NO_ALERTS, {
+    "GET /api/tasks": read,
     "GET /api/kit-templates": json(KITS),
     "GET /api/technicians/{id}/kit": json(THEIR_ITEMS),
-    "POST /api/technicians/{id}/kit/deliveries": json({ ...THEIR_ITEMS, request: null }),
+    "POST /api/technicians/{id}/kit/deliveries": write,
   });
   const drawer = await detail(page, "Imran Qureshi");
   await drawer.getByRole("button", { name: kits.tab.send }).click();

@@ -73,13 +73,63 @@ const INKS = [
   "--ui-error: var(--status-error-pressed)",
 ];
 
-it("takes the pressed ground's inks wherever a row, a fold or a table's row is on it", () => {
-  const without = SHEETS.flatMap((sheet) =>
-    rulesOf(sheet)
-      .filter(([, body]) => body.includes("--row-ground: var(--ui-pressed)"))
-      .filter(([, body]) => !INKS.every((ink) => body.includes(ink)))
-      .map(([selector]) => `${sheet} ${selector}`),
-  );
+const PRESSED = "packages/ui/pressed.module.css";
+
+it("sets every one of the pressed ground's inks in the one rule its parts compose", () => {
+  const rules = rulesOf(PRESSED).filter(([, body]) => body.includes("--ui-text-pressed"));
+  expect(rules).toHaveLength(1);
+  for (const ink of INKS) expect(rules[0]?.[1]).toContain(ink);
+});
+
+const STYLES = ["packages/ui", "apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"].flatMap((root) =>
+  readdirSync(root, { recursive: true, encoding: "utf8" })
+    .map((file) => `${root}/${file.replaceAll("\\", "/")}`)
+    .filter((file) => file.endsWith(".css") && !file.includes("node_modules")),
+);
+
+/** What rests on the pressed ground in words of --ui-text or in none, its quiet words nowhere on it. */
+const AT_REST = new Set([
+  "packages/ui/base.css --document-hover",
+  "packages/ui/list-row.module.css --row-mark-ground",
+  "apps/app/src/home/home.module.css background",
+  "apps/ops/src/styles/tokens.css --initials-ground",
+  "apps/ops/src/styles/tokens.css --loading-ground",
+  "apps/ops/src/styles/tokens.css --segmented-track",
+]);
+
+/** The shared inks each class of a stylesheet composes, by the class. */
+function composedIn(sheet: string): ReadonlyMap<string, ReadonlySet<string>> {
+  const composed = new Map<string, Set<string>>();
+  for (const [selectors, body] of rulesOf(sheet))
+    for (const [, name = ""] of body.matchAll(/composes: (\w+) from "\.\/pressed\.module\.css"/g))
+      for (const [, each = ""] of selectors.matchAll(/\.([\w-]+)/g))
+        composed.set(each, (composed.get(each) ?? new Set()).add(name));
+  return composed;
+}
+
+/** What puts a part on the ground, by its selector: the name of the shared inks it needs, or any where it says none. */
+const inksFor = (selector: string): RegExp => {
+  if (selector.includes(":has(")) return /^holds$/;
+  if (selector.includes(":active")) return /^held$/;
+  return selector.includes("[aria-expanded") ? /^opened$/ : /./;
+};
+
+it("gives its inks to every part that takes the pressed ground, in every stylesheet", () => {
+  const without = STYLES.flatMap((sheet) => {
+    const composed = composedIn(sheet);
+    return rulesOf(sheet).flatMap(([selectors, body]) =>
+      [...body.matchAll(/(?:^|[;\s])([\w-]+):\s*var\(--ui-pressed\)/g)]
+        .filter(([, property = ""]) => !AT_REST.has(`${sheet} ${property}`))
+        .flatMap(() => selectors.split(/,(?![^(]*\))/).map((selector) => selector.trim()))
+        .filter((selector) => {
+          const names = [...selector.matchAll(/\.([\w-]+)/g)].flatMap(([, each = ""]) => [
+            ...(composed.get(each) ?? []),
+          ]);
+          return !names.some((name) => inksFor(selector).test(name));
+        })
+        .map((selector) => `${sheet} ${selector}`),
+    );
+  });
   expect(without).toEqual([]);
 });
 

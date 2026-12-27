@@ -194,10 +194,12 @@ for (const phone of [false, true]) {
 
 test("asks for Finance’s own words for any other reason", async ({ page }) => {
   const sent: unknown[] = [];
+  const board = keptBoard(boardOf(LEFT));
   await open(page, boardOf(LEFT), undefined, {
+    "GET /api/tasks": board.read,
     [CLOSE]: async (route) => {
       sent.push(route.request().postDataJSON());
-      await empty()(route);
+      await board.gone()(route);
     },
   });
   const drawer = await openClose(page);
