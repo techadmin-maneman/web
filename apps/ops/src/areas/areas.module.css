@@ -322,3 +322,8 @@
 .section > legend + * {
   margin-top: 0;
 }
+
+/* A state brings its own room above, which is all it has here too, as in any panel. */
+.section > legend + [data-roomed] {
+  margin-top: calc(-1 * var(--sp-16));
+}

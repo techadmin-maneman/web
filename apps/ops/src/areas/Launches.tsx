@@ -119,21 +119,23 @@ export function LaunchList() {
           }}
         />
       )}
-      <ul className={shared.launchList}>
-        {launches.map((launch) => (
-          <LaunchRow
-            key={launch.id}
-            launch={launch}
-            onCancel={
-              mayCancel && launch.state === "scheduled"
-                ? () => {
-                    setAsking(launch);
-                  }
-                : null
-            }
-          />
-        ))}
-      </ul>
+      {launches.length > 0 && (
+        <ul className={shared.launchList}>
+          {launches.map((launch) => (
+            <LaunchRow
+              key={launch.id}
+              launch={launch}
+              onCancel={
+                mayCancel && launch.state === "scheduled"
+                  ? () => {
+                      setAsking(launch);
+                    }
+                  : null
+              }
+            />
+          ))}
+        </ul>
+      )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </AreaSection>
   );

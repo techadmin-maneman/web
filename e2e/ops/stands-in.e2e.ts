@@ -1,5 +1,5 @@
 // What stands in for a thing is as tall as it, and where it will be, so nothing moves under a finger as it comes; an
-// empty list's line starts where its section's title does.
+// empty list's line stands where any panel's does.
 
 import type { Locator } from "@playwright/test";
 import { areas } from "../../apps/ops/src/content/areas.ts";
@@ -53,5 +53,19 @@ for (const size of SIZES) {
     const tile = page.getByText(areas.launches.none, { exact: true }).locator("..");
     const title = page.getByText(areas.launches.title, { exact: true }).first();
     expect((await box(tile)).x).toBeCloseTo((await box(title)).x, 0);
+    // And as far beneath its head, and from the panel's foot, as any panel's.
+    const rooms = await tile.evaluate((drawn) => {
+      const panel = drawn.closest("[data-panel]");
+      const head = panel?.querySelector("[data-panel-head]");
+      const at = drawn.getBoundingClientRect();
+      return [
+        at.top - (head?.getBoundingClientRect().bottom ?? 0),
+        (panel?.getBoundingClientRect().bottom ?? 0) - at.bottom,
+      ];
+    });
+    // At a desk its panel is as tall as the one beside it; its foot's 17 px are the room and the panel's edge.
+    expect(rooms.map(Math.round).slice(0, size.width === 390 ? 2 : 1)).toEqual(
+      [16, 17].slice(0, size.width === 390 ? 2 : 1),
+    );
   });
 }
