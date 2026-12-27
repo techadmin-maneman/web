@@ -33,7 +33,7 @@ interface RunAnswer {
   conclusion: string | null;
   head_sha: string;
   head_repository: { full_name: string } | null;
-  pull_requests: { number: number }[];
+  pull_requests: { number: number; base: { ref: string; repo: { url: string } } }[];
 }
 interface JobsAnswer {
   jobs: { name: string; conclusion: string | null }[];
@@ -88,7 +88,9 @@ async function newestRun(): Promise<RunAnswer | undefined> {
 }
 
 const run = runId === "" ? await newestRun() : ((await github("GET", `/actions/runs/${runId}`)) as RunAnswer);
-const [first] = run?.pull_requests ?? [];
+// A branch may ask to merge into several, a fork of ours among them, whose numbers are not ours.
+const ours = (run?.pull_requests ?? []).filter(({ base }) => base.repo.url === `${api}/repos/${repository}`);
+const first = ours.find(({ base }) => base.ref === "main") ?? ours[0];
 if (run === undefined || first === undefined) {
   console.log("no run of ci on a pull request: nothing to merge");
   process.exit(0);
