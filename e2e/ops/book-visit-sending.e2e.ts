@@ -211,5 +211,9 @@ for (const answered of ["letGo", "keep"] as const) {
     await page.mouse.click(...spot);
     await page.waitForTimeout(600);
     expect(bookings).toBe(1);
+    if (answered === "keep") return;
+    // Book stands there: another press, now it can be read, is one of its own.
+    await page.mouse.click(...spot);
+    await expect.poll(() => bookings).toBe(2);
   });
 }
