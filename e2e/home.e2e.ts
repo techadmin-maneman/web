@@ -510,8 +510,8 @@ test.describe("home sections", () => {
     await expect(comparison.getByText(ours ?? "", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
-  // A finger's 44 px for every choice, inside the track's own edge (the brief, "Accessibility").
-  test("the phone's choices are each 44 px tall", async ({ page }) => {
+  // Each is drawn 40 px inside its track, and answers a finger across the track's whole 48.
+  test("the phone's choices each answer a finger across 48 px", async ({ page }) => {
     test.skip(!narrow(page.viewportSize()?.width), "a laptop draws no choices");
     await page.goto("/");
     for (const [section, label] of [
@@ -522,11 +522,16 @@ test.describe("home sections", () => {
       await block.scrollIntoViewIfNeeded();
       const buttons = block.getByRole("group", { name: label }).getByRole("button");
       await expect(buttons.first()).toBeVisible();
-      for (const height of await buttons.evaluateAll((all) =>
-        all.map((button) => button.getBoundingClientRect().height),
-      )) {
-        expect(height).toBeGreaterThanOrEqual(44);
-      }
+      const reached = await buttons.evaluateAll((all) =>
+        all.map((button) => {
+          button.scrollIntoView({ block: "center" });
+          const { left, top, width } = button.getBoundingClientRect();
+          const rows = Array.from({ length: 80 }, (_, row) => top - 16 + row + 0.5);
+          return rows.filter((y) => document.elementFromPoint(left + width / 2, y)?.closest("button") === button)
+            .length;
+        }),
+      );
+      for (const height of reached) expect(height).toBeGreaterThanOrEqual(48);
     }
   });
 
