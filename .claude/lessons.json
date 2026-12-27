@@ -8442,6 +8442,19 @@
    "added": "2026-12-27",
    "ref": "test/node/front-ends/row-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M719",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a text style changed inside a shared table or list part: every row is measured against rows whose other cells hold a second line, at every width where a column gives way, and every browser file that asks for rows alike (git grep expectRowsAlike) runs by name before the review",
+   "source": "PR 72, CI on fc2927a8c",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/technicians-pay-grade.e2e.ts",
+   "automate": "test"
   }
  ]
 }
