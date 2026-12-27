@@ -9,6 +9,7 @@ export type Kind = OpsReply<"/api/call-kinds/{kind}">["kind"];
 type Shape = NonNullable<Kind["live"]>["shape"];
 type Agent = NonNullable<Kind["agent"]>;
 export type KindList = OpsReply<"/api/call-kinds">;
+export type Tries = OpsReply<"/api/call-kinds/{kind}/tries">;
 
 const NEHA = { by: "neha.kapoor@maneman.test", at: "2027-08-31T06:00:00.000Z" };
 const ARJUN = { by: "arjun.rao@maneman.test", at: "2027-08-24T06:00:00.000Z" };
@@ -69,6 +70,65 @@ export const DEMO_BOOKING: Kind = {
     { version: 1, approved: ARJUN, changes: null },
   ],
 };
+
+type Caller = Tries["callers"][number];
+const caller = (
+  name: string,
+  is: Caller["is"],
+  now: number | null,
+  next: number | null,
+  why: string | null = null,
+) => ({
+  ...{ id: name, name, part: "In the middle of something.", goes_well: "It asks when to call.", is, why, broken: [] },
+  now: now === null ? null : { id: `${name} now`, score: now },
+  next: next === null ? null : { id: `${name} next`, score: next },
+});
+const HOME = caller("Has to ask at home", "same", 80, 80);
+const PRICE = caller("Asks the price twice", "better", 75, 88, "It now says the technician tells them.");
+const AT_REST: Tries = {
+  ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [] },
+  hours: { opens: 600, closes: 1140, rings: "now" },
+};
+/** How the kind's test calls stand: none made of the draft, none that did worse, one that did, and at their longest. */
+export const TRIES = {
+  none: AT_REST,
+  good: {
+    ...{ ...AT_REST, stands: "as_good", averages: { now: 78, next: 84 } },
+    callers: [
+      caller("Busy, call later", "same", 80, 80),
+      HOME,
+      PRICE,
+      caller("Speaks only Hindi", "better", 77, 88, "It stayed in Hindi."),
+    ],
+  },
+  worse: {
+    ...{ ...AT_REST, stands: "worse", averages: { now: 78, next: 79 } },
+    callers: [
+      caller("Busy, call later", "worse", 80, 70, "It asked for a day after they said they were in a meeting."),
+      HOME,
+      PRICE,
+      caller("Speaks only Hindi", "not_rung", 75, null),
+    ],
+  },
+  long: {
+    ...{ ...AT_REST, stands: "worse", averages: { now: 90, next: 40 } },
+    callers: [
+      {
+        ...caller(
+          "Has to ask everybody at home before saying yes to anything",
+          "worse",
+          100,
+          0,
+          "It named a sum. ".repeat(12),
+        ),
+        broken: ["Never say what a patch or a visit costs, or that it is cheaper than anywhere else"],
+      },
+      caller("Rohini-Ghaziabad-Faridabad-Gurugram-Noida", "worse", 100, 45, "It asked for the day at once."),
+      caller("Speaks only Hindi", "rung", null, 75),
+      caller("Asks the price twice", "not_rung", 75, null),
+    ],
+  },
+} satisfies Record<string, Tries>;
 
 export const NOT_WRITTEN: Kind = {
   ...DEMO_BOOKING,

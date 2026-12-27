@@ -190,15 +190,17 @@ function Approval(props: Props & { readonly tries: Tries }) {
   const today = todayInIndia(apiNow());
   const { stands } = tries;
   const isTested = stands === "as_good" || stands === "nothing_to_compare";
+  const isKept = !isBlocked && stands === "worse";
   const foot = (
     <>
-      <CancelButton disabled={busy} onClick={props.onClose} />
+      {/* "Keep changing" is the way out where it stands. */}
+      {!isKept && <CancelButton disabled={busy} onClick={props.onClose} />}
       {!isBlocked && (
-        <Button variant={stands === "worse" ? "secondary" : APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
+        <Button variant={isKept ? "secondary" : APPROVE_LOOK} busy={busy} onClick={() => void approve()}>
           {isTested || stands === "nothing_said" ? copy.approve.button : copy.approve.anyway}
         </Button>
       )}
-      {!isBlocked && stands === "worse" && (
+      {isKept && (
         <Button variant="primary" disabled={busy} onClick={props.onClose}>
           {copy.approve.keep}
         </Button>

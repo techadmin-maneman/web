@@ -8,7 +8,7 @@ import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import type { Kind, Shape, Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { CLOSE, states } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, states } from "../../packages/ui/words.ts";
 import { countedIn } from "../../src/policy/call-tries.ts";
 import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -743,7 +743,8 @@ describe("a kind of call's approval, by its test calls", () => {
     tries = WORSE;
     await open();
     await press(button);
-    expect(namesOf([button, anyway, keep])).toEqual([anyway, keep]);
+    // The way out is "Keep changing" alone, so that both stand in one row on a phone.
+    expect(namesOf([button, anyway, keep, DISMISS.cancel])).toEqual([anyway, keep]);
     await press(keep);
     expect([document.querySelector("dialog"), kind.live?.version, sent]).toEqual([null, 1, []]);
     await press(button);
