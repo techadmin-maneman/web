@@ -33,6 +33,8 @@
   /* A picker's parts run to its edges, and each keeps its own room. */
   .picker {
     padding: 0;
+    /* What the keyboard goes to stops above the acts at its foot, their room and their line. */
+    scroll-padding-bottom: calc(max(2lh, var(--touch)) + var(--sp-28));
   }
 
   /* Its own scroll bar, added to its width and not taken from it. */

@@ -5,10 +5,28 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-const WIDTHS = [320, 360, 390, 620, 700, 768, 1440];
+/** The windows it is walked in, by how it opens and stands in them: each a test of its own, so none is long. */
+export const WINDOWS = {
+  "on phones": [
+    [320, 800],
+    [360, 800],
+    [390, 664],
+  ],
+  // The first is the narrowest beside a phone's.
+  "in narrow windows": [
+    [601, 900],
+    [620, 900],
+    [700, 900],
+    [768, 900],
+  ],
+  // The last two: a phone on its side, and a desk's window drawn low.
+  "in wide and low windows": [
+    [1440, 900],
+    [844, 390],
+    [1440, 320],
+  ],
+} as const;
 const TEXTS = [1, 1.3, 2];
-/** The last width at which a period opens in a sheet (packages/brand/breakpoints.ts). */
-const PHONE = 600;
 
 /** What is wrong with the panel as it stands, in words, for a browser's text `text` times its ordinary size. */
 const faultsOf = (panel: Locator, text: number): Promise<string[]> =>
@@ -66,9 +84,12 @@ const faultsOf = (panel: Locator, text: number): Promise<string[]> =>
         if (!isInLine(each) && tops.size > 1) faults.push(`"${word}" is broken in two`);
       }
     }
-    // What is scrolled beneath a sheet's foot is not seen there: words are held against those they scroll with.
+    // What is scrolled beneath a foot is not seen there: words are held against those they scroll with.
     const scrollerOf = (each: Element | null): Element | null =>
-      each === null || each === frame || /auto|scroll/.test(getComputedStyle(each).overflowY)
+      each === null ||
+      each === frame ||
+      /auto|scroll/.test(getComputedStyle(each).overflowY) ||
+      getComputedStyle(each).position === "sticky"
         ? each
         : scrollerOf(each.parentElement);
     seen.forEach((one, index) => {
@@ -106,6 +127,12 @@ const faultsOf = (panel: Locator, text: number): Promise<string[]> =>
       const last = acts?.getBoundingClientRect();
       const on = last && document.elementFromPoint((last.left + last.right) / 2, (last.top + last.bottom) / 2);
       if (acts === undefined || !on || !acts.contains(on)) faults.push("its last act cannot be reached");
+      // A day or a month the keyboard goes to is not left beneath the foot.
+      const day = shown.filter((each) => each.matches("[role=grid] button:enabled")).at(-1);
+      day?.focus();
+      const at = day?.getBoundingClientRect();
+      const seenAt = at && document.elementFromPoint((at.left + at.right) / 2, at.bottom - 2);
+      if (day === undefined || !seenAt || !day.contains(seenAt)) faults.push("its last day is focused out of sight");
     }
     return [...new Set(faults)];
   }, text);
@@ -120,10 +147,15 @@ const placesOf = (panel: Locator): Promise<string> =>
   });
 
 /**
- * Holds the panel called `label` at every width and text size, on its days and on its year. `opener` brings its button on
- * screen at the width the page then has.
+ * Holds the panel called `label` in each of the windows and at every text size, on its days and on its year. `opener`
+ * brings its button on screen at the width the page then has.
  */
-export async function calendarHolds(page: Page, label: string, opener: () => Promise<Locator>): Promise<void> {
+export async function calendarHolds(
+  page: Page,
+  windows: (typeof WINDOWS)[keyof typeof WINDOWS],
+  label: string,
+  opener: () => Promise<Locator>,
+): Promise<void> {
   const wrong: string[] = [];
   const texted = (text: number) =>
     page.evaluate(async (text) => {
@@ -144,13 +176,14 @@ export async function calendarHolds(page: Page, label: string, opener: () => Pro
     await page.keyboard.press("Escape");
     await expect(name).toBeFocused();
   };
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: width <= PHONE ? 800 : 900 });
+  for (const [width, height] of windows) {
+    const size = `${String(width)} x ${String(height)}`;
+    await page.setViewportSize({ width, height });
     await (await opener()).click();
-    await expect(panel.getByRole("grid").first(), `${String(width)} px`).toBeVisible();
+    await expect(panel.getByRole("grid").first(), size).toBeVisible();
     for (const text of TEXTS) {
       await texted(text);
-      await measure(text, `${String(width)} px, text at ${String(text * 100)}%`);
+      await measure(text, `${size}, text at ${String(text * 100)}%`);
     }
     await texted(1);
     // Escape again closes the panel alone.

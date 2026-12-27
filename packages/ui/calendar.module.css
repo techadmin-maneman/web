@@ -33,7 +33,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--sp-16);
+    gap: var(--sp-16) clamp(var(--sp-8), 100% - 2 * var(--month), var(--sp-16));
   }
 
   /* Its days, and the year over them, asked how much text its width holds. */

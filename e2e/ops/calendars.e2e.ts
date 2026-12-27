@@ -1,16 +1,19 @@
 // The console's periods, each on its own screen, at every width and text size (../calendars.ts): one for each way a period
-// stands. The activity's is walked beside its data (./activity.e2e.ts).
+// stands. Those of the activity, the ledger and a demand event are walked beside their data (./activity.e2e.ts,
+// ./ledger.e2e.ts, ./supply-plan.e2e.ts).
 
 import type { Locator, Page } from "@playwright/test";
+import { cohorts } from "../../apps/ops/src/content/cohorts.ts";
 import { grievances } from "../../apps/ops/src/content/decisions.ts";
 import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { marketing } from "../../apps/ops/src/content/marketing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { tables } from "../../packages/ui/words.ts";
-import { calendarHolds } from "../calendars.ts";
+import { calendarHolds, WINDOWS } from "../calendars.ts";
 import { test } from "../support.ts";
 import { answer, GRIEVANCES, json, signedInLocally, TASKS_READ_ON } from "./fixtures.ts";
+import { leadGroups } from "./fixtures/cohorts.ts";
 import { LEADS_READ_AT, leadsFound, OPEN_LEADS } from "./fixtures/leads.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { daysButton } from "./period.ts";
@@ -53,6 +56,15 @@ const PLACES: Readonly<Record<string, readonly [string, (page: Page) => Promise<
       return daysButton(page.getByRole("main"), marketing.days);
     },
   ],
+  "among a page's own titles, up to today": [
+    cohorts.joined,
+    async (page) => {
+      await page.clock.setFixedTime(NOW);
+      await answer(page, { "GET /api/lead-groups": json(leadGroups()), "GET /api/cohorts": json({ cohorts: [] }) });
+      await page.goto("/cohorts");
+      return daysButton(page.getByRole("main"), cohorts.joined);
+    },
+  ],
   "in a drawer, with no quick picks": [
     DATES.dates,
     async (page) => {
@@ -77,7 +89,8 @@ const PLACES: Readonly<Record<string, readonly [string, (page: Page) => Promise<
   ],
 };
 
-for (const [where, [label, opened]] of Object.entries(PLACES))
-  test(`a period's calendar holds ${where}`, async ({ page }) => {
-    await calendarHolds(page, label, () => opened(page));
-  });
+for (const [sized, windows] of Object.entries(WINDOWS))
+  for (const [where, [label, opened]] of Object.entries(PLACES))
+    test(`a period's calendar holds ${where}, ${sized}`, async ({ page }) => {
+      await calendarHolds(page, windows, label, () => opened(page));
+    });

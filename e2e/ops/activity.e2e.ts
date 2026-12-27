@@ -4,7 +4,7 @@
 
 import { readFile } from "node:fs/promises";
 import type { Page, Route } from "@playwright/test";
-import { calendarHolds } from "../calendars.ts";
+import { calendarHolds, WINDOWS } from "../calendars.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, fails, json } from "./fixtures.ts";
@@ -338,9 +338,10 @@ test("lists a client's record on a thread on their History tab, each line's time
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("the days of the activity hold their calendar at every width and text size", async ({ page }) => {
-  await calendarHolds(page, tables.period, async () => {
-    await open(page);
-    return daysButton(page.getByRole("main"), tables.period);
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`the days of the activity hold their calendar, ${sized}`, async ({ page }) => {
+    await calendarHolds(page, windows, tables.period, async () => {
+      await open(page);
+      return daysButton(page.getByRole("main"), tables.period);
+    });
   });
-});
