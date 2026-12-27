@@ -206,6 +206,12 @@ test.describe("a consumable's record", () => {
     await record.getByRole("button", { name: copy.retireLabel("Bonding glue") }).click();
     const asking = record.getByRole("form", { name: copy.retireLabel("Bonding glue") });
     const from = asking.getByRole("combobox", { name: copy.retiring.from });
+    // Words that name no day retire nothing: the press goes to their box, and the question stays.
+    await from.fill("31 Feb");
+    await from.blur();
+    await asking.getByRole("button", { name: copy.retire, exact: true }).click();
+    await expect(from).toBeFocused();
+    await expect(from).toHaveAttribute("aria-invalid", "true");
     await from.fill("2027-10-15");
     await from.blur();
     await expect(asking).toContainText(copy.retiring.question("Bonding glue", "15 Oct 2027"));
