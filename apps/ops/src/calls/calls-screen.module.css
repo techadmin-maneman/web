@@ -1,0 +1,82 @@
+/* The rules a call broke, each a badge, on as many lines as they need. */
+.rules {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+/* A long rule runs on beneath, its corners those of one on one line, so they cut into none of its words. */
+.rules > * {
+  border-radius: var(--radius-control);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.low {
+  color: var(--ui-error);
+}
+
+.quiet {
+  color: var(--ui-text-muted);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.figure {
+  display: block;
+  white-space: nowrap;
+}
+
+/* A cell of figures alone, on one line however long the names beside it. */
+.whole {
+  white-space: nowrap;
+}
+
+/* An answer in words, which gives way so that the figures beside it stay whole. */
+.answer {
+  white-space: normal;
+}
+
+/* A column of words, the link after its last. */
+.sentence {
+  max-width: calc(var(--call-words) + var(--sp-64) + var(--sp-16));
+  margin: 0;
+}
+
+/* Beside a long name each column keeps its room. */
+.long td {
+  min-width: var(--sp-64);
+}
+
+/* ---- One kind's weeks ---------------------------------------------------- */
+
+.column {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+.approved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-24);
+  margin: var(--sp-8) var(--note-inset) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approved li {
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+
+/* Under a list that stops before the last of them. */
+.more {
+  margin: 0;
+  text-wrap: balance;
+  color: var(--ui-text-muted);
+}

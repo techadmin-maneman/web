@@ -146,6 +146,8 @@ test("asks on a phone as Back closes the drawer over a file chosen, and stays on
   await page.goto("/settings/library");
   const drawer = await adding(page);
   await choose(drawer, "notes.txt", "Say the day and the time.");
+  // Chosen once it is read: Back pressed before that has nothing to ask about.
+  await expect(drawer.getByLabel(copy.name)).toHaveValue("Notes");
   await page.goBack();
   await button(page, unsaved.no).click();
   await expect(drawer.getByLabel(copy.name)).toHaveValue("Notes");

@@ -5,6 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
+import { WORDS_ROUTES } from "../../../src/policy/words-routes.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
 const CLIENT = "0d1e2f30-0000-4000-8000-000000000001";
@@ -65,6 +66,29 @@ describe("whose record a call opened", () => {
     await post(opsAs("care@maneman.in"), `/api/visits/${VISIT}/discount-code`);
 
     expect(await calls()).toMatchObject([{ subject_kind: "appointment", subject_id: VISIT }]);
+  });
+
+  /** Every route of one AI call: a transcript is read and judged there. */
+  const OF_ONE_CALL = Object.keys(WORDS_ROUTES).filter((route) => /^\w+ \/api\/calls\/\{/.test(route));
+  it("has routes of one AI call to name it for", () => {
+    expect(OF_ONE_CALL).toContain("GET /api/calls/{id}");
+    expect(OF_ONE_CALL).toContain("POST /api/calls/{id}/review");
+  });
+  it.each(OF_ONE_CALL)("names each AI call opened within ten minutes: %s", async (route) => {
+    const [method = "", path = ""] = route.split(" ");
+    const app = opsAs("care@maneman.in");
+    for (const id of [CLIENT, VISIT]) {
+      const at = path.replace(/\{\w+\}/, id);
+      await (method === "GET" ? request(app, at) : post(app, at));
+    }
+    const named = (id: string) => ({
+      ...{ subject_kind: "call", subject_id: id },
+      detail: { method, path: path.replace(/\{\w+\}/, id) },
+    });
+    const written = (await calls()).toSorted((one, other) =>
+      (one.subject_id ?? "") < (other.subject_id ?? "") ? -1 : 1,
+    );
+    expect(written).toMatchObject([named(VISIT), named(CLIENT)]);
   });
 
   it("names no one for a call about no one's record", async () => {

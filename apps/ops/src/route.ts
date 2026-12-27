@@ -10,6 +10,7 @@ import { SETTING_AREAS } from "@rules/policy/areas.ts";
 
 /** The router the apps share (packages/ui/router.tsx): the console's pages take it from here. */
 export { followsHere, go, redirect, usePath } from "@maneman/ui/router";
+export { dispatchAsked, dispatchPath } from "./dispatch-path.ts";
 
 interface SectionShape {
   readonly page: string;
@@ -41,6 +42,8 @@ export const SECTIONS = [
   { page: "grievances", path: "/grievances", reads: "GET /api/grievances" },
   { page: "number-changes", path: "/number-changes", reads: "GET /api/number-changes" },
   { page: "deletion-requests", path: "/deletion-requests", reads: "GET /api/deletion-requests" },
+  { page: "calls-to-review", path: "/calls", reads: "GET /api/calls" },
+  { page: "call-weeks", path: "/calls/weeks", reads: "GET /api/call-weeks" },
   { page: "ledger", path: "/ledger", reads: "GET /api/payments/ledger" },
   { page: "payments", path: "/payments", reads: "GET /api/no-shows" },
   { page: "technician-pay", path: "/technician-pay", reads: "GET /api/technician-pay" },
@@ -89,6 +92,7 @@ export const NAV = [
     ],
   },
   { entry: "requests", pages: ["grievances", "number-changes", "deletion-requests"] },
+  { entry: "calls", pages: ["calls-to-review", "call-weeks"] },
   { entry: "money", pages: ["ledger", "payments", "technician-pay", "partner-commission"] },
   { entry: "growth", pages: ["marketing", "funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
   { entry: "reports", pages: ["care-numbers", "activity", "driving"] },
@@ -104,7 +108,7 @@ export type NavKey = NavEntry["entry"];
 export const NAV_GROUPS = [
   { group: "work", entries: ["today", "tasks", "dispatch", "messages"] },
   { group: "people", entries: ["leads", "clients", "technicians"] },
-  { group: "business", entries: ["inventory", "requests", "money", "growth", "reports"] },
+  { group: "business", entries: ["inventory", "requests", "calls", "money", "growth", "reports"] },
   { group: "admin", entries: [] },
 ] as const satisfies readonly { group: string; entries: readonly NavKey[] }[];
 
@@ -188,7 +192,10 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 };
 
 /** A section that is one page, with nothing beneath it. */
-export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock" | "suppliers">;
+export type PlainPage = Exclude<
+  Page,
+  "clients" | "technicians" | "stock" | "suppliers" | "calls-to-review" | "call-weeks"
+>;
 
 /**
  * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0422-one-profile-one-timeline.md).
@@ -222,11 +229,13 @@ export const STOCK_VIEWS = ["to-send", "on-hand", "expiring", "movements", "labe
 export type StockView = (typeof STOCK_VIEWS)[number];
 
 /**
- * A page, as its path names it. Three sections and Settings have pages beneath them:
+ * A page, as its path names it. Five sections and Settings have pages beneath them:
  *
  *   /clients/:id/:tab       a client's page, a tab at a time
  *   /technicians/:id/:tab   a technician's page: their week, hours, leave, phones and kit
  *   /suppliers/:id/:tab     a supplier's page: its items, orders and claims
+ *   /calls/:id              one AI call, to review
+ *   /calls/weeks/:kind      what a kind of call came to, week by week
  *   /settings               on a phone, Settings' groups; at a desk, its first page
  *   /settings/:tab          one of Settings' pages
  *   /settings/flows/:id     a flow's page, its id a word of ours, "after", never a uuid
@@ -242,6 +251,8 @@ export type Route =
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
   | { readonly page: "suppliers"; readonly supplierId: string | null; readonly tab: SupplierTab }
+  | { readonly page: "calls-to-review"; readonly callId: string | null }
+  | { readonly page: "call-weeks"; readonly kindId: string | null }
   | { readonly page: "stock"; readonly view: StockView };
 
 const TODAY: Route = { page: "today" };
@@ -258,6 +269,7 @@ const SETTINGS_PATH = new RegExp(
 );
 const TECHNICIAN_PATH = new RegExp(`^/technicians(?:/${ID}(?:/${oneOf(TECHNICIAN_TABS)})?)?$`);
 const SUPPLIER_PATH = new RegExp(`^/suppliers(?:/${ID}(?:/${oneOf(SUPPLIER_TABS)})?)?$`);
+const CALLS_PATH = /^\/calls(?:\/weeks(?:\/([a-z][a-z0-9_-]{0,63}))?|\/([0-9a-f-]{36}))?$/;
 const STOCK_PATH = new RegExp(`^/stock(?:/${oneOf(STOCK_VIEWS.slice(1))})?$`);
 
 /**
@@ -304,7 +316,7 @@ const supplierTabOf = (named: string | undefined): SupplierTab =>
 
 const stockViewOf = (named: string | undefined): StockView => STOCK_VIEWS.find((view) => view === named) ?? "to-send";
 
-const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers"];
+const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers", "calls-to-review", "call-weeks"];
 const isPlain = (page: Page): page is PlainPage => !WITH_TABS.includes(page);
 
 /** The page a path names, or null for a path the console has no page at. */
@@ -322,6 +334,11 @@ function knownRoute(asked: string): Route | null {
   }
   const supplier = SUPPLIER_PATH.exec(path);
   if (supplier !== null) return { page: "suppliers", supplierId: supplier[1] ?? null, tab: supplierTabOf(supplier[2]) };
+  const call = CALLS_PATH.exec(path);
+  if (call !== null) {
+    if (path.startsWith("/calls/weeks")) return { page: "call-weeks", kindId: call[1] ?? null };
+    return { page: "calls-to-review", callId: call[2] ?? null };
+  }
   const stock = STOCK_PATH.exec(path);
   if (stock !== null) return { page: "stock", view: stockViewOf(stock[1]) };
   if (path === MORE_PATH) return { page: "more" };
@@ -362,57 +379,6 @@ export const stockPath = (view: StockView): string => (view === STOCK_VIEWS[0] ?
 /** A technician's page, on its opening tab or the one named. */
 export const technicianPath = (technicianId: string, tab: TechnicianTab = TECHNICIAN_TABS[0]): string =>
   tab === TECHNICIAN_TABS[0] ? `/technicians/${technicianId}` : `/technicians/${technicianId}/${tab}`;
-
-/**
- * What a link to the dispatch board asks it to open on: the week from a day, a city, a search narrowing its rows,
- * and a visit whose drawer opens. Null, or an empty search, for this week, every city, every row and no drawer.
- */
-interface DispatchAsked {
-  readonly from: string | null;
-  readonly city: string | null;
-  readonly find: string;
-  readonly visit: string | null;
-  /** The day along the hours, or the week of cards; null where the address names neither. */
-  readonly view: "day" | "week" | null;
-}
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** The dispatch board opened as asked; whatever is left out is the board's own first view of it. */
-export function dispatchPath(asked: Partial<DispatchAsked>): string {
-  const query = new URLSearchParams();
-  const parts = [
-    ["from", asked.from],
-    ["city", asked.city],
-    ["find", asked.find],
-    ["visit", asked.visit],
-  ] as const;
-  for (const [name, value] of parts) {
-    if (value !== undefined && value !== null && value !== "") query.set(name, value);
-  }
-  const search = query.toString();
-  return search === "" ? "/dispatch" : `/dispatch?${search}`;
-}
-
-/** The query's value, where it is there and has the form asked for. */
-function valueOf(query: URLSearchParams, name: string, form: RegExp): string | null {
-  const value = query.get(name);
-  return value !== null && form.test(value) ? value : null;
-}
-
-/** What the address's query asks the dispatch board for: "?from=2026-10-12&city=Gurgaon&find=Imran&visit=…". */
-export function dispatchAsked(search: string): DispatchAsked {
-  const query = new URLSearchParams(search);
-  const city = query.get("city")?.trim() ?? "";
-  return {
-    from: valueOf(query, "from", ISO_DATE),
-    city: city === "" ? null : city,
-    find: query.get("find") ?? "",
-    visit: valueOf(query, "visit", UUID),
-    view: query.get("view") === "day" || query.get("view") === "week" ? (query.get("view") as "day" | "week") : null,
-  };
-}
 
 /** The section a page belongs to. */
 export function sectionOf(page: Page): Section {
@@ -546,6 +512,8 @@ export function titleOf(route: Route): string {
   if (route.page === "suppliers" && route.supplierId !== null) {
     return shell.documentTitle([SUPPLIER_TAB_NAMES[route.tab], section]);
   }
+  if (route.page === "calls-to-review" && route.callId !== null) return shell.documentTitle([shell.oneCall, section]);
+  if (route.page === "call-weeks" && route.kindId !== null) return shell.documentTitle([shell.oneKind, section]);
   return shell.documentTitle([section]);
 }
 
@@ -557,6 +525,8 @@ export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
   if (route.page === "suppliers") return `suppliers/${route.supplierId ?? ""}`;
+  if (route.page === "calls-to-review") return `calls/${route.callId ?? ""}`;
+  if (route.page === "call-weeks") return `call-weeks/${route.kindId ?? ""}`;
   if (route.page === "settings") return `settings/${route.tab ?? ""}/${route.flowId ?? route.kindId ?? ""}`;
   return route.page;
 }

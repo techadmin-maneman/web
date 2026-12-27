@@ -24,7 +24,7 @@ const REPEAT_LOOK_MINUTES = 10;
 /** Say nothing of anyone: whether the Worker and its database are up, and the dispatch board's version number. */
 const UNAUDITED_ROUTES = new Set(["/api/health", "/api/dispatch/version"]);
 
-/** The routes that open one client's record, one visit or one hold, and what the `:id` in them names. */
+/** The routes that open one client's record, one visit, one hold or one AI call, and what the `:id` in them names. */
 const SUBJECT_ROUTES: readonly { readonly prefix: string; readonly kind: string }[] = [
   { prefix: "/api/clients/:id", kind: "person" },
   { prefix: "/api/leads/:id", kind: "person" },
@@ -33,6 +33,7 @@ const SUBJECT_ROUTES: readonly { readonly prefix: string; readonly kind: string 
   { prefix: "/api/appointments/:id", kind: "appointment" },
   { prefix: "/api/tech/jobs/:id", kind: "appointment" },
   { prefix: "/api/holds/:id", kind: "hold" },
+  { prefix: "/api/calls/:id", kind: "call" },
 ];
 
 /**
@@ -116,7 +117,7 @@ function idsInPath(route: string, path: string): Map<string, string> {
   return ids;
 }
 
-/** Whose client record, or which visit, the call opens, if it opens one. */
+/** Whose client record, or which visit, hold or AI call, the call opens, if it opens one. */
 function subjectOf(route: string, ids: Map<string, string>): AuditEntry["subject"] {
   const opened = SUBJECT_ROUTES.find(({ prefix }) => route === prefix || route.startsWith(`${prefix}/`));
   const id = ids.get("id");

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { newsOfCall } from "../../../src/domain/calls/calls.ts";
 import { DETAILS } from "../../../src/policy/call-kinds.ts";
 import { approve as approveKind } from "./made-up-agents.ts";
+import { reviewedOfAll } from "./reviewed-of-all.ts";
 import { placeTestCall, readTestCall, staffFirstName } from "../../../src/domain/calls/test-calls.ts";
 import { callWordings, setCallWords } from "../../../src/domain/flows/call-wordings.ts";
 import { approveCallWords } from "../../../src/domain/flows/call-words-in-flow.ts";
@@ -149,6 +150,13 @@ describe("a test of a call", () => {
     expect(await countOf("calls")).toBe(0);
     const reference = rung[0]?.reference ?? "";
     expect(await newsOfCall(env.DB, "bolna", { id: "call-1", reference }, NOW)).toBe(false);
+  });
+
+  it("is in no team's list and in no figure of the week, once it has ended too", async () => {
+    await ring();
+    now = ended(rung[0]?.reference ?? null);
+    expect(await readBack()).toMatchObject({ state: "ended" });
+    expect(await reviewedOfAll(NOW)).toEqual({ waiting: 0, reviewed: 0, counted: 0 });
   });
 
   it("is entered before it rings, so one whose entry fails is never placed", async () => {

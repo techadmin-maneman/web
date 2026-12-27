@@ -1,0 +1,180 @@
+/* One call's page: what was said in the room it needs, its score beside it where the drawer that changes it opens. */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--call-score));
+  gap: var(--sp-20);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+.inset {
+  padding: var(--sp-16) var(--row-inset);
+}
+
+.said {
+  display: grid;
+  gap: var(--sp-16);
+  max-width: var(--call-words);
+  margin: 0;
+}
+
+.who,
+.words {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What the person said stands in from the agent's. */
+.theirs {
+  padding-inline-start: var(--sp-24);
+}
+
+/* A phone's button, at the foot of the window as the page scrolls, between the call before and the one after. */
+.foot {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-32));
+  z-index: var(--z-sticky);
+  padding-inline: 0;
+}
+
+.across > :nth-child(2) {
+  flex: 1;
+}
+
+/* ---- The score ---------------------------------------------------------- */
+
+.lines {
+  padding: var(--sp-16) var(--row-inset) 0;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-12);
+  align-items: baseline;
+  margin: 0;
+}
+
+.bad {
+  color: var(--ui-error);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ui-text-muted);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-4) var(--sp-16);
+  align-items: center;
+  margin-top: var(--sp-12);
+  padding-top: var(--sp-12);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.line h3,
+.line p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.line p {
+  grid-column: 1 / -1;
+}
+
+.rest {
+  margin-top: var(--sp-16);
+}
+
+/* A question, its answer, and the pencil of whoever may change it: with none, the answer ends where the row does. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  gap: var(--sp-12);
+  align-items: center;
+  min-height: calc(var(--tap) + var(--hairline));
+  padding-block: var(--sp-8);
+}
+
+.row + .row {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.notes {
+  display: grid;
+  gap: var(--sp-12);
+  margin: var(--sp-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin-top: var(--sp-12);
+}
+
+.acts > :first-child {
+  flex-basis: 100%;
+}
+
+/* ---- The drawers -------------------------------------------------------- */
+
+.came {
+  margin-bottom: var(--sp-20);
+}
+
+.rules {
+  display: grid;
+  gap: var(--sp-20);
+}
+
+.first + .rules {
+  margin-top: var(--sp-20);
+}
+
+/* A rule's line is a box's of its own: on the choice itself its name would stand across it. */
+.rules > * + *,
+.sum {
+  padding-top: var(--sp-20);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.first {
+  display: grid;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-20);
+  border-bottom: var(--hairline) solid var(--ui-line);
+}
+
+.first p,
+.sum {
+  margin: 0;
+}
+
+.sum {
+  margin-top: var(--sp-20);
+}
+
+@media (max-width: 1279px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--call-score-narrow));
+  }
+}

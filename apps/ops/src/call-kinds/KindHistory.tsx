@@ -8,6 +8,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { callKinds as copy } from "../content/call-kinds.ts";
+import { changeWords } from "../lib/kind-changes.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import history from "../lib/word-history.module.css";
 import type { Kind } from "./kinds-api.ts";
@@ -17,11 +18,7 @@ type Past = Kind["history"][number];
 
 /** What a version changed, one to a line: "Brief", "To find out: What they asked". */
 const saysChanges = ({ changes }: Past): string =>
-  changes === null
-    ? copy.history.first
-    : changes
-        .map(({ part, name }) => (name === undefined ? copy.parts[part] : `${copy.parts[part]}: ${name}`))
-        .join("\n");
+  changes === null ? copy.history.first : changes.map(changeWords).join("\n");
 
 interface Props {
   readonly history: readonly Past[];

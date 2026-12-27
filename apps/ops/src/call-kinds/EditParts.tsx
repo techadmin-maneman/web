@@ -4,7 +4,17 @@
 import { classes } from "@maneman/ui/classes";
 import { Checkbox, ChoiceGroup, Field, NumberInput, Select, TextArea } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
-import { BOOKS, DETAIL_GROUPS, DETAILS, MODELS, TEAMS, VOICES, type Detail } from "@rules/policy/call-kinds.ts";
+import {
+  BOOKS,
+  DETAIL_GROUPS,
+  DETAILS,
+  MODELS,
+  TEAMS,
+  VOICES,
+  workedChoices,
+  workedWhen,
+  type Detail,
+} from "@rules/policy/call-kinds.ts";
 import { useState } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
@@ -156,7 +166,7 @@ export function EditTold(props: EditProps) {
   );
 }
 
-const SET_UP = ["voice", "model", "books", "team"] as const;
+const SET_UP = ["voice", "model", "books", "worked", "team"] as const;
 type SetUp = Pick<Shape, (typeof SET_UP)[number]>;
 
 /** One choice of the set up; `none` is offered while nothing is chosen. */
@@ -195,8 +205,10 @@ export function EditSetUp(props: EditProps) {
   const [first] = useState<SetUp>(() => newestShape(props.kind));
   const [chosen, setChosen] = useState(first);
   // Only what was chosen here is sent, so a choice somebody else made meanwhile stands beside it.
-  const parts = SET_UP.filter((part) => chosen[part] !== first[part]);
+  const parts = SET_UP.filter((part) => JSON.stringify(chosen[part]) !== JSON.stringify(first[part]));
   const { setUpRows: names } = copy;
+  const { finds } = newestShape(props.kind);
+  const answers = new Map(workedChoices(finds).map((worked) => [JSON.stringify(worked), worked]));
   return (
     <EditDrawer
       {...props}
@@ -233,6 +245,15 @@ export function EditSetUp(props: EditProps) {
           names={copy.books}
           onChoose={(books) => {
             setChosen({ ...chosen, books });
+          }}
+        />
+        <Choice
+          label={copy.parts.worked}
+          value={chosen.worked === null ? null : JSON.stringify(chosen.worked)}
+          keys={[...answers.keys()]}
+          names={Object.fromEntries([...answers].map(([key, worked]) => [key, workedWhen({ worked, finds }) ?? ""]))}
+          onChoose={(key) => {
+            setChosen({ ...chosen, worked: answers.get(key) ?? null });
           }}
         />
         <Choice

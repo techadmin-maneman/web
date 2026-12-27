@@ -43,6 +43,13 @@ export const CALL_ENDS = {
   failed: "No result",
 } satisfies Readonly<Record<string, string>>;
 
+export const CALL_REVIEWS = {
+  agreed: "Agreed with its score",
+  line: "Changed an answer",
+  rules: "Changed the rules it broke",
+  note: "Wrote a note",
+} satisfies Readonly<Record<string, string>>;
+
 /** What came of a call held until the number was checked. */
 export const CALL_ASK_ENDS = {
   call: "To be called",

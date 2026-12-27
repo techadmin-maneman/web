@@ -67,6 +67,11 @@
     flex-wrap: nowrap;
   }
 
+  .crumbs li:not(:last-child) {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   /* A long name is cut short here, whole in the page's own title beneath. */
   .crumbs li:last-child {
     min-width: 0;

@@ -9,6 +9,7 @@ import { standingRecord } from "../../lib/second-numbers.ts";
 import { withTheirName } from "../../policy/call-told.ts";
 import { scriptFor, withoutName } from "../../policy/call-words.ts";
 import { answersOf, isTheirOwn, isTriedAgain, keptNote, SOMEBODY_ELSE, type CallResult } from "../../policy/calls.ts";
+import { firstScored, isScored } from "../../policy/call-reviews.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { FlowStep } from "../../policy/flows.ts";
@@ -127,7 +128,11 @@ async function readBack(
   const ends = endTry(
     db,
     { ...call, from: "placed" },
-    { ...found, note: keptNote(found.note), ...kept, answers, again: isAgain ? call.hours_apart : null },
+    {
+      ...{ ...found, note: keptNote(found.note), ...kept, answers },
+      again: isAgain ? call.hours_apart : null,
+      scored: version === null || !isScored(found) ? null : firstScored(version, found.scored),
+    },
     now,
   );
   // Merged while the provider was asked: what they said is the kept record's.
@@ -145,7 +150,10 @@ async function readBack(
   await db.batch([ends, ...given, ...stops, ...tells]);
 }
 
-const REACHED_NOBODY = { result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} };
+const REACHED_NOBODY = {
+  ...{ result: "failed" as CallResult, seconds: 0, transcript: [], note: null, answers: {} },
+  scored: null,
+};
 
 /** Places one, and answers whether the provider took our key; null where it was not asked, or did not say. */
 async function place(

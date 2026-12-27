@@ -252,6 +252,15 @@ export interface Rows {
     readonly decided_by: string | null;
     readonly number_left_at: string | null;
   };
+  readonly call_callers: {
+    readonly id: string;
+    readonly kind_id: string;
+    readonly name: string;
+    readonly part: string;
+    readonly goes_well: string;
+    readonly kept_by: string;
+    readonly kept_at: string;
+  };
   readonly call_kind_versions: {
     readonly id: string;
     readonly kind_id: string;
@@ -262,6 +271,7 @@ export interface Rows {
     readonly set_at: string;
     readonly approved_by: string | null;
     readonly approved_at: string | null;
+    readonly worked: string | null;
   };
   readonly call_kinds: {
     readonly id: string;
@@ -273,11 +283,38 @@ export interface Rows {
     readonly retired_by: string | null;
     readonly retired_at: string | null;
   };
+  readonly call_reviews: {
+    readonly id: string;
+    readonly call_id: string;
+    readonly person_id: string;
+    readonly nth: number | null;
+    readonly what: string;
+    readonly line: string | null;
+    readonly answer: string | null;
+    readonly broken: string | null;
+    readonly said: string | null;
+    readonly score: number | null;
+    readonly by: string;
+    readonly at: string;
+  };
   readonly call_stops: {
     readonly id: string;
     readonly person_id: string;
     readonly source: string;
     readonly at: string;
+  };
+  readonly call_tallies: {
+    readonly id: string;
+    readonly kind_id: string;
+    readonly kind_version: number;
+    readonly placed_on: string;
+    readonly city: string | null;
+    readonly answered: number;
+    readonly worked: number | null;
+    readonly score: number | null;
+    readonly broken: number;
+    readonly lines: string;
+    readonly cost_cents: number | null;
   };
   readonly call_wordings: {
     readonly id: string;
@@ -318,6 +355,16 @@ export interface Rows {
     readonly missed_on: string | null;
     readonly kind_id: string | null;
     readonly kind_version: number | null;
+    readonly scored: string | null;
+    readonly score: number | null;
+    readonly cost_cents: number | null;
+    readonly judged: string | null;
+    readonly score_now: number | null;
+    readonly broken_now: number;
+    readonly reviewed_by: string | null;
+    readonly reviewed_at: string | null;
+    readonly reviews: number;
+    readonly first_placed_at: string | null;
   };
   readonly campaign_links: {
     readonly id: string;

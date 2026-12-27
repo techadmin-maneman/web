@@ -10,6 +10,7 @@ import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
 import type { PersonLimits } from "../../policy/person-limits.ts";
 import { NAME_SAID } from "../../policy/said-names.ts";
+import { judgedAtFirst, type FirstScored } from "../../policy/call-reviews.ts";
 import type { CallNews, EndedCall } from "../../providers/calling/index.ts";
 import { standsSql, wroteAtSql, type Bind } from "../flows/open-runs.ts";
 import type { Pass, Source } from "../flows/pass.ts";
@@ -294,15 +295,20 @@ export const askAgain = (db: D1Database, call: Try & { readonly placed_at: strin
 /**
  * What a try came to, kept: due again in so many hours, or, with none, the end of the call. One placed that nobody took
  * counts among those of the day it was placed. One asked about that was not placed rang nobody, so it keeps what the try
- * before came to, with what was said on that and when it ended, and is dropped at its end where there was none.
+ * before came to, with what was said on that and when it ended, and is dropped at its end where there was none. One its
+ * provider would not take was never placed, so it is not the call's first.
  */
 export function endTry(
   db: D1Database,
   call: Try & { readonly from: "placing" | "placed" },
-  ended: Pick<EndedCall, "result" | "seconds" | "transcript" | "note" | "answers"> & { readonly again: number | null },
+  ended: Pick<EndedCall, "result" | "seconds" | "transcript" | "note" | "answers" | "costCents"> & {
+    readonly again: number | null;
+    /** How it was scored; null where it was not. */
+    readonly scored: FirstScored | null;
+  },
   now: Date,
 ): D1PreparedStatement {
-  const { result, seconds, transcript, note, answers, again } = ended;
+  const { result, seconds, transcript, note, answers, again, scored, costCents = null } = ended;
   const rangNobody = `(?3 = 'placing' AND ${isAskedSql("calls")})`;
   return db
     .prepare(
@@ -311,9 +317,13 @@ export function endTry(
          transcript = IIF(${rangNobody}, transcript, ?8), note = IIF(${rangNobody}, note, ?9),
          answers = IIF(${rangNobody}, answers, ?10),
          placed_at = IIF(${rangNobody} AND result IS NOT NULL, ended_at, placed_at),
+         first_placed_at = IIF(?3 = 'placing', first_placed_at, COALESCE(first_placed_at, placed_at)),
          ended_at = IIF(${rangNobody} AND result IS NOT NULL AND ?4 = 'due', ended_at, ?11), ask_at = NULL,
          missed = CASE WHEN ?12 = 0 THEN missed WHEN missed_on IS ${PLACED_ON} THEN missed + 1 ELSE 1 END,
-         missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}) WHERE id = ?1 AND tries = ?2 AND state = ?3`,
+         missed_on = IIF(?12 = 0, missed_on, ${PLACED_ON}),
+         scored = ?13, score = ?14, score_now = ?14, broken_now = ?15, judged = ?17,
+         cost_cents = IIF(?16 IS NULL, cost_cents, COALESCE(cost_cents, 0) + ?16)
+       WHERE id = ?1 AND tries = ?2 AND state = ?3`,
     )
     .bind(
       call.id,
@@ -328,6 +338,11 @@ export function endTry(
       Object.keys(answers).length === 0 ? null : JSON.stringify(answers),
       now.toISOString(),
       call.from === "placed" && isUnanswered(ended) ? 1 : 0,
+      scored === null ? null : JSON.stringify(scored.kept),
+      scored?.score ?? null,
+      scored?.kept.broken.length ?? 0,
+      costCents,
+      scored === null ? null : JSON.stringify(judgedAtFirst(scored.kept)),
     );
 }
 

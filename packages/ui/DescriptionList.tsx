@@ -20,8 +20,11 @@ export function DescriptionList({
   className,
 }: {
   readonly items: readonly Description[];
-  /** A row that wraps, as a record's head is; a list, a name beside each value; or ruled rows, name and value apart. */
-  readonly layout?: "row" | "list" | "ends";
+  /**
+   * A row that wraps, as a record's head is; a list, a name beside each value; ruled rows, name and value apart; or
+   * close lines with no rules, each value beside the longest name.
+   */
+  readonly layout?: "row" | "list" | "ends" | "beside";
   /**
    * Inside a label, as a choice card's, which holds words alone: the same facts in spans, read out as the label's
    * words.
@@ -44,7 +47,7 @@ export function DescriptionList({
   }
   // Ruled rows, as a table's: a panel they end runs to the last (./panel.module.css), whose rule its edge then is.
   return (
-    <dl className={look} data-table={layout === "row" ? undefined : ""}>
+    <dl className={look} data-table={layout === "row" || layout === "beside" ? undefined : ""}>
       {items.map((item) => (
         <Fact key={item.term} term={item.term} details={item.details} />
       ))}

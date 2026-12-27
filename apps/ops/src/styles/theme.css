@@ -71,6 +71,7 @@
   --visit-fit-ground: var(--ui-text);
   --visit-fit-text: var(--ink);
   --visit-service-edge: var(--ui-text);
+  --chart-line: var(--console-dark-blue);
   --visit-consultation-edge: var(--console-dark-blue);
   --visit-consultation-ground: var(--console-dark-blue-wash);
 }
@@ -141,6 +142,7 @@
     --visit-fit-ground: var(--ui-text);
     --visit-fit-text: var(--ink);
     --visit-service-edge: var(--ui-text);
+    --chart-line: var(--console-dark-blue);
     --visit-consultation-edge: var(--console-dark-blue);
     --visit-consultation-ground: var(--console-dark-blue-wash);
   }

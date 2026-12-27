@@ -10,6 +10,7 @@ import { DayColumn } from "../DayColumn.tsx";
 import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind } from "../DayTimeline.tsx";
 import { Icon } from "../Icon.tsx";
 import { Initials } from "../Initials.tsx";
+import { LineChart } from "../LineChart.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
 import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
@@ -252,7 +253,7 @@ const column = () => (
 );
 
 /** What a panel holds. */
-const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart"];
+const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("ComparePair", [
@@ -347,5 +348,9 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("BarChart", [
     [STATES.rest, () => <BarChart label={PICTURES.reasons} bars={PICTURES.chats} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
+  ]),
+  ...shown("LineChart", [
+    [STATES.rest, () => <LineChart {...PICTURES.went} />],
+    ["A gap, and lower", () => <LineChart {...PICTURES.wentLow} />],
   ]),
 ]);

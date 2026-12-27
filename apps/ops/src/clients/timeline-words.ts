@@ -49,7 +49,7 @@ interface Said {
 }
 
 /** "Sat 25 Sep", with its year where that is not this one. */
-export const dayOf = (day: string): string => keptWhole(plainDay(day));
+const dayOf = (day: string): string => keptWhole(plainDay(day));
 
 /** A day's heading: "Today", "Yesterday", or the day. */
 export function headingOf(day: string, today: string): string {

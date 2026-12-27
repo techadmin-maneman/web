@@ -19,6 +19,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/activity": 6,
   "apps/ops/src/areas": 42,
   "apps/ops/src/call-kinds": 11,
+  "apps/ops/src/calls": 22,
   "apps/ops/src/care": 97,
   "apps/ops/src/clients": 81,
   "apps/ops/src/cohorts": 29,

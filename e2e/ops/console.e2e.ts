@@ -64,6 +64,7 @@ test("opens on Today, the work an entry a job by kind, Settings last, and what w
     nav.technicians,
     nav.inventory,
     waiting(nav.requests, 2, true),
+    nav.calls,
     waiting(nav.money, 2, true),
     waiting(nav.growth, 2, true),
     nav.reports,

@@ -17,13 +17,15 @@
   }
 
   /* Room beneath what it holds, so words and buttons never sit on its foot; a table at its foot runs to it, and so does
-     what has room of its own (data-roomed), straight in the panel or last in what stands in it. */
+     what has room of its own (data-roomed), straight in the panel or last in what stands in it. A fold (./Disclosure.tsx)
+     is a box with an edge, so it needs the room too, but where it is all the panel holds and has no edge of its own. */
   .panel:not(
     :has(
-      > :last-child:is(table, [data-table], [data-roomed]),
-      > :last-child > [data-roomed]:last-child,
-      > :last-child > :last-child > [data-roomed]:last-child,
-      > :last-child > :last-child > :last-child > [data-roomed]:last-child
+      > :last-child:is(table, [data-table], [data-roomed=""]),
+      > [data-panel-head] + [data-roomed="alone"]:last-child,
+      > :last-child > [data-roomed=""]:last-child,
+      > :last-child > :last-child > [data-roomed=""]:last-child,
+      > :last-child > :last-child > :last-child > [data-roomed=""]:last-child
     )
   ) {
     padding-bottom: var(--sp-16);

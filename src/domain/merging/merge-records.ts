@@ -36,6 +36,7 @@ const MOVED = [
   "flow_runs",
   "calls",
   "call_asks",
+  "call_reviews",
   "call_stops",
   "grievances",
   "hair_profiles",

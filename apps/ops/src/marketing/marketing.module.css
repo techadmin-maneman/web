@@ -68,7 +68,7 @@
   fill: var(--ui-text);
 }
 .more {
-  margin: 0 var(--note-inset) var(--sp-16);
+  margin: 0 var(--note-inset);
 }
 
 /* a row's name, and the way to open it */

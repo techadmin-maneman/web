@@ -28,6 +28,7 @@ import {
   TEAMS,
 } from "../../policy/call-kinds.ts";
 import { LIBRARY_ROLES, pagesLong } from "../../policy/library.ts";
+import { ChangeSchema, params } from "../schemas/call-kinds.ts";
 
 const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
 const DidOrNull = z.union([DidSchema, z.null()]);
@@ -51,17 +52,6 @@ const VersionSchema = z
   })
   .strict()
   .openapi("CallKindVersion");
-
-const ChangeSchema = z
-  .object({
-    part: z.enum([
-      ...(["opening_en", "opening_hi", "brief", "finds", "scorecard"] as const),
-      ...(["never", "low_below", "told", "library", "books", "model", "voice", "team"] as const),
-    ]),
-    name: z.string().optional().openapi({ description: "The answer or the line, for finds and scorecard." }),
-    how: z.enum(["added", "changed", "removed"]).optional(),
-  })
-  .strict();
 
 const TooLongSchema = z
   .object({ pages: z.number().int(), longest: z.object({ id: z.string(), name: z.string() }).strict() })
@@ -175,7 +165,6 @@ export const answer = {
   description: "The kind as it now stands",
   ...json(z.object({ kind: KindSchema }).strict().openapi("CallKindAnswer")),
 };
-export const params = z.object({ kind: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/) });
 export const PATH = "/api/call-kinds/{kind}";
 export const NO_KIND = errorResponse("not_found: there is no such kind");
 export const NOT_THEIRS = errorResponse("not_permitted: another team has this kind");

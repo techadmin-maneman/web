@@ -34,7 +34,7 @@ export function Disclosure({
 }) {
   if (look === "box")
     return (
-      <details className={classes(styles.fold, className)} open={open} data-roomed="">
+      <details className={classes(styles.fold, className)} open={open} data-roomed="alone">
         <summary className={classes(typeLook("body", styles.foldSummary), summaryClassName)}>
           <Icon className={styles.turns} d={GLYPHS.chevron} size="sm" />
           <span className={classes(styles.foldName, styles.foldText)}>{summary}</span>

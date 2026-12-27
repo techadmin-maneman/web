@@ -97,6 +97,7 @@ const CLIENTS_OWN: readonly ClientsOwn[] = [
   { kind: "conversation", rows: "conversations r", person: "r.person_id" },
   { kind: "remedy", rows: "remedies r", person: "r.person_id" },
   { kind: "call_ask", rows: "call_asks r", person: "r.person_id" },
+  { kind: "call", rows: "calls r", person: "r.person_id" },
   { kind: "custom_order", rows: "custom_orders r", person: "r.person_id" },
   {
     kind: "dispatch_move",

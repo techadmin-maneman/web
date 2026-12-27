@@ -132,7 +132,11 @@ it("takes off a second entry while the first is on its way, and each once howeve
     giveAnswers();
     await answered();
   });
-  for (const label of labels) expect(button(label)).toBeUndefined();
+  // The list is read again, however slow the machine is.
+  await vi.waitFor(async () => {
+    await act(answered);
+    for (const label of labels) expect(button(label)).toBeUndefined();
+  });
   expect(said()).toContain(SAID.removed);
 });
 

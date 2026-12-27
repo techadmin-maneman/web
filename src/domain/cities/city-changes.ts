@@ -19,6 +19,7 @@ export interface CityFields {
 export const CITY_COLUMNS: readonly (readonly [table: string, column: string])[] = [
   ["addresses", "city"],
   ["appointments", "service_city"],
+  ["call_tallies", "city"],
   ["campaign_links", "city"],
   ["city_blackouts", "city"],
   ["city_matters", "city"],

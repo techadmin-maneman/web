@@ -58,6 +58,7 @@
     "./IconButton": "./IconButton.tsx",
     "./InlineMessage": "./InlineMessage.tsx",
     "./Layout": "./Layout.tsx",
+    "./LineChart": "./LineChart.tsx",
     "./ListRow": "./ListRow.tsx",
     "./keyboard-kept": "./keyboard-kept.ts",
     "./lazyScreen": "./lazyScreen.ts",
