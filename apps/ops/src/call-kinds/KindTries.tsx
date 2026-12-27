@@ -8,21 +8,19 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { ACTIONS, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
+import type { Loaded } from "@maneman/ui/useLoad";
 import { countsOf, triesInWords, type Compared } from "@rules/policy/call-tries.ts";
-import { useMemo, useState } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
-import { focusHead } from "../lib/focus-head.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { AddCaller } from "./AddCaller.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
-import { BothCalls } from "./BothCalls.tsx";
 import { KindAsked, KindCame, type KindActs } from "./KindActions.tsx";
-import { KindEdits } from "./KindEdits.tsx";
 import red from "./kind-changes.module.css";
 import page from "./kind-screen.module.css";
 import type { Kind, Tries } from "./kinds-api.ts";
@@ -192,76 +190,6 @@ function TriesButtons({ kind, tries, acts }: { readonly kind: Kind; readonly tri
   return phone ? <ActionBar className={page.foot}>{buttons}</ActionBar> : <PageActions>{buttons}</PageActions>;
 }
 
-/** What is open over the page beside what its acts ask: both calls of a caller, one being added, or the brief. */
-type Open = { readonly caller: string } | "add" | "brief" | null;
-
-interface Props {
-  readonly kind: Kind;
-  readonly tries: Tries;
-  readonly acts: KindActs;
-  readonly badges: RecordHead["badges"];
-  readonly onKind: (kind: Kind) => void;
-  readonly onScored: () => void;
-  readonly onClosed: () => void;
-}
-
-function Drawers(
-  props: Omit<Props, "badges"> & {
-    readonly open: Open;
-    readonly setOpen: (open: Open) => void;
-    readonly mayRing: boolean;
-    readonly ring: (caller: Caller) => void;
-  },
-) {
-  const { kind, tries, acts, onKind, onScored, onClosed, open, setOpen, mayRing, ring } = props;
-  const close = () => {
-    setOpen(null);
-    focusHead();
-  };
-  const heard = typeof open === "object" ? tries.callers.find(({ id }) => id === open?.caller) : undefined;
-  return (
-    <>
-      <KindAsked {...{ kind, acts, onKind, onScored, onClosed }} />
-      {heard !== undefined && (
-        <BothCalls
-          kind={kind}
-          caller={heard}
-          onRing={
-            mayRing
-              ? () => {
-                  ring(heard);
-                }
-              : null
-          }
-          onBrief={
-            mayRing && holdsItUp(heard)
-              ? () => {
-                  setOpen("brief");
-                }
-              : null
-          }
-          onClose={close}
-        />
-      )}
-      {open === "add" && (
-        <AddCaller
-          {...{ kind, onKind }}
-          onAdded={() => {
-            close();
-            acts.say(copy.added);
-          }}
-          onGone={(words) => {
-            close();
-            acts.setCame({ tone: "warning", words });
-          }}
-          onClose={close}
-        />
-      )}
-      {open === "brief" && <KindEdits {...{ kind, onKind }} editing={{ what: "brief" }} onClose={close} />}
-    </>
-  );
-}
-
 /** How they did in a line, and beneath it the averages, for whoever may ring one while there is more to do. */
 function InWords({ tries, mayRing }: { readonly tries: Tries; readonly mayRing: boolean }) {
   const { callers, alone, averages, stands } = tries;
@@ -280,27 +208,23 @@ function InWords({ tries, mayRing }: { readonly tries: Tries; readonly mayRing: 
   );
 }
 
-export function KindTries({ badges, ...props }: Props) {
-  const { kind, tries, acts } = props;
+interface Props {
+  readonly kind: Kind;
+  readonly acts: KindActs;
+}
+
+/** Each caller, and what may be done with them. */
+function Callers({ kind, acts, tries }: Props & { readonly tries: Tries }) {
   const phone = useIsPhone();
-  const [open, setOpen] = useState<Open>(null);
-  useRecordTitle(kind.name);
-  useRecordHead(useMemo(() => ({ icon: ACTION_ICONS.phone, badges, facts: phone ? [] : [copy.who] }), [badges, phone]));
   const mayRing = kind.mine && kind.retired === null;
   const callers = tries.callers.toSorted((one, other) => placeOf(one) - placeOf(other));
-  /** What came of the press before is not true of what is opened next. */
-  const show = (next: Open) => {
-    acts.setCame(null);
-    setOpen(next);
-  };
   const ring = ({ id }: Caller) => {
-    setOpen(null);
     acts.ask({ what: "test", caller: id });
   };
   const rows = {
     ...{ tries, callers, onRing: mayRing ? ring : null },
-    onOpen: ({ id }: Caller) => {
-      show({ caller: id });
+    onOpen: (caller: Caller) => {
+      acts.ask({ what: "heard", caller });
     },
   };
   const add = (
@@ -309,22 +233,44 @@ export function KindTries({ badges, ...props }: Props) {
       size="small"
       icon={VERBS.add}
       onClick={() => {
-        show("add");
+        acts.ask({ what: "add" });
       }}
     >
       {copy.add}
     </Button>
   );
   return (
-    <div className={page.column}>
-      <KindCame {...acts} />
+    <>
       {callers.length > 0 && <InWords {...{ tries, mayRing }} />}
       <Panel titleId="callers" title={copy.title} actions={mayRing && add}>
         {callers.length === 0 && <EmptyState look="line" line={callKinds.test.noCallers} />}
         {callers.length > 0 && (phone ? <CallerRows {...rows} /> : <CallerTable {...rows} />)}
       </Panel>
       {mayRing && <TriesButtons kind={kind} tries={tries} acts={acts} />}
-      <Drawers {...props} {...{ open, setOpen, mayRing, ring }} />
+    </>
+  );
+}
+
+/** What is open over the page stays open, with what was typed in it, while the scores behind it wait. */
+export function KindTries(
+  props: Props &
+    Omit<ComponentProps<typeof KindAsked>, "acts"> & {
+      readonly loaded: Loaded<Tries>;
+      readonly onRetry: () => void;
+      readonly badges: RecordHead["badges"];
+    },
+) {
+  const { kind, acts, loaded, onRetry, badges, ...asked } = props;
+  const phone = useIsPhone();
+  useRecordTitle(kind.name);
+  useRecordHead(useMemo(() => ({ icon: ACTION_ICONS.phone, badges, facts: phone ? [] : [copy.who] }), [badges, phone]));
+  return (
+    <div className={page.column}>
+      <KindCame {...acts} />
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={onRetry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && <Callers {...{ kind, acts }} tries={loaded.value} />}
+      <KindAsked acts={acts} {...asked} />
     </div>
   );
 }

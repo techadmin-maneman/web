@@ -86,6 +86,7 @@ const caller = (
 const HOME = caller("Has to ask at home", "same", 80, 80);
 const PRICE = caller("Asks the price twice", "better", 75, 88, "It now says the technician tells them.");
 const AT_REST: Tries = {
+  ...{ revision: DEMO_BOOKING.revision, retired: false },
   ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [], latest: null },
   hours: { opens: 600, closes: 1140, rings: "now" },
 };
@@ -169,6 +170,11 @@ export const TRIES = {
     ],
   },
 } satisfies Record<string, Tries>;
+/** The same, of the kind as the server has it then. */
+export const triesFor = ({ revision, retired }: Kind, tries: Tries = AT_REST): Tries => ({
+  ...{ ...tries, revision },
+  retired: retired !== null,
+});
 
 export const NOT_WRITTEN: Kind = {
   ...DEMO_BOOKING,

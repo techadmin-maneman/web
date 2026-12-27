@@ -10,7 +10,7 @@ import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { NOT_TRIED } from "./kind-not-tried.ts";
+import { triesFor } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -84,7 +84,7 @@ beforeEach(() => {
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       if (new URL(url, "https://ops.maneman.test").pathname === "/api/whoami") return Response.json(WHOAMI);
-      if (new URL(url, "https://ops.maneman.test").pathname.endsWith("/tries")) return Response.json(NOT_TRIED);
+      if (new URL(url, "https://ops.maneman.test").pathname.endsWith("/tries")) return Response.json(triesFor(kind));
       if ((init?.method ?? "GET") === "GET") return Response.json({ kind });
       const body = typeof init?.body === "string" ? init.body : "{}";
       const { revision: _, ...changes } = JSON.parse(body) as Partial<Shape> & { revision: string };

@@ -4,7 +4,7 @@ import { callKinds } from "../content/call-kinds.ts";
 import { CallerDrawer } from "../lib/CallerDrawer.tsx";
 import { heardOfAdd } from "../lib/may-be-in.ts";
 import { kindsApi, type Kind } from "./kinds-api.ts";
-import { goneSince } from "./sending.ts";
+import { readSince } from "./sending.ts";
 
 const copy = callKinds.tries;
 
@@ -26,7 +26,7 @@ export function AddCaller(props: {
       send={async (caller) => {
         const answer = await kindsApi.addCaller(kind.id, caller);
         if (!answer.ok && (answer.code === "superseded" || answer.code === "not_permitted")) {
-          const why = await goneSince(kind.id, onKind);
+          const { why } = await readSince(kind.id, onKind);
           if (why !== null) onGone(why);
         }
         return heardOfAdd(answer);

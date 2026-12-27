@@ -9,7 +9,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad, type Answered } from "@maneman/ui/useLoad";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -17,11 +17,11 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { answersLost, changesBetween, missingFrom, type KindChange } from "@rules/policy/call-kinds.ts";
 import { countedIn } from "@rules/policy/call-tries.ts";
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { ApproveTries } from "./ApproveTries.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
-import { isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
+import { cameFirst, isApprovedAsRead, newestShape, type CameFirst } from "./came-first.ts";
 import type { Compared, Part } from "./changed-lines.ts";
 import { FlowLinks } from "./FlowLinks.tsx";
 import { useInSight } from "../lib/in-sight.ts";
@@ -30,7 +30,7 @@ import { PartRead } from "./KindChanges.tsx";
 import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
 import { kindsApi, type Kind, type Shape, type Tries } from "./kinds-api.ts";
-import { saysFirstOverPage, sendOver, wasMine, whoDid } from "./sending.ts";
+import { saysFirstOverPage, sendOver, triesOver, wasMine, whoDid, type Tried } from "./sending.ts";
 
 type Changed = Extract<CameFirst, { what: "changed" }>;
 
@@ -128,28 +128,48 @@ function WhileReading({ first, since, ...rest }: { first: Changed; since: Shape 
 }
 
 interface Props {
+  /** As it was when this opened. */
   readonly kind: Kind;
   readonly onKind: (kind: Kind) => void;
   readonly onApproved: () => void;
-  /** Rung first, as nobody has tried it. */
-  readonly onTest: () => void;
+  /** Rung first, as nobody has tried it, over the draft as it is read here. */
+  readonly onTest: (read: Kind) => void;
   /** Closed with nothing of it left to approve here, and why. */
   readonly onGone: (why: string) => void;
   readonly onClose: () => void;
 }
 
 /** Approves the draft as it was read here; what somebody changed since is read here before the next press. */
-function useApprove({ kind, onKind, onApproved, onGone }: Props, loaded: Tries | null) {
-  const [opened] = useState(kind);
+function useApprove({ kind, onKind, onApproved, onGone }: Props, opened: Tried | null) {
   const [read, setRead] = useState(kind);
   const [late, setLate] = useState<{ first: Changed; since: Shape } | null>(null);
   /** Undefined until they are first read, and null while what they are now could not be: nothing is approved until it is. */
   const [tries, setTries] = useState<Tries | null>();
-  if (tries === undefined && loaded !== null) setTries(loaded);
+  /**
+   * Goes on over the kind its test calls are of, `from` or a later one, with what came first told; null where that left
+   * nothing to approve here.
+   */
+  const goOn = (from: Kind, next: Answered<Tried>) => {
+    const { kind: now, tries: its } = next.ok ? next.body : { kind: from, tries: null };
+    if (now !== from) onKind(now);
+    const first = cameFirst(read, now);
+    if (first !== null && first.what !== "changed") {
+      onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
+      return null;
+    }
+    setTries(its);
+    if (first !== null) setLate({ first, since: newestShape(read) });
+    if (now !== read) setRead(now);
+    return { now, first, its };
+  };
+  const onOpened = useEffectEvent((next: Tried) => {
+    if (tries === undefined) goOn(kind, { ok: true, body: next });
+  });
+  useEffect(() => {
+    if (opened !== null) onOpened(opened);
+  }, [opened]);
   const readAgain = async () => {
-    const again = await kindsApi.tries(read.id);
-    setTries(again.ok ? again.body : null);
-    return again.ok ? again.body : null;
+    goOn(read, await triesOver(read));
   };
   /** Whether a test call ended as it was read, which is to be read before the next press. */
   const [isEnded, setEnded] = useState(false);
@@ -170,23 +190,18 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props, loaded: Tries |
         onApproved();
         return;
       }
-      const { first, now, failure } = sent;
-      if (first !== null && first.what !== "changed") {
-        onGone(saysFirstOverPage(first, todayInIndia(apiNow())));
-        return;
-      }
-      const again = await readAgain();
-      const isOneEnded = again !== null && countedIn(again.callers).join() !== counted.join();
-      if (first !== null) setLate({ first, since: newestShape(read) });
+      const from = sent.now ?? read;
+      const on = goOn(from, await triesOver(from));
+      if (on?.first !== null) return;
+      const isOneEnded = on.its !== null && countedIn(on.its.callers).join() !== counted.join();
       // What holds it, or is still missing, is said over its words, in the place of what was changed before this press.
-      else if (now !== null && isHeld(now)) setLate(null);
-      else if (now !== null && isOneEnded) {
+      if (sent.now !== null && isHeld(on.now)) setLate(null);
+      else if (sent.now !== null && isOneEnded) {
         setLate(null);
         setEnded(true);
-      } else setRefusal(errorText(copy.changeErrors, failure));
-      if (now !== null) setRead(now);
+      } else setRefusal(errorText(copy.changeErrors, sent.failure));
     });
-  const isRefused = read !== opened;
+  const isRefused = read !== kind;
   return {
     read,
     tries,
@@ -203,7 +218,8 @@ function useApprove({ kind, onKind, onApproved, onGone }: Props, loaded: Tries |
 
 /** What may be pressed, by how its tries stand: rung first where nobody tried it, and changed where one did worse. */
 function Foot(
-  props: Pick<Props, "onTest" | "onClose"> & {
+  props: Pick<Props, "onClose"> & {
+    readonly onTest: () => void;
     readonly stands: Tries["stands"] | null;
     readonly isBlocked: boolean;
     readonly busy: boolean;
@@ -233,8 +249,8 @@ function Foot(
 
 /** One drawer from its opening on. Its tries are read as it opens, as one may have ended since the page was. */
 export function ApproveKind(props: Props) {
-  const { id } = props.kind;
-  const [loaded, retry] = useLoad(useCallback(() => kindsApi.tries(id), [id]));
+  const { kind } = props;
+  const [loaded, retry] = useLoad(useCallback(() => triesOver(kind), [kind]));
   const { read, tries, readAgain, isEnded, late, refusal, busy, approve, isRefused, line } = useApprove(
     props,
     valueOfLoad(loaded),
@@ -247,7 +263,12 @@ export function ApproveKind(props: Props) {
   const today = todayInIndia(apiNow());
   const stands = tries?.stands ?? null;
   const isTested = stands === "as_good" || stands === "nothing_to_compare";
-  const foot = <Foot {...{ stands, isBlocked, busy }} onApprove={() => void approve()} {...props} />;
+  const onTest = () => {
+    props.onTest(read);
+  };
+  const foot = (
+    <Foot {...{ stands, isBlocked, busy, onTest }} onApprove={() => void approve()} onClose={props.onClose} />
+  );
   const frame = { title: copy.approve.title, sub: read.name, busy, foot, onClose: props.onClose };
   if (tries === undefined) {
     return (

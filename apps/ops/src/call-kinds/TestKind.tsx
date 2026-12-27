@@ -19,7 +19,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { errorText } from "@maneman/web-kit/refusal";
 import { missingFrom } from "@rules/policy/call-kinds.ts";
 import { ringsFrom } from "@rules/policy/calls.ts";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { said } from "../content/said.ts";
@@ -32,7 +32,7 @@ import { triesPath } from "../route.ts";
 import { FilesBlock, isFilesHeld } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
-import { goneSince } from "./sending.ts";
+import { readSince, triesOver, whyGone, type Tried } from "./sending.ts";
 import { afterPress, afterRead, gaveUp, TO_RING, type Came, type Trying, type TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 
@@ -170,6 +170,7 @@ function Unready({ kind, isRefusal }: { readonly kind: Kind; readonly isRefusal:
 }
 
 interface Props {
+  /** As it was when this opened. */
   readonly kind: Kind;
   /** The caller to play, until another is chosen; else the first not rung. */
   readonly caller?: string | undefined;
@@ -182,7 +183,23 @@ interface Props {
 }
 
 /** Where the test call stands, with the way to ring one and to go back for another. */
-function useTrying({ kind, onKind, onScored, onGone }: Props, reread: () => Promise<void>) {
+function useTrying(
+  { kind: given, onKind, onScored, onGone }: Props,
+  opened: Tried | null,
+  reread: () => Promise<void>,
+) {
+  /** As it stood once a ring was refused as it had changed: null before one was. */
+  const [since, setSince] = useState<Kind | null>(null);
+  const kind = since ?? opened?.kind ?? given;
+  const onOpened = useEffectEvent(({ kind: now }: Tried) => {
+    if (now === given) return;
+    onKind(now);
+    const why = whyGone(now);
+    if (why !== null) onGone(why);
+  });
+  useEffect(() => {
+    if (opened !== null) onOpened(opened);
+  }, [opened]);
   const [stands, setStands] = useState<Trying>(TO_RING);
   const [read, setRead] = useState<Tries | null>(null);
   /** Whose phone the last press was for, whoever is chosen since. */
@@ -215,18 +232,22 @@ function useTrying({ kind, onKind, onScored, onGone }: Props, reread: () => Prom
       setStands(sending);
       setRung(given.to);
       const answer = await kindsApi.ring(kind.id, { ...given, id: sending.id, revision: kind.revision });
-      const after = afterPress(sending, answer);
-      if (after.at === "form" && after.came?.why === "closed") await reread();
-      if (after.at === "form" && after.came?.why === "changed") {
-        const why = await goneSince(kind.id, onKind);
+      let after = afterPress(sending, answer);
+      const came = after.at === "form" ? after.came : null;
+      if (came?.why === "closed") await reread();
+      if (came?.why === "changed" || (came?.why === "refused" && came.code === "not_permitted")) {
+        const { now, why } = await readSince(kind.id, onKind);
         if (why !== null) onGone(why);
+        if (now !== null) setSince(now);
+        // Not read, it can't be rung as it is: the next press asks again.
+        else if (came.why === "changed") after = { at: "form", came: { why: "refused", code: "unknown" } };
       }
       setStands(after);
     });
   const again = () => {
     setStands(TO_RING);
   };
-  return { stands, read, rung, ring, again };
+  return { kind, stands, read, rung, ring, again };
 }
 
 const cameWords = (came: Came, who: string | null): string | null => {
@@ -330,15 +351,15 @@ function ToRing(
 
 /** One drawer from its opening to the score, so nothing slides in again. Its callers, the hours and the phones are read as it opens. */
 export function TestKind(props: Props) {
-  const { kind, caller, onClose } = props;
-  const [loaded, retry, , reread] = useLoad(useCallback(() => kindsApi.tries(kind.id), [kind.id]));
+  const { kind: over, caller, onClose } = props;
+  const [loaded, retry, , reread] = useLoad(useCallback(() => triesOver(over), [over]));
   const [signedIn] = useLoad(whoami, "whoami");
   const me = valueOfLoad(signedIn)?.signed_in_as ?? null;
   const [given, setGiven] = useState<Partial<Chosen>>(caller === undefined ? {} : { caller });
   const [isMissing, setMissing] = useState(false);
-  const { stands, read, rung, ring, again } = useTrying(props, reread);
+  const { kind, stands, read, rung, ring, again } = useTrying(props, valueOfLoad(loaded), reread);
   const titleId = useId();
-  const tries = signedIn.state === "loading" ? null : valueOfLoad(loaded);
+  const tries = signedIn.state === "loading" ? null : (valueOfLoad(loaded)?.tries ?? null);
   const chosen = tries === null ? null : chosenFrom(tries, me, given);
   const canRing =
     tries !== null && isReady(kind) && !isShut(stands, tries) && tries.callers.length > 0 && tries.phones.length > 0;

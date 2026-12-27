@@ -91582,6 +91582,15 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Of the newest version they were read for, as the kind has it."
+    },
+    "retired": {
+      "type": "boolean",
+      "description": "Whether the kind was retired by then."
+    },
     "callers": {
       "type": "array",
       "items": {
@@ -92011,6 +92020,8 @@ Request body:
     }
   },
   "required": [
+    "revision",
+    "retired",
     "callers",
     "stands",
     "alone",

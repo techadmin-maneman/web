@@ -10,7 +10,7 @@ import { expectAFinger, expectAFingersHeight, expectPressesTheirOwn } from "../p
 import { expect, test } from "../support.ts";
 import { openClient, openTasks } from "./clients-fixtures.ts";
 import { answer, BOARD, CLIENT, json, TASKS } from "./fixtures.ts";
-import { DEMO_BOOKING } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TRIES } from "./fixtures/call-kinds.ts";
 import { OPEN } from "./fixtures/flows.ts";
 import { LIBRARY, openLibrary } from "./fixtures/library.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
@@ -92,7 +92,10 @@ const openHistory = async (page: Page) => {
 
 /** The library files a kind of call may use, each with its tick. */
 const openKindFiles = async (page: Page) => {
-  await answer(page, { "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }) });
+  await answer(page, {
+    "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }),
+    "GET /api/call-kinds/{kind}/tries": json(TRIES.none),
+  });
   await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(DEMO_BOOKING.name);
   const knows = page.getByRole("button", { name: callKinds.tabs.knows, exact: true });

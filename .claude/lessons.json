@@ -9064,6 +9064,20 @@
    "added": "2026-12-27",
    "ref": "test/dom/ops-kind-callers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M763",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "something open over a page that may be read again: all of it holds what it was opened over, from one place, for its words and for what it sends; a figure beside words is drawn only where the answer says it is of those words, else it waits or says it could not load",
+   "source": "#1201, designed again",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-in-step.test.ts",
+   "automate": "test"
   }
  ]
 }

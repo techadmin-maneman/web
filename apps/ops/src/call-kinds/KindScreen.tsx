@@ -4,25 +4,25 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
-import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
-import { focusHead } from "../lib/focus-head.ts";
 import { useIsBelowDesk, useIsPhone } from "../lib/media.ts";
 import { agentBadge, agentFact, useAgentOnItsWay } from "./agent-state.ts";
 import { AgentSays } from "./AgentSays.tsx";
 import { KindAsked, KindButtons, KindCame, useKindActs } from "./KindActions.tsx";
-import { KindEdits, type Editing } from "./KindEdits.tsx";
+import type { Editing } from "./KindEdits.tsx";
 import { KindHistory } from "./KindHistory.tsx";
 import { KindFinds, KindKnows } from "./KindRows.tsx";
 import { KindSays, type Shown } from "./KindSays.tsx";
 import { KindTries } from "./KindTries.tsx";
 import { LatestTest } from "./LatestTest.tsx";
-import { kindsApi, type Kind } from "./kinds-api.ts";
+import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
+import { areOf } from "./sending.ts";
 import styles from "./kind-screen.module.css";
 
 const TABS = ["says", "finds", "knows", "test"] as const;
@@ -115,48 +115,61 @@ interface PageProps {
 }
 
 /**
- * How its callers did, read again whenever a test call may have been scored, and whenever the kind has other words than
- * they were read with: a press refused as somebody was first, or whose answer was lost, brings those with no write heard of.
+ * How its callers did, only ever beside the kind they did it on: whichever of the two was changed first, both are read
+ * again and the scores wait. Still apart, or not read, they could not be loaded.
  */
-function useTries({ id, revision, live }: Kind, rereadKind: () => Promise<void>) {
-  const [loaded, retry, , reread] = useLoad(
+function useTries(kind: Kind, rereadKind: () => Promise<void>) {
+  const { id, revision, retired } = kind;
+  const [read, retry, , reread] = useLoad(
     useCallback(() => kindsApi.tries(id), [id]),
     `tries of ${id}`,
   );
-  const onScored = useCallback(() => void reread(), [reread]);
-  const words = `${revision} ${String(live?.version)}`;
-  const readWith = useRef(words);
+  /** Which two are apart; null where they are not. */
+  const apart =
+    read.state === "loaded" && !areOf(read.value, kind)
+      ? [revision, retired !== null, read.value.revision, read.value.retired].join(" ")
+      : null;
+  /** The two that were read again, and were apart still. */
+  const [stayed, setStayed] = useState<string | null>(null);
+  const isLost = apart !== null && stayed === apart;
   useEffect(() => {
-    if (readWith.current === words) return;
-    readWith.current = words;
-    onScored();
-  }, [words, onScored]);
+    if (apart === null || isLost) return undefined;
+    let isOver = false;
+    void Promise.all([reread(), rereadKind()]).then(() => {
+      if (!isOver) setStayed(apart);
+    });
+    return () => {
+      isOver = true;
+    };
+  }, [apart, isLost, reread, rereadKind]);
+  const waits: Loaded<Tries> = isLost ? { state: "failed", notFound: false, requestId: null } : { state: "loading" };
+  const again = () => {
+    setStayed(null);
+  };
+  const onScored = useCallback(() => void reread(), [reread]);
   const onClosed = () => {
     onScored();
     void rereadKind();
   };
-  return { loaded, retry, onScored, onClosed };
+  return { loaded: apart === null ? read : waits, onRetry: isLost ? again : retry, onScored, onClosed };
 }
 
 function TriesPage({ kind, onKind, rereadKind }: PageProps) {
   const acts = useKindActs(kind, onKind);
-  const { loaded, retry, onScored, onClosed } = useTries(kind, rereadKind);
+  const tries = useTries(kind, rereadKind);
   // The draft is what is tried: whether calls go by the kind is its own page's to say.
   const badges = useMemo(() => {
     const all = badgesOf(kind, false);
     return kind.draft === null || kind.live === null ? all : all.filter(({ words }) => words !== copy.status.on);
   }, [kind]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  return <KindTries {...{ kind, acts, badges, onKind, onScored, onClosed }} tries={loaded.value} />;
+  return <KindTries {...{ kind, acts, badges, onKind, ...tries }} />;
 }
 
 export function KindPage({ kind, onKind, rereadKind }: PageProps) {
   const phone = useIsPhone();
   const [version, setVersion] = useState<Shown>("new");
-  const [editing, setEditing] = useState<Editing | null>(null);
   const acts = useKindActs(kind, onKind);
-  const { loaded, retry, onScored, onClosed } = useTries(kind, rereadKind);
+  const { loaded, onRetry, onScored, onClosed } = useTries(kind, rereadKind);
   useKindHead(kind, phone);
   useAgentOnItsWay(kind, onKind);
   // Nothing goes by a retired kind, so what it last went by is all there is to read, or its draft where nothing did.
@@ -164,15 +177,13 @@ export function KindPage({ kind, onKind, rereadKind }: PageProps) {
   // With no draft there is one version to see, so a draft made next, by anyone, is what the page goes on to show.
   if (shown.draft === null && version === "now") setVersion("new");
   const isNew = version === "new";
-  const edit = (what: Editing) => {
-    // What came of the press before is not true of what is saved next.
-    acts.setCame(null);
-    setEditing(what);
+  const edit = (editing: Editing) => {
+    acts.ask({ what: "edit", editing });
   };
   const onEdit = kind.mine && kind.retired === null && isNew ? edit : null;
   const shape = (isNew ? (shown.draft ?? shown.live) : shown.live)?.shape;
   const back = (before: number) => {
-    acts.ask({ what: "back", over: kind, version: before });
+    acts.ask({ what: "back", version: before });
   };
   const parts = {
     says: (
@@ -195,7 +206,7 @@ export function KindPage({ kind, onKind, rereadKind }: PageProps) {
         <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
       </>
     ),
-    test: <LatestTest id={kind.id} loaded={loaded} onRetry={retry} />,
+    test: <LatestTest id={kind.id} loaded={loaded} onRetry={onRetry} />,
   };
   return (
     <div className={styles.column}>
@@ -203,18 +214,7 @@ export function KindPage({ kind, onKind, rereadKind }: PageProps) {
       <AgentSays kind={kind} acts={acts} onKind={onKind} />
       <Parts name={kind.name} parts={parts} />
       <KindButtons {...{ kind, acts, phone }} stands={valueOfLoad(loaded)?.stands ?? null} />
-      <KindAsked {...{ kind, acts, onKind, onScored, onClosed }} />
-      {editing !== null && (
-        <KindEdits
-          kind={kind}
-          editing={editing}
-          onKind={onKind}
-          onClose={() => {
-            setEditing(null);
-            focusHead();
-          }}
-        />
-      )}
+      <KindAsked {...{ acts, onKind, onScored, onClosed }} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { empty } from "./answer.ts";
 import { answer, fails, json } from "./fixtures.ts";
-import { DEMO_BOOKING, TEST_CALL, TRIES, type Kind, type Tries } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TEST_CALL, triesFor, type Kind, type Tries } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
@@ -45,7 +45,7 @@ class Server {
     const isTried = last !== undefined && this.isOver;
     const [tried, is, score] = this.isWorse ? (["worse", "worse", 60] as const) : (["as_good", "better", 88] as const);
     return {
-      ...TRIES.none,
+      ...triesFor(this.kind),
       ...{ stands: isTried ? tried : "not_tested", averages: isTried ? { now: 75, next: score } : null },
       ...{ hours: this.hours, phones: [ME] },
       callers: [

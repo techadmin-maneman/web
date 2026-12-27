@@ -16,6 +16,7 @@ import {
   NOT_WRITTEN,
   REFUSED_IN_LIST,
   TRIES,
+  triesFor,
   withAgent,
   type Kind,
 } from "./fixtures/call-kinds.ts";
@@ -190,7 +191,7 @@ test("marks what somebody changed as it was read, and approves it once pressed a
   const sent: unknown[] = [];
   await answer(page, {
     [KIND]: (route) => json(server)(route),
-    [ITS_TRIES]: json(TRIES.none),
+    [ITS_TRIES]: (route) => json(triesFor(server.kind))(route),
     "POST /api/call-kinds/{kind}/approve": (route) => {
       sent.push(route.request().postDataJSON());
       if (sent.length > 1) return json({ kind: approved })(route);
@@ -219,6 +220,7 @@ test("picks the library files a kind uses, our own item fixed among them", async
   await answer(page, {
     // The page reads it again by itself, and finds what was saved.
     [KIND]: (route) => json({ kind })(route),
+    [ITS_TRIES]: json(TRIES.none),
     "PATCH /api/call-kinds/{kind}": (route) => {
       const { library } = route.request().postDataJSON() as { library: string[] };
       sent.push(library);
@@ -241,7 +243,7 @@ test("picks the library files a kind uses, our own item fixed among them", async
 });
 
 test("stands More as tall as Approve beside it, at a desk and at a phone's foot", async ({ page }) => {
-  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }), [ITS_TRIES]: json(TRIES.none) });
   for (const size of [{ width: 1440, height: 900 }, PHONE]) {
     await page.setViewportSize(size);
     await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
@@ -256,7 +258,7 @@ test("stands More as tall as Approve beside it, at a desk and at a phone's foot"
 });
 
 test("says no test call was made in line with its panel's title", async ({ page }) => {
-  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }) });
+  await answer(page, { [KIND]: json({ kind: DEMO_BOOKING }), [ITS_TRIES]: json(TRIES.none) });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
   const none = page.getByText(copy.notRung);
   await expect(none).toBeVisible();
@@ -296,7 +298,7 @@ test("says who was first in sight on a short phone, however far down the button 
   };
   await answer(page, {
     [KIND]: (route) => json(server)(route),
-    [ITS_TRIES]: json(TRIES.none),
+    [ITS_TRIES]: (route) => json(triesFor(server.kind))(route),
     "PATCH /api/call-kinds/{kind}": (route) => refused()(route),
     "POST /api/call-kinds/{kind}/approve": (route) => refused()(route),
     "POST /api/call-kinds/{kind}/discard": (route) => refused()(route),
@@ -337,6 +339,7 @@ test("keeps the drawer an answer is added in until the answer is in", async ({ p
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<null>();
   await answer(page, {
     [KIND]: json({ kind: DEMO_BOOKING }),
+    [ITS_TRIES]: json(TRIES.none),
     "PATCH /api/call-kinds/{kind}": async (route) => {
       await arrived;
       await json({ kind: DEMO_BOOKING })(route);
@@ -394,6 +397,7 @@ test("sends what the provider refused again, from the page and from the list", a
   const server = { kind: withAgent(AGENTS.refused), list: kindsWith({ demo_booking: REFUSED_IN_LIST }) };
   await answer(page, {
     [KIND]: (route) => json({ kind: server.kind })(route),
+    [ITS_TRIES]: json(TRIES.none),
     "GET /api/call-kinds": (route) => json(server.list)(route),
     "POST /api/call-kinds/{kind}/try-again": (route) => {
       server.kind = withAgent(AGENTS.updating);
@@ -426,6 +430,7 @@ test("turns the busy mark of Try again only for its own press", async ({ page })
   const kind = { ...withAgent(AGENTS.refused), keeps: false };
   await answer(page, {
     [KIND]: json({ kind }),
+    [ITS_TRIES]: json(TRIES.none),
     "POST /api/call-kinds/{kind}/retire": async (route) => {
       await held.promise;
       return json({ kind })(route);
@@ -448,6 +453,7 @@ test("makes a draft of what somebody changed at the provider", async ({ page }) 
   const sent: unknown[] = [];
   await answer(page, {
     [KIND]: (route) => json({ kind })(route),
+    [ITS_TRIES]: json(TRIES.none),
     "PATCH /api/call-kinds/{kind}": (route) => {
       sent.push(route.request().postDataJSON());
       kind = { ...DEMO_BOOKING, agent: AGENTS.current };
@@ -470,7 +476,7 @@ test("makes a draft of what somebody changed at the provider", async ({ page }) 
 
 test("can be read by anyone a tab at a time on a phone, its buttons clear of the console's own", async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await answer(page, { [KIND]: json({ kind: LONG_KIND }) });
+  await answer(page, { [KIND]: json({ kind: LONG_KIND }), [ITS_TRIES]: json(TRIES.none) });
   await page.goto(`${LIST}/${LONG_KIND.id}`);
   for (const tab of Object.values(copy.tabs)) {
     await button(page, tab).click();
@@ -483,7 +489,7 @@ test("can be read by anyone a tab at a time on a phone, its buttons clear of the
 });
 
 test("says nothing of an agent that is well, and leaves no room for it above the page", async ({ page }) => {
-  await answer(page, { [KIND]: json({ kind: withAgent(AGENTS.current) }) });
+  await answer(page, { [KIND]: json({ kind: withAgent(AGENTS.current) }), [ITS_TRIES]: json(TRIES.none) });
   await page.goto(`${LIST}/${DEMO_BOOKING.id}`);
   const told = page.locator("#content [role=status]:empty");
   await expect(told).toHaveCount(1);
@@ -522,6 +528,7 @@ for (const size of [
     const { refused, tooLong: long, outside } = AGENTS;
     await answer(page, {
       [KIND]: (route) => json(server)(route),
+      [ITS_TRIES]: json(TRIES.none),
       "GET /api/call-kinds": json(
         kindsWith({ demo_booking: REFUSED_IN_LIST, due: { ...REFUSED_IN_LIST, why: "too_long" } }),
       ),

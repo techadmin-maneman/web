@@ -49561,6 +49561,13 @@ export interface components {
             version: number;
         };
         CallKindTries: {
+            /**
+             * Format: uuid
+             * @description Of the newest version they were read for, as the kind has it.
+             */
+            revision: string;
+            /** @description Whether the kind was retired by then. */
+            retired: boolean;
             callers: {
                 id: string;
                 name: string;

@@ -14,7 +14,7 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { alerts, buttonIn, choose, top } from "./in-a-drawer.ts";
-import { NOT_TRIED } from "./kind-not-tried.ts";
+import { NOT_TRIED, triesFor } from "./kind-not-tried.ts";
 import { WHOAMI } from "./ops-call-fixtures.ts";
 
 const { test: copy } = callKinds;
@@ -90,7 +90,7 @@ beforeEach(() => {
     const named = searchParams.get("try");
     if (named !== null) asked += 1;
     if (pathname.endsWith("/tries"))
-      return Response.json({ ...tries, latest: named === null ? tries.latest : read(named) });
+      return Response.json(triesFor(kind, { ...tries, latest: named === null ? tries.latest : read(named) }));
     return Response.json({ kind });
   };
   vi.stubGlobal("fetch", contractChecked("ops", api));

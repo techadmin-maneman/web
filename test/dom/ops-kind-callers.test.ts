@@ -14,7 +14,7 @@ import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { alerts, buttonIn, press, settle, top, type } from "./in-a-drawer.ts";
-import { NOT_TRIED } from "./kind-not-tried.ts";
+import { NOT_TRIED, triesFor } from "./kind-not-tried.ts";
 import { WHOAMI } from "./ops-call-fixtures.ts";
 
 const { tries: copy, test: ringing, approve } = callKinds;
@@ -101,9 +101,9 @@ beforeEach(() => {
         return Response.json({ kind });
       }
       const named = searchParams.get("try");
-      if (named === null) return Response.json(tries);
+      if (named === null) return Response.json(triesFor(kind, tries));
       const turns = [{ who: "assistant" as const, said: `Said on ${named}.` }];
-      return Response.json({ ...tries, latest: { ...LAST, id: named, turns } });
+      return Response.json(triesFor(kind, { ...tries, latest: { ...LAST, id: named, turns } }));
     }),
   );
   root = createRoot(document.body.appendChild(document.createElement("div")));
