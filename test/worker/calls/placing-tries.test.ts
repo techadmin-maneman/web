@@ -109,7 +109,20 @@ describe("a try asked for", () => {
     expect(await count("call_tries")).toBe(0);
   });
 
-  it("rings nobody where the hours end, or the phone is another's, while it waits for another try", async () => {
+  it.each([
+    ["another's", "+919810004499"],
+    ["nobody's", null],
+  ])("rings nobody where the phone is %s by the time another try has let the kind go", async (_, mobile) => {
+    await env.DB.prepare("UPDATE call_agents SET held_by = 'try:another', held_until = ?1").bind(at(60)).run();
+    world.waits = async () => {
+      await env.DB.prepare("UPDATE staff SET mobile_e164 = ?2 WHERE email = ?1").bind(NEHA, mobile).run();
+      await env.DB.prepare("UPDATE call_agents SET held_by = NULL, held_until = NULL").run();
+    };
+    expect(await world.ring("one")).toEqual({ state: "not_placed" });
+    expect(world.rung).toEqual([]);
+  });
+
+  it("rings nobody where the hours end while it waits, or they have no phone", async () => {
     world.times = { opens: 0, closes: 23 * 60 };
     world.clock = new Date("2026-12-24T17:45:00.000Z");
     expect(await world.ring("late")).toEqual({ state: "not_placed" });

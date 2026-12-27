@@ -61,10 +61,12 @@ async function rings(
   {
     minutes = 0,
     pause = () => Promise.resolve(),
+    mayStill = () => Promise.resolve(true),
     ...changes
   }: Partial<CallKindShape> & {
     readonly minutes?: number;
     readonly pause?: (ms: number) => Promise<void>;
+    readonly mayStill?: () => Promise<boolean>;
   } = {},
 ) {
   const kind = await callKind(env.DB, DEMO);
@@ -81,10 +83,7 @@ async function rings(
   )
     .bind(id, DEMO, kept, worked, await hashOf(line.keeper, made.spec), now.now.toISOString())
     .run();
-  return ringTry(
-    { ...now, provider, pause },
-    { id, spec: made.spec, call: CALL, mayStill: () => Promise.resolve(true) },
-  );
+  return ringTry({ ...now, provider, pause }, { id, spec: made.spec, call: CALL, mayStill });
 }
 const ends = (id: string) =>
   env.DB.prepare("UPDATE call_tries SET state = 'nobody', ended_at = ?2 WHERE id = ?1")
@@ -191,6 +190,14 @@ describe("a try at a provider that fails", () => {
 });
 
 describe("a try while its kind is held", () => {
+  it("is not placed where what it asks before the ring fails, which is still told, and keeps no phone taken", async () => {
+    await isLive();
+    const mayStill = () => Promise.reject(new Error("the database was busy"));
+    await expect(rings("one", { mayStill })).rejects.toThrow("the database was busy");
+    expect(await trial("one")).toMatchObject({ state: "not_placed" });
+    expect([rung, (await rowOf())?.held_by]).toEqual([[], null]);
+  });
+
   it("waits for another try, and goes by the version that one saved", async () => {
     await isLive();
     await hold(keeping(), DEMO, "try:another");
