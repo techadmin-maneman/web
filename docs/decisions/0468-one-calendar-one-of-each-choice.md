@@ -28,6 +28,12 @@ keys, and each of their options was a stop of its own. Five stars sent on a tap 
    reader's own text asks, with no most by the screen's width, and a count stays beside its words. Only an option longer
    than the whole line, a client's chat named by a long account, breaks its words. A screen sets how far words keep from
    an option's sides (`--segmented-pad`), and styles nothing inside a track.
+6. **Nothing moves while a period is chosen.** Every month is drawn as six weeks. The year's twelve stand over the days,
+   which keep their room beneath. A month's name puts its year on a second line for every month alike, or for none, by
+   the width of the month against the reader's text. Escape goes back from the year to the days, then closes the panel.
+7. **What stands beside its button has one frame**, a menu's and a picker's (`beside-panel.module.css`). `useBeside`
+   measures a picker and marks it where what it holds side by side is wider than the window (`data-stacked`), or taller
+   (`data-scrolls`). No width is written down for either, since the reader's text decides it as much as the window.
 
 ## Consequences
 
@@ -35,4 +41,5 @@ keys, and each of their options was a stop of its own. Five stars sent on a tap 
 - A part that acts on a finger's own events, not a click, asks `pressCounts` too.
 - Tests: `test/dom/ui-choice-keys.test.ts`, `test/dom/ui-choice-card.test.ts`, `test/dom/ui-star-rating.test.ts`,
   `test/dom/ui-star-second-tap.test.ts` and `test/dom/ops-chats.test.ts`. `e2e/tracks.ts` measures every track on its
-  own screen, from 320 to 1440 px and at text up to 200%.
+  own screen, from 320 to 1440 px and at text up to 200%. `e2e/calendars.ts` does the same for a period's panel, and
+  `test/dom/ui-calendar-months.test.ts` says where the keyboard is after each press.

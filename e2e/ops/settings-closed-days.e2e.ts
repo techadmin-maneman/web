@@ -88,7 +88,7 @@ test.describe("the blackout days", () => {
     const form = await closeDays(page);
     const closed = await daysButton(form).boundingBox();
     await daysButton(form).click();
-    const calendar = page.getByRole("group", { name: DATES.dates, exact: true });
+    const calendar = page.getByRole("dialog", { name: DATES.dates, exact: true });
     await expect(calendar).toBeVisible();
     // The form beneath stands as it did: the calendar's own boxes are no part of it.
     expect(await daysButton(form).boundingBox()).toEqual(closed);
@@ -104,10 +104,10 @@ test.describe("the blackout days", () => {
     await open(page, "/settings/closed-days");
     const form = await closeDays(page);
     await daysButton(form).click();
-    const calendar = page.getByRole("group", { name: DATES.dates, exact: true });
+    const calendar = page.getByRole("dialog", { name: DATES.dates, exact: true });
     // Done keeps to one line, whatever height stands beside it.
     const done = await calendar.getByRole("button", { name: DATES.done }).boundingBox();
-    expect(done?.height).toBe(32);
+    expect(done?.height).toBe(40);
     const to = calendar.getByLabel(DATES.to, { exact: true });
     await to.fill("31 Feb");
     await calendar.getByRole("button", { name: DATES.done }).click();

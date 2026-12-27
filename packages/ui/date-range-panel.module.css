@@ -3,36 +3,11 @@
 @layer base, ui;
 
 @layer ui {
-  /* Over everything, where the script places it beside its button (./useBeside.ts). */
-  .popover {
-    --beside-x: 0;
-    --beside-y: 0;
-    --beside-room: 100dvh;
-
-    position: fixed;
-    inset: var(--beside-y) auto auto var(--beside-x);
-    z-index: var(--z-header);
-    max-width: calc(100% - 2 * var(--sp-8));
-    max-height: var(--beside-room);
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-card);
-    background: var(--ui-raised);
-    color: var(--ui-text);
-  }
-
+  /* In a sheet: the presets on a line, the two boxes, one month. */
   .choosing {
     display: flex;
     flex-direction: column;
     gap: var(--sp-16);
-  }
-
-  .presets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8);
   }
 
   .days {
@@ -43,45 +18,123 @@
 
   .boxes {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* One beneath the other where larger text leaves a day no room. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
     align-items: start;
     gap: var(--sp-12);
   }
 
-  .foot {
+  /* The line runs to the sheet's edges and scrolls sideways, fading out while there is more. */
+  .pills {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-12);
+    gap: var(--sp-8);
+    margin-inline: calc(-1 * var(--sp-20));
+    padding: var(--focus-reach) var(--sp-20);
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--ink) var(--sp-20),
+      var(--ink) calc(100% - var(--sp-24)),
+      transparent
+    );
   }
 
-  /* In the popover: the presets down one side, a rule between them and the two months. */
+  .pills > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Beside its button: the presets down the left, a rule between them and the two months. The script says where there is
+     no room for that (./useBeside.ts), and they stand above. */
   .wide {
-    flex-direction: row;
-    gap: 0;
+    display: flex;
   }
 
-  .wide .presets {
+  .wide > * {
+    flex: none;
+  }
+
+  [data-stacked] .wide {
     flex-direction: column;
-    flex-wrap: nowrap;
-    padding: var(--sp-12) var(--sp-16);
+  }
+
+  .presets {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--sp-2);
+    min-width: calc(var(--sp-64) * 2 + var(--sp-4));
+    padding: var(--sp-12) var(--sp-8);
     border-right: var(--hairline) solid var(--ui-line);
+  }
+
+  /* No wider than the days beneath. */
+  [data-stacked] .presets {
+    flex-flow: row wrap;
+    width: 0;
+    min-width: 100%;
+    border-right: 0;
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .preset {
+    min-height: var(--sp-40);
+    padding: 0 var(--sp-12);
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: none;
+    color: var(--ui-text);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .preset[aria-pressed="true"] {
+    background: var(--ui-tint);
+  }
+
+  @media (hover: hover) {
+    .preset:hover {
+      background: var(--ui-tint);
+    }
+  }
+
+  .preset:active {
+    background: var(--ui-pressed);
+  }
+
+  .preset:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  @media (pointer: coarse) {
+    .preset {
+      min-height: var(--touch);
+    }
   }
 
   .wide .days {
     padding: var(--sp-12) var(--sp-16);
   }
 
-  /* A window too narrow for both side by side: the presets over the months, as the sheet has them. */
-  @media (max-width: 760px) {
-    .wide {
-      flex-direction: column;
-    }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-8);
+    padding: var(--sp-12) var(--sp-16);
+    border-top: var(--hairline) solid var(--ui-line);
+  }
 
-    .wide .presets {
-      flex-flow: row wrap;
-      border-right: 0;
-      border-bottom: var(--hairline) solid var(--ui-line);
-    }
+  /* Two lines' room, so the acts stay where they are whatever it says. */
+  .words {
+    flex: 1 1 0;
+    align-content: center;
+    min-height: 2lh;
+    color: var(--ui-text);
   }
 }

@@ -142,7 +142,7 @@ test("keeps the days joined in a phone's address: a quick pick, and a day typed 
 test("says the days joined on its filter, and takes them off by the filter's own cross", async ({ page }) => {
   const asked = await open(page);
   await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
-  const panel = page.getByRole("group", { name: listFilters.joined });
+  const panel = page.getByRole("dialog", { name: listFilters.joined });
   await panel.getByRole("button", { name: DATES.presets.last7 }).click();
   const joined = page.getByRole("button", { name: "Joined last 7 days", exact: true });
   await expect(joined).toBeVisible();
@@ -158,7 +158,7 @@ test("draws both months whole, and Done, in a narrow window", async ({ page }) =
   await page.setViewportSize({ width: 601, height: 900 });
   await open(page);
   await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
-  const panel = page.getByRole("group", { name: listFilters.joined });
+  const panel = page.getByRole("dialog", { name: listFilters.joined });
   await expect(panel.getByRole("grid")).toHaveCount(2);
   for (const end of [panel.getByRole("grid").last(), panel.getByRole("button", { name: DATES.done })])
     await expect(end).toBeInViewport({ ratio: 0.99 });

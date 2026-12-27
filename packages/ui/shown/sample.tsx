@@ -136,8 +136,11 @@ export function Held({ children }: { children: (again: () => void) => ReactNode 
   );
 }
 
-/** Presses the button in `children` that sends its form, else the first, or the box that opens a list, as it is drawn. */
-export function PressedOpen({ children }: { children: ReactNode }) {
+/**
+ * Presses the button in `children` that sends its form, else the first, or the box that opens a list, as it is drawn; and
+ * then, with `then`, what that finds in what has opened.
+ */
+export function PressedOpen({ children, then }: { children: ReactNode; then?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   useLayoutEffect(() => {
@@ -145,7 +148,16 @@ export function PressedOpen({ children }: { children: ReactNode }) {
     pressed.current = true;
     const sends = box.current?.querySelector<HTMLElement>('[type="submit"]');
     (sends ?? box.current?.querySelector<HTMLElement>('button, [role="combobox"]'))?.click();
-  }, []);
+    if (then === undefined) return;
+    // What opens is a part fetched on its own.
+    const opened = new MutationObserver(() => {
+      const next = document.querySelector<HTMLElement>(then);
+      if (next === null) return;
+      opened.disconnect();
+      next.click();
+    });
+    opened.observe(document.body, { childList: true, subtree: true });
+  }, [then]);
   return (
     <div className={styles.within} ref={box}>
       {children}

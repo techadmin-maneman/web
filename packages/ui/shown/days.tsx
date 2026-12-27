@@ -86,6 +86,9 @@ export const days: readonly Sample[] = [
     ...named("Its cross", [over(() => period(CHOSEN), 1), reached(() => period(CHOSEN), 1)]),
   ]),
   opening("DateRange", STATES.open, "period", () => <PressedOpen>{period(CHOSEN)}</PressedOpen>),
+  opening("DateRange", "Open on the year’s months", "period-year", () => (
+    <PressedOpen then="[data-names]">{period(CHOSEN)}</PressedOpen>
+  )),
   ...shown("DateRangeField", [
     [STATES.rest, () => periodField({ start: CHOSEN })],
     over(() => periodField({ start: CHOSEN })),
