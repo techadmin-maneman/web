@@ -296,7 +296,10 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
       asks: [],
       about: "",
     } as const;
-    await ringTry({ ...keeping, provider, pause }, { id, spec: made.spec, call });
+    await ringTry(
+      { ...keeping, provider, pause },
+      { id, spec: made.spec, call, mayStill: () => Promise.resolve(true) },
+    );
   };
   const triesEnd = () => run("UPDATE call_tries SET state = 'nobody', ended_at = placed_at WHERE state = 'calling'");
 

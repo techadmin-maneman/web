@@ -86,6 +86,8 @@ export async function aKindToTry() {
     isOn: true,
     times: { opens: 0, closes: 24 * 60 },
     allowlist: [] as readonly string[],
+    /** The time once a try has waited; null for the one it was asked at. */
+    clock: null as Date | null,
     answers: (): PlacedTry => ({ state: "placed", id: `call-${String(rung.length)}` }),
     found: (): readonly string[] | null => [],
     /** What the provider was asked, apart from the ring. */
@@ -98,12 +100,20 @@ export async function aKindToTry() {
         ...ended,
       });
     },
+    get provider() {
+      return provider;
+    },
     /** One rung with a caller, `minutes` after the start. */
     ring: async (id: string, minutes = 0, asked: object = {}) =>
       tryKind(
         {
           ...{ ...keeping(minutes), provider: world.isOn ? provider : null, keeper: world.isOn ? line.keeper : null },
-          ...{ settings: { allowlist: world.allowlist }, times: world.times, pause: () => Promise.resolve() },
+          ...{
+            settings: { allowlist: world.allowlist },
+            times: world.times,
+            pause: () => Promise.resolve(),
+            clock: () => world.clock ?? by(minutes).now,
+          },
         },
         { ...(await asks()), id, ...asked },
         by(minutes),

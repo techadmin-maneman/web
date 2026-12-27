@@ -35,6 +35,8 @@ interface TryToRing {
   readonly id: string;
   readonly spec: AgentSpec;
   readonly call: Omit<CallToPlace, "kind" | "reference">;
+  /** Asked once more before the ring, as the hours may end, or the phone be another's, while it waits. */
+  readonly mayStill: () => Promise<boolean>;
 }
 
 /** Takes the kind for a try; null where the job that keeps the agents has it, or another try has it still. */
@@ -115,7 +117,7 @@ export type TryRung = "calling" | "placing" | "not_placed" | "held";
 export async function ringTry(ringing: Ringing, given: TryToRing): Promise<TryRung> {
   const { db, provider, now } = ringing;
   const readied = await readiedAlone(ringing, given);
-  const agent = readied === "held" ? null : readied;
+  const agent = readied === "held" || !(await given.mayStill()) ? null : readied;
   const placed =
     agent === null ? null : await provider.placeTry({ ...given.call, reference: referenceOfTry(given.id) }, agent);
   if (placed?.state === "unknown") return "placing";
