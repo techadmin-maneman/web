@@ -292,7 +292,7 @@ for (const width of [1440, 390]) {
     await button(page, CLOSE).click();
     await expect(drawer).toBeHidden();
     await expect(next).toHaveCount(0);
-    await page.getByRole("button", { name: width === 390 ? CALLER : copy.tries.open(CALLER) }).click();
+    await page.getByRole("button", { name: CALLER, exact: width !== 390 }).click();
     const both = drawerOf(page, CALLER);
     await expect(both.getByRole("heading", { name: copy.tries.side(copy.tries.columns.next, 88) })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);

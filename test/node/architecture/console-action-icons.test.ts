@@ -24,7 +24,6 @@ const NAMES: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
   "areas/Waiting.tsx": 2,
   "call-kinds/KindRows.tsx": 1,
-  "call-kinds/KindTries.tsx": 1,
   "campaign-links/CampaignLinksScreen.tsx": 2,
   "care/ChatPhoto.tsx": 1,
   "care/TeamTable.tsx": 1,

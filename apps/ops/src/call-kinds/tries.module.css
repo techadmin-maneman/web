@@ -49,7 +49,7 @@
 
 .sides {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ops-compare)), 1fr));
   gap: var(--sp-20);
   margin-top: var(--sp-16);
 }

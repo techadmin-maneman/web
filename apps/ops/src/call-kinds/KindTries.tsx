@@ -8,8 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, RowHead, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { ACTIONS, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -83,15 +82,13 @@ function CallerTable({ tries: { alone }, callers, onOpen, onRing }: RowsProps) {
             <tr key={caller.id}>
               <RowHead>
                 {isHeard(caller) ? (
-                  <TextButton
-                    compact
-                    aria-label={copy.open(caller.name)}
-                    onClick={() => {
+                  <RowOpener
+                    onOpen={() => {
                       onOpen(caller);
                     }}
                   >
                     {caller.name}
-                  </TextButton>
+                  </RowOpener>
                 ) : (
                   caller.name
                 )}

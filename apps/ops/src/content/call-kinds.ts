@@ -252,7 +252,6 @@ export const callKinds = {
         .join(" · "),
     link: (rung: number, all: number, worse: number) =>
       `Tried with ${String(rung)} of ${String(all)} callers${worse === 0 ? "" : `, worse in ${String(worse)}`}`,
-    open: (caller: string) => `Open: ${caller}`,
     side: (name: string, score: number) => `${name}, ${String(score)}`,
     /** "On calls now" where there is no room for it. */
     shortNow: "Now",

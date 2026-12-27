@@ -142,7 +142,7 @@ it.each([
     undefined,
     undefined,
   ]);
-  await press(copy.open("Busy"));
+  await press("Busy");
   expect([copy.again, copy.brief].map((name) => buttonIn(top(), name))).toEqual([undefined, undefined]);
 });
 
@@ -189,7 +189,7 @@ it("has one column and no Approve with no draft, and none of what calls go by fo
 
 it("opens both calls of a caller, and offers the brief only where they hold the draft up", async () => {
   await open();
-  await press(copy.open("Busy"));
+  await press("Busy");
   const text = top().textContent;
   for (const words of [
     "Worse. It asked for a day.",
@@ -202,11 +202,11 @@ it("opens both calls of a caller, and offers the brief only where they hold the 
   await press(copy.again);
   expect(top().textContent).toContain("You are Busy.");
   await press(DISMISS.cancel);
-  await press(copy.open("Busy"));
+  await press("Busy");
   await press(copy.brief);
   expect(top().querySelector("textarea")?.value).toBe("Ask once.");
   await press(DISMISS.cancel);
-  await press(copy.open("Asks the price"));
+  await press("Asks the price");
   expect(buttonIn(top(), copy.brief)).toBeUndefined();
 });
 
