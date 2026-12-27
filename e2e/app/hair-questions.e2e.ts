@@ -189,8 +189,14 @@ test("with the hair patch alone left to ask, what is not known may be left empty
   await row(page).click();
   await expect(patchBox(page, copy.hairPatch.brand)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([copy.hairPatch.title]);
-  // A day still to come, which the phone's own picker does not offer, is left out.
-  await patchBox(page, copy.hairPatch.lastService).fill("2099-01-01");
+  // A day still to come is not sent as one not known: Send goes to its box, until it is emptied.
+  const serviced = patchBox(page, copy.hairPatch.lastService);
+  await serviced.fill("2099-01-01");
+  await send(page).click();
+  await expect(serviced).toBeFocused();
+  await expect(serviced).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toEqual([]);
+  await serviced.fill("");
   await send(page).click();
   await thanked(page);
   expect(sent).toMatchObject([{ hair_patch: { brand: null, fitted_month: null, last_service_date: null } }]);

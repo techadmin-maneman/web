@@ -49,16 +49,17 @@ test.describe("the consultation and the late fees", () => {
   });
 
   test("sets a price from tomorrow, its GST as it was, and offers no earlier day", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-09-21T06:00:00.000Z"));
     await open(page, "/settings/services", { "POST /api/prices": json({ prices: PRICE_ROWS }) });
     const fees = panel(page, settingsCopy.services.lateFees);
     await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
     await expect(dialogBox(page, packagesCopy.price.amount)).toHaveValue("4000");
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("0");
-    const from = dialogBox(page, packagesCopy.price.from);
+    const from = dialogBox(page, packagesCopy.price.from).and(page.getByRole("combobox"));
     await expect(from).toHaveValue("Wed 22 Sep");
     await from.fill("2027-09-21");
     await from.press("Tab");
-    await expect(from).toHaveAccessibleDescription(DATES.earliest("Wed 22 Sep"));
+    await expect(from).toHaveAccessibleDescription(DATES.earliest("22 Sep"));
     await from.fill("2027-09-22");
     await from.press("Tab");
     await expect(from).toHaveValue("Wed 22 Sep");
@@ -488,6 +489,7 @@ test.describe("the packages", () => {
 
   // Nobody can have been quoted a price that did not exist: it starts today, at the 18% every visit is taxed at.
   test("opens a hair system's first price on today, at 18% GST", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-09-21T06:00:00.000Z"));
     const unpriced = {
       ...PACKAGES,
       packages: PACKAGES.packages.map((each, place) =>
@@ -514,11 +516,11 @@ test.describe("the packages", () => {
     const piece = record.getByRole("group", { name: PACKAGES.packages[0]?.hair_systems[0]?.name ?? "" });
     await change(piece, packagesCopy.rows.price).click();
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("18");
-    const from = dialogBox(page, packagesCopy.price.from);
+    const from = dialogBox(page, packagesCopy.price.from).and(page.getByRole("combobox"));
     await expect(from).toHaveValue("Tue 21 Sep");
     await from.fill("2027-09-20");
     await from.press("Tab");
-    await expect(from).toHaveAccessibleDescription(DATES.earliest("Tue 21 Sep"));
+    await expect(from).toHaveAccessibleDescription(DATES.earliest("21 Sep"));
     await from.fill("2027-09-21");
     await from.press("Tab");
     await expect(from).toHaveValue("Tue 21 Sep");

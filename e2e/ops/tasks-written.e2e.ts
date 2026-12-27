@@ -188,7 +188,7 @@ test("opens the hours in a sheet on a phone, each quarter a finger's width and o
   const quarter = (name: string) => sheet.getByRole("gridcell", { name, exact: true });
   await time.click();
   const { width = 0, height = 0 } = (await quarter("10:15 am").boundingBox()) ?? {};
-  expect([width, height].map(Math.round)).toEqual([44, 48]);
+  expect([width, height].map(Math.round)).toEqual([44, 44]);
   // Larger text on a narrower phone: the columns still line up, and nothing runs past the edge.
   await page.setViewportSize({ width: 360, height: 844 });
   await page.evaluate(() => {

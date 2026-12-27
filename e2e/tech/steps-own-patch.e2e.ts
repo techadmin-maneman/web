@@ -482,12 +482,12 @@ test.describe("the hair profile at the service", () => {
     await expect(page.getByRole("textbox", { name: patch.brand })).toHaveValue("Norvane");
     await expect(typed(page, "mono")).toBeChecked();
     const month = page.getByLabel(patch.fitted, { exact: true }).and(page.locator("input"));
-    await expect(month).toHaveValue("Apr 2026");
+    await expect(month).toHaveValue(/^Apr\s2026$/);
     await month.fill("2026-05");
     await month.blur();
     await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("2026-05");
     await page.reload();
-    await expect(month).toHaveValue("May 2026");
+    await expect(month).toHaveValue(/^May\s2026$/);
     await stepAction(page).click();
     await expect
       .poll(() => writesTo(fake, "profile").at(-1)?.body)

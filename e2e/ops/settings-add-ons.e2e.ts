@@ -198,6 +198,7 @@ test.describe("add-ons in Settings", () => {
   });
 
   test("changes a visit's own price from tomorrow and its length, each sent only as changed", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-09-21T06:00:00.000Z"));
     const sent: string[] = [];
     const minutesPath = "/api/add-ons/dye/services/first_fit/standard/minutes";
     await open(page, "/settings/services", {
