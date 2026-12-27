@@ -198,7 +198,7 @@ test("says in a technician's head the day they started, and changes it on their 
   const words = opsCopy.technicians.started;
   await main.getByRole("button", { name: `${EDITING.change} ${words.label}` }).click();
   const day = main.getByLabel(words.label);
-  await expect(day).toHaveValue("2026-03-03");
+  await expect(day).toHaveValue("Tue 3 Mar 2026");
   await day.fill("2026-04-01");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = {
@@ -212,7 +212,9 @@ test("says in a technician's head the day they started, and changes it on their 
 
   // Cleared, it is not known: the day goes, and the row says so.
   await main.getByRole("button", { name: `${EDITING.change} ${words.label}` }).click();
-  await main.getByLabel(words.label).fill("");
+  const emptied = main.getByRole("combobox", { name: words.label });
+  await emptied.fill("");
+  await emptied.blur();
   const cleared = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = TECHNICIANS;
   await main.getByRole("button", { name: EDITING.save }).click();
@@ -259,7 +261,7 @@ test("shows the day a technician's training ends, and marks it done on their det
   const training = opsCopy.technicians.training;
   await main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).click();
   const day = main.getByLabel(training.label);
-  await expect(day).toHaveValue("2027-10-20");
+  await expect(day).toHaveValue("Wed 20 Oct");
   await day.fill("");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = TECHNICIANS;

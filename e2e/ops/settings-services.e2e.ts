@@ -16,6 +16,7 @@ import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../../apps/ops/src/content/item-ke
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { DISMISS, states, withoutRetry } from "../../packages/ui/words.ts";
 
 const change = (scope: Locator, label: string) =>
@@ -54,8 +55,13 @@ test.describe("the consultation and the late fees", () => {
     await expect(dialogBox(page, packagesCopy.price.amount)).toHaveValue("4000");
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("0");
     const from = dialogBox(page, packagesCopy.price.from);
-    await expect(from).toHaveValue("2027-09-22");
-    await expect(from).toHaveAttribute("min", "2027-09-22");
+    await expect(from).toHaveValue("Wed 22 Sep");
+    await from.fill("2027-09-21");
+    await from.press("Tab");
+    await expect(from).toHaveAccessibleDescription(DATES.earliest("Wed 22 Sep"));
+    await from.fill("2027-09-22");
+    await from.press("Tab");
+    await expect(from).toHaveValue("Wed 22 Sep");
 
     await dialogBox(page, packagesCopy.price.amount).fill("4500");
     const request = posted(page, "/api/prices");
@@ -509,8 +515,13 @@ test.describe("the packages", () => {
     await change(piece, packagesCopy.rows.price).click();
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("18");
     const from = dialogBox(page, packagesCopy.price.from);
-    await expect(from).toHaveValue("2027-09-21");
-    await expect(from).toHaveAttribute("min", "2027-09-21");
+    await expect(from).toHaveValue("Tue 21 Sep");
+    await from.fill("2027-09-20");
+    await from.press("Tab");
+    await expect(from).toHaveAccessibleDescription(DATES.earliest("Tue 21 Sep"));
+    await from.fill("2027-09-21");
+    await from.press("Tab");
+    await expect(from).toHaveValue("Tue 21 Sep");
   });
 
   for (const offered of [true, false]) {

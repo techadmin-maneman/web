@@ -1,10 +1,9 @@
 // The library page's boxes typed and chosen in (./LibraryPage.tsx).
 
 import { CodeField } from "../CodeField.tsx";
+import { DatePicker } from "../DatePicker.tsx";
 import {
   ChoiceOptions,
-  DateInput,
-  DayInput,
   Field,
   type FieldControl,
   Fieldset,
@@ -109,7 +108,7 @@ const narrowed = (start: string) => (
 const dayAndNote = (
   <div className={styles.form}>
     {boxed(FIELDS.day, (control) => (
-      <DateInput {...control} defaultValue="2026-12-26" />
+      <DatePicker {...control} label={FIELDS.day} value="2026-12-26" onDay={nothing} />
     ))}
     {boxed(FIELDS.note, (control) => (
       <TextInput {...control} defaultValue={FIELDS.noteText} />
@@ -154,12 +153,6 @@ const note = (typed: string, error?: string) =>
   boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={typed} />, { error });
 
 const find = (value: string) => <SearchInput label={FIELDS.find} value={value} onChange={nothing} />;
-
-const dayPill = () => (
-  <div className={styles.row}>
-    <DayInput pill aria-label={FIELDS.day} shown="Sat 26 Dec" defaultValue="2026-12-26" />
-  </div>
-);
 
 const mobile = (ground: Ground, error?: string, off = false) => (
   <Field label={FIELDS.mobile} onInk={ground === "ink"} error={error}>
@@ -215,11 +208,6 @@ export const boxes: readonly Sample[] = [
     ],
     ["card"],
   ),
-  ...shown("DateInput", [
-    [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
-    [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
-  ]),
-  ...shown("DayInput", [["As a pill", dayPill], ...named("As a pill", [reached(dayPill)])]),
   ...shown("Select", [
     ...focused(() => cityBox()),
     over(() => cityBox()),

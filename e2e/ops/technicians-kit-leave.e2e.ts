@@ -218,7 +218,7 @@ test("records part of one day, letting go of a last day typed before its times",
   await until.press("Tab");
   await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
   await expect(daysButton(main)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
-  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("2027-10-12");
+  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("Tue 12 Oct");
   const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
   await main.getByRole("button", { name: leave.save }).click();
   expect((await sent).postDataJSON()).toEqual({

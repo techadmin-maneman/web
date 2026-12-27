@@ -1,13 +1,15 @@
 // The library page's days and times (./LibraryPage.tsx).
 
 import type { DayRange } from "../calendar-days.ts";
+import { DatePicker } from "../DatePicker.tsx";
 import { DateRange, DateRangeField } from "../DateRange.tsx";
 import { DateStrip } from "../DateStrip.tsx";
 import { Field } from "../Field.tsx";
 import { TimeChoice } from "../TimeChoice.tsx";
 import { TimePicker } from "../TimePicker.tsx";
+import styles from "./library-page.module.css";
 import { Kept, named, opening, over, PressedOpen, reached, shown, touched, type Sample } from "./sample.tsx";
-import { DAYS, SAID, STATES } from "./words.ts";
+import { DAYS, FIELDS, SAID, STATES } from "./words.ts";
 
 const CHOSEN: DayRange = { from: "2026-12-01", to: "2026-12-23" };
 const NONE: DayRange = { from: "", to: "" };
@@ -41,6 +43,32 @@ const periodField = (props: { start: DayRange; error?: string; off?: boolean }) 
       />
     )}
   </Kept>
+);
+
+const day = (props: { start: string; error?: string; off?: boolean; month?: boolean; sheet?: boolean }) => (
+  <Kept start={props.start}>
+    {(value, keep) => (
+      <Field label={FIELDS.day} error={props.error}>
+        {(control) => (
+          <DatePicker
+            {...control}
+            label={FIELDS.day}
+            month={props.month ?? false}
+            sheet={props.sheet ?? false}
+            disabled={props.off}
+            value={value}
+            onDay={keep}
+          />
+        )}
+      </Field>
+    )}
+  </Kept>
+);
+
+const dayPill = () => (
+  <div className={styles.row}>
+    <Kept start={AHEAD.from}>{(value, keep) => <DatePicker pill label={FIELDS.day} value={value} onDay={keep} />}</Kept>
+  </div>
 );
 
 const time = (props: { start: string; error?: string; off?: boolean }) => (
@@ -99,6 +127,24 @@ export const days: readonly Sample[] = [
     ["Always chosen", () => periodInSheet],
   ]),
   opening("DateRangeField", "Open in a sheet", "period-sheet", () => <PressedOpen>{periodInSheet}</PressedOpen>),
+  ...shown("DatePicker", [
+    [STATES.rest, () => day({ start: AHEAD.from })],
+    over(() => day({ start: AHEAD.from })),
+    reached(() => day({ start: AHEAD.from })),
+    [STATES.empty, () => day({ start: "" })],
+    [STATES.wrong, () => day({ start: "", error: DAYS.missed })],
+    [STATES.off, () => day({ start: AHEAD.from, off: true })],
+    ["As a pill", dayPill],
+    ...named("As a pill", [reached(dayPill)]),
+    ["A month", () => day({ start: "2026-12", month: true })],
+  ]),
+  opening("DatePicker", STATES.open, "day", () => <PressedOpen>{day({ start: AHEAD.from })}</PressedOpen>),
+  opening("DatePicker", "Open in a sheet", "day-sheet", () => (
+    <PressedOpen>{day({ start: AHEAD.from, sheet: true })}</PressedOpen>
+  )),
+  opening("DatePicker", "A month, open", "month", () => (
+    <PressedOpen>{day({ start: "2026-12", month: true })}</PressedOpen>
+  )),
   ...shown("DateStrip", [
     [STATES.chosen, () => strip("library-days", "2026-12-26")],
     [STATES.empty, () => strip("library-days-none", null)],

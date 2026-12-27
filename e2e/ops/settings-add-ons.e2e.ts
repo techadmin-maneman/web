@@ -215,7 +215,7 @@ test.describe("add-ons in Settings", () => {
     await change(panel, FIRST_FIT).click();
     await expect(dialogBox(page, packagesCopy.price.amount)).toHaveValue("1200");
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("5");
-    await expect(dialogBox(page, packagesCopy.price.from)).toHaveValue("2027-09-22");
+    await expect(dialogBox(page, packagesCopy.price.from)).toHaveValue("Wed 22 Sep");
     await expect(dialogBox(page, copy.minutes)).toHaveValue("45");
     await dialogBox(page, copy.minutes).fill("50");
     const minutes = posted(page, minutesPath);

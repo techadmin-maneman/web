@@ -58,9 +58,9 @@ export const PLANTED: readonly Planted[] = [
   },
   {
     change: "a pill as wide as its page",
-    group: "boxes",
-    css: '[data-part="DayInput"] [data-state="As a pill"] > div > div > * { flex: 1; }',
-    named: "DayInput: As a pill: ",
+    group: "days",
+    css: '[data-part="DatePicker"] [data-state="As a pill"] > div > div > * { flex: 1; }',
+    named: "DatePicker: As a pill: ",
   },
   {
     change: "a lock past the end of its box",
