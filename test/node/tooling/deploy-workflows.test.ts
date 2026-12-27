@@ -236,15 +236,23 @@ describe("a fork's pull request", () => {
       pull_request_target: { types: ["labeled"] },
     });
     expect(Object.keys(flow.jobs)).toEqual(["merge"]);
+    expect(flow.permissions).toEqual({
+      contents: "write",
+      "pull-requests": "write",
+      actions: "write",
+      statuses: "read",
+    });
     const merge = jobOf(flow, "merge");
+    expect(merge.permissions).toBeUndefined();
+    const used = (merge.steps ?? []).flatMap(({ uses }) => (uses === undefined ? [] : [uses.split("@")[0]]));
+    expect(used).toEqual(["actions/checkout", "actions/setup-node"]);
     expect(merge.if).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
     expect(merge.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
     const [checkout, ...others] = merge.steps ?? [];
     expect(checkout?.uses).toMatch(/^actions\/checkout@/);
     expect(checkout?.with).toEqual({ ref: "main", "persist-credentials": false });
     for (const step of others) {
-      expect(step.uses ?? "").not.toContain("checkout");
-      expect(step.run ?? "").not.toContain("${{");
+      expect(`${step.run ?? ""} ${JSON.stringify(step.with ?? {})}`).not.toContain("${{");
     }
   });
 });

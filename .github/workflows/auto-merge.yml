@@ -1,5 +1,5 @@
-# A ready pull request from a branch of this repository merges itself once its CI run and its review have both passed on
-# its head, and its merge deploys to staging (docs/decisions/0205-the-pipeline-as-it-runs.md, "Merging"). One that
+# A ready pull request into main, from a branch of this repository and opened by somebody of ours or by Renovate, merges
+# itself once its CI run and its review have both passed on its head, and its merge deploys to staging (docs/decisions/0205-the-pipeline-as-it-runs.md, "Merging"). One that
 # touches money or personal data, updates dependencies (labelled dependencies, or a package.json, package-lock.json or
 # npm-shrinkwrap.json in any folder), or changes the merge rule itself (scripts/lib/auto-merge.ts,
 # scripts/lib/already-checked.ts, scripts/ci/auto-merge.ts) or a workflow (.github/workflows/) waits for the reviewed
