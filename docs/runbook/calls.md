@@ -93,6 +93,20 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
   SELECT kind_id, found_at, put_back_at, edits FROM call_agent_edits ORDER BY found_at DESC LIMIT 5;
   ```
 
+## A test call of a kind
+
+One of the team is rung by a kind's newest words before calls go by them ([ADR 0467](../decisions/0467-a-change-is-tried-first.md)). The job `call_tries` reads each minute what came of those that are open:
+
+```sql
+SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM call_tries ORDER BY placed_at DESC LIMIT 10;
+```
+
+- **`placing`:** Bolna did not answer the ring. It is looked for under `try:<id>` for 10 minutes, then `not_known`. It is never placed again, so ring again by hand.
+- **`calling` long after they hung up:** Bolna has not said it ended. It is read for a day. The phone is free after 15 minutes all the same.
+- **`not_placed`:** nobody was rung. `call_try_not_ready` or `call_try_not_placed` in the log has why.
+- **`call_try_not_ours` in the log:** the call Bolna gave back carries another reference, so nothing of it is written down.
+- **`call_try_failed` in the log:** reading one failed. The others were read, and it is read again the next minute.
+
 ## Switching it off
 
 Set `CALLING_PROVIDER` to `none` and release. Calls under way are not cut short, and their results are not read. Each becomes a **Call not confirmed** task for Care a day later. To stop one flow alone, switch that flow off.
