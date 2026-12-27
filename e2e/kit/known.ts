@@ -29,20 +29,6 @@ export const KNOWN: readonly Known[] = [
     "TextLink: Tone: plain = In a new tab",
   ),
   ...known(ALL, "its screen gives a link its look (router.tsx)", "Link: At rest = Chosen"),
-  ...known(
-    ALL,
-    "on paper its words are in full ink already",
-    "ToggleButton: Pointer over = ",
-    "ToggleButton: Pointer over (card) = ",
-    "ToggleButton: Pressed = ",
-    "ToggleButton: Pressed (card) = ",
-  ),
-  ...known(
-    CONSOLE,
-    "on the console's grey its words are in full ink already (apps/ops/src/styles/tokens.css, --segmented-text)",
-    "Segmented: Pointer over = ",
-    "Segmented: Pressed = ",
-  ),
   ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
   ...known(
     [...PHONES, "site-1440"],
@@ -90,6 +76,12 @@ export const KNOWN: readonly Known[] = [
     ALL,
     "a pointer only darkens its edge, which the strip it stands in takes away",
     "StatTile: Pointer over = ",
+  ),
+  ...known(
+    ["site-390", "site-1440"],
+    "the site's ring is brass on every ground, faint on a track's grey (docs/decisions/0266-the-sites-header-book-and-focus-ring.md)",
+    "Segmented: Keyboard focus = without it",
+    "Segmented: Keyboard focus (card) = without it",
   ),
   ...known(
     ["site-390", "site-1440"],

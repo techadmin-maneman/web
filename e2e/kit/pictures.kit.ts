@@ -16,6 +16,7 @@ const GROUPS = [
   "boxes",
   "ticks",
   "days",
+  "choices",
   "messages",
   "lists",
   "tables",
