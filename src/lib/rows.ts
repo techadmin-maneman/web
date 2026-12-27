@@ -316,6 +316,31 @@ export interface Rows {
     readonly lines: string;
     readonly cost_cents: number | null;
   };
+  readonly call_tries: {
+    readonly id: string;
+    readonly kind_id: string;
+    readonly caller_id: string;
+    readonly staff: string;
+    readonly language: string;
+    readonly shape: string;
+    readonly worked: string | null;
+    readonly said: string;
+    readonly sent_hash: string;
+    readonly provider: string;
+    readonly agent_id: string | null;
+    readonly agent_version: string | null;
+    readonly provider_call_id: string | null;
+    readonly state: string;
+    readonly placed_at: string;
+    readonly ended_at: string | null;
+    readonly seconds: number | null;
+    readonly score: number | null;
+    readonly scored: string | null;
+    readonly found: string | null;
+    readonly transcript: string | null;
+    readonly note: string | null;
+    readonly cost_cents: number | null;
+  };
   readonly call_wordings: {
     readonly id: string;
     readonly flow_id: string;

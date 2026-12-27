@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0467. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0463 and 0464 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0468. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0463 and 0464 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -338,6 +338,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0461](0461-what-a-call-is-told.md) A call is told what its kind picks of its person, and nothing else
 - [0465](0465-calls-reviewed.md) Every answered call is scored, reviewed by its team, and counted in its week
 - [0466](0466-a-stop-said-on-a-call.md) A stop said on a call leaves a booked visit's messages
+- [0467](0467-a-change-is-tried-first.md) A change to a kind of call is tried before calls go by it
 
 ### Referrals
 
@@ -954,3 +955,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted |  |
 | [0465](0465-calls-reviewed.md) | Every answered call is scored, reviewed by its team, and counted in its week | 2026-12-26 | accepted |  |
 | [0466](0466-a-stop-said-on-a-call.md) | A stop said on a call leaves a booked visit's messages | 2026-12-27 | accepted |  |
+| [0467](0467-a-change-is-tried-first.md) | A change to a kind of call is tried before calls go by it | 2026-12-27 | accepted |  |

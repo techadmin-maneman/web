@@ -126,9 +126,9 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
   },
   {
     what: "The kinds of call ops set up",
-    tables: ["call_kinds", "call_kind_versions", "call_callers", "call_tallies"],
+    tables: ["call_kinds", "call_kind_versions", "call_callers", "call_tries", "call_tallies"],
     leftAtT:
-      "A kind added since is gone, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since",
+      "A kind added since is gone, as is each test call since, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since",
     putBackBy: "Setting it up again on the console and approving it",
   },
   {

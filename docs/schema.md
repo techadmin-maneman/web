@@ -67,7 +67,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The database's identity, and the restore's own switch | `deployment_identity`, `maintenance` | The identity is the same at every minute. Going back undoes the switch, so the steps turn it on again | Nothing |
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
-| The kinds of call ops set up | `call_kinds`, `call_kind_versions`, `call_callers`, `call_tallies` | A kind added since is gone, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since | Setting it up again on the console and approving it |
+| The kinds of call ops set up | `call_kinds`, `call_kind_versions`, `call_callers`, `call_tries`, `call_tallies` | A kind added since is gone, as is each test call since, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since | Setting it up again on the console and approving it |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 | The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
@@ -91,12 +91,13 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [call_agent_edits](#call_agent_edits): What somebody changed of an agent at the calling provider, kept to read once ours was put back (ADR 0457).
 - [call_agents](#call_agents): The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 - [call_asks](#call_asks): Each time a call waited for Growth to say whether a number nobody has proved may be rung, how that ended and who decided (ADR 0446).
-- [call_callers](#call_callers): Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).
+- [call_callers](#call_callers): Each caller to try a kind of call with, one that came ready or one kept from a real call: what to say and when it goes well, naming nobody (ADR 0465, ADR 0467).
 - [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 - [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
 - [call_reviews](#call_reviews): What a team said of a call's score, each kept: agreed, a line or the rules changed, or a note (ADR 0465).
 - [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
 - [call_tallies](#call_tallies): What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).
+- [call_tries](#call_tries): Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
 - [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
@@ -772,7 +773,7 @@ Triggers: `call_asks_left_with_their_record`.
 
 ## call_callers
 
-Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).
+Each caller to try a kind of call with, one that came ready or one kept from a real call: what to say and when it goes well, naming nobody (ADR 0465, ADR 0467).
 
 Made by `0335_call_reviews.sql`.
 
@@ -901,6 +902,45 @@ Made by `0335_call_reviews.sql`.
 Indexes:
 
 - `call_tallies_by_kind`: on (`kind_id`, `placed_on`)
+
+## call_tries
+
+Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
+
+Made by `0336_call_tries.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `kind_id` | TEXT | no |  | → `call_kinds.id` |  |
+| `caller_id` | TEXT | no |  | → `call_callers.id` |  |
+| `staff` | TEXT | no |  |  | Whose phone rang, by their e-mail: the number stays on their staff record. |
+| `language` | TEXT | no |  |  |  |
+| `shape` | TEXT | no |  |  | The version as it was rung, in the two columns call_kind_versions has it in: a draft is written over in place. |
+| `worked` | TEXT | yes |  |  |  |
+| `said` | TEXT | no |  |  | A hash of what is said in it (src/policy/call-tries.ts), and one of all the provider was sent for it, files included. |
+| `sent_hash` | TEXT | no |  |  |  |
+| `provider` | TEXT | no |  |  | Who places it, and the provider's own IDs of its agent, of the version saved for it and never live, and of the call; NULL until each is known. |
+| `agent_id` | TEXT | yes |  |  |  |
+| `agent_version` | TEXT | yes |  |  |  |
+| `provider_call_id` | TEXT | yes |  |  |  |
+| `state` | TEXT | no |  |  | Where it stands, and all that says so. The last five are ends: nothing changes one. |
+| `placed_at` | TEXT | no |  |  |  |
+| `ended_at` | TEXT | yes |  |  |  |
+| `seconds` | INTEGER | yes |  |  |  |
+| `score` | INTEGER | yes |  |  | The score to 100, and what it came from, as JSON: { lines: [{ key, answer, why }], broken: [{ rule, why }] }. |
+| `scored` | TEXT | yes |  |  |  |
+| `found` | TEXT | yes |  |  | What it found out, each answer by its key, and what was said, a turn each, as JSON. |
+| `transcript` | TEXT | yes |  |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `cost_cents` | REAL | yes |  |  | In US cents, as the provider reports it. |
+
+Indexes:
+
+- `call_tries_by_call`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
+- `call_tries_by_caller`: on (`caller_id`)
+- `call_tries_by_kind`: on (`kind_id`, `placed_at`)
+- `call_tries_open`: on (`placed_at`), where `state IN ('placing', 'calling')`
 
 ## call_wordings
 
