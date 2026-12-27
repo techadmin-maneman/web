@@ -67,11 +67,13 @@ function answer(method: string, url: URL, body: string): { status: number; json?
     return { status: 200, json: { statuses: [...newest.values()] } };
   }
   switch (`${method} ${path}`) {
-    case "GET /actions/workflows/ci.yml/runs":
-      return {
-        status: 200,
-        json: { workflow_runs: hub.runs.filter((each) => each.sha === url.searchParams.get("head_sha")).map(run) },
-      };
+    case "GET /actions/workflows/ci.yml/runs": {
+      // The newest first, a page at a time, as GitHub gives them.
+      const [long, page] = ["per_page", "page"].map((name) => Number(url.searchParams.get(name) ?? 1));
+      const all = hub.runs.filter((each) => each.sha === url.searchParams.get("head_sha")).toReversed();
+      const from = ((page ?? 1) - 1) * (long ?? 1);
+      return { status: 200, json: { workflow_runs: all.slice(from, from + (long ?? 1)).map(run) } };
+    }
     case "GET /pulls/7":
       return {
         status: 200,
@@ -206,6 +208,13 @@ const orders = (names: readonly Name[]): Name[][] =>
     ? [[...names]]
     : names.flatMap((first) => orders(names.filter((each) => each !== first)).map((rest) => [first, ...rest]));
 const MONEY = ["src/domain/money/refunds.ts"];
+
+it("finds our run behind more of a fork's on the same commit than a page holds", async () => {
+  await ends(begins());
+  for (let nth = 0; nth < 100; nth += 1) begins(hub.head, "stranger/web");
+  await status();
+  expect(hub.merged).toEqual([hub.head]);
+});
 
 describe("the last of the checks, the review and the label", () => {
   it.each(orders(["checks", "review"]))("merges where no label is needed: %s, then %s", async (...order) => {
