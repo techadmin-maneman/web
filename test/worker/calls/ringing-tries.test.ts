@@ -81,7 +81,10 @@ async function rings(
   )
     .bind(id, DEMO, kept, worked, await hashOf(line.keeper, made.spec), now.now.toISOString())
     .run();
-  return ringTry({ ...now, provider, pause }, { id, spec: made.spec, call: CALL });
+  return ringTry(
+    { ...now, provider, pause },
+    { id, spec: made.spec, call: CALL, mayStill: () => Promise.resolve(true) },
+  );
 }
 const ends = (id: string) =>
   env.DB.prepare("UPDATE call_tries SET state = 'nobody', ended_at = ?2 WHERE id = ?1")

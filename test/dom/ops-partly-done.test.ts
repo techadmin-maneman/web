@@ -121,7 +121,16 @@ it("takes off a second entry while the first is on its way, and each once howeve
   const held = new Promise<void>((resolve) => {
     giveAnswers = resolve;
   });
-  answer = (call) => (call.startsWith("GET") ? Response.json(LIST) : held.then(() => Response.json({ ok: true })));
+  let isGiven = false;
+  let hearRead: () => void = () => undefined;
+  const readAgain = new Promise<void>((resolve) => {
+    hearRead = resolve;
+  });
+  answer = (call) => {
+    if (!call.startsWith("GET")) return held.then(() => Response.json({ ok: true }));
+    if (isGiven) hearRead();
+    return Response.json(isGiven ? { ...LIST, entries: [] } : LIST);
+  };
   await draw(createElement(SpendScreen));
   const labels = [POSTERS, FLYERS].map(({ spent_date }) =>
     spend.removeLabel(fullDate(spent_date), "Gurgaon", "Rs. 25,000"),
@@ -129,14 +138,13 @@ it("takes off a second entry while the first is on its way, and each once howeve
   for (const label of [...labels, ...labels]) await press(label);
   expect(sent).toEqual([POSTERS, FLYERS].map(({ id }) => `POST /api/spend/${id}/remove`));
   await act(async () => {
+    isGiven = true;
     giveAnswers();
+    // However slow the machine is, it is the read itself that is waited for.
+    await readAgain;
     await answered();
   });
-  // The list is read again, however slow the machine is.
-  await vi.waitFor(async () => {
-    await act(answered);
-    for (const label of labels) expect(button(label)).toBeUndefined();
-  });
+  for (const label of labels) expect(button(label)).toBeUndefined();
   expect(said()).toContain(SAID.removed);
 });
 

@@ -22,7 +22,11 @@ export const kindsApi = {
   add: (given: Schemas["CallKindAdd"]) => client.post("/api/call-kinds", { body: given }),
   change: (kind: string, given: Schemas["CallKindSet"]) =>
     client.patch("/api/call-kinds/{kind}", { path: { kind }, body: given }),
-  tries: (kind: string) => client.get("/api/call-kinds/{kind}/tries", { path: { kind } }),
+  /** With one test call whole: the one named, however it stands, else the last that was scored. */
+  tries: (kind: string, named?: string) =>
+    client.get("/api/call-kinds/{kind}/tries", { path: { kind }, query: { try: named } }),
+  ring: (kind: string, given: Schemas["CallKindTry"]) =>
+    client.post("/api/call-kinds/{kind}/tries", { path: { kind }, body: given }),
   /** `tries` names each test call that counted as the draft was read. */
   approve: (kind: string, revision: string, tries: string[]) =>
     client.post("/api/call-kinds/{kind}/approve", { path: { kind }, body: { revision, tries } }),

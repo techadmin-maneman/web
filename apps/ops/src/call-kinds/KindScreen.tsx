@@ -2,11 +2,9 @@
 // its latest test call beside it, each part changed in the drawer its pencil or its name opens.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { EmptyState } from "@maneman/ui/EmptyState";
-import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
@@ -22,6 +20,7 @@ import { KindEdits, type Editing } from "./KindEdits.tsx";
 import { KindHistory } from "./KindHistory.tsx";
 import { KindFinds, KindKnows } from "./KindRows.tsx";
 import { KindSays, type Shown } from "./KindSays.tsx";
+import { LatestTest } from "./LatestTest.tsx";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
 
@@ -107,11 +106,27 @@ function Parts({ name, parts }: { name: string; parts: Readonly<Record<Tab, Reac
   );
 }
 
-export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) => void }) {
+interface PageProps {
+  readonly kind: Kind;
+  readonly onKind: (kind: Kind) => void;
+}
+
+/** How its callers did, read again whenever a test call may have been scored. */
+function useTries({ id }: Kind) {
+  const [loaded, retry, , reread] = useLoad(
+    useCallback(() => kindsApi.tries(id), [id]),
+    `tries of ${id}`,
+  );
+  const onScored = useCallback(() => void reread(), [reread]);
+  return { loaded, retry, onScored };
+}
+
+export function KindPage({ kind, onKind }: PageProps) {
   const phone = useIsPhone();
   const [version, setVersion] = useState<Shown>("new");
   const [editing, setEditing] = useState<Editing | null>(null);
   const acts = useKindActs(kind, onKind);
+  const { loaded, retry, onScored } = useTries(kind);
   useKindHead(kind, phone);
   useAgentOnItsWay(kind, onKind);
   // Nothing goes by a retired kind, so what it last went by is all there is to read, or its draft where nothing did.
@@ -150,19 +165,15 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
         <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
       </>
     ),
-    test: (
-      <Panel titleId="test" title={copy.latestTest}>
-        <EmptyState look="line" line={copy.notRung} />
-      </Panel>
-    ),
+    test: <LatestTest kind={shown} loaded={loaded} onRetry={retry} />,
   };
   return (
     <div className={styles.column}>
       <KindCame {...acts} />
       <AgentSays kind={kind} acts={acts} onKind={onKind} />
       <Parts name={kind.name} parts={parts} />
-      <KindButtons kind={kind} acts={acts} phone={phone} />
-      <KindAsked kind={kind} acts={acts} onKind={onKind} />
+      <KindButtons {...{ kind, acts, phone }} stands={valueOfLoad(loaded)?.stands ?? null} />
+      <KindAsked {...{ kind, acts, onKind, onScored }} />
       {editing !== null && (
         <KindEdits
           kind={kind}
@@ -178,7 +189,7 @@ export function KindPage({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) =>
   );
 }
 
-export function KindScreen({ kindId }: { kindId: string }) {
+export function KindScreen({ kindId }: { readonly kindId: string }) {
   const [loaded, retry, answered] = useLoad(
     useCallback(() => kindsApi.kind(kindId), [kindId]),
     `kind of call ${kindId}`,

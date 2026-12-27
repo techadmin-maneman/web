@@ -1,0 +1,31 @@
+/* What a test call came to: where its parts stand. */
+
+.mark {
+  margin: 0 0 var(--sp-12);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-12);
+  align-items: baseline;
+  margin: 0;
+}
+
+.quiet {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  margin: var(--sp-8) 0 0;
+}
+
+/* Why a line lost points, or a rule was broken, along the whole row beneath it. */
+.why {
+  grid-column: 1 / -1;
+}
+
+.part {
+  margin: var(--sp-20) 0 var(--sp-8);
+}

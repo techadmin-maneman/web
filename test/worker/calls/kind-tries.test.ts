@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { triedNow } from "../../../src/domain/calls/kind-tries.ts";
+import { lastTests, triedNow, tryShown } from "../../../src/domain/calls/kind-tries.ts";
 import { countedIn } from "../../../src/policy/call-tries.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { aKindToTry, ARJUN, beforeItIsApproved, kindNow, NEHA } from "./trying-a-kind.ts";
@@ -106,6 +106,36 @@ describe("an approval", () => {
     await before("yes");
     expect(await world.approve(seen)).toEqual({ outcome: "conflict" });
     expect(await stand()).toMatchObject({ stands: "worse" });
+  });
+
+  it("gives the last one scored whole, whichever words it was rung by, or the one asked for as it stands", async () => {
+    await world.change({ brief: "Ask once." });
+    await (
+      await rings("one")
+    )("no", [0]);
+    const ring = await rings("two");
+    const kind = await kindNow();
+    expect(await tryShown(env.DB, kind, "two")).toMatchObject({ state: "calling", score: null, lines: [], turns: [] });
+    expect(await tryShown(env.DB, kind, null)).toMatchObject({
+      ...{ id: "one", staff: NEHA, score: 0, words: "newest", broken: [{ rule: "Say a price", why: null }] },
+      ...{ lines: [{ answer: "yes" }, { answer: "no" }], turns: [{ who: "person", said: "Hello" }] },
+    });
+    await world.change({ brief: "Ask twice." });
+    await ring("yes");
+    expect(await tryShown(env.DB, await kindNow(), null)).toMatchObject({ id: "two", words: "earlier" });
+    expect(await tryShown(env.DB, { ...kind, id: "service_due" }, "two")).toBeNull();
+  });
+
+  it("gives each kind its last one scored on its newest words, and none once they change", async () => {
+    await world.change({ brief: "Ask once." });
+    await (
+      await rings("one")
+    )("yes");
+    await rings("two");
+    const last = async () => (await lastTests(env.DB, [await kindNow()])).get("demo_booking");
+    expect(await last()).toEqual({ score: 100, at: (await world.row("one"))?.placed_at });
+    await world.change({ brief: "Ask twice." });
+    expect(await last()).toBeUndefined();
   });
 
   it("is refused where one ends after its tries were read and before it is written", async () => {

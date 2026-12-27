@@ -23,6 +23,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { CallTurns } from "../lib/CallTurns.tsx";
 import { useCity } from "../lib/city.ts";
 import { foundWords } from "../lib/found-answer.ts";
 import { useInSight } from "../lib/in-sight.ts";
@@ -33,6 +34,7 @@ import { callsApi, nameOf, waitingKey, type Call, type CallListed } from "./call
 import { Either, Place } from "./Either.tsx";
 import { useAgree, useMet, type Held } from "./reviewing.ts";
 import { ScorePanel, type Open } from "./ScorePanel.tsx";
+import scored from "../lib/scored.module.css";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -70,23 +72,14 @@ function Said({ call }: { readonly call: Call }) {
   if (call.turns.length === 0) return <EmptyState look="line" line={copy.noWords} />;
   const agent = call.voice === null ? copy.assistant : callKinds.voices[call.voice];
   const person = hasName(call.person) ? firstNameOf(call.person) : nameOf(call);
-  return (
-    <dl className={styles.said}>
-      {call.turns.map(({ who, said }, nth) => (
-        <div key={String(nth)} className={who === "person" ? styles.theirs : undefined}>
-          <dt className={typeLook("secondary", styles.who)}>{who === "assistant" ? agent : person}</dt>
-          <dd className={typeLook("body", styles.words)}>{said}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <CallTurns turns={call.turns} agent={agent} person={person} />;
 }
 
 function Found({ found }: { readonly found: Call["found"] }) {
   if (found.every(({ answer }) => answer === null)) return null;
   return (
     <Panel titleId="call-found" title={copy.found}>
-      <div className={styles.inset}>
+      <div className={scored.inset}>
         <DescriptionList
           layout="beside"
           items={found.map((each) => ({ term: each.name, details: foundWords(each) }))}
@@ -120,7 +113,7 @@ function Parts({ call, score }: { readonly call: Call; readonly score: ReactNode
     <div className={styles.page}>
       <div className={styles.column}>
         <Panel titleId="call-said" title={copy.said}>
-          <div className={call.turns.length === 0 ? undefined : styles.inset}>
+          <div className={call.turns.length === 0 ? undefined : scored.inset}>
             <Said call={call} />
           </div>
         </Panel>

@@ -2,7 +2,7 @@
 // and with what, when nobody is and no row is written, and how each ends. Everybody in it is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ringsFrom } from "../../../src/policy/calls.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -107,6 +107,16 @@ describe("a try asked for", () => {
     await world.change({ scorecard: [] });
     expect(await world.ring("one")).toEqual({ state: "unready", why: { outcome: "missing", parts: ["scorecard"] } });
     expect(await count("call_tries")).toBe(0);
+  });
+
+  it("rings nobody where the hours end, or the phone is another's, while it waits for another try", async () => {
+    world.times = { opens: 0, closes: 23 * 60 };
+    world.clock = new Date("2026-12-24T17:45:00.000Z");
+    expect(await world.ring("late")).toEqual({ state: "not_placed" });
+    world.clock = null;
+    await env.DB.prepare("UPDATE staff SET mobile_e164 = NULL WHERE email = ?1").bind(NEHA).run();
+    expect(await world.ring("gone")).toEqual({ state: "refused", why: "nobody" });
+    expect(world.rung).toEqual([]);
   });
 
   it("takes one phone at a time, whoever's record has it, and frees it when that ends or 15 minutes on", async () => {
@@ -223,6 +233,15 @@ describe("what a try comes to", () => {
     world.isOn = false;
     await world.minute(DAY);
     expect(await world.row("one")).toMatchObject({ state: "not_known", ended_at: at(DAY) });
+  });
+
+  it("is given up in its time where reading it fails every time", async () => {
+    await world.ring("one");
+    vi.spyOn(world.provider, "read").mockRejectedValue(new Error("no answer"));
+    await world.minute(5);
+    expect(await world.row("one")).toMatchObject({ state: "calling" });
+    await world.minute(24 * 60 + 1);
+    expect(await world.row("one")).toMatchObject({ state: "not_known" });
   });
 
   it("waits for the next minute where this one has no outside call left, and is never another call's", async () => {
