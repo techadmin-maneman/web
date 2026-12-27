@@ -356,7 +356,7 @@ test("keeps the line under a title clear of the page's button at larger text", a
   expect(covered).toEqual([]);
 });
 
-// A record's one button may take a line of its own there; a Settings page's, whose arrow back is narrow, does not.
+// At 390 px a record's one button may take a line of its own; a Settings page's, whose arrow back is narrow, does not.
 test("keeps a Settings page's one button on its title's line at text a third larger, read or not", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await answer(page, { "GET /api/discount-codes": json(DISCOUNT_CODES) });
@@ -383,6 +383,8 @@ test("keeps a Settings page's one button on its title's line at text a third lar
       return { title: place(title), add: place(button) };
     }, text);
   await expect(add).toHaveAttribute("aria-disabled", "true");
+  // A face that lands between the two looks would move what it draws.
+  await page.evaluate(() => document.fonts.ready);
   const waiting = await head(130);
   letGo();
   await expect(add).not.toHaveAttribute("aria-disabled", "true");
