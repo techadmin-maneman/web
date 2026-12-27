@@ -570,7 +570,8 @@
     vertical-align: middle;
   }
 
-  /* A value over another's keeps a plain row's room above and beneath. */
+  /* A name, which may run on beneath, and a value over another's keep a plain row's room above and beneath. */
+  .controls th:has(> .rowName),
   .controls :is(th, td):has(> :is(.beneathEarly, .beneathFirst, .beneathSecond, .beneathThird)) {
     padding-block: var(--sp-8);
   }
