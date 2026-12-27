@@ -8,29 +8,43 @@
 // each is a Tab stop; the others are radios, with a browser's own keys (./useRadioKeys.ts).
 
 import { quantity } from "@maneman/web-kit/figures";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { strong, typeLook } from "./type.ts";
 import { useRadioKeys } from "./useRadioKeys.ts";
 import styles from "./segmented.module.css";
 
-/** The tile slides from the option left to the one chosen. */
+/** Where the box of `left` stands from the edges of `chosen`: the tile's own box as it sets out. */
+function insetTo(left: HTMLElement, chosen: HTMLElement): string {
+  const across = left.offsetLeft - chosen.offsetLeft;
+  const down = left.offsetTop - chosen.offsetTop;
+  const right = chosen.offsetWidth - left.offsetWidth - across;
+  const foot = chosen.offsetHeight - left.offsetHeight - down;
+  return [down, right, foot, across].map((px) => `${String(px)}px`).join(" ");
+}
+
+/** The tile slides from the option left to the one chosen, taking its width as it goes: options on two rows differ in it. */
 function useSlide(track: RefObject<HTMLDivElement | null>, value: string | null) {
-  const left = useRef<number | null>(null);
+  const last = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const chosen = track.current?.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]');
-    const from = left.current;
-    left.current = chosen?.offsetLeft ?? null;
-    if (from === null || !chosen || from === chosen.offsetLeft || typeof chosen.animate !== "function") return;
+    const chosen = track.current?.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]') ?? null;
+    const left = last.current;
+    last.current = chosen;
+    if (left === chosen || !left?.isConnected || typeof chosen?.animate !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const by = `translateX(${String(from - chosen.offsetLeft)}px)`;
-    chosen.animate([{ transform: by }, { transform: "none" }], {
+    chosen.animate([{ inset: insetTo(left, chosen) }, { inset: "0px" }], {
       duration: 160,
       easing: "ease-out",
       pseudoElement: "::before",
     });
   }, [track, value]);
 }
+
+const countLook = typeLook("caption", classes(strong, styles.count));
+
+/** How many an option holds, or nothing where none: `drawn` is given it in words. */
+const counted = (count: number | undefined, drawn: (many: string) => ReactNode) =>
+  count !== undefined && count > 0 && drawn(quantity(count));
 
 export function Segmented<T extends string>({
   label,
@@ -66,26 +80,38 @@ export function Segmented<T extends string>({
       role={pressed ? "group" : "radiogroup"}
       aria-label={label}
     >
-      {options.map(([each, words, count]) => (
-        <button
-          key={each}
-          type="button"
-          disabled={disabled}
-          aria-label={names?.[each]}
-          {...(pressed ? { "aria-pressed": each === value } : { role: "radio", "aria-checked": each === value })}
-          className={typeLook("secondary", styles.segment)}
-          onClick={() => {
-            onChange(each);
-          }}
-        >
-          <span className={classes(styles.words, each === value && strong)} data-words={words}>
-            {words}
-          </span>
-          {count !== undefined && count > 0 && (
-            <span className={typeLook("caption", classes(strong, styles.count))}>{quantity(count)}</span>
-          )}
-        </button>
-      ))}
+      <div className={styles.widest} aria-hidden="true">
+        {options.map(([each, words, count]) => (
+          <div key={each} className={typeLook("secondary", styles.room)}>
+            <span className={styles.words} data-words={words} />
+            {counted(count, (many) => (
+              <span className={countLook} data-count={many} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className={styles.rows}>
+        {options.map(([each, words, count]) => (
+          <button
+            key={each}
+            type="button"
+            disabled={disabled}
+            aria-label={names?.[each]}
+            {...(pressed ? { "aria-pressed": each === value } : { role: "radio", "aria-checked": each === value })}
+            className={typeLook("secondary", styles.segment)}
+            onClick={() => {
+              onChange(each);
+            }}
+          >
+            <span className={classes(styles.words, each === value && strong)} data-words={words}>
+              {words}
+            </span>
+            {counted(count, (many) => (
+              <span className={countLook}>{many}</span>
+            ))}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

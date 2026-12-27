@@ -187,7 +187,7 @@
   /* A choice of views (packages/ui Segmented), the column's width. */
   --segmented-display: grid;
   /* Only the words in each, as the boards draw them, so a range's four options stand in one phone row. */
-  --segmented-pad: var(--sp-2);
+  --segmented-pad: var(--sp-8);
   /* A before and after (packages/ui Compare): a white line and a round white handle with navy arrows, over the cool
      ground while its pictures load. */
   --compare-ground: var(--site-band);

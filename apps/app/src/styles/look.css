@@ -29,7 +29,7 @@
   --nav-count-weight: var(--weight-semibold);
   /* A choice of views, as Visits' Upcoming, Past and Issues: as wide as the page. */
   --segmented-display: grid;
-  --segmented-pad: var(--sp-4);
+  --segmented-pad: var(--sp-8);
   --sheet-ground: var(--ui-raised);
   --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, ruled above the first and below the last as the design

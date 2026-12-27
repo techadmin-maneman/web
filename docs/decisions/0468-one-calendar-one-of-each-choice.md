@@ -23,10 +23,16 @@ keys, and each of their options was a stop of its own. Five stars sent on a tap 
 4. **Stars send a tap by its click, and a slide by the finger lifted**; the arrows move them and send nothing until Enter
    or Space. They hold while the rating is on its way, and go back if it is refused. 0469 refuses a click and lets the
    finger's own events through, so a slide asks it, as the finger is set down, whether the press counts (`pressCounts`).
+5. **A track of segments takes a second row before it makes a word smaller.** Its options are as wide as the widest where
+   the line allows, then give each other room, then go on to another row of the same track. Words stand at the size the
+   reader's own text asks, with no most by the screen's width, and a count stays beside its words. Only an option longer
+   than the whole line, a client's chat named by a long account, breaks its words. A screen sets how far words keep from
+   an option's sides (`--segmented-pad`), and styles nothing inside a track.
 
 ## Consequences
 
 - `Chip` and `TickBox` are gone, and `ToggleButton` with `asRadio` or `filled`.
 - A part that acts on a finger's own events, not a click, asks `pressCounts` too.
 - Tests: `test/dom/ui-choice-keys.test.ts`, `test/dom/ui-choice-card.test.ts`, `test/dom/ui-star-rating.test.ts`,
-  `test/dom/ui-star-second-tap.test.ts` and `test/dom/ops-chats.test.ts`.
+  `test/dom/ui-star-second-tap.test.ts` and `test/dom/ops-chats.test.ts`. `e2e/tracks.ts` measures every track on its
+  own screen, from 320 to 1440 px and at text up to 200%.
