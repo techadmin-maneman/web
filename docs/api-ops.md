@@ -91672,15 +91672,20 @@ Request body:
                 }
               ]
             },
-            "note": {
+            "voice": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "asha",
+                    "meera"
+                  ]
                 },
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The one it was rung with."
             },
             "words": {
               "type": "string",
@@ -91830,7 +91835,7 @@ Request body:
             "placed_at",
             "seconds",
             "score",
-            "note",
+            "voice",
             "words",
             "lines",
             "broken",

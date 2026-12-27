@@ -31462,15 +31462,20 @@
                       }
                     ]
                   },
-                  "note": {
+                  "voice": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "asha",
+                          "meera"
+                        ]
                       },
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "The one it was rung with."
                   },
                   "words": {
                     "type": "string",
@@ -31620,7 +31625,7 @@
                   "placed_at",
                   "seconds",
                   "score",
-                  "note",
+                  "voice",
                   "words",
                   "lines",
                   "broken",

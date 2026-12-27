@@ -1,4 +1,4 @@
-// A kind's latest test call, beside what it says: the last that was scored, marked where the words have changed since.
+// A kind's latest test call, beside what it says: the last that was scored, marked where nobody has tested the words as they are.
 
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -11,7 +11,7 @@ import { calls } from "../content/calls.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
-import type { Kind, Tries } from "./kinds-api.ts";
+import type { Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 import styles from "./tries.module.css";
@@ -23,25 +23,25 @@ function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
   return older === null ? `${rung}, ${calls.length(seconds ?? 0)}` : `${older} ${rung}`;
 }
 
-function Latest({ kind, tries, tried }: { readonly kind: Kind; readonly tries: Tries; readonly tried: TryRead }) {
+/** Whether any caller has a score on the words as they are: the draft's where it says something new, else those on calls. */
+const isTested = ({ callers, alone }: Tries): boolean =>
+  callers.some(({ now, next }) => (alone === "nothing_new" ? now : next) !== null);
+
+function Latest({ tries, tried }: { readonly tries: Tries; readonly tried: TryRead }) {
   return (
     <div className={scored.inset}>
-      {tried.words !== "newest" && (
+      {!isTested(tries) && (
         <p className={styles.mark}>
           <Badge tone="attention">{copy.approve.notTested}</Badge>
         </p>
       )}
-      <TryResult kind={kind} tries={tries} tried={tried} under={underOf(tried)} />
+      <TryResult tries={tries} tried={tried} under={underOf(tried)} />
     </div>
   );
 }
 
-export function LatestTest(props: {
-  readonly kind: Kind;
-  readonly loaded: Loaded<Tries>;
-  readonly onRetry: () => void;
-}) {
-  const { kind, loaded, onRetry } = props;
+export function LatestTest(props: { readonly loaded: Loaded<Tries>; readonly onRetry: () => void }) {
+  const { loaded, onRetry } = props;
   return (
     <Panel titleId="test" title={copy.latestTest}>
       {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={onRetry} />}
@@ -49,7 +49,7 @@ export function LatestTest(props: {
         (loaded.value.latest === null ? (
           <EmptyState look="line" line={copy.notRung} />
         ) : (
-          <Latest kind={kind} tries={loaded.value} tried={loaded.value.latest} />
+          <Latest tries={loaded.value} tried={loaded.value.latest} />
         ))}
     </Panel>
   );

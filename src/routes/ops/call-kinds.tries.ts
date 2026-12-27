@@ -15,7 +15,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { wouldPermit } from "../../http/staff-access.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
-import { FIND_TYPES, managingKindsOf } from "../../policy/call-kinds.ts";
+import { FIND_TYPES, managingKindsOf, VOICES } from "../../policy/call-kinds.ts";
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { COMPARED, STANDS, TRIED_WORDS, TRY_STATES } from "../../policy/call-tries.ts";
 import { RINGS_FROM, ringsFrom } from "../../policy/calls.ts";
@@ -44,7 +44,8 @@ const TrySchema = z
     ...{ id: z.string(), caller: z.string(), staff: z.string(), language: LanguageSchema },
     state: z.enum(TRY_STATES),
     placed_at: z.iso.datetime(),
-    ...{ seconds: Whole, score: Whole, note: Text },
+    ...{ seconds: Whole, score: Whole },
+    voice: z.union([z.enum(VOICES), z.null()]).openapi({ description: "The one it was rung with." }),
     words: z.enum(TRIED_WORDS).openapi({ description: "Those it was rung by, against the newest as they are now." }),
     lines: z.array(z.object({ question: z.string(), answer: z.enum(LINE_ANSWERS), why: Text }).strict()),
     broken: z.array(z.object({ rule: z.string(), why: Text }).strict()),

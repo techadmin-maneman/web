@@ -120,9 +120,9 @@ describe("an approval", () => {
       ...{ id: "one", staff: NEHA, score: 0, words: "newest", broken: [{ rule: "Say a price", why: null }] },
       ...{ lines: [{ answer: "yes" }, { answer: "no" }], turns: [{ who: "person", said: "Hello" }] },
     });
-    await world.change({ brief: "Ask twice." });
+    await world.change({ brief: "Ask twice.", voice: "meera" });
     await ring("yes");
-    expect(await tryShown(env.DB, await kindNow(), null)).toMatchObject({ id: "two", words: "earlier" });
+    expect(await tryShown(env.DB, await kindNow(), null)).toMatchObject({ id: "two", words: "earlier", voice: "asha" });
     expect(await tryShown(env.DB, { ...kind, id: "service_due" }, "two")).toBeNull();
   });
 
