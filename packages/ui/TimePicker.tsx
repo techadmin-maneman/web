@@ -24,6 +24,13 @@ import styles from "./time-picker.module.css";
 const TimePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimePopover));
 const TimeSheet = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimeSheet));
 
+/** Words for no time hold their form back, as the browser's own time box does. */
+function useHeldBack(input: RefObject<HTMLInputElement | null>, unread: boolean) {
+  useLayoutEffect(() => {
+    input.current?.setCustomValidity(unread ? TIMES.unread : "");
+  }, [input, unread]);
+}
+
 /** The box: the time as it is written or typed, how long it is from its start, the clock, and why it cannot be read. */
 function TimeBox({
   id,
@@ -138,14 +145,12 @@ export function TimePicker({
   const phone = useIsPhone();
   const picking = usePickingTime({ value, onTime, quarters, earliest, start }, phone);
   const { open, at, unread, settle, close } = picking;
-  // Words for no time hold their form back, as the browser's own time box does.
-  useLayoutEffect(() => {
-    input.current?.setCustomValidity(unread ? TIMES.unread : "");
-  }, [unread]);
-  useEscapeCloses(whole, open && !phone, () => {
+  useHeldBack(input, unread);
+  const backToBox = () => {
     close();
     input.current?.focus();
-  });
+  };
+  useEscapeCloses(whole, open && !phone, backToBox);
   const leave = (event: FocusEvent) => {
     if (event.relatedTarget instanceof Node && whole.current?.contains(event.relatedTarget) === true) return;
     // A sheet is closed by itself alone: the keyboard leaves the box as it opens.
@@ -154,9 +159,7 @@ export function TimePicker({
   };
   const choose = (time: string) => {
     picking.choose(time);
-    if (phone) return;
-    close();
-    input.current?.focus();
+    if (!phone) backToBox();
   };
   const grid = open && !phone ? `${id}-grid` : undefined;
   return (
