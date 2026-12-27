@@ -10,6 +10,7 @@ import { callSaid } from "./call-said.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { atTime } from "./when.ts";
 
+type Tried = components["schemas"]["CallKindTries"]["callers"][number];
 type Listed = components["schemas"]["CallKindList"]["kinds"][number];
 
 const changes = (many: number): string => counted(many, "change", "changes");
@@ -20,6 +21,9 @@ const isToday = (at: string, today: string): boolean => indiaDate(at) === today;
 const timeOrDay = (at: string, today: string): string => keptWhole(isToday(at, today) ? clockOf(at) : dayTime(at));
 const dayAndClock = (at: string, today: string): string =>
   isToday(at, today) ? keptWhole(`today, ${clockOf(at)}`) : timeOrDay(at, today);
+/** A count in a sentence: "over the four". */
+const inWords = (many: number): string =>
+  ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][many] ?? String(many);
 const capital = (words: string): string => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 
 /** A part of a kind inside a sentence: "Arjun changed the brief first", "Arjun’s brief". */
@@ -237,6 +241,23 @@ export const callKinds = {
     test: "Test call",
     notTested: "Not tested since these changes",
     neverTested: "Not tested yet",
+    tries: "Tries",
+    keep: "Keep changing",
+    /** After what those rung came to: "One not rung." */
+    left: (many: number) => `${capital(inWords(many))} not rung.`,
+    averages: ({ now, next }: { now: number; next: number }, many: number) =>
+      `New ${String(next)}, on calls now ${String(now)}, over the ${inWords(many)}`,
+    /** A caller that holds it up: "Busy, call later: 70, was 80." */
+    fell: (caller: string, { next, now, broken, why }: Pick<Tried, "next" | "now" | "broken" | "why">) =>
+      [
+        `${caller}: ${String(next?.score ?? 0)}${now === null ? "" : `, was ${String(now.score)}`}.`,
+        ...broken.map((rule) => `Rule broken: ${rule}.`),
+        why ?? "",
+      ]
+        .join(" ")
+        .trim(),
+    /** A test call ended between the reading and the press. */
+    endedSince: "A test call ended while you read this. Read it first.",
     needed: {
       brief: "Brief",
       opening_en: "English opening line",

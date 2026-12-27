@@ -155,18 +155,27 @@ const ALONE = {
   first: ". The first version, so nothing to compare",
   scorecard: ". The scorecard changed, so nothing to compare",
 } as const;
+/** The callers rung, by how they did, each with its words: "worse in 1". */
+export const comparedInWords = ({ better, worse, same, rung }: Omit<Tried["counts"], "not_rung">) =>
+  (
+    [
+      ["better", better, `better in ${String(better)}`],
+      ["worse", worse, `worse in ${String(worse)}`],
+      ["same", same, `same in ${String(same)}`],
+      ["rung", rung, `${String(rung)} with nothing to compare`],
+    ] as const
+  ).flatMap(([is, many, words]) => (many === 0 ? [] : [{ is, words }]));
+
 /** The tries in a line, with every caller in it once. The averages come after it, never alone. */
-export function triesInWords({ counts, alone, callers }: Tried): string {
-  const { better, worse, same, rung, not_rung: notRung } = counts;
+export function triesInWords({
+  counts,
+  alone,
+  callers,
+}: Pick<Tried, "counts" | "alone"> & { readonly callers: { readonly length: number } }): string {
+  const { rung, not_rung: notRung } = counts;
   if (callers.length === notRung) return "Not tried yet";
   if (alone !== null) return `${String(rung)} of ${String(callers.length)} rung${ALONE[alone]}`;
-  const parts = [
-    [better, `better in ${String(better)}`],
-    [worse, `worse in ${String(worse)}`],
-    [same, `same in ${String(same)}`],
-    [rung, `${String(rung)} with nothing to compare`],
-    [notRung, `${String(notRung)} not rung`],
-  ] as const;
-  const said = parts.flatMap(([many, words]) => (many === 0 ? [] : [words])).join(", ");
+  const left = notRung === 0 ? [] : [`${String(notRung)} not rung`];
+  const said = [...comparedInWords(counts).map(({ words }) => words), ...left].join(", ");
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
