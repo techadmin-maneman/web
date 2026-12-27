@@ -23,9 +23,9 @@ ceiling of its own.
    they load, as the console's 150 KB already does (0281). A part loaded later is not counted there.
 2. **What a service worker keeps has a ceiling of its own, 260 KB gzipped:** every script, and the worker. A first visit
    fetches it after the first screen has drawn, and a phone keeps it for working without signal.
-3. **The technician app loads every screen behind Today the first time one opens**, in two parts: a job's screens (its
-   card, the visit's plan, every step, the camera and the close-out), and the rest (kit, the week, the guides, alerts,
-   Me and leave). Its first screen loads 147.1 KB; its worker keeps 207.1 KB.
+3. **The technician app loads every screen behind Today the first time one opens**, in one part, fetched as soon as Today
+   has drawn ([0464](0464-one-message-one-question.md)). On the day of this decision it was two, its first screen loaded
+   147.1 KB, and its worker kept 207.1 KB.
 
 ## Consequences
 

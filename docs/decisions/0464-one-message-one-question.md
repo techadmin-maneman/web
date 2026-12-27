@@ -4,6 +4,7 @@
 - Date: 2026-12-25
 - Topic: Platform
 - Amends [0462](0462-one-sheet-one-drawer-one-menu.md) on the size of the technician app's first script, now 148 KB
+- Amends [0284](0284-the-first-screen-and-the-precache.md) on the technician app's later screens, now one part
 
 ## Context
 
