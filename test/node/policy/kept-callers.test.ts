@@ -144,6 +144,7 @@ describe("a caller kept", () => {
     ["Dar Umar", "मदद चाहिए, डर है, उम्र 34 है।"],
     ["Madad Rana", "मदद चाहिए।"],
     ["Dia Dey", "समय दिया है, आधे पैसे दे दो।"],
+    ["Diya Dey", "पता दिया गया, और कल दिया था।"],
   ])("of %s may say the everyday %s", (name, part) => {
     expect(callerRefusal({ ...CALLER, part }, { name, places: [] })).toBeNull();
   });

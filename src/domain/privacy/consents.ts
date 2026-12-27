@@ -13,9 +13,11 @@ import { personOfNumberSql } from "../../lib/second-numbers.ts";
  * - "if_undecided": only while the person has no row for the purpose, so a decision they made stands;
  * - "if_unanswered": the same, of someone on record and not erased;
  * - "if_granted": only while the person's latest row for the purpose is a yes, so a withdrawal is recorded once;
- * - "if_asked_not": only while the person has asked us not to contact them (../../lib/asked-not.ts).
+ * - "if_asked_not": only while the person has asked us not to contact them (../../lib/asked-not.ts);
+ * - "if_asked_not_of_it": the same, but not where they asked on a call, which left the yes they had given to the purpose.
  */
-export type ConsentRule = "always" | "if_changed" | "if_undecided" | "if_unanswered" | "if_granted" | "if_asked_not";
+export type ConsentRule =
+  "always" | "if_changed" | "if_undecided" | "if_unanswered" | "if_granted" | "if_asked_not" | "if_asked_not_of_it";
 
 /** The notice a withdrawal is recorded under, as an erasure's is. */
 export const WITHDRAWAL_NOTICE = "withdrawal";
@@ -35,6 +37,8 @@ export interface ConsentAnswer {
   readonly ipHash: string | null;
   /** When it was given, as an ISO timestamp. */
   readonly givenAt: string;
+  /** Typed with a number nobody had proved. */
+  readonly isTyped?: boolean;
 }
 
 /** A consent's write, to run in a batch. It returns the row's created_at only when it adds the row `id`. */
@@ -58,6 +62,12 @@ function personValue(person: ConsentPerson): string {
 function ruleCondition(rule: ConsentRule, person: string): string {
   if (rule === "always") return "";
   if (rule === "if_asked_not") return `WHERE ${askedNotSql(person)}`;
+  if (rule === "if_asked_not_of_it") {
+    return `WHERE ${askedNotSql(person)} AND NOT (?3 = 'whatsapp_visits' AND EXISTS (SELECT 1 FROM call_stops
+      WHERE person_id = ${person} AND source = 'on_call') AND COALESCE(
+      (SELECT granted FROM consents WHERE person_id = ${person} AND purpose = ?3 AND created_at < ?6
+       ORDER BY created_at DESC, rowid DESC LIMIT 1), 0) = 1)`;
+  }
   if (rule === "if_undecided" || rule === "if_unanswered") {
     const living = `AND EXISTS (SELECT 1 FROM people WHERE id = ${person} AND erased_at IS NULL)`;
     return `WHERE NOT EXISTS (SELECT 1 FROM consents WHERE person_id = ${person} AND purpose = ?3)
@@ -83,8 +93,8 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
   const person = personSql(answer.person);
   const statement = db
     .prepare(
-      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, ip_hash, source)
-       SELECT ?1, ${person}, ?3, ?4, ?5, ?6, ?7, ?8
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, ip_hash, source, typed)
+       SELECT ?1, ${person}, ?3, ?4, ?5, ?6, ?7, ?8, ?9
        ${ruleCondition(answer.rule, person)}
        RETURNING created_at`,
     )
@@ -97,6 +107,7 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
       answer.givenAt,
       answer.ipHash,
       answer.source,
+      answer.isTyped === true ? 1 : 0,
     );
   return { id, statement };
 }

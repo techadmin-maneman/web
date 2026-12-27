@@ -8538,6 +8538,20 @@
    "added": "2026-12-27",
    "ref": "test/node/tooling/auto-merge-orders.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M726",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule that asks whether somebody said yes: who could have written that yes is asked too. One typed on the site with a number nobody had proved never lifts a stop, one given by the person in the app does; both are tried before and after the stop, and after a booking",
+   "source": "PR 53 piece 2, logic and security review round 1",
+   "added": "2026-12-27",
+   "ref": "test/worker/messages/said-stop-on-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }

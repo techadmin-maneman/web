@@ -12,7 +12,17 @@ import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import { isStopHeard } from "./bolna-held.ts";
 import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY } from "./bolna-questions.ts";
-import type { AgentsInUse, CallingProvider, CallNow, LostCall, Scored, Turn } from "./index.ts";
+import type {
+  AgentsInUse,
+  AgentVersion,
+  CallingProvider,
+  CallNow,
+  CallToPlace,
+  LostCall,
+  PlacedTry,
+  Scored,
+  Turn,
+} from "./index.ts";
 
 const API = "https://api.bolna.ai";
 const TIMEOUT_MS = 10_000;
@@ -263,18 +273,54 @@ const namedAs = (firstName: string | null) => ({
   comma_name: firstName === null ? "" : `, ${firstName}`,
 });
 
+type AskBolna = (step: string, path: string, body?: unknown) => ReturnType<typeof vendorFetch>;
+const read = async (response: Response): Promise<unknown> => response.json().catch(() => null);
+
+/** Rings by a version of an agent, named so that one changed as this is placed does not take it over half way. */
+const ringerOf =
+  (ask: AskBolna, fromNumber: string | null) =>
+  async (
+    { reference, firstName, mobileE164, language, script, asks, about }: Omit<CallToPlace, "kind">,
+    agent: AgentVersion,
+  ): Promise<PlacedTry> => {
+    const response = await ask("place", "/call", {
+      agent_id: agent.id,
+      agent_version_id: agent.version,
+      agent_data: { language },
+      recipient_phone_number: mobileE164,
+      ...(fromNumber === null ? {} : { from_phone_number: fromNumber }),
+      user_data: {
+        reference,
+        ...namedAs(firstName),
+        script,
+        questions: asks.map(askedAs).join("\n"),
+        about,
+        timezone: "Asia/Kolkata",
+      },
+    });
+    // Only a refusal says that nobody was called: a failure of theirs may have come after they dialled.
+    if (response instanceof VendorUnreachable || response.status >= 500) return { state: "unknown" };
+    // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
+    // https://www.bolna.ai/docs/api-reference/calls/make.md
+    if (response.status === 404) return { state: "gone" };
+    if (response.status === 401) return { state: "key_refused" };
+    if (!response.ok) return { state: "refused", code: String(response.status) };
+    const placed = Placed.safeParse(await read(response));
+    return placed.success ? { state: "placed", id: placed.data.execution_id } : { state: "unknown" };
+  };
+
 export function createBolnaCalling(
   settings: Pick<CallingSettings, "apiKey" | "fromNumber">,
   deps: VendorFetchDependencies & { readonly agents: AgentsInUse },
 ): CallingProvider {
-  const ask = (step: string, path: string, body?: unknown) => {
+  const ask: AskBolna = (step, path, body) => {
     const call: VendorCall = { vendor: "calling", step, timeoutMs: TIMEOUT_MS };
     return vendorFetch(deps, call, `${API}${path}`, {
       ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
       headers: { authorization: `Bearer ${settings.apiKey}`, "content-type": "application/json" },
     });
   };
-  const read = async (response: Response): Promise<unknown> => response.json().catch(() => null);
+  const ring = ringerOf(ask, settings.fromNumber);
 
   return {
     name: "bolna",
@@ -293,37 +339,14 @@ export function createBolnaCalling(
       if (isHeard === null) return { state: "not_known" };
       return isHeard ? { state: "yes" } : { state: "no", agent };
     },
-    place: async ({ reference, kind, firstName, mobileE164, language, script, asks, about }) => {
+    place: async ({ kind, ...call }) => {
       const agent = (await deps.agents()).find((each) => each.kind === kind);
       if (agent === undefined) return { state: "no_agent", missing: null };
-      const response = await ask("place", "/call", {
-        agent_id: agent.id,
-        // Named, so that one changed as this is placed does not take it over half way.
-        agent_version_id: agent.version,
-        agent_data: { language },
-        recipient_phone_number: mobileE164,
-        ...(settings.fromNumber === null ? {} : { from_phone_number: settings.fromNumber }),
-        user_data: {
-          reference,
-          ...namedAs(firstName),
-          script,
-          questions: asks.map(askedAs).join("\n"),
-          about,
-          timezone: "Asia/Kolkata",
-        },
-      });
-      // Only a refusal says that nobody was called: a failure of theirs may have come after they dialled.
-      if (response instanceof VendorUnreachable || response.status >= 500) return { state: "unknown" };
-      // "A version that doesn't exist, belongs to another agent or was deleted returns 404":
-      // https://www.bolna.ai/docs/api-reference/calls/make.md
-      if (response.status === 404) return { state: "no_agent", missing: agent };
-      if (response.status === 401) return { state: "key_refused" };
-      if (!response.ok) return { state: "refused", code: String(response.status) };
-      const placed = Placed.safeParse(await read(response));
-      return placed.success
-        ? { state: "placed", id: placed.data.execution_id, kindVersion: agent.kindVersion }
-        : { state: "unknown" };
+      const rung = await ring(call, agent);
+      if (rung.state === "gone") return { state: "no_agent", missing: agent };
+      return rung.state === "placed" ? { ...rung, kindVersion: agent.kindVersion } : rung;
     },
+    placeTry: ring,
     find: async (lost) => {
       const response = await ask("find", callsNear(lost));
       return response instanceof VendorUnreachable || !response.ok ? null : whichMayBe(await read(response), lost);

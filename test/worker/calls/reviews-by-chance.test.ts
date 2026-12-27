@@ -73,6 +73,8 @@ describe("a call reviewed over and over", () => {
     const firstOf = () => env.DB.prepare("SELECT scored, score FROM calls").first();
     const first = await firstOf();
     const read = { neha: 0, arjun: 0 };
+    /** Who changed each line last, and why. */
+    const reasons = new Map<string, { readonly who: string; readonly said: string | undefined }>();
     let made = 0;
     /** The rules it broke after each review, the first score's first, and which review last changed each line. */
     const ruled: (readonly number[])[] = [[]];
@@ -91,13 +93,19 @@ describe("a call reviewed over and over", () => {
       const isTwice = chance() < 0.3;
       const send = () => reviewCall(env.DB, CARE, { id, over: read[who], verdict }, by(who, 30 + step));
       const answers = await Promise.all(isTwice ? [send(), send()] : [send()]);
-      const isAsItWas = isKnown && verdict.what !== "agreed" && changesNothing(stood, verdict);
+      const last = verdict.what === "line" ? reasons.get(verdict.line) : undefined;
+      const isNewReason =
+        verdict.what === "line" && verdict.said !== undefined && last?.who === who && last.said !== verdict.said;
+      const isAsItWas = isKnown && verdict.what !== "agreed" && changesNothing(stood, verdict) && !isNewReason;
       if (!isKnown || (isAsItWas && read[who] === made)) expect(new Set(answers)).toEqual(new Set(["unknown"]));
       else if (read[who] === made) {
         expect(new Set(answers)).toEqual(new Set(["done"]));
         made += 1;
         ruled.push(verdict.what === "rules" ? verdict.broken : (ruled.at(-1) ?? []));
-        if (verdict.what === "line") lined.set(verdict.line, made);
+        if (verdict.what === "line") {
+          lined.set(verdict.line, made);
+          reasons.set(verdict.line, { who, said: verdict.said });
+        }
       }
       if (chance() < 0.2) await noteOnCall(env.DB, CARE, { id, note: `Note ${String(step)}` }, by(who, 30 + step));
 

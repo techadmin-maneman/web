@@ -36,6 +36,8 @@ interface Body {
   readonly kinds?: object[];
   readonly week?: string;
   readonly this_week?: string;
+  readonly figures?: object | null;
+  readonly weeks?: { readonly answered: number }[];
 }
 const get = async (app: App, path: string) => {
   const response = await request(app, `/api${path}`);
@@ -48,7 +50,7 @@ const send = async (app: App, act: string, body: object) => {
   return { status: response.status, said: [error?.code, ...(error?.fields ?? [])], answered };
 };
 const AGREED = { over: 0, verdict: { what: "agreed" } };
-const kept = () => env.DB.prepare("SELECT name, part FROM call_callers").all();
+const kept = () => env.DB.prepare("SELECT name, part FROM call_callers WHERE kept_by <> 'ready'").all();
 
 beforeEach(async () => {
   const ringing = await aCallOfAKind(SHAPE);
@@ -96,6 +98,10 @@ describe("whose calls a caller has", () => {
     expect((await send(elsewhere, "note", { note: "Good." })).status).toBe(404);
     expect((await send(elsewhere, "keep-caller", CALLER)).status).toBe(404);
     expect((await get(elsewhere, "/call-weeks?week=2026-09-16")).body).toMatchObject({ kinds: [] });
+    const { status, body } = await get(elsewhere, `/call-weeks/${KIND}?week=2026-09-16`);
+    expect([status, body.figures, body.weeks?.map(({ answered }) => answered)]).toEqual([
+      ...[200, null, body.weeks?.map(() => 0)],
+    ]);
   });
 
   it("is refused to a role of neither team", async () => {

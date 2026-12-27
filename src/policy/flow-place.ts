@@ -225,7 +225,7 @@ export function countsFromStep({ until }: Wait): string | null {
 
 /**
  * Of the waits before a step, the one a run is judged by: where they come at different times the last to have come, as
- * which one the run passed is not kept.
+ * which one the run passed is not kept. One that came only after they reached the step did not lead them to it.
  */
 function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefined {
   const came = waits.flatMap((wait) => {
@@ -233,7 +233,9 @@ function lastCome(waits: readonly Wait[], run: RunNow, at: Clock): Wait | undefi
     const time = moment === null ? null : cameAt(wait, moment, at.valueOf);
     return time === null ? [] : [{ wait, time }];
   });
-  const [last] = came.filter(({ time }) => time <= at.now).toSorted((a, b) => b.time.getTime() - a.time.getTime());
+  const lastBy = (by: Date) =>
+    came.filter(({ time }) => time <= by).toSorted((a, b) => b.time.getTime() - a.time.getTime())[0];
+  const last = lastBy(run.reachedAt ?? at.now) ?? lastBy(at.now);
   return last?.wait ?? came[0]?.wait ?? waits[0];
 }
 

@@ -166,6 +166,7 @@ function madeUp(): Line {
           : { state: "placed", id: line.idOf(reference), kindVersion: null },
       );
     },
+    placeTry: () => Promise.reject(new Error("no try is rung here")),
     find: () => Promise.resolve([]),
     stop: () => Promise.resolve(false),
     read: (id) => Promise.resolve(held.get(id)?.now ?? { state: "unread" }),

@@ -39,7 +39,9 @@ export const FLOW_PURPOSES = {
   call_tallies:
     "What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).",
   call_callers:
-    "Each caller kept from a real call to try a kind of call with: what to say and when it goes well, naming nobody (ADR 0465).",
+    "Each caller to try a kind of call with, one that came ready or one kept from a real call: what to say and when it goes well, naming nobody (ADR 0465, ADR 0467).",
+  call_tries:
+    "Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).",
   call_kinds: "Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).",
   call_kind_versions:
     "Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).",

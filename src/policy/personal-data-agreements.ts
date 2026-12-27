@@ -5,8 +5,10 @@ import type { PersonalTable } from "./personal-data.ts";
 
 export const AGREEMENTS: Readonly<Record<string, PersonalTable>> = {
   consents: {
-    leftOut: ["id", "person_id", "ip_hash"],
-    whyLeftOut: "Our key, and a one-way hash of the network address it was given from, which reads as nothing.",
+    leftOut: ["id", "person_id", "ip_hash", "typed"],
+    whyLeftOut:
+      "Our key, a one-way hash of the network address it was given from, which reads as nothing, and our note of " +
+      "whether the number had been proved.",
     erasure: { why: "Kept, as the record of what was agreed; the erasure adds a withdrawal of each." },
   },
   terms_acceptances: {

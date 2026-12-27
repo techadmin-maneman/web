@@ -101,6 +101,7 @@ it.each([
     hasNumber: true,
     askedNot: false,
     mayBeCalled: true,
+    stoppedOnCall: false,
     heldByCall: true,
     visitAhead: false,
   };

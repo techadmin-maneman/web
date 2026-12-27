@@ -21,14 +21,14 @@ it.each<[string, () => Promise<unknown>]>([
   ["has no agent any more", () => run("DELETE FROM call_agents WHERE kind_id = ?1", KIND)],
   ["is the call's no more", () => redefine(FLOW)],
   ["is in a flow switched off", () => run("UPDATE flows SET is_on = 0 WHERE id = 'credits'")],
-])("stops our calls and messages where the kind %s", async (_state, meanwhile) => {
+])("stops our calls and offers where the kind %s", async (_state, meanwhile) => {
   const line = await aCallOfAKind({ ...OPENINGS, told: ["first_name"] }, { tries: 3 });
   await line.minute(0);
   await meanwhile();
   line.ends({ result: "asked_not_to_be_called", saidName: "Kabir" });
   await line.minute(3);
   expect(await env.DB.prepare("SELECT source FROM call_stops").first("source")).toBe("on_call");
-  expect(await env.DB.prepare(NOES).bind(PERSON).first("n")).toBe(2);
+  expect(await env.DB.prepare(NOES).bind(PERSON).first("n")).toBe(1);
   await line.minute(24 * 60);
   expect(line.asked).toHaveLength(1);
 });

@@ -17,5 +17,9 @@ export function scoreOf(answers: readonly LineAnswer[], hasBrokenARule: boolean)
   return Math.round((100 * given) / (known.length * POINTS.yes));
 }
 
+/** The points a line gained from one call to another, or lost; 0 where either call could not show it. */
+export const movedBy = (was: LineAnswer, is: LineAnswer): number =>
+  was === "not_known" || is === "not_known" ? 0 : POINTS[is] - POINTS[was];
+
 /** Whether a score is low for its kind. A call not scored is not low. */
 export const isLow = (score: number | null, lowBelow: number): boolean => score !== null && score < lowBelow;

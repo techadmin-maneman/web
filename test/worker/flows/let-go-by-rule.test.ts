@@ -324,6 +324,18 @@ describe.each(Object.entries(SHAPES))("held and let go, or never held, in a flow
   });
 });
 
+it.each(["two hours", "until the visit"] as const)(
+  "let go after the visit does not go by a wait that came since it was written, its step naming %s",
+  async (late) => {
+    const between = [
+      wayTo([{ when: [{ fact: "own_patch" }], next: "say" }]),
+      { id: "other_wait", ...{ kind: "wait", until: afterVisit({ hours: 1 }), next: "say" } },
+    ];
+    await written({ ...TIMED["ahead of a visit that day"], between, falls: [], step: { late: LATE[late] } });
+    expect(await heldTill(5 * HOUR)).toEqual(TOO_LATE);
+  },
+);
+
 it("let go once the hours are shut waits for them to open, and is asked its day again there", async () => {
   await written({ until: afterVisit({ hours: 1 }), visit: -90, step: { late: "same_day" } });
   await aCallTo(PERSON, { state: "placed" }, at(-5));

@@ -33,7 +33,7 @@ interface RunAnswer {
   conclusion: string | null;
   head_sha: string;
   head_repository: { full_name: string } | null;
-  pull_requests: { number: number }[];
+  pull_requests: { number: number; base: { ref: string; repo: { url: string } } }[];
 }
 interface JobsAnswer {
   jobs: { name: string; conclusion: string | null }[];
@@ -78,13 +78,19 @@ async function changedFiles(number: number): Promise<string[]> {
 /** The newest run of ci on the commit, whatever became of it; a fork's, which can share the commit, never counts. */
 async function newestRun(): Promise<RunAnswer | undefined> {
   const path = `/actions/workflows/ci.yml/runs?head_sha=${commit}&event=pull_request&per_page=100`;
-  const { workflow_runs: runs } = (await github("GET", path)) as { workflow_runs: RunAnswer[] };
-  const own = runs.filter((run) => run.head_repository?.full_name === repository);
-  return own.sort((a, b) => b.id - a.id)[0];
+  for (let page = 1; ; page += 1) {
+    const { workflow_runs: runs } = (await github("GET", `${path}&page=${String(page)}`)) as {
+      workflow_runs: RunAnswer[];
+    };
+    const own = runs.filter((run) => run.head_repository?.full_name === repository);
+    if (own.length > 0 || runs.length < 100) return own.sort((a, b) => b.id - a.id)[0];
+  }
 }
 
 const run = runId === "" ? await newestRun() : ((await github("GET", `/actions/runs/${runId}`)) as RunAnswer);
-const [first] = run?.pull_requests ?? [];
+// A branch may ask to merge into several, a fork of ours among them, whose numbers are not ours.
+const ours = (run?.pull_requests ?? []).filter(({ base }) => base.repo.url === `${api}/repos/${repository}`);
+const first = ours.find(({ base }) => base.ref === "main") ?? ours[0];
 if (run === undefined || first === undefined) {
   console.log("no run of ci on a pull request: nothing to merge");
   process.exit(0);

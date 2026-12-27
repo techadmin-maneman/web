@@ -87,6 +87,8 @@ export interface RunNow {
   readonly wroteAt?: Date | null;
   /** When they were entered in the flow. */
   readonly enteredAt?: Date | null;
+  /** When they came to the message asked about again; none where a pass looks at them. */
+  readonly reachedAt?: Date;
 }
 
 /** The time, and the settings as they stand. */
