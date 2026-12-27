@@ -6,7 +6,8 @@ import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
-import type { ReactNode } from "react";
+import { useReadWithin } from "@maneman/ui/useRead";
+import { useRef, type ReactNode } from "react";
 import styles from "./ask-first.module.css";
 
 interface Act {
@@ -23,10 +24,13 @@ interface Act {
 
 /** The question's foot; `onBack` where it is a drawer's second step, so its way out is the step before. */
 export function AskFoot(props: Act & ({ readonly onClose: () => void } | { readonly onBack: () => void })) {
+  // A second tap on what asked is no answer, wherever the act comes to stand.
+  const acts = useRef<HTMLDivElement>(null);
+  useReadWithin(acts, props.act);
   return (
     <>
       {props.refusal !== null && <Refusal className={styles.refusal} said={props.refusal} />}
-      <div className={styles.acts}>
+      <div ref={acts} className={styles.acts}>
         {"onBack" in props ? (
           <BackButton disabled={props.busy} onClick={props.onBack} />
         ) : (

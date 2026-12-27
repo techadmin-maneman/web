@@ -5,9 +5,9 @@
 // It opens as it is drawn and is seen to go as it leaves the page (./useModal.ts). A caller that closes it itself --
 // Done -- keeps a ref to it. The cross, Escape, a phone's Back, a tap outside and a drag down all end the same way
 // (./useWaysOut.ts). One whose answer is on its way is `held`: no way out of it works until that is done. One that says
-// what must not be lost to a stray tap is `crossOnly`, and stays over every other panel meanwhile. One whose words and
-// buttons change under a finger tells it what it `says`, and takes no press meant for what was there before; a button in
-// it that must be pressed on purpose is `UNHURRIED`.
+// what must not be lost to a stray tap is `crossOnly`, and stays over every other panel meanwhile. None takes a press
+// meant for what was there before it, or before its title changed; one whose words and buttons change under a finger with
+// no new title tells it what it `says`. A button in it that must be pressed on purpose is `UNHURRIED`.
 //
 //   <Sheet title={copy.title} closeLabel={copy.close} onClose={close} foot={<Button ...>{copy.next}</Button>}>
 //
@@ -148,12 +148,12 @@ export function Sheet({
   readonly outsideTapCloses?: boolean;
   /**
    * What it says must be known to have been read: only its cross closes it, by a press begun half a second or more after
-   * it says so (`says`), and no other panel stands over it. Its caller takes it away, in `onClose`.
+   * it comes to, and no other panel stands over it. Its caller takes it away, in `onClose`.
    */
   readonly crossOnly?: boolean;
   /**
-   * What it says now, in any words of the caller's, where a press must not land on what it was not meant for: as it opens
-   * and each time this changes, no press on the sheet counts that began before, or within half a second after, but the
+   * What it says now, in any words of the caller's, where more than its title changes: as a sheet opens, and each time
+   * this or its title changes, no press on the sheet counts that began before, or within half a second after, but the
    * holding of a HoldButton, and none is drawn pressed.
    */
   readonly says?: string | undefined;
@@ -168,7 +168,7 @@ export function Sheet({
   const dialog = ref ?? own;
   const titleId = useId();
   const way = onCancel ?? (() => dialog.current?.close());
-  const read = useRead(dialog, crossOnly, says);
+  const read = useRead(dialog, crossOnly, [says, title ?? labelledBy, crossOnly].join());
   const stays = held || crossOnly;
   const listens = useWaysOut(dialog, {
     held: stays,

@@ -8,6 +8,7 @@ import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
+import { UNREAD_MS } from "../../packages/ui/useRead.ts";
 import { Toast } from "../../packages/ui/Toast.tsx";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -515,6 +516,7 @@ describe("where it stands", () => {
     const panel = (children: ReactNode) =>
       createElement(Sheet, { title: "Order", closeLabel: "Close", onClose: () => undefined, children });
     draw(panel(quiet));
+    vi.advanceTimersByTime(UNREAD_MS);
     tell(() => {
       say({ words: "Not removed", tone: "failed", again: () => undefined });
     });
@@ -570,6 +572,7 @@ describe("where it stands", () => {
 
   it("is on the page when the save that said it closes its drawer", () => {
     draw(createElement(Screen, { key: "screen" }));
+    vi.advanceTimersByTime(UNREAD_MS);
     act(() => {
       document.querySelector<HTMLElement>("#save")?.click();
     });

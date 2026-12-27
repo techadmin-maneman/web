@@ -8840,6 +8840,21 @@
    "added": "2026-12-27",
    "ref": "test/dom/nothing-left.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M747",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "A rule every caller must remember is one some caller forgets: every sheet takes no press begun before it could be read, as it opens and as its title changes, by the library's own default, never by a prop a screen passes; one drawn after a camera or a list opens with its button where the shutter or the row was.",
+   "source": "PR 71, review round 9 (security)",
+   "added": "2026-12-27",
+   "ref": "test/node/architecture/one-question.test.ts",
+   "automate": "test"
   }
  ]
 }

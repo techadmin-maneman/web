@@ -22,7 +22,9 @@ nobody had started showed a tick.
 2. **One question** (`ConfirmSheet`), which opens on No. While its act is sent nothing closes; refused, it stays and says
    why. A sheet in the apps; in the console the end of the drawer already open, its answers in the foot, or a drawer of
    its own. It answers no press begun before it opened, or within half a second after, by finger, mouse or a key held:
-   an answer may stand where what asked stood, and a second tap there sent a payment link nobody had confirmed.
+   an answer may stand where what asked stood, and a second tap there sent a payment link nobody had confirmed. Every
+   sheet keeps to the same, as it opens and as its title changes, with nothing for a screen to remember: its button may
+   stand where the row, or the shutter, that brought it stood.
 3. **One notice** (`Notice`) for what to read before acting and for what went wrong, on every surface, in the wash of its
    state with an icon. A form's refusal is one, just above its buttons (`Refused`). `ProblemCard` draws it. A line beside
    its own field or row is an `InlineMessage`, whose icon tells an error from a change saved.

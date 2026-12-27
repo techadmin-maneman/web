@@ -43,8 +43,8 @@
     color: var(--sheet-text);
   }
 
-  /* What will not take a press yet (`says` in ./Sheet.tsx) is not drawn pressed. A HoldButton always takes one. */
-  :where(.frame[data-unread]) :where(a, button, input, label),
+  /* What will not take a press yet (./useRead.ts) is not drawn pressed. A HoldButton always takes one. */
+  :where(.frame[data-unread]) :where(a, button, input, label, [role="gridcell"]),
   :where(.frame[data-hurried]) :where([data-unhurried]) {
     pointer-events: none;
   }

@@ -1,5 +1,5 @@
 // A press counts only on what could be read as it began: not one meant for what was there before, whose second tap lands
-// on what has come in its place. A sheet that `says` (./Sheet.tsx) and every question (./ConfirmSheet.tsx) keep to it.
+// on what has come in its place. Every sheet (./Sheet.tsx) and every question (./ConfirmSheet.tsx) keeps to it.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useFirst } from "./useModal.ts";
@@ -18,11 +18,11 @@ interface Click extends Press {
   readonly stopPropagation: () => void;
 }
 
-/** How long what a sheet has just come to say takes no press. */
+/** How long a sheet, or what it has just come to say, takes no press. */
 export const UNREAD_MS = 500;
 
 /**
- * Spread on a button in a sheet that `says`: it takes a press only once none has been made anywhere on the sheet for
+ * Spread on a button in a sheet: it takes a press only once none has been made anywhere on the sheet for
  * half a second, so a finger tapping one spot over and over never presses it.
  */
 export const UNHURRIED = { "data-unhurried": "" } as const;
@@ -57,7 +57,7 @@ function labelPressed({ target }: Press): HTMLLabelElement | null {
  * Whether a press was made on the sheet within the half second, a finger still down included. The sheet is marked with it,
  * so what will not take a press is not drawn pressed (./sheet.module.css).
  */
-function useHurried(dialog: RefObject<HTMLDialogElement | null>, given: boolean) {
+function useHurried(dialog: RefObject<HTMLDialogElement | null>) {
   const hurried = useRef(false);
   const calm = useRef<number | undefined>(undefined);
   const mark = useCallback(() => {
@@ -73,7 +73,6 @@ function useHurried(dialog: RefObject<HTMLDialogElement | null>, given: boolean)
     }, UNREAD_MS);
   }, [dialog]);
   useEffect(() => {
-    if (!given) return undefined;
     // The window's, as what the finger was on may have gone from the page.
     const ends = ["pointerup", "pointercancel"] as const;
     const panel = dialog.current;
@@ -84,7 +83,7 @@ function useHurried(dialog: RefObject<HTMLDialogElement | null>, given: boolean)
       hurried.current = false;
       panel?.removeAttribute("data-hurried");
     };
-  }, [dialog, given, calmSoon]);
+  }, [dialog, calmSoon]);
   return {
     isHurried: () => hurried.current,
     /** A finger down: until half a second after it is lifted. */
@@ -99,15 +98,13 @@ function useHurried(dialog: RefObject<HTMLDialogElement | null>, given: boolean)
 
 /**
  * Refuses a press on a sheet that was begun before what it says now could be read: before it was drawn, a finger down
- * already included, or within half a second after. `given` changes with what the sheet says; with none, every press counts
- * but on one only its cross closes, which also stays over every other panel. Meanwhile the sheet is marked, so that what
- * will not take a press is not drawn pressed.
+ * already included, or within half a second after. `says` changes with what the sheet says. Meanwhile the sheet is marked,
+ * so that what will not take a press is not drawn pressed. One only its cross closes also stays over every other panel.
  */
-export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: boolean, given: string | undefined) {
+export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: boolean, says: string) {
   useFirst(dialog, crossOnly);
-  const says = given ?? (crossOnly ? "" : undefined);
   const readable = useRef(false);
-  const { isHurried, down, struck } = useHurried(dialog, says !== undefined);
+  const { isHurried, down, struck } = useHurried(dialog);
   /** Whether a press begun now on what `event` is on counts. */
   const takes = (event: Press) => readable.current && !(isUnhurried(event) && isHurried());
   /** The press on its way, by a finger or a key, and whether what it lands on could be read as it began. */
@@ -115,7 +112,6 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
   /** The label a press that counted was on: the browser clicks its box as well, which is the same press. */
   const label = useRef<HTMLLabelElement | null>(null);
   useLayoutEffect(() => {
-    if (says === undefined) return undefined;
     if (press.current !== null) press.current.read = false;
     const panel = dialog.current;
     const unmark = markUnread(panel);
@@ -129,7 +125,6 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
       unmark();
     };
   }, [dialog, says]);
-  if (says === undefined) return {};
   return {
     onPointerDownCapture: (event: Press) => {
       const read = takes(event);
@@ -185,14 +180,14 @@ export function useReadWithin(inside: RefObject<Element | null>, says: string): 
   useLayoutEffect(() => {
     const isInside = ({ target }: Event) => target instanceof Node && dialog.current?.contains(target) === true;
     const down = (event: PointerEvent) => {
-      if (isInside(event)) now.current.onPointerDownCapture?.(event);
+      if (isInside(event)) now.current.onPointerDownCapture(event);
     };
     const key = (event: KeyboardEvent) => {
-      if (isInside(event)) now.current.onKeyDownCapture?.(event);
+      if (isInside(event)) now.current.onKeyDownCapture(event);
     };
     const click = (event: MouseEvent) => {
       if (!isInside(event)) return;
-      now.current.onClickCapture?.({
+      now.current.onClickCapture({
         target: event.target,
         detail: event.detail,
         preventDefault: () => {

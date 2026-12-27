@@ -455,6 +455,10 @@ describe("a time picker", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(typing, "11");
       typing?.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    // Its half second, which no press is taken in (packages/ui/useRead.ts).
+    await vi.waitFor(() => {
+      expect(sheet?.hasAttribute("data-unread")).toBe(false);
+    });
     pressed(time("2:30 pm"));
     expect(taken).toEqual(["14:30"]);
     expect(page.querySelector("dialog")).toBeNull();

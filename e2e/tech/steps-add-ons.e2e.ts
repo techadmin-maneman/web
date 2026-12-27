@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { closeOut, steps } from "../../apps/tech/src/content.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
+import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import { addedOf, DYE, fakeAddOns, SCALP, type Added, type AddOns, type Offered } from "./fake-add-ons.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID } from "./fixtures.ts";
@@ -61,6 +62,20 @@ test("one row lists what the visit may take, and its sheet says the time, the pr
   await expect(addRow(page)).not.toContainText("Scalp treatment");
   // The sheet gives the keyboard back to the row it came from, still there for Dye.
   await expect(addRow(page)).toBeFocused();
+});
+
+test("a second tap on a row of the list does not add it", async ({ page }) => {
+  const { fake } = await onThePlan(page, [DYE, SCALP]);
+  const sheet = sheetOf(page, SCALP);
+  for (const after of SECOND_TAPS) {
+    await addRow(page).click();
+    await page.waitForTimeout(600);
+    await tapTwice(page, listOf(page).getByRole("button", { name: /^Scalp treatment/ }), after);
+    await page.waitForTimeout(600);
+    expect(written(fake, "POST")).toEqual([]);
+    await sheet.getByRole("button", { name: copy.dismiss, exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test("says when it runs into the next visit, when the kit has none, and a free visit's price", async ({ page }) => {

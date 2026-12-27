@@ -132,6 +132,7 @@
     "./useNearView": "./useNearView.ts",
     "./useMissing": "./useMissing.ts",
     "./useOneAtATime": "./useOneAtATime.ts",
+    "./useRead": "./useRead.ts",
     "./useOtpChallenge": "./useOtpChallenge.ts",
     "./usePressed": "./usePressed.ts",
     "./useRowPanel": "./useRowPanel.ts",

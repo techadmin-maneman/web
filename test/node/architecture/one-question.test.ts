@@ -1,6 +1,7 @@
 // A question is asked one way, by ConfirmSheet (packages/ui), which answers no press begun before it could be read
-// (packages/ui/useRead.ts; its times are in test/dom/ui-question-early.test.ts). A sheet of a screen's own whose step
-// asks before money or a visit goes tells its Sheet what it `says`, and keeps the same rule.
+// (packages/ui/useRead.ts; its times are in test/dom/ui-question-early.test.ts). Every Sheet keeps the same rule
+// as it opens and as its title changes; one of a screen's own whose step asks before money or a visit goes tells its
+// Sheet what it `says` too, as more than its title changes.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -46,6 +47,13 @@ describe("a question", () => {
     );
     const placed = FILES.filter((file) => /<QuestionPlace(?:\.Provider)? value=/.test(read(file)));
     expect(placed).toEqual(["apps/ops/src/App.tsx"]);
+  });
+
+  it("is held to the same in every sheet, with nothing for a screen to remember, and in the console's own", () => {
+    const sheet = read("packages/ui/Sheet.tsx");
+    expect(sheet).toContain("useRead(dialog, crossOnly, [says, title ?? labelledBy, crossOnly].join())");
+    expect(sheet).toContain("{...{ ...listens, ...read }}");
+    expect(read("apps/ops/src/lib/AskFirst.tsx")).toMatch(/^ {2}useReadWithin\(acts, props\.act\);$/m);
   });
 
   it.each(ASK_IN_A_STEP)("in a step of %s is told to its sheet", (file) => {
