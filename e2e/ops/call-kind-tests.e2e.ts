@@ -250,4 +250,35 @@ for (const width of [1440, 390]) {
     await page.mouse.click(...spot);
     await expect(drawer).toBeHidden();
   });
+  test(`rings nobody by a second press of Ring next, and reads both calls after, at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const server = new Server();
+    await server.stands(page);
+    await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
+    const next = button(page, copy.tries.next);
+    await expect(next).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    const box = await next.boundingBox();
+    if (box === null) throw new Error("Ring next is not drawn");
+    const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    await page.mouse.click(...spot);
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(REST_MS);
+    const drawer = drawerOf(page, copy.test.button);
+    await expect(drawer.getByText("Ask what a patch costs.")).toBeVisible();
+    expect(server.rung).toHaveLength(0);
+    await button(page, copy.test.now).click();
+    server.isOver = true;
+    await expect(button(page, copy.test.again)).toBeVisible();
+    expect(server.rung).toHaveLength(1);
+    await button(page, CLOSE).click();
+    await expect(drawer).toBeHidden();
+    await expect(next).toHaveCount(0);
+    await page.getByRole("button", { name: width === 390 ? CALLER : copy.tries.open(CALLER) }).click();
+    const both = drawerOf(page, CALLER);
+    await expect(both.getByRole("heading", { name: copy.tries.side(copy.tries.columns.next, 88) })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
 }
