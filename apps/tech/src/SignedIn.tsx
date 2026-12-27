@@ -25,45 +25,42 @@ import styles from "./app.module.css";
  * Every screen behind Today, loaded the first time it opens (docs/decisions/0284-the-first-screen-and-the-precache.md):
  * the first screen draws without the steps, the camera or the guides, and the service worker keeps every part.
  */
-const jobScreens = () => import("./job-screens.ts");
-const tabScreens = () => import("./tab-screens.ts");
+const screens = () => import("./screens.ts");
 
 /**
- * Both parts fetched as soon as the first screen has drawn, so every screen opens with no signal from then on, before the
- * service worker keeps them on a phone's first visit. One that cannot be fetched now is fetched when its screen opens.
+ * Fetched as soon as the first screen has drawn, so every screen opens with no signal from then on, before the service
+ * worker keeps them on a phone's first visit. What cannot be fetched now is fetched when a screen opens.
  */
 function useEveryScreen(): void {
   useEffect(() => {
-    for (const part of [jobScreens, tabScreens]) {
-      part().catch(() => undefined);
-    }
+    screens().catch(() => undefined);
   }, []);
 }
-const CaptureScreen = lazyScreen(() => jobScreens().then((module) => module.CaptureScreen));
-const JobScreen = lazyScreen(() => jobScreens().then((module) => module.JobScreen));
-const OptionsScreen = lazyScreen(() => jobScreens().then((module) => module.OptionsScreen));
-const ClientHistoryScreen = lazyScreen(() => jobScreens().then((module) => module.ClientHistoryScreen));
-const DoorScreen = lazyScreen(() => jobScreens().then((module) => module.DoorScreen));
-const PlanScreen = lazyScreen(() => jobScreens().then((module) => module.PlanScreen));
-const KitScreen = lazyScreen(() => tabScreens().then((module) => module.KitScreen));
-const RequestScreen = lazyScreen(() => tabScreens().then((module) => module.RequestScreen));
-const LeaveScreen = lazyScreen(() => tabScreens().then((module) => module.LeaveScreen));
-const PayslipsScreen = lazyScreen(() => tabScreens().then((module) => module.PayslipsScreen));
-const MeScreen = lazyScreen(() => tabScreens().then((module) => module.MeScreen));
-const AlertsScreen = lazyScreen(() => tabScreens().then((module) => module.AlertsScreen));
-const PreviewScreen = lazyScreen(() => tabScreens().then((module) => module.PreviewScreen));
-const WaitingScreen = lazyScreen(() => tabScreens().then((module) => module.WaitingScreen));
-const ScheduleScreen = lazyScreen(() => tabScreens().then((module) => module.ScheduleScreen));
-const Checklist = lazyScreen(() => jobScreens().then((module) => module.Checklist));
-const CloseOut = lazyScreen(() => jobScreens().then((module) => module.CloseOut));
-const Consumables = lazyScreen(() => jobScreens().then((module) => module.Consumables));
-const Outcome = lazyScreen(() => jobScreens().then((module) => module.Outcome));
-const Piece = lazyScreen(() => jobScreens().then((module) => module.Piece));
-const SignOff = lazyScreen(() => jobScreens().then((module) => module.SignOff));
-const Profile = lazyScreen(() => jobScreens().then((module) => module.Profile));
-const GuidesScreen = lazyScreen(() => tabScreens().then((module) => module.GuidesScreen));
-const GuideScreen = lazyScreen(() => tabScreens().then((module) => module.GuideScreen));
-const GuideTaskScreen = lazyScreen(() => tabScreens().then((module) => module.GuideTaskScreen));
+const CaptureScreen = lazyScreen(() => screens().then((module) => module.CaptureScreen));
+const JobScreen = lazyScreen(() => screens().then((module) => module.JobScreen));
+const OptionsScreen = lazyScreen(() => screens().then((module) => module.OptionsScreen));
+const ClientHistoryScreen = lazyScreen(() => screens().then((module) => module.ClientHistoryScreen));
+const DoorScreen = lazyScreen(() => screens().then((module) => module.DoorScreen));
+const PlanScreen = lazyScreen(() => screens().then((module) => module.PlanScreen));
+const KitScreen = lazyScreen(() => screens().then((module) => module.KitScreen));
+const RequestScreen = lazyScreen(() => screens().then((module) => module.RequestScreen));
+const LeaveScreen = lazyScreen(() => screens().then((module) => module.LeaveScreen));
+const PayslipsScreen = lazyScreen(() => screens().then((module) => module.PayslipsScreen));
+const MeScreen = lazyScreen(() => screens().then((module) => module.MeScreen));
+const AlertsScreen = lazyScreen(() => screens().then((module) => module.AlertsScreen));
+const PreviewScreen = lazyScreen(() => screens().then((module) => module.PreviewScreen));
+const WaitingScreen = lazyScreen(() => screens().then((module) => module.WaitingScreen));
+const ScheduleScreen = lazyScreen(() => screens().then((module) => module.ScheduleScreen));
+const Checklist = lazyScreen(() => screens().then((module) => module.Checklist));
+const CloseOut = lazyScreen(() => screens().then((module) => module.CloseOut));
+const Consumables = lazyScreen(() => screens().then((module) => module.Consumables));
+const Outcome = lazyScreen(() => screens().then((module) => module.Outcome));
+const Piece = lazyScreen(() => screens().then((module) => module.Piece));
+const SignOff = lazyScreen(() => screens().then((module) => module.SignOff));
+const Profile = lazyScreen(() => screens().then((module) => module.Profile));
+const GuidesScreen = lazyScreen(() => screens().then((module) => module.GuidesScreen));
+const GuideScreen = lazyScreen(() => screens().then((module) => module.GuideScreen));
+const GuideTaskScreen = lazyScreen(() => screens().then((module) => module.GuideTaskScreen));
 
 /** Whether the camera is the whole screen: the tiles and the shutter are pressed there one photograph after another. */
 const onCamera = (route: Route): boolean =>

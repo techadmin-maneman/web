@@ -1,5 +1,4 @@
 {
-  "_note": "The technician app's own lines in Hindi, which the prototype's catalog (design/tech-redesign/strings-hi.json) does not word: states and refusals the prototype does not draw, and the words of the new parts. Read after the catalog, in the same way (apps/tech/src/lang/hindi.ts). Names, codes, product names, Rs. amounts and am/pm stay in English. Draft: have a native Hindi speaker review before launch.",
   "strings": {
     "Next service": "अगली सर्विस",
     "Days from now": "आज से कितने दिन",

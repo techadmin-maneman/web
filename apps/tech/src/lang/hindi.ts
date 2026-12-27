@@ -5,7 +5,8 @@
 // figure. Names, sectors, codes, product names, amounts and am/pm are never in the catalog, so they stay as they are.
 // The app's own lines, which the prototype does not draw, are in ./app-hi.json, read after the catalog in the same way;
 // where both word a line or a template, the app's wins, as its corrections to the catalog's draft
-// (docs/decisions/0280-the-technician-apps-hindi-corrected.md). A line neither words stays English.
+// (docs/decisions/0280-the-technician-apps-hindi-corrected.md). A line neither words stays English. The app's own lines are a
+// draft: a native Hindi speaker reviews them before launch. The phone keeps both files whole, so neither holds a note.
 
 import catalog from "./catalog-hi.json" with { type: "json" };
 import app from "./app-hi.json" with { type: "json" };
