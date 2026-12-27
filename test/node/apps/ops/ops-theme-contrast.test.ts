@@ -242,10 +242,17 @@ describe("a pill's quieter words (packages/ui/pill.module.css)", () => {
 
   const dark = read("apps/ops/src/styles/theme.css");
   const NAVY = new Map([...LIGHT, ...aliases("packages/brand/tokens.css", '[data-ground="ink"]')]);
+  const look = read("apps/tech/src/styles/look.css");
+  const LOOK = '[data-look="light"]';
+  const CAMERA = `${LOOK} [data-chrome="camera"]`;
+  const camera = new Map(
+    [LOOK, CAMERA].reduce((all, each) => [...all, ...aliases("apps/tech/src/styles/look.css", each)], [...LIGHT]),
+  );
   const GROUNDED = [
     ["light", LIGHT, setTo(tokens, ":root", "--strong-quiet")],
     ["dark", DARK, setTo(dark, ':root[data-theme="dark"]', "--strong-quiet")],
     ["navy", NAVY, setTo(tokens, '[data-ground="ink"]', "--strong-quiet")],
+    ["the camera", camera, setTo(look, CAMERA, "--strong-quiet")],
   ] as const;
 
   it.each([".sub", ".count"])("%s is drawn at the pill's own share", (rule) => {
