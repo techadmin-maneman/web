@@ -55,13 +55,12 @@ test("writes each task’s owner in the board’s column, by first name, and non
 
 test("takes a task, and hands it back, from its drawer", async ({ page }) => {
   const sent: unknown[] = [];
-  await open(page);
-  await answer(page, {
-    "GET /api/tasks": json(TASKS),
+  const board = keptBoard(TASKS);
+  await open(page, TASKS, undefined, {
+    "GET /api/tasks": board.read,
     "PUT /api/tasks/{group}/{id}/owner": async (route) => {
-      const body = route.request().postDataJSON() as { owner: string | null };
-      sent.push(body);
-      await json({ owner: body.owner })(route);
+      sent.push(route.request().postDataJSON());
+      await board.owned(route);
     },
   });
   const deepak = await detail(page, "Deepak Rao");
@@ -176,11 +175,12 @@ test("closes a visit left partly done with a reason, and it leaves the list", as
     ],
   };
   const reasons: unknown[] = [];
-  await open(page, partlyDone);
-  await answer(page, {
+  const kept = keptBoard(partlyDone);
+  await open(page, partlyDone, undefined, {
+    "GET /api/tasks": kept.read,
     "POST /api/tasks/{group}/{id}/close": async (route) => {
       reasons.push(route.request().postDataJSON());
-      await empty()(route);
+      await kept.gone()(route);
     },
   });
   const manish = await detail(page, "Manish Tandon");
@@ -296,11 +296,12 @@ test("records a call about a move from its drawer, and opens each of the board�
     ],
   };
   const told: string[] = [];
-  await open(page, board);
-  await answer(page, {
+  const kept = keptBoard(board);
+  await open(page, board, undefined, {
+    "GET /api/tasks": kept.read,
     "POST /api/dispatch/moves/{id}/told": async (route) => {
       told.push(new URL(route.request().url()).pathname);
-      await json({ told: true })(route);
+      await kept.gone(json({ told: true }))(route);
     },
   });
 

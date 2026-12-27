@@ -15,6 +15,7 @@
 export {
   answer,
   changedBy,
+  decidedBy,
   empty,
   fails,
   jpeg,

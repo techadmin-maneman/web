@@ -3,8 +3,8 @@
 
 import type { Locator } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { empty, json, type OpsReply } from "./fixtures.ts";
-import { detail, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
+import { json, type OpsReply } from "./fixtures.ts";
+import { detail, keptBoard, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 
@@ -58,10 +58,12 @@ test("approves a technician’s ask for leave from its drawer", async ({ page })
     ],
   };
   const decided: unknown[] = [];
+  const kept = keptBoard(board);
   await open(page, board, NO_ALERTS, {
+    "GET /api/tasks": kept.read,
     "POST /api/leave-requests/{id}/decision": async (route) => {
       decided.push(route.request().postDataJSON());
-      await empty()(route);
+      await kept.gone()(route);
     },
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.leave_request].sort());
@@ -117,10 +119,12 @@ test("approves a remedy past the limit from its drawer, with no way to Settings"
     ],
   };
   const approved: string[] = [];
+  const kept = keptBoard(board);
   await open(page, board, NO_ALERTS, {
+    "GET /api/tasks": kept.read,
     "POST /api/remedies/{id}/approve": async (route) => {
       approved.push(route.request().url());
-      await json({ ok: true })(route);
+      await kept.gone(json({ ok: true }))(route);
     },
   });
   // What the approver decides on: the visits, and why Care gave them.

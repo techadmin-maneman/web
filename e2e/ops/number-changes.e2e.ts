@@ -8,7 +8,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, NUMBER_CHANGES, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
+import { answer, decidedBy, fails, json, NUMBER_CHANGES, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { states } from "../../packages/ui/words.ts";
 /** Someone who may read the number changes but not decide them: every call but the decision. */
@@ -35,7 +35,9 @@ const DECIDE: Call = `POST ${DECISION}`;
 
 async function open(page: Page, decision = json({ state: "confirmed" }), path = "/number-changes"): Promise<void> {
   await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, { "GET /api/number-changes": json(NUMBER_CHANGES), [DECIDE]: decision });
+  const left = { ...NUMBER_CHANGES, changes: NUMBER_CHANGES.changes.slice(1) };
+  const { read, write } = decidedBy(NUMBER_CHANGES, left, decision);
+  await answer(page, { "GET /api/number-changes": read, [DECIDE]: write });
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1, name: opsCopy.numberChanges.title })).toBeVisible();
 }

@@ -1,8 +1,19 @@
 import type { Route } from "@playwright/test";
 import { expect, outsideContract, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { CLOSABLE, closing, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
+import { answer, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import {
+  CLOSABLE,
+  closing,
+  detail,
+  keptBoard,
+  kindsListed,
+  NO_ALERTS,
+  open,
+  PLAIN,
+  row,
+  STATUTORY,
+} from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 
@@ -677,10 +688,12 @@ test("lists a client's ask for a hair system made to order, and closes it once o
     ],
   };
   const closed: unknown[] = [];
+  const kept = keptBoard(board);
   await open(page, board, NO_ALERTS, {
+    "GET /api/tasks": kept.read,
     "POST /api/tasks/{group}/{id}/close": async (route) => {
       closed.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown });
-      await empty()(route);
+      await kept.gone()(route);
     },
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.made_to_order_ask]);
