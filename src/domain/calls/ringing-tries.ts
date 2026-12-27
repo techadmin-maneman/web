@@ -91,7 +91,10 @@ async function readiedAlone(ringing: Ringing, given: TryToRing): Promise<AgentVe
   const { kind } = given.spec;
   const job = referenceOfTry(given.id);
   const held = await holdFor(ringing, kind, job);
-  if (held === null) return "held";
+  if (held === null) {
+    ringing.log.warn("call_try_held", { kind });
+    return "held";
+  }
   try {
     return await readied(ringing, given, held, job);
   } catch (error) {

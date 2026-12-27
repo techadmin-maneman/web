@@ -74,6 +74,17 @@ it("names a rule broken with nothing to compare, and each that fell, the worst f
   ]);
 });
 
+it("holds no score against one by another scorecard, nor orders them by it", async () => {
+  const [one, other] = ["Asks the price twice", "Speaks only Hindi"].map((name, at) =>
+    caller(name, "rung", at === 0 ? 50 : 100, 0, { broken: ["Say a price"] }),
+  ) as [Caller, Caller];
+  expect(await says({ callers: [one, other], alone: "scorecard" })).toEqual([
+    "2 of 2 rung. The scorecard changed, so nothing to compare.",
+    "Asks the price twice: 0. Rule broken: Say a price.",
+    "Speaks only Hindi: 0. Rule broken: Say a price.",
+  ]);
+});
+
 it("says why nothing is compared of a first version", async () => {
   const rung = [1, 2, 3].map((n) => caller(`Caller ${String(n)}`, "rung", null, 80));
   expect(await says({ callers: [...rung, HINDI], alone: "first" })).toEqual([
@@ -155,6 +166,20 @@ describe("an approval, by its test calls", () => {
     await press(button);
     expect(named).toEqual([["Asks the price twice next", "Asks the price twice now"]]);
     expect(onApproved).toHaveBeenCalledOnce();
+  });
+
+  it("is Approve where nothing said is new, with no word of a test call", async () => {
+    tries = {
+      ...NOT_TRIED,
+      stands: "nothing_said",
+      alone: "nothing_new",
+      callers: [{ ...HOME, is: "rung", next: null }],
+    };
+    await open();
+    expect(offered()).toEqual([button, DISMISS.cancel]);
+    const titles = [...top().querySelectorAll("h3")].map((each) => each.textContent);
+    expect(titles).not.toContain(callKinds.approve.tries);
+    expect(titles).not.toContain(callKinds.approve.test);
   });
 
   it("keeps changing where one did worse, which is the way out, and is given anyway all the same", async () => {

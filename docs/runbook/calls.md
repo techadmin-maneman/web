@@ -103,7 +103,7 @@ SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM 
 
 - **`placing`:** Bolna did not answer the ring. It is looked for under `try:<id>` for 10 minutes, then `not_known`. It is never placed again, so ring again by hand.
 - **`calling` long after they hung up:** Bolna has not said it ended. It is read for a day. The phone is free after 15 minutes all the same.
-- **`not_placed`:** nobody was rung. `call_try_not_ready` or `call_try_not_placed` in the log has why.
+- **`not_placed`:** nobody was rung. `call_try_not_ready` or `call_try_not_placed` in the log has why; `call_try_held` is a kind whose agent was being brought up to date, or had another test call too long: ring again in a minute.
 - **`call_try_not_ours` in the log:** the call Bolna gave back carries another reference, so nothing of it is written down.
 - **`call_try_failed` in the log:** reading one failed. The others were read, and it is read again the next minute.
 

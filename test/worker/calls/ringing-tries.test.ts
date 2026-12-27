@@ -213,7 +213,10 @@ describe("a try while its kind is held", () => {
     await isLive();
     await hold(keeping(), DEMO, crypto.randomUUID());
     const pause = () => Promise.reject(new Error("it waited"));
+    const logs = captureLogs();
     expect(await rings("one", { pause })).toBe("held");
+    // Its row says only that nobody was rung: the runbook reads why from here.
+    expect(logs.lines()).toMatchObject([{ event: "call_try_held", kind: DEMO }]);
     expect([rung, line.asked]).toEqual([[], []]);
     expect(await trial("one")).toMatchObject({ state: "not_placed", agent_version: null });
   });

@@ -33,7 +33,10 @@ function Line({ callers, alone }: Pick<Tries, "callers" | "alone">) {
 }
 
 export function ApproveTries({ tries: { callers, alone, averages } }: { readonly tries: Tries }) {
-  const held = callers.filter(({ is, broken }) => is === "worse" || broken.length > 0);
+  const held = callers
+    .filter(({ is, broken }) => is === "worse" || broken.length > 0)
+    // Where no caller is compared, a score by another scorecard is nothing it fell from.
+    .map((each) => (alone === null ? each : { ...each, now: null }));
   const both = callers.filter(({ now, next }) => now !== null && next !== null).length;
   const under = [
     ...held
