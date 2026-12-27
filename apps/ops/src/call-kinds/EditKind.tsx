@@ -9,13 +9,14 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { RefusedBoxes } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { boxError, formError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import form from "@maneman/ui/forms.module.css";
 import { useId, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
@@ -194,7 +195,6 @@ export function EditDrawer(
   const removal = usePressed(busy)("remove", () => {
     if (removing !== undefined) void send(removing.change, removing.again);
   });
-  const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
     <>
       <CancelButton disabled={busy} onClick={close} />
@@ -202,7 +202,6 @@ export function EditDrawer(
       <Button variant="primary" type="submit" form={formId} busy={busy && !removal.busy} settling={removal.busy}>
         {copy.save}
       </Button>
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
@@ -225,6 +224,12 @@ export function EditDrawer(
         <RefusedBoxes.Provider value={(box) => boxError(copy.changeErrors, failure, box)}>
           {within(children)}
         </RefusedBoxes.Provider>
+        <FormRefusal
+          className={form.error}
+          errors={copy.changeErrors}
+          failure={late === null ? failure : null}
+          boxes={boxes}
+        />
       </form>
       {late !== null && <Theirs {...late} now={read} own={props.holds ?? parts} />}
       {question}

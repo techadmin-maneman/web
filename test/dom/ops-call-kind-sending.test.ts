@@ -20,14 +20,22 @@ const START: Kind = {
 let kind: Kind;
 let answers: Map<string | null, Kind>;
 let isLost: boolean;
+/** Whether the next read of the kind is lost too. */
+let isDeaf: boolean;
+const lost = () => Promise.reject(new TypeError("the answer was lost"));
 beforeEach(() => {
+  isDeaf = false;
   kind = START;
   answers = new Map();
   isLost = false;
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
-      if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ kind }));
+      if ((init?.method ?? "GET") === "GET") {
+        if (!isDeaf) return Promise.resolve(Response.json({ kind }));
+        isDeaf = false;
+        return lost();
+      }
       const key = new Headers(init?.headers).get("Idempotency-Key");
       const again = answers.get(key);
       if (again !== undefined) return Promise.resolve(Response.json({ kind: again }));
@@ -36,7 +44,7 @@ beforeEach(() => {
       answers.set(key, kind);
       if (!isLost) return Promise.resolve(Response.json({ kind }));
       isLost = false;
-      return Promise.reject(new TypeError("the answer was lost"));
+      return lost();
     }),
   );
 });
@@ -62,6 +70,27 @@ describe("a change of a kind of call whose answer was lost", () => {
     kind = START;
     expect(await send()).toEqual({ ok: true });
     expect(isDone()).toBe(true);
+  });
+
+  it.each([
+    ["retired, and brought back by somebody else, is retired", retire, () => kind.retired !== null],
+    ["changed, and its draft discarded by somebody else, is changed", change, () => kind.draft !== null],
+  ])("%s when asked for again, where the read after it was lost too", async (_, send, isDone) => {
+    [isLost, isDeaf] = [true, true];
+    expect(await send()).toMatchObject({ ok: false, failure: { code: "unconfirmed" } });
+    kind = START;
+    expect(await send()).toEqual({ ok: true });
+    expect(isDone()).toBe(true);
+  });
+
+  it("is not made twice where it was in, and is told so once the kind is read", async () => {
+    [isLost, isDeaf] = [true, true];
+    await retire();
+    const writes = answers.size;
+    expect(
+      await sendOver(START, { write: () => kindsApi.retire(kind.id), isIn: (now) => now.retired !== null, onKind }),
+    ).toEqual({ ok: true });
+    expect(answers.size).toBe(writes);
   });
 
   it("is told to be checked, not to have failed, where the kind cannot be read again either", async () => {

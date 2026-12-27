@@ -6,7 +6,7 @@ import { useHeldReads, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { go } from "@maneman/ui/router";
 import type { Failure } from "@maneman/web-kit/refusal";
-import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import { whoami } from "../lib/access.ts";
 import { focusHead } from "../lib/focus-head.ts";
 import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
@@ -56,6 +56,12 @@ const standing = ({ lines, never }: Call, verdict?: Verdict): string =>
     never.map(({ broken }, nth) => (verdict?.what === "rules" ? verdict.broken.includes(nth) : broken)),
   ]);
 
+/** Whether it is another reason for a line `me` was the last to change, which is kept though the answer is the same. */
+export const isNewReason = ({ lines }: Call, line: string, why: string, me: string | null): boolean => {
+  const change = lines.find(({ key }) => key === line)?.change ?? null;
+  return why !== "" && change !== null && change.by === me && change.said !== why;
+};
+
 /** Whether the last review of the call is `verdict` itself, said by `me` of the call as it `was` shown. */
 function isKept(was: Call, now: Call, verdict: Verdict, me: string | null): boolean {
   if (now.reviews <= was.reviews || now.last?.by !== me || now.last.what !== verdict.what) return false;
@@ -80,7 +86,10 @@ export async function sendReview(
   onCall: (call: Call) => void,
 ): Promise<Came> {
   let over = call.reviews;
-  const isNothing = verdict.what !== "agreed" && standing(call, verdict) === standing(call);
+  const isNothing =
+    verdict.what !== "agreed" &&
+    standing(call, verdict) === standing(call) &&
+    !(verdict.what === "line" && isNewReason(call, verdict.line, verdict.said ?? "", me));
   for (let tried = unsure.has(call) ? 0 : 1; ; tried += 1) {
     let failure: Failure = { code: "unconfirmed" };
     if (tried > 0) {
@@ -143,7 +152,10 @@ export function useMet(call: Call, [held, hold]: Held) {
   const me = useMe();
   let met = held?.heard.id === call.id ? held : metNow(call);
   if (met.openedWaiting && hasOwn(call, met.opened, me)) met = { ...met, openedWaiting: false, refused: null };
-  if (met !== held) hold(met);
+  // Kept as it is drawn, before anything can be pressed: what holds it is drawn already.
+  useLayoutEffect(() => {
+    if (met !== held) hold(met);
+  });
   const { heard } = met;
   const since = useMemo(() => changedSince(heard, call, me), [heard, call, me]);
   const now = (next: Partial<Met>) => {

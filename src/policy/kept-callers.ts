@@ -91,9 +91,11 @@ const HINDI_EVERYDAY: ReadonlySet<string> = new Set(
   [
     "बात बातें कम खाना खाने करना करने करनी दस बाल बालों पूरा पूरी पूरे काला काली काले मदद डर उम्र",
     "साल दिन घर समय पैसे पैसा जाना आना देना लेना रहना कहना पता सही बड़ा बड़ी छोटा छोटी नया नई",
-    "दे दी दिया दिए आधा आधे",
+    "दे दी दिए आधा आधे",
   ].flatMap((line) => line.normalize("NFC").split(" ")),
 );
+/** "दिया" is "gave" before one of these, as in "समय दिया है", and Diya anywhere else. */
+const GAVE = /(?<![\p{L}\p{M}])दिया(?=\s+(?:है|था|हो|होगा|गया|जाए|जाएगा)(?![\p{L}\p{M}]))/gu;
 /** Said to anybody, so it is no name for sounding as one: "मैं" is not Naina. */
 const isEveryday = (word: string): boolean =>
   (EVERYDAY.has(word) || NOT_NAMES.has(word) || HINDI_EVERYDAY.has(word)) && !COMMUNITIES.has(word);
@@ -103,6 +105,16 @@ const SPELT = [
   [/^david$/, "devid"],
   [/^palm$/, "pam"],
   [/^menon$/, "menan"],
+  [/^jha$/, "झा"],
+  [/^rao$/, "rav"],
+  [/^naidu$/, "naydu"],
+  [/^dutta?$/, "datta"],
+  [/oel$/, "oyal"],
+  [/ose$/, "os"],
+  [/over$/, "ovar"],
+  [/don$/, "dan"],
+  [/llai$/, "lli"],
+  [/thore$/, "thor"],
   [/^geo/, "jo"],
   [/rge$/, "rj"],
   [/^iye/, "y"],
@@ -115,7 +127,7 @@ const SPELT = [
   [/sai$/, "si"],
   [/air$/, "ayr"],
   [/ia/g, "iya"],
-  [/ou(?=r)/g, "o"],
+  [/ou(?=[rd])/g, "o"],
   [/tor$/, "tr"],
   [/ज्ञ/g, "ग्य"],
   [/ंह/g, "ंग"],
@@ -178,7 +190,7 @@ export function callerRefusal(
     if (text.length > LONGEST_CALLER[at]) return { at, why: "length" };
     if (at !== "part" && LINE_BREAK.test(text.trim())) return { at, why: "line_break" };
     if (hasNumber(text)) return { at, why: "number" };
-    if (names.some((name) => says(text, name))) return { at, why: "person" };
+    if (names.some((name) => says(text.normalize("NFC").replace(GAVE, " "), name))) return { at, why: "person" };
     if (places.some((place) => says(text, place))) return { at, why: "place" };
   }
   return null;

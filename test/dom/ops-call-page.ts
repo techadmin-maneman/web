@@ -2,7 +2,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import { CallScreen } from "../../apps/ops/src/calls/CallScreen.tsx";
 import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
@@ -53,6 +53,7 @@ export function callPage() {
   };
   beforeEach(() => {
     openDialogsAsJsdomCan();
+    vi.spyOn(console, "error");
     vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date", "setTimeout", "clearTimeout"] });
     window.history.replaceState(null, "", "/calls/c-1");
     serveCall();
@@ -64,6 +65,13 @@ export function callPage() {
     act(() => {
       root.unmount();
     });
+    // React tells here of a part that changes another as it is drawn, and, of every test, that it is not told of them.
+    const told = vi
+      .mocked(console.error)
+      .mock.calls.map(([what]) => String(what))
+      .filter((what) => !what.includes("not configured to support act"));
+    vi.mocked(console.error).mockRestore();
+    expect(told).toEqual([]);
     view.page.remove();
     view.actions.remove();
     // A read still to come would never be, once the clock is the real one again, nor any after it.

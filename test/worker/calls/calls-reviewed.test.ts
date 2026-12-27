@@ -163,6 +163,19 @@ describe("a review", () => {
     expect(await reviewCall(env.DB, CARE, { id, over: 1, verdict: change }, ARJUN)).toBe("done");
   });
 
+  it("of a line they changed, with another reason, keeps the new one, and nobody else's nor none", async () => {
+    const id = await endedAs({});
+    const says = (said: string | undefined, over: number, who = NEHA) =>
+      reviewCall(env.DB, CARE, { id, over, verdict: { ...change, said } }, who);
+    expect(await says("It asked.", 0)).toBe("done");
+    expect([await says("It asked.", 1), await says(undefined, 1)]).toEqual(["unknown", "unknown"]);
+    expect(await says("It asked twice.", 1, ARJUN)).toBe("unknown");
+    expect(await says("It asked twice.", 1)).toBe("done");
+    const call = await callToReview(env.DB, CARE, id);
+    expect(call).toMatchObject({ score: 75, reviews: 2 });
+    expect(call?.lines.find(({ key }) => key === change.line)?.change).toMatchObject({ said: "It asked twice." });
+  });
+
   it("sent again, its answer lost, is kept once", async () => {
     const id = await endedAs({});
     const sent = () => reviewCall(env.DB, CARE, { id, over: 0, verdict: change }, NEHA);
@@ -227,12 +240,17 @@ it("keeps no caller that says the name they gave on the call, or the one on thei
 describe("a write let in by whose call it was", () => {
   /** The database, with something done after all was read and just before the writes. */
   const onceItWrites = (act: () => Promise<unknown>): D1Database => {
-    let isDone = false;
+    let [isWriting, isDone] = [false, false];
     return {
-      prepare: env.DB.prepare.bind(env.DB),
+      prepare: (sql: string) => {
+        isWriting ||= /^\s*(?:INSERT|UPDATE)/.test(sql);
+        return env.DB.prepare(sql);
+      },
       batch: async (statements: D1PreparedStatement[]) => {
-        if (!isDone) await act();
-        isDone = true;
+        if (isWriting && !isDone) {
+          isDone = true;
+          await act();
+        }
         return env.DB.batch(statements);
       },
     } as D1Database;
@@ -275,6 +293,18 @@ describe("a write let in by whose call it was", () => {
       expect(await left()).toBe(0);
     },
   );
+
+  it.each<readonly [string, string, () => Promise<unknown>]>([
+    ["name", "person", () => run("UPDATE people SET name = 'Kabir Anand' WHERE id = ?1", PERSON)],
+    ["address", "place", () => anAddress(PERSON, { building: "Kabir House" })],
+    ["city they wait for", "place", () => run("UPDATE people SET said_city = 'Kabir' WHERE id = ?1", PERSON)],
+  ])("is refused, as a caller who says a %s added just before it is kept", async (_what, why, add) => {
+    const id = await endedAs({});
+    const caller = { ...CALLER, part: `You are at ${why === "person" ? "work, Kabir" : "Kabir House, in Kabir"}.` };
+    const kept = await keepCaller(onceItWrites(add), await inTheirCity(id), { id, caller }, NEHA);
+    expect(kept).toEqual({ outcome: "wrong", why: { at: "part", why } });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_callers").first("n")).toBe(0);
+  });
 
   it.each(Object.keys(WRITES))("is made, as a %s, where nothing changed", async (write) => {
     const id = await endedAs({});

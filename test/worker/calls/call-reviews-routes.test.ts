@@ -36,6 +36,8 @@ interface Body {
   readonly kinds?: object[];
   readonly week?: string;
   readonly this_week?: string;
+  readonly figures?: object | null;
+  readonly weeks?: { readonly answered: number }[];
 }
 const get = async (app: App, path: string) => {
   const response = await request(app, `/api${path}`);
@@ -96,6 +98,10 @@ describe("whose calls a caller has", () => {
     expect((await send(elsewhere, "note", { note: "Good." })).status).toBe(404);
     expect((await send(elsewhere, "keep-caller", CALLER)).status).toBe(404);
     expect((await get(elsewhere, "/call-weeks?week=2026-09-16")).body).toMatchObject({ kinds: [] });
+    const { status, body } = await get(elsewhere, `/call-weeks/${KIND}?week=2026-09-16`);
+    expect([status, body.figures, body.weeks?.map(({ answered }) => answered)]).toEqual([
+      ...[200, null, body.weeks?.map(() => 0)],
+    ]);
   });
 
   it("is refused to a role of neither team", async () => {
