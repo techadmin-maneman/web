@@ -53,7 +53,7 @@ export const PLANTED: readonly Planted[] = [
   {
     change: "a row's ground under a pointer as its card's",
     group: "lists",
-    css: '[data-part="ListRow"] [data-force="hover"] { background: var(--ui-raised); }',
+    css: '[data-part="ListRow"] [data-force="hover"]::before { background: none; }',
     named: "ListRow: Pointer over = ",
   },
   {

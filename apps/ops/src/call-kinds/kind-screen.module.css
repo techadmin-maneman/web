@@ -67,10 +67,6 @@
   padding: var(--sp-16) var(--row-inset);
 }
 
-.fold {
-  padding: 0 var(--row-inset);
-}
-
 .fold strong {
   margin-inline-end: var(--sp-8);
 }

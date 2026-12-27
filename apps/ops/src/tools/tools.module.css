@@ -78,7 +78,7 @@
 
 @container table (width < 40rem) {
   .kind {
-    width: 28%;
+    width: 27%;
   }
 
   .standing {
@@ -86,7 +86,7 @@
   }
 
   .cost {
-    width: 26%;
+    width: 27%;
   }
 }
 

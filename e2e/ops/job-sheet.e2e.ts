@@ -109,14 +109,17 @@ test("moves an item and takes one off, each sent at once", async ({ page }) => {
 
 test("keeps the keyboard in the list as an item is moved, refused and taken off", async ({ page }) => {
   let refuses = false;
+  let sheet = JOB_SHEET;
   await open(page, {
+    "GET /api/job-sheet": (route) => json(sheet)(route),
     "POST /api/job-sheet/checklists/{visit_type}": (route) => {
       if (refuses) return fails(400, "invalid_request", ["items"])(route);
       const { items } = route.request().postDataJSON() as { items: typeof SERVICE };
       const checklists = JOB_SHEET.checklists.map((each) =>
         each.visit_type === "service" ? { ...each, items } : each,
       );
-      return json({ ...JOB_SHEET, checklists })(route);
+      sheet = { ...JOB_SHEET, checklists };
+      return json(sheet)(route);
     },
   });
   const list = checklist(page);

@@ -147,7 +147,6 @@
     "./RecordRows": "./RecordRows.tsx",
     "./Refusal": "./Refusal.tsx",
     "./RowGroupTitle": "./RowGroupTitle.tsx",
-    "./RowHead": "./RowHead.tsx",
     "./TableTools": "./TableTools.tsx",
     "./useRowSelection": "./useRowSelection.ts",
     "./useTableView": "./useTableView.ts",

@@ -38,8 +38,6 @@
 }
 
 .list {
-  --row-min-height: calc(var(--sp-48) + var(--sp-8) + var(--sp-2));
-  --row-pad-y: var(--sp-8);
   --step-mark-size: calc(var(--sp-24) + var(--sp-2));
 
   margin: var(--sp-8) var(--screen-gutter) 0;

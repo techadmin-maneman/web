@@ -104,20 +104,25 @@ describe("the library's page", () => {
   });
 
   it("shows a stylesheet's parts in each state that it has a look for", () => {
-    const owed = readdirSync(UI)
+    const sheets = readdirSync(UI)
       .filter((file) => file.endsWith(".module.css"))
-      .flatMap((sheet) => {
-        const rules = readFileSync(`${UI}/${sheet}`, "utf8");
-        const parts = modules.flatMap(({ text }) => (text.includes(`"./${sheet}"`) ? drawnBy(text) : []));
-        const states = LIBRARY_SAMPLES.filter(({ part }) => parts.includes(part)).map(({ state }) =>
-          state.toLowerCase(),
-        );
-        // A button's "states" are a row of them all.
-        return FORCED.filter(
-          ([rule, state]) =>
-            rule.test(rules) && !states.some((each) => each.includes(state) || each.endsWith(", states")),
-        ).map(([, state]) => `${sheet.replace(".module.css", "")}: ${state}`);
-      });
+      .map((sheet) => ({ sheet, rules: readFileSync(`${UI}/${sheet}`, "utf8") }));
+    const owed = sheets.flatMap(({ sheet, rules }) => {
+      // A sheet others compose is drawn by their parts.
+      const from = [
+        sheet,
+        ...sheets.filter((each) => each.rules.includes(`from "./${sheet}"`)).map((each) => each.sheet),
+      ];
+      const parts = modules.flatMap(({ text }) =>
+        from.some((each) => text.includes(`"./${each}"`)) ? drawnBy(text) : [],
+      );
+      const states = LIBRARY_SAMPLES.filter(({ part }) => parts.includes(part)).map(({ state }) => state.toLowerCase());
+      // A button's "states" are a row of them all.
+      return FORCED.filter(
+        ([rule, state]) =>
+          rule.test(rules) && !states.some((each) => each.includes(state) || each.endsWith(", states")),
+      ).map(([, state]) => `${sheet.replace(".module.css", "")}: ${state}`);
+    });
     expect(owed).toEqual(OPEN_ALONE);
   });
 
@@ -134,7 +139,7 @@ describe("the library's page", () => {
     expect(held).toEqual(said);
   });
 
-  it("lists the nine groups", () => {
+  it("lists the ten groups", () => {
     expect(LIBRARY_GROUPS).toEqual([
       "buttons",
       "sheets",
@@ -142,6 +147,7 @@ describe("the library's page", () => {
       "days",
       "messages",
       "lists",
+      "tables",
       "facts",
       "page",
       "pictures",
@@ -150,7 +156,7 @@ describe("the library's page", () => {
 });
 
 describe("the pictures kept of it", () => {
-  it("are the ones the run takes: a look's nine groups, and each thing that opens", () => {
+  it("are the ones the run takes: a look's ten groups, and each thing that opens", () => {
     const taken = [
       ...LIBRARY_GROUPS,
       ...LIBRARY_SAMPLES.flatMap(({ opens }) => (opens === undefined ? [] : `open-${opens}`)),

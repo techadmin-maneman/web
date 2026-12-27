@@ -45,6 +45,8 @@
   }
 
   .option {
+    composes: held from "./pressed.module.css";
+
     display: flex;
     gap: var(--pick-pad);
     align-items: center;

@@ -195,6 +195,8 @@
   }
 
   .secondary {
+    composes: held from "./pressed.module.css";
+
     --button-fill: var(--ui-quiet);
     --button-pressed: var(--ui-pressed);
 

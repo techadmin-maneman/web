@@ -16,11 +16,9 @@ const PAINTS_WHITE = /(?<![\w-])background(-color)?: var\(--ui-raised\)/;
 
 /** White, and with no second button on it; but for the day's board, whose free starts are a plus on the board itself. */
 const HOLDS_NONE = [
-  'apps/ops/src/care/messages-screen.module.css .list [aria-current="true"]',
   "apps/ops/src/care/thread.module.css .bubble",
   "apps/ops/src/clients/clients.module.css .recentCard",
   "apps/ops/src/dispatch/dispatch-screen.module.css .scroll",
-  "apps/ops/src/marketing/marketing.module.css .why:not(.places) :is(th, td).after",
   "apps/ops/src/technicians/technicians.module.css .weekDay",
 ];
 

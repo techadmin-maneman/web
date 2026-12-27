@@ -2,10 +2,7 @@
    a step of tasks listing them, and a task read alone. */
 
 /* The rows and their rules inside the gutter, as the design draws them, their titles at its 17 px. */
-/* The kinds of visit in the prototype's 64 px rows, the lines at the font's own leading. */
 .rows {
-  --row-pad-y: var(--sp-8);
-
   margin: var(--sp-8) var(--screen-gutter) 0;
   line-height: var(--lh-130);
 }
@@ -58,8 +55,6 @@
 /* A step's tasks under its name, lighter than the step, their rules ending at the gutter with the step's: a rule over
    the first too, as the prototype draws each, the name midway between it and the step's rule above. */
 .tasks {
-  --row-title-weight: var(--weight-regular);
-
   margin: var(--sp-12) 0 0;
   border-top: var(--hairline) solid var(--ui-line);
 }

@@ -167,10 +167,13 @@ describe("a second button that takes something away", () => {
   it.each(Object.entries(GROUNDS).filter(([name]) => !name.endsWith("camera")))(
     "reads its red words at 4.5:1 or more on %s, at rest and pressed",
     (_name, ground) => {
+      const [fill = "transparent", pressed] = LOOKS.secondary;
       const words = colourOn(ground, valueIn(".secondary.danger", "color") ?? "");
-      for (const under of LOOKS.secondary.slice(0, 2)) {
-        expect(ratio(words, colourOn(ground, under ?? "transparent"))).toBeGreaterThanOrEqual(4.5);
-      }
+      expect(ratio(words, colourOn(ground, fill))).toBeGreaterThanOrEqual(4.5);
+      // Held down, its red is the one that reads there (packages/ui/pressed.module.css).
+      expect(valueIn(".secondary", "composes")).toBe('held from "./pressed.module.css"');
+      const wordsHeld = colourOn(ground, "var(--status-error-pressed)");
+      expect(ratio(wordsHeld, colourOn(ground, pressed))).toBeGreaterThanOrEqual(4.5);
     },
   );
 });

@@ -98,7 +98,7 @@ function Earliest(props: {
       : (firstOpenIn(due, props.offeredWindow) ?? due.starts.find((start) => start.open)?.starts_at);
   const same = due?.date === earliest.date && dueStart === earliest.start.starts_at;
   return (
-    <ListRows className={styles.suggest}>
+    <ListRows tint className={styles.suggest}>
       {!same && (
         <ListRow
           icon={GLYPHS.clock}

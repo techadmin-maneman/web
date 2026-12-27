@@ -82,15 +82,8 @@
   color: var(--ui-text);
 }
 
-/*
- * The Account list as the prototype draws it: one-line rows 56 px tall on the gutter's line, the label 16 px in the
- * regular weight, what each holds and a chevron at its end; a rule between rows, none under the last.
- */
+/* The Account list, on the gutter's line. */
 .rows {
-  --row-min-height: calc(var(--sp-48) + var(--sp-8));
-  --row-pad-y: var(--sp-8);
-  --row-title-weight: var(--weight-regular);
-
   line-height: var(--lh-130);
 }
 

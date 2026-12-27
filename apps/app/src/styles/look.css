@@ -50,13 +50,12 @@
   --list-edge: 0;
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
-  --row-pad-x: 0;
+  --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
   --row-lead-width: auto;
   --choice-rule-top: var(--hairline) solid var(--ui-line);
-  --row-title-weight: var(--weight-medium);
 
   /* A document, as a receipt, is a row between hairlines, as the design's lists are. */
   --document-pad: 0;

@@ -3,8 +3,7 @@
 
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
 import { addDays, shortWeekday } from "@maneman/web-kit/dates";
 import { plainDate, plainDay } from "@maneman/web-kit/plain-date";

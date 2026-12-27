@@ -105,10 +105,10 @@ test("a list a phone's row opens to is square, wherever its row stands, and turn
   await page.getByRole("button", { name: new RegExp(`^${template}`, "u") }).click();
   const last = page.getByRole("main").locator("li:last-child > ul");
   await expect(last).toBeVisible();
-  const [left, right, lowerRight, lowerLeft] = await cornersOf(last);
-  expect([left, right, lowerLeft]).toEqual(["0px", "0px", "0px"]);
+  const [left, right, ...lower] = await cornersOf(last);
+  expect([left, right]).toEqual(["0px", "0px"]);
   const outer = await cornersOf(last.locator("xpath=ancestor::ul[1]"));
-  expect(lowerRight).toBe(outer[2]);
+  expect(lower).toEqual(outer.slice(2));
 });
 
 test("the bar of chosen rows runs straight from edge to edge of its panel", async ({ page }) => {

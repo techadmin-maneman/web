@@ -36,6 +36,17 @@ test("keeps the remedies to the page on a narrow laptop, how many and the day be
   await expect(given.getByText("Mon 20 Sep").filter({ visible: true })).toHaveCount(1);
 });
 
+test("keeps a client's name on one line, a long note beside it", async ({ page }) => {
+  await answer(page, { "GET /api/remedies": json(REMEDIES) });
+  await page.goto("/settings/remedies");
+  const name = page.getByRole("main").getByRole("rowheader").getByText(WAITING.person.name).first();
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const lines = await name.evaluate((words) => new Set([...words.getClientRects()].map((line) => line.top)).size);
+    expect(lines, `lines at ${String(width)}`).toBe(1);
+  }
+});
+
 // A lead who wrote to us and gave no name is called by their number (docs/decisions/0396-whoever-writes-is-a-lead.md).
 test("names one who has given no name by their number, and finds it however it is typed", async ({ page }) => {
   const nameless = {

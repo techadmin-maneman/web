@@ -32,5 +32,5 @@ Every screen was set beside the design's files at 1440 and at 390; each differen
 
 ## Consequences
 
-- `ListRow` gains `mark` and `current`; `Initials` a small size (`test/dom/ui-phone-and-pickers.test.ts`).
+- `ListRow` gains `mark` and `current`; `Initials` a small size (`test/dom/ui-list-row.test.ts`).
 - `Thread` no longer closes itself: the inbox keeps it open until another is chosen, and a client's page shows theirs alone.

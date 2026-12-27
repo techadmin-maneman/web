@@ -8351,6 +8351,110 @@
    "added": "2026-12-26",
    "ref": "test/dom/tech-sos-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M712",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen's own look left over a shared part's state (chosen, open, pressed): the part draws it alone, its words read at 4.5:1 on every ground it stands on, and each ground lights to another",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M713",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that opens a new tab has the arrow out, however it opens it",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M714",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row's states taken together, as the pointer leaves them (open and still under it, open and held), in light and dark: one name on the row sets its ground and every cell reads it, each ground told from the next, its words measured as drawn",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/row-grounds.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M715",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that passes a shared part's state itself (ListRow opened) and draws what follows on its own: found by the prop, not the wrapper's name, and its room and movement held beside the part's",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M716",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's setting taken out in a mend: each surface that set none of its own is compared again, in the library's pictures by the bands that changed, before the change goes to a reviewer",
+   "source": "PR 72 before round 3",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M717",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that wraps what it is given in a box of its own: every style rule that reads a direct child of the old box is found (git grep for has(> and > .name) and held again, and a sweep of row heights looks for rows made lower as well as higher",
+   "source": "PR 72, joining 68",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M718",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared ground made darker or lighter: every part that takes it, in every stylesheet, takes the inks that read on it from the one shared rule, and a check fails on a part that does not, rather than the parts at hand being mended one by one",
+   "source": "PR 72, the join's audit",
+   "added": "2026-12-27",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M719",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a text style changed inside a shared table or list part: every row is measured against rows whose other cells hold a second line, at every width where a column gives way, and every browser file that asks for rows alike (git grep expectRowsAlike) runs by name before the review",
+   "source": "PR 72, CI on fc2927a8c",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/technicians-pay-grade.e2e.ts",
+   "automate": "test"
   }
  ]
 }

@@ -31,6 +31,7 @@ import {
   named,
   nothing,
   over,
+  pressed,
   reached,
   shown,
   Stage,
@@ -336,6 +337,33 @@ export const page: readonly Sample[] = [
         </Disclosure>
       ),
     ],
+    ...named(STATES.open, [
+      over(() => (
+        <Disclosure open summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      )),
+      pressed(() => (
+        <Disclosure open summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      )),
+    ]),
+    [
+      "On the site",
+      () => (
+        <Disclosure look="site" summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      ),
+    ],
+    ...named("On the site", [
+      over(() => (
+        <Disclosure look="site" summary={FRAME.hair}>
+          {FRAME.hairLine}
+        </Disclosure>
+      )),
+    ]),
     [
       "Ruled",
       () => (

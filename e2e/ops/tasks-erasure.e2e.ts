@@ -3,8 +3,8 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { closing, kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
+import { type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
+import { closing, keptBoard, kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 /** Two tries at calling the first, the later by the ID its provider gave. */
@@ -58,10 +58,12 @@ export const ERASURE_BOARD: OpsReply<"/api/tasks"> = {
 // Erasure blanks the CRM fields but leaves their history and the recycle bin.
 test("lists an erasure's leftovers in Zoho, naming the lead, and closes one once done", async ({ page }) => {
   const closed: unknown[] = [];
+  const kept = keptBoard(ERASURE_BOARD);
   await open(page, ERASURE_BOARD, NO_ALERTS, {
+    "GET /api/tasks": kept.read,
     "POST /api/tasks/{group}/{id}/close": async (route) => {
       closed.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown });
-      await empty()(route);
+      await kept.gone()(route);
     },
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.erasure_follow_up]);

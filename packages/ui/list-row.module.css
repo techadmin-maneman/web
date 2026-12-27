@@ -5,13 +5,15 @@
 
 @layer ui {
   .list {
+    --row-ground: var(--ui-raised);
+
     margin: 0;
     padding: 0;
     border: var(--list-edge);
     /* Its rules above the first row and below the last, which a look with no box may draw on their own: read on the
        list itself, so a look set on a screen rather than the page is the one that counts. */
     border-block: var(--list-edge-block, var(--list-edge));
-    background: var(--ui-raised);
+    background: var(--row-ground);
     list-style: none;
   }
 
@@ -23,6 +25,12 @@
      a line beneath the last row where something follows it there. */
   .inPanel {
     border: 0;
+  }
+
+  .tint {
+    --row-ground: var(--ui-tint);
+    --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    --ui-quiet: var(--ui-raised);
   }
 
   .inPanel:not(:last-child) {
@@ -52,20 +60,36 @@
   }
 
   .row {
-    --local-arrow: calc(var(--sp-12) + var(--sp-16) + var(--sp-2)); /* the gap before a small icon, and the icon */
+    --row-ground: transparent;
+    --row-mark-ground: var(--ui-pressed);
+    --initials-small-size: calc(var(--sp-32) + var(--sp-4));
 
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--sp-12);
     width: 100%;
     min-height: var(--row-min-height);
-    padding: var(--row-pad-y) var(--row-pad-x);
+    padding: var(--row-pad-y) var(--row-pad-x) var(--row-pad-y) var(--row-pad-start, var(--row-pad-x));
     border: 0;
     background: none;
     color: var(--ui-text);
     text-align: left;
     text-decoration: none;
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
+  }
+
+  /* Its ground, under the pointer, pressed or open beside the list: it reaches past the words to either side. At rest it
+     is the list's, seen through. A state sets --row-ground, and nothing else paints a row. */
+  .row::before {
+    position: absolute;
+    z-index: calc(-1 * var(--z-raised));
+    inset: 0 calc(var(--row-pad-x) - var(--sp-8)) 0 calc(var(--row-pad-start, var(--row-pad-x)) - var(--sp-8));
+    border-radius: var(--radius-control);
+    background: var(--row-ground);
+    outline-offset: var(--focus-inset);
+    content: "";
   }
 
   /* A row with an action of its own: the row, then the action at the right, both on the row's rule. */
@@ -129,11 +153,14 @@
     .action {
       flex: 1 1 100%;
       min-width: 0;
-      padding: 0 var(--row-pad-x) var(--sp-12);
+      padding: 0 var(--row-pad-x) var(--sp-12) var(--row-action-start, var(--row-pad-x));
     }
   }
 
   .opens {
+    composes: held from "./pressed.module.css";
+
+    min-height: max(var(--row-min-height), var(--touch));
     cursor: pointer;
   }
 
@@ -145,15 +172,12 @@
   .opens:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
+    outline: none;
   }
 
-  /* The row whose thing is open beside the list, on the page's ground, its rule in the ink unless its tone says more. */
-  .current {
-    --rule: var(--ui-strong);
-
-    background: var(--ui-ground);
+  /* The ring goes round the row's ground, so it stands clear of words that run to the list's sides. */
+  .opens:focus-visible::before {
+    outline: var(--focus-width) solid var(--focus-colour);
   }
 
   .attention {
@@ -180,7 +204,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: var(--row-lead-wrap);
-    color: var(--row-lead-colour);
+    color: var(--row-lead-colour, var(--ui-text-muted));
   }
 
   /* What the row is, at the start, in the strong colour; and the chevron at the end, in the controls' edge. */
@@ -191,13 +215,42 @@
 
   .chevron {
     flex-shrink: 0;
+    width: var(--sp-20);
+    height: var(--sp-20);
     color: var(--ui-line-control);
   }
 
-  /* A row that opens in place: its chevron pointing on while folded, and down once open. */
-  .sign {
+  /* On a row that leaves the app. */
+  .out {
     flex-shrink: 0;
     color: var(--ui-text-muted);
+  }
+
+  /* A row that opens in place (./ExpandRows.tsx): its chevron first, pointing on while folded and down once open, and
+     its name where the lines beneath start; open, it stands on the tint to the list's sides. */
+  .unfolds {
+    --row-min-height: calc(var(--sp-48) + var(--sp-4));
+  }
+
+  .unfolds > .row {
+    gap: calc(var(--fold-in) - var(--row-pad-x) - var(--icon-sm));
+  }
+
+  /* Its own buttons stand where its name does. */
+  .unfolds > .action {
+    --row-action-start: var(--fold-in);
+  }
+
+  .unfolded {
+    --row-ground: var(--ui-tint);
+    --row-over: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    --ui-quiet: var(--ui-raised);
+
+    background: var(--row-ground);
+  }
+
+  .sign {
+    flex-shrink: 0;
     transition: transform var(--duration-quick) var(--ease-house);
   }
 
@@ -205,12 +258,23 @@
     transform: rotate(90deg);
   }
 
-  .words {
+  /* The words and the figure at their end, on one line where the title and the figure both fit it; the figure stands
+     under the words where they do not. */
+  .said {
     display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: var(--sp-2);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-12);
     min-width: 0;
+  }
+
+  .words {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: min(100%, var(--row-words-least));
+    max-width: 100%;
   }
 
   .title,
@@ -224,30 +288,6 @@
      runs on to the next line, on a phone's width or any touch screen (the client app's column at a tablet's), and a word
      longer than a line, as an ID, breaks rather than run under the figure at the end. */
   @media (max-width: 600px), (pointer: coarse) {
-    /* Its figure drops beneath them where larger text leaves the words too little to be read. */
-    .row {
-      flex-wrap: wrap;
-    }
-
-    .words {
-      flex-basis: var(--row-words-least);
-    }
-
-    .end {
-      max-width: 100%;
-      margin-left: auto;
-    }
-
-    /* The end keeps its arrow's room, which the arrow stands back into: neither drops to the next line alone. */
-    .end:has(+ :is(.chevron, .sign)) {
-      max-width: calc(100% - var(--local-arrow));
-      margin-right: var(--local-arrow);
-    }
-
-    .end + :is(.chevron, .sign) {
-      margin-left: calc(-1 * var(--local-arrow));
-    }
-
     .title,
     .meta {
       overflow: visible;
@@ -258,7 +298,17 @@
   }
 
   .title {
+    color: var(--row-title-colour, inherit);
+  }
+
+  .title,
+  .figure {
     font-weight: var(--row-title-weight);
+  }
+
+  /* A row to press keeps the text's ink, whatever its list sets. */
+  .opens .title {
+    color: inherit;
   }
 
   /* ListRow's `wrap`: the title runs on, and nothing in it is clipped. */
@@ -268,15 +318,27 @@
     overflow-wrap: anywhere;
   }
 
+  /* The second line takes the width the title and the figure leave it, and never sets it. */
   .meta {
+    width: 0;
+    min-width: 100%;
     color: var(--ui-text-muted);
   }
 
   .end {
-    flex-shrink: 0;
+    flex: none;
+    max-width: 100%;
+    margin-left: auto;
     text-align: right;
-    white-space: nowrap;
     color: inherit;
+  }
+
+  /* An amount keeps its one line, where a state longer than the row may take two. */
+  .figure {
+    --row-title-weight: var(--row-figure-weight, var(--weight-semibold));
+
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .endMuted {
@@ -300,8 +362,59 @@
   }
 
   @media (hover: hover) {
-    .opens:not(:disabled):hover {
-      background: var(--ui-ground);
+    .opens:not(:disabled, .current):hover {
+      --row-ground: var(--row-over, var(--ui-tint));
     }
+  }
+
+  .current {
+    composes: chosen from "./pressed.module.css";
+  }
+
+  /* On this ground the mark's own would be lost. */
+  .current,
+  .opens:not(:disabled):active {
+    --row-ground: var(--ui-pressed);
+    --initials-ground: var(--ui-raised);
+  }
+
+  /* ---- On its way: bars where the words will stand ------------------------------------------------------------- */
+
+  .waitingMark {
+    flex: none;
+    width: var(--initials-small-size);
+    height: var(--initials-small-size);
+    border-radius: 50%;
+    background: var(--loading-ground);
+  }
+
+  .waitingWords {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-8);
+    min-width: 0;
+  }
+
+  .waitingTitle,
+  .waitingMeta,
+  .waitingEnd {
+    height: var(--sp-12);
+    border-radius: var(--radius-pill);
+    background: var(--loading-ground);
+  }
+
+  .waitingTitle {
+    width: 52%;
+  }
+
+  .waitingMeta {
+    width: 34%;
+    height: calc(var(--sp-8) + var(--sp-2));
+  }
+
+  .waitingEnd {
+    flex: none;
+    width: var(--sp-64);
   }
 }

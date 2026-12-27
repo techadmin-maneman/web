@@ -10,7 +10,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { Table } from "@maneman/ui/Table";
+import { RowHead, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -36,7 +36,6 @@ import { Button } from "@maneman/ui/Button";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { PageActions } from "../frame/PageHead.tsx";
 import { OpenRecall, RaiseRecall, type Quality, type Recalled } from "./Recall.tsx";
-import { RowHead } from "@maneman/ui/RowHead";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
 

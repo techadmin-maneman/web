@@ -10,7 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
@@ -28,7 +28,6 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { amountOf, sumOf } from "@maneman/web-kit/figures";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
-import { RowHead } from "@maneman/ui/RowHead";
 
 export type Risk = Success<paths["/api/stock/expiry-risk"]["get"]>;
 type Lot = Risk["lots"][number];
@@ -128,6 +127,7 @@ function PhoneList({ view, actsAt, onAct }: Drawn) {
             title: dotted(keptWhole(dotsKept(lot.name)), codeWhole(lot.lot_code)),
             meta: dotted(lot.place, plainDate(lot.expires_on), todo(lot)),
             end: roundRupees(lot.value),
+            endTone: "plain",
             chevron: act !== undefined,
             ...(act === undefined
               ? {}

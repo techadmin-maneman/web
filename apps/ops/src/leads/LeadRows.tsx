@@ -8,8 +8,7 @@ import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Refusal } from "@maneman/ui/Refusal";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, CellDetail, givesWay, RowActions, rowRule, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, givesWay, RowActions, RowHead, rowRule, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -53,7 +52,6 @@ export function Who({ lead }: { lead: Lead }) {
   const number = hasName(lead.name) ? keptWhole(phoneWords(lead.mobile)) : null;
   return (
     <RowHead
-      wraps
       meta={
         <>
           {number}

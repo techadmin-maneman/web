@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, GRIEVANCES, json, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
+import { answer, decidedBy, fails, GRIEVANCES, json, TASKS_READ_ON, type Call, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { states } from "../../packages/ui/words.ts";
 /** Someone who may read the concerns but not decide them: every call but the decision. */
@@ -34,7 +34,9 @@ const ANSWER_IT: Call = `POST ${RESOLVE}`;
 
 async function open(page: Page, resolve = json({ state: "resolved" })): Promise<void> {
   await page.clock.setFixedTime(TASKS_READ_ON);
-  await answer(page, { "GET /api/grievances": json(GRIEVANCES), [ANSWER_IT]: resolve });
+  const left = { ...GRIEVANCES, grievances: GRIEVANCES.grievances.slice(1) };
+  const { read, write } = decidedBy(GRIEVANCES, left, resolve);
+  await answer(page, { "GET /api/grievances": read, [ANSWER_IT]: write });
   await page.goto("/grievances");
   await expect(page.getByRole("heading", { level: 1, name: opsCopy.grievances.title })).toBeVisible();
 }

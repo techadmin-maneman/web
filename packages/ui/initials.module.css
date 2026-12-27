@@ -10,7 +10,7 @@
     width: var(--initials-size);
     height: var(--initials-size);
     border-radius: 50%;
-    background: var(--initials-ground, var(--ui-shade));
+    background: var(--initials-ground, var(--row-mark-ground, var(--ui-shade)));
     /* Inside its circle, where a screen holds the circle to a size. */
     font-size: min(var(--initials-type), calc(var(--initials-size) * 0.5));
     font-weight: var(--weight-semibold);

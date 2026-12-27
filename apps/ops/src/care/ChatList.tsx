@@ -97,7 +97,7 @@ export function ChatList(props: {
   const priority = conversations.filter((each) => each.priority !== null);
   const others = conversations.filter((each) => each.priority === null);
   const rows = (part: readonly Conversation[], label: string) => (
-    <ListRows label={label} inPanel>
+    <ListRows label={label} inPanel tint>
       {part.map((each) => (
         <ChatRow key={each.id} conversation={each} open={each.id === openId} onOpen={onOpen} />
       ))}

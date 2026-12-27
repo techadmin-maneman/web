@@ -129,11 +129,15 @@
   text-align: center;
 }
 
-/* A row chosen, shaded as a control pressed, its buttons white on it. */
+/* A row chosen, shaded to its last cell as a control pressed, its buttons white on it. */
+.chosen {
+  --row-ground: var(--ui-shade);
+}
+
 .chosen > * {
   --ui-quiet: var(--ui-raised);
 
-  background: var(--ui-shade);
+  background: var(--row-ground);
 }
 
 /* Each cell on the row's middle, as what it is runs to two lines. */
