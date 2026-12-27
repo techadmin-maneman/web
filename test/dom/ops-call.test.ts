@@ -684,8 +684,12 @@ describe("a call's score changed", () => {
     type("It asked twice.");
     server.first = same;
     await press(copy.line.save);
-    expect(top().textContent).toContain(copy.line.unchanged);
+    expect(alertSaid()).toBe(copy.errors.superseded);
     expect(top().querySelector("textarea")?.value).toBe("It asked twice.");
+    await press(copy.line.save);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(server.call.lines[1]).toMatchObject({ answer: "yes", change: { by: NEHA, said: "It asked twice." } });
+    await press(copy.changeLabel(ASKED));
     type("It asked.");
     choose(copy.answers.no);
     server.first = () => {
@@ -693,7 +697,17 @@ describe("a call's score changed", () => {
     };
     await press(copy.line.save);
     expect(document.querySelector("dialog")).toBeNull();
-    expect([server.call.reviews, server.saves]).toEqual([2, 0]);
+    expect([server.call.reviews, server.saves]).toEqual([3, 1]);
+  });
+
+  it.each(["", "It asked."])("has nothing to save where a line of theirs is given no other reason: %j", async (why) => {
+    review({ what: "line", line: "asked", answer: "yes", said: "It asked." }, NEHA);
+    await show();
+    await press(copy.changeLabel(ASKED));
+    if (why !== "") type(why);
+    await press(copy.line.save);
+    expect(alertSaid()).toBe(copy.line.unchanged);
+    expect(server.sent).toEqual([]);
   });
 
   it("asks before what is typed is lost", async () => {

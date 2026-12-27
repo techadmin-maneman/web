@@ -85,7 +85,7 @@ export async function agentRows(db: D1Database, provider: string): Promise<Reado
   return new Map(results.map((row) => [row.kind_id, row]));
 }
 
-type Changes = Partial<Omit<AgentRow, "kind_id" | "provider">>;
+export type Changes = Partial<Omit<AgentRow, "kind_id" | "provider">>;
 
 /** Writes to a kind's row while this job has it; false where another has taken it since. */
 export async function write(
@@ -171,7 +171,7 @@ export const change = (keeping: Keeping, agent: string, { run }: ResultChange): 
     return answered.state === "gone" ? { state: "unreachable" } : answered;
   });
 
-/** What the calls of a kind that are open are to be read for, by the versions they went on. */
+/** What the calls and the tries of a kind that are open are to be read for, by the versions they went on. */
 async function askedInCalls({ db, keeper, now }: Keeping, kind: string): Promise<ReadonlySet<string>> {
   const open = (await versionsInCalls(db, keeper.name, now)).get(kind) ?? [];
   return new Set(open.flatMap((version) => keeper.asks(version)));
@@ -188,6 +188,17 @@ async function takeOut(
   const asked = await askedInCalls(keeping, kind);
   for (const each of gone) if (!asked.has(each.name)) await change(keeping, agent, each);
   return gone.some(({ name }) => asked.has(name)) ? 1 : 0;
+}
+
+/** The agent a kind has, or one made where it has none: one made whose answer was lost is there by its name. */
+export async function agentFor(keeping: Keeping, spec: AgentSpec, id: string | null): Promise<string> {
+  if (id !== null) {
+    await mustBeOurs(keeping, id);
+    return id;
+  }
+  const listed = await ask(keeping, () => keeping.keeper.list());
+  const lost = listed.find(({ kind }) => kind === spec.kind);
+  return lost?.id ?? (await ask(keeping, () => keeping.keeper.make(spec)));
 }
 
 interface ToBring {
@@ -231,19 +242,14 @@ async function bringInStep(
   const keep = async (changes: Changes): Promise<void> => {
     if (!(await write(keeping, at, changes))) throw new Stopped({ state: "later" });
   };
-  let { agent_id: id, next_version: next } = row;
+  let { next_version: next } = row;
   if (row.next_hash !== hash) {
     next = null;
     // From here it may have questions beside those its calls go by.
     await keep({ next_hash: hash, next_version: null, asks_old: 1 });
   }
-  if (id === null) {
-    // One made whose answer was lost is there by its name.
-    const listed = await ask(keeping, () => keeper.list());
-    id = listed.find((each) => each.kind === spec.kind)?.id ?? (await ask(keeping, () => keeper.make(spec)));
-    await keep({ agent_id: id });
-  } else await mustBeOurs(keeping, id);
-  const agent = id;
+  const agent = await agentFor(keeping, spec, row.agent_id);
+  if (row.agent_id === null) await keep({ agent_id: agent });
   if (next === null) {
     next = await askOf(keeping, agent, () => keeper.save(agent, spec));
     await keep({ next_version: next });

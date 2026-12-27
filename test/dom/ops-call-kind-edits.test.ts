@@ -402,7 +402,8 @@ describe("a kind of call's change", () => {
     type("Mine again.");
     refusal = { code: "internal_error" };
     await press(copy.save);
-    expect(top().textContent).toContain(copy.changeErrors.internal_error);
+    // Over the drawer's buttons, as every other form says it.
+    expect(top().querySelector("form [role=alert]")?.textContent).toBe(copy.changeErrors.internal_error);
     expect(sent).toHaveLength(2);
   });
 

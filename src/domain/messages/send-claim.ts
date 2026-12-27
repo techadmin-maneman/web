@@ -1,7 +1,7 @@
 // Which delivery of a queued message is sending it (src/queues/messaging.ts): one at a time, held for as long as a send
 // may take; and one that waits for its time.
 
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { MessageConsent } from "../../policy/consents.ts";
 import { launchConsentAtSql } from "../booking/city-waitlist.ts";
@@ -18,12 +18,13 @@ interface AskedAtClaim {
   readonly endsAtStop: boolean;
 }
 
-/** Whether the person whose ID `person` is agrees to it now. */
+/** Whether the person whose ID `person` is agrees to it now, in what is about no visit booked. */
 function agreesSql(consent: MessageConsent | null, person: string): string {
   if (consent === null) return "1";
   if (consent === "launches_if_asked") return `${launchConsentAtSql(person)} IS NOT NULL`;
   const purposes = consent === "contact_and_launches" ? (["contact", "whatsapp_launches"] as const) : [consent];
-  return purposes.map((purpose) => `COALESCE(${latestConsentSql(person, purpose)}, 0) = 1`).join(" AND ");
+  const agreed = purposes.map((purpose) => `COALESCE(${latestConsentSql(person, purpose)}, 0) = 1`);
+  return [...agreed, ...(consent === "whatsapp_visits" ? [`NOT ${stoppedOnCallSql(person)}`] : [])].join(" AND ");
 }
 
 /** Why the message `m` may not go, the first that is so: '' where it may, and 'held' where a call holds it. */

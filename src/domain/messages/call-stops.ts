@@ -1,6 +1,6 @@
 // Whether someone may be called (docs/decisions/0441-calls-in-the-flows.md). A STOP ends calls and messages alike, for a
-// lead and a client, on WhatsApp, to staff or on a call; it stands until they agree anew to be contacted, from a number
-// that is theirs for certain.
+// lead and a client, on WhatsApp or to staff; one said on a call leaves the messages of a visit booked. It stands until
+// they agree anew to be contacted, from a number that is theirs for certain.
 
 import type { Rows } from "../../lib/rows.ts";
 import type { ConsentSource } from "../../policy/consents.ts";

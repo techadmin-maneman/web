@@ -49,18 +49,18 @@ const did = (by: string | null, at: string | null): Did | null => (by === null |
 const Stored = CallKindShape.omit({ worked: true }).extend({ library: z.array(z.string()).default([]) });
 const { worked: Worked } = CallKindShape.shape;
 
-type Kept = Pick<Rows["call_kind_versions"], "shape" | "worked">;
+export type KeptShape = Pick<Rows["call_kind_versions"], "shape" | "worked">;
 /**
  * What a version holds, from its two columns: the answer that says a call worked is beside the shape, which a release from
  * before it reads whole. That release may take the answer out of a draft and leave it named here.
  */
-function shapeOf({ shape, worked }: Kept): CallKindShape {
+export function shapeOf({ shape, worked }: KeptShape): CallKindShape {
   const rest = storedJson(Stored, shape, "call_kind_versions.shape");
   const chosen = worked === null ? null : storedJson(Worked, worked, "call_kind_versions.worked");
   return { ...rest, worked: workedStill({ worked: chosen, finds: rest.finds }) };
 }
 /** The same two columns, to write. */
-export function asKept({ worked, ...shape }: CallKindShape): Kept {
+export function asKept({ worked, ...shape }: CallKindShape): KeptShape {
   return { shape: JSON.stringify(shape), worked: worked === null ? null : JSON.stringify(worked) };
 }
 
@@ -101,7 +101,7 @@ export async function versionShapes(
        JOIN call_kind_versions v ON v.kind_id = g.value ->> '$.kind' AND v.version = g.value ->> '$.version'`,
     )
     .bind(JSON.stringify(versions))
-    .all<Kept & { readonly kind: string; readonly version: number }>();
+    .all<KeptShape & { readonly kind: string; readonly version: number }>();
   return results.map(({ kind, version, ...kept }) => ({ kind, version, shape: shapeOf(kept) }));
 }
 

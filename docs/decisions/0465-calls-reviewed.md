@@ -25,7 +25,7 @@ say whether a call went well, or whether a kind of call does what it is for.
    same. Where an answer was lost the call is read again at once, and a review found on it, with none after it, is theirs and
    done. Where that read is lost too, the next press reads it before anything else, even one that would change nothing. A call nobody
    had reviewed as it opened stays theirs to agree with until a review of their own is on it, whoever else was first. What others
-   said is told whenever a newer call is drawn, whatever brought it, the page's own read too. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
+   said is told whenever a newer call is drawn, whatever brought it, the page's own read too. One sent twice is kept once, and one that would change nothing is refused, but for another reason for a line they were the last to change: that is kept as a review of its own. Each write asks again that
    the call is still its team's and in their cities, and answers with nothing: a write's answer is kept for a day, where an erasure
    would leave what was said on the call. The log of who opened what names each call opened, and so its person.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is

@@ -1,14 +1,18 @@
-// Worlds by a seeded chance: approvals, files, kinds retired and brought back, calls that ring and end, failures at any
-// outside call, two jobs at once, and agents changed, renamed, deleted and copied at the provider. What must always be so is
+// Worlds by a seeded chance: approvals, files, kinds retired and brought back, calls and tries that ring and end, failures
+// at any outside call, two jobs at once, and agents changed, renamed, deleted and copied at the provider. What must always be so is
 // looked at after every step, and at rest once the provider is well. Every word is made up.
 
 import { env } from "cloudflare:workers";
 import { agentStandings, tryAgentAgain } from "../../../src/domain/calls/agent-standing.ts";
 import { agentsInUse } from "../../../src/domain/calls/call-agents.ts";
-import { agentRows, wantedAgents } from "../../../src/domain/calls/keeping-agents.ts";
+import { asKept, callKind, newestOf } from "../../../src/domain/calls/call-kinds.ts";
+import { agentRows, hashOf, wantedAgents } from "../../../src/domain/calls/keeping-agents.ts";
+import { ringTry } from "../../../src/domain/calls/ringing-tries.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import type { AgentSpec } from "../../../src/policy/call-agents.ts";
+import { agentOf, type AgentSpec } from "../../../src/policy/call-agents.ts";
+import type { CallKindShape } from "../../../src/policy/call-kinds.ts";
+import type { AgentVersion, CallingProvider } from "../../../src/providers/calling/index.ts";
 import { CALL_AGENT_JOBS } from "../../../src/scheduled/call-agent-jobs.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
 import { NOW } from "../basics.ts";
@@ -137,7 +141,8 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   const lookAtCalls = async (when: string) => {
     const { results } = await env.DB.prepare(
       `SELECT c.id, c.kind_id AS kind, v.shape FROM calls c JOIN call_kind_versions v ON v.kind_id = c.kind_id AND v.version = c.kind_version
-       WHERE c.state = 'placed'`,
+       WHERE c.state = 'placed'
+       UNION ALL SELECT id, kind_id, shape FROM call_tries WHERE state = 'calling'`,
     ).all<{ id: string; kind: string; shape: string }>();
     for (const { id, kind, shape } of results) {
       // One deleted, or taken for somebody's own, as a call of it rang is not there to be read by.
@@ -256,6 +261,45 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     );
   };
 
+  /** Rings one of us by words nobody approved, whatever else goes on at the provider meanwhile. */
+  const tries = async (id: string, kind: Kind) => {
+    const found = await callKind(env.DB, kind);
+    if (found?.retired !== null) return;
+    const shape = { ...newestOf(found).shape, ...change(), library: [], brief: `Tried, ${id}.` } as CallKindShape;
+    const made = agentOf(kind, { ...shape, opening_en: "Hi", opening_hi: "Hi", voice: "asha" }, []);
+    if (made.state !== "made") return;
+    const now = later(clock);
+    await run(
+      `INSERT INTO call_tries (id, kind_id, caller_id, staff, language, shape, said, sent_hash, provider, state, placed_at)
+       VALUES (?1, ?2, ?2 || '_1', 'neha@example.com', 'en', ?3, ?1, ?4, 'bolna', 'placing', ?5)`,
+      ...[id, kind, asKept(shape).shape, await hashOf(world.keeper, made.spec), now.toISOString()],
+    );
+    const [sent] = JSON.parse(world.keeper.carries(made.spec)) as [Parameters<typeof bodyOf>[0]];
+    const provider = {
+      placeTry: (_call: unknown, by: AgentVersion) => {
+        const agent = world.agents.get(by.id);
+        const body = agent?.versions.get(by.version);
+        if (agent === undefined || body === undefined) return Promise.resolve({ state: "gone" });
+        if (bodyOf(body) !== bodyOf(sent)) wrong.push(`${id}: ${kind} was tried on other words`);
+        if (agent.current === by.version) wrong.push(`${id}: ${kind} has words live that nobody approved`);
+        rangOn.set(id, agent);
+        return Promise.resolve({ state: "placed", id });
+      },
+    } as unknown as CallingProvider;
+    const keeping = { db: env.DB, keeper: world.keeper, budget: createCallBudget(60), now, log: createLogger() };
+    const pause = () => new Promise<void>((done) => setTimeout(done, 1));
+    const call = {
+      firstName: null,
+      mobileE164: "+919810000077",
+      language: "en",
+      script: "",
+      asks: [],
+      about: "",
+    } as const;
+    await ringTry({ ...keeping, provider, pause }, { id, spec: made.spec, call });
+  };
+  const triesEnd = () => run("UPDATE call_tries SET state = 'nobody', ended_at = placed_at WHERE state = 'calling'");
+
   for (const kind of KINDS) if (chance() < 0.8) await approve(kind, change());
   await wantedNow();
   const failing = pick([0, 0.05, 0.2, 0.5]);
@@ -274,12 +318,17 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     else if (what < 0.58) await tryAgain(kind);
     else if (what < 0.72) await ring(step, kind);
     else if (what < 0.8) await run("UPDATE calls SET state = 'ended', result = 'done' WHERE state = 'placed'");
+    else if (what < 0.84) await triesEnd();
     await wantedNow();
+    const tried = chance() < 0.3 ? tries(`try-${String(step)}`, pick(KINDS)) : null;
+    // Sometimes rung before anything else goes on, and sometimes beside it.
+    if (chance() < 0.5) await tried;
     const how = chance();
     if (how < 0.2) await Promise.all([job("call_agents"), job("call_agents")]);
     else if (how < 0.28) await Promise.all([job("call_agents"), job("call_agents_check")]);
     else if (how < 0.42) await job("call_agents_check");
     else await job("call_agents", chance() < 0.3 ? 4 : 40);
+    await tried;
     // Whatever state each is in, and before anybody presses anything: once a look is finished all are as they should be.
     if (how >= 0.28 && how < 0.42 && last.isLooked) touched = new Set();
     await look(`step ${String(step)}`);
@@ -319,6 +368,8 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
   // At rest: the provider well, the calls over, three days of runs, and somebody who presses Try again.
   world.fails = () => null;
   await run("UPDATE calls SET state = 'ended', result = 'done' WHERE state = 'placed'");
+  await triesEnd();
+  await run("UPDATE call_tries SET state = 'not_known', ended_at = placed_at WHERE state = 'placing'");
   for (let day = 0; day < 3; day += 1) {
     for (let turns = 0; turns < 6; turns += 1) {
       clock += 20;

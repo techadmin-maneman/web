@@ -22,6 +22,8 @@ interface Run {
   /** The full suite's own conclusion. */
   suite: string | null;
   repository: string;
+  /** The pull requests GitHub names on it, and where each would merge. */
+  pulls: { number: number; into: string; repository: string }[];
 }
 type Payload = Record<string, unknown>;
 
@@ -53,7 +55,10 @@ function answer(method: string, url: URL, body: string): { status: number; json?
     head_sha: each.sha,
     head_repository: { full_name: each.repository },
     // GitHub names no pull request on a fork's run.
-    pull_requests: each.repository === REPOSITORY ? [{ number: 7 }] : [],
+    pull_requests: (each.repository === REPOSITORY ? each.pulls : []).map(({ number, into, repository }) => ({
+      number,
+      base: { ref: into, repo: { url: `http://${url.host}/repos/${repository}` } },
+    })),
   });
   const [, id, jobs] = /^\/actions\/runs\/(\d+)(\/jobs)?$/.exec(path) ?? [];
   const found = hub.runs.find((each) => String(each.id) === id);
@@ -67,11 +72,13 @@ function answer(method: string, url: URL, body: string): { status: number; json?
     return { status: 200, json: { statuses: [...newest.values()] } };
   }
   switch (`${method} ${path}`) {
-    case "GET /actions/workflows/ci.yml/runs":
-      return {
-        status: 200,
-        json: { workflow_runs: hub.runs.filter((each) => each.sha === url.searchParams.get("head_sha")).map(run) },
-      };
+    case "GET /actions/workflows/ci.yml/runs": {
+      // The newest first, a page at a time, as GitHub gives them.
+      const [long, page] = ["per_page", "page"].map((name) => Number(url.searchParams.get(name) ?? 1));
+      const all = hub.runs.filter((each) => each.sha === url.searchParams.get("head_sha")).toReversed();
+      const from = ((page ?? 1) - 1) * (long ?? 1);
+      return { status: 200, json: { workflow_runs: all.slice(from, from + (long ?? 1)).map(run) } };
+    }
     case "GET /pulls/7":
       return {
         status: 200,
@@ -111,7 +118,11 @@ async function address(): Promise<string> {
     let body = "";
     request.on("data", (part: Buffer) => (body += part.toString()));
     request.on("end", () => {
-      const { status, json } = answer(request.method ?? "", new URL(request.url ?? "", "http://github"), body);
+      const { status, json } = answer(
+        request.method ?? "",
+        new URL(request.url ?? "", `http://${request.headers.host ?? ""}`),
+        body,
+      );
       response.writeHead(status, { "content-type": "application/json" });
       response.end(json === undefined ? undefined : JSON.stringify(json));
     });
@@ -170,7 +181,8 @@ async function send(name: string, event: Payload): Promise<string | null> {
 
 /** A run of ci begins on the commit, the newest there is; it is still going until `ends`. */
 function begins(sha = hub.head, repository = REPOSITORY): Run {
-  const run: Run = { id: 100 + hub.runs.length, sha, conclusion: null, suite: null, repository };
+  const pulls = [{ number: 7, into: hub.base, repository: REPOSITORY }];
+  const run: Run = { id: 100 + hub.runs.length, sha, conclusion: null, suite: null, repository, pulls };
   hub.runs.push(run);
   return run;
 }
@@ -206,6 +218,32 @@ const orders = (names: readonly Name[]): Name[][] =>
     ? [[...names]]
     : names.flatMap((first) => orders(names.filter((each) => each !== first)).map((rest) => [first, ...rest]));
 const MONEY = ["src/domain/money/refunds.ts"];
+
+it("finds our run behind more of a fork's on the same commit than a page holds", async () => {
+  await ends(begins());
+  for (let nth = 0; nth < 100; nth += 1) begins(hub.head, "stranger/web");
+  await status();
+  expect(hub.merged).toEqual([hub.head]);
+});
+
+it.each([
+  ["into another branch", { number: 6, into: "plan/other", repository: REPOSITORY }],
+  ["into a fork's main", { number: 6, into: "main", repository: "stranger/r" }],
+])("takes ours into main where the run names one %s first", async (_what, other) => {
+  const run = begins();
+  run.pulls.unshift(other);
+  await status();
+  await ends(run);
+  expect(hub.merged).toEqual([hub.head]);
+});
+
+it("merges nothing where a run names a fork's alone", async () => {
+  const run = begins();
+  run.pulls = [{ number: 7, into: "main", repository: "stranger/r" }];
+  await status();
+  expect(await ends(run)).toContain("no run of ci on a pull request");
+  expect(hub.merged).toEqual([]);
+});
 
 describe("the last of the checks, the review and the label", () => {
   it.each(orders(["checks", "review"]))("merges where no label is needed: %s, then %s", async (...order) => {

@@ -38,6 +38,7 @@ const provider: CallingProvider = {
     reference = call.reference;
     return Promise.resolve({ state: "placed", id: placedAs, kindVersion: null });
   },
+  placeTry: () => Promise.reject(new Error("no try is rung here")),
   find: () => Promise.resolve([]),
   stop: () => Promise.resolve(false),
   read: () =>

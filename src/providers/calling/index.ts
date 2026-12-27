@@ -12,6 +12,12 @@ import { createBolnaAgents } from "./bolna-agents.ts";
 import { createBolnaCalling } from "./bolna.ts";
 import { createStubCalling } from "./stub.ts";
 
+/** The version of an agent a call is to go by, as the provider names both. */
+export interface AgentVersion {
+  readonly id: string;
+  readonly version: string;
+}
+
 export interface CallToPlace {
   /** Ours, for this one try: what the provider is asked to give back with whatever it tells of the call. */
   readonly reference: string;
@@ -36,6 +42,13 @@ type PlacedCall =
   | { readonly state: "placed"; readonly id: string; readonly kindVersion: number | null }
   | { readonly state: "refused"; readonly code: string }
   | { readonly state: "no_agent"; readonly missing: AgentInUse | null }
+  | { readonly state: "key_refused" }
+  | { readonly state: "unknown" };
+/** The same of a call by a version named: `gone` where the provider no longer has that. */
+export type PlacedTry =
+  | { readonly state: "placed"; readonly id: string }
+  | { readonly state: "refused"; readonly code: string }
+  | { readonly state: "gone" }
   | { readonly state: "key_refused" }
   | { readonly state: "unknown" };
 
@@ -113,6 +126,11 @@ export interface CallingProvider {
   hearsStop(kind: string): Promise<StopHeard>;
   place(call: CallToPlace): Promise<PlacedCall>;
   /**
+   * Rings one of the team by a version that may not be live (src/domain/calls/ringing-tries.ts), which nothing else may:
+   * a client's call goes by what is live, whatever its caller asks.
+   */
+  placeTry(call: Omit<CallToPlace, "kind">, agent: AgentVersion): Promise<PlacedTry>;
+  /**
    * Looks among the calls the provider has for one whose placing was never answered: its ID of each it may be, by our
    * reference, or by the number and the time where it gives none back. Null where it did not say.
    */
@@ -126,10 +144,8 @@ export interface CallingProvider {
 }
 
 /** The agent new calls of a kind go by, as we keep it (src/domain/calls/call-agents.ts). */
-export interface AgentInUse {
+export interface AgentInUse extends AgentVersion {
   readonly kind: string;
-  readonly id: string;
-  readonly version: string;
   readonly kindVersion: number;
 }
 export type AgentsInUse = () => Promise<readonly AgentInUse[]>;

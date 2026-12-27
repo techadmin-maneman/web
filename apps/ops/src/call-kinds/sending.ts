@@ -29,6 +29,12 @@ const READ_AGAIN: ReadonlySet<string> = new Set(["superseded", "not_changeable",
 const isOfFiles = ({ code, fields }: Failure): boolean => code === "invalid_request" && fields?.[0] === "library";
 
 /**
+ * The kinds sent a change whose answer was lost, and the read after it too: asked again under the same key, the first
+ * answer would be given for what somebody may have undone since, so the kind is read before the next is sent.
+ */
+const unsure = new Set<string>();
+
+/**
  * Sends a change made over `read`. `isIn` tells whether the kind read again holds it already, as where the answer to it
  * was lost, which `code` tells from a refusal: it is done then.
  */
@@ -44,6 +50,16 @@ export async function sendOver(
     readonly onKind: (kind: Kind) => void;
   },
 ): Promise<Sent> {
+  if (unsure.has(read.id)) {
+    const since = await kindsApi.kind(read.id);
+    if (!since.ok) return { ok: false, failure: { code: "unconfirmed" }, now: null, first: null };
+    unsure.delete(read.id);
+    kindsApi.letGo(read.id);
+    if (await isIn(since.body.kind, "unconfirmed")) {
+      onKind(since.body.kind);
+      return { ok: true };
+    }
+  }
   const answer = await write();
   if (answer.ok) {
     kindsApi.letGo(read.id);
@@ -53,7 +69,10 @@ export async function sendOver(
   const refused = { ok: false, failure: asUnconfirmed(answer), now: null, first: null } as const;
   if (!READ_AGAIN.has(answer.code) && !mayBeIn(answer.code) && !isOfFiles(answer)) return refused;
   const again = await kindsApi.kind(read.id);
-  if (!again.ok) return refused;
+  if (!again.ok) {
+    if (mayBeIn(answer.code)) unsure.add(read.id);
+    return refused;
+  }
   const { kind: now } = again.body;
   onKind(now);
   if (await isIn(now, answer.code)) {

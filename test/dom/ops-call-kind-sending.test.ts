@@ -20,14 +20,22 @@ const START: Kind = {
 let kind: Kind;
 let answers: Map<string | null, Kind>;
 let isLost: boolean;
+/** Whether the next read of the kind is lost too. */
+let isDeaf: boolean;
+const lost = () => Promise.reject(new TypeError("the answer was lost"));
 beforeEach(() => {
+  isDeaf = false;
   kind = START;
   answers = new Map();
   isLost = false;
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
-      if ((init?.method ?? "GET") === "GET") return Promise.resolve(Response.json({ kind }));
+      if ((init?.method ?? "GET") === "GET") {
+        if (!isDeaf) return Promise.resolve(Response.json({ kind }));
+        isDeaf = false;
+        return lost();
+      }
       const key = new Headers(init?.headers).get("Idempotency-Key");
       const again = answers.get(key);
       if (again !== undefined) return Promise.resolve(Response.json({ kind: again }));
@@ -36,7 +44,7 @@ beforeEach(() => {
       answers.set(key, kind);
       if (!isLost) return Promise.resolve(Response.json({ kind }));
       isLost = false;
-      return Promise.reject(new TypeError("the answer was lost"));
+      return lost();
     }),
   );
 });
@@ -63,6 +71,51 @@ describe("a change of a kind of call whose answer was lost", () => {
     expect(await send()).toEqual({ ok: true });
     expect(isDone()).toBe(true);
   });
+
+  it.each([
+    ["retired, and brought back by somebody else, is retired", retire, () => kind.retired !== null],
+    ["changed, and its draft discarded by somebody else, is changed", change, () => kind.draft !== null],
+  ])("%s when asked for again, where the read after it was lost too", async (_, send, isDone) => {
+    [isLost, isDeaf] = [true, true];
+    expect(await send()).toMatchObject({ ok: false, failure: { code: "unconfirmed" } });
+    kind = START;
+    expect(await send()).toEqual({ ok: true });
+    expect(isDone()).toBe(true);
+  });
+
+  it("is not made twice where it was in, and is told so once the kind is read", async () => {
+    [isLost, isDeaf] = [true, true];
+    await retire();
+    const writes = answers.size;
+    expect(
+      await sendOver(START, { write: () => kindsApi.retire(kind.id), isIn: (now) => now.retired !== null, onKind }),
+    ).toEqual({ ok: true });
+    expect(answers.size).toBe(writes);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "is done whenever it is said to be, whatever is lost and whoever undoes it: seed %d",
+    async (seed) => {
+      let at = seed;
+      const next = () => (at = (at * 48_271) % 2_147_483_647) / 2_147_483_647;
+      for (let turn = 0; turn < 60; turn += 1) {
+        if (next() < 1 / 3) kind = START;
+        [isLost, isDeaf] = [next() < 1 / 2, next() < 1 / 2];
+        const wasClear = !isLost && !isDeaf;
+        const [send, isDone] =
+          next() < 1 / 2 ? [retire, () => kind.retired !== null] : [change, () => kind.draft?.shape.brief === MINE];
+        const sent = await send();
+        const when = { seed, turn };
+        if (sent.ok) expect({ ...when, isDone: isDone() }).toEqual({ ...when, isDone: true });
+        else
+          expect({ ...when, wasClear, code: sent.failure.code }).toEqual({
+            ...when,
+            wasClear: false,
+            code: "unconfirmed",
+          });
+      }
+    },
+  );
 
   it("is told to be checked, not to have failed, where the kind cannot be read again either", async () => {
     vi.stubGlobal("fetch", contractChecked("ops", notTheApi));

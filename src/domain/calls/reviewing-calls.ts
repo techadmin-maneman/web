@@ -262,6 +262,16 @@ async function isKept(
   return verdict.what === "agreed" || kept.broken === JSON.stringify(verdict.broken);
 }
 
+/** Whether it gives another reason for a line whoever says it was the last to change, as from a second tab of theirs. */
+async function isNewReason(db: D1Database, id: string, verdict: Verdict, by: string): Promise<boolean> {
+  if (verdict.what !== "line" || verdict.said === undefined) return false;
+  const last = await db
+    .prepare("SELECT by, said FROM call_reviews WHERE call_id = ?1 AND line = ?2 ORDER BY nth DESC LIMIT 1")
+    .bind(id, verdict.line)
+    .first<Pick<Said, "by" | "said">>();
+  return last?.by === by && last.said !== verdict.said;
+}
+
 /** Agrees with a call's score, or changes a line or the rules it broke. `over` is how many reviews whoever says it had seen. */
 export async function reviewCall(
   db: D1Database,
@@ -276,7 +286,8 @@ export async function reviewCall(
   const stands = verdict.what === "agreed" ? judgedOf(row) : changed(shape, judgedOf(row), verdict);
   if (stands === null) return "unknown";
   if (row.reviews !== over) return (await isKept(db, { id, nth: over + 1, verdict, by })) ? "done" : "conflict";
-  if (verdict.what !== "agreed" && changesNothing(judgedOf(row), verdict)) return "unknown";
+  const isAsItWas = verdict.what !== "agreed" && changesNothing(judgedOf(row), verdict);
+  if (isAsItWas && !(await isNewReason(db, id, verdict, by))) return "unknown";
   const score = scoreOfJudged(shape, stands);
   const at = written.now.toISOString();
   const [made] = await db.batch([

@@ -17,6 +17,16 @@ export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM pe
     AND (asked.lost_no_contact = 1 OR asked.calls_stopped_at IS NOT NULL))`;
 
 /**
+ * That a stop the person whose ID `person` is said on a call stands over their yes to messages about their visits, given
+ * before it: all but what is about a visit booked, or that they are owed, is stopped (src/config/message-kinds.ts). A yes
+ * typed with a number nobody had proved is not theirs to go by, as anyone may type it.
+ */
+export const stoppedOnCallSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops told
+  WHERE told.person_id = ${person} AND told.source = 'on_call' AND told.at >= COALESCE(
+    (SELECT MAX(given.created_at) FROM consents given WHERE given.person_id = ${person}
+      AND given.purpose = 'whatsapp_visits' AND given.granted = 1 AND given.typed = 0), ''))`;
+
+/**
  * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever
  * came of it, or a hair patch paid for and being made.
  */

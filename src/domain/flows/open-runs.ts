@@ -1,7 +1,7 @@
 // How a flow's open runs are read (docs/decisions/0439-the-flow-engine.md): each with its place, its steps done, whether and
 // how its person can be reached, and every fact its flow asks, all as they stand now.
 
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Answers } from "../../policy/calls.ts";
@@ -147,6 +147,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       heldByCall: row.held_by_call === 1,
       visitAhead: row.visit_ahead === 1,
       agreedToVisits: row.visits_agreed === 1,
+      stoppedOnCall: row.stopped_on_call === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
       hourTooLate: row.hour_too_late === 1,
@@ -287,7 +288,8 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          ${promotionsWaitingSql("r.person_id", bind(promotionsSince(pass.now)))} AS promotions_waiting,
          p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
-         ${heldByCallSql("p.id")} AS held_by_call, ${visitAheadSql("r", bind(pass.now.toISOString()))} AS visit_ahead,
+         ${heldByCallSql("p.id")} AS held_by_call, ${stoppedOnCallSql("p.id")} AS stopped_on_call,
+         ${visitAheadSql("r", bind(pass.now.toISOString()))} AS visit_ahead,
          ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
          ${tooLate} AS hour_too_late

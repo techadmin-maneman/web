@@ -8541,6 +8541,20 @@
   },
   {
    "id": "M726",
+   "class": "logic",
+   "triggers": [
+    "messaging",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule that asks whether somebody said yes: who could have written that yes is asked too. One typed on the site with a number nobody had proved never lifts a stop, one given by the person in the app does; both are tried before and after the stop, and after a booking",
+   "source": "PR 53 piece 2, logic and security review round 1",
+   "added": "2026-12-27",
+   "ref": "test/worker/messages/said-stop-on-a-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M727",
    "class": "form",
    "triggers": [
     "form",
@@ -8554,7 +8568,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M728",
    "class": "logic",
    "triggers": [
     "list",
@@ -8569,7 +8583,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M729",
    "class": "async",
    "triggers": [
     "async",
@@ -8583,7 +8597,7 @@
    "automate": "test"
   },
   {
-   "id": "M729",
+   "id": "M730",
    "class": "async",
    "triggers": [
     "search",
@@ -8597,7 +8611,7 @@
    "automate": "test"
   },
   {
-   "id": "M730",
+   "id": "M731",
    "class": "async",
    "triggers": [
     "async",
@@ -8611,7 +8625,7 @@
    "automate": "test"
   },
   {
-   "id": "M731",
+   "id": "M732",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8626,7 +8640,7 @@
    "automate": "visual"
   },
   {
-   "id": "M732",
+   "id": "M733",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8640,7 +8654,7 @@
    "automate": "test"
   },
   {
-   "id": "M733",
+   "id": "M734",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8654,7 +8668,7 @@
    "automate": "test"
   },
   {
-   "id": "M734",
+   "id": "M735",
    "class": "ui",
    "triggers": [
     "style"
@@ -8667,7 +8681,7 @@
    "automate": "test"
   },
   {
-   "id": "M735",
+   "id": "M736",
    "class": "form",
    "triggers": [
     "form",
@@ -8681,7 +8695,7 @@
    "automate": "test"
   },
   {
-   "id": "M736",
+   "id": "M737",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8696,7 +8710,7 @@
    "automate": "visual"
   },
   {
-   "id": "M737",
+   "id": "M738",
    "class": "form",
    "triggers": [
     "form",
@@ -8710,7 +8724,7 @@
    "automate": "test"
   },
   {
-   "id": "M738",
+   "id": "M739",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8725,7 +8739,7 @@
    "automate": "test"
   },
   {
-   "id": "M739",
+   "id": "M740",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8740,7 +8754,7 @@
    "automate": "test"
   },
   {
-   "id": "M740",
+   "id": "M741",
    "class": "form",
    "triggers": [
     "form",
@@ -8754,7 +8768,7 @@
    "automate": "test"
   },
   {
-   "id": "M741",
+   "id": "M742",
    "class": "form",
    "triggers": [
     "form",
@@ -8768,7 +8782,7 @@
    "automate": "test"
   },
   {
-   "id": "M742",
+   "id": "M743",
    "class": "async",
    "triggers": [
     "async",
@@ -8782,7 +8796,7 @@
    "automate": "test"
   },
   {
-   "id": "M743",
+   "id": "M744",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8796,7 +8810,7 @@
    "automate": "test"
   },
   {
-   "id": "M744",
+   "id": "M745",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8811,7 +8825,7 @@
    "automate": "test"
   },
   {
-   "id": "M745",
+   "id": "M746",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8826,7 +8840,7 @@
    "automate": "test"
   },
   {
-   "id": "M746",
+   "id": "M747",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8840,7 +8854,7 @@
    "automate": "test"
   },
   {
-   "id": "M747",
+   "id": "M748",
    "class": "state",
    "triggers": [
     "ui",
@@ -8854,7 +8868,7 @@
    "automate": "test"
   },
   {
-   "id": "M748",
+   "id": "M749",
    "class": "state",
    "triggers": [
     "ui",
@@ -8868,7 +8882,7 @@
    "automate": "test"
   },
   {
-   "id": "M749",
+   "id": "M750",
    "class": "async",
    "triggers": [
     "ui",
@@ -8883,7 +8897,7 @@
    "automate": "test"
   },
   {
-   "id": "M750",
+   "id": "M751",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8897,7 +8911,7 @@
    "automate": "test"
   },
   {
-   "id": "M751",
+   "id": "M752",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8912,7 +8926,7 @@
    "automate": "test"
   },
   {
-   "id": "M752",
+   "id": "M753",
    "class": "tests",
    "triggers": [
     "tests"
@@ -8925,7 +8939,7 @@
    "automate": "test"
   },
   {
-   "id": "M753",
+   "id": "M754",
    "class": "async",
    "triggers": [
     "ui",
@@ -8940,7 +8954,7 @@
    "automate": "test"
   },
   {
-   "id": "M754",
+   "id": "M755",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8954,7 +8968,7 @@
    "automate": "test"
   },
   {
-   "id": "M755",
+   "id": "M756",
    "class": "async",
    "triggers": [
     "ui",

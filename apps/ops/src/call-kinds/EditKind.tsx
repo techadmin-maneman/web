@@ -9,13 +9,13 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { RefusedBoxes } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
+import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { boxError, formError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useId, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { useUnsaved } from "../lib/Unsaved.tsx";
@@ -194,7 +194,6 @@ export function EditDrawer(
   const removal = usePressed(busy)("remove", () => {
     if (removing !== undefined) void send(removing.change, removing.again);
   });
-  const refusal = late === null ? formError(copy.changeErrors, failure, boxes) : null;
   const foot = (
     <>
       <CancelButton disabled={busy} onClick={close} />
@@ -224,9 +223,9 @@ export function EditDrawer(
         <RefusedBoxes.Provider value={(box) => boxError(copy.changeErrors, failure, box)}>
           {within(children)}
         </RefusedBoxes.Provider>
+        <Refused failed={late === null ? failure : null} errors={copy.changeErrors} boxes={boxes} />
       </form>
       {late !== null && <Theirs {...late} now={read} own={props.holds ?? parts} />}
-      {refusal !== null && <Refusal said={refusal} />}
       {question}
     </Drawer>
   );

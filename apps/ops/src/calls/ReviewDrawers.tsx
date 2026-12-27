@@ -21,7 +21,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
 import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { isUnsure, sendReview, type MetCall, type Since } from "./reviewing.ts";
+import { isNewReason, isUnsure, sendReview, type MetCall, type Since } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -183,7 +183,8 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       line={line.key}
       verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
       isUnchanged={(now) =>
-        now.lines.some(({ key, answer: stands }) => key === line.key && stands === (chosen ?? stands))
+        now.lines.some(({ key, answer: stands }) => key === line.key && stands === (chosen ?? stands)) &&
+        !isNewReason(now, line.key, why.trim(), props.met.me)
       }
       unchanged={copy.line.unchanged}
     >
