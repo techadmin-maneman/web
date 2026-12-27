@@ -30,6 +30,21 @@ function actionsOf(at: HTMLElement): number {
   return foot === undefined || foot.height === 0 ? Infinity : foot.top;
 }
 
+/** Whether what it holds is wider than it may be, or taller: its styles then stack it, or give its scroll bar a room. */
+function fit(panel: HTMLElement): void {
+  const { scrollTop } = panel;
+  delete panel.dataset.stacked;
+  const scrolls = () => panel.toggleAttribute("data-scrolls", panel.scrollHeight > panel.clientHeight);
+  panel.removeAttribute("data-scrolls");
+  scrolls();
+  if (panel.scrollWidth > panel.clientWidth) {
+    panel.dataset.stacked = "";
+    panel.removeAttribute("data-scrolls");
+    scrolls();
+  }
+  panel.scrollTop = scrollTop;
+}
+
 function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room: BesideRoom): void {
   const view = window.visualViewport;
   const top = view?.offsetTop ?? 0;
@@ -40,6 +55,7 @@ function place(panel: HTMLElement, at: HTMLElement, align: "start" | "end", room
   panel.style.setProperty("--beside-x", "0px");
   const box = at.getBoundingClientRect();
   panel.style.setProperty("--beside-width", `${String(Math.round(box.width))}px`);
+  if (room === "window") fit(panel);
   let own = sizeOf(panel);
   if (room === "side") {
     const under = foot - EDGE - box.bottom - GAP;

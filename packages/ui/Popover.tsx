@@ -33,12 +33,13 @@ import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
-import { leave } from "./overlay-leave.ts";
 import { typeLook } from "./type.ts";
 import { useBeside } from "./useBeside.ts";
 import { useDismissed } from "./useDismissed.ts";
 import { focusMenu, MENU_ITEM, useMenuKeys } from "./useMenuKeys.ts";
+import { useSeenLeaving } from "./useSeenLeaving.ts";
 import { CLOSE } from "./words.ts";
+import frame from "./beside-panel.module.css";
 import styles from "./popover.module.css";
 
 /** A phone's alone, so a desk's first page does without it. */
@@ -75,7 +76,7 @@ function Shown(props: {
   );
 }
 
-/** The panel, for as long as it is open; a copy of it is seen going back to its button (./overlay-leave.ts). */
+/** The panel, for as long as it is open; a copy of it is seen going back to its button (./useSeenLeaving.ts). */
 function Panel(props: {
   readonly id: string;
   readonly align: "start" | "end";
@@ -87,23 +88,23 @@ function Panel(props: {
 }) {
   const { byKey } = props;
   const panel = useRef<HTMLDivElement>(null);
-  const takeBack = useRef<(() => void) | null>(null);
   const keys = useMenuKeys(panel, props.onClose);
   useBeside(true, props.trigger, panel, { align: props.align, room: "side" });
+  useSeenLeaving(panel);
   useLayoutEffect(() => {
-    const shown = panel.current;
-    if (shown === null) return undefined;
-    // As it is developed, React takes each part off the page and puts it back at once: that one was never leaving.
-    takeBack.current?.();
-    if (byKey.current) focusMenu(shown);
-    return () => {
-      takeBack.current = leave(shown);
-    };
+    if (byKey.current && panel.current !== null) focusMenu(panel.current);
   }, [byKey]);
   return (
     // The keys move along its items, each a button or a link of its own.
     // eslint-disable-next-line jsx-a11y-x/no-static-element-interactions
-    <div ref={panel} id={props.id} popover="manual" className={styles.panel} data-ground="card" onKeyDown={keys}>
+    <div
+      ref={panel}
+      id={props.id}
+      popover="manual"
+      className={classes(frame.panel, styles.panel)}
+      data-ground="card"
+      onKeyDown={keys}
+    >
       {props.children}
     </div>
   );

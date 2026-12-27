@@ -123,55 +123,15 @@
     white-space: nowrap;
   }
 
-  /* Beside its button, over everything (./useBeside.ts), and no taller than the room there. */
+  /* What a menu says of the frame it stands in (./beside-panel.module.css). */
   .panel {
-    --beside-x: 0;
-    --beside-y: 0;
-    --beside-room: 100%;
     --row-height: var(--sp-40);
     --row-pad: calc(var(--sp-8) + var(--sp-2));
 
-    position: fixed;
-    inset: var(--beside-y) auto auto var(--beside-x);
     display: flex;
     flex-direction: column;
-    width: max-content;
     min-width: calc(var(--sp-8) * 29);
-    max-width: calc(100% - var(--sp-16));
-    height: auto;
-    max-height: var(--beside-room);
-    margin: 0;
     padding: calc(var(--sp-4) + var(--sp-2));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: 0;
-    border-radius: var(--radius-card);
-    background: var(--ui-raised);
-    box-shadow: var(--shadow-float);
-    color: var(--ui-text);
-    text-align: start;
-    transition:
-      scale var(--duration-quick) var(--ease-house),
-      opacity var(--duration-quick) var(--ease-house);
-  }
-
-  /* It grows from its button's corner, and goes back to it (./overlay-leave.ts). */
-  @starting-style {
-    .panel:popover-open {
-      opacity: 0;
-      scale: 0.96;
-    }
-  }
-
-  .panel[data-leaving] {
-    animation: shrink var(--duration-quick) var(--ease-house) forwards;
-  }
-
-  @keyframes shrink {
-    to {
-      opacity: 0;
-      scale: 0.96;
-    }
   }
 
   /* On a phone, in a sheet, whose sides are its own. */
