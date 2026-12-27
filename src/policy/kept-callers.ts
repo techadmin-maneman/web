@@ -20,7 +20,47 @@ export type CallerRefusal = {
 };
 
 /** Four figures together, or six however they are spaced: a pincode, a phone, a flat, a code. "11:30" is none. */
-const NUMBER = /[\d०-९]{4}|[\d०-९](?:[\s().+/-]*[\d०-९]){5}/u;
+const NUMBER = /[\d०-९]{4}|[\d०-९](?:[\s().,+/\p{Pd}]*[\d०-९]){5}/u;
+/** Each figure as it is said, in English and in Hindi, in either script; "ninety" is a 9, as "ninety eight" is 98. */
+const FIGURES: ReadonlyMap<string, string> = new Map([
+  ...[
+    "zero oh shunya sifar शून्य सिफर ज़ीरो जीरो",
+    "one ek एक वन",
+    "two do दो टू",
+    "three teen तीन थ्री",
+    "four char chaar चार फोर",
+    "five panch paanch पांच पाँच फाइव",
+    "six che chhe chhah छह छः छे सिक्स",
+    "seven saat सात सेवन",
+    "eight aath आठ एट",
+    "nine nau नौ नाइन",
+  ].flatMap((said, figure) => said.split(" ").map((word) => [word.normalize("NFKC"), String(figure)] as const)),
+  ..."ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
+    .split(" ")
+    .map((word, nth) => [word, String(nth + 10)] as const),
+  ..."twenty thirty forty fifty sixty seventy eighty ninety"
+    .split(" ")
+    .map((word, nth) => [word, String(nth + 2)] as const),
+]);
+const TIMES: ReadonlyMap<string, number> = new Map([
+  ...["double", "डबल"].map((word) => [word, 2] as const),
+  ...["triple", "ट्रिपल"].map((word) => [word, 3] as const),
+]);
+/** A text with each figure said in words put as a figure, so "nine eight double one" is read as 9 8 11. */
+function inFigures(text: string): string {
+  let times = 1;
+  return text.normalize("NFKC").replaceAll(/[\p{L}\p{M}ः]+/gu, (said) => {
+    const word = said.toLowerCase();
+    const many = TIMES.get(word);
+    if (many !== undefined) {
+      times = many;
+      return "";
+    }
+    const put = FIGURES.get(word)?.repeat(times) ?? said;
+    times = 1;
+    return put;
+  });
+}
 const LINE_BREAK = /[\r\n\v\f\u0085\u2028\u2029]/;
 
 /** A text's whole words, so that "Dev" is not found in "develop". */
@@ -95,7 +135,10 @@ export const callerAsKept = ({ name, part, goes_well }: Caller): Caller => ({
   goes_well: asRead(goes_well),
 });
 
-/** Why a caller may not be kept from a call with this person, the first part that is wrong; null where it may. */
+/**
+ * Why a caller may not be kept from a call with this person, the first part that is wrong; null where it may. Their
+ * `name` is every one we have of them, in one line.
+ */
 export function callerRefusal(
   caller: Caller,
   person: { readonly name: string; readonly places: readonly string[] },
@@ -113,7 +156,7 @@ export function callerRefusal(
     if (text.trim() === "") return { at, why: "empty" };
     if (text.length > LONGEST_CALLER[at]) return { at, why: "length" };
     if (at !== "part" && LINE_BREAK.test(text.trim())) return { at, why: "line_break" };
-    if (NUMBER.test(text.normalize("NFKC"))) return { at, why: "number" };
+    if (NUMBER.test(inFigures(text))) return { at, why: "number" };
     if (names.some((name) => says(text, name))) return { at, why: "person" };
     if (places.some((place) => says(text, place))) return { at, why: "place" };
   }

@@ -56,7 +56,8 @@ export async function keepCaller(
 ): Promise<CallerKept> {
   const call = await personOnCall(db, seen, id);
   if (call === null) return { outcome: "nothing" };
-  const refused = callerRefusal(caller, { name: call.person, places: await placesOf(db, call.person_id) });
+  const theirs = `${call.person} ${call.name_said ?? ""}`;
+  const refused = callerRefusal(caller, { name: theirs, places: await placesOf(db, call.person_id) });
   if (refused !== null) return { outcome: "wrong", why: refused };
   const { name, part, goes_well } = callerAsKept(caller);
   const [kept] = await db.batch([

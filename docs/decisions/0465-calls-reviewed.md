@@ -18,12 +18,13 @@ say whether a call went well, or whether a kind of call does what it is for.
    scored, then the rest, the newest first. Voicemail, no answer and a call never placed do not.
 3. **Agreeing, or changing a line or the rules, is a review, and takes the call off the list.** A note, or a caller kept, does not. A
    reviewed call can be changed again by anyone in its team.
-4. **A review names how many it was made over.** Of two people at once the first counts. The second is told each line and rule changed
+4. **A review is of the call as it was shown, and names how many it was made over.** Of two people at once the first counts. The second is told each line and rule changed
    since the call was opened, by whom and why, before their own is laid over it, and what they left alone stays as the first put it.
-   One sent again because its answer was lost is kept once, and one that would change nothing is refused. Each write asks again that
+   A change of their own, from another tab, is drawn and named to nobody: what they say then waits for another press all the
+   same. Where an answer was lost the call is read again at once, and a review found on it, with none after it, is theirs and
+   done. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
    the call is still its team's and in their cities, and answers with nothing: a write's answer is kept for a day, where an erasure
-   would leave what was said on the call. The log of who opened what names each call opened, and so its person. A change of
-   their own, from another tab or one whose answer was lost, is not told: what they say now goes over it.
+   would leave what was said on the call. The log of who opened what names each call opened, and so its person.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is
    given in. Whoever reviews for one team reads that team's alone, though their role looks at the other's clients; whoever only looks
    reads both. A kind that changes team takes all its calls with it. This is all that Growth's reading of transcripts grows by.
@@ -40,8 +41,8 @@ say whether a call went well, or whether a kind of call does what it is for.
     whose it was. Two triggers take a call's reviews out with it and move them with it, an exception to
     [0199](0199-derived-state-in-the-domain.md): a release that knows nothing of reviews still erases and merges people.
 11. **A caller kept from a call is a card of its kind's,** in words of ours. It names no call, so it outlives it. One is refused where a
-    word is written as, or across English letters and Hindi sounds as, the person's name or a place we have of them, or where it has a
-    long number. A name spelt some other way, or a place we do not have, can get through: whoever keeps the card reads it first.
+    word is written as, or across English letters and Hindi sounds as, the person's name, the one they gave on the call or a place we
+    have of them, or where it has a long number, in figures or in words. A name spelt some other way, or a place we do not have, can get through: whoever keeps the card reads it first.
 12. **Each Monday morning the team that reviews a kind is told its week in a line:** calls, average score and rules broken, the kind by
     its ID and nobody by name. The next Monday's closes it.
 13. **A score is a machine's judgement of our own agent.** Nothing is done to a client by it.

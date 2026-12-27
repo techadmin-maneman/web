@@ -3,6 +3,7 @@
 
 import { act } from "react";
 import type { Call, CallListed, Verdict } from "../../apps/ops/src/calls/calls-api.ts";
+import { calls } from "../../apps/ops/src/content/calls.ts";
 import { scoreOf } from "../../src/policy/call-scores.ts";
 import { answered } from "./render-hook.ts";
 
@@ -118,4 +119,30 @@ export function reviewed(call: Call, verdict: Verdict, by: string): Call {
     rules: never.filter(({ broken }) => broken).map(({ rule }) => rule),
     last: { what: verdict.what, by, at: change.at },
   };
+}
+
+type Part = Call["lines"][number] | Call["never"][number];
+/** What a line or a rule is called, and how it stands, as the page says them. */
+export const nameIn = (part: Part) => ("answer" in part ? part.question : part.rule);
+export const wordsOf = (part: Part) => {
+  const { answers, broken, notBroken } = calls.page;
+  if ("answer" in part) return answers[part.answer];
+  return part.broken ? broken : notBroken;
+};
+
+/** Each answer and rule as the page shows it, behind any drawer: a rule it does not name was not broken. */
+export function drawnOn(page: Element): Map<string, string> {
+  const at = page.querySelector("#call-score")?.closest("section");
+  const wordsIn = (each: Element | null | undefined) => plain(each?.textContent);
+  const titles = [...(at?.querySelectorAll("h3") ?? [])].filter((each) => each.closest("dialog") === null);
+  const rows = [...(at?.querySelectorAll("details span") ?? [])];
+  const titled = (name: string) => titles.find((title) => wordsIn(title) === name);
+  const { broken, notBroken, rule: brokenRule } = calls.page;
+  return new Map([
+    ...CALL.lines.map(({ question }) => {
+      const lost = titled(question)?.parentElement?.querySelector("p > span");
+      return [question, wordsIn(lost ?? rows.find((row) => wordsIn(row) === question)?.nextElementSibling)] as const;
+    }),
+    ...CALL.never.map(({ rule }) => [rule, titled(brokenRule(rule)) === undefined ? notBroken : broken] as const),
+  ]);
 }

@@ -70,6 +70,10 @@ describe("whose record a call opened", () => {
 
   /** Every route of one AI call: a transcript is read and judged there. */
   const OF_ONE_CALL = Object.keys(WORDS_ROUTES).filter((route) => /^\w+ \/api\/calls\/\{/.test(route));
+  it("has routes of one AI call to name it for", () => {
+    expect(OF_ONE_CALL).toContain("GET /api/calls/{id}");
+    expect(OF_ONE_CALL).toContain("POST /api/calls/{id}/review");
+  });
   it.each(OF_ONE_CALL)("names each AI call opened within ten minutes: %s", async (route) => {
     const [method = "", path = ""] = route.split(" ");
     const app = opsAs("care@maneman.in");

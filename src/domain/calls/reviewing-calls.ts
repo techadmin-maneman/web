@@ -20,6 +20,7 @@ import {
 } from "../../policy/call-reviews.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
 import { SOMEBODY_ELSE, type Answers, type CallResult } from "../../policy/calls.ts";
+import { NAME_SAID } from "../../policy/said-names.ts";
 import type { Turn } from "../../providers/calling/index.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
@@ -152,12 +153,15 @@ async function reviewable(db: D1Database, seen: readonly TeamSeen[], id: string)
   return found === undefined ? null : { row, shape: found.shape };
 }
 
-/** Who a call was with and which kind it was of; null for one its team may not see. */
+/** Who a call was with, the name they gave on it, and which kind it was of; null for one its team may not see. */
 export async function personOnCall(db: D1Database, seen: readonly TeamSeen[], id: string) {
   return db
-    .prepare(`SELECT c.person_id, p.name AS person, c.kind_id, k.name AS kind FROM ${REVIEWABLE} AND c.id = ?2`)
+    .prepare(
+      `SELECT c.person_id, p.name AS person, c.answers ->> '$."${NAME_SAID}"' AS name_said, c.kind_id, k.name AS kind
+       FROM ${REVIEWABLE} AND c.id = ?2`,
+    )
     .bind(JSON.stringify(seen), id)
-    .first<Pick<Row, "person_id" | "person" | "kind_id" | "kind">>();
+    .first<Pick<Row, "person_id" | "person" | "kind_id" | "kind"> & { readonly name_said: string | null }>();
 }
 
 type Said = Pick<Rows["call_reviews"], "nth" | "line" | "said" | "score" | "by" | "at"> & {
@@ -236,7 +240,7 @@ export type Verdict = ({ readonly what: "agreed" } | Change) & { readonly said?:
 /** `conflict`: somebody reviewed it first. `unknown`: a line or a rule its version does not have, or one that is so already. */
 type Reviewed = "done" | "conflict" | "nothing" | "unknown";
 
-/** Whether the review after the one this was made over is this very one: it was kept, and its answer was lost. */
+/** Whether the last review, and the only one since the one this was made over, is this very one, its answer lost. */
 async function isKept(
   db: D1Database,
   {
@@ -247,7 +251,10 @@ async function isKept(
   }: { readonly id: string; readonly nth: number; readonly verdict: Verdict; readonly by: string },
 ): Promise<boolean> {
   const kept = await db
-    .prepare("SELECT what, line, answer, broken, said, by FROM call_reviews WHERE call_id = ?1 AND nth = ?2")
+    .prepare(
+      `SELECT r.what, r.line, r.answer, r.broken, r.said, r.by FROM call_reviews r
+       JOIN calls c ON c.id = r.call_id AND c.reviews = r.nth WHERE r.call_id = ?1 AND r.nth = ?2`,
+    )
     .bind(id, nth)
     .first<Said>();
   if (kept?.by !== by || kept.what !== verdict.what || kept.said !== (verdict.said ?? null)) return false;

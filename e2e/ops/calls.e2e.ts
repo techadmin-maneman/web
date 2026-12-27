@@ -5,7 +5,9 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { calls as copy } from "../../apps/ops/src/content/calls.ts";
 import { callWeeks as weeks } from "../../apps/ops/src/content/call-weeks.ts";
 import { library } from "../../apps/ops/src/content/library.ts";
+import { said as leaving } from "../../apps/ops/src/content/said.ts";
 import { shell } from "../../apps/ops/src/content.ts";
+import { EDITING } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { holds, named } from "../holds.ts";
 import { expect, test } from "../support.ts";
@@ -155,6 +157,43 @@ test("says who was first in sight on a short phone, and what is changed stands",
   if (notice === null || first === null) throw new Error("the notice or what follows it is not drawn");
   expect(first.y - (notice.y + notice.height)).toBeGreaterThanOrEqual(12);
 });
+
+for (const width of [390, 1440]) {
+  test(`says why a change is not saved over a Save that stays where it is, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 664 });
+    let refuses: (route: Route) => Promise<void> = fails(403, "not_permitted");
+    await answer(page, { ...serverOf([RULE_CALL]).answers, [REVIEW]: (route) => refuses(route) });
+    await page.goto(pathOf(RULE_CALL));
+    for (const [row, name, other, asks] of [
+      [ASKED, ASKED, copy.page.answers.yes, copy.page.line.unchanged],
+      [RULE_CALL.rules[0] ?? "", copy.page.rulesTitle, copy.page.notBroken, copy.page.rulesUnchanged],
+    ] as const) {
+      await button(page, copy.page.changeLabel(row)).click();
+      const drawer = drawerOf(page, name);
+      const save = button(drawer, copy.page.line.save);
+      await expect(save).toBeInViewport({ ratio: 1 });
+      await drawer.evaluate((each) => Promise.all(each.getAnimations({ subtree: true }).map((one) => one.finished)));
+      const stood = await save.boundingBox();
+      const says = async (words: string) => {
+        await save.click();
+        const said = drawer.getByRole("alert").filter({ hasText: words });
+        await expect(said).toBeInViewport({ ratio: 1 });
+        expect(await save.boundingBox()).toEqual(stood);
+        const [over, foot] = [await said.boundingBox(), await save.boundingBox()];
+        expect((over?.y ?? 0) + (over?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+      };
+      await says(asks);
+      await drawer.getByLabel(other, { exact: true }).first().check();
+      refuses = fails(403, "not_permitted");
+      await says(copy.page.errors.not_permitted);
+      refuses = (route) => route.abort();
+      await says(copy.page.errors.unconfirmed);
+      await button(drawer, EDITING.cancel).click();
+      await button(page, leaving.unsaved.yes).click();
+      await expect(drawer).toBeHidden();
+    }
+  });
+}
 
 test("keeps the drawer a note is written in until the note is in, its button in words at the foot", async ({
   page,

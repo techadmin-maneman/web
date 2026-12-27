@@ -12,6 +12,8 @@ describe("a caller kept", () => {
     "Say you will ask at home, and to call at 6:30.",
     "You are 34. Ask if 2 patches last a year.",
     "K, theek hai ji. Call me a bit later.",
+    "Ask for one or two days, then say do din baad, teen baje.",
+    "You have two patches, one new. Ask if thirty five is too late.",
     "Ask about beding and the lotus colour.",
   ])("may say %s", (part) => {
     expect(refusal({ part })).toBeNull();
@@ -24,6 +26,13 @@ describe("a caller kept", () => {
     ["number", "Say 98 10 00 00 62."],
     ["number", "Say ९८१० twice."],
     ["number", "The pincode is 122 001."],
+    ["number", "Say 98,10,00,00,62."],
+    ["number", "Say 98\u201310\u201300."],
+    ["number", "Say nine eight one zero, double zero."],
+    ["number", "Say ninety eight ten zero zero triple zero."],
+    ["number", "Kahiye nau aath ek shunya shunya do."],
+    ["number", "कहिए नौ आठ एक ज़ीरो डबल ज़ीरो।"],
+    ["number", "कहिए छः पाँच 4 तीन दो एक।"],
     ["place", "You live in navi  mumbai."],
     ["place", "You are at Lotus Court, first floor."],
   ] as const)("is refused for a %s in it: %s", (why, part) => {

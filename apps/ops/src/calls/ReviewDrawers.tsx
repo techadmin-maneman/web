@@ -5,15 +5,15 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
+import { FormRefusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { strong, typeLook } from "@maneman/ui/type";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { errorText } from "@maneman/web-kit/refusal";
+import type { Failure } from "@maneman/web-kit/refusal";
 import { LINE_ANSWERS, scoreOf } from "@rules/policy/call-scores.ts";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { calls } from "../content/calls.ts";
@@ -21,11 +21,12 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
 import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { changedSince, sendReview, useMe, type Came } from "./reviewing.ts";
+import { changedSince, sendReview, useMe, type Since } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
 const wide = classes(form.field, form.wide);
+const NO_BOXES: readonly string[] = [];
 
 export interface DrawerProps {
   readonly call: Call;
@@ -35,42 +36,62 @@ export interface DrawerProps {
 
 const scoreWords = (score: number | null): string => (score === null ? calls.notScored : String(score));
 
-/** Saves a verdict over the call as it stands, having said all that others changed of it since the drawer opened. */
+/** What others changed since the drawer opened, in sight as it comes: the line it is on first, or the rules. */
+function First({ since, line }: { readonly since: Since; readonly line: string | null }) {
+  const seen = useInSight(since);
+  return (
+    <Notice tone="warning" className={styles.came}>
+      <span ref={seen} role="alert">
+        {copy.first(since, {
+          ...{ who: staffFirstName, today: todayInIndia(apiNow()) },
+          own: line === null ? "rules" : { line },
+        })}
+      </span>
+    </Notice>
+  );
+}
+
+/** Saves a verdict of the call as it is shown, having said all that others changed of it since the drawer opened. */
 function ReviewDrawer(
   props: DrawerProps & {
     readonly title: string;
     /** The line it changes; null for the rules. */
     readonly line: string | null;
-    /** What is said, of the call as it stands when it is sent. */
-    readonly verdict: (call: Call) => Verdict;
-    /** What to do first, where it would leave the call as it stands; null where it changes it. */
-    readonly unchanged: string | null;
+    readonly verdict: Verdict;
+    /** Whether it would leave the call as it stands, and the words for what to do first. */
+    readonly isUnchanged: (call: Call) => boolean;
+    readonly unchanged: string;
     readonly children: ReactNode;
   },
 ) {
   const { call, onCall, onClose, line, verdict } = props;
   const formId = useId();
   const [busy, once] = useOneAtATime();
-  const [came, setCame] = useState<Came | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
   const [opened] = useState(call);
   const [pressed, setPressed] = useState(false);
-  const unchanged = pressed ? props.unchanged : null;
+  const isUnchanged = props.isUnchanged(call);
+  const failed = useMemo(
+    () => (pressed && isUnchanged ? { code: "unchanged" } : refused),
+    [pressed, isUnchanged, refused],
+  );
   const me = useMe();
   const first = useMemo(() => changedSince(opened, call, me), [opened, call, me]);
-  const seen = useInSight(first);
   const { close, within, question } = useUnsaved(onClose);
   const save = () =>
     once(async () => {
-      setPressed(props.unchanged !== null);
-      if (props.unchanged !== null) return;
-      setCame(null);
+      setRefused(null);
+      setPressed(isUnchanged);
+      if (isUnchanged) return;
       const sent = await sendReview(call, verdict, me, onCall);
-      if (sent.what === "refused" && sent.failure.code === "unchanged") {
-        setPressed(true);
+      if (sent.what === "redrawn") {
+        const isDone = props.isUnchanged(sent.now);
+        setPressed(isDone);
+        setRefused(isDone ? null : { code: "superseded" });
         return;
       }
       if (sent.what !== "kept") {
-        setCame(sent);
+        setRefused(sent.what === "refused" ? sent.failure : null);
         return;
       }
       const now = await callsApi.call(call.id);
@@ -83,24 +104,11 @@ function ReviewDrawer(
       <Button variant="primary" type="submit" form={formId} busy={busy}>
         {copy.line.save}
       </Button>
-      {unchanged !== null && <InlineMessage tone="error">{unchanged}</InlineMessage>}
-      {unchanged === null && came?.what === "refused" && (
-        <InlineMessage tone="error">{errorText(copy.errors, came.failure)}</InlineMessage>
-      )}
     </>
   );
   return (
     <Drawer title={props.title} sub={`${nameOf(call)}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
-      {first !== null && (
-        <Notice tone="warning" className={styles.came}>
-          <span ref={seen} role="alert">
-            {copy.first(first, {
-              ...{ who: staffFirstName, today: todayInIndia(apiNow()) },
-              own: line === null ? "rules" : { line },
-            })}
-          </span>
-        </Notice>
-      )}
+      {first !== null && <First since={first} line={line} />}
       <form
         id={formId}
         noValidate
@@ -110,6 +118,12 @@ function ReviewDrawer(
         }}
       >
         {within(props.children)}
+        <FormRefusal
+          className={form.error}
+          errors={{ ...copy.errors, unchanged: props.unchanged }}
+          failure={failed}
+          boxes={NO_BOXES}
+        />
       </form>
       {question}
     </Drawer>
@@ -173,8 +187,9 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       {...props}
       title={line.question}
       line={line.key}
-      verdict={() => ({ what: "line", line: line.key, answer, said: why.trim() })}
-      unchanged={isChanged ? null : copy.line.unchanged}
+      verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
+      isUnchanged={(now) => now.lines.some(({ key, answer: stands }) => key === line.key && stands === answer)}
+      unchanged={copy.line.unchanged}
     >
       <div className={styles.first}>
         <p className={typeLook("secondary")}>{copy.line.first}</p>
@@ -248,15 +263,15 @@ export function RulesDrawer(props: DrawerProps) {
     false,
   );
   const score = broken.size > 0 ? 0 : without;
-  const isAsItWas = never.every((rule, nth) => rule.broken === broken.has(nth));
   const isMoved = broken.size === 0 && first !== null && first !== score;
   return (
     <ReviewDrawer
       {...props}
       title={copy.rulesTitle}
       line={null}
-      verdict={(over) => ({ what: "rules", broken: brokenIn(over.never, changed) })}
-      unchanged={isAsItWas ? copy.rulesUnchanged : null}
+      verdict={{ what: "rules", broken: [...broken] }}
+      isUnchanged={(now) => now.never.every(({ broken: is }, nth) => (changed.get(nth) ?? is) === is)}
+      unchanged={copy.rulesUnchanged}
     >
       {reasons.length > 0 && (
         <div className={styles.first}>

@@ -1,6 +1,6 @@
-// What somebody says of a call, sent over the call as they read it (docs/decisions/0465-calls-reviewed.md). Where
-// somebody else reviewed it meanwhile, it is read again and theirs is told, and sending once more counts over it. A
-// change of their own, whose answer was lost or made in another tab, is told to nobody: what they say now goes over it.
+// What somebody says of a call, kept only of the call as it was shown to them (docs/decisions/0465-calls-reviewed.md).
+// Where it stands otherwise by then, or somebody else agreed, it is drawn again as it is, and what they say waits for
+// another press: a change of somebody else's is told, and one of their own, from another tab, is only drawn.
 
 import { useHeldReads, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -8,6 +8,8 @@ import { go } from "@maneman/ui/router";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState } from "react";
 import { whoami } from "../lib/access.ts";
+import { focusHead } from "../lib/focus-head.ts";
+import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { callPath } from "./call-path.ts";
 import { callsApi, type Call, type CallListed, type Line, type Rule, type Verdict } from "./calls-api.ts";
 import { wasTheLast } from "./last-one.ts";
@@ -38,51 +40,59 @@ export function changedSince(was: Call, now: Call, me: string | null): Since | n
 export type Came =
   | { readonly what: "kept" }
   | { readonly what: "first"; readonly since: Since }
+  /** A change of their own that they were not shown: the call is drawn as it stands `now`, and nothing was kept. */
+  | { readonly what: "redrawn"; readonly now: Call }
   | { readonly what: "refused"; readonly failure: Failure };
 
-/** Whether a call their own last review left stands as they now say, and whether a reason they typed is not kept. */
-function standsIn({ lines, never }: Call, verdict: Verdict): "no" | "yes" | "but its reason" {
-  if (verdict.what === "agreed") return "yes";
-  if (verdict.what === "rules")
-    return never.every(({ broken }, nth) => broken === verdict.broken.includes(nth)) ? "yes" : "no";
-  const line = lines.find(({ key }) => key === verdict.line);
-  if (line?.answer !== verdict.answer) return "no";
-  const said = verdict.said ?? "";
-  return said === "" || said === line.change?.said ? "yes" : "but its reason";
+/** Every answer of a call and every rule it broke, as they are, or as `verdict` would leave them. */
+const standing = ({ lines, never }: Call, verdict?: Verdict): string =>
+  JSON.stringify([
+    lines.map(({ key, answer }) => (verdict?.what === "line" && verdict.line === key ? verdict.answer : answer)),
+    never.map(({ broken }, nth) => (verdict?.what === "rules" ? verdict.broken.includes(nth) : broken)),
+  ]);
+
+/** Whether the last review of the call is `verdict` itself, said by `me` of the call as it `was` shown. */
+function isKept(was: Call, now: Call, verdict: Verdict, me: string | null): boolean {
+  if (now.reviews <= was.reviews || now.last?.by !== me || now.last.what !== verdict.what) return false;
+  if (standing(now) !== standing(was, verdict)) return false;
+  if (verdict.what !== "line") return true;
+  return (now.lines.find(({ key }) => key === verdict.line)?.change?.said ?? "") === (verdict.said ?? "");
 }
 
-/** How often it is sent over changes of their own before it is given up, as while another tab goes on. */
+/** The calls, as shown, that had a review sent whose answer never came: the next press reads the call before it sends. */
+const unsure = new WeakSet<Call>();
+
+/** How often it is sent where reviews that changed nothing shown keep coming first, before it is given up. */
 const TRIES = 3;
 
-/** Sends what `verdictOn` makes of the call, over the call as `me` read it, or over changes since that are all their own. */
+/** Sends what `me` says of the call as it is shown to them, and tells what came of it. */
 export async function sendReview(
   call: Call,
-  verdictOn: (call: Call) => Verdict,
+  verdict: Verdict,
   me: string | null,
   onCall: (call: Call) => void,
 ): Promise<Came> {
-  let over = call;
-  for (let tried = 1; ; tried += 1) {
-    const verdict = verdictOn(over);
-    const sent = await callsApi.review(call.id, over.reviews, verdict);
-    if (sent.ok) return { what: "kept" };
-    if (sent.code !== "superseded") return { what: "refused", failure: sent };
+  let over = call.reviews;
+  for (let tried = unsure.has(call) ? 0 : 1; ; tried += 1) {
+    let failure: Failure = { code: "unconfirmed" };
+    if (tried > 0) {
+      const sent = await callsApi.review(call.id, over, verdict);
+      if (sent.ok) return { what: "kept" };
+      if (mayBeIn(sent.code)) unsure.add(call);
+      else if (sent.code !== "superseded") return { what: "refused", failure: sent };
+      failure = asUnconfirmed(sent);
+    }
     const read = await callsApi.call(call.id);
-    if (!read.ok) return { what: "refused", failure: read };
+    if (!read.ok) return { what: "refused", failure: failure.code === "superseded" ? read : failure };
     const now = read.body.call;
     const since = changedSince(call, now, me);
-    if (since !== null) {
+    if (since === null && isKept(call, now, verdict, me)) return { what: "kept" };
+    if (since !== null || standing(now) !== standing(call)) {
       onCall(now);
-      return { what: "first", since };
+      return since === null ? { what: "redrawn", now } : { what: "first", since };
     }
-    if (tried === TRIES || now.reviews <= over.reviews) return { what: "refused", failure: sent };
-    const stands = standsIn(now, verdictOn(now));
-    if (stands === "yes") return { what: "kept" };
-    if (stands === "but its reason") {
-      onCall(now);
-      return { what: "refused", failure: { code: "unchanged" } };
-    }
-    over = now;
+    if (tried === TRIES || (tried > 0 && now.reviews === over)) return { what: "refused", failure };
+    over = now.reviews;
   }
 }
 
@@ -99,7 +109,7 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
   // Read again only once the page has gone on, or the call would be drawn as reviewed for a moment first.
   const held = useHeldReads();
   const me = useMe();
-  const [came, setCame] = useState<Exclude<Came, { what: "kept" }> | null>(null);
+  const [came, setCame] = useState<Extract<Came, { what: "first" | "refused" }> | null>(null);
   // Somebody else's review takes the call off the list read again: what comes after it is known from the one it was on.
   const wasOn = useRef(read);
   useEffect(() => {
@@ -109,7 +119,12 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
     once(() =>
       held(async () => {
         setCame(null);
-        const sent = await sendReview(call, () => ({ what: "agreed" }), me, onCall);
+        const sent = await sendReview(call, { what: "agreed" }, me, onCall);
+        if (sent.what === "redrawn") {
+          // It is drawn as reviewed by them, with no more to press.
+          focusHead();
+          return;
+        }
         if (sent.what !== "kept") {
           setCame(sent);
           return;

@@ -5,7 +5,7 @@ import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { useState } from "react";
 import { calls } from "../content/calls.ts";
-import { heardOfAdd } from "../lib/may-be-in.ts";
+import { heardOfAdd, mayBeIn } from "../lib/may-be-in.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
 import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { callsApi, nameOf } from "./calls-api.ts";
@@ -13,6 +13,7 @@ import type { DrawerProps } from "./ReviewDrawers.tsx";
 import { changedSince, useMe, type Since } from "./reviewing.ts";
 
 const copy = calls.page;
+type CallRead = Awaited<ReturnType<typeof callsApi.call>>;
 
 function NoteBox({ note, type }: { readonly note: string; readonly type: (note: string) => void }) {
   useTyped("note", note);
@@ -49,8 +50,11 @@ export function NoteDrawer(props: DrawerProps & { readonly onSince: (since: Sinc
       boxes={["note"]}
       missing={note.trim() === "" ? ["note"] : []}
       send={async () => {
-        const sent = heardOfAdd(await callsApi.note(call.id, note.trim()));
-        return sent.ok ? { ok: true, body: await callsApi.call(call.id) } : sent;
+        const sent = await callsApi.note(call.id, note.trim());
+        if (!sent.ok && !mayBeIn(sent.code)) return sent;
+        const now = await callsApi.call(call.id);
+        const isIn = now.ok && now.body.call.notes.some((each) => each.by === me && each.note === note.trim());
+        return sent.ok || isIn ? { ok: true, body: now } : heardOfAdd<CallRead>(sent);
       }}
       onAdded={(now) => {
         if (now.ok) {

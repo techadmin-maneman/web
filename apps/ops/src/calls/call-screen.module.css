@@ -94,9 +94,12 @@
   margin-top: var(--sp-16);
 }
 
+/* A question, its answer, and the pencil of whoever may change it: with none, the answer ends where the row does. */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: var(--sp-12);
   align-items: center;
   min-height: calc(var(--tap) + var(--hairline));

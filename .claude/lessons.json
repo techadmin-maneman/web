@@ -8484,6 +8484,34 @@
    "added": "2026-12-26",
    "ref": "test/worker/calls/reviews-by-chance.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M722",
+   "class": "concurrency",
+   "triggers": [
+    "form",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a verdict on something read (agree, approve, score) is kept only of it as the screen showed it: any change since, one's own from another tab or a lost answer included, draws it again and waits for another press; after a save not confirmed it is read again before anything is sent or left, and a random run with lost answers and reads holds that whatever was left stands as it was shown",
+   "source": "PR-52-round-3",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-call.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M723",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that ends a panel for some people and not for others (acts shown only to who may act): the room beneath it is measured for both, each fold shut and open; a box with an edge inside padding is never let run to the panel's foot",
+   "source": "PR-52-round-3",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/panel-foot.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

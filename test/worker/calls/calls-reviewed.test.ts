@@ -6,7 +6,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { callWeek, weekOf } from "../../../src/domain/calls/call-weeks.ts";
 import { tallyCalls, type TeamSeen } from "../../../src/domain/calls/calls-counted.ts";
 import { keepCaller } from "../../../src/domain/calls/keeping-callers.ts";
-import { callsToReview, callToReview, noteOnCall, reviewCall } from "../../../src/domain/calls/reviewing-calls.ts";
+import {
+  callsToReview,
+  callToReview,
+  noteOnCall,
+  reviewCall,
+  type Verdict,
+} from "../../../src/domain/calls/reviewing-calls.ts";
 import { cityOf } from "../../../src/domain/clients/places.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
@@ -166,6 +172,20 @@ describe("a review", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_reviews").first("n")).toBe(2);
   });
 
+  it.each<[string, Verdict]>([
+    ["an agreement", { what: "agreed" }],
+    ["a line", change],
+    ["the rules", { what: "rules", broken: [0] }],
+  ])("of %s sent again, its answer lost, is refused once somebody else's went over it", async (_what, verdict) => {
+    const id = await endedAs({});
+    const sent = () => reviewCall(env.DB, CARE, { id, over: 0, verdict }, NEHA);
+    expect(await sent()).toBe("done");
+    const theirs = { what: "line", line: "asked", answer: "no" } as const;
+    expect(await reviewCall(env.DB, CARE, { id, over: 1, verdict: theirs }, ARJUN)).toBe("done");
+    expect(await sent()).toBe("conflict");
+    expect(await callToReview(env.DB, CARE, id)).toMatchObject({ reviews: 2, last: { by: ARJUN.actor.id } });
+  });
+
   it("is refused for another team's call, and for a line its version does not have", async () => {
     const id = await endedAs({});
     expect(await reviewCall(env.DB, GROWTH, { id, over: 0, verdict: change }, NEHA)).toBe("nothing");
@@ -185,6 +205,23 @@ describe("a review", () => {
     expect(await callToReview(env.DB, CARE, id)).toBeNull();
     expect(await callToReview(env.DB, GROWTH, id)).toMatchObject({ score: 75, last: { by: NEHA.actor.id } });
   });
+});
+
+/** A name counts only where they are heard giving it. */
+const GIVES_NAME = [
+  { who: "assistant", said: "May I know your name?" },
+  { who: "person", said: "Farhan" },
+] as const;
+
+it("keeps no caller that says the name they gave on the call, or the one on their record", async () => {
+  const id = await endedAs({ saidName: "Farhan", transcript: GIVES_NAME });
+  expect(await env.DB.prepare("SELECT answers FROM calls").first("answers")).toContain("Farhan");
+  await run("UPDATE people SET name = 'Kunal Vohra' WHERE id = ?1", PERSON);
+  const kept = (part: string) =>
+    keepCaller(env.DB, CARE, { id, caller: { name: "In a hurry", part, goes_well: "It is quick." } }, NEHA);
+  for (const part of ["You are Farhan.", "You are Kunal."])
+    expect(await kept(part)).toEqual({ outcome: "wrong", why: { at: "part", why: "person" } });
+  expect(await kept("You have two minutes.")).toEqual({ outcome: "done" });
 });
 
 describe("a write let in by whose call it was", () => {
