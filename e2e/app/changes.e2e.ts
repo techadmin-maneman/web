@@ -59,7 +59,14 @@ test("C7: a visit more than 24 hours out moves for free, its payment carried ove
   await scan(page);
   await sheet.getByRole("button", { name: appCopy.change.move.pick }).click();
   // The furthest day, so the visit stays more than 24 hours out for the cancel below.
+  const moves: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/reschedule")) moves.push(request.url());
+  });
   await pickAnother(page, "last");
+  // The review stands where Continue stood: a tap already on its way confirms nothing.
+  await page.getByRole("button", { name: appCopy.change.confirmMove }).click({ force: true });
+  expect(moves).toEqual([]);
   // Nothing to pay for a free move: what was paid carries over, and nothing asks to pay.
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
   await expect(pay.getByText("Service visit · moved")).toBeVisible();

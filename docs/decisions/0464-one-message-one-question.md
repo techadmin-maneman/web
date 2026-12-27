@@ -27,7 +27,7 @@ nobody had started showed a tick.
    state with an icon. A form's refusal is one, just above its buttons (`Refused`). `ProblemCard` draws it. A line beside
    its own field or row is an `InlineMessage`, whose icon tells an error from a change saved.
 4. **What is coming is drawn in its shape**, after 200 ms, and what comes fades in over it. What did not come is one line
-   on a tint with Try again beside it, and the words beside that button do not say it too. A box of a form is waited for
+   on a tint with Try again beside it, and a line that ends in just those words drops them. A box of a form is waited for
    by a box's shape, so nothing beneath it moves; a list, a record or a page, whose length is its data's, by rows.
 5. **One empty look on a tint, in two sizes.** The tick is only for a list that was worked through.
 6. **One failure screen** (`Broken`), one line across the window (`Banner`) and one ending (`Outcome`), whose disc is

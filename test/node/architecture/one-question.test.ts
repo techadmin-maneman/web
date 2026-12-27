@@ -30,7 +30,7 @@ function answersNo(file: string): boolean {
 }
 
 /** Sheets that ask in a step of their own, and must say so. */
-const ASK_IN_A_STEP = ["apps/app/src/booking/ChangeSheet.tsx"];
+const ASK_IN_A_STEP = ["apps/app/src/booking/BookingSheet.tsx", "apps/app/src/booking/ChangeSheet.tsx"];
 
 describe("a question", () => {
   it("is asked by the library's own part alone", () => {
