@@ -193,9 +193,11 @@
     outline-offset: var(--focus-inset);
   }
 
-  /* The clear outlines here and on the band are drawn in high contrast colours, which take grounds and shadows away. */
+  /* The clear outlines here and on the band are drawn in high contrast colours, which take grounds and shadows away: this
+     one inside its tile, clear of the band's lines. */
   .today {
     outline: var(--focus-width) solid transparent;
+    outline-offset: calc(2 * var(--focus-inset));
     box-shadow: inset 0 0 0 calc(var(--hairline) * 1.5) var(--ui-line-control);
   }
 
@@ -220,7 +222,7 @@
     background: linear-gradient(var(--ui-pressed) 0 0) right / 50% 100% no-repeat content-box;
   }
 
-  .joined.last {
+  .last {
     background-position: left;
   }
 

@@ -156,5 +156,11 @@ test("tells today, the days chosen and those between in high contrast colours", 
   expect(await lookOf("2026-12-01")).toEqual({ isHeavy: true, isRinged: false, isInBand: false });
   expect(await lookOf("2026-12-10")).toEqual({ isHeavy: false, isRinged: false, isInBand: true });
   expect(await lookOf("2026-12-14")).toEqual({ isHeavy: false, isRinged: true, isInBand: true });
+  // Its own ring stands inside its tile, or it would be one more box of the band.
+  const { offset, width } = await panel.locator('[data-day="2026-12-14"]').evaluate((node) => {
+    const { outlineOffset, outlineWidth } = getComputedStyle(node);
+    return { offset: parseFloat(outlineOffset), width: parseFloat(outlineWidth) };
+  });
+  expect(offset + width).toBeLessThanOrEqual(-2);
   expect(await lookOf("2027-01-05")).toEqual({ isHeavy: false, isRinged: false, isInBand: false });
 });
