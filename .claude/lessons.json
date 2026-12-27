@@ -9078,6 +9078,20 @@
    "added": "2026-12-27",
    "ref": "e2e/site-sizes.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M764",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a shared part that shares out a line's width (a track, a row of tabs) is measured on every screen that draws it, with the longest words its data can hold, at 320 to 1440 px and text at 100, 130 and 200%: a cap on its words only moves the width at which it fails",
+   "source": "PR 1200, rounds 1 to 3",
+   "added": "2026-12-27",
+   "ref": "e2e/tracks.ts",
+   "automate": "test"
   }
  ]
 }
