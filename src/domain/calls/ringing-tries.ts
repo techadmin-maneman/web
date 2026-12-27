@@ -116,19 +116,8 @@ export type TryRung = "calling" | "placing" | "not_placed" | "held";
  */
 export async function ringTry(ringing: Ringing, given: TryToRing): Promise<TryRung> {
   const { db, provider, now } = ringing;
-  const notPlaced = db
-    .prepare("UPDATE call_tries SET state = 'not_placed', ended_at = ?2 WHERE id = ?1 AND state = 'placing'")
-    .bind(given.id, now.toISOString());
-  let readied: AgentVersion | "held" | null;
-  let agent: AgentVersion | null;
-  try {
-    readied = await readiedAlone(ringing, given);
-    agent = readied === "held" || !(await given.mayStill()) ? null : readied;
-  } catch (error) {
-    // Nobody was rung: left as `placing`, it would keep the phone from the next try.
-    await notPlaced.run();
-    throw error;
-  }
+  const readied = await readiedAlone(ringing, given);
+  const agent = readied === "held" || !(await given.mayStill()) ? null : readied;
   const placed =
     agent === null ? null : await provider.placeTry({ ...given.call, reference: referenceOfTry(given.id) }, agent);
   if (placed?.state === "unknown") return "placing";
@@ -141,7 +130,9 @@ export async function ringTry(ringing: Ringing, given: TryToRing): Promise<TryRu
   }
   if (placed !== null) ringing.log.warn("call_try_not_placed", placed);
   await db.batch([
-    notPlaced,
+    db
+      .prepare("UPDATE call_tries SET state = 'not_placed', ended_at = ?2 WHERE id = ?1 AND state = 'placing'")
+      .bind(given.id, now.toISOString()),
     // Its version is not there any more: the next try saves it again.
     ...(placed?.state === "gone" && agent !== null
       ? [
