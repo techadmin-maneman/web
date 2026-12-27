@@ -97,6 +97,7 @@ const AT_REST = new Set([
   "apps/ops/src/styles/tokens.css --loading-ground",
   "apps/ops/src/styles/tokens.css --segmented-lit",
   "apps/ops/src/styles/tokens.css --segmented-track",
+  "site/src/styles/global.css --segmented-track",
 ]);
 
 /** The shared inks each class of a stylesheet composes, by the class. */
