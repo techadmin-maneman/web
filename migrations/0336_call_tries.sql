@@ -46,6 +46,7 @@ CREATE INDEX call_tries_open ON call_tries (placed_at) WHERE state IN ('placing'
 CREATE UNIQUE INDEX call_tries_by_call ON call_tries (provider, provider_call_id) WHERE provider_call_id IS NOT NULL;
 
 -- Four callers for each kind that came ready, kept by nobody: `ready` says so. One of the team's own by the same name stays.
+-- backfill: 20 rows, two index entries each.
 INSERT INTO call_callers (id, kind_id, name, part, goes_well, kept_by, kept_at)
 SELECT column1, column2, column3, column4, column5, 'ready', strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM (VALUES
   ('demo_booking_1', 'demo_booking', 'Asks the price twice',

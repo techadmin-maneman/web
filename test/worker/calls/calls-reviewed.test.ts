@@ -279,7 +279,8 @@ describe("a write let in by whose call it was", () => {
   };
   const left = async () =>
     env.DB.prepare(
-      `SELECT (SELECT COUNT(*) FROM call_reviews) + (SELECT COUNT(*) FROM call_callers) + (SELECT SUM(reviews) FROM calls)
+      `SELECT (SELECT COUNT(*) FROM call_reviews) + (SELECT COUNT(*) FROM call_callers WHERE kept_by <> 'ready')
+         + (SELECT SUM(reviews) FROM calls)
          + (SELECT COUNT(*) FROM audit_log WHERE action LIKE 'call.%') AS n`,
     ).first("n");
 
@@ -303,7 +304,7 @@ describe("a write let in by whose call it was", () => {
     const caller = { ...CALLER, part: `You are at ${why === "person" ? "work, Kabir" : "Kabir House, in Kabir"}.` };
     const kept = await keepCaller(onceItWrites(add), await inTheirCity(id), { id, caller }, NEHA);
     expect(kept).toEqual({ outcome: "wrong", why: { at: "part", why } });
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_callers").first("n")).toBe(0);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_callers WHERE kept_by <> 'ready'").first("n")).toBe(0);
   });
 
   it.each(Object.keys(WRITES))("is made, as a %s, where nothing changed", async (write) => {

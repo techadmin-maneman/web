@@ -38,7 +38,7 @@ const rung = (caller: string, on: TriedVersion, score: number, { at = 0, lines =
     broken: broken === undefined ? [] : [{ rule: 0, why: broken }],
   },
 });
-/** The owner's example: three of four rung on the new words, and all four on those calls go by. */
+/** Three of four rung on the new words, and all four on those calls go by. */
 const EXAMPLE = [
   ...[rung("busy", live, 80), rung("at_home", live, 80), rung("price", live, 75), rung("hindi", live, 75)],
   ...[rung("busy", draft, 70), rung("at_home", draft, 80), rung("price", draft, 88)],
@@ -158,10 +158,12 @@ describe("what changed", () => {
 
   it("is the line that fell most of a worse call, whatever another gained", () => {
     const was = { a: ["no"], b: ["yes"], c: ["yes"], d: ["yes"] } as const;
-    const is = {
-      ...{ a: ["yes", "Gained."], b: ["partly", "Half."] },
-      ...{ c: ["no", "It asked for a day."], d: ["no", "Later."] },
-    } as const;
+    const is: Of["lines"] = {
+      a: ["yes", "Gained."],
+      b: ["partly", "Half."],
+      c: ["no", "It asked for a day."],
+      d: ["no", "Later."],
+    };
     expect(whyOf(was, is, [75, 38])).toBe("It asked for a day.");
   });
 

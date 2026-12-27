@@ -61,6 +61,8 @@ console.log(`${base}'s code, with this branch's migrations, in ${deployed}`);
 // Seven name every service, price, Books item or use of the kit that a service visit has, and a newer schema sells one
 // more (docs/decisions/0406-service-your-own-patch.md): the deployed code lists it for ops, offers it to no client, and
 // would sell it only to a client who names it, which no screen of ours does.
+// Three count every caller there is to play, and a newer schema brings some of its own
+// (docs/decisions/0467-a-change-is-tried-first.md): the deployed code only adds one, and lists none.
 const NEWER_SCHEMA_TESTS = [
   "restoring the whole database",
   "starts from a row in every table",
@@ -83,6 +85,9 @@ const NEWER_SCHEMA_TESTS = [
   "is found by its name, whatever its case, and kept, so the invoice pass bills on it",
   "follows a service the console holds, retired or not, and refuses a pair it does not, whatever the book prices",
   "lists every service the price book prices that uses the kit: no consultation, which uses nothing",
+  "is its kind's, once however often it is sent, and outlives the call",
+  "says nothing of the person: no name, number or place",
+  "is not made, as a .+, where .+ meanwhile",
 ];
 const skipNewerSchemaTests = `^(?!.*(${NEWER_SCHEMA_TESTS.join("|")})).*$`;
 

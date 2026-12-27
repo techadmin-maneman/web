@@ -50,7 +50,7 @@ const send = async (app: App, act: string, body: object) => {
   return { status: response.status, said: [error?.code, ...(error?.fields ?? [])], answered };
 };
 const AGREED = { over: 0, verdict: { what: "agreed" } };
-const kept = () => env.DB.prepare("SELECT name, part FROM call_callers").all();
+const kept = () => env.DB.prepare("SELECT name, part FROM call_callers WHERE kept_by <> 'ready'").all();
 
 beforeEach(async () => {
   const ringing = await aCallOfAKind(SHAPE);
