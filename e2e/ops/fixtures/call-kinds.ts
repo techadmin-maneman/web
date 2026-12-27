@@ -92,7 +92,7 @@ const AT_REST: Tries = {
 /** One test call read whole, scored on the newest words. */
 export const TEST_CALL: NonNullable<Tries["latest"]> = {
   ...{ id: "33333333-3333-4333-8333-000000000001", caller: PRICE.name, staff: NEHA.by, language: "hi" },
-  ...{ state: "scored", placed_at: "2026-12-24T06:50:00.000Z", seconds: 130, voice: "asha" },
+  ...{ state: "scored", placed_at: "2026-12-24T06:50:00.000Z", seconds: 130, note: null },
   ...{ score: 88, words: "newest", broken: [] },
   lines: [
     { question: "Were its facts right?", answer: "yes", why: null },

@@ -49505,8 +49505,7 @@ export interface components {
                 placed_at: string;
                 seconds: number | null;
                 score: number | null;
-                /** @description The one it was rung with. */
-                voice: ("asha" | "meera") | null;
+                note: string | null;
                 /**
                  * @description Those it was rung by, against the newest as they are now.
                  * @enum {string}

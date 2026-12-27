@@ -15,11 +15,8 @@ export type Trying =
   | { readonly at: "form"; readonly came: Came | null }
   /** The press is on its way: the drawer stays until it is answered. */
   | { readonly at: "sending"; readonly id: string }
-  /**
-   * The phone rings, or may until `isPlaced`, once we were told it does. `lost` counts the reads that found no such call,
-   * where the press was not answered.
-   */
-  | { readonly at: "ringing"; readonly id: string; readonly isPlaced: boolean; readonly lost: number }
+  /** The phone rings, or may. `lost` counts the reads that found no such call, where the press was not answered. */
+  | { readonly at: "ringing"; readonly id: string; readonly lost: number }
   | { readonly at: "ended"; readonly tried: TryRead };
 
 export const TO_RING: Trying = { at: "form", came: null };
@@ -37,12 +34,11 @@ export function afterPress(now: Trying, answer: Pressed): Trying {
   if (now.at !== "sending") return now;
   if (answer.ok) {
     const { state } = answer.body;
-    if (state !== "calling" && state !== "placing") return back({ why: state });
-    return { at: "ringing", id: now.id, isPlaced: state === "calling", lost: 0 };
+    return state === "calling" || state === "placing" ? { at: "ringing", id: now.id, lost: 0 } : back({ why: state });
   }
   const { code, fields } = answer;
   // A keyed write is `offline` once it was answered and the answer's body was lost (packages/web-kit/api.ts).
-  if (mayBeIn(code) || code === "offline") return { at: "ringing", id: now.id, isPlaced: false, lost: 0 };
+  if (mayBeIn(code) || code === "offline") return { at: "ringing", id: now.id, lost: 0 };
   if (code === "window_closed") return back({ why: "closed" });
   // Its words are not ready, which the kind read again shows; else the caller or the phone is not there.
   const isOfKind = code === "invalid_request" && fields?.[0] !== "to" && fields?.[0] !== "caller";
@@ -56,10 +52,10 @@ export function afterRead(now: Trying, id: string, read: Pick<Tries, "latest"> |
   if (latest?.id !== id)
     return now.lost + 1 < NEVER_CAME ? { ...now, lost: now.lost + 1 } : back({ why: "not_placed" });
   const { state } = latest;
-  if (state === "placing" || state === "calling") return { ...now, isPlaced: state === "calling" };
+  if (state === "placing" || state === "calling") return now;
   return state === "scored" ? { at: "ended", tried: latest } : back({ why: state });
 }
 
-/** Asked for long enough: one that rang has its score on the page once it comes, and of any other nothing is known. */
+/** Asked for long enough: its score is on the page once it comes. */
 export const gaveUp = (now: Trying, id: string): Trying =>
-  now.at === "ringing" && now.id === id ? back({ why: now.isPlaced ? "later" : "not_known" }) : now;
+  now.at === "ringing" && now.id === id ? back({ why: "later" }) : now;

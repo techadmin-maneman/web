@@ -4,7 +4,6 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, Select } from "@maneman/ui/Field";
 import { Notice } from "@maneman/ui/Notice";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
@@ -81,13 +80,11 @@ function Asked(props: {
   readonly phones: Choices;
   readonly callers: Tries["callers"];
   readonly chosen: Chosen;
-  /** Who plays the caller; null for the reader, and while nobody is chosen. */
-  readonly who: string | null;
   readonly isMissing: boolean;
   readonly isBusy: boolean;
   readonly onChange: (next: Partial<Chosen>) => void;
 }) {
-  const { phones, callers, chosen, who, isMissing, isBusy, onChange } = props;
+  const { phones, callers, chosen, isMissing, isBusy, onChange } = props;
   const part = callers.find(({ id }) => id === chosen.caller)?.part ?? null;
   return (
     <>
@@ -112,7 +109,7 @@ function Asked(props: {
           }}
         />
         <Choose
-          label={copy.play(who)}
+          label={copy.play}
           value={chosen.caller}
           choices={callers.map(({ id, name }) => [id, name])}
           disabled={isBusy}
@@ -123,7 +120,7 @@ function Asked(props: {
       </div>
       {part !== null && (
         <section className={form.group}>
-          <h3 className={typeLook("card", form.ruleTitle)}>{copy.part(who)}</h3>
+          <h3 className={typeLook("card", form.ruleTitle)}>{copy.part}</h3>
           <NumberedSteps steps={part.split("\n")} />
         </section>
       )}
@@ -232,22 +229,17 @@ const cameWords = (came: Came, who: string | null): string | null => {
   return came.why === "refused" ? errorText(copy.errors(who), came) : copy.came[came.why];
 };
 
-/**
- * What takes the place of what was pressed is read from the top, by the keyboard too: the score, the form again, or why
- * there is no Ring now.
- */
-function useFromTheTop(titleId: string, shows: "score" | "form" | "why not"): void {
-  const last = useRef(shows);
+/** The score in the form's place, or the form again: read from its top, by the keyboard too, as what was pressed has gone. */
+function useFromTheTop(titleId: string, isEnded: boolean): void {
+  const was = useRef(isEnded);
   useEffect(() => {
-    const was = last.current;
-    last.current = shows;
-    // The form as it opens has the keyboard where the drawer put it.
-    if (was === shows || (was === "why not" && shows === "form")) return;
+    if (was.current === isEnded) return;
+    was.current = isEnded;
     const title = document.getElementById(titleId);
     const body = title?.closest("dialog")?.querySelector("[data-drawer-body]");
     if (body) body.scrollTop = 0;
     focusIfLost(title);
-  }, [titleId, shows]);
+  }, [titleId, isEnded]);
 }
 
 interface Read {
@@ -257,11 +249,11 @@ interface Read {
 }
 const whose = (email: string, me: string | null) => (email === me ? null : staffFirstName(email));
 
-function Ended({ tries, me, tried }: Omit<Read, "kind"> & { readonly tried: TryRead }) {
+function Ended({ kind, tries, me, tried }: Read & { readonly tried: TryRead }) {
   const who = whose(tried.staff, me);
   const name = tries.callers.find(({ id }) => id === tried.caller)?.name ?? "";
   const under = `${copy.phone(who)}, ${calls.length(tried.seconds ?? 0)}. ${copy.played(who, name)}`;
-  return <TryResult {...{ tries, tried, under }} />;
+  return <TryResult {...{ kind, tries, tried, under }} />;
 }
 
 /** The reader's own phone, in Hindi, as the first caller not rung, until they choose otherwise. */
@@ -303,13 +295,12 @@ function ToRing(
       {words !== null && !isClosed && <Told tone="bad" words={words} />}
       {tries.phones.length === 0 && <Notice tone="warning">{copy.noPhones}</Notice>}
       {tries.callers.length === 0 ? (
-        <EmptyState look="line" line={copy.noCallers} />
+        <p className={typeLook("body")}>{copy.noCallers}</p>
       ) : (
         <Asked
           {...{ chosen, isMissing, isBusy, onChange }}
           phones={phonesOf(tries.phones, me)}
           callers={tries.callers}
-          who={chosen.to === "" ? null : whose(chosen.to, me)}
         />
       )}
     </>
@@ -326,12 +317,11 @@ export function TestKind(props: Props) {
   const [isMissing, setMissing] = useState(false);
   const { stands, read, rung, ring, again } = useTrying(props, reread);
   const titleId = useId();
+  useFromTheTop(titleId, stands.at === "ended");
   const tries = signedIn.state === "loading" ? null : valueOfLoad(loaded);
   const chosen = tries === null ? null : chosenFrom(tries, me, given);
   const canRing =
     tries !== null && isReady(kind) && !isShut(stands, tries) && tries.callers.length > 0 && tries.phones.length > 0;
-  const isForm = canRing ? "form" : "why not";
-  useFromTheTop(titleId, stands.at === "ended" ? "score" : isForm);
   const press = () => {
     if (chosen === null) return;
     setGiven(chosen);
@@ -358,7 +348,9 @@ export function TestKind(props: Props) {
     <Drawer {...{ titleId, foot, onClose }} title={copy.button} sub={kind.name} busy={stands.at === "sending"}>
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state !== "failed" && tries === null && <PanelLoading />}
-      {tries !== null && stands.at === "ended" && <Ended me={me} tries={read ?? tries} tried={stands.tried} />}
+      {tries !== null && stands.at === "ended" && (
+        <Ended {...{ kind, me }} tries={read ?? tries} tried={stands.tried} />
+      )}
       {tries !== null && chosen !== null && stands.at !== "ended" && (
         <ToRing
           {...{ kind, tries, me, stands, rung, chosen, isMissing }}

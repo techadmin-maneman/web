@@ -77,7 +77,7 @@ export interface TryShown extends Pick<Rows["call_tries"], "id" | "staff" | "pla
   readonly caller: string;
   readonly seconds: number | null;
   readonly score: number | null;
-  readonly voice: CallKindShape["voice"];
+  readonly note: string | null;
   readonly words: (typeof TRIED_WORDS)[number];
   readonly lines: { readonly question: string; readonly answer: LineAnswer; readonly why: string | null }[];
   readonly broken: { readonly rule: string; readonly why: string | null }[];
@@ -97,15 +97,15 @@ export async function tryShown(db: D1Database, kind: Versions, named: string | n
     .bind(...(named === null ? [kind.id] : [kind.id, named]))
     .first<Rows["call_tries"] & Pick<TryShown, "language" | "state">>();
   if (row === null) return null;
-  const { id, staff, language, state, placed_at, caller_id: caller, seconds, score } = row;
-  const { scorecard, never, finds, voice } = shapeOf(row);
+  const { id, staff, language, state, placed_at, caller_id: caller, seconds, score, note } = row;
+  const { scorecard, never, finds } = shapeOf(row);
   const scored = row.scored === null ? null : storedJson(FirstScore, row.scored, "call_tries.scored");
   const answers = row.found === null ? null : storedJson(Found, row.found, "call_tries.found");
   const [newest, live] = await Promise.all([saidHash(newestOf(kind).shape), triedVersion(kind.live)]);
   const older = row.said === live?.said ? "on_calls" : "earlier";
   const byLine = new Map(scored?.lines.map((line) => [line.key, line]));
   return {
-    ...{ id, staff, language, state, placed_at, caller, seconds, score, voice },
+    ...{ id, staff, language, state, placed_at, caller, seconds, score, note },
     words: row.said === newest ? "newest" : older,
     lines: scorecard.flatMap(({ key, question }) => {
       const line = byLine.get(key);

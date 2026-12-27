@@ -12,7 +12,7 @@ import {
 } from "../../apps/ops/src/call-kinds/trying.ts";
 
 const sending = (id: string): Trying => ({ at: "sending", id });
-const ringing = (id: string, lost = 0): Trying => ({ at: "ringing", id, isPlaced: false, lost });
+const ringing = (id: string, lost = 0): Trying => ({ at: "ringing", id, lost });
 const read = (id: string, state: TryRead["state"]) => ({ latest: { id, state } as TryRead });
 const cameOf = (now: Trying) => (now.at === "form" ? (now.came?.why ?? null) : now.at);
 
@@ -56,8 +56,6 @@ it("never leaves one that may ring but for its own end, whatever comes and in wh
     let nth = 0;
     /** Every call pressed, by whether it is known to be over. */
     const over = new Map<string, boolean>();
-    /** Whether we were last told that the one asked after rings. */
-    let isPlaced = false;
     for (let step = 0; step < 30; step += 1) {
       const was = now;
       const own = was.at === "sending" || was.at === "ringing" ? was.id : null;
@@ -67,12 +65,9 @@ it("never leaves one that may ring but for its own end, whatever comes and in wh
         now = sending(`t${String((nth += 1))}`);
         over.set(`t${String(nth)}`, false);
       }
-      const open = pick(["placing", "calling"] as const);
-      if (turn === "answer") now = afterPress(was, { ok: true, body: { state: open } });
+      if (turn === "answer") now = afterPress(was, { ok: true, body: { state: pick(["calling", "placing"]) } });
       if (turn === "lost") now = afterPress(was, { ok: false, code: pick(["unconfirmed", "offline"]) });
-      if (turn === "reading") now = afterRead(was, id, read(id, open));
-      if (was.at === "sending") isPlaced = turn === "answer" && open === "calling";
-      if (was.at === "ringing" && turn === "reading" && id === own) isPlaced = open === "calling";
+      if (turn === "reading") now = afterRead(was, id, read(id, pick(["placing", "calling"])));
       if (turn === "failed") now = afterRead(was, id, null);
       if (turn === "ends") {
         now = afterRead(was, id, read(id, pick(ENDS)));
@@ -82,8 +77,6 @@ it("never leaves one that may ring but for its own end, whatever comes and in wh
       if (turn === "again" && was.at === "ended") now = TO_RING;
       const isLeft = own !== null && (now.at === "form" || now.at === "ended");
       if (isLeft && turn !== "late") expect([seed, step, over.get(own)]).toEqual([seed, step, true]);
-      if (isLeft && turn === "late")
-        expect([seed, step, cameOf(now)]).toEqual([seed, step, isPlaced ? "later" : "not_known"]);
       if (now.at === "ended" && was.at !== "ended") expect(now.tried.id).toBe(own);
     }
   }

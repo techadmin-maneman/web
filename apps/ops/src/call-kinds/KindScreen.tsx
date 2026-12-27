@@ -165,7 +165,7 @@ export function KindPage({ kind, onKind }: PageProps) {
         <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
       </>
     ),
-    test: <LatestTest loaded={loaded} onRetry={retry} />,
+    test: <LatestTest kind={shown} loaded={loaded} onRetry={retry} />,
   };
   return (
     <div className={styles.column}>

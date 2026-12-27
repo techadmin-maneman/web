@@ -11,7 +11,7 @@ import { calls } from "../content/calls.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
-import type { Tries } from "./kinds-api.ts";
+import type { Kind, Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 import styles from "./tries.module.css";
@@ -27,7 +27,7 @@ function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
 const isTested = ({ callers, alone }: Tries): boolean =>
   callers.some(({ now, next }) => (alone === "nothing_new" ? now : next) !== null);
 
-function Latest({ tries, tried }: { readonly tries: Tries; readonly tried: TryRead }) {
+function Latest({ kind, tries, tried }: { readonly kind: Kind; readonly tries: Tries; readonly tried: TryRead }) {
   return (
     <div className={scored.inset}>
       {!isTested(tries) && (
@@ -35,13 +35,17 @@ function Latest({ tries, tried }: { readonly tries: Tries; readonly tried: TryRe
           <Badge tone="attention">{copy.approve.notTested}</Badge>
         </p>
       )}
-      <TryResult tries={tries} tried={tried} under={underOf(tried)} />
+      <TryResult kind={kind} tries={tries} tried={tried} under={underOf(tried)} />
     </div>
   );
 }
 
-export function LatestTest(props: { readonly loaded: Loaded<Tries>; readonly onRetry: () => void }) {
-  const { loaded, onRetry } = props;
+export function LatestTest(props: {
+  readonly kind: Kind;
+  readonly loaded: Loaded<Tries>;
+  readonly onRetry: () => void;
+}) {
+  const { kind, loaded, onRetry } = props;
   return (
     <Panel titleId="test" title={copy.latestTest}>
       {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={onRetry} />}
@@ -49,7 +53,7 @@ export function LatestTest(props: { readonly loaded: Loaded<Tries>; readonly onR
         (loaded.value.latest === null ? (
           <EmptyState look="line" line={copy.notRung} />
         ) : (
-          <Latest tries={loaded.value} tried={loaded.value.latest} />
+          <Latest kind={kind} tries={loaded.value} tried={loaded.value.latest} />
         ))}
     </Panel>
   );

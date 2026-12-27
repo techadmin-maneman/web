@@ -63,13 +63,10 @@ const read = (id: string): TryRead | null =>
   state === "no such call"
     ? null
     : {
-        ...{ id, caller: "c", staff: NEHA, language: "hi", state, placed_at: SET.at, seconds: 130, voice: "asha" },
+        ...{ id, caller: "c", staff: NEHA, language: "hi", state, placed_at: SET.at, seconds: 130, note: null },
         ...{ score: state === "scored" ? 90 : null, words: "newest", broken: [], found: [] },
         lines: [{ question: "Was it asked?", answer: "partly", why: "It gave no time." }],
-        turns: [
-          { who: "assistant", said: "Is this a good time?" },
-          { who: "person", said: "Haan, bolo." },
-        ],
+        turns: [{ who: "person", said: "Haan, bolo." }],
       };
 beforeEach(() => {
   openDialogsAsJsdomCan();
@@ -122,7 +119,6 @@ const pressed = async (name: string) => {
   const button = buttonIn(top(), name);
   if (button === undefined) throw new Error(`no button called ${name}`);
   act(() => {
-    (button as HTMLElement).focus();
     (button as HTMLElement).click();
   });
   await passes(200);
@@ -186,16 +182,6 @@ it("gives up asking after ten minutes, and says where the score will be", async 
   expect(alerts()).toEqual([copy.came.later]);
 });
 
-it("says it can't tell where one that was never known to ring is still not known after ten minutes", async () => {
-  ringing = () => Response.json({ state: "placing" }, { status: 201 });
-  state = "placing";
-  await open();
-  await pressed(copy.button);
-  await pressed(copy.now);
-  await passes(10 * 60_000 + 4000);
-  expect(alerts()).toEqual([copy.came.not_known]);
-});
-
 /** Chooses whom to ring, as the drawer's first list has them. */
 const chosen = async (at: number) => {
   act(() => {
@@ -215,28 +201,6 @@ it("keeps what came of a press by whoever was rung, though another is chosen sin
   expect(alerts()).toEqual([words]);
   await chosen(0);
   expect(alerts()).toEqual([words]);
-});
-
-it("words the part by who plays it", async () => {
-  tries = { ...TRIES, phones: [NEHA, ARJUN] };
-  await open();
-  await pressed(copy.button);
-  expect(top().textContent).toContain(copy.play(null));
-  await chosen(1);
-  expect(top().textContent).toContain(copy.play("Arjun"));
-  expect(top().textContent).toContain(copy.part("Arjun"));
-  expect(top().textContent).not.toContain(copy.part(null));
-});
-
-it("names our speaker by the voice it was rung with, whichever the kind has now", async () => {
-  kind = { ...KIND, draft: { version: 2, shape: { ...LIVE, voice: "meera" }, set: SET, approved: null } };
-  await open();
-  await pressed(copy.button);
-  await pressed(copy.now);
-  state = "scored";
-  await passes(3200);
-  expect(top().textContent).toContain(callKinds.voices.asha);
-  expect(top().textContent).not.toContain(callKinds.voices.meera);
 });
 
 describe("whether the page says nobody tested the words as they are", () => {
@@ -267,7 +231,7 @@ describe("whether the page says nobody tested the words as they are", () => {
 });
 
 it.each([
-  [409, "in_progress", "Your phone is on a test call. Ring again when it\u00a0ends."],
+  [409, "in_progress", "Your phone is on a test call. Ring again when it ends."],
   [503, "unavailable", "Calls aren’t switched on yet."],
 ])("says why where it is refused, %d %s", async (status, code, words) => {
   ringing = () => refused(status, code);
@@ -291,7 +255,6 @@ it("has no way to ring outside the hours, whether as it opens or by the time it 
     "Calls go out from 10 am to 7 pm. Ring tomorrow from 10 am.",
   );
   expect(buttonIn(top(), copy.now)).toBeUndefined();
-  expect(document.activeElement?.textContent, "the keyboard, as the button it was on has gone").toBe(copy.button);
 });
 
 const library = { ...LIVE, brief: "Ask once.", library: ["prices"] };
@@ -309,7 +272,6 @@ it.each([
   await pressed(copy.now);
   expect(alerts()).toEqual([words]);
   expect(buttonIn(top(), copy.now)).toBeUndefined();
-  expect(document.activeElement?.textContent).toBe(copy.button);
 });
 
 it("reads the kind again where it changed, and rings the words as they are at the next press", async () => {

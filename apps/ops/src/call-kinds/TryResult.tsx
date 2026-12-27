@@ -11,19 +11,21 @@ import { CallTurns } from "../lib/CallTurns.tsx";
 import { foundWords } from "../lib/found-answer.ts";
 import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
+import { newestShape } from "./came-first.ts";
 import red from "./kind-changes.module.css";
-import type { Tries } from "./kinds-api.ts";
+import type { Kind, Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import styles from "./tries.module.css";
 
 const { page } = calls;
 const small = typeLook("secondary", styles.quiet);
 
-/** What was said on one: ours by the voice it was rung with, and whose phone it was. */
-function TryTurns({ tried: { turns, voice, staff } }: { readonly tried: TryRead }) {
-  if (turns.length === 0) return <p className={small}>{page.noWords}</p>;
+/** What was said on one: ours by the voice the kind has, and whose phone it was. */
+function TryTurns({ kind, tried }: { readonly kind: Kind; readonly tried: TryRead }) {
+  const { voice } = newestShape(kind);
+  if (tried.turns.length === 0) return <p className={small}>{page.noWords}</p>;
   const agent = voice === null ? page.assistant : callKinds.voices[voice];
-  return <CallTurns turns={turns} agent={agent} person={staffFirstName(staff)} />;
+  return <CallTurns turns={tried.turns} agent={agent} person={staffFirstName(tried.staff)} />;
 }
 
 /** The score its caller has on the words calls go by, to hold a new one against; null where the two are not compared. */
@@ -33,12 +35,13 @@ const scoreNow = ({ callers, alone }: Tries, { caller, words }: TryRead): number
 const isBad = (answer: string): boolean => answer === "no" || answer === "partly";
 
 export function TryResult(props: {
+  readonly kind: Kind;
   readonly tries: Tries;
   readonly tried: TryRead;
   /** Whose phone it was, and when. */
   readonly under: string;
 }) {
-  const { tries, tried, under } = props;
+  const { kind, tries, tried, under } = props;
   const { score, broken, found } = tried;
   const lines = tried.lines.toSorted((one, other) => Number(isBad(other.answer)) - Number(isBad(one.answer)));
   return (
@@ -75,7 +78,7 @@ export function TryResult(props: {
         </>
       )}
       <h3 className={typeLook("body", classes(strong, styles.part))}>{page.said}</h3>
-      <TryTurns tried={tried} />
+      <TryTurns kind={kind} tried={tried} />
     </>
   );
 }
