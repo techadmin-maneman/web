@@ -188,7 +188,7 @@ describe("a caller kept", () => {
   });
 });
 
-it("hears Diya where she says her name, and not where something was given", () => {
+it("hears Diya where it is said as a name, and not where something was given", () => {
   const refusedAs = (part: string) =>
     callerRefusal({ ...CALLER, part }, { name: "Diya Anand", places: [] })?.why ?? null;
   expect([refusedAs("मेरा नाम दिया है।"), refusedAs("समय दिया है।")]).toEqual(["person", null]);
