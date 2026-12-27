@@ -4,9 +4,11 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { empty } from "./answer.ts";
 import { answer, fails, json } from "./fixtures.ts";
 import { DEMO_BOOKING, TEST_CALL, TRIES, type Kind, type Tries } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
+import { calls } from "../../apps/ops/src/content/calls.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 
 const ME = "ops@localhost";
@@ -27,6 +29,7 @@ class Server {
   answers: (route: Route) => Promise<void> = json({ state: "calling" }, 201);
   rung: { id: string; caller: string; to: string; language: string; revision: string }[] = [];
   approved: unknown[] = [];
+  added: { name: string; part: string; goes_well: string }[] = [];
   isOver = false;
   /** Whether one that ended since the last read did worse, for which the approval on its way is refused. */
   isWorse = false;
@@ -51,6 +54,10 @@ class Server {
           ...{ is: isTried ? is : "not_rung", why: null, broken: [], now: ON_CALLS },
           next: isTried ? { id: `${last}${is}`, score } : null,
         },
+        ...this.added.map((each) => ({
+          ...{ ...each, id: each.name, is: "not_rung" as const, why: null, broken: [] },
+          ...{ now: null, next: null },
+        })),
       ],
       latest: last !== undefined && (named === last || isTried) ? this.one(last) : null,
     };
@@ -77,6 +84,10 @@ class Server {
         this.rung.push(route.request().postDataJSON() as Server["rung"][number]);
         return this.answers(route);
       },
+      "POST /api/call-kinds/{kind}/callers": (route) => {
+        this.added.push(route.request().postDataJSON() as Server["added"][number]);
+        return empty()(route);
+      },
       "POST /api/call-kinds/{kind}/approve": (route) => {
         this.approved.push(route.request().postDataJSON());
         if (this.isWorse) return fails(409, "superseded")(route);
@@ -96,6 +107,12 @@ async function rings(page: Page) {
   await expect(drawer.getByText("Ask what a patch costs.")).toBeVisible();
   await button(page, copy.test.now).click();
   return drawer;
+}
+/** The page of how each caller did. */
+async function triesOf(page: Page, server: Server): Promise<void> {
+  await server.stands(page);
+  await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
+  await expect(button(page, copy.tries.add)).toBeVisible();
 }
 const latest = (page: Page) => page.getByRole("region", { name: copy.latestTest });
 
@@ -255,8 +272,7 @@ for (const width of [1440, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     const server = new Server();
-    await server.stands(page);
-    await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
+    await triesOf(page, server);
     const next = button(page, copy.tries.next);
     await expect(next).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
@@ -281,4 +297,60 @@ for (const width of [1440, 390]) {
     await expect(both.getByRole("heading", { name: copy.tries.side(copy.tries.columns.next, 88) })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
+
+  test(`adds a caller, who is then rung from the page, at ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const server = new Server();
+    await triesOf(page, server);
+    await button(page, copy.tries.add).click();
+    const drawer = drawerOf(page, copy.tries.add);
+    const { keep } = calls.page;
+    await drawer.getByLabel(keep.name, { exact: true }).fill("Wants it by a wedding");
+    await drawer.getByLabel(keep.part, { exact: true }).fill("Say you marry in three weeks.");
+    await drawer.getByLabel(keep.goesWell, { exact: true }).fill("It offers the first free day.");
+    expect(await axeViolations(page)).toEqual([]);
+    await drawer.getByRole("button", { name: copy.tries.add, exact: true }).click();
+    await expect(page.getByText(copy.tries.added, { exact: true })).toBeVisible();
+    await expect(drawer).toBeHidden();
+    expect(server.added).toHaveLength(1);
+    const row = width === 390 ? /^Wants it by a wedding/ : copy.tries.ring("Wants it by a wedding", false);
+    await page.getByRole("button", { name: row }).click();
+    await expect(drawerOf(page, copy.test.button).getByText("Say you marry in three weeks.")).toBeVisible();
+    expect(server.rung).toEqual([]);
+  });
 }
+
+test("has the score of a caller who did worse in bold, and an unrung name as heavy as the rest", async ({ page }) => {
+  const server = new Server();
+  server.rung = [{ id: TEST_CALL.id, caller: CALLER, to: ME, language: "hi", revision: DEMO_BOOKING.revision }];
+  server.isOver = server.isWorse = true;
+  server.added = [{ name: "Wants it by a wedding", part: "Say so.", goes_well: "" }];
+  await triesOf(page, server);
+  const weightOf = (words: string) =>
+    page
+      .getByRole("table")
+      .getByText(words, { exact: true })
+      .evaluate((each) => getComputedStyle(each).fontWeight);
+  expect(await weightOf("60")).toBe("600");
+  expect(await weightOf("Wants it by a wedding")).toBe(await weightOf(CALLER));
+});
+
+test("has both calls one at a time on a phone, by a switch clear of what is said over it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const server = new Server();
+  server.rung = [{ id: TEST_CALL.id, caller: CALLER, to: ME, language: "hi", revision: DEMO_BOOKING.revision }];
+  server.isOver = true;
+  await triesOf(page, server);
+  await page.getByRole("button", { name: CALLER }).click();
+  const both = drawerOf(page, CALLER);
+  const { side, columns, shortNow, is } = copy.tries;
+  const heading = (name: string) => both.getByRole("heading", { name, exact: true });
+  await expect(heading(side(columns.next, 88))).toBeVisible();
+  const said = await both.getByText(`${is.better}.`).boundingBox();
+  const track = await both.getByRole("radiogroup", { name: copy.version }).boundingBox();
+  if (said === null || track === null) throw new Error("the switch is not drawn");
+  expect(track.y - said.y - said.height).toBeGreaterThanOrEqual(12);
+  await both.getByRole("radio", { name: side(shortNow, ON_CALLS.score) }).click();
+  await expect(heading(side(columns.now, ON_CALLS.score))).toBeVisible();
+  await expect(heading(side(columns.next, 88))).toHaveCount(0);
+});
