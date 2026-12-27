@@ -86,19 +86,23 @@ interface Left {
 function Question(props: {
   readonly left: Left | null;
   readonly isHeld: RefObject<boolean>;
+  readonly isUnsure: boolean;
   readonly onAnswer: () => void;
 }) {
-  const { left, isHeld, onAnswer } = props;
+  const { left, isHeld, isUnsure, onAnswer } = props;
   const held = useContext(Held);
   useLayoutEffect(() => {
     isHeld.current = held;
   });
   if (left === null) return null;
-  const typed = left.what.filter((each) => each !== "choices");
+  const typed = left.what.flatMap((each) => (each === "choices" ? [] : [copy.unsaved.of[each]]));
+  const [choices, body] = isUnsure
+    ? [copy.unsaved.choicesUnsure, copy.unsaved.unsure]
+    : [copy.unsaved.choices, copy.unsaved.body];
   return (
     <ConfirmSheet
       title={copy.unsaved.asks}
-      body={typed.length === 0 ? copy.unsaved.choices : copy.unsaved.body(typed.map((each) => copy.unsaved.of[each]))}
+      body={typed.length === 0 ? choices : body(typed)}
       yes={copy.unsaved.yes}
       no={copy.unsaved.no}
       onYes={() => {
@@ -113,9 +117,9 @@ function Question(props: {
 /**
  * `leave` does what leaves the drawer, once asked where something typed would be lost; `within` holds its boxes, and
  * `question` is what asks, drawn after the drawer's rows so none of them moves. `closes` closes the drawer, and the
- * `close` given back does so once asked, as its cross and Escape do.
+ * `close` given back does so once asked, as its cross and Escape do. `isUnsure`: it was sent, and may have been saved.
  */
-export function useUnsaved(closes: () => void) {
+export function useUnsaved(closes: () => void, isUnsure = false) {
   const closing = useRef(closes);
   const isPhone = useIsPhone();
   const backClosesOnly = useRef(isPhone);
@@ -177,6 +181,7 @@ export function useUnsaved(closes: () => void) {
     <Question
       left={left}
       isHeld={isHeld}
+      isUnsure={isUnsure}
       onAnswer={() => {
         setLeft(null);
       }}

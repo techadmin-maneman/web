@@ -6,7 +6,7 @@ import { useHeldReads, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { go } from "@maneman/ui/router";
 import type { Failure } from "@maneman/web-kit/refusal";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import { whoami } from "../lib/access.ts";
 import { focusHead } from "../lib/focus-head.ts";
 import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
@@ -15,7 +15,7 @@ import { callsApi, type Call, type CallListed, type Line, type Rule, type Verdic
 import { wasTheLast } from "./last-one.ts";
 
 /** Who is signed in, as a review names them; null until that is known. */
-export function useMe(): string | null {
+function useMe(): string | null {
   const [loaded] = useLoad(whoami);
   return valueOfLoad(loaded)?.signed_in_as ?? null;
 }
@@ -30,7 +30,7 @@ export interface Since {
 }
 
 /** What became of a call between `was`, as `me` read it, and `now`; null where nobody else changed or agreed with it. */
-export function changedSince(was: Call, now: Call, me: string | null): Since | null {
+function changedSince(was: Call, now: Call, me: string | null): Since | null {
   const { last, reviews } = now;
   if (last === null || reviews <= was.reviews) return null;
   const isTheirs = ({ change }: Line | Rule) => change !== null && change.nth > was.reviews && change.by !== me;
@@ -41,7 +41,8 @@ export function changedSince(was: Call, now: Call, me: string | null): Since | n
 
 export type Came =
   | { readonly what: "kept" }
-  | { readonly what: "first"; readonly since: Since }
+  /** Somebody else said something of it first: it is drawn as it stands now, and nothing was kept. */
+  | { readonly what: "first" }
   /** A change of their own that they were not shown: the call is drawn as it stands `now`, and nothing was kept. */
   | { readonly what: "redrawn"; readonly now: Call }
   /** It would leave the call as it stands, so it was not sent. */
@@ -97,7 +98,7 @@ export async function sendReview(
     if (since === null && isKept(call, now, verdict, me)) return { what: "kept" };
     if (since !== null || standing(now) !== standing(call)) {
       onCall(now);
-      return since === null ? { what: "redrawn", now } : { what: "first", since };
+      return since === null ? { what: "redrawn", now } : { what: "first" };
     }
     if (tried === TRIES || (tried > 0 && now.reviews === over)) return { what: "refused", failure };
     over = now.reviews;
@@ -111,25 +112,76 @@ export function nextOf(id: string, read: readonly CallListed[], waiting: readonl
   return after?.id ?? left[0] ?? null;
 }
 
+/** A call as this person has met it since it opened: nothing here is worked out from the last answer. */
+interface Met {
+  /** The call as it was when they last pressed or opened something: what others said since is told against it. */
+  readonly heard: Call;
+  /** How many reviews it had as it opened. */
+  readonly opened: number;
+  /** Nobody had reviewed it as it opened, and nothing of this person's own has been kept or seen on it since. */
+  readonly openedWaiting: boolean;
+  /** What refused the last press. */
+  readonly refused: Failure | null;
+}
+
+export type Held = readonly [Met | null, Dispatch<SetStateAction<Met | null>>];
+
+const metNow = (call: Call): Met => ({
+  ...{ heard: call, opened: call.reviews, openedWaiting: call.reviewed === null, refused: null },
+});
+
+/** Whether a review of `me`'s own is seen on the call among those after its first `opened`. */
+const hasOwn = ({ lines, never, last, reviews }: Call, opened: number, me: string | null): boolean =>
+  (reviews > opened && last?.by === me) ||
+  [...lines, ...never].some(({ change }) => change !== null && change.nth > opened && change.by === me);
+
+/**
+ * What this person has met of a call, held as each newer one is drawn, whatever brought it: a press, a drawer or the
+ * page's own read. `held` is kept by what outlasts the page, as a read that failed takes the page away till the next.
+ */
+export function useMet(call: Call, [held, hold]: Held) {
+  const me = useMe();
+  let met = held?.heard.id === call.id ? held : metNow(call);
+  if (met.openedWaiting && hasOwn(call, met.opened, me)) met = { ...met, openedWaiting: false, refused: null };
+  if (met !== held) hold(met);
+  const { heard } = met;
+  const since = useMemo(() => changedSince(heard, call, me), [heard, call, me]);
+  const now = (next: Partial<Met>) => {
+    hold((was) => (was?.heard.id === call.id ? { ...was, ...next } : was));
+  };
+  return {
+    me,
+    /** What others said of it that they have not pressed or opened anything since. */
+    since,
+    refused: met.refused,
+    /** Whether it is still theirs to agree with, whoever else was first. */
+    isWaiting: met.openedWaiting,
+    /** They go on from the call as it is drawn: what was told of it is behind them. */
+    hear: () => {
+      now({ heard: call, refused: null });
+    },
+    /** A review of theirs was kept, of the call as it was drawn. */
+    keep: () => {
+      now({ heard: call, openedWaiting: false });
+    },
+    refuse: (refused: Failure) => {
+      now({ refused });
+    },
+  };
+}
+export type MetCall = ReturnType<typeof useMet>;
+
 /** Agrees with a call's score and goes on to the next that waits, or back to the list after the last. */
-export function useAgree(call: Call, onCall: (call: Call) => void, read: readonly CallListed[], city: string | null) {
+export function useAgree(
+  call: Call,
+  { me, hear, refuse }: MetCall,
+  onCall: (call: Call) => void,
+  read: readonly CallListed[],
+  city: string | null,
+) {
   const [busy, once] = useOneAtATime();
   // Read again only once the page has gone on, or the call would be drawn as reviewed for a moment first.
   const held = useHeldReads();
-  const me = useMe();
-  const [came, setCame] = useState<Extract<Came, { what: "first" | "refused" }> | null>(null);
-  // Told that somebody else was first, they may still agree, until the last word on the call is their own.
-  const [told, setTold] = useState<{ readonly id: string; readonly reviews: number } | null>(null);
-  const isTold = told?.id === call.id && !(call.reviews > told.reviews && call.last?.by === me);
-  const isWaiting = call.reviewed === null || isTold;
-  // One reviewed before they opened it was never theirs to agree with.
-  const keepOpen = ({ reviews }: Since) => {
-    if (isWaiting) setTold({ id: call.id, reviews });
-  };
-  const tell = (since: Since) => {
-    setCame({ what: "first", since });
-    keepOpen(since);
-  };
   // Somebody else's review takes the call off the list read again: what comes after it is known from the one it was on.
   const wasOn = useRef(read);
   useEffect(() => {
@@ -138,21 +190,12 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
   const agree = () =>
     once(() =>
       held(async () => {
-        setCame(null);
+        hear();
         const sent = await sendReview(call, { what: "agreed" }, me, onCall);
-        if (sent.what === "redrawn") {
-          // It is drawn as reviewed by them, with no more to press.
-          focusHead();
-          return;
-        }
-        if (sent.what === "first") {
-          tell(sent.since);
-          return;
-        }
-        if (sent.what === "refused") {
-          setCame(sent);
-          return;
-        }
+        // It is drawn as reviewed by them, with no more to press.
+        if (sent.what === "redrawn") focusHead();
+        if (sent.what === "refused") refuse(sent.failure);
+        if (sent.what !== "kept") return;
         const waiting = await callsApi.calls("waiting", city);
         // Gone elsewhere meanwhile, they are left where they are.
         if (window.location.pathname !== callPath(call.id)) return;
@@ -161,18 +204,5 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
         go(next === null ? "/calls" : callPath(next));
       }),
     );
-  return {
-    busy,
-    came,
-    agree,
-    /** Whether the call still waits for them, reviewed by somebody else or not. */
-    isWaiting,
-    /** Somebody else was first, as the drawer they are in tells them: the call stays open to agree with behind it. */
-    keepOpen,
-    /** Forgets what came of the press before; what was said since a drawer opened, where it tells of it, is told. */
-    tell: (since: Since | null) => {
-      if (since === null) setCame(null);
-      else tell(since);
-    },
-  };
+  return { busy, agree };
 }

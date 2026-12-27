@@ -3,6 +3,7 @@
 
 import { vi } from "vitest";
 import type { Call, Verdict } from "../../apps/ops/src/calls/calls-api.ts";
+import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { CALL, listed, NEHA, NOW, refused, reviewed, WHOAMI } from "./ops-call-fixtures.ts";
 
@@ -65,8 +66,9 @@ function write(path: string, given: Given, key: string): Response {
   return new Response(null, { status: 204 });
 }
 
-/** Answers the page from the beginning again. */
+/** Answers the page from the beginning again, nothing it read before kept. */
 export function serveCall(): void {
+  forgetKept();
   Object.assign(server, fresh());
   vi.stubGlobal(
     "fetch",

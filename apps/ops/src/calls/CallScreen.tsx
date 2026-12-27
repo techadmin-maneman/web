@@ -19,7 +19,7 @@ import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { hasName } from "@rules/lib/person-name.ts";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
@@ -31,8 +31,8 @@ import { staffFirstName } from "../lib/who.ts";
 import { callPath } from "./call-path.ts";
 import { callsApi, nameOf, waitingKey, type Call, type CallListed } from "./calls-api.ts";
 import { Either, Place } from "./Either.tsx";
-import { useAgree } from "./reviewing.ts";
-import { ScorePanel } from "./ScorePanel.tsx";
+import { useAgree, useMet, type Held } from "./reviewing.ts";
+import { ScorePanel, type Open } from "./ScorePanel.tsx";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -164,7 +164,8 @@ function Between(props: {
   );
 }
 
-function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (call: Call) => void }) {
+function CallPage(props: { readonly call: Call; readonly held: Held; readonly onCall: (call: Call) => void }) {
+  const { call, held, onCall } = props;
   const phone = useIsPhone();
   const { city } = useCity();
   const [list] = useLoad(
@@ -173,9 +174,14 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   );
   const { calls: read, waiting } = valueOfLoad(list) ?? { calls: NONE, waiting: 0 };
   const at = read.findIndex(({ id }) => id === call.id);
-  const { busy, came, agree, isWaiting, tell, keepOpen } = useAgree(call, onCall, read, city);
+  const met = useMet(call, held);
+  const { since, refused, isWaiting } = met;
+  const { busy, agree } = useAgree(call, met, onCall, read, city);
+  const [open, setOpen] = useState<Open | null>(null);
   const place = isWaiting && at >= 0 ? copy.place(at + 1, waiting) : null;
-  const line = useInSight(came);
+  // An open drawer tells of it itself, or is left first.
+  const told = open === null ? (since ?? refused) : null;
+  const line = useInSight(told);
   useCallHead(call, !isWaiting, place);
   const button = call.mine && isWaiting && (
     <Button variant="primary" busy={busy} onClick={() => void agree()}>
@@ -185,12 +191,13 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   const between = place === null ? null : { read, at, place, settling: busy };
   return (
     <div className={styles.column}>
-      {came !== null && (
-        <Notice tone={came.what === "first" ? "warning" : "bad"}>
+      {told !== null && (
+        <Notice tone={since === null ? "bad" : "warning"}>
           <span ref={line} role="alert">
-            {came.what === "first"
-              ? `${copy.first(came.since, { who: staffFirstName, today: todayInIndia(apiNow()), own: null })} ${copy.still}`
-              : errorText(copy.errors, came.failure)}
+            {since !== null &&
+              copy.first(since, { who: staffFirstName, today: todayInIndia(apiNow()), own: null }) +
+                (call.mine ? ` ${copy.still}` : "")}
+            {since === null && refused !== null && errorText(copy.errors, refused)}
           </span>
         </Notice>
       )}
@@ -200,10 +207,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
           {button}
         </PageActions>
       )}
-      <Parts
-        call={call}
-        score={<ScorePanel call={call} onCall={onCall} onSince={tell} onFirst={keepOpen} settling={busy} />}
-      />
+      <Parts call={call} score={<ScorePanel {...{ call, met, onCall, open, setOpen }} settling={busy} />} />
       {phone && (between !== null || button !== false) && (
         <ActionBar className={styles.foot}>
           {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}
@@ -214,6 +218,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
 }
 
 export function CallScreen({ callId }: { readonly callId: string }) {
+  const held: Held = useState<Held[0]>(null);
   const [loaded, retry, answered] = useLoad(
     useCallback(() => callsApi.call(callId), [callId]),
     `call ${callId}`,
@@ -229,5 +234,5 @@ export function CallScreen({ callId }: { readonly callId: string }) {
     if (loaded.notFound) return <PanelMissing line={copy.missing} />;
     return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   }
-  return <CallPage call={loaded.value.call} onCall={onCall} />;
+  return <CallPage call={loaded.value.call} held={held} onCall={onCall} />;
 }

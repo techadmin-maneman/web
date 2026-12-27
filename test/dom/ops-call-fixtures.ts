@@ -2,10 +2,10 @@
 // the tests of one call's page (./ops-call.test.ts). Every person and word is made up.
 
 import { act } from "react";
+import { vi } from "vitest";
 import type { Call, CallListed, Verdict } from "../../apps/ops/src/calls/calls-api.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { scoreOf } from "../../src/policy/call-scores.ts";
-import { answered } from "./render-hook.ts";
 
 export const [NEHA, ARJUN, KABIR] = ["neha.kapoor@team.test", "arjun.rao@team.test", "kabir.sethi@team.test"];
 export const NOW = "2026-12-23T11:02:00.000Z";
@@ -60,8 +60,13 @@ export const listed = (id: string): CallListed => {
   };
 };
 
+/** Lets every answer come, and then the page read itself again as it does soon after a write. */
 export const settle = async () => {
-  for (let turn = 0; turn < 6; turn += 1) await answered();
+  for (let turn = 0; turn < 10; turn += 1) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+  }
 };
 
 export const plain = (words: string | null | undefined) => (words ?? "").replaceAll(/\s+/g, " ").trim();

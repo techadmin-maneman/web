@@ -2,13 +2,11 @@
 // answer lost, the last of them, and what may only be read. Every
 // person and word is made up.
 
-import { act } from "react";
 import { describe, expect, it } from "vitest";
 import type { Verdict } from "../../apps/ops/src/calls/calls-api.ts";
 import { nextOf } from "../../apps/ops/src/calls/reviewing.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 import {
   alertSaid,
@@ -134,10 +132,7 @@ describe("a call to review", () => {
       review({ what: "agreed" }, ARJUN);
     };
     await press(copy.agree);
-    view.letRead();
-    dataChanged();
-    await act(() => new Promise((read) => setTimeout(read, 400)));
-    await settle();
+    await view.readItself();
     await press(copy.agree);
     expect(window.location.pathname).toBe("/calls/c-2");
   });
@@ -184,8 +179,82 @@ describe("a call to review", () => {
     await press(CLOSE);
     await press(said.unsaved.yes);
     expect(document.querySelector("dialog")).toBeNull();
+    expect(alertSaid()).toContain(`Arjun agreed with this score at 4:32 pm, while you were reading. ${copy.still}`);
     expect(plain(view.actions.textContent)).toContain(left);
     expect(button(copy.agree) !== undefined).toBe(left !== "");
+  });
+
+  it("tells who was first once the page reads itself, where the read after the press was lost", async () => {
+    await show();
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+      server.deaf = 1;
+    };
+    await press(copy.agree);
+    expect([alertSaid(), button(copy.agree) !== undefined]).toEqual([copy.errors.offline, true]);
+    await view.readItself();
+    expect(alertSaid()).toContain("Arjun agreed with this score");
+    expect(view.head?.badges).toEqual([{ words: "Low", tone: "error" }]);
+    await press(copy.agree);
+    expect([window.location.pathname, server.call.reviews]).toEqual(["/calls/c-2", 2]);
+  });
+
+  it("tells who was first, and leaves the call to agree with, where the page's own read failed before it came", async () => {
+    await show();
+    review({ what: "agreed" }, ARJUN);
+    server.deaf = 1;
+    await view.readItself();
+    expect([view.page.querySelector("#call-score"), button(copy.agree)]).toEqual([null, undefined]);
+    await view.readItself();
+    expect(alertSaid()).toContain("Arjun agreed with this score");
+    expect(button(copy.agree)).toBeDefined();
+  });
+
+  it("tells what somebody agreed with while a test caller was kept, and can still be agreed with", async () => {
+    await show();
+    await press(copy.keep.title);
+    type("Has to ask at home");
+    type("You have two minutes.", 1);
+    type("It offers Sunday.", 2);
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.keep.add);
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(alertSaid()).toContain("Arjun agreed with this score");
+    await press(copy.agree);
+    expect([window.location.pathname, server.call.reviews]).toEqual(["/calls/c-2", 2]);
+  });
+
+  it("tells what somebody changed just after a line was kept, before the call was read again", async () => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    choose("Yes");
+    const { promise, resolve } = Promise.withResolvers<null>();
+    server.slowRead = promise;
+    await press(copy.line.save);
+    review({ what: "line", line: "natural", answer: "partly" }, ARJUN);
+    resolve(null);
+    await settle();
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(alertSaid()).toBe(`Arjun changed “Did it sound natural?” to Partly at 4:32 pm. ${copy.still}`);
+    expect(button(copy.agree)).toBeUndefined();
+  });
+
+  it("is reviewed, with no more to press, once their own agreement from another tab is read", async () => {
+    await show();
+    review({ what: "agreed" }, NEHA);
+    await view.readItself();
+    expect(view.head?.badges).toEqual([{ words: "Reviewed", tone: "done" }]);
+    expect([button(copy.agree), document.querySelector("[role=alert]")]).toEqual([undefined, null]);
+  });
+
+  it("tells whoever may only look what was changed, and not that they can change it", async () => {
+    server.call = { ...server.call, mine: false };
+    await show();
+    review({ what: "line", line: "asked", answer: "no" }, ARJUN);
+    await view.readItself();
+    expect(alertSaid()).toBe(`Arjun changed “${ASKED}” to No at 4:32 pm.`);
   });
 
   it("gives nothing to agree with where somebody changed a call reviewed before, while a note was written", async () => {
@@ -646,6 +715,20 @@ describe("a call's score changed", () => {
     await press(CLOSE);
     expect(top().textContent).toContain(said.unsaved.asks);
     expect(top().textContent).toContain("The reason you typed isn’t saved.");
+  });
+
+  it.each([
+    ["choices", "", "The choices you made may not be saved."],
+    ["reason", "That is asking.", "The reason you typed may not be saved."],
+  ])("says the %s may not be saved, left after a save nobody could confirm", async (_what, typed, says) => {
+    await show();
+    await press(copy.changeLabel(ASKED));
+    choose("Yes");
+    if (typed !== "") type(typed);
+    [server.isLost, server.deaf] = [true, 1];
+    await press(copy.line.save);
+    await press(CLOSE);
+    expect(top().textContent).toContain(says);
   });
 });
 

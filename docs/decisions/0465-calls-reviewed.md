@@ -16,14 +16,16 @@ say whether a call went well, or whether a kind of call does what it is for.
    provider's reader gave are on the call. How it stands now is kept beside it, and each review is a row of its own.
 2. **An answered call waits for the team that reviews its kind:** rules broken first, then low scores, the lowest first, then those not
    scored, then the rest, the newest first. Voicemail, no answer and a call never placed do not.
-3. **Agreeing, or changing a line or the rules, is a review, and takes the call off the list.** A note, or a caller kept, does not. A
+3. **Agreeing, or changing a line or the rules, is a review, and takes the call off the list.** A note, or a caller kept, does not, so
+   neither waits for the call to be read or drawn first: each is sent as it is pressed, and what others said meanwhile is told after. A
    reviewed call can be changed again by anyone in its team.
 4. **A review is of the call as it was shown, and names how many it was made over.** Of two people at once the first counts. The second is told each line and rule changed
    since the call was opened, by whom and why, before their own is laid over it, and what they left alone stays as the first put it.
    A change of their own, from another tab, is drawn and named to nobody: what they say then waits for another press all the
    same. Where an answer was lost the call is read again at once, and a review found on it, with none after it, is theirs and
-   done. Where that read is lost too, the next press reads it before anything else, even one that would change nothing. Whoever was
-   told that somebody else was first can agree until the last review is their own. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
+   done. Where that read is lost too, the next press reads it before anything else, even one that would change nothing. A call nobody
+   had reviewed as it opened stays theirs to agree with until a review of their own is on it, whoever else was first. What others
+   said is told whenever a newer call is drawn, whatever brought it, the page's own read too. One sent twice is kept once, and one that would change nothing is refused. Each write asks again that
    the call is still its team's and in their cities, and answers with nothing: a write's answer is kept for a day, where an erasure
    would leave what was said on the call. The log of who opened what names each call opened, and so its person.
 5. **A team sees the calls of its own kinds, what was said on them included, and no others,** each person in the cities their role is

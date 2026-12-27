@@ -11,7 +11,7 @@ import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { calls } from "../content/calls.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
@@ -24,12 +24,14 @@ import type { Call, Line, LineAnswer } from "./calls-api.ts";
 import { KeepCaller } from "./KeepCaller.tsx";
 import { NoteDrawer } from "./NoteDrawer.tsx";
 import { LineDrawer, RulesDrawer } from "./ReviewDrawers.tsx";
-import type { Since } from "./reviewing.ts";
+import type { MetCall } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
 
-type Open = { readonly what: "line"; readonly key: string } | { readonly what: "rules" | "library" | "keep" | "note" };
+/** The drawer that is open, and the line it is on. */
+export type Open =
+  { readonly what: "line"; readonly key: string } | { readonly what: "rules" | "library" | "keep" | "note" };
 
 const isBad = (answer: LineAnswer): boolean => answer === "no" || answer === "partly";
 
@@ -275,28 +277,23 @@ function Acts({ call, onOpen }: { readonly call: Call; readonly onOpen: (open: O
 
 export function ScorePanel(props: {
   readonly call: Call;
+  readonly met: MetCall;
   readonly onCall: (call: Call) => void;
-  /**
-   * What others said of the call while a note was written; null as a drawer opens, as what came of the press before is
-   * not true of what is saved next.
-   */
-  readonly onSince: (since: Since | null) => void;
-  /** Somebody else was first where a line or the rules were saved. */
-  readonly onFirst: (since: Since) => void;
+  readonly open: Open | null;
+  readonly setOpen: (open: Open | null) => void;
   readonly settling: boolean;
 }) {
-  const { call, onCall } = props;
-  const [open, setOpen] = useState<Open | null>(null);
+  const { call, met, onCall, open, setOpen } = props;
   const [said, say] = useSaid();
   const onOpen = call.mine
     ? (next: Open) => {
-        props.onSince(null);
+        // What came of the press before is not true of what is saved next.
+        met.hear();
         setOpen(next);
       }
     : null;
   const drawer = {
-    call,
-    onCall,
+    ...{ call, met, onCall },
     onClose: () => {
       setOpen(null);
       focusHead();
@@ -323,9 +320,9 @@ export function ScorePanel(props: {
           {onOpen !== null && <Acts call={call} onOpen={onOpen} />}
         </div>
       </Settling>
-      {line !== undefined && <LineDrawer {...drawer} onFirst={props.onFirst} line={line} />}
-      {open?.what === "rules" && <RulesDrawer {...drawer} onFirst={props.onFirst} />}
-      {open?.what === "note" && <NoteDrawer {...drawer} onSince={props.onSince} />}
+      {line !== undefined && <LineDrawer {...drawer} line={line} />}
+      {open?.what === "rules" && <RulesDrawer {...drawer} />}
+      {open?.what === "note" && <NoteDrawer {...drawer} />}
       {open?.what === "keep" && (
         <KeepCaller
           {...drawer}

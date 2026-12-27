@@ -21,7 +21,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
 import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { changedSince, isUnsure, sendReview, useMe, type Since } from "./reviewing.ts";
+import { isUnsure, sendReview, type MetCall, type Since } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -30,12 +30,9 @@ const NO_BOXES: readonly string[] = [];
 
 export interface DrawerProps {
   readonly call: Call;
+  readonly met: MetCall;
   readonly onCall: (call: Call) => void;
   readonly onClose: () => void;
-}
-export interface ReviewProps extends DrawerProps {
-  /** Somebody else was first where it was saved. */
-  readonly onFirst: (since: Since) => void;
 }
 
 const scoreWords = (score: number | null): string => (score === null ? calls.notScored : String(score));
@@ -57,7 +54,7 @@ function First({ since, line }: { readonly since: Since; readonly line: string |
 
 /** Saves a verdict of the call as it is shown, having said all that others changed of it since the drawer opened. */
 function ReviewDrawer(
-  props: ReviewProps & {
+  props: DrawerProps & {
     readonly title: string;
     /** The line it changes; null for the rules. */
     readonly line: string | null;
@@ -68,25 +65,22 @@ function ReviewDrawer(
     readonly children: ReactNode;
   },
 ) {
-  const { call, onCall, onClose, line, verdict } = props;
+  const { call, met, onCall, onClose, line, verdict } = props;
   const formId = useId();
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<Failure | null>(null);
-  const [opened] = useState(call);
   const [pressed, setPressed] = useState(false);
   const isUnchanged = props.isUnchanged(call);
   const failed = useMemo(
     () => (pressed && isUnchanged ? { code: "unchanged" } : refused),
     [pressed, isUnchanged, refused],
   );
-  const me = useMe();
-  const first = useMemo(() => changedSince(opened, call, me), [opened, call, me]);
-  const { close, within, question } = useUnsaved(onClose);
+  const { close, within, question } = useUnsaved(onClose, refused?.code === "unconfirmed");
   const save = () =>
     once(async () => {
       setRefused(null);
       setPressed(false);
-      const sent = await sendReview(call, verdict, me, onCall);
+      const sent = await sendReview(call, verdict, met.me, onCall);
       if (sent.what === "nothing") {
         setPressed(true);
         return;
@@ -97,11 +91,9 @@ function ReviewDrawer(
         setRefused(isDone ? null : { code: "superseded" });
         return;
       }
-      if (sent.what !== "kept") {
-        if (sent.what === "first") props.onFirst(sent.since);
-        else setRefused(sent.failure);
-        return;
-      }
+      if (sent.what === "refused") setRefused(sent.failure);
+      if (sent.what !== "kept") return;
+      met.keep();
       const now = await callsApi.call(call.id);
       if (now.ok) onCall(now.body.call);
       onClose();
@@ -116,7 +108,7 @@ function ReviewDrawer(
   );
   return (
     <Drawer title={props.title} sub={`${nameOf(call)}, ${call.kind}`} busy={busy} foot={foot} onClose={close}>
-      {first !== null && <First since={first} line={line} />}
+      {met.since !== null && <First since={met.since} line={line} />}
       <form
         id={formId}
         noValidate
@@ -179,7 +171,7 @@ function LineBoxes(props: {
   );
 }
 
-export function LineDrawer({ line, ...props }: ReviewProps & { readonly line: Line }) {
+export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Line }) {
   const { call } = props;
   // Null until they choose otherwise than it stands: what somebody else put meanwhile is then shown, and kept. Where it
   // may stand otherwise than it is shown, what they choose is theirs whatever it is.
@@ -263,7 +255,7 @@ const brokenIn = (never: Call["never"], changed: ReadonlyMap<number, boolean>): 
   never.flatMap((rule, nth) => ((changed.get(nth) ?? rule.broken) ? [nth] : []));
 
 /** The rules this person changed, over the call as it now stands: what somebody else marked first is shown, and kept. */
-export function RulesDrawer(props: ReviewProps) {
+export function RulesDrawer(props: DrawerProps) {
   const { never, lines, first_score: first } = props.call;
   const [changed, setChanged] = useState<ReadonlyMap<number, boolean>>(new Map());
   const broken = new Set(brokenIn(never, changed));

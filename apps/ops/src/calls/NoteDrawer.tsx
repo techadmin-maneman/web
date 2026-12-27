@@ -10,7 +10,6 @@ import { useTyped } from "../lib/Unsaved.tsx";
 import { AddFormDrawer } from "../lib/AddFormDrawer.tsx";
 import { callsApi, nameOf } from "./calls-api.ts";
 import type { DrawerProps } from "./ReviewDrawers.tsx";
-import { changedSince, useMe, type Since } from "./reviewing.ts";
 
 const copy = calls.page;
 type CallRead = Awaited<ReturnType<typeof callsApi.call>>;
@@ -36,10 +35,7 @@ function NoteBox({ note, type }: { readonly note: string; readonly type: (note: 
   );
 }
 
-export function NoteDrawer(props: DrawerProps & { readonly onSince: (since: Since | null) => void }) {
-  const { call, onCall, onClose } = props;
-  const [opened] = useState(call);
-  const me = useMe();
+export function NoteDrawer({ call, met: { me }, onCall, onClose }: DrawerProps) {
   const [note, type] = useState("");
   return (
     <AddFormDrawer
@@ -57,10 +53,7 @@ export function NoteDrawer(props: DrawerProps & { readonly onSince: (since: Sinc
         return sent.ok || isIn ? { ok: true, body: now } : heardOfAdd<CallRead>(sent);
       }}
       onAdded={(now) => {
-        if (now.ok) {
-          onCall(now.body.call);
-          props.onSince(changedSince(opened, now.body.call, me));
-        }
+        if (now.ok) onCall(now.body.call);
         onClose();
       }}
       onClose={onClose}

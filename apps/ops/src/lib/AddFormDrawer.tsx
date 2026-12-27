@@ -35,7 +35,7 @@ export function AddFormDrawer<Body>(props: {
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<Failure | null>(null);
   const [incomplete, setIncomplete] = useState(false);
-  const { leave, close, within, question } = useUnsaved(props.onClose);
+  const { leave, close, within, question } = useUnsaved(props.onClose, refused?.code === "unconfirmed");
   const failed = incomplete && missing.length > 0 ? { code: "invalid_request", fields: missing } : refused;
   const add = () =>
     once(async () => {

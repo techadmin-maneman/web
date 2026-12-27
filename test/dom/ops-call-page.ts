@@ -6,7 +6,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { CallScreen } from "../../apps/ops/src/calls/CallScreen.tsx";
 import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
-import { holdReads } from "../../packages/ui/useLoad.ts";
+import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { NOW, plain, settle } from "./ops-call-fixtures.ts";
 import { serveCall } from "./ops-call-server.ts";
@@ -18,8 +18,11 @@ export function callPage() {
     page: document.createElement("div"),
     actions: document.createElement("div"),
     head: undefined as RecordHead | undefined,
-    /** Lets the page read again after a write: held in each test, or the one before would have it read part way through. */
-    letRead: (): void => undefined,
+    /** The page reads itself again, as after a write made anywhere on it; an open drawer is left first. */
+    readItself: async () => {
+      dataChanged();
+      await settle();
+    },
     show: async (screen: "call" | "list" = "call") => {
       act(() => {
         root.render(
@@ -50,9 +53,8 @@ export function callPage() {
   };
   beforeEach(() => {
     openDialogsAsJsdomCan();
-    vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
+    vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date", "setTimeout", "clearTimeout"] });
     window.history.replaceState(null, "", "/calls/c-1");
-    view.letRead = holdReads();
     serveCall();
     view.page = document.body.appendChild(document.createElement("div"));
     view.actions = document.body.appendChild(document.createElement("div"));
@@ -62,9 +64,10 @@ export function callPage() {
     act(() => {
       root.unmount();
     });
-    view.letRead();
     view.page.remove();
     view.actions.remove();
+    // A read still to come would never be, once the clock is the real one again, nor any after it.
+    vi.runOnlyPendingTimers();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
