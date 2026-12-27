@@ -5,6 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { Fieldset, RefusedBoxes } from "./Field.tsx";
+import { goToUnread } from "./marked.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useContext, useMemo, useState, type ReactNode } from "react";
@@ -61,7 +62,7 @@ export function AddForm<Body>(props: {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        void add();
+        if (!goToUnread(event.currentTarget)) void add();
       }}
     >
       <Fieldset

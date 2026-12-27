@@ -56,6 +56,8 @@ export const CONTAINER = {
   pageTitleSmallPhone: "(width < 7rem)",
   /** Under it a calendar's longest month, "September 2026", no longer fits a line between its arrows: every year beneath, then. */
   monthName: "(width < 13.8rem)",
+  /** Under it a day with its year, or a time with how long it is, does not fit its box: nearer its edges, then, or beneath. */
+  pickerWords: "(width < 10rem)",
   /** Under it a calendar's weekdays would run together: every other one a line beneath, then. */
   weekdays: "(width < 11.2rem)",
   /** The city hero's code step: its name and the number the code went to, on one line or two. */

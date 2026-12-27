@@ -3,7 +3,8 @@
 // words of `review` (./words.ts).
 
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
+import { goToUnread } from "./marked.ts";
 import { askedIn, DISMISS, review } from "./words.ts";
 import { typeLook } from "./type.ts";
 import look from "./confirm-sheet.module.css";
@@ -48,6 +49,11 @@ export function CheckPanel({
   onBack,
 }: Props) {
   const [title, body] = askedIn(question ?? review.title);
+  // The boxes behind it stay live: words typed there since, for no day or time, take the check back to them.
+  const press = (send: () => void) => (event: SyntheticEvent) => {
+    if (goToUnread(event.currentTarget)) onBack();
+    else send();
+  };
   return (
     <ConfirmSheet
       title={title}
@@ -58,6 +64,7 @@ export function CheckPanel({
       busy={busy}
       refused={refused}
       ready={ready}
+      press={press}
       onYes={onSend}
       onNo={onBack}
     >

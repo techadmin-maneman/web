@@ -28,6 +28,7 @@ export default defineConfig(
     worker: "mm-app",
     port: 5173,
     serviceWorker: true,
+    sheets: true,
     plugins: [pwa(CLIENT_APP)],
     output,
   }),

@@ -1,4 +1,5 @@
-// The date range and the time picker (packages/ui/DateRange.tsx, packages/ui/TimePicker.tsx): a period taken whole by a
+// The day picker, the date range and the time picker (packages/ui/DatePicker.tsx, packages/ui/DateRange.tsx,
+// packages/ui/TimePicker.tsx): a day tapped or typed; a period taken whole by a
 // preset, by two days tapped in either order, or typed; a day out of bounds refused; a period always whole kept so. A
 // time tapped from the quarter hours or typed to the minute; a working day's hours on the quarter hour alone.
 
@@ -8,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { addMonths, firstMonth, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
 import { ICONS } from "../../packages/brand/icons.ts";
+import { DatePicker } from "../../packages/ui/DatePicker.tsx";
 import { DateRange, DateRangeField } from "../../packages/ui/DateRange.tsx";
 import { TimePicker } from "../../packages/ui/TimePicker.tsx";
 import { chooseDays, openPanel } from "./pickers.ts";
@@ -248,6 +250,169 @@ describe("the calendar's days", () => {
       thisMonth: { from: "2026-12-01", to: "2026-12-20" },
       lastMonth: { from: "2026-11-01", to: "2026-11-30" },
     });
+  });
+});
+
+describe("a day picker", () => {
+  let taken: string[];
+  // jsdom shows no popover, and gives the keyboard to nothing in one: shown, it is drawn.
+  beforeEach(() => {
+    Reflect.set(HTMLElement.prototype, "showPopover", function (this: HTMLElement) {
+      this.style.display = "block";
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+  });
+  const draw = (start: string, extra: Partial<Parameters<typeof DatePicker>[0]> = {}) => {
+    taken = [];
+    const Held = () => {
+      const [value, setValue] = useState(start);
+      return createElement(DatePicker, {
+        label: "Paid on",
+        value,
+        onDay: (day: string) => {
+          taken.push(day);
+          setValue(day);
+        },
+        ...extra,
+      });
+    };
+    act(() => {
+      root.render(createElement(Held));
+    });
+  };
+  const box = (): HTMLInputElement => {
+    const input = page.querySelector("input");
+    if (input === null) throw new Error("no box");
+    return input;
+  };
+  const type = (words: string) => {
+    act(() => {
+      box().focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box(), words);
+      box().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const leave = () => {
+    act(() => {
+      box().blur();
+    });
+  };
+  const key = (name: string, at: Element = box()) => {
+    const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+    act(() => {
+      at.dispatchEvent(event);
+    });
+    return event;
+  };
+  /** In the panel open now, and not in the copy of one seen leaving. */
+  const inPanel = (what: string) => page.querySelector(`${what}:not([data-leaving] *)`);
+  const day = (date: string) => inPanel(`[data-day="${date}"]`);
+  const said = () => page.querySelector('[role="alert"]')?.textContent.replaceAll("\u00a0", " ");
+  const button = (words: string) => [...page.querySelectorAll("button")].find((each) => each.textContent === words);
+
+  it("takes one day tapped and closes, the keyboard back in its box", async () => {
+    draw("2026-12-26");
+    expect(box().value).toBe("Sat 26 Dec");
+    await openPanel(box());
+    pressed(day("2026-12-29"));
+    expect(taken).toEqual(["2026-12-29"]);
+    expect(inPanel("table")).toBeNull();
+    expect(document.activeElement).toBe(box());
+    expect(box().value).toBe("Tue 29 Dec");
+  });
+
+  it.each([
+    ["26 Dec", "2026-12-26"],
+    ["2026-12-26", "2026-12-26"],
+    ["31 Dec 2027", "2027-12-31"],
+  ])("takes “%s” typed as it is left, and not before", (words, date) => {
+    draw("");
+    type(words);
+    expect(taken).toEqual([]);
+    leave();
+    expect(taken).toEqual([date]);
+  });
+
+  it("keeps words for no day as typed, says why, holds its form back and gives up the day it had", () => {
+    draw("2026-12-26");
+    type("31 Feb");
+    leave();
+    expect(box().value).toBe("31 Feb");
+    expect(said()).toBe("Type a day like 5 Nov.");
+    expect(box().validity.customError).toBe(true);
+    expect(taken).toEqual([""]);
+    expect(key("Enter").defaultPrevented).toBe(true);
+  });
+
+  it("says the first and the last day that may be taken", () => {
+    draw("", { min: "2026-12-20", max: "2026-12-31" });
+    type("2 Dec 2026");
+    leave();
+    expect(said()).toBe("20 Dec at the earliest.");
+    type("2 Jan 2027");
+    leave();
+    expect(said()).toBe("31 Dec at the latest.");
+    expect(taken).toEqual([]);
+  });
+
+  it("takes an emptied box as no day", () => {
+    draw("2026-12-26");
+    type("");
+    leave();
+    expect(taken).toEqual([""]);
+  });
+
+  it("reads a month typed, and offers the twelve", async () => {
+    draw("", { month: true });
+    type("Sep 2026");
+    leave();
+    expect(taken).toEqual(["2026-09"]);
+    expect(box().value).toBe("Sep 2026");
+    await openPanel(box());
+    pressed(inPanel('[data-month="2026-11"]'));
+    expect(taken.at(-1)).toBe("2026-11");
+    type("soon");
+    leave();
+    expect(said()).toBe("Type a month like Sep 2026.");
+  });
+
+  it("keeps Escape to itself while its calendar is open", async () => {
+    draw("2026-12-26");
+    const outside = vi.fn();
+    page.addEventListener("keydown", outside);
+    await openPanel(box());
+    key("Escape");
+    expect(outside).not.toHaveBeenCalled();
+    expect(inPanel("table")).toBeNull();
+    key("Escape");
+    expect(outside).toHaveBeenCalledOnce();
+  });
+
+  it("opens the months by the month's name, and goes back to the days on Escape", async () => {
+    draw("2026-12-26");
+    await openPanel(box());
+    pressed(button("December 2026"));
+    const months = page.querySelectorAll("[data-month]");
+    expect(months).toHaveLength(12);
+    expect(document.activeElement).toBe(page.querySelector('[data-month="2026-12"]'));
+    key("Escape", document.activeElement ?? page);
+    expect(day("2026-12-26")).not.toBeNull();
+    expect(document.activeElement).toBe(button("December 2026"));
+    pressed(button("December 2026"));
+    pressed(page.querySelector('[data-month="2026-10"]'));
+    expect(document.activeElement).toBe(day("2026-10-01"));
+    expect(taken).toEqual([]);
+  });
+
+  it("goes into the calendar on Down, and moves by the arrow keys", async () => {
+    draw("2026-12-31");
+    key("ArrowDown");
+    await act(() => vi.dynamicImportSettled());
+    expect(document.activeElement).toBe(day("2026-12-31"));
+    key("ArrowRight", document.activeElement ?? page);
+    expect(document.activeElement).toBe(day("2027-01-01"));
   });
 });
 

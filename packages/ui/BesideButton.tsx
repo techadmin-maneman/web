@@ -76,5 +76,6 @@ function Beside({ button, label, words, className, children }: BesideButtonProps
 
 export function BesideButton(props: BesideButtonProps) {
   const phone = useIsPhone();
+  if (import.meta.env.MM_SHEETS === true) return <InSheet {...props} />;
   return phone || props.sheet === true ? <InSheet {...props} /> : <Beside {...props} />;
 }

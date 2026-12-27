@@ -1,5 +1,5 @@
-// What a date range (./DateRange.tsx) and a time (./TimePicker.tsx) open, loaded together when the first of them is: the
-// panels share their sheet and their place beside a box, and one file is one name for a page's first load to carry.
+// What a day (./DatePicker.tsx) and a period (./DateRange.tsx) open, loaded together when the first of them is: they share
+// the calendar. A time's grid (./TimeGrid.tsx) is a part of its own, as the phone apps ask for days and never for a time.
 
 export { RangePopover, RangeSheet } from "./DateRangePanel.tsx";
-export { TimePopover, TimeSheet } from "./TimeGrid.tsx";
+export { DayPopover, DaySheet } from "./DayPanel.tsx";

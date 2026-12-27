@@ -200,7 +200,7 @@ describe.each(["apps/app", "apps/tech"] as const)("%s’s boxes", (app) => {
   it("are each drawn inside the shared Field", () => {
     const bare = screens.flatMap((path) => {
       const text = read(path);
-      return [...text.matchAll(/<(TextInput|TextArea|MobileInput|NumberInput|DateInput|Select)\b/g)]
+      return [...text.matchAll(/<(TextInput|TextArea|MobileInput|NumberInput|DatePicker|Select)\b/g)]
         .filter(
           (match) =>
             !/\{\.\.\.control\}|^<Select\s+look="card"\s+label=/.test(text.slice(match.index, match.index + 160)),
