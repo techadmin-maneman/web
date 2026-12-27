@@ -9022,6 +9022,34 @@
    "added": "2026-12-27",
    "ref": "test/dom/ui-second-tap-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M760",
+   "class": "a11y",
+   "triggers": [
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that acts on a finger's own events, with two and three fingers set down, lifted and set down again in any order: only one alone from first to last counts, told by its id",
+   "source": "PR 1200 round 1, logic",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-stars-by-chance.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M761",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part whose fill is a role (a track, a tint) on every ground it stands on in each app, the site's cool sections too: never the ground's own colour",
+   "source": "PR 1200 round 1, UI",
+   "added": "2026-12-27",
+   "ref": "e2e/site-look.e2e.ts",
+   "automate": "test"
   }
  ]
 }
