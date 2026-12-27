@@ -43,6 +43,11 @@
     max-width: 100%;
     padding: var(--sp-4) var(--segmented-pad);
     font-size: var(--fs-14);
+  }
+
+  .room,
+  .segment,
+  .words::before {
     font-weight: var(--weight-medium);
   }
 
@@ -81,19 +86,26 @@
 
   /* Whole words, and a name longer than the track broken where it must be. */
   .words {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
-  /* As wide chosen as not: its words keep the room of their heavier selves, on one line. */
+  /* As wide chosen as not: its words keep the room of both their weights, each on one line. Either may be the wider, as
+     a browser may round each letter to a whole pixel. Beneath the words, which a track in a line of words stands on. */
+  .words::before,
   .words::after {
     content: attr(data-words);
-    display: block;
+    order: 1;
     height: 0;
     overflow: hidden;
     visibility: hidden;
-    font-weight: var(--weight-semibold);
     white-space: nowrap;
+  }
+
+  .words::after {
+    font-weight: var(--weight-semibold);
   }
 
   @media (hover: hover) {

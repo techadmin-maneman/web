@@ -17,7 +17,7 @@ export const daysButton = (within: Locator, label: string = DATES.dates): Locato
 /** Types the days given into the period called `label`; an end left out keeps what it holds. */
 export async function chooseDays(within: Locator, days: Days, label: string = DATES.dates): Promise<void> {
   await daysButton(within, label).click();
-  const panel = within.page().getByRole("group", { name: label, exact: true });
+  const panel = within.page().getByRole("dialog", { name: label, exact: true });
   for (const end of ["from", "to"] as const) {
     const day = days[end];
     if (day === undefined) continue;

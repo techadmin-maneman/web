@@ -1,0 +1,63 @@
+/* The frame of what stands beside its button, over everything: a menu (./Popover.tsx) and a picker's panel
+   (./BesidePanel.tsx). The script places it (./useBeside.ts), no taller than the room there. */
+
+@layer base, ui;
+
+@layer ui {
+  .panel {
+    --beside-x: 0;
+    --beside-y: 0;
+    --beside-room: 100dvh;
+
+    position: fixed;
+    inset: var(--beside-y) auto auto var(--beside-x);
+    z-index: var(--z-header);
+    width: max-content;
+    max-width: calc(100% - var(--sp-16));
+    height: auto;
+    max-height: var(--beside-room);
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--ui-raised);
+    box-shadow: var(--shadow-float);
+    color: var(--ui-text);
+    text-align: start;
+    transition:
+      scale var(--duration-quick) var(--ease-house),
+      opacity var(--duration-quick) var(--ease-house);
+  }
+
+  /* A picker's parts run to its edges, and each keeps its own room. */
+  .picker {
+    padding: 0;
+    /* What the keyboard goes to stops above the acts at its foot, their room and their line. */
+    scroll-padding-bottom: calc(max(2lh, var(--touch)) + var(--sp-28));
+  }
+
+  /* Its own scroll bar, added to its width and not taken from it. */
+  .picker[data-scrolls] {
+    overflow-y: scroll;
+  }
+
+  /* It grows from its button's corner, and goes back to it (./useSeenLeaving.ts). */
+  @starting-style {
+    .panel:popover-open {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  .panel[data-leaving] {
+    animation: shrink var(--duration-quick) var(--ease-house) forwards;
+  }
+
+  @keyframes shrink {
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+}

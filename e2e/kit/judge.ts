@@ -286,6 +286,15 @@ export function spilt(page: Page, within: string): Promise<string[]> {
         if (holder.getBoundingClientRect().width <= 1) continue;
         const range = document.createRange();
         range.selectNodeContents(text);
+        // A line that scrolls sideways and fades at its ends says that there is more, where it stands in the window itself.
+        let line: Element | null = holder;
+        while (
+          line !== null &&
+          !(getComputedStyle(line).overflowX === "auto" && getComputedStyle(line).maskImage !== "none")
+        )
+          line = line.parentElement;
+        const at = line?.getBoundingClientRect();
+        if (at !== undefined && at.left >= -1 && at.right <= whole + 1) continue;
         // A file's name cut at its middle on purpose ends where its own box does (packages/ui/FilePick.tsx).
         const drawn = holder.matches("[data-cut-middle]") ? holder : range;
         let lines = [...drawn.getClientRects()].filter(({ width }) => width > 1);

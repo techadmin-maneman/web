@@ -60,8 +60,12 @@ export function undrawn(page: Page): Promise<string[]> {
             if (selector.search(STATE) === -1) continue;
             const part = reaches(anyState(selector));
             if (part === undefined || reaches(marked(selector)) !== undefined) continue;
-            // A module's class is built as its name, its file's mark and its line.
-            owed.add(`${part}: ${written.replace(/\._([A-Za-z]\w*?)_[\w-]+_\d+/g, ".$1")}`);
+            // A module's class is built on the site as its name, its file's mark and its line, and in an app as its file's
+            // mark and its name (scopedName, scripts/build/app-vite-config.ts).
+            const named = written
+              .replace(/\._([A-Za-z]\w*?)_[\w-]+_\d+(?![\w-])/g, ".$1")
+              .replace(/\.[a-z][a-z0-9]{3}-([A-Za-z]\w*)/g, ".$1");
+            owed.add(`${part}: ${named}`);
           }
         }
         if ("cssRules" in rule) read(rule.cssRules as CSSRuleList);

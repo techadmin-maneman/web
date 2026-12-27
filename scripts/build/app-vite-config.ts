@@ -43,14 +43,24 @@ function entriesOf(app: AppBuild) {
   return app.output === undefined ? {} : { output: app.output };
 }
 
+/** The stylesheet each mark was given to, by what the sheet holds. */
+const markedSheets = new Map<string, string>();
+
 /**
- * A class as the build names it, "_row_k3x9d": its own name, and its stylesheet's by what that holds. Vite's own ends in
- * the class's line too, which tells no two apart and is 2 KB more of the one stylesheet, gzipped, and 4 KB of what a
- * phone keeps.
+ * A class as the build names it, "k3x9-row": its stylesheet's mark, by what that holds, and its own name. Vite's own ends
+ * in the class's line too, which tells no two apart and is 2 KB more of the one stylesheet, gzipped, and 4 KB of what a
+ * phone keeps. The mark is short and comes first, as one sheet's classes then start alike: 300 bytes less again. Two
+ * sheets of one mark would share their looks, so they stop the build.
  */
 export function scopedName(name: string, _file: string, css: string): string {
-  const sheet = parseInt(createHash("sha256").update(css).digest("hex").slice(0, 12), 16);
-  return `_${name}_${sheet.toString(36).slice(-5)}`;
+  const held = createHash("sha256").update(css).digest("hex");
+  // Letters before figures: no class begins with a figure.
+  const mark = `${(10 + (parseInt(held.slice(0, 4), 16) % 26)).toString(36)}${parseInt(held.slice(4, 16), 16).toString(36).slice(-3)}`;
+  const other = markedSheets.get(mark);
+  if (other !== undefined && other !== held)
+    throw new Error(`two stylesheets are marked ${mark}: change either by a rule`);
+  markedSheets.set(mark, held);
+  return `${mark}-${name}`;
 }
 
 export function appViteConfig(app: AppBuild): UserConfig {

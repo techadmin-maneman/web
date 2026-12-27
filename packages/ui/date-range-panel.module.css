@@ -3,85 +3,144 @@
 @layer base, ui;
 
 @layer ui {
-  /* Over everything, where the script places it beside its button (./useBeside.ts). */
-  .popover {
-    --beside-x: 0;
-    --beside-y: 0;
-    --beside-room: 100dvh;
-
-    position: fixed;
-    inset: var(--beside-y) auto auto var(--beside-x);
-    z-index: var(--z-header);
-    max-width: calc(100% - 2 * var(--sp-8));
-    max-height: var(--beside-room);
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-card);
-    background: var(--ui-raised);
-    color: var(--ui-text);
-  }
-
-  .choosing {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-16);
-  }
-
-  .presets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8);
-  }
-
+  /* In a sheet: the presets on a line, the two boxes, one month. */
+  .choosing,
   .days {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
   }
 
+  .choosing {
+    gap: var(--sp-16);
+  }
+
   .boxes {
+    /* The least a day needs, "23 Sep 2026", by the reader's text: under it one box stands beneath the other. */
+    --local-day-box: 8rem;
+
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(var(--local-day-box), 1fr));
     align-items: start;
     gap: var(--sp-12);
   }
 
-  .foot {
+  /* The line runs to the sheet's edges and scrolls sideways, fading out while there is more. */
+  .pills {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-12);
+    gap: var(--sp-8);
+    margin-inline: calc(-1 * var(--sp-20));
+    padding: var(--focus-reach) var(--sp-20);
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--ink) var(--sp-20),
+      var(--ink) calc(100% - var(--sp-20)),
+      transparent
+    );
   }
 
-  /* In the popover: the presets down one side, a rule between them and the two months. */
+  .pills > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Beside its button: the presets down the left, a rule between them and the two months. The script says where there is
+     no room for that (./useBeside.ts), and they stand above. */
   .wide {
-    flex-direction: row;
-    gap: 0;
+    display: flex;
   }
 
-  .wide .presets {
+  .wide > * {
+    flex: none;
+  }
+
+  [data-stacked] .wide {
     flex-direction: column;
-    flex-wrap: nowrap;
-    padding: var(--sp-12) var(--sp-16);
+  }
+
+  .presets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    min-width: calc(var(--sp-64) * 2 + var(--sp-4));
+    padding: var(--sp-12) var(--sp-8);
     border-right: var(--hairline) solid var(--ui-line);
   }
 
-  .wide .days {
-    padding: var(--sp-12) var(--sp-16);
+  /* No wider than the days beneath. */
+  [data-stacked] .presets {
+    flex-flow: row wrap;
+    width: 0;
+    min-width: 100%;
+    border-right: 0;
+    border-bottom: var(--hairline) solid var(--ui-line);
   }
 
-  /* A window too narrow for both side by side: the presets over the months, as the sheet has them. */
-  @media (max-width: 760px) {
-    .wide {
-      flex-direction: column;
-    }
+  .preset {
+    min-height: var(--sp-40);
+    padding: 0 var(--sp-12);
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
 
-    .wide .presets {
-      flex-flow: row wrap;
-      border-right: 0;
-      border-bottom: var(--hairline) solid var(--ui-line);
+  .preset[aria-pressed="true"] {
+    background: var(--ui-tint);
+  }
+
+  @media (hover: hover) {
+    .preset:hover {
+      background: var(--ui-tint);
     }
+  }
+
+  .preset:active {
+    background: var(--ui-pressed);
+  }
+
+  .preset:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  @media (pointer: coarse) {
+    .preset {
+      min-height: var(--touch);
+    }
+  }
+
+  /* Two months of seven days and the room about them, which gives way first in a narrow window. */
+  .wide .days {
+    width: calc(14 * var(--sp-40) + 3 * var(--sp-16));
+    max-width: 100%;
+    padding: var(--sp-12) clamp(var(--sp-8), 50% - 7 * var(--sp-40) - var(--sp-4), var(--sp-16));
+  }
+
+  /* Always in view, whatever is scrolled over it. */
+  .foot {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    padding: var(--sp-12) var(--sp-16);
+    border-top: var(--hairline) solid var(--ui-line);
+    background: var(--ui-raised);
+  }
+
+  /* Two lines' room, so the acts stay where they are whatever it says. */
+  .words {
+    flex: 1;
+    align-content: center;
+    min-height: 2lh;
   }
 }
