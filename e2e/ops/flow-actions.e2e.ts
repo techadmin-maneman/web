@@ -9,6 +9,7 @@ import { AFTER_THE_DEMO, drafted, FLOWS, OPEN } from "./fixtures/flows.ts";
 import { editing as words } from "../../apps/ops/src/content/flow-drawers.ts";
 import { firstPublish, making, sharing } from "../../apps/ops/src/content/flow-making.ts";
 import { flowPage as pageWords, flows as list } from "../../apps/ops/src/content/flows.ts";
+import { trackHolds } from "../tracks.ts";
 
 type Flow = typeof OPEN;
 
@@ -305,4 +306,11 @@ test("keeps a flow someone published as it was being deleted, and says it change
   await expect(page.getByText(words.publish.gone)).toBeVisible();
   await expect(button(page, words.turn.off)).toBeVisible();
   await expect(button(page, making.remove.button)).toHaveCount(0);
+});
+
+test("holds the words of what the other flow does at every width and text size", async ({ page }) => {
+  await open(page, NEW);
+  await button(page, words.publish.button).click();
+  const track = drawerOf(page, words.publish.button).getByRole("radiogroup");
+  await trackHolds(track, "the other flow");
 });

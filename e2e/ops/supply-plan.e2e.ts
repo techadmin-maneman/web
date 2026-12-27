@@ -13,6 +13,7 @@ import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { chooseDays } from "./period.ts";
+import { trackHolds } from "../tracks.ts";
 
 const LOAN = {
   id: "pl-1",
@@ -471,4 +472,11 @@ test("on a phone, says in the question what refused a group, and keeps it open",
   await asked.getByRole("button", { name: review.send }).click();
   await expect(asked.getByRole("alert")).toHaveText(copy.errors.supplier_id);
   await expect(asked.getByRole("button", { name: review.send })).toBeInViewport();
+});
+
+test("holds its three views' words and counts at every width and text size", async ({ page }) => {
+  await open(page);
+  const track = page.getByRole("radiogroup", { name: copy.view });
+  await expect(track.getByText(/^\d+$/)).toHaveCount(2);
+  await trackHolds(track, "the supply plan");
 });

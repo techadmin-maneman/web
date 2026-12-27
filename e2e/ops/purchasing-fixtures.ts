@@ -79,6 +79,52 @@ export const BOOK = {
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
 
+/** One claim drafted and one returned hair patch, as Claims lists them. */
+export const CLAIM = {
+  id: "cl-1",
+  number: 1,
+  supplier_id: "sup-1",
+  consumable_code: "solvent",
+  name: "Solvent",
+  quantity: 2,
+  reason: "damaged" as const,
+  order_number: 3,
+  piece_code: null,
+  unit_price: 250,
+  currency: "USD",
+  state: "drafted" as const,
+  outcome: null,
+  credit_amount: null,
+  note: null,
+  note_sent: null,
+  note_settled: null,
+  note_withdrawn: null,
+  drafted_at: "2026-09-21T06:30:00.000Z",
+  sent_at: null,
+  decided_at: null,
+  photo_id: null,
+  failed_points: null,
+  books: "none" as const,
+  books_refused: null,
+};
+
+export const PHOTO_ID = "5b0c7a8e-3f1d-4c2b-9a6e-1d2f3a4b5c6d";
+
+export const PIECE = {
+  id: "ret-1",
+  piece_code: "MM-ESS-0000001-B",
+  name: "Mane Man Essential 8x10 1B",
+  reason: "Lifting at the front",
+  returned_at: "2026-10-01T06:30:00.000Z",
+  handed_in_at: "2026-10-02T06:30:00.000Z",
+  handed_in_to: "Gurgaon stockroom",
+  supplier_id: "sup-1",
+  warranty_ends_on: "2026-12-20",
+  in_warranty: true,
+};
+
+export const CLAIMS = { claims: [CLAIM], more: false, returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
+
 export async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/purchase-orders": json(BOOK),
