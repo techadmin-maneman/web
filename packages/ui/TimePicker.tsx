@@ -16,31 +16,13 @@ import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { timeAt } from "./times-of-day.ts";
+import { useEscapeCloses } from "./useEscapeCloses.ts";
 import { usePickingTime, type PickingTime, type TimeProps } from "./usePickingTime.ts";
 import { typeLook } from "./type.ts";
 import styles from "./time-picker.module.css";
 
 const TimePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimePopover));
 const TimeSheet = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimeSheet));
-
-/** Escape with the grid open closes it alone: not the drawer, nor the row being changed, that it stands in. */
-function useEscapeCloses(box: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!open || element === null) return undefined;
-    const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      element.querySelector("input")?.focus();
-    };
-    element.addEventListener("keydown", escape);
-    return () => {
-      element.removeEventListener("keydown", escape);
-    };
-  });
-}
 
 /** The box: the time as it is written or typed, how long it is from its start, the clock, and why it cannot be read. */
 function TimeBox({
@@ -160,7 +142,10 @@ export function TimePicker({
   useLayoutEffect(() => {
     input.current?.setCustomValidity(unread ? TIMES.unread : "");
   }, [unread]);
-  useEscapeCloses(whole, open && !phone, close);
+  useEscapeCloses(whole, open && !phone, () => {
+    close();
+    input.current?.focus();
+  });
   const leave = (event: FocusEvent) => {
     if (event.relatedTarget instanceof Node && whole.current?.contains(event.relatedTarget) === true) return;
     // A sheet is closed by itself alone: the keyboard leaves the box as it opens.

@@ -1,5 +1,5 @@
 // Escape inside a part that has something open in it closes that alone: not the drawer, nor the row being changed, that it
-// stands in (./TimePicker.tsx, ./DatePicker.tsx, ./CalendarMonths.tsx).
+// stands in (./TimePicker.tsx, ./Calendar.tsx).
 
 import { useLayoutEffect, type RefObject } from "react";
 
