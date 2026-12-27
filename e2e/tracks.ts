@@ -31,7 +31,8 @@ const faultsOf = (track: Locator, text: number, side: number): Promise<string[]>
       const pen = document.createElement("canvas").getContext("2d");
       const rows = new Map<number, number>();
       const widths: number[] = [];
-      let [asked, most, reached] = [0, 0, 0];
+      const answers: DOMRect[] = [];
+      let [asked, most] = [0, 0];
       for (const option of node.querySelectorAll("button")) {
         const says = `"${option.textContent}"`;
         const at = option.getBoundingClientRect();
@@ -58,7 +59,7 @@ const faultsOf = (track: Locator, text: number, side: number): Promise<string[]>
             faults.push(`${says} has its count on another line`);
         }
         widths.push(at.width);
-        reached = Math.max(reached, tall);
+        answers.push(new DOMRect(at.left + parseFloat(reach.left), at.top + parseFloat(reach.top), wide, tall));
         most = Math.max(most, whole);
         asked += whole;
         rows.set(Math.round(at.top), (rows.get(Math.round(at.top)) ?? 0) + whole);
@@ -73,9 +74,11 @@ const faultsOf = (track: Locator, text: number, side: number): Promise<string[]>
             faults.push(`${says} is broken over two lines`);
         }
       }
-      const tops = [...rows.keys()].sort((one, other) => one - other);
-      if (tops.some((top, row) => row > 0 && top - (tops[row - 1] ?? 0) < reached - 1))
-        faults.push("its rows answer over each other");
+      const isOver = (one: DOMRect, other: DOMRect) =>
+        Math.min(one.right, other.right) - Math.max(one.left, other.left) > 1 &&
+        Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 1;
+      if (answers.some((one, index) => answers.slice(index + 1).some((other) => isOver(one, other))))
+        faults.push("two options answer on one spot");
       if (rows.size === 1 && most * widths.length < line - 2 * pad - 1 && Math.max(...widths) - Math.min(...widths) > 1)
         faults.push("its options are not as wide as each other, with room for it");
       if (rows.size > 1 && asked < line - 2 * pad - 1) faults.push("it takes a second row where one would hold it");
