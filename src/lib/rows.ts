@@ -630,6 +630,7 @@ export interface Rows {
     readonly created_at: string;
     readonly ip_hash: string | null;
     readonly source: string | null;
+    readonly typed: number;
   };
   readonly consultation_requests: {
     readonly id: string;

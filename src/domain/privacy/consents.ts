@@ -3,7 +3,7 @@
 
 import type { NoticePurpose } from "../../config/notices.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
-import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /**
@@ -37,6 +37,8 @@ export interface ConsentAnswer {
   readonly ipHash: string | null;
   /** When it was given, as an ISO timestamp. */
   readonly givenAt: string;
+  /** Typed with a number nobody had proved. */
+  readonly isTyped?: boolean;
 }
 
 /** A consent's write, to run in a batch. It returns the row's created_at only when it adds the row `id`. */
@@ -61,7 +63,8 @@ function ruleCondition(rule: ConsentRule, person: string): string {
   if (rule === "always") return "";
   if (rule === "if_asked_not") return `WHERE ${askedNotSql(person)}`;
   if (rule === "if_asked_not_of_it") {
-    return `WHERE ${askedNotSql(person)} AND NOT (?3 = 'whatsapp_visits' AND ${stoppedOnCallSql(person)} AND COALESCE(
+    return `WHERE ${askedNotSql(person)} AND NOT (?3 = 'whatsapp_visits' AND EXISTS (SELECT 1 FROM call_stops
+      WHERE person_id = ${person} AND source = 'on_call') AND COALESCE(
       (SELECT granted FROM consents WHERE person_id = ${person} AND purpose = ?3 AND created_at < ?6
        ORDER BY created_at DESC, rowid DESC LIMIT 1), 0) = 1)`;
   }
@@ -90,8 +93,8 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
   const person = personSql(answer.person);
   const statement = db
     .prepare(
-      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, ip_hash, source)
-       SELECT ?1, ${person}, ?3, ?4, ?5, ?6, ?7, ?8
+      `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, ip_hash, source, typed)
+       SELECT ?1, ${person}, ?3, ?4, ?5, ?6, ?7, ?8, ?9
        ${ruleCondition(answer.rule, person)}
        RETURNING created_at`,
     )
@@ -104,6 +107,7 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
       answer.givenAt,
       answer.ipHash,
       answer.source,
+      answer.isTyped === true ? 1 : 0,
     );
   return { id, statement };
 }

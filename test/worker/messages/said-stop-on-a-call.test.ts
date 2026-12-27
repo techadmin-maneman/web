@@ -51,6 +51,18 @@ const booked = (id: string, change: Parameters<typeof aVisit>[0] = {}) =>
   });
 const said = (at: Date) => ({ personId: PERSON, requestId: "made-up", now: at });
 const saysStopOnACall = (at = later(-60)) => env.DB.batch(toldToStop(env.DB, { ...said(at), source: "on_call" }));
+/** What stops our calls to a lead, beside any stop of theirs. */
+const asksNoCalls = async (at: Date) => env.DB.batch(await leadStopStatements(env.DB, { personId: PERSON, now: at }));
+/** Whoever has the number types it on the site, and proves nothing. */
+const typesIt = (at: Date) =>
+  env.DB.batch(
+    formPerson(env.DB, {
+      ...{ knownId: PERSON, mobile: MOBILE, name: "Arjun Mehta", testRecord: false, ipHash: null, proved: false },
+      ...({ purpose: "whatsapp_visits", notice: "made-up", source: "site_booking", now: at } as const),
+    }).statements,
+  );
+/** What a visit booked in the app, or one made to order asked for there, does to an ask not to be contacted. */
+const booksInTheApp = () => run("UPDATE people SET contactable = 1 WHERE id = ?1", PERSON);
 const agrees = (purpose: "whatsapp_visits" | "whatsapp_launches", at: Date) =>
   aConsent(PERSON, { purpose, created_at: at.toISOString() });
 
@@ -156,15 +168,25 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])(
     const next = chanceOf(seed);
     await booked("done", { status: "completed", window_start: later(-2 * DAY).toISOString() });
     await booked("next");
-    let [agreed, stoppedOnCall, isBooked] = [true, false, true];
+    let [agreed, stoppedOnCall, isBooked, asked] = [true, false, true, false];
     const turns = {
       onACall: async (at: Date) => {
         await saysStopOnACall(at);
-        stoppedOnCall = true;
+        await asksNoCalls(at);
+        [stoppedOnCall, asked] = [true, true];
       },
       onWhatsApp: async (at: Date) => {
         await stopByReply(env.DB, { mobileE164: MOBILE, ...said(at) }, () => Promise.resolve([]));
-        agreed = false;
+        await asksNoCalls(at);
+        [agreed, asked] = [false, true];
+      },
+      typed: async (at: Date) => {
+        await typesIt(at);
+        agreed ||= !asked;
+      },
+      booksInTheApp: async () => {
+        await booksInTheApp();
+        asked = false;
       },
       toStaff: async (at: Date) => {
         const staff = { kind: "staff", id: "ops" } as const;
@@ -194,18 +216,32 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])(
 );
 
 describe("a lead with a visit booked, who says it on a call and whose number is then typed on the site", () => {
-  const typed = {
-    ...{ knownId: PERSON, mobile: MOBILE, name: "Arjun Mehta", testRecord: false, ipHash: null, proved: false },
-    ...({ purpose: "whatsapp_visits", notice: "made-up", source: "site_booking", now: later(-30) } as const),
-  };
   const types = async () => {
-    await env.DB.batch(formPerson(env.DB, typed).statements);
-    await aLead(PERSON, { source: "form", created_at: typed.now.toISOString() });
+    await typesIt(later(-30));
+    await aLead(PERSON, { source: "form", created_at: later(-30).toISOString() });
   };
   beforeEach(async () => {
     await booked("next");
     await saysStopOnACall();
-    await env.DB.batch(await leadStopStatements(env.DB, { personId: PERSON, now: later(-60) }));
+    await asksNoCalls(later(-60));
+  });
+
+  it("gets them all again by a yes of their own in the app, and still no call", async () => {
+    await agrees("whatsapp_visits", later(-30));
+    expect(await sent("first_check_in", "next")).toMatchObject({ state: "sent" });
+    expect(await env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(PERSON).first("contactable")).toBe(
+      0,
+    );
+    // Nor is that yes taken back by whoever types the number after it.
+    await typesIt(later(-20));
+    expect(await sent("first_check_in", "next")).toMatchObject({ state: "sent" });
+  });
+
+  it("gets no other by a visit booked in the app after somebody typed the number", async () => {
+    await types();
+    await booksInTheApp();
+    expect(await sent("visit_reminder", "next")).toMatchObject({ state: "sent" });
+    expect(await sent("first_check_in", "next")).toMatchObject(NOT_AGREED);
   });
 
   it("keeps the visit's messages and no other, until a code proves the number", async () => {

@@ -68,6 +68,7 @@ export function formPerson(
     rule: "always",
     ipHash: input.ipHash,
     givenAt: at,
+    isTyped: !input.proved,
   });
   const terms = acceptTerms(db, {
     personId: id,

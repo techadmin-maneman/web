@@ -1487,7 +1487,7 @@ Indexes:
 
 What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
 
-Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`, `0279_two_records_one_client.sql`, `0317_flow_places.sql`.
+Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_sources_and_checkin_coordinates.sql`, `0090_board_version.sql`, `0279_two_records_one_client.sql`, `0317_flow_places.sql`, `0337_consents_typed.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1499,6 +1499,7 @@ Made by `0002_lead_path.sql`; changed by `0009_consents_v2.sql`, `0057_consent_s
 | `created_at` | TEXT | no |  |  |  |
 | `ip_hash` | TEXT | yes |  |  |  |
 | `source` | TEXT | yes |  |  |  |
+| `typed` | INTEGER | no | `0` |  |  |
 
 Indexes:
 

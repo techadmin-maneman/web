@@ -19,8 +19,9 @@ heard nothing of it: no reminder, no word of a move, none that the technician ha
 3. **Every other message under the visits consent is held to it in the write that claims the message to send**
    (`src/domain/messages/send-claim.ts`), whether a flow wrote it or not. Which those are is the list a call not read yet goes by
    (`src/config/message-kinds.ts`). It stands until a yes to visit messages given after it.
-4. **A lead's stands until their number is proved,** as anyone may type it on the site. A form filled in with it neither ends the stop nor
-   takes the visit's messages away.
+4. **A yes typed on the site with a number nobody had proved ends no stop,** as anyone may type it: its row says so (`consents.typed`), and it
+   is not counted, whatever is booked since. Nor does such a form take the visit's messages away. A code that proves the number within a
+   day records the yes as theirs, and one given signed in to the app counts, for a lead as for a client. Our calls to a lead stay stopped by it.
 5. **A STOP on WhatsApp, and a word to staff, take back both consents, as before.**
 
 ## Alternatives
