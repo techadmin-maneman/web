@@ -227,7 +227,7 @@ const fill = async (label: string, value: string) => {
     control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
   // Left, as a day's box takes what is typed only then.
-  await acted(() => box(label)?.control.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+  await acted(() => box(label)?.control?.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
 };
 const save = () => button(copy.log.save);
 
