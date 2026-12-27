@@ -27,8 +27,6 @@ export const kindsApi = {
     client.get("/api/call-kinds/{kind}/tries", { path: { kind }, query: { try: named } }),
   ring: (kind: string, given: Schemas["CallKindTry"]) =>
     client.post("/api/call-kinds/{kind}/tries", { path: { kind }, body: given }),
-  addCaller: (kind: string, given: Schemas["CallerKept"]) =>
-    client.post("/api/call-kinds/{kind}/callers", { path: { kind }, body: given }),
   /** `tries` names each test call that counted as the draft was read. */
   approve: (kind: string, revision: string, tries: string[]) =>
     client.post("/api/call-kinds/{kind}/approve", { path: { kind }, body: { revision, tries } }),

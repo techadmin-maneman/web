@@ -4,11 +4,9 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { empty } from "./answer.ts";
 import { answer, fails, json } from "./fixtures.ts";
 import { DEMO_BOOKING, TEST_CALL, triesFor, type Kind, type Tries } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
-import { calls } from "../../apps/ops/src/content/calls.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 
 const ME = "ops@localhost";
@@ -29,6 +27,7 @@ class Server {
   answers: (route: Route) => Promise<void> = json({ state: "calling" }, 201);
   rung: { id: string; caller: string; to: string; language: string; revision: string }[] = [];
   approved: unknown[] = [];
+  /** More callers, not rung. */
   added: { name: string; part: string; goes_well: string }[] = [];
   isOver = false;
   /** Whether one that ended since the last read did worse, for which the approval on its way is refused. */
@@ -84,10 +83,6 @@ class Server {
         this.rung.push(route.request().postDataJSON() as Server["rung"][number]);
         return this.answers(route);
       },
-      "POST /api/call-kinds/{kind}/callers": (route) => {
-        this.added.push(route.request().postDataJSON() as Server["added"][number]);
-        return empty()(route);
-      },
       "POST /api/call-kinds/{kind}/approve": (route) => {
         this.approved.push(route.request().postDataJSON());
         if (this.isWorse) return fails(409, "superseded")(route);
@@ -112,7 +107,7 @@ async function rings(page: Page) {
 async function triesOf(page: Page, server: Server): Promise<void> {
   await server.stands(page);
   await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
-  await expect(button(page, copy.tries.add)).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.tries.title, exact: true })).toBeVisible();
 }
 const latest = (page: Page) => page.getByRole("region", { name: copy.latestTest });
 
@@ -296,27 +291,6 @@ for (const width of [1440, 390]) {
     const both = drawerOf(page, CALLER);
     await expect(both.getByRole("heading", { name: copy.tries.side(copy.tries.columns.next, 88) })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
-  });
-
-  test(`adds a caller, who is then rung from the page, at ${String(width)}`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const server = new Server();
-    await triesOf(page, server);
-    await button(page, copy.tries.add).click();
-    const drawer = drawerOf(page, copy.tries.add);
-    const { keep } = calls.page;
-    await drawer.getByLabel(keep.name, { exact: true }).fill("Wants it by a wedding");
-    await drawer.getByLabel(keep.part, { exact: true }).fill("Say you marry in three weeks.");
-    await drawer.getByLabel(keep.goesWell, { exact: true }).fill("It offers the first free day.");
-    expect(await axeViolations(page)).toEqual([]);
-    await drawer.getByRole("button", { name: copy.tries.add, exact: true }).click();
-    await expect(page.getByText(copy.tries.added, { exact: true })).toBeVisible();
-    await expect(drawer).toBeHidden();
-    expect(server.added).toHaveLength(1);
-    const row = width === 390 ? /^Wants it by a wedding/ : copy.tries.ring("Wants it by a wedding", false);
-    await page.getByRole("button", { name: row }).click();
-    await expect(drawerOf(page, copy.test.button).getByText("Say you marry in three weeks.")).toBeVisible();
-    expect(server.rung).toEqual([]);
   });
 }
 

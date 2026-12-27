@@ -8,7 +8,6 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDate, plainDay } from "@maneman/web-kit/plain-date";
 import type { components } from "../api-schema.ts";
 import { callSaid } from "./call-said.ts";
-import { calls } from "./calls.ts";
 import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { said } from "./said.ts";
 import { atTime } from "./when.ts";
@@ -256,9 +255,6 @@ export const callKinds = {
     /** "On calls now" where there is no room for it. */
     shortNow: "Now",
     brief: "Change the brief",
-    add: "Add caller",
-    added: "Caller added.",
-    errors: { ...calls.page.errors, not_found: "No kind of call at this link." },
   },
   missing: "No kind of call at this link.",
   /** An answer or a line the draft added. */

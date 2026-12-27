@@ -20,7 +20,6 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
 import { mayBeIn } from "../lib/may-be-in.ts";
 import { isOnCalls } from "./agent-state.ts";
-import { AddCaller } from "./AddCaller.tsx";
 import { ApproveKind } from "./ApproveKind.tsx";
 import { APPROVE_LOOK } from "./approve-look.ts";
 import { BothCalls } from "./BothCalls.tsx";
@@ -39,7 +38,6 @@ import styles from "./kind-screen.module.css";
 /** What is opened over a kind: `back` with the version it goes back to. */
 type Ask =
   | { readonly what: "approve" }
-  | { readonly what: "add" }
   | { readonly what: "retire" | "discard" }
   /** A test call, with the caller to play where one was pressed. */
   | { readonly what: "test"; readonly caller?: string }
@@ -285,10 +283,7 @@ interface AskedProps {
   readonly onClosed: () => void;
 }
 
-type InDrawer = Extract<
-  Asked,
-  { what: "approve" } | { what: "test" } | { what: "add" } | { what: "edit" } | { what: "heard" }
->;
+type InDrawer = Extract<Asked, { what: "approve" } | { what: "test" } | { what: "edit" } | { what: "heard" }>;
 
 /** What opens in a drawer of its own. */
 function AskedDrawer({
@@ -325,18 +320,6 @@ function AskedDrawer({
             ask({ what: "test" }, read);
           }}
           onGone={gone}
-        />
-      );
-    case "add":
-      return (
-        <AddCaller
-          {...{ kind, onKind }}
-          onAdded={() => {
-            no();
-            say(copy.tries.added);
-          }}
-          onGone={gone}
-          onClose={no}
         />
       );
     case "edit":
@@ -416,7 +399,6 @@ export function KindAsked(props: AskedProps) {
     }
     case "test":
     case "approve":
-    case "add":
     case "edit":
     case "heard":
       return <AskedDrawer {...props} asked={asked} no={no} />;

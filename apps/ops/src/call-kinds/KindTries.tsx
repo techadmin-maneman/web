@@ -227,22 +227,10 @@ function Callers({ kind, acts, tries }: Props & { readonly tries: Tries }) {
       acts.ask({ what: "heard", caller });
     },
   };
-  const add = (
-    <Button
-      variant="secondary"
-      size="small"
-      icon={VERBS.add}
-      onClick={() => {
-        acts.ask({ what: "add" });
-      }}
-    >
-      {copy.add}
-    </Button>
-  );
   return (
     <>
       {callers.length > 0 && <InWords {...{ tries, mayRing }} />}
-      <Panel titleId="callers" title={copy.title} actions={mayRing && add}>
+      <Panel titleId="callers" title={copy.title}>
         {callers.length === 0 && <EmptyState look="line" line={callKinds.test.noCallers} />}
         {callers.length > 0 && (phone ? <CallerRows {...rows} /> : <CallerTable {...rows} />)}
       </Panel>

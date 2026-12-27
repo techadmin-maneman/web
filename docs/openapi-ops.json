@@ -31722,28 +31722,6 @@
         ],
         "additionalProperties": false
       },
-      "CallerKept": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "part": {
-            "type": "string",
-            "description": "What to say, a line each."
-          },
-          "goes_well": {
-            "type": "string",
-            "description": "When a call with this caller goes well."
-          }
-        },
-        "required": [
-          "name",
-          "part",
-          "goes_well"
-        ],
-        "additionalProperties": false
-      },
       "CallsToReview": {
         "type": "object",
         "properties": {
@@ -32558,6 +32536,28 @@
         },
         "required": [
           "note"
+        ],
+        "additionalProperties": false
+      },
+      "CallerKept": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string",
+            "description": "What to say, a line each."
+          },
+          "goes_well": {
+            "type": "string",
+            "description": "When a call with this caller goes well."
+          }
+        },
+        "required": [
+          "name",
+          "part",
+          "goes_well"
         ],
         "additionalProperties": false
       },
@@ -33393,7 +33393,6 @@
               "call_kind.restore",
               "call_kind.try_again",
               "call_kind.test",
-              "call_kind.add_caller",
               "call.review",
               "call.note",
               "call.keep_caller",
@@ -86126,190 +86125,6 @@
         }
       }
     },
-    "/api/call-kinds/{kind}/callers": {
-      "post": {
-        "summary": "Add a caller to try a kind with, written by hand",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
-            },
-            "required": true,
-            "name": "kind",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CallerKept"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Kept: read the kind's tries again to see it"
-          },
-          "400": {
-            "description": "invalid_request: fields names the part and why, as part.number, name.empty or name.line_break",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "invalid_request"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "not_permitted: another team has this kind",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "not_permitted"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "not_found: there is no such kind",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "not_found"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "name_taken: the kind has another caller of that name; superseded: it was retired or went to another team",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "name_taken",
-                                "superseded"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/calls": {
       "get": {
         "summary": "The AI calls the caller's teams review: those waiting, the worst first, or those reviewed, the last first",
@@ -88191,7 +88006,6 @@
                 "call_kind.restore",
                 "call_kind.try_again",
                 "call_kind.test",
-                "call_kind.add_caller",
                 "call.review",
                 "call.note",
                 "call.keep_caller",

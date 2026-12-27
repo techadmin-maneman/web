@@ -1,5 +1,5 @@
-// The page of a kind's callers (apps/ops/src/call-kinds/KindTries.tsx), both calls of one (BothCalls.tsx) and one added by
-// hand (AddCaller.tsx), over a server that is made up, as is every caller, name and score.
+// The page of a kind's callers (apps/ops/src/call-kinds/KindTries.tsx) and both calls of one (BothCalls.tsx), over a
+// server that is made up, as is every caller, name and score.
 
 import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -13,7 +13,7 @@ import { DISMISS } from "../../packages/ui/words.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
-import { alerts, buttonIn, press, settle, top, type } from "./in-a-drawer.ts";
+import { alerts, buttonIn, press, settle, top } from "./in-a-drawer.ts";
 import { NOT_TRIED, triesFor } from "./kind-not-tried.ts";
 import { WHOAMI } from "./ops-call-fixtures.ts";
 
@@ -56,8 +56,6 @@ const LAST: NonNullable<Tries["latest"]> = {
 
 let kind: Kind;
 let tries: Tries;
-/** What an added caller is answered, once the server has it or not. */
-let adding: (given: { name: string }) => Response;
 /** What an approval is answered, once the server has it or not. */
 let approving: (given: { revision: string }) => Response;
 /** What a read of the kind waits for, where its answer is slow. */
@@ -67,27 +65,17 @@ let opened = 0;
 const nothing = () => undefined;
 const refused = (status: number, code: string, fields?: string[]) =>
   Response.json({ error: { code, request_id: "r-1", fields } }, { status });
-const keep = ({ name }: { name: string }) => {
-  if (tries.callers.every((each) => each.name !== name))
-    tries = { ...tries, callers: [...tries.callers, caller(name, "not_rung", null, null)] };
-};
 
 beforeEach(() => {
   openDialogsAsJsdomCan();
   vi.useFakeTimers({ now: new Date(SET.at), toFake: ["Date"] });
   forgetKept();
   [kind, tries, slow] = [KIND, TRIES, Promise.resolve()];
-  adding = (given) => {
-    keep(given);
-    return new Response(null, { status: 204 });
-  };
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", async (url, init) => {
       const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
       if (pathname === "/api/whoami") return Response.json({ ...WHOAMI, signed_in_as: NEHA, staff: STAFF });
-      if (pathname.endsWith("/callers"))
-        return adding(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { name: string });
       if (pathname.endsWith("/approve"))
         return approving(JSON.parse(typeof init.body === "string" ? init.body : "{}") as { revision: string });
       if (/\/(discard|go-back)$/.test(pathname)) {
@@ -154,11 +142,7 @@ it.each([
   kind = { ...KIND, ...more };
   await open();
   expect(document.querySelector("tbody tr")?.textContent).toContain("8070It asked for a day.");
-  expect([acts(), buttonIn(document.body, copy.add), buttonIn(document.body, copy.ring("Busy", true))]).toEqual([
-    [],
-    undefined,
-    undefined,
-  ]);
+  expect([acts(), buttonIn(document.body, copy.ring("Busy", true))]).toEqual([[], undefined]);
   await press("Busy");
   expect([copy.again, copy.brief].map((name) => buttonIn(top(), name))).toEqual([undefined, undefined]);
 });
@@ -247,44 +231,6 @@ it("opens both calls of a caller, and offers the brief only where they hold the 
   await press(DISMISS.cancel);
   await press("Asks the price");
   expect(buttonIn(top(), copy.brief)).toBeUndefined();
-});
-
-const written = async (name: string) => {
-  await press(copy.add);
-  type(name);
-  type("You are driving.", 1);
-  type("It is quick.", 2);
-};
-
-it("adds a caller, who is on the page as its drawer closes", async () => {
-  await open();
-  await written("In a hurry");
-  await press(copy.add);
-  expect(document.querySelector("dialog")).toBeNull();
-  await vi.waitFor(async () => {
-    await settle();
-    expect(names()).toContain("In a hurry");
-  });
-});
-
-it("says a name is taken at its box, and loses nothing typed where the answer is lost", async () => {
-  await open();
-  await written("Busy");
-  adding = () => refused(409, "name_taken");
-  await press(copy.add);
-  expect(top().querySelector("input")?.getAttribute("aria-invalid")).toBe("true");
-  expect(top().textContent).toContain(copy.errors.name_taken);
-  type("In a hurry");
-  adding = (given) => {
-    keep(given);
-    return refused(500, "internal_error");
-  };
-  await press(copy.add);
-  expect(alerts()).toEqual([copy.errors.unconfirmed]);
-  expect(top().querySelector("input")?.value).toBe("In a hurry");
-  adding = () => new Response(null, { status: 204 });
-  await press(copy.add);
-  expect(document.querySelector("dialog")).toBeNull();
 });
 
 /** A seeded run of numbers from 0 to 1, the same each time. */
@@ -392,19 +338,7 @@ it.each([
   expect(alerts()[0]).toContain(callKinds.first.lookAgain);
 });
 
-it("closes, and says who retired the kind, where that came first", async () => {
-  await open();
-  await written("In a hurry");
-  adding = () => {
-    kind = { ...KIND, retired: { by: "arjun.rao@maneman.test", at: SET.at } };
-    return refused(409, "superseded");
-  };
-  await press(copy.add);
-  expect(document.querySelector("dialog")).toBeNull();
-  expect(alerts()).toEqual([callKinds.first.retired("Arjun Rao")]);
-});
-
-it("has the way to the page in the latest test call, and in a test call no caller can play", async () => {
+it("has the way to the page in the latest test call, and says in a test call that no caller can play", async () => {
   tries = { ...TRIES, latest: LAST };
   await open(false);
   const linkOf = (words: string) => [...document.querySelectorAll("a")].find((each) => each.textContent === words);
@@ -415,5 +349,4 @@ it("has the way to the page in the latest test call, and in a test call no calle
   await open(false);
   await press(ringing.button);
   expect(top().textContent).toContain(ringing.noCallers);
-  expect(linkOf(copy.add)?.getAttribute("href")).toBe("/settings/kinds-of-call/demo_booking/tries");
 });

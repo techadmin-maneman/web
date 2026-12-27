@@ -125,7 +125,6 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
 /** What each word after the dot says was done; any other changed a record. */
 const DONE_BY_WORD: Readonly<Partial<Record<string, Done>>> = {
   add: "added",
-  add_caller: "added",
   ask: "added",
   attach: "added",
   book: "added",
@@ -316,7 +315,6 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["P[AU]T* *", "changed"],
   // What is sent to a record of its own adds to it.
   ["POST */alerts", "added"],
-  ["POST */callers", "added"],
   ["POST */city-matter", "added"],
   ["POST */custom-orders", "added"],
   ["POST */from-directory", "added"],

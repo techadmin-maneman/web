@@ -50,7 +50,6 @@ export const AUDIT_ACTIONS = [
   "call_kind.restore",
   "call_kind.try_again",
   "call_kind.test",
-  "call_kind.add_caller",
   // A team's review of a call's score, a note on it, and a caller kept from one (docs/decisions/0465-calls-reviewed.md).
   "call.review",
   "call.note",

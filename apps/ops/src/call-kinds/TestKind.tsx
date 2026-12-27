@@ -11,7 +11,6 @@ import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -23,12 +22,10 @@ import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { said } from "../content/said.ts";
-import { OpsLink } from "../frame/Shell.tsx";
 import { whoami } from "../lib/access.ts";
 import { useInSight } from "../lib/in-sight.ts";
 import { Told } from "../lib/Told.tsx";
 import { staffFirstName, staffName } from "../lib/who.ts";
-import { triesPath } from "../route.ts";
 import { FilesBlock, isFilesHeld } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
@@ -328,15 +325,7 @@ function ToRing(
       {words !== null && !isClosed && <Told tone="bad" words={words} />}
       {tries.phones.length === 0 && <Notice tone="warning">{copy.noPhones}</Notice>}
       {tries.callers.length === 0 ? (
-        <EmptyState
-          look="panel"
-          line={copy.noCallers}
-          action={
-            <OpsLink className={textLinkLook()} to={triesPath(kind.id)}>
-              {callKinds.tries.add}
-            </OpsLink>
-          }
-        />
+        <EmptyState look="panel" line={copy.noCallers} />
       ) : (
         <Asked
           {...{ chosen, isMissing, isBusy, onChange }}

@@ -106,12 +106,10 @@ function writes(
   given: { revision?: string; brief?: string; tries?: string[]; version?: number },
 ): Response {
   if (!kind.mine) return refused(403, "not_permitted");
-  if (kind.retired !== null) return refused(409, /tries|callers|retire/.test(act) ? "superseded" : "not_changeable");
+  if (kind.retired !== null) return refused(409, /tries|retire/.test(act) ? "superseded" : "not_changeable");
   if (given.revision !== undefined && given.revision !== kind.revision) return refused(409, "superseded");
   const was = nthOf(kind.draft);
   switch (act) {
-    case "callers":
-      return new Response(null, { status: 204 });
     case "tries":
       return Response.json({ state: "not_placed" }, { status: 201 });
     case "retire":
@@ -245,7 +243,6 @@ const OPENS = {
   retire: { on: "kind", ask: [callKinds.more, retire.button], yes: [retire.button] },
   approve: { on: "kind", ask: [approve.button], yes: [approve.anyway] },
   brief: { on: "kind", ask: [BRIEF], yes: [callKinds.save] },
-  add: { on: "tries", ask: [copy.add], yes: [copy.add] },
   test: { on: "tries", ask: [copy.ring("Busy", true)], yes: [ringing.now] },
   heard: { on: "tries", ask: ["Busy"], yes: [copy.again] },
 } as const satisfies Record<string, { on: "kind" | "tries"; ask: readonly string[]; yes: readonly string[] }>;
@@ -253,10 +250,6 @@ type Opens = keyof typeof OPENS;
 const ask = async (what: Opens) => {
   for (const name of OPENS[what].ask) await press(name);
   if (what === "brief") type("Ask 90.");
-  if (what === "add")
-    ["In a hurry", "You are driving.", "It is quick."].forEach((words, at) => {
-      type(words, at);
-    });
 };
 
 const WHO = "Arjun Rao";
@@ -277,7 +270,6 @@ const TABLE: Readonly<Record<Exclude<Opens, "heard">, Readonly<Record<Change, st
     ...{ approved: `stays ${by.approved}`, discarded: `stays ${by.discarded}`, edited: `stays ${by.edited}` },
     ...{ retired: `stays ${by.retired}`, moved: `stays ${by.moved}`, scored: "done" },
   },
-  add: { approved: "done", discarded: "done", edited: "done", retired: by.retired, moved: by.moved, scored: "done" },
   test: {
     ...{ approved: `stays ${ringing.came.changed}`, discarded: `stays ${ringing.came.changed}` },
     ...{ edited: `stays ${ringing.came.changed}`, retired: by.retired, moved: by.moved },
@@ -354,14 +346,15 @@ it("says so where the kind can't be read after a refusal, and never to ring it a
 
 it("says the scores could not be loaded where they stay apart from the kind, and loads both when asked", async () => {
   await openReading(true);
-  await press(copy.add);
-  type("In a hurry");
+  await ask("heard");
+  await press(copy.brief);
+  type("Ask 90.");
   others.edited();
   isLost = (path) => path === "read tries";
   await landAll();
   expect(document.querySelector("table")).toBeNull();
   // What is being written over the page is kept, whatever becomes of the scores behind it.
-  expect(top().querySelector("input, textarea")).toHaveProperty("value", "In a hurry");
+  expect(top().querySelector("textarea")).toHaveProperty("value", "Ask 90.");
   await wayOut();
   isLost = () => false;
   await press("Try again");

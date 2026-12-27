@@ -180,7 +180,7 @@ Each with a suggestion, all on 24 December 2026.
 
 ## Open
 
-- Built: all but "Calls made to us" and "Booking on the call", for which this ticket stays open.
+- Built: all but "Calls made to us", "Booking on the call" and a caller written by hand, for which this ticket stays open.
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
 - No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
