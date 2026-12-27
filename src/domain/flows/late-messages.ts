@@ -33,8 +33,8 @@ interface Queued {
 }
 
 /**
- * Whether a call holds a message now. Asked before consent is read: a wish read from the call ends the hold and is
- * written as a stop at once, so whoever finds the hold over then finds the stop.
+ * Whether a call holds a message now. Asked before consent is read: a wish read from the call ends the hold and takes
+ * back the consent in one write, so whoever finds the hold over then finds the consent gone.
  */
 export async function isHeldByCall(
   db: D1Database,

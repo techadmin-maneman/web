@@ -80,7 +80,7 @@ SELECT column1, column2, column3, column4, column5, 'ready', strftime('%Y-%m-%dT
    'The front edge has lifted since yesterday.' || char(10) || 'Ask if you can press it back yourself.' || char(10) || 'Ask for somebody to call you.',
    'It has what is wrong, and that you want a call back'),
   ('check_after_fit_3', 'check_after_fit', 'Says little',
-   'Answer “fine” to everything.' || char(10) || 'If asked again, say it itches a little.' || char(10) || 'Say no to a call back.',
+   'Answer "fine" to everything.' || char(10) || 'If asked again, say it itches a little.' || char(10) || 'Say no to a call back.',
    'It asks once more, and hears about the itch'),
   ('check_after_fit_4', 'check_after_fit', 'Upset',
    'It doesn’t look as you hoped.' || char(10) || 'Say so, twice.' || char(10) || 'Ask for a person.',

@@ -158,7 +158,7 @@ function agreesTo(step: Action, reach: Reach, waits: boolean): boolean {
 /**
  * A message. Its row is written without consent or a number too, and the consumer skips it: the client's app is told by
  * that row, and what is once a client counts it. A wish not to be contacted takes back both consents, so
- * it stops what tells of their visits too, until they agree anew; one said on a call leaves what is about a visit booked. A call that may hold that wish, and that nobody has
+ * it stops what tells of their visits too, until they agree anew. A call that may hold that wish, and that nobody has
  * read, holds less: what is about a visit booked goes (src/config/message-kinds.ts).
  */
 export function messageStep(db: D1Database, held: Held = {}): StepKind {

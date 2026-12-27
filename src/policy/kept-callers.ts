@@ -94,8 +94,8 @@ const HINDI_EVERYDAY: ReadonlySet<string> = new Set(
     "दे दी दिए आधा आधे",
   ].flatMap((line) => line.normalize("NFC").split(" ")),
 );
-/** "दिया" is "gave" before one of these, as in "समय दिया है", and Diya anywhere else, as in "मेरा नाम दिया है". */
-const GAVE = /(?<![\p{L}\p{M}]|नाम\s+)दिया(?=\s+(?:है|था|हो|होगा|गया|जाए|जाएगा)(?![\p{L}\p{M}]))/gu;
+/** "दिया" is "gave" before one of these, as in "समय दिया है", and Diya anywhere else. */
+const GAVE = /(?<![\p{L}\p{M}])दिया(?=\s+(?:है|था|हो|होगा|गया|जाए|जाएगा)(?![\p{L}\p{M}]))/gu;
 /** Said to anybody, so it is no name for sounding as one: "मैं" is not Naina. */
 const isEveryday = (word: string): boolean =>
   (EVERYDAY.has(word) || NOT_NAMES.has(word) || HINDI_EVERYDAY.has(word)) && !COMMUNITIES.has(word);
