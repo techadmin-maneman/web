@@ -2,19 +2,14 @@
 // answer lost, the last of them, and what may only be read. Every
 // person and word is made up.
 
-import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { describe, expect, it } from "vitest";
 import type { Verdict } from "../../apps/ops/src/calls/calls-api.ts";
-import { CallScreen } from "../../apps/ops/src/calls/CallScreen.tsx";
-import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { nextOf } from "../../apps/ops/src/calls/reviewing.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
-import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
-import { dataChanged, holdReads } from "../../packages/ui/useLoad.ts";
+import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import {
   alertSaid,
   ARJUN,
@@ -22,94 +17,48 @@ import {
   button,
   CALL,
   choose,
-  drawnOn,
-  KABIR,
   listed,
-  nameIn,
   NEHA,
-  NOW,
   plain,
   press,
   settle,
   top,
   type,
-  wordsOf,
 } from "./ops-call-fixtures.ts";
-import { review, server, serveCall } from "./ops-call-server.ts";
+import { callPage } from "./ops-call-page.ts";
+import { review, server } from "./ops-call-server.ts";
 
 const copy = calls.page;
-/** Lets the page read again after a write: held in each test, or the one before would have it read part way through. */
-let letRead: () => void;
-let page: HTMLDivElement;
-let actions: HTMLDivElement;
-let root: Root;
-let head: RecordHead | undefined;
-beforeEach(() => {
-  openDialogsAsJsdomCan();
-  vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
-  window.history.replaceState(null, "", "/calls/c-1");
-  letRead = holdReads();
-  serveCall();
-  page = document.body.appendChild(document.createElement("div"));
-  actions = document.body.appendChild(document.createElement("div"));
-  root = createRoot(page);
-});
-afterEach(() => {
-  act(() => {
-    root.unmount();
-  });
-  letRead();
-  page.remove();
-  actions.remove();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-const HEAD = {
-  ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
-  setRecordHead: (next: RecordHead | undefined) => {
-    head = next;
-  },
-  aside: null,
-};
-const show = async (screen: "call" | "list" = "call") => {
-  act(() => {
-    root.render(
-      createElement(
-        PageHead,
-        { value: { ...HEAD, actions } },
-        screen === "call" ? createElement(CallScreen, { callId: "c-1" }) : createElement(CallsScreen),
-      ),
-    );
-  });
-  await settle();
-};
-const score = () => plain(page.querySelector("#call-score")?.closest("section")?.textContent);
+const view = callPage();
+const { show, leave, score } = view;
 
 describe("a call to review", () => {
   it("shows what was said, what it found out, and what it lost on before the rest", async () => {
     await show();
-    expect(head).toMatchObject({ badges: [{ words: "Low", tone: "error" }] });
-    expect(head?.facts.map(plain)).toEqual(["Demo booking", "Today, 11:15 am", "2 min 10 sec", "Spoke to them"]);
-    expect([...page.querySelectorAll("dl")].map((list) => plain(list.textContent))).toEqual([
+    expect(view.head).toMatchObject({ badges: [{ words: "Low", tone: "error" }] });
+    expect(view.head?.facts.map(plain)).toEqual(["Demo booking", "Today, 11:15 am", "2 min 10 sec", "Spoke to them"]);
+    expect([...view.page.querySelectorAll("dl")].map((list) => plain(list.textContent))).toEqual([
       "AshaIs this a good time to talk?RohanHaan, bolo.",
       "Wants a demoYesDay they wantSun 27 DecTime they wantNot known",
     ]);
-    expect([...page.querySelectorAll("h3")].map((each) => each.textContent)).toEqual([
+    expect([...view.page.querySelectorAll("h3")].map((each) => each.textContent)).toEqual([
       ASKED,
       "Did it keep to Hinglish?",
     ]);
     expect(score()).toContain("63of 100. Low is below 70");
     expect(score()).toContain("Partly. It offered Saturday, and let it go.");
-    expect(plain(page.querySelector("summary")?.textContent)).toBe("2 passed, 1 not known");
-    expect(plain(actions.textContent)).toBe("2 of 3Agree and next");
+    expect(plain(view.page.querySelector("summary")?.textContent)).toBe("2 passed, 1 not known");
+    expect(plain(view.actions.textContent)).toBe("2 of 3Agree and next");
   });
 
   it("goes by the number of somebody whose name we do not have, in its title, their words and each drawer", async () => {
     server.call = { ...server.call, person: "", mobile: "+919810000062" };
     await show();
     const number = "+91 98100 00062";
-    expect([...page.querySelectorAll("dt")].map((who) => plain(who.textContent)).slice(0, 2)).toEqual(["Asha", number]);
+    expect([...view.page.querySelectorAll("dt")].map((who) => plain(who.textContent)).slice(0, 2)).toEqual([
+      "Asha",
+      number,
+    ]);
     for (const name of [copy.changeLabel(ASKED), copy.note.title]) {
       await press(name);
       expect(plain(top().textContent)).toContain(`${number}, Demo booking`);
@@ -131,10 +80,7 @@ describe("a call to review", () => {
     expect(window.location.pathname).toBe("/calls");
     await show("list");
     expect(document.body.textContent).toContain(copy.last);
-    act(() => {
-      root.unmount();
-    });
-    root = createRoot(page);
+    leave();
     await show("list");
     expect(document.body.textContent).not.toContain(copy.last);
   });
@@ -187,12 +133,61 @@ describe("a call to review", () => {
       review({ what: "agreed" }, ARJUN);
     };
     await press(copy.agree);
-    letRead();
+    view.letRead();
     dataChanged();
     await act(() => new Promise((read) => setTimeout(read, 400)));
     await settle();
     await press(copy.agree);
     expect(window.location.pathname).toBe("/calls/c-2");
+  });
+
+  it.each([
+    ["while the next press is on its way", "slow"],
+    ["where the next press is lost", "lost"],
+    ["where a drawer is opened and closed over it", "drawer"],
+  ])("can still be agreed with after somebody else was first, %s", async (_what, then) => {
+    await show();
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.agree);
+    const { promise, resolve } = Promise.withResolvers<null>();
+    if (then === "slow") server.slow = promise;
+    if (then === "lost") [server.isLost, server.deaf] = [true, 1];
+    await press(then === "drawer" ? copy.changeLabel(ASKED) : copy.agree);
+    if (then === "drawer") await press(CLOSE);
+    if (then === "lost") expect(alertSaid()).toBe(copy.errors.unconfirmed);
+    expect(plain(view.actions.textContent)).toBe("2 of 3Agree and next");
+    expect(view.head?.badges).toEqual([{ words: "Low", tone: "error" }]);
+    resolve(null);
+    await settle();
+    if (then !== "slow") await press(copy.agree);
+    expect([window.location.pathname, server.call.reviews]).toEqual(["/calls/c-2", 2]);
+  });
+
+  it("is reviewed, with no more to press, once they change a line after somebody else was first", async () => {
+    await show();
+    server.first = () => {
+      review({ what: "agreed" }, ARJUN);
+    };
+    await press(copy.agree);
+    await press(copy.changeLabel(ASKED));
+    choose("Yes");
+    await press(copy.line.save);
+    expect(view.head?.badges).toEqual([{ words: "Reviewed", tone: "done" }]);
+    expect(view.actions.textContent).toBe("");
+  });
+
+  it("sets in what was said, and not the line that says nothing was", async () => {
+    await show();
+    const isSetIn = () =>
+      view.page.querySelector("#call-said")?.closest("section")?.querySelector("[class*=inset]") !== null;
+    expect(isSetIn()).toBe(true);
+    leave();
+    server.call = { ...CALL, turns: [] };
+    await show();
+    expect(view.page.textContent).toContain(copy.noWords);
+    expect(isSetIn()).toBe(false);
   });
 
   it("goes on where its answer was lost and the call, read again, has it", async () => {
@@ -245,25 +240,25 @@ describe("a call to review", () => {
       lines: CALL.lines.map((each) => ({ ...each, answer: "not_known", first: "not_known", why: null })),
     };
     await show();
-    expect(plain(actions.textContent)).toBe("2 of 3Leave unscored, next");
+    expect(plain(view.actions.textContent)).toBe("2 of 3Leave unscored, next");
     expect(score()).toMatch(/^ScoreNot scoredToo short to judge5 not known/);
-    expect(page.querySelector("details")?.open).toBe(true);
-    expect(head?.badges).toEqual([]);
+    expect(view.page.querySelector("details")?.open).toBe(true);
+    expect(view.head?.badges).toEqual([]);
   });
 
   it("gives whoever may only look no button but the ones either side", async () => {
     server.call = { ...CALL, mine: false };
     await show();
-    expect(plain(actions.textContent)).toBe("2 of 3");
-    expect(page.querySelectorAll("button")).toHaveLength(0);
-    expect(page.textContent).not.toContain(copy.brief);
+    expect(plain(view.actions.textContent)).toBe("2 of 3");
+    expect(view.page.querySelectorAll("button")).toHaveLength(0);
+    expect(view.page.textContent).not.toContain(copy.brief);
   });
 
   it("shows one reviewed before with what it was, who and when, and no place among those waiting", async () => {
     review({ what: "line", line: "asked", answer: "yes", said: "That is asking." }, NEHA);
     await show();
-    expect(head?.badges).toEqual([{ words: "Reviewed", tone: "done" }]);
-    expect(actions.textContent).toBe("");
+    expect(view.head?.badges).toEqual([{ words: "Reviewed", tone: "done" }]);
+    expect(view.actions.textContent).toBe("");
     expect(score()).toContain("75of 100, was 63Reviewed by Neha, today, 4:32 pm");
     expect(score()).toContain("Yes, was Partly. That is asking.");
   });
@@ -280,10 +275,10 @@ describe("a line somebody changed", () => {
       };
       review({ what: "line", line: "asked", answer: to, said: "That is my reading." }, NEHA);
       await show();
-      const shown = [...page.querySelectorAll("h3")].find((each) => each.textContent === ASKED)?.parentElement;
+      const shown = [...view.page.querySelectorAll("h3")].find((each) => each.textContent === ASKED)?.parentElement;
       const was = from === to ? "" : `, was ${copy.answers[from]}`;
       expect(plain(shown?.textContent)).toContain(`${copy.answers[to]}${was}. That is my reading.`);
-      expect(page.querySelector("details")?.textContent ?? "").not.toContain(ASKED);
+      expect(view.page.querySelector("details")?.textContent ?? "").not.toContain(ASKED);
     },
   );
 });
@@ -422,10 +417,7 @@ describe("a call's score changed", () => {
 
   it("shows and tells what somebody put before the drawer opened, where the page was read again behind it", async () => {
     await show();
-    act(() => {
-      root.unmount();
-    });
-    root = createRoot(page);
+    leave();
     review({ what: "line", line: "asked", answer: "no" }, ARJUN);
     const { promise, resolve } = Promise.withResolvers<null>();
     server.slowRead = promise;
@@ -455,125 +447,6 @@ describe("a call's score changed", () => {
     await press(copy.agree);
     expect(server.sent.at(-1)?.body.over).toBe(1);
   });
-
-  /**
-   * Neha changes a line or the rules, agrees or writes a note, while two others, and Neha in another tab, change any of
-   * it, again and again, and now and then an answer or a read is lost: what Neha says is kept only of the call as the
-   * page showed it, nothing of the others' is written over that Neha was not told of, what Neha left alone stays as it
-   * was put, and Neha is never told of a change of their own.
-   */
-  it.each(Array.from({ length: 24 }, (_, nth) => nth + 1))(
-    "loses no change of any of three people unseen, by chance: seed %i",
-    async (seed) => {
-      let at = seed;
-      /** A number below `most`, the same for the same seed. */
-      const pick = (most: number): number => {
-        at = (at * 48_271) % 2_147_483_647;
-        return at % most;
-      };
-      const ANSWERS = ["yes", "partly", "no", "not_known"] as const;
-      const nameOf = (by: string) => (by === ARJUN ? "Arjun" : by === KABIR ? "Kabir" : "Neha");
-      const parts = () => [...server.call.lines, ...server.call.never];
-      const stands = () => new Map(parts().map((each) => [nameIn(each), wordsOf(each)]));
-      /** What the other two, and Neha in another tab, do before the next press lands: nothing now and then, else up to three things. */
-      const others = () => {
-        for (let left = pick(4); left > 0; left -= 1) {
-          vi.setSystemTime(Date.now() + 60_000);
-          const by = [ARJUN, KABIR, NEHA][pick(3)] ?? ARJUN;
-          const line = server.call.lines[pick(server.call.lines.length)];
-          const broken = server.call.never.flatMap((_, nth) => (pick(2) === 0 ? [nth] : []));
-          const what = pick(5);
-          if (what === 0) review({ what: "agreed" }, by);
-          else if (what < 4 && line !== undefined) {
-            const answer = ANSWERS[pick(4)] ?? "yes";
-            if (answer !== line.answer)
-              review({ what: "line", line: line.key, answer, said: `Reason ${String(at)}.` }, by);
-          } else if (server.call.never.some((rule, nth) => rule.broken !== broken.includes(nth))) {
-            review({ what: "rules", broken }, by);
-          }
-        }
-      };
-      /** That all put since the call had `seen` reviews is told, each with who and why; `own` is what is open. */
-      const isTold = (seen: number, own: string | null) => {
-        for (const each of parts()) {
-          const { change } = each;
-          if (change === null || change.nth <= seen || change.by === NEHA) continue;
-          const what = nameIn(each) === own ? "this" : `“${nameIn(each)}”`;
-          expect(alertSaid()).toContain(`${nameOf(change.by)} changed ${what} to ${wordsOf(each)} at `);
-          if (change.said !== null) expect(alertSaid()).toContain(`“${change.said}”`);
-        }
-        if (server.call.last?.what === "agreed" && server.call.last.by !== NEHA) {
-          expect(alertSaid()).toContain(`${nameOf(server.call.last.by)} agreed with this score`);
-        }
-      };
-
-      for (let round = 0; round < 4; round += 1) {
-        act(() => {
-          root.unmount();
-        });
-        root = createRoot(page);
-        [server.call, server.waiting, server.saves, server.made] = [CALL, ["c-1"], 0, new Set()];
-        window.history.replaceState(null, "", "/calls/c-1");
-        if (pick(2) === 0) others();
-        await show();
-        const [before, seen] = [stands(), server.call.reviews];
-        const mine = new Map<string, string>();
-        const doing = (["line", "line", "rules", "note", "agreed"] as const)[pick(5)] ?? "line";
-        const does = doing === "agreed" && button(copy.agree) === undefined ? "note" : doing;
-        const own = does === "line" ? (server.call.lines[pick(server.call.lines.length)]?.question ?? "") : null;
-        if (own !== null) {
-          await press(copy.changeLabel(own));
-          const words = copy.answers[ANSWERS[pick(4)] ?? "yes"];
-          choose(words);
-          if (words !== before.get(own)) mine.set(own, words);
-        } else if (does === "rules") {
-          await press(
-            copy.changeLabel(server.call.never.find((rule) => rule.broken || rule.first)?.rule ?? copy.rules),
-          );
-          server.call.never.forEach(({ rule }, nth) => {
-            const words = pick(2) === 0 ? copy.broken : copy.notBroken;
-            choose(words, nth);
-            if (words !== before.get(rule)) mine.set(rule, words);
-          });
-        } else if (does === "note") {
-          await press(copy.note.title);
-          type("Ring in the evening.");
-        }
-        const presses = { line: copy.line.save, rules: copy.line.save, note: copy.note.title, agreed: copy.agree };
-        // Kept, as the page says by going on or by closing its drawer.
-        const isKept = () =>
-          does === "agreed"
-            ? window.location.pathname !== "/calls/c-1"
-            : does !== "note" && document.querySelector("dialog") === null;
-        // Drawn as reviewed by Neha, in another tab: nothing is left to agree with.
-        const isOver = () => does === "agreed" && button(copy.agree) === undefined;
-        const untold = (read: number) =>
-          parts().filter(({ change }) => change !== null && change.nth > read && change.by !== NEHA);
-        const asksNothing = () => /Choose another answer|Change a rule/.test(top().textContent);
-        let [theirs, told, saved] = [before, seen, 0];
-        for (let tries = 0; !isKept() && !isOver() && !asksNothing(); tries += 1) {
-          server.first = () => {
-            if (tries < 3) others();
-            [theirs, saved] = [stands(), server.saves];
-          };
-          [server.isLost, server.deaf] = [tries < 3 && pick(3) === 0, tries < 3 && pick(3) === 0 ? 1 : 0];
-          const [shown, isDeaf] = [drawnOn(page), server.deaf > 0];
-          await press(presses[does]);
-          if (isKept()) expect(stands(), "kept of the call as shown").toEqual(new Map([...shown, ...mine]));
-          if (document.querySelector("[role=alert]") !== null) expect(alertSaid()).not.toContain("Neha");
-          if (isKept()) expect(untold(told)).toEqual([]);
-          else if (server.call.reviews > told && (!isDeaf || server.deaf > 0)) {
-            isTold(does === "agreed" ? told : seen, own);
-            told = server.call.reviews;
-          }
-          if (does === "note") break;
-        }
-        [server.isLost, server.deaf] = [false, 0];
-        const both = new Map([...theirs, ...(server.saves > saved ? mine : [])]);
-        expect(stands(), `round ${String(round)}, ${does}`).toEqual(both);
-      }
-    },
-  );
 
   it.each([
     ["was first", "It said cured.", ["Said a price. It said 9.", "Claimed a cure. It said cured."]],
@@ -644,6 +517,27 @@ describe("a call's score changed", () => {
     expect(server.sent.map(({ body }) => body.over)).toEqual([0, 1]);
     expect([server.call.lines[1]?.answer, server.call.reviews]).toEqual(["no", 2]);
   });
+
+  it.each([
+    ["a line", ASKED, "Yes", "Partly", () => server.call.lines[1]?.answer === "partly"],
+    ["the rules", copy.rules, copy.broken, copy.notBroken, () => server.call.never[0]?.broken === false],
+  ])(
+    "reads the call before it says nothing was changed, where %s was put back after its answer was lost",
+    async (_what, row, mark, back, isBack) => {
+      await show();
+      await press(copy.changeLabel(row));
+      choose(mark);
+      [server.isLost, server.deaf] = [true, 1];
+      await press(copy.line.save);
+      choose(back);
+      await press(copy.line.save);
+      expect(alertSaid()).toBe(copy.errors.superseded);
+      expect(top().textContent).not.toMatch(/Choose another answer|Change a rule/);
+      await press(copy.line.save);
+      expect(document.querySelector("dialog")).toBeNull();
+      expect([isBack(), server.call.reviews]).toEqual([true, 2]);
+    },
+  );
 
   it("says a refusal over the drawer's buttons, in the form", async () => {
     await show();
@@ -728,7 +622,7 @@ describe("what is kept from a call", () => {
     type("Ring in the evening.");
     await press(copy.note.title);
     expect(score()).toContain("Ring in the evening.Neha, today, 4:32 pm");
-    expect(plain(actions.textContent)).toBe("2 of 3Agree and next");
+    expect(plain(view.actions.textContent)).toBe("2 of 3Agree and next");
   });
 
   it("says at its box why a caller tells of the person, and keeps one that does not", async () => {

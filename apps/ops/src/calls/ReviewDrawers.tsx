@@ -21,7 +21,7 @@ import { useInSight } from "../lib/in-sight.ts";
 import { useTyped, useUnsaved } from "../lib/Unsaved.tsx";
 import { staffFirstName } from "../lib/who.ts";
 import { callsApi, nameOf, type Call, type Line, type LineAnswer, type Verdict } from "./calls-api.ts";
-import { changedSince, sendReview, useMe, type Since } from "./reviewing.ts";
+import { changedSince, isUnsure, sendReview, useMe, type Since } from "./reviewing.ts";
 import styles from "./call-screen.module.css";
 
 const copy = calls.page;
@@ -81,9 +81,12 @@ function ReviewDrawer(
   const save = () =>
     once(async () => {
       setRefused(null);
-      setPressed(isUnchanged);
-      if (isUnchanged) return;
+      setPressed(false);
       const sent = await sendReview(call, verdict, me, onCall);
+      if (sent.what === "nothing") {
+        setPressed(true);
+        return;
+      }
       if (sent.what === "redrawn") {
         const isDone = props.isUnchanged(sent.now);
         setPressed(isDone);
@@ -173,7 +176,8 @@ function LineBoxes(props: {
 
 export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Line }) {
   const { call } = props;
-  // Null until they choose otherwise than it stands: what somebody else put meanwhile is then shown, and kept.
+  // Null until they choose otherwise than it stands: what somebody else put meanwhile is then shown, and kept. Where it
+  // may stand otherwise than it is shown, what they choose is theirs whatever it is.
   const [{ chosen, why }, setGiven] = useState<{ chosen: LineAnswer | null; why: string }>({ chosen: null, why: "" });
   const answer = chosen ?? line.answer;
   const score = scoreOf(
@@ -188,7 +192,9 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
       title={line.question}
       line={line.key}
       verdict={{ what: "line", line: line.key, answer, said: why.trim() }}
-      isUnchanged={(now) => now.lines.some(({ key, answer: stands }) => key === line.key && stands === answer)}
+      isUnchanged={(now) =>
+        now.lines.some(({ key, answer: stands }) => key === line.key && stands === (chosen ?? stands))
+      }
       unchanged={copy.line.unchanged}
     >
       <div className={styles.first}>
@@ -205,7 +211,7 @@ export function LineDrawer({ line, ...props }: DrawerProps & { readonly line: Li
         isChanged={isChanged}
         why={why}
         give={(next, said) => {
-          setGiven({ chosen: next === line.answer ? null : next, why: said });
+          setGiven({ chosen: next === line.answer && !isUnsure(call) ? null : next, why: said });
         }}
       />
       <p className={typeLook("body", styles.sum)} aria-live="polite">
@@ -289,7 +295,7 @@ export function RulesDrawer(props: DrawerProps) {
         give={(nth, isBroken) => {
           const { [nth]: rule } = never;
           const mine = new Map(changed);
-          if (rule?.broken === isBroken) mine.delete(nth);
+          if (rule?.broken === isBroken && !isUnsure(props.call)) mine.delete(nth);
           else mine.set(nth, isBroken);
           setChanged(mine);
         }}

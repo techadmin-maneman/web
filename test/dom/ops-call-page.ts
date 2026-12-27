@@ -1,0 +1,72 @@
+// One AI call's page, and the list it goes back to, drawn for a test (./ops-call.test.ts, ./ops-call-by-chance.test.ts).
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, vi } from "vitest";
+import { CallScreen } from "../../apps/ops/src/calls/CallScreen.tsx";
+import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
+import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
+import { holdReads } from "../../packages/ui/useLoad.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { NOW, plain, settle } from "./ops-call-fixtures.ts";
+import { serveCall } from "./ops-call-server.ts";
+
+/** Sets the page up before each test and takes it down after. */
+export function callPage() {
+  let root: Root;
+  const view = {
+    page: document.createElement("div"),
+    actions: document.createElement("div"),
+    head: undefined as RecordHead | undefined,
+    /** Lets the page read again after a write: held in each test, or the one before would have it read part way through. */
+    letRead: (): void => undefined,
+    show: async (screen: "call" | "list" = "call") => {
+      act(() => {
+        root.render(
+          createElement(
+            PageHead,
+            { value: { ...HEAD, actions: view.actions } },
+            screen === "call" ? createElement(CallScreen, { callId: "c-1" }) : createElement(CallsScreen),
+          ),
+        );
+      });
+      await settle();
+    },
+    /** Leaves the page, to be shown again from the beginning. */
+    leave: () => {
+      act(() => {
+        root.unmount();
+      });
+      root = createRoot(view.page);
+    },
+    score: () => plain(view.page.querySelector("#call-score")?.closest("section")?.textContent),
+  };
+  const HEAD = {
+    ...{ setSub: () => undefined, setOver: () => undefined, setRecord: () => undefined, setHeading: () => undefined },
+    setRecordHead: (next: RecordHead | undefined) => {
+      view.head = next;
+    },
+    aside: null,
+  };
+  beforeEach(() => {
+    openDialogsAsJsdomCan();
+    vi.useFakeTimers({ now: new Date(NOW), toFake: ["Date"] });
+    window.history.replaceState(null, "", "/calls/c-1");
+    view.letRead = holdReads();
+    serveCall();
+    view.page = document.body.appendChild(document.createElement("div"));
+    view.actions = document.body.appendChild(document.createElement("div"));
+    root = createRoot(view.page);
+  });
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    view.letRead();
+    view.page.remove();
+    view.actions.remove();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  return view;
+}

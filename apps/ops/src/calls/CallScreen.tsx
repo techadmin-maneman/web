@@ -115,7 +115,7 @@ function Parts({ call, score }: { readonly call: Call; readonly score: ReactNode
     <div className={styles.page}>
       <div className={styles.column}>
         <Panel titleId="call-said" title={copy.said}>
-          <div className={styles.inset}>
+          <div className={call.turns.length === 0 ? undefined : styles.inset}>
             <Said call={call} />
           </div>
         </Panel>
@@ -168,8 +168,7 @@ function CallPage({ call, onCall }: { readonly call: Call; readonly onCall: (cal
   );
   const { calls: read, waiting } = valueOfLoad(list) ?? { calls: NONE, waiting: 0 };
   const at = read.findIndex(({ id }) => id === call.id);
-  const { busy, came, agree, tell } = useAgree(call, onCall, read, city);
-  const isWaiting = call.reviewed === null || came?.what === "first";
+  const { busy, came, agree, isWaiting, tell } = useAgree(call, onCall, read, city);
   const place = isWaiting && at >= 0 ? copy.place(at + 1, waiting) : null;
   const line = useInSight(came);
   useCallHead(call, !isWaiting, place);

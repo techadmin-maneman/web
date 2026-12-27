@@ -25,6 +25,8 @@ export interface Since {
   readonly lines: readonly Line[];
   readonly rules: readonly Rule[];
   readonly agreed: { readonly by: string; readonly at: string } | null;
+  /** How many reviews the call had by then. */
+  readonly reviews: number;
 }
 
 /** What became of a call between `was`, as `me` read it, and `now`; null where nobody else changed or agreed with it. */
@@ -34,7 +36,7 @@ export function changedSince(was: Call, now: Call, me: string | null): Since | n
   const isTheirs = ({ change }: Line | Rule) => change !== null && change.nth > was.reviews && change.by !== me;
   const [lines, rules] = [now.lines.filter(isTheirs), now.never.filter(isTheirs)];
   const agreed = last.what === "agreed" && last.by !== me ? last : null;
-  return lines.length === 0 && rules.length === 0 && agreed === null ? null : { lines, rules, agreed };
+  return lines.length === 0 && rules.length === 0 && agreed === null ? null : { lines, rules, agreed, reviews };
 }
 
 export type Came =
@@ -42,6 +44,8 @@ export type Came =
   | { readonly what: "first"; readonly since: Since }
   /** A change of their own that they were not shown: the call is drawn as it stands `now`, and nothing was kept. */
   | { readonly what: "redrawn"; readonly now: Call }
+  /** It would leave the call as it stands, so it was not sent. */
+  | { readonly what: "nothing" }
   | { readonly what: "refused"; readonly failure: Failure };
 
 /** Every answer of a call and every rule it broke, as they are, or as `verdict` would leave them. */
@@ -61,6 +65,8 @@ function isKept(was: Call, now: Call, verdict: Verdict, me: string | null): bool
 
 /** The calls, as shown, that had a review sent whose answer never came: the next press reads the call before it sends. */
 const unsure = new WeakSet<Call>();
+/** Whether the call may stand otherwise than it is shown, by a review of theirs whose answer never came. */
+export const isUnsure = (call: Call): boolean => unsure.has(call);
 
 /** How often it is sent where reviews that changed nothing shown keep coming first, before it is given up. */
 const TRIES = 3;
@@ -73,9 +79,11 @@ export async function sendReview(
   onCall: (call: Call) => void,
 ): Promise<Came> {
   let over = call.reviews;
+  const isNothing = verdict.what !== "agreed" && standing(call, verdict) === standing(call);
   for (let tried = unsure.has(call) ? 0 : 1; ; tried += 1) {
     let failure: Failure = { code: "unconfirmed" };
     if (tried > 0) {
+      if (isNothing) return { what: "nothing" };
       const sent = await callsApi.review(call.id, over, verdict);
       if (sent.ok) return { what: "kept" };
       if (mayBeIn(sent.code)) unsure.add(call);
@@ -110,6 +118,13 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
   const held = useHeldReads();
   const me = useMe();
   const [came, setCame] = useState<Extract<Came, { what: "first" | "refused" }> | null>(null);
+  // Told that somebody else was first, they may still agree, until the last word on the call is their own.
+  const [told, setTold] = useState<{ readonly id: string; readonly reviews: number } | null>(null);
+  const isTold = told?.id === call.id && !(call.reviews > told.reviews && call.last?.by === me);
+  const tell = (since: Since) => {
+    setCame({ what: "first", since });
+    setTold({ id: call.id, reviews: since.reviews });
+  };
   // Somebody else's review takes the call off the list read again: what comes after it is known from the one it was on.
   const wasOn = useRef(read);
   useEffect(() => {
@@ -125,7 +140,11 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
           focusHead();
           return;
         }
-        if (sent.what !== "kept") {
+        if (sent.what === "first") {
+          tell(sent.since);
+          return;
+        }
+        if (sent.what === "refused") {
           setCame(sent);
           return;
         }
@@ -141,9 +160,12 @@ export function useAgree(call: Call, onCall: (call: Call) => void, read: readonl
     busy,
     came,
     agree,
+    /** Whether the call still waits for them, reviewed by somebody else or not. */
+    isWaiting: call.reviewed === null || isTold,
     /** Forgets what came of the press before; what was said since a drawer opened, where it tells of it, is told. */
     tell: (since: Since | null) => {
-      setCame(since === null ? null : { what: "first", since });
+      if (since === null) setCame(null);
+      else tell(since);
     },
   };
 }
