@@ -67,9 +67,10 @@
   gap: var(--sp-12);
 }
 
+/* Two to a line, or one where the longest name and its dot have no room for two. */
 .kinds {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(var(--fs-16) * 9.75), 50% - var(--sp-4))), 1fr));
   gap: var(--sp-8);
 }
 

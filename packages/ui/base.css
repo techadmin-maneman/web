@@ -262,11 +262,12 @@
     --loading-ground: var(--ui-shade);
     /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
     --message-mark: flex;
-    /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, the chosen one raised on the paper,
-       unless the app's look edges the track and fills the chosen one. */
+    /* A choice of views (./Segmented.tsx): a quiet track as wide as its words, and what is seen on it, an option
+       pointed at or pressed and how many one holds. */
     --segmented-display: inline-grid;
     --segment-height: var(--sp-40);
     --segmented-track: var(--ui-tint);
+    --segmented-lit: var(--ui-pressed);
     --segmented-pad: var(--sp-12);
     /* A document's row (./DocumentLink.tsx): a tinted box, unless the app's look draws it between hairlines. */
     --document-pad: var(--sp-16);

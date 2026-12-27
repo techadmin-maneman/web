@@ -165,17 +165,25 @@
     color: var(--ui-text-quiet);
   }
 
-  /* The whole card is the label, its words across it and what is set at its end on their first line. */
+  /* The whole card is the label, its words across it and what is set at its end on their first line, or beneath
+     them where their longest word leaves it no room. */
+  .checkCard {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
   .checkCard::before {
     inset-block: 0;
   }
 
   .checkCard > .checkLabel {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: min-content;
   }
 
   .checkCard > .checkEnd {
     flex: none;
+    margin-left: auto;
   }
 
   /* ---- A dot to choose -------------------------------------------------------- */

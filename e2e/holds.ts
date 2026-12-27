@@ -243,3 +243,17 @@ export async function growsWith(page: Page, size: TextSize, what: string) {
   });
   await text(1);
 }
+
+/** Everything a card holds stands inside its edges, its price or its dot too: a card cuts what goes past them. */
+export async function keepsInside(card: Locator): Promise<void> {
+  const past = await card.evaluate((edge) => {
+    const { left, right } = edge.getBoundingClientRect();
+    return [...edge.querySelectorAll("span")]
+      .filter((each) => {
+        const box = each.getBoundingClientRect();
+        return box.width > 0 && (box.left < left || box.right > right);
+      })
+      .map((each) => (each.textContent === "" ? "its mark" : each.textContent));
+  });
+  expect(past, `past the edge of "${await card.innerText()}"`).toEqual([]);
+}

@@ -19,9 +19,11 @@
     position: relative;
     z-index: var(--z-raised);
     display: flex;
+    flex-wrap: wrap; /* its count goes beneath its words where the two have no room side by side */
+    align-content: center;
     align-items: center;
     justify-content: center;
-    gap: var(--sp-8);
+    gap: 0 var(--sp-8);
     min-height: var(--segment-height);
     padding: 0 var(--segmented-pad);
     border: 0;
@@ -58,12 +60,12 @@
 
   @media (hover: hover) {
     .segment:enabled:hover {
-      background: color-mix(in srgb, var(--ui-pressed) 50%, transparent);
+      background: color-mix(in srgb, var(--segmented-lit) 50%, transparent);
     }
   }
 
   .segment:enabled:active {
-    background: var(--ui-pressed);
+    background: var(--segmented-lit);
   }
 
   /* Beneath the others, so its tile slides under their words (./Segmented.tsx). */
@@ -89,8 +91,12 @@
     height: var(--sp-20);
     padding: 0 var(--sp-4);
     border-radius: var(--radius-pill);
-    background: var(--ui-pressed);
+    background: var(--segmented-lit);
     color: var(--ui-text);
     text-align: center;
+  }
+
+  .segment:is([aria-checked="true"], [aria-pressed="true"]) .count {
+    background: var(--ui-pressed);
   }
 }
