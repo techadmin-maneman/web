@@ -122,7 +122,9 @@ for (const after of [60, 300]) {
     const sent: string[] = [];
     await page.clock.setFixedTime(TASKS_READ_ON);
     await answer(page, {
-      "GET /api/referrals/held": json({ ...HELD, held: alike }),
+      // Read again, it holds those not decided yet.
+      "GET /api/referrals/held": (route) =>
+        json({ ...HELD, held: alike.filter(({ id }) => !sent.some((path) => path.includes(id))) })(route),
       "GET /api/referrers": json(REFERRERS),
       "POST /api/referrals/{id}/decision": async (route) => {
         sent.push(new URL(route.request().url()).pathname);

@@ -13,6 +13,7 @@
 
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { atAPersonsPace } from "../pace.ts";
 import { INSIDE, OUTSIDE, query, stagingFixture } from "./seed.ts";
 import { DUMMY_TOKEN } from "../support.ts";
 import { shots } from "../tech/steps-fixtures.ts";
@@ -119,6 +120,10 @@ async function landed(kind: string): Promise<number> {
 }
 
 test.describe.configure({ mode: "serial" });
+
+test.beforeEach(({ page }) => {
+  atAPersonsPace(page);
+});
 
 test("the code request carries the phone’s own ID, and a wrong code is not an error", async ({ page }) => {
   // A write from outside a page of this host is refused before anything else.

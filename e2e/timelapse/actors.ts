@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { contractErrors, type Surface } from "../contract.ts";
+import { atAPersonsPace } from "../pace.ts";
 import { clockHeaders, simNow, type SimClock } from "./sim.ts";
 import { API, APP, DOOR, LOGIN_CODE, OPS, PORTS, SITE, TECH, TURNSTILE } from "./stack.ts";
 import type { AppName, Steps } from "./steps.ts";
@@ -316,6 +317,7 @@ export class Phone {
     await clock.tell(context, options.staff === undefined ? {} : { "X-Dev-Staff": options.staff });
     steps.watch(context, app);
     const page = await context.newPage();
+    atAPersonsPace(page);
     return new Phone(app, context, page);
   }
 
