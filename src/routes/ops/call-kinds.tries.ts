@@ -4,6 +4,7 @@
 import { z } from "@hono/zod-openapi";
 import { callKind } from "../../domain/calls/call-kinds.ts";
 import { followTry, openTry } from "../../domain/calls/ending-tries.ts";
+import { addCaller } from "../../domain/calls/keeping-callers.ts";
 import { triedNow, tryShown, type TriedNow } from "../../domain/calls/kind-tries.ts";
 import { tryKind, type TryPlaced } from "../../domain/calls/placing-tries.ts";
 import { testers } from "../../domain/ops/staff-mobiles.ts";
@@ -19,7 +20,7 @@ import { FIND_TYPES, managingKindsOf, VOICES } from "../../policy/call-kinds.ts"
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { COMPARED, STANDS, TRIED_WORDS, TRY_STATES } from "../../policy/call-tries.ts";
 import { RINGS_FROM, ringsFrom } from "../../policy/calls.ts";
-import { params } from "../schemas/call-kinds.ts";
+import { CallerKept, params } from "../schemas/call-kinds.ts";
 import { NO_KIND, NOT_THEIRS, PATH } from "./call-kinds.ts";
 import { refusalOf, theirs } from "./call-kinds.updates.ts";
 
@@ -158,6 +159,22 @@ const ringRoute = opsRoute({
   },
 });
 
+const addRoute = opsRoute({
+  method: "post",
+  path: `${PATH}/callers`,
+  summary: "Add a caller to try a kind with, written by hand",
+  request: { params, body: { required: true, ...json(CallerKept) } },
+  responses: {
+    204: { description: "Kept: read the kind's tries again to see it" },
+    400: errorResponse("invalid_request: fields names the part and why, as part.number, name.empty or name.line_break"),
+    403: NOT_THEIRS,
+    404: NO_KIND,
+    409: errorResponse(
+      "name_taken: the kind has another caller of that name; superseded: it was retired or went to another team",
+    ),
+  },
+});
+
 const REFUSED = {
   calls_off: { code: "unavailable" },
   closed: { code: "window_closed" },
@@ -231,5 +248,13 @@ export function registerOpsCallTries(app: App): void {
       return refuse(c, "invalid_request", why !== null && "fields" in why ? why.fields : undefined);
     }
     return c.json({ state: rung.state }, 201);
+  });
+  app.openapi(addRoute, async (c) => {
+    const kind = await theirs(c, c.req.valid("param").kind);
+    if (typeof kind === "string") return refuse(c, kind);
+    const added = await addCaller(c.env.DB, kind, c.req.valid("json"), written(c));
+    if (added.outcome === "wrong") return refuse(c, "invalid_request", [`${added.why.at}.${added.why.why}`]);
+    if (added.outcome === "nothing") return refuse(c, "superseded");
+    return added.outcome === "taken" ? refuse(c, "name_taken") : c.body(null, 204);
   });
 }

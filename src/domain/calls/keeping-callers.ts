@@ -1,10 +1,12 @@
-// Keeps a caller to play from a real call (docs/decisions/0465-calls-reviewed.md). The card is its kind's and names
-// neither the call nor the person, so it stays once both are gone.
+// Keeps a caller to play: from a real call (docs/decisions/0465-calls-reviewed.md), or written by hand for its kind. The
+// card is its kind's and names neither the call nor the person, so it stays once both are gone.
 
 import { callerAsKept, callerRefusal, type Caller, type CallerRefusal } from "../../policy/kept-callers.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import type { Team } from "../../policy/call-kinds.ts";
+import { stillTheirs } from "./call-kind-changes.ts";
 import type { TeamSeen } from "./calls-counted.ts";
 import { personOnCall, stillReviewable } from "./reviewing-calls.ts";
 
@@ -49,6 +51,44 @@ const namesOf = (places: Places): string[] =>
     .flatMap((place) => (typeof place === "object" && place !== null ? namesOf(place) : (place?.split(";") ?? [])))
     .map((place) => place.replace(OFFICE, ""));
 
+/** What became of a caller not kept anew: there as it was sent, or another of its name; null where its kind has neither. */
+async function standsAs(db: D1Database, kind: string, caller: Caller, by: string): Promise<CallerKept | null> {
+  const isSame = await db
+    .prepare(
+      `SELECT name = ?2 AND part = ?3 AND goes_well = ?4 AND kept_by = ?5 AS same FROM call_callers
+       WHERE kind_id = ?1 AND name = ?2 COLLATE NOCASE`,
+    )
+    .bind(kind, caller.name, caller.part, caller.goes_well, by)
+    .first<number>("same");
+  return isSame === null ? null : { outcome: isSame === 1 ? "done" : "taken" };
+}
+
+/** Adds a caller written by hand to a kind the team still has. One sent again as it was is kept once. */
+export async function addCaller(
+  db: D1Database,
+  { id, team }: { readonly id: string; readonly team: Team },
+  given: Caller,
+  written: Written,
+): Promise<CallerKept> {
+  const refused = callerRefusal(given, { name: "", places: [] });
+  if (refused !== null) return { outcome: "wrong", why: refused };
+  const caller = callerAsKept(given);
+  const [kept] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO call_callers (id, kind_id, name, part, goes_well, kept_by, kept_at)
+         SELECT ?3, ?1, ?4, ?5, ?6, ?7, ?8 WHERE ${stillTheirs(1)} ON CONFLICT DO NOTHING`,
+      )
+      .bind(
+        ...[id, team, crypto.randomUUID(), caller.name, caller.part, caller.goes_well],
+        ...[written.actor.id, written.now.toISOString()],
+      ),
+    auditStatementWhen(db, opsEntry(written, "call_kind.add_caller", { kind: "call_kind", id }), written.now, ITS_OWN),
+  ]);
+  if (kept?.meta.changes === 1) return { outcome: "done" };
+  return (await standsAs(db, id, caller, written.actor.id)) ?? { outcome: "nothing" };
+}
+
 /** How often it is held against what we have of the person, where more of them is added just as it is kept. */
 const TRIES = 3;
 
@@ -69,7 +109,7 @@ export async function keepCaller(
   const [theirs, places] = JSON.parse(held) as [string, Places];
   const refused = callerRefusal(caller, { name: `${theirs} ${call.name_said ?? ""}`, places: namesOf(places) });
   if (refused !== null) return { outcome: "wrong", why: refused };
-  const { name, part, goes_well } = callerAsKept(caller);
+  const card = callerAsKept(caller);
   const [kept] = await db.batch([
     db
       .prepare(
@@ -79,7 +119,7 @@ export async function keepCaller(
          ON CONFLICT DO NOTHING`,
       )
       .bind(
-        ...[JSON.stringify(seen), id, crypto.randomUUID(), name, part, goes_well],
+        ...[JSON.stringify(seen), id, crypto.randomUUID(), card.name, card.part, card.goes_well],
         ...[written.actor.id, written.now.toISOString(), call.person_id, held],
       ),
     auditStatementWhen(
@@ -91,14 +131,8 @@ export async function keepCaller(
   ]);
   if (kept?.meta.changes === 1) return { outcome: "done" };
   if ((await personOnCall(db, seen, id))?.person_id !== call.person_id) return { outcome: "nothing" };
-  const isSame = await db
-    .prepare(
-      `SELECT name = ?2 AND part = ?3 AND goes_well = ?4 AND kept_by = ?5 AS same FROM call_callers
-       WHERE kind_id = ?1 AND name = ?2 COLLATE NOCASE`,
-    )
-    .bind(call.kind_id, name, part, goes_well, written.actor.id)
-    .first<number>("same");
-  if (isSame !== null) return { outcome: isSame === 1 ? "done" : "taken" };
+  const stands = await standsAs(db, call.kind_id, card, written.actor.id);
+  if (stands !== null) return stands;
   // Something of theirs was added since it was read: it is held against that too.
   return tries > 1 ? keepCaller(db, seen, { id, caller, tries: tries - 1 }, written) : { outcome: "nothing" };
 }

@@ -28932,6 +28932,165 @@ Request body:
 }
 ```
 
+### POST /api/call-kinds/{kind}/callers
+
+Add a caller to try a kind with, written by hand
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallerKept"
+}
+```
+
+**204**: Kept: read the kind's tries again to see it
+
+**400**: invalid_request: fields names the part and why, as part.number, name.empty or name.line_break
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has this kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: there is no such kind
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: name_taken: the kind has another caller of that name; superseded: it was retired or went to another team
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "name_taken",
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/calls
 
 The AI calls the caller's teams review: those waiting, the worst first, or those reviewed, the last first
@@ -91933,6 +92092,33 @@ Request body:
 }
 ```
 
+### CallerKept
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "part": {
+      "type": "string",
+      "description": "What to say, a line each."
+    },
+    "goes_well": {
+      "type": "string",
+      "description": "When a call with this caller goes well."
+    }
+  },
+  "required": [
+    "name",
+    "part",
+    "goes_well"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CallsToReview
 
 ```json
@@ -92775,33 +92961,6 @@ Request body:
   },
   "required": [
     "note"
-  ],
-  "additionalProperties": false
-}
-```
-
-### CallerKept
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "name": {
-      "type": "string"
-    },
-    "part": {
-      "type": "string",
-      "description": "What to say, a line each."
-    },
-    "goes_well": {
-      "type": "string",
-      "description": "When a call with this caller goes well."
-    }
-  },
-  "required": [
-    "name",
-    "part",
-    "goes_well"
   ],
   "additionalProperties": false
 }
@@ -93702,6 +93861,7 @@ Request body:
         "call_kind.restore",
         "call_kind.try_again",
         "call_kind.test",
+        "call_kind.add_caller",
         "call.review",
         "call.note",
         "call.keep_caller",

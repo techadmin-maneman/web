@@ -1,4 +1,5 @@
-// A kind of AI call as its own routes and the week of its calls name it: which one, and what a version of it changed.
+// A kind of AI call as its own routes, the week of its calls and a review of one name it: which one, what a version of it
+// changed, and a caller to try it with.
 
 import { z } from "@hono/zod-openapi";
 
@@ -14,3 +15,12 @@ export const ChangeSchema = z
     how: z.enum(["added", "changed", "removed"]).optional(),
   })
   .strict();
+
+export const CallerKept = z
+  .object({
+    name: z.string(),
+    part: z.string().openapi({ description: "What to say, a line each." }),
+    goes_well: z.string().openapi({ description: "When a call with this caller goes well." }),
+  })
+  .strict()
+  .openapi("CallerKept");

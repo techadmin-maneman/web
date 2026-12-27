@@ -14,6 +14,7 @@ import { FIND_TYPES, TEAMS, VOICES } from "../../policy/call-kinds.ts";
 import { STANDINGS } from "../../policy/call-reviews.ts";
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { CALL_RESULTS } from "../../policy/calls.ts";
+import { CallerKept } from "../schemas/call-kinds.ts";
 import { CityAsked } from "../schemas/city.ts";
 
 /** The longest a reason or a note may be, in characters. */
@@ -211,16 +212,7 @@ const keepRoute = opsRoute({
     params,
     body: {
       required: true,
-      ...json(
-        z
-          .object({
-            name: z.string(),
-            part: z.string().openapi({ description: "What to say, a line each." }),
-            goes_well: z.string().openapi({ description: "When a call with this caller goes well." }),
-          })
-          .strict()
-          .openapi("CallerKept"),
-      ),
+      ...json(CallerKept),
     },
   },
   responses: {
