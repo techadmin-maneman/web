@@ -154,7 +154,7 @@ describe("the production gate on the apps' copy", () => {
         "apps/ops/src/content/when.ts",
         "apps/ops/src/content/words.ts",
       ],
-      tech: ["apps/tech/src/content.ts"],
+      tech: ["apps/tech/src/content.ts", "apps/tech/src/content/first.ts"],
       api: ["src/config/job-sheet.ts", "src/config/message-templates.ts"],
     });
   });

@@ -22,7 +22,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { api, type Challenge } from "../api.ts";
-import { session, signIn as copy } from "../content.ts";
+import { session, signIn as copy } from "../content/first.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
 import { strong, typeLook } from "@maneman/ui/type";

@@ -5,7 +5,7 @@
 import { classes } from "@maneman/ui/classes";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { Failed as SharedFailed, Loading as SharedLoading } from "@maneman/ui/States";
-import { reference, session } from "../content.ts";
+import { reference, session } from "../content/first.ts";
 import frame from "./frame.module.css";
 import light from "./light.module.css";
 

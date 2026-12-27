@@ -23,7 +23,7 @@ import { hiddenLook, VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
-import { ops, safety as copy } from "../content.ts";
+import { ops, safety as copy } from "../content/first.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
 import {

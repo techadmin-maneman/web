@@ -6,7 +6,7 @@
 
 import { UnsentSos } from "./frame/Safety.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
-import { session as sessionCopy } from "./content.ts";
+import { session as sessionCopy } from "./content/first.ts";
 import { useLanguage } from "./lang/index.ts";
 import { OutboxContext, useOutboxSubscription } from "./lib/useOutbox.ts";
 import { useReplayTriggers } from "./lib/useReplayTriggers.ts";

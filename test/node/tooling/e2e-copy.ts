@@ -13,7 +13,7 @@ export type Surface = "app" | "ops" | "tech" | "site";
 export const CONTENT: Readonly<Record<Surface, { readonly folders: readonly string[]; readonly barrel?: string }>> = {
   app: { folders: ["apps/app/src/content", "packages/web-kit/client-words.ts"], barrel: "apps/app/src/content.ts" },
   ops: { folders: ["apps/ops/src/content"], barrel: "apps/ops/src/content.ts" },
-  tech: { folders: ["apps/tech/src/content.ts"] },
+  tech: { folders: ["apps/tech/src/content.ts", "apps/tech/src/content"] },
   site: { folders: ["site/src/content", "site/src/content/site"], barrel: "site/src/content/site.ts" },
 };
 
