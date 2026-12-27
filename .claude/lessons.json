@@ -9134,6 +9134,20 @@
    "added": "2026-12-27",
    "ref": "e2e/ops/calendars.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M773",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a clear outline given to a part so that high contrast colours draw it is looked at beside the outlines its neighbours have there: over their shared edge it is one more box among boxes; it stands inside its own tile, clear of theirs by a pixel or more, and the test reads its offset and its width together",
+   "source": "#1204 round 2",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/calendars.e2e.ts",
+   "automate": "test"
   }
  ]
 }
