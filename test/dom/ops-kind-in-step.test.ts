@@ -53,6 +53,8 @@ let isSlow: boolean;
 let isLost: (path: string) => boolean;
 let root: Root;
 let opened = 0;
+/** How many kinds there were: each run has its own, as the console remembers one whose answer was lost. */
+let begun = 0;
 
 const drafts = (): void => {
   nth += 1;
@@ -176,8 +178,16 @@ afterEach(() => {
 /** A kind on calls that says "Ask 1.", with a draft that says "Ask 2." */
 function begin(): void {
   [nth, scored, revisions, sent, taken, held, isSlow, isLost] = [2, 0, 0, [], [], [], false, () => false];
+  begun += 1;
   kind = {
-    ...{ id: "demo_booking", name: "Demo booking", team: "growth", mine: true, retired: null, keeps: false },
+    ...{
+      id: `demo_booking_${String(begun)}`,
+      name: "Demo booking",
+      team: "growth",
+      mine: true,
+      retired: null,
+      keeps: false,
+    },
     ...{ used_by: [], held_by: [], files: [], too_long: null, agent: null, revision: revised() },
     history: [2, 1].map((version) => ({ version, approved: MINE, changes: [] })),
     live: { version: 1, shape: saying(1), set: MINE, approved: MINE },
@@ -408,8 +418,10 @@ it("tells one's own approval as done: made in another tab, or found by Try again
   await press(approve.anyway);
   isLost = () => false;
   await press("Try again");
-  await settle();
-  expect([dialog(), alerts()]).toEqual([null, []]);
+  await vi.waitFor(() => {
+    expect(dialog()).toBeNull();
+  });
+  expect(alerts()).toEqual([]);
   expect(saidNow()?.words).toBe(approve.done);
 });
 
@@ -436,11 +448,11 @@ it("reads a page's words and score as they are drawn", async () => {
 });
 
 /** Seeds in parts, each well inside a test's time. */
-const PARTS = Array.from({ length: 8 }, (_, part) => part * 5 + 1);
+const PARTS = Array.from({ length: 20 }, (_, part) => part * 2 + 1);
 it.each(PARTS)(
   "keeps every press to what was read, and every score to its words, in any order: from seed %i",
   async (from) => {
-    for (let seed = from; seed < from + 5; seed += 1) {
+    for (let seed = from; seed < from + 2; seed += 1) {
       const next = chance(seed * 7919);
       const oneOf = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
       begin();
