@@ -9078,6 +9078,20 @@
    "added": "2026-12-27",
    "ref": "test/dom/ops-kind-in-step.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M764",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read asked for inside a drawer that may be closed while it is on its way (Try again, a retry): once the drawer has gone its answer does nothing, neither closing what was opened since nor putting back a kind the page has moved on from; the seeded run starts from the lost read, loses reads as well as writes, and holds that typed words go by a press alone",
+   "source": "plan/53f-the-tries round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-in-step.test.ts",
+   "automate": "test"
   }
  ]
 }

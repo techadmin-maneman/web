@@ -14,7 +14,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { changesBetween } from "@rules/policy/call-kinds.ts";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { focusHead } from "../lib/focus-head.ts";
@@ -285,20 +285,41 @@ interface AskedProps {
 
 type InDrawer = Extract<Asked, { what: "approve" } | { what: "test" } | { what: "edit" } | { what: "heard" }>;
 
+/**
+ * What a drawer does to the page, done only while it is the one open: an answer that lands once it has closed would
+ * close what was opened since, with what was typed there, or put back a kind the page has moved on from.
+ */
+function useWhileOpen(asked: InDrawer) {
+  const open = useRef<InDrawer | null>(null);
+  // Before the drawer's own effects, which may close it.
+  useLayoutEffect(() => {
+    open.current = asked;
+    return () => {
+      open.current = null;
+    };
+  }, [asked]);
+  return <Given extends unknown[]>(act: (...given: Given) => void) =>
+    (...given: Given) => {
+      if (open.current === asked) act(...given);
+    };
+}
+
 /** What opens in a drawer of its own. */
 function AskedDrawer({
   acts: { ask, say, setCame },
-  onKind,
+  onKind: onPageKind,
   onScored,
   onClosed,
   asked,
   no,
 }: AskedProps & { readonly asked: InDrawer; readonly no: () => void }) {
   const { over: kind } = asked;
-  const gone = (words: string) => {
+  const whileOpen = useWhileOpen(asked);
+  const onKind = whileOpen(onPageKind);
+  const gone = whileOpen((words: string) => {
     no();
     setCame({ tone: "warning", words });
-  };
+  });
   const closed = () => {
     no();
     onClosed();
@@ -312,10 +333,10 @@ function AskedDrawer({
           kind={kind}
           onKind={onKind}
           onClose={closed}
-          onApproved={() => {
+          onApproved={whileOpen(() => {
             no();
             say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);
-          }}
+          })}
           onTest={(read) => {
             ask({ what: "test" }, read);
           }}

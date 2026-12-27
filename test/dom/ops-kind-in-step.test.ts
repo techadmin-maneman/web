@@ -9,6 +9,7 @@ import { KindScreen } from "../../apps/ops/src/call-kinds/KindScreen.tsx";
 import type { Kind, Shape, Tries } from "../../apps/ops/src/call-kinds/kinds-api.ts";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
+import { forgetSaid, hearSaid, saidNow } from "../../packages/ui/say.ts";
 import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
@@ -361,6 +362,57 @@ it("says the scores could not be loaded where they stay apart from the kind, and
   expect(document.querySelector("table")?.textContent).toContain("3");
 });
 
+/** The draft as it was read, put on calls by the reader: in another tab, or by a press whose answer is lost. */
+const approvesOwn = () => {
+  if (kind.draft !== null)
+    kind = { ...kind, live: { ...kind.draft, approved: MINE }, draft: null, revision: revised() };
+};
+
+it.each([
+  ["one's own approval, its answer lost", () => undefined],
+  ["a colleague's approval", others.approved],
+])(
+  "does nothing to what is open by then where Try again in Approve is answered once it closed: %s",
+  async (_, first) => {
+    await open(false);
+    await ask("approve");
+    first();
+    isLost = () => true;
+    await press(approve.anyway);
+    isLost = () => false;
+    isSlow = true;
+    await press("Try again");
+    await wayOut();
+    isSlow = false;
+    await ask("brief");
+    await landAll();
+    expect(top().querySelector("textarea")).toHaveProperty("value", "Ask 90.");
+    expect(alerts()).toEqual([]);
+  },
+);
+
+it("tells one's own approval as done: made in another tab, or found by Try again", async () => {
+  forgetSaid();
+  hearSaid();
+  await open(false);
+  approvesOwn();
+  await press(approve.button);
+  expect([dialog(), alerts()]).toEqual([null, []]);
+  expect(saidNow()?.words).toBe(approve.done);
+  forgetSaid();
+  hearSaid();
+  begin();
+  await open(false);
+  await ask("approve");
+  isLost = () => true;
+  await press(approve.anyway);
+  isLost = () => false;
+  await press("Try again");
+  await settle();
+  expect([dialog(), alerts()]).toEqual([null, []]);
+  expect(saidNow()?.words).toBe(approve.done);
+});
+
 /** A seeded run of numbers from 0 to 1, the same each time. */
 function chance(seed: number): () => number {
   let state = seed;
@@ -372,7 +424,8 @@ function chance(seed: number): () => number {
 /** What the page has of the kind and its scores, by the numbers they say; `words` on the kind's own page alone. */
 const drawn = () => ({
   words: /Ask (\d+)\./.exec(document.body.firstElementChild?.textContent ?? "")?.[1],
-  score: document.querySelector("section[aria-labelledby=test] p span")?.textContent,
+  // A reading that failed has a number of its own there, which is no score.
+  score: /^\d+$/.exec(document.querySelector("section[aria-labelledby=test] p span")?.textContent ?? "")?.[0],
   callers: [...document.querySelectorAll("tbody tr td")].map((each) => each.textContent).join(" "),
   mayApprove: buttonIn(document.body, approve.button) !== undefined,
 });
@@ -396,18 +449,36 @@ it.each(PARTS)(
       const trace: string[] = [seed.toString()];
       /** The draft on screen as what is open was opened, and as its own drawer has it since. */
       let read: number | null = nthOf(kind.draft);
-      for (let turn = 0; turn < 10; turn += 1) {
+      /** What is typed and not sent: it goes by a press alone. */
+      let typed: string | null = null;
+      if (!isTries && next() < 0.6) {
+        const change = oneOf(["edited", "approved", "discarded", "retired", null] as const);
+        trace.push("opens approve", change ?? "its answer lost", "presses it, reads lost");
+        await ask("approve");
+        if (change !== null) others[change]();
+        isLost = () => true;
+        await press(approve.anyway);
+      }
+      for (let turn = 0; turn < 16; turn += 1) {
         const roll = next();
         isSlow = next() < 0.5;
+        const isUnread = next() < 0.25;
+        isLost = (path) => isUnread && path.startsWith("read");
+        if (isUnread) trace.push("reads lost:");
         if (roll < 0.3) {
-          const change = oneOf(["edited", "edited", "approved", "discarded", "scored", "retired"] as const);
+          const change = oneOf([
+            ...(["edited", "edited", "edited", "approved", "approved"] as const),
+            ...(["discarded", "scored", "scored", "retired", "moved"] as const),
+          ]);
           trace.push(change);
           others[change]();
         } else if (roll < 0.5 && held.length > 0) {
           trace.push("lands");
           await letGo(Math.floor(next() * held.length));
         } else if (dialog() === null) {
-          const what = oneOf((Object.keys(OPENS) as Opens[]).filter((each) => OPENS[each].on === "kind" || isTries));
+          const some = (Object.keys(OPENS) as Opens[]).filter((each) => OPENS[each].on === "kind" || isTries);
+          // Typed in while an answer is on its way, more often than not: what is lost there is lost for good.
+          const what = held.length > 0 && next() < 0.6 ? "brief" : oneOf(some);
           const asks: readonly string[] = OPENS[what].ask;
           const [button = "", last = button] = asks;
           if (buttonIn(document.body, button) === undefined) continue;
@@ -422,38 +493,55 @@ it.each(PARTS)(
           }
           trace.push(`opens ${what}`);
           read = words === undefined ? null : Number(words);
-          if (what === "brief") type(`Ask ${String(80 + turn)}.`);
+          if (what === "brief" && dialog() !== null) type((typed = `Ask ${String(80 + turn)}.`));
         } else {
           const yes = Object.values(OPENS)
             .flatMap((each) => each.yes)
             .find((name) => buttonIn(top(), name) !== undefined);
           const inDrawer = [...top().textContent.matchAll(/(\d+)\./g)].map(([, each]) => Number(each));
-          if (next() < 0.7 && yes !== undefined) {
+          // Once asked again, what is open is as likely closed as anything, with its answer still on its way.
+          const isAsked = trace.at(-1) === "tries again";
+          if (!isAsked && buttonIn(top(), "Try again") !== undefined) {
+            trace.push("tries again");
+            await press("Try again");
+          } else if (isAsked && next() < 0.7) {
+            trace.push("closes");
+            typed = null;
+            await wayOut();
+          } else if (next() < 0.7 && yes !== undefined) {
             const [before, lost] = [taken.length, next() < 0.2];
             trace.push(`presses ${yes}${lost ? ", its answer lost" : ""}`);
-            isLost = (path) => lost && !path.startsWith("read");
+            isLost = (path) => (path.startsWith("read") ? isUnread : lost);
+            typed = null;
             await press(yes);
-            isLost = () => false;
             // What went, or went on calls, is a draft that was on screen: in Approve, else on the page it was opened from.
             if (taken.length > before && (yes === approve.anyway || !isTries))
               expect(yes === approve.anyway ? inDrawer : [read], trace.join(", ")).toContain(taken.at(-1));
           } else {
             trace.push("closes");
+            typed = null;
             await wayOut();
           }
         }
+        if (typed !== null) expect([top().querySelector("textarea")?.value, ...trace]).toEqual([typed, ...trace]);
         const { words, score } = drawn();
         // Retired, it shows what it last went by, and the last call may be the draft's.
-        const isRetired = buttonIn(document.body, callKinds.restore.button) !== undefined;
+        // Another team's has no buttons to tell it by.
+        const isShut = buttonIn(document.body, callKinds.more) === undefined;
+        const isRetired =
+          buttonIn(document.body, callKinds.restore.button) !== undefined || (isShut && kind.retired !== null);
         if (isTries || isRetired || score === undefined || words === undefined) continue;
         expect([score, ...trace]).toEqual([words, ...trace]);
       }
+      isLost = () => false;
       await landAll();
       for (let left = 0; left < 4 && dialog() !== null; left += 1) await wayOut();
       await landAll();
       expect(dialog(), trace.join(", ")).toBeNull();
       // A read of the page may have been given up as it closed; the press that asks again is what a person has.
-      if (buttonIn(document.body, "Try again") !== undefined) await press("Try again");
+      for (let left = 0; left < 3 && buttonIn(document.body, "Try again") !== undefined; left += 1)
+        await press("Try again");
+      expect(buttonIn(document.body, "Try again"), trace.join(", ")).toBeUndefined();
       // Approve and Test call read the page again as they close; nothing else does.
       if (/opens (approve|test), closes$/.test(trace.join(", "))) {
         const was = drawn();
