@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import type { Plugin, PluginOption, UserConfig } from "vite";
 import { ENVIRONMENTS, isEnvironmentName } from "../../src/config/environments.ts";
 import { themeColor } from "../../packages/web-kit/pwa.ts";
+import { iconsApart } from "./icons-apart.ts";
 import { LIBRARY_BUILD, libraryApart } from "./library-build.ts";
 import { RULES_ALIAS } from "./rules-alias.ts";
 
@@ -83,7 +84,12 @@ export function appViteConfig(app: AppBuild): UserConfig {
 
   return {
     root: app.root,
-    plugins: [app.react, identify, themeColor(), ...(library ? [] : [libraryApart, ...(app.plugins ?? [])])],
+    plugins: [
+      app.react,
+      identify,
+      themeColor(),
+      ...(library ? [] : [libraryApart, iconsApart, ...(app.plugins ?? [])]),
+    ],
     // packages/ui imports React too, as a peer: one copy of it in each bundle, the app's.
     resolve: { dedupe: ["react", "react-dom"], alias: RULES_ALIAS },
     define: { "import.meta.env.MM_ENV": JSON.stringify(environment) },

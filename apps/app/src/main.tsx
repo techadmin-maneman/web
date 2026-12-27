@@ -7,11 +7,13 @@ import { App } from "./App.tsx";
 import { carriesLogin, mobileInLink, signInInLink, type LinkedLogin } from "./login/linked-mobile.ts";
 import { ActionTips } from "@maneman/ui/ActionTips";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
+import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
 reportUncaughtErrors();
 keepTheKeyboard();
+refuseSecondTaps();
 takeSignInMark();
 
 /**

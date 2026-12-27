@@ -24,8 +24,8 @@ nobody had started showed a tick.
    its own. It answers no press begun before it opened, or within half a second after, by finger, mouse or a key held:
    an answer may stand where what asked stood, and a second tap there sent a payment link nobody had confirmed. Every
    sheet keeps to the same, as it opens and as its title changes, with nothing for a screen to remember: its button may
-   stand where the row, or the shutter, that brought it stood. So does the foot a question gives back in
-   an open drawer, whose act stands where the answers stood.
+   stand where the row, or the shutter, that brought it stood. What stands where a question stood is
+   [0469](0469-a-second-tap-is-the-firsts.md)'s.
 3. **One notice** (`Notice`) for what to read before acting and for what went wrong, on every surface, in the wash of its
    state with an icon. A form's refusal is one, just above its buttons (`Refused`). `ProblemCard` draws it. A line beside
    its own field or row is an `InlineMessage`, whose icon tells an error from a change saved.

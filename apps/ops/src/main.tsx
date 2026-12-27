@@ -7,11 +7,13 @@ import { applyTheme, keptTheme } from "./lib/theme.ts";
 import { AppBoundary } from "./frame/ErrorBoundary.tsx";
 import { ActionTips } from "@maneman/ui/ActionTips";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
+import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { IconActions } from "@maneman/ui/icon-actions";
 import "./styles/global.css";
 
 reportUncaughtErrors();
 keepTheKeyboard();
+refuseSecondTaps();
 // A tap on a notification asks before it leaves a page with words in it (packages/web-kit/sw-open.ts).
 if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.

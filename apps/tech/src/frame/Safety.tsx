@@ -274,6 +274,8 @@ export function Safety({ jobId, className }: { readonly jobId: string; readonly 
   return (
     <>
       <IconButton
+        // The way to the SOS answers whatever was pressed there before (packages/ui/standing.ts).
+        data-at-once=""
         className={className}
         d={GLYPHS.shield}
         label={copy.open}

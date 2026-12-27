@@ -152,7 +152,7 @@ The audit of 24 September walked the job at the door and in the steps and found 
 ### One tap, one write
 
 - **The outbox queues a step once.** A step already waiting for its job is not queued again, whichever screen asks, so a gloved double tap on Start job or Next sends one write (`queue` in `apps/tech/src/store/outbox.ts`). The screens run each action one at a time as well (`apps/tech/src/lib/useOneAtATime.ts`, the client app's own).
-- **A step takes no tap while it is sliding in.** A double tap's second tap lands on the screen the first one opened, where the next step's action sits in the same place; for its first 350 ms a step's action ignores it (`useSettled`, `apps/tech/src/steps/StepFrame.tsx`).
+- **A step takes no second tap as it slides in.** A double tap's second tap lands on the screen the first one opened, where the next step's action sits in the same place, and does nothing there ([0469](0469-a-second-tap-is-the-firsts.md)).
 - **A photograph is kept by its angle.** A frame's key is its job, phase and angle, so a second frame for one angle replaces the first rather than standing in for the next: the API keeps one photograph per angle, and a set that had two of one had none of another.
 
 ### What changed reaches every screen

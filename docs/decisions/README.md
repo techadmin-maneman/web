@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0468. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0470. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0468 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -78,6 +78,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0462](0462-one-sheet-one-drawer-one-menu.md) One sheet, one drawer, one menu
 - [0463](0463-one-of-each-box.md) One of each box, tick, dot, switch and count
 - [0464](0464-one-message-one-question.md) One message, one question, one notice
+- [0469](0469-a-second-tap-is-the-firsts.md) A second tap is the first one's
 
 ### Booking and visits
 
@@ -552,7 +553,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0050](0050-crm-in-the-real-org.md) | The CRM moves to the real Zoho org | 2026-09-22 | accepted | [0059](0059-a-clients-history.md), [0070](0070-vendor-correctness.md) |
 | [0051](0051-booking-from-the-site.md) | Booking from the site is the landing's booking | 2026-09-23 | accepted | [0060](0060-an-invited-friend-reaches-ops-and-the-crm.md), [0081](0081-the-site-takes-the-address.md), [0086](0086-the-next-visit-is-offered.md), [0089](0089-an-invite-is-not-lost.md), [0116](0116-book-asks-for-the-name-and-number-first.md) |
 | [0052](0052-technician-sessions.md) | Technician sessions, devices and the day-before unlock | 2026-09-23 | accepted |  |
-| [0053](0053-the-technician-app-offline.md) | The technician app offline: the outbox, the device and the camera | 2026-09-23 | accepted | [0251](0251-hindi-and-the-sign-in.md), [0270](0270-the-design-checks-api-side.md), [0271](0271-the-technician-follow-ups.md) |
+| [0053](0053-the-technician-app-offline.md) | The technician app offline: the outbox, the device and the camera | 2026-09-23 | accepted | [0251](0251-hindi-and-the-sign-in.md), [0270](0270-the-design-checks-api-side.md), [0271](0271-the-technician-follow-ups.md), [0469](0469-a-second-tap-is-the-firsts.md) |
 | [0054](0054-address-capture.md) | Capturing an address: the fields, the pin, and the way to the door | 2026-09-23 | accepted | [0070](0070-vendor-correctness.md), [0098](0098-the-door-in-fsms-address.md) |
 | [0055](0055-invoices.md) | The invoice for a finished job | 2026-09-23 | accepted | [0056](0056-issuing-the-invoice.md) |
 | [0056](0056-issuing-the-invoice.md) | The invoice is issued, and shown beside the visit | 2026-09-23 | accepted | [0070](0070-vendor-correctness.md) |
@@ -956,7 +957,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |
 | [0462](0462-one-sheet-one-drawer-one-menu.md) | One sheet, one drawer, one menu | 2026-12-25 | accepted | [0464](0464-one-message-one-question.md) |
 | [0463](0463-one-of-each-box.md) | One of each box, tick, dot, switch and count | 2026-12-25 | accepted |  |
-| [0464](0464-one-message-one-question.md) | One message, one question, one notice | 2026-12-25 | accepted |  |
+| [0464](0464-one-message-one-question.md) | One message, one question, one notice | 2026-12-25 | accepted | [0469](0469-a-second-tap-is-the-firsts.md) |
 | [0465](0465-calls-reviewed.md) | Every answered call is scored, reviewed by its team, and counted in its week | 2026-12-26 | accepted |  |
 | [0466](0466-a-stop-said-on-a-call.md) | A stop said on a call leaves a booked visit's messages | 2026-12-27 | accepted |  |
 | [0467](0467-a-change-is-tried-first.md) | A change to a kind of call is tried before calls go by it | 2026-12-27 | accepted |  |
+| [0469](0469-a-second-tap-is-the-firsts.md) | A second tap is the first one's | 2026-12-27 | accepted |  |
