@@ -4,7 +4,6 @@
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
-import type { ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { CallTurns } from "../lib/CallTurns.tsx";
@@ -38,10 +37,8 @@ export function TryResult(props: {
   readonly tried: TryRead;
   /** Whose phone it was, and when. */
   readonly under: string;
-  /** The way to how every caller did. */
-  readonly link?: ReactNode;
 }) {
-  const { kind, tries, tried, under, link } = props;
+  const { kind, tries, tried, under } = props;
   const { score, broken, found } = tried;
   const lines = tried.lines.toSorted((one, other) => Number(isBad(other.answer)) - Number(isBad(one.answer)));
   return (
@@ -51,7 +48,6 @@ export function TryResult(props: {
         <span className={small}>{callKinds.test.of(scoreNow(tries, tried))}</span>
       </p>
       <p className={small}>{under}</p>
-      {link}
       <ul className={styles.rows}>
         {broken.map(({ rule, why }) => (
           <li key={rule} className={styles.row}>

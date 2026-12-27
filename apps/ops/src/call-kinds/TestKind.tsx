@@ -162,8 +162,6 @@ function Unready({ kind }: { readonly kind: Kind }) {
 
 interface Props {
   readonly kind: Kind;
-  /** The caller to play; the first not rung where it is not named. */
-  readonly caller?: string | undefined;
   readonly onKind: (kind: Kind) => void;
   /** One was scored, which every page of its tries reads again. */
   readonly onScored: () => void;
@@ -263,7 +261,7 @@ function Ringing(
   const [chosen, setChosen] = useState<Chosen>({
     to: me !== null && tries.phones.includes(me) ? me : "",
     language: "hi",
-    caller: props.caller ?? first?.id ?? "",
+    caller: first?.id ?? "",
   });
   const { to, caller } = chosen;
   const [isMissing, setMissing] = useState(false);
@@ -309,7 +307,7 @@ function Ringing(
       )}
       {words !== null && !isClosed && <Told tone="bad" words={words} />}
       {phones.length === 0 && <Notice tone="warning">{copy.noPhones}</Notice>}
-      {tries.callers.length === 0 && <p className={typeLook("body")}>{callKinds.tries.none}</p>}
+      {tries.callers.length === 0 && <p className={typeLook("body")}>{copy.noCallers}</p>}
       {tries.callers.length > 0 && (
         <Asked
           {...{ phones, chosen, isMissing, isBusy }}

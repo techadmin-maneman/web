@@ -1,5 +1,4 @@
-// The Test call drawer (apps/ops/src/call-kinds/TestKind.tsx) and the page of a kind's callers (KindTries.tsx), over a
-// server that is made up, as is every caller, name and score.
+// The Test call drawer (apps/ops/src/call-kinds/TestKind.tsx) over a server that is made up, as is every caller, name and score.
 
 import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,7 +16,7 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { alerts, buttonIn, top } from "./in-a-drawer.ts";
 import { NOT_TRIED } from "./kind-not-tried.ts";
 
-const { test: copy, tries: page } = callKinds;
+const { test: copy } = callKinds;
 const NEHA = "neha.kapoor@maneman.test";
 const SET = { by: NEHA, at: "2026-12-20T10:00:00.000Z" };
 const LIVE = {
@@ -106,14 +105,10 @@ const passes = async (ms: number) => {
     await vi.advanceTimersByTimeAsync(ms);
   });
 };
-const open = async (isTries = true) => {
+const open = async () => {
   act(() => {
     root.render(
-      createElement(
-        PageHead.Provider,
-        { value: frame },
-        createElement(KindScreen, { kindId: "demo_booking", isTries }),
-      ),
+      createElement(PageHead.Provider, { value: frame }, createElement(KindScreen, { kindId: "demo_booking" })),
     );
   });
   await passes(200);
@@ -129,7 +124,7 @@ const pressed = async (name: string) => {
 
 it("rings the first not rung on the reader's own phone, and shows its score as soon as it is over", async () => {
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   expect(top().textContent).toContain("You are c.");
   await pressed(copy.now);
   expect(rung).toMatchObject([{ caller: "c", to: NEHA, language: "hi" }]);
@@ -145,7 +140,7 @@ it("rings the first not rung on the reader's own phone, and shows its score as s
 
 it("may be closed as it rings, and asks nothing more", async () => {
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   await pressed(DISMISS.cancel);
   await passes(500);
@@ -158,7 +153,7 @@ it("may be closed as it rings, and asks nothing more", async () => {
 it("never rings again where the answer is lost: it goes on with the one that rang, or says none did", async () => {
   ringing = () => refused(500, "internal_error");
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   await passes(3200);
   state = "nobody";
@@ -173,7 +168,7 @@ it("never rings again where the answer is lost: it goes on with the one that ran
 
 it("gives up asking after ten minutes, and says where the score will be", async () => {
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   await passes(10 * 60_000 + 4000);
   expect(alerts()).toEqual([copy.came.later]);
@@ -185,7 +180,7 @@ it.each([
 ])("says why where it is refused, %d %s", async (status, code, words) => {
   ringing = () => refused(status, code);
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   expect(alerts()).toEqual([words]);
 });
@@ -197,7 +192,7 @@ it("has no way to ring outside the hours, whether as it opens or by the time it 
     return refused(409, "window_closed");
   };
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   expect(alerts()).toEqual([copy.hours(600, 1140, "tomorrow")]);
   expect(copy.hours(600, 1140, "tomorrow").replaceAll("\u00a0", " ")).toBe(
@@ -214,27 +209,9 @@ it("reads the kind again where it changed, and rings the words as they are at th
     return refused(409, "superseded");
   };
   await open();
-  await pressed(page.next);
+  await pressed(copy.button);
   await pressed(copy.now);
   expect(alerts()).toEqual([copy.came.changed]);
   await pressed(copy.now);
   expect(rung[1]).toMatchObject({ revision: changed });
-});
-
-it("has the callers that did worse first, and no act for whoever may only look", async () => {
-  await open();
-  const names = () => [...document.querySelectorAll("tbody th")].map((each) => each.textContent);
-  expect(names()).toEqual(["Caller b", "Caller a", "Caller c"]);
-  expect(document.querySelector("h2")?.textContent).toBe("Better in 1, worse in 1, 1 not rung");
-  act(() => {
-    root.unmount();
-  });
-  root = createRoot(document.body.appendChild(document.createElement("div")));
-  forgetKept();
-  kind = { ...KIND, mine: false };
-  await open();
-  expect([page.next, callKinds.approve.button].map((name) => buttonIn(document.body, name))).toEqual([
-    undefined,
-    undefined,
-  ]);
 });

@@ -1,4 +1,4 @@
-/* A kind's test calls: what one came to, the drawer that rings one, how each caller did, and two calls side by side. */
+/* A kind's test calls: what one came to, and the drawer that rings one. */
 
 .inset {
   padding: var(--sp-16) var(--row-inset);
@@ -20,10 +20,6 @@
   margin: 0;
   color: var(--ui-text-muted);
   overflow-wrap: anywhere;
-}
-
-.link {
-  margin: var(--sp-12) 0 0;
 }
 
 .bad {
@@ -63,36 +59,4 @@
   gap: var(--sp-8);
   margin: 0;
   padding-inline-start: var(--sp-20);
-}
-
-/* ---- The page of its callers --------------------------------------------- */
-
-.head {
-  display: grid;
-  gap: var(--sp-4);
-}
-
-.head > * {
-  margin: 0;
-}
-
-/* ---- Both calls with one caller ------------------------------------------ */
-
-.sides {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: var(--sp-20);
-  margin-top: var(--sp-16);
-}
-
-.side {
-  display: grid;
-  gap: var(--sp-8);
-  align-content: start;
-  min-width: 0;
-}
-
-.side > h3,
-.lead {
-  margin: 0;
 }

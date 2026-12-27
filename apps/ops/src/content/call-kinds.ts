@@ -217,6 +217,7 @@ export const callKinds = {
       caller: "That caller is gone. Choose another.",
     }),
     toChoose: "Choose who to ring.",
+    noCallers: "No callers yet.",
     noPhones: said.test.nobody,
     missingOne: (toDo: string) => `${toDo} before this is rung.`,
     missing: (names: readonly string[]) => `Write these before it can be rung: ${names.join(", ")}.`,
@@ -226,29 +227,6 @@ export const callKinds = {
     played: (who: string | null, caller: string) => `${who === null ? "You" : "They"} played: ${caller}`,
     at: (at: string, today: string) => dayAndClock(at, today),
     words: { newest: null, on_calls: "The version on calls now.", earlier: "An earlier version." },
-  },
-  /** How its callers did, on a page of their own. */
-  tries: {
-    title: "Callers",
-    who: "Callers played by us, rung on our own phones",
-    columns: { caller: "Caller", state: "How it did", now: "On calls now", next: "New", why: "What changed" },
-    none: "No callers yet.",
-    is: { better: "Better", worse: "Worse", same: "Same", rung: "Rung", not_rung: "Not rung" },
-    next: "Ring next",
-    ring: (caller: string, again: boolean) => `${again ? "Ring again" : "Ring"}: ${caller}`,
-    again: "Ring again",
-    /** On a phone: "New 70 · Now 80 · why". */
-    row: (next: number | null, now: number | null, why: string | null) =>
-      [next === null ? null : `New ${String(next)}`, now === null ? null : `Now ${String(now)}`, why]
-        .filter((each) => each !== null)
-        .join(" · "),
-    link: (rung: number, all: number, worse: number) =>
-      `Tried with ${String(rung)} of ${String(all)} callers${worse === 0 ? "" : `, worse in ${String(worse)}`}`,
-    open: (caller: string) => `Open: ${caller}`,
-    sides: { now: "On calls now", next: "New" },
-    side: (name: string, score: number) => `${name}, ${String(score)}`,
-    shortNow: "Now",
-    brief: "Change the brief",
   },
   missing: "No kind of call at this link.",
   /** An answer or a line the draft added. */

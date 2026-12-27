@@ -4,15 +4,12 @@ import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
-import { OpsLink } from "../frame/Shell.tsx";
 import { staffFirstName } from "../lib/who.ts";
-import { triesPath } from "../route.ts";
 import type { Kind, Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
@@ -26,8 +23,6 @@ function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
 }
 
 function Latest({ kind, tries, tried }: { readonly kind: Kind; readonly tries: Tries; readonly tried: TryRead }) {
-  const rung = tries.callers.filter(({ is }) => is !== "not_rung").length;
-  const worse = tries.callers.filter(({ is }) => is === "worse").length;
   return (
     <div className={styles.inset}>
       {tried.words !== "newest" && (
@@ -35,21 +30,7 @@ function Latest({ kind, tries, tried }: { readonly kind: Kind; readonly tries: T
           <Badge tone="attention">{copy.approve.notTested}</Badge>
         </p>
       )}
-      <TryResult
-        kind={kind}
-        tries={tries}
-        tried={tried}
-        under={underOf(tried)}
-        link={
-          rung > 0 && (
-            <p className={styles.link}>
-              <OpsLink className={textLinkLook()} to={triesPath(kind.id)}>
-                {copy.tries.link(rung, tries.callers.length, worse)}
-              </OpsLink>
-            </p>
-          )
-        }
-      />
+      <TryResult kind={kind} tries={tries} tried={tried} under={underOf(tried)} />
     </div>
   );
 }
