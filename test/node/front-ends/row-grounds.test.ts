@@ -90,10 +90,12 @@ const STYLES = ["packages/ui", "apps/app/src", "apps/ops/src", "apps/tech/src", 
 /** What rests on the pressed ground in words of --ui-text or in none, its quiet words nowhere on it. */
 const AT_REST = new Set([
   "packages/ui/base.css --document-hover",
+  "packages/ui/base.css --segmented-lit",
   "packages/ui/list-row.module.css --row-mark-ground",
   "apps/app/src/home/home.module.css background",
   "apps/ops/src/styles/tokens.css --initials-ground",
   "apps/ops/src/styles/tokens.css --loading-ground",
+  "apps/ops/src/styles/tokens.css --segmented-lit",
   "apps/ops/src/styles/tokens.css --segmented-track",
 ]);
 
