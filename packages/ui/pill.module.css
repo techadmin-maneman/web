@@ -5,6 +5,9 @@
 
 @layer ui {
   .pill {
+    composes: held from "./pressed.module.css";
+    composes: opened from "./pressed.module.css";
+
     --pill-off: var(--ui-text-muted);
     --pill-on: var(--ui-on-strong);
     --pill-on-pressed: var(--ui-strong-pressed);

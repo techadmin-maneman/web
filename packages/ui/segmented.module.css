@@ -15,6 +15,7 @@
   }
 
   .segment {
+    composes: held from "./pressed.module.css";
     position: relative;
     z-index: var(--z-raised);
     display: flex;

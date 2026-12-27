@@ -206,7 +206,6 @@
   /* A step's panels are titled at the app's size: its own title above them is the fluid one (--flow-title). */
   --type-section-size: var(--fs-20);
   --type-section-line: calc(26 / 20);
-  --radio-size: var(--sp-20);
   --screen-gutter: var(--site-gutter);
   --strip-off-ground: var(--ui-tint);
   --strip-off-text: var(--ui-line-control);
