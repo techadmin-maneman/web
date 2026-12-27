@@ -22,20 +22,24 @@ import {
   type KindRefusal,
   unreadOpening,
 } from "../../policy/call-kind-words.ts";
+import { countedIn, type Tried } from "../../policy/call-tries.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import type { AuditAction } from "../platform/audit-actions.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { asKept, callKind, newestOf, type KindVersion } from "./call-kinds.ts";
+import { triedNow } from "./kind-tries.ts";
 import { picksStand, picksStandSql, tooLongTogether } from "./kind-library.ts";
 import { branchesSql, flowsBranchingOn, type FlowNamed } from "./kind-uses.ts";
 
 /** The audit entry of a change of a kind's, written only where the write before it in its batch was made. */
-const entered = (db: D1Database, written: Written, { action, id, version }: Entry): D1PreparedStatement =>
-  auditStatementWhen(db, opsEntry(written, action, { kind: "call_kind", id }, { version }), written.now, ITS_OWN);
+const entered = (db: D1Database, written: Written, { action, id, ...detail }: Entry): D1PreparedStatement =>
+  auditStatementWhen(db, opsEntry(written, action, { kind: "call_kind", id }, detail), written.now, ITS_OWN);
 interface Entry {
   readonly action: AuditAction;
   readonly id: string;
   readonly version: number;
+  /** How the tries stood, of an approval. */
+  readonly tries?: Tried["stands"];
 }
 
 /** What a change gives of a kind: the parts it changes, whole. An answer or a line that is new has no key yet. */
@@ -61,8 +65,10 @@ export type KindMoved =
   /** Flows use it, or branch on an answer it would lose. */
   | { readonly outcome: "in_use"; readonly flows: readonly FlowNamed[] };
 
+export type Unready = Extract<KindMoved, { outcome: "wrong" | "missing" | "files" }>;
+
 /** Holds while the kind is not retired and still that team's: its ID and the team bound from `from`. */
-const stillTheirs = (from: number): string =>
+export const stillTheirs = (from: number): string =>
   `EXISTS (SELECT 1 FROM call_kinds WHERE id = ?${String(from)} AND team = ?${String(from + 1)} AND retired_at IS NULL)`;
 
 /** The kind as a move finds it; else why the move is not made. */
@@ -216,22 +222,38 @@ export async function goBackCallKind(
   return keep(db, { ...move, kind, shape: before.shape, action: "call_kind.back" }, written);
 }
 
+/** Why no call can go by a version as it stands; null where one can. */
+export async function unready(db: D1Database, shape: CallKindShape): Promise<Unready | null> {
+  const parts = missingFrom(shape);
+  if (parts.length > 0) return { outcome: "missing", parts };
+  // It may be from before an opening had to read without a name.
+  const unread = unreadOpening(shape);
+  if (unread !== null) return { outcome: "wrong", why: unread };
+  const { library } = shape;
+  const isInOrder = (await picksStand(db, library)) && (await tooLongTogether(db, library)) === null;
+  return isInOrder ? null : { outcome: "files" };
+}
+
 /** Approves a kind's draft as it was read. Calls go by it from then, and the team it names has the kind. */
-export async function approveCallKind(db: D1Database, move: Move, written: Written): Promise<KindMoved> {
+export async function approveCallKind(
+  db: D1Database,
+  /** `tries` has every try that counted as the draft was read: one that ended since is to be read first. None given is none read. */
+  move: Move & { readonly tries?: readonly string[] | undefined },
+  written: Written,
+): Promise<KindMoved> {
   const kind = await standing(db, move);
   if ("outcome" in kind) return kind;
   const { live, draft } = kind;
   if (draft === null) return { outcome: "nothing" };
-  const parts = missingFrom(draft.shape);
-  if (parts.length > 0) return { outcome: "missing", parts };
-  // Its draft may be from before an opening had to read without a name.
-  const unread = unreadOpening(draft.shape);
-  if (unread !== null) return { outcome: "wrong", why: unread };
+  const why = await unready(db, draft.shape);
+  if (why !== null) return why;
   const lost = JSON.stringify(live === null ? [] : answersLost(live.shape, draft.shape));
   const flows = await flowsBranchingOn(db, move.id, lost);
   if (flows.length > 0) return { outcome: "in_use", flows };
   const { library } = draft.shape;
-  if (!(await picksStand(db, library)) || (await tooLongTogether(db, library)) !== null) return { outcome: "files" };
+  const { tried, stillSo } = await triedNow(db, kind);
+  if (JSON.stringify(countedIn(tried.callers)) !== JSON.stringify([...new Set(move.tries ?? [])].toSorted()))
+    return { outcome: "conflict" };
 
   const revision = crypto.randomUUID();
   const [approved] = await db.batch([
@@ -239,13 +261,13 @@ export async function approveCallKind(db: D1Database, move: Move, written: Writt
       .prepare(
         `UPDATE call_kind_versions SET approved_by = ?1, approved_at = ?2, revision = ?3
          WHERE revision = ?4 AND approved_at IS NULL AND ${stillTheirs(5)} AND NOT EXISTS (${branchesSql(5, 7)})
-           AND ${picksStandSql(8)}`,
+           AND ${picksStandSql(8)} AND ${stillSo.sql(9)}`,
       )
       .bind(
         ...[written.actor.id, written.now.toISOString(), revision, draft.revision],
-        ...[move.id, move.team, lost, JSON.stringify(library)],
+        ...[move.id, move.team, lost, JSON.stringify(library), ...stillSo.binds],
       ),
-    entered(db, written, { action: "call_kind.approve", id: move.id, version: draft.version }),
+    entered(db, written, { action: "call_kind.approve", id: move.id, version: draft.version, tries: tried.stands }),
     db
       .prepare(
         `UPDATE call_kinds SET team = ?1

@@ -9,6 +9,8 @@ export type KindList = Schemas["CallKindList"];
 export type Kind = Schemas["CallKindAnswer"]["kind"];
 export type KindListed = KindList["kinds"][number];
 export type Shape = Schemas["CallKindShape"];
+/** How its callers did on its newest words and on those calls go by. */
+export type Tries = Schemas["CallKindTries"];
 /** An item of the library, as a kind names what it uses. */
 export type KindFile = Kind["files"][number];
 /** The parts of a kind a change gives, each whole. */
@@ -20,8 +22,10 @@ export const kindsApi = {
   add: (given: Schemas["CallKindAdd"]) => client.post("/api/call-kinds", { body: given }),
   change: (kind: string, given: Schemas["CallKindSet"]) =>
     client.patch("/api/call-kinds/{kind}", { path: { kind }, body: given }),
-  approve: (kind: string, revision: string) =>
-    client.post("/api/call-kinds/{kind}/approve", { path: { kind }, body: { revision } }),
+  tries: (kind: string) => client.get("/api/call-kinds/{kind}/tries", { path: { kind } }),
+  /** `tries` names each test call that counted as the draft was read. */
+  approve: (kind: string, revision: string, tries: string[]) =>
+    client.post("/api/call-kinds/{kind}/approve", { path: { kind }, body: { revision, tries } }),
   discard: (kind: string, revision: string) =>
     client.post("/api/call-kinds/{kind}/discard", { path: { kind }, body: { revision } }),
   goBack: (kind: string, revision: string, version: number) =>

@@ -8,6 +8,7 @@ import { HOUR_MS, MINUTE_MS } from "../../lib/durations.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
 import { agentOf, type AgentFile, type AgentSpec } from "../../policy/call-agents.ts";
+import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { AgentKeeper, Answered, ResultChange } from "../../providers/calling/agents.ts";
 import { ourWordsBack } from "./agent-edits.ts";
 import { versionsInCalls } from "./call-agents.ts";
@@ -56,9 +57,8 @@ export interface Wanted {
   readonly made: ReturnType<typeof agentOf>;
 }
 
-/** Every kind in use that is approved, with the agent it comes to now. */
-export async function wantedAgents(db: D1Database): Promise<readonly Wanted[]> {
-  const kinds = await listCallKinds(db);
+/** What the agent of a version is given of the library as it now stands: our own item, and the files it picks. */
+export async function filesNow(db: D1Database): Promise<(shape: CallKindShape) => AgentFile[]> {
   const { results } = await db
     .prepare(
       `SELECT i.id, i.name, i.role, i.added_by IS NULL AS own, v.text FROM library_items i
@@ -67,11 +67,17 @@ export async function wantedAgents(db: D1Database): Promise<readonly Wanted[]> {
     .all<AgentFile>();
   const files = new Map(results.map((file) => [file.id, file]));
   const own = results.filter((file) => file.own === 1);
+  return ({ library }) => [...own, ...library.flatMap((id) => files.get(id) ?? [])];
+}
+
+/** Every kind in use that is approved, with the agent it comes to now. */
+export async function wantedAgents(db: D1Database): Promise<readonly Wanted[]> {
+  const kinds = await listCallKinds(db);
+  const filesOf = await filesNow(db);
   return kinds.flatMap((kind) => {
     if (kind.retired !== null || kind.live === null) return [];
     const { shape, version } = kind.live;
-    const picked = shape.library.flatMap((id) => files.get(id) ?? []);
-    return [{ kind, version, made: agentOf(kind.id, shape, [...own, ...picked]) }];
+    return [{ kind, version, made: agentOf(kind.id, shape, filesOf(shape)) }];
   });
 }
 

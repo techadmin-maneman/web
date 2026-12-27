@@ -1,7 +1,7 @@
 // What an AI call can come to (docs/decisions/0441-calls-in-the-flows.md), in our own words whoever places it: its
 // results, the answers a step asked it to find out, and which calls are tried again.
 
-import { indiaDate } from "../lib/india-time.ts";
+import { indiaDate, indiaTime } from "../lib/india-time.ts";
 import type { Find } from "./call-kinds.ts";
 import type { Ask } from "./flow-asks.ts";
 
@@ -41,6 +41,15 @@ export const CALL_TIMES: CallTimes = { opens: CALL_HOURS.from * 60, closes: CALL
 /** Times that each fit their bounds but not each other: the calls end after they begin. */
 export const callTimesConflicts = ({ opens, closes }: CallTimes): (readonly [string, string])[] =>
   closes <= opens ? [["closes", "opens"]] : [];
+
+export const RINGS_FROM = ["now", "today", "tomorrow"] as const;
+/** When a call may next be placed by those times, on whichever day `opens` is. */
+export function ringsFrom({ opens, closes }: CallTimes, now: Date): (typeof RINGS_FROM)[number] {
+  const [hours = 0, minutes = 0] = indiaTime(now).split(":").map(Number);
+  const minute = 60 * hours + minutes;
+  if (minute < opens) return "today";
+  return minute < closes ? "now" : "tomorrow";
+}
 
 /** When a step's calls can really go: its own hours, cut to the times ops set; null where the two never meet. */
 export function rungBetween(

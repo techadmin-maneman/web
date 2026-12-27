@@ -46,6 +46,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "call_kind.retire": "Kind of call retired",
   "call_kind.restore": "Kind of call brought back",
   "call_kind.try_again": "Kind of call tried again",
+  "call_kind.test": "Test call of a kind sent",
   "call.review": "Call reviewed",
   "call.note": "Note added to a call",
   "call.keep_caller": "Test caller kept",

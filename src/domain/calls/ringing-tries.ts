@@ -20,6 +20,8 @@ import {
 
 /** What a try's hold of a kind is named by, before its ID: another try waits for it, and for no other job's. */
 const HELD_AS = "try:";
+/** What the provider has a try by. */
+export const referenceOfTry = (id: string): string => `${HELD_AS}${id}`;
 /** How often, and how long together, a try waits for another's hold. */
 const WAIT_MS = 2000;
 const WAITS = 15;
@@ -84,12 +86,15 @@ async function readied(ringing: Ringing, { id, spec }: TryToRing, held: AgentRow
   return { id: agent, version };
 }
 
-/** The same with the kind held, and let go before anybody is rung; null where it could not be readied. */
-async function readiedAlone(ringing: Ringing, given: TryToRing): Promise<AgentVersion | null> {
+/** The same with the kind held, and let go before anybody is rung; `held` where another has it, null where it could not be readied. */
+async function readiedAlone(ringing: Ringing, given: TryToRing): Promise<AgentVersion | "held" | null> {
   const { kind } = given.spec;
-  const job = `${HELD_AS}${given.id}`;
+  const job = referenceOfTry(given.id);
   const held = await holdFor(ringing, kind, job);
-  if (held === null) return null;
+  if (held === null) {
+    ringing.log.warn("call_try_held", { kind });
+    return "held";
+  }
   try {
     return await readied(ringing, given, held, job);
   } catch (error) {
@@ -101,15 +106,18 @@ async function readiedAlone(ringing: Ringing, given: TryToRing): Promise<AgentVe
   }
 }
 
+export type TryRung = "calling" | "placing" | "not_placed" | "held";
 /**
  * Rings a try whose row is `placing`, and says where that stands now. One whose ring was not answered stays `placing`, as
- * the phone may be ringing: it is looked for, and never placed again.
+ * the phone may be ringing: it is looked for, and never placed again. `held` is one not placed as its kind is being
+ * changed at the provider, which is soon over.
  */
-export async function ringTry(ringing: Ringing, given: TryToRing): Promise<"calling" | "not_placed" | "placing"> {
+export async function ringTry(ringing: Ringing, given: TryToRing): Promise<TryRung> {
   const { db, provider, now } = ringing;
-  const agent = await readiedAlone(ringing, given);
+  const readied = await readiedAlone(ringing, given);
+  const agent = readied === "held" ? null : readied;
   const placed =
-    agent === null ? null : await provider.placeTry({ ...given.call, reference: `${HELD_AS}${given.id}` }, agent);
+    agent === null ? null : await provider.placeTry({ ...given.call, reference: referenceOfTry(given.id) }, agent);
   if (placed?.state === "unknown") return "placing";
   if (placed?.state === "placed") {
     await db
@@ -134,5 +142,5 @@ export async function ringTry(ringing: Ringing, given: TryToRing): Promise<"call
         ]
       : []),
   ]);
-  return "not_placed";
+  return readied === "held" ? "held" : "not_placed";
 }

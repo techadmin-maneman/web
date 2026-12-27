@@ -63,11 +63,17 @@ const setRoute = opsRoute({
 });
 
 const RevisionSchema = z.object({ revision: z.uuid() }).strict();
+const ApproveSchema = RevisionSchema.extend({
+  tries: z.array(z.uuid()).max(200).optional().openapi({
+    description:
+      "Each test call that counted as the draft was read, `now` and `next` of every caller; none is none read.",
+  }),
+}).openapi("CallKindApprove");
 const approveRoute = opsRoute({
   method: "post",
   path: `${PATH}/approve`,
   summary: "Approve a kind's draft, which calls go by from then",
-  request: { params, body: { required: true, ...json(RevisionSchema.openapi("CallKindApprove")) } },
+  request: { params, body: { required: true, ...json(ApproveSchema) } },
   responses: {
     200: answer,
     400: errorResponse(
@@ -76,7 +82,9 @@ const approveRoute = opsRoute({
     ),
     403: NOT_THEIRS,
     404: NO_KIND,
-    409: errorResponse(`${LATE}; in_use: a flow branches on what it takes out, and \`held_by\` has which`),
+    409: errorResponse(
+      `${LATE}, or a test call of it ended; in_use: a flow branches on what it takes out, and \`held_by\` has which`,
+    ),
   },
 });
 
@@ -151,7 +159,7 @@ const againRoute = opsRoute({
 });
 
 /** The kind a route changes, with its team, where the caller manages that team; else why not. */
-async function theirs(c: Ops, id: string): Promise<{ id: string; team: Team } | "not_found" | "not_permitted"> {
+export async function theirs(c: Ops, id: string): Promise<{ id: string; team: Team } | "not_found" | "not_permitted"> {
   const kind = await callKind(c.env.DB, id);
   if (kind === null) return "not_found";
   return (await permits(c, managingKindsOf(kind.team))) ? { id, team: kind.team } : "not_permitted";
@@ -162,7 +170,7 @@ type Refused =
   | { readonly code: "invalid_request"; readonly fields: string[] }
   | { readonly code: "not_changeable" | "superseded" | "in_use" };
 /** Why a move of a kind was not made; null once it was. */
-function refusalOf(moved: Moved): Refused | null {
+export function refusalOf(moved: Moved): Refused | null {
   switch (moved.outcome) {
     case "done":
       return null;
