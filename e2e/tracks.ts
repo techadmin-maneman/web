@@ -49,10 +49,13 @@ const faultsOf = (track: Locator, text: number, side: number): Promise<string[]>
         if (across < 2 * side - 0.5) faults.push(`${says} keeps ${String(across / 2)} px from its sides`);
         const [words, count] = option.children;
         if (pen === null || words === undefined) throw new Error(`${says} cannot be measured`);
-        // Its words on one line at the weight they have once chosen, and its count beside them.
-        pen.font = `600 ${style.fontSize} ${style.fontFamily}`;
+        // Its words on one line, at the wider of the weights they have chosen and not, and its count beside them.
+        const drawnAt = [500, 600].map((weight) => {
+          pen.font = `${String(weight)} ${style.fontSize} ${style.fontFamily}`;
+          return pen.measureText(words.textContent).width;
+        });
         const held = count === undefined ? 0 : count.getBoundingClientRect().width + parseFloat(style.columnGap);
-        const whole = across + pen.measureText(words.textContent).width + held;
+        const whole = across + Math.max(...drawnAt) + held;
         if (count !== undefined) {
           const [one, other] = [words, count].map((part) => part.getBoundingClientRect());
           if (one === undefined || other === undefined || other.top >= one.bottom || other.bottom <= one.top)
