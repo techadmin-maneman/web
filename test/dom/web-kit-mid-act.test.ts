@@ -184,6 +184,35 @@ describe.each(BEGUN)("in the middle of: %s", (what, begun) => {
   });
 });
 
+// Each order the two can begin and end in: the one still under way holds the page by itself.
+describe.each([
+  ["paying", "sos", "paying"],
+  ["paying", "sos", "sos"],
+  ["sos", "paying", "paying"],
+  ["sos", "paying", "sos"],
+] as const)("%s begun and then %s, with %s over first", (first, second, over) => {
+  it("the page is held until both are over, and a message waits for the payment alone", async () => {
+    const ends = { [first]: under(first), [second]: under(second) };
+    act(() => {
+      say({ words: "Not saved", tone: "failed" });
+    });
+    container.dispatchEvent(new Event("controllerchange"));
+    pass();
+    expect(message()).toBe("");
+    ends[over]?.();
+    pass();
+    expect(isFree()).toBe(false);
+    expect(await mayLeave()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(message().includes("Not saved")).toBe(over === "paying");
+    ends[over === "paying" ? "sos" : "paying"]?.();
+    pass();
+    expect(await mayLeave()).toBe(true);
+    expect(reload).toHaveBeenCalled();
+    expect(message()).toContain("Not saved");
+  });
+});
+
 it("a window another took the new version for waits until its sheet closes", () => {
   const sheet = document.createElement("dialog");
   sheet.setAttribute("open", "");
