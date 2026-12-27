@@ -59,9 +59,6 @@
 }
 
 .formField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
 

@@ -123,17 +123,11 @@ export function Figure({
   onLeave?: () => void;
 }) {
   return (
-    <Field
-      className={styles.figure}
-      label={label}
-      error={invalid ? hint : null}
-      look={{ label: shared.fieldLabel, error: typeLook("body", shared.hint) }}
-    >
+    <Field className={styles.figure} label={label} error={invalid ? hint : null}>
       {(control) => (
         <TextInput
           {...control}
           aria-describedby={[describedBy, control["aria-describedby"]].filter(Boolean).join(" ") || undefined}
-          className={shared.box64}
           value={value}
           inputMode="decimal"
           autoComplete="off"

@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { expect, expectUsage, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { aboveFoot, lastReached, versionWaiting } from "../version-waiting.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
@@ -64,6 +65,19 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   await page.getByRole("button", { name: copy.page.reopen }).click();
   await expect(page.getByText("It lifts again at the front.")).toBeVisible();
   await expect(page.getByRole("button", { name: copy.page.sorted })).toBeVisible();
+});
+
+test("a new version's message stands clear of a page's action, and of its end once scrolled to", async ({ page }) => {
+  await versionWaiting(page);
+  await logIn(page, fittedClient().mobile);
+  await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+  await expect(page.getByRole("button", { name: appCopy.update.action })).toBeVisible();
+  await expect.poll(() => lastReached(page)).toBe(true);
+  await page.goto("/visits/issues/new");
+  await expect(page.getByRole("button", { name: copy.raise.send })).toBeVisible();
+  await expect(page.getByRole("button", { name: appCopy.update.action })).toBeVisible();
+  await expect.poll(() => aboveFoot(page)).toBeGreaterThan(0);
+  await expect.poll(() => lastReached(page)).toBe(true);
 });
 
 const PHOTO = { name: "front.jpg", mimeType: "image/jpeg", buffer: readFileSync("design/assets/ba-after.jpg") };

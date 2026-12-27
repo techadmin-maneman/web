@@ -6,7 +6,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { Disclosure } from "@maneman/ui/Disclosure";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { IconButton } from "@maneman/ui/IconButton";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
@@ -41,7 +41,7 @@ interface RowProps {
 function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ readonly action: Action; readonly code: string } | null>(null);
   const title = alertTitle(alert.kind, alert.unanswered);
   const resend = maySend && alert.send_again;
   const acts = alert.link !== null || resend || mayMarkDone;
@@ -52,7 +52,7 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
       const answer =
         action === "send" ? await tasksApi.sendAlertAgain(alert.id) : await tasksApi.resolveAlert(alert.id);
       if (answer.ok) onClosed();
-      else setFailed(answer.code);
+      else setFailed({ action, code: answer.code });
     });
 
   const [sending, closing] = [pressed("send", () => act("send")), pressed("done", () => act("done"))];
@@ -95,7 +95,13 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
               />
             )}
           </span>
-          {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
+          {failed !== null && (
+            <RefusedPress
+              row={title}
+              said={errorText(copy.errors, { code: failed.code })}
+              again={() => void act(failed.action)}
+            />
+          )}
         </div>
       )}
     </li>

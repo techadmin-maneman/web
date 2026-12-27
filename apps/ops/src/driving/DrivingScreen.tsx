@@ -234,7 +234,7 @@ function Span({ from, to }: { from: string; to: string }) {
 function Report({ weeks, by, city }: { weeks: DrivingWeeks; by: DrivingBy; city: string | null }) {
   const load = useCallback(() => drivingApi.driving(weeks, by, city), [weeks, by, city]);
   const [loaded, retry] = useLoad(load);
-  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "loading") return <PanelLoading shape="figures" />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const report = loaded.value;
   return (

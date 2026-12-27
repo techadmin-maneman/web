@@ -48,7 +48,7 @@ async function opened(under: "worker" | "none", { waiting = false } = {}) {
   reload = vi.fn();
   vi.stubGlobal("navigator", { serviceWorker: container });
   vi.stubGlobal("document", page);
-  vi.stubGlobal("window", { location: { reload } });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { location: { reload } }));
   vi.resetModules();
   const kit = await import("../../../packages/web-kit/sw-update.ts");
   await kit.keepUpToDate();
@@ -123,27 +123,32 @@ describe("a page open on an app", () => {
   it("neither takes the build nor loads again while the page is held, and does what was asked once it is let go", async () => {
     const kit = await opened("worker");
     // The copy the page's own code has, read afresh with it.
-    const { holdPage } = await import("../../../packages/web-kit/page-hold.ts");
+    const { begin } = await import("../../../packages/web-kit/mid-act.ts");
+    vi.useFakeTimers();
+    const letGo = (ended: () => void) => {
+      ended();
+      vi.advanceTimersByTime(1000);
+    };
     const incoming = new FakeWorker();
     registration.arrive(incoming);
     incoming.become("installed");
     kit.atRest(true);
-    holdPage(true);
+    const first = begin("sos");
     turn("hidden");
-    holdPage(false);
+    letGo(first);
     // By itself it takes it at its next quiet moment, not as the page is let go, in use again.
     expect(incoming.posted).toEqual([]);
 
-    holdPage(true);
+    const second = begin("sos");
     kit.applyUpdate();
     expect(incoming.posted).toEqual([]);
-    holdPage(false);
+    letGo(second);
     expect(incoming.posted).toEqual([kit.TAKE_OVER]);
 
-    holdPage(true);
+    const third = begin("sos");
     container.dispatchEvent(new Event("controllerchange"));
     expect(reload).not.toHaveBeenCalled();
-    holdPage(false);
+    letGo(third);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

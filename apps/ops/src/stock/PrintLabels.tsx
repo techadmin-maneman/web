@@ -12,6 +12,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { tables } from "@maneman/ui/words";
@@ -49,7 +50,13 @@ function countOf(row: LabelRow, copies: Readonly<Record<string, string>>): numbe
 }
 
 /** What a row prints: a label a piece, said; or a lot's, as many copies as are typed. */
-function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: string) => void }) {
+function RowLabels(props: {
+  row: LabelRow;
+  copies: string;
+  /** Whether a press found a row with no number. */
+  pressed: boolean;
+  onCopies: (typed: string) => void;
+}) {
   const { row, copies } = props;
   if (row.lotId === null) {
     const line = dotted(keptWhole(row.item.name), row.lot, copy.onePerItem(row.units.length));
@@ -60,11 +67,12 @@ function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: str
     );
   }
   const wrong = copies !== "" && countOf(row, { [row.key]: copies }) === null;
+  const empty = props.pressed && copies === "" ? "" : null;
   return (
     <Field
       label={<WholeWords text={copy.copiesOf(row.item.name, row.lot)} />}
       className={form.field}
-      error={wrong ? copy.wholeCopies(MAX_COPIES) : undefined}
+      error={wrong ? copy.wholeCopies(MAX_COPIES) : empty}
     >
       {(control) => (
         <NumberInput
@@ -158,6 +166,7 @@ function PrintForm(props: {
     });
 
   const counts = rows.map((row) => countOf(row, copies));
+  const missing = useMissing({ copies: counts.includes(null) ? "" : null });
   return (
     <>
       <Fieldset className={form.fields} legend={copy.title} legendLook="hidden" disabled={busy}>
@@ -167,6 +176,7 @@ function PrintForm(props: {
             key={row.key}
             row={row}
             copies={copies[row.key] ?? ""}
+            pressed={missing.at("copies") !== null}
             onCopies={(typed) => {
               setCopies({ ...copies, [row.key]: typed });
             }}
@@ -176,13 +186,7 @@ function PrintForm(props: {
       {failed && <Refusal className={form.error} said={copy.noLabel} />}
       <FormActions>
         <CancelButton onClick={props.onCancel} />
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.printing}
-          disabled={counts.includes(null)}
-          onClick={() => void print()}
-        >
+        <Button variant="primary" busy={busy} busyLabel={copy.printing} onClick={missing.press(print)}>
           {copy.print(sumOf(counts, (count) => count ?? 0))}
         </Button>
       </FormActions>

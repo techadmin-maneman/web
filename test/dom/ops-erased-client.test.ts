@@ -13,6 +13,7 @@ import { recentClients, rememberClient } from "../../apps/ops/src/lib/client-sea
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -190,6 +191,7 @@ describe("the clients opened lately", () => {
 });
 
 describe("a deletion decided in the list", () => {
+  drawMessages();
   it("says the client is erased, and what follows", async () => {
     openDialogsAsJsdomCan();
     rememberClient({ id: PERSON, name: "Rohit Malhotra", stage: "active", notAClient: false });

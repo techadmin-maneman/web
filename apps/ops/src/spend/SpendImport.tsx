@@ -3,18 +3,21 @@
 // the one its name starts with, as the Spend page's own entries say.
 
 import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { Field, FileInput, Select } from "@maneman/ui/Field";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Field, Select } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { roundRupees } from "@maneman/web-kit/money";
 import { type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
+import { FILE_UNREAD } from "../content/common.ts";
 import { spend as copy } from "../content/spend.ts";
+import { useFileText } from "../lib/useFileText.ts";
 import { readSpendCsv, type SpendRead } from "./spend-csv.ts";
 import { spendApi } from "./spend-api.ts";
 
@@ -36,7 +39,15 @@ export function SpendImport(props: {
   const [platform, setPlatform] = useState<Platform>("google");
   const [read, setRead] = useState<SpendRead | null>(null);
   const [busy, once] = useOneAtATime();
+  const unread = read === null || read.ok ? null : readWords(read);
+  const missing = useMissing({ file: read === null ? copy.import.missing : unread }, () => unread);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const file = useFileText((text) => {
+    setFailure(null);
+    setRead(text === null ? null : readSpendCsv(text));
+  });
+  // Nothing is missing from a box whose file is still being read.
+  const needed = file.reading ? null : missing.at("file");
   const submit = () =>
     once(async () => {
       if (read?.ok !== true) return;
@@ -46,12 +57,7 @@ export function SpendImport(props: {
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
+    <form onSubmit={missing.press(submit)}>
       <div className={form.fields}>
         <Field label={copy.import.platform} className={form.field}>
           {(control) => (
@@ -69,43 +75,20 @@ export function SpendImport(props: {
             </Select>
           )}
         </Field>
-        <Field
-          label={copy.import.file}
-          className={form.field}
-          error={read === null || read.ok ? null : readWords(read)}
-        >
+        <Field label={copy.import.file} className={form.field} error={file.unread ? FILE_UNREAD : needed}>
           {(control) => (
-            <FileInput
-              {...control}
-              className={form.file}
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                void file?.text().then((text) => {
-                  setRead(readSpendCsv(text));
-                });
-              }}
-            />
+            <FilePick {...control} accept=".csv,text/csv" disabled={busy} reading={file.reading} onFile={file.onFile} />
           )}
         </Field>
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>
+      <Refused failed={failure} errors={copy.errors} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.import.importing}
-          disabled={read?.ok !== true}
-          aria-describedby={describedBy("import-missing", read === null)}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.import.importing}>
           {copy.import.submit}
         </Button>
       </FormActions>
-      <Missing id="import-missing" what={read === null ? copy.import.missing : null} />
-      <Refused failed={failure} errors={copy.errors} />
     </form>
   );
 }

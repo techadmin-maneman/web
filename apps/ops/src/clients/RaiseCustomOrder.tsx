@@ -16,8 +16,9 @@ import { classes } from "@maneman/ui/classes";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
 import { indiaDate } from "@maneman/web-kit/dates";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
@@ -78,16 +79,16 @@ function OrderBoxes({
   customOrders,
   draft,
   edit,
-  failure,
+  refused,
   priceBox,
 }: {
   customOrders: CustomOrders;
   draft: Draft;
   edit: (field: keyof Draft) => (text: string) => void;
-  failure: Failure | null;
+  /** What a box says: that a press found it empty, or what it was refused for. */
+  refused: (box: string) => string | null;
   priceBox: Ref<HTMLInputElement>;
 }) {
-  const refused = (box: string) => boxError(copy.errors, failure, box);
   const currency = customOrders.suppliers.find((each) => each.id === draft.supplierId)?.currency ?? "";
   return (
     <div className={form.fields}>
@@ -174,7 +175,14 @@ export function RaiseCustomOrder({
   };
   const free = customOrders.first_fit_paid_at !== null;
   // Under Rs. 1, and Rs. 0 for a client who pays, the API refuses on the price's box.
-  const ready = draft.supplierId !== "" && draft.supplierPrice !== "" && (free || draft.amount.trim() !== "");
+  const missing = useMissing<string>(
+    {
+      supplier_id: draft.supplierId === "" ? "" : null,
+      supplier_price: draft.supplierPrice.trim() === "" ? "" : null,
+      amount: !free && draft.amount.trim() === "" ? "" : null,
+    },
+    (box) => boxError(copy.errors, failure, box),
+  );
   const [busy, once] = useOneAtATime();
   const sendWords = free ? copy.raise.sendFree : copy.raise.send;
   const raise = () =>
@@ -205,20 +213,14 @@ export function RaiseCustomOrder({
     });
   return (
     <div>
-      <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} priceBox={priceBox} />
+      <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} refused={missing.at} priceBox={priceBox} />
+      <Refused errors={copy.errors} failed={failure} boxes={ORDER_BOXES} />
       <FormActions>
         <CancelButton disabled={busy} onClick={onClose} />
-        <Button
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.raise.raising}
-          disabled={!ready}
-          onClick={() => void raise()}
-        >
+        <Button variant="primary" busy={busy} busyLabel={copy.raise.raising} onClick={missing.press(raise)}>
           {sendWords}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={ORDER_BOXES} />
     </div>
   );
 }

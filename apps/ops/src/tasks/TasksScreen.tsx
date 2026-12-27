@@ -9,7 +9,6 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
-import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -22,7 +21,7 @@ import { dayTime } from "@maneman/web-kit/plain-date";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { api, type Tasks } from "../api.ts";
 import { needsAHand, tasks } from "../content.ts";
-import { useHeaderSub } from "../frame/PageHead.tsx";
+import { useHeaderSub, SUB_WAITS } from "../frame/PageHead.tsx";
 import { CLOSING_A_REFUND_FOR_LESS, taskNeed, useAccess, whoami } from "../lib/access.ts";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
@@ -32,6 +31,7 @@ import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
 import { DoneTasks } from "./DoneTasks.tsx";
 import { NeedsAHand } from "./NeedsAHand.tsx";
+import { QueueWaits } from "./QueueWaits.tsx";
 import { SnoozedTasks, type SnoozedTask } from "./SnoozedTasks.tsx";
 import { BulkActions } from "./BulkActions.tsx";
 import { AskStep, useAsked, type Asked } from "./AskStep.tsx";
@@ -151,9 +151,6 @@ function MoreRows({ found, all, onToggle }: { found: number; all: boolean; onTog
   );
 }
 
-/** The title's line of figures with none to say yet, which holds its place. */
-const NOT_READ = "\u00a0";
-
 /**
  * How many are open and how many of those overdue, beside the page's title; and how many are open and how many snoozed,
  * told to the page for its tabs. Nothing is said of a board not read.
@@ -170,7 +167,7 @@ function useCounts(of: {
   const counts = board === null ? null : viewCounts(board.groups, { filter: NO_FILTER, me, now });
   const open = counts?.all ?? null;
   const snoozed = board?.snoozed.length ?? null;
-  useHeaderSub(counts === null ? NOT_READ : tasks.openWithAlerts(counts.all, counts.overdue, of.alerts));
+  useHeaderSub(counts === null ? SUB_WAITS : tasks.openWithAlerts(counts.all, counts.overdue, of.alerts));
   useEffect(() => {
     if (open !== null) onOpen(open);
   }, [open, onOpen]);
@@ -247,6 +244,8 @@ function useSnoozeSaid() {
 function OnTheList(props: {
   readonly heading: QueueProps["heading"];
   readonly found: readonly Row[];
+  /** Nothing waits at all, narrowed or not: the queue is worked through. */
+  readonly cleared: boolean;
   /** What the list draws, but its rows and the boxes to choose them. */
   readonly listed: Omit<Listed, "rows" | "selection">;
   /** What stands between the filters and the list: what the board leaves out. */
@@ -268,7 +267,7 @@ function OnTheList(props: {
         <BulkActions rows={chosen} actingOn={listed.actingOn} onClear={selection.clear} onKeep={selection.only} />
       )}
       <Panel titleId="tasks" title={tasks.title} headingRef={props.heading}>
-        {found.length === 0 && <EmptyState look="panel" line={tasks.empty} />}
+        {found.length === 0 && <EmptyState look="panel" done={props.cleared} line={tasks.empty} />}
         {found.length > 0 && (phone ? <TaskList {...shown} /> : <TaskTable {...shown} />)}
         <MoreRows found={found.length} all={all} onToggle={setAll} />
       </Panel>
@@ -288,8 +287,9 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
   const [rows, askedOf] = useAsked(rowsOf(board));
   useCounts({ board, alerts, me, now, onOpen, onSnoozed });
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (board === null) return <PanelLoading />;
+  if (board === null || loaded.state !== "loaded") {
+    return <QueueWaits {...{ view, loaded, heading, filter, onFilter }} onRetry={retry} />;
+  }
   const openRow = rows.find((row) => keyOf(row) === opened);
   const closeRow = (row: Row) => {
     change((was) => without(was, row, { me, now }));
@@ -334,6 +334,7 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
         <OnTheList
           heading={heading}
           found={narrowed(rows, filter, me, now)}
+          cleared={rows.length === 0}
           listed={{ now, actingOn, onOpen: openThis, onBooked: closeRow }}
           notes={notes}
         />

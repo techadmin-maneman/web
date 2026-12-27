@@ -547,7 +547,8 @@ test("refunds an advance in full, with no amount to type", async ({ page }) => {
   await expect(drawer.getByRole("spinbutton")).toHaveCount(0);
   await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
   await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
-  await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  await expect(page.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  await expect(payment).toContainText(copy.refundAsked("Rs. 9,000"));
   await expect(page.getByRole("heading", { name: copy.title, exact: true })).toBeFocused();
   expect(sent).toEqual([{ reason: "Chose not to go ahead", key: expect.any(String), seen: advance.refunds }]);
 });
@@ -604,7 +605,8 @@ test("sends a refund again, once Razorpay would not make one, from a drawer open
   await drawer.getByRole("button", { name: DISMISS.cancel }).click();
   await read;
   await send();
-  await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 2,360"));
+  await expect(page.getByRole("status")).toHaveText(copy.refundAsked("Rs. 2,360"));
+  await expect(payment).toContainText(copy.refundAsked("Rs. 2,360"));
   expect(sent.map(({ seen }) => seen)).toEqual([paid?.refunds, refunds]);
 });
 
@@ -635,7 +637,9 @@ test("puts a client’s credits right, with the reason, and shows the balance it
   await expect(card).toContainText(`${opsCopy.clients.credits.useBy}3 Jan 2028`);
   const credits = await creditForm(page);
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
-  await expect(save).toBeDisabled();
+  // Pressed with no figure, nothing is saved and the box is marked.
+  await save.click();
+  await expect(credits.getByLabel(opsCopy.clients.credits.change)).toHaveAttribute("aria-invalid", "true");
 
   await credits.getByLabel(opsCopy.clients.credits.change).fill("-1");
   await credits.getByRole("radio", { name: "Correction" }).check();
@@ -675,7 +679,7 @@ test("keeps the credits' drawer open until a change is answered", async ({ page 
   await expect(credits.getByLabel(opsCopy.clients.credits.change)).toBeFocused();
 });
 
-test("offers no change of nought, or of more than twelve visits either way", async ({ page }) => {
+test("takes no change of nought, or of more than twelve visits either way", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/payments`);
   const credits = await creditForm(page);
   await credits.getByRole("radio", { name: "Goodwill" }).check();
@@ -683,10 +687,12 @@ test("offers no change of nought, or of more than twelve visits either way", asy
   const save = credits.getByRole("button", { name: opsCopy.clients.credits.save });
   for (const typed of ["0", "13", "-13", "two"]) {
     await field.fill(typed);
-    await expect(save, typed).toBeDisabled();
+    await save.click();
+    await expect(field, typed).toBeFocused();
+    await expect(field, typed).toHaveAttribute("aria-invalid", "true");
   }
   await field.fill("12");
-  await expect(save).toBeEnabled();
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("says so when the API would take away more than the client holds", async ({ page }) => {

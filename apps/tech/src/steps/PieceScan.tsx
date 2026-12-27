@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { QrCamera } from "@maneman/ui/ScanField";
+import { QrCamera } from "@maneman/ui/QrCamera";
 import { StepMark } from "@maneman/ui/StepMark";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { fullDate } from "@maneman/web-kit/dates";
@@ -21,7 +21,7 @@ import { asLabel, isLabel } from "./label.ts";
 import type { Looked } from "./PieceFields.tsx";
 import { cameOff, cameOffEarly, given, type Choice, type PieceForm } from "./piece-form.ts";
 import { CameOffEarly } from "./CameOffEarly.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./piece-scan.module.css";
 
 const copy = steps.piece;
@@ -133,14 +133,7 @@ const isMisread = (code: string) => given(code) && !isLabel(code);
 function TypedCode(props: { code: string; isAsked: boolean; onCode: (code: string) => void }) {
   const malformed = isMisread(props.code);
   return (
-    <Field
-      label={copy.typedLabel}
-      error={malformed ? copy.malformed : null}
-      look={{
-        label: typeLook("secondary", classes(strong, styles.typedLabel)),
-        error: typeLook("secondary", styles.warn),
-      }}
-    >
+    <Field label={copy.typedLabel} error={malformed ? copy.malformed : null}>
       {(control) => (
         <TextInput
           {...control}

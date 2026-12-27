@@ -112,17 +112,6 @@
   color: var(--ui-text);
 }
 
-.fieldLabel {
-  display: block;
-  margin-bottom: var(--sp-8);
-}
-
-.box64 + .fieldLabel,
-.second + .fieldLabel,
-.picks + .fieldLabel {
-  margin-top: var(--sp-16);
-}
-
 /* A one visit's choice of product, which no board draws: the outcome's choices, inside the piece's field (ADR 0105). */
 .choiceList {
   display: flex;
@@ -138,13 +127,6 @@
 .ruledNote {
   margin: var(--sp-12) 0 0;
   color: var(--ui-text-soft);
-}
-
-/* The label's field, typed though the board draws "Scan the piece": 64 px, all of it the input, edged in paper. */
-
-.hint {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-error);
 }
 
 .paidFor {

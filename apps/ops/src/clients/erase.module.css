@@ -12,6 +12,10 @@
   margin: 0;
 }
 
+.eraseOpen {
+  margin-top: var(--sp-16);
+}
+
 /* What stands in for the page once the client is erased. */
 .erased {
   max-width: var(--ops-panel);

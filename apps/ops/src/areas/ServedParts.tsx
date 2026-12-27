@@ -11,22 +11,24 @@ import { Field, Checkbox } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { useContext, createContext, useState } from "react";
+import { createContext, Fragment, useContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
 import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
+import { FILE_UNREAD } from "../content/common.ts";
+import type { useFileText } from "../lib/useFileText.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./served-parts.module.css";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { LaunchPanel } from "./LaunchPanel.tsx";
 import { NotReady } from "./NotReady.tsx";
-import { type FileChange, type Row, type Upload } from "./served-draft.ts";
+import { rowOf, rowSince, type FileChange, type Row, type Upload } from "./served-draft.ts";
 import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
-import type { Saving } from "./useAreaSaves.ts";
+import type { Went } from "./useAreaSaves.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
@@ -125,6 +127,7 @@ export function LaunchCheck({
   inCities,
   switching,
   busy,
+  refused,
   onSend,
   onCancel,
 }: {
@@ -134,6 +137,7 @@ export function LaunchCheck({
   /** The cities switched off that this switches on. */
   switching: readonly string[];
   busy: boolean;
+  refused: string | null;
   onSend: () => void;
   onCancel: () => void;
 }) {
@@ -151,9 +155,8 @@ export function LaunchCheck({
         ...inCities.filter(isTold).map((each) => launch.cityLine(each.city, each.to_alert)),
       ]}
       sendLabel={launch.saveAndSend(people)}
-      sending={busy}
-      done={null}
-      error={null}
+      busy={busy}
+      refused={refused}
       note={quiet === 0 ? null : launch.note(quiet)}
       onSend={onSend}
       onCancel={onCancel}
@@ -165,13 +168,24 @@ export function LaunchCheck({
   );
 }
 
+/** A file's change beside its pincode as it is held now, which may have been saved since the file was read. */
+function asNow(row: FileChange, pincodes: readonly ServedPincode[]): FileChange {
+  const pincode = pincodes.find((each) => each.pincode === row.pincode.pincode) ?? row.pincode;
+  return { pincode, now: rowOf(pincode), file: rowSince(row.file, row.pincode, pincodes) };
+}
+
 /** A file's changes, pincode by pincode, before they go into the table. */
 function FilePreview({
   rows,
+  busy,
+  held,
   onApply,
   onCancel,
 }: {
   rows: readonly FileChange[];
+  busy: boolean;
+  /** Another save is on its way: this waits, and is not said to be saving. */
+  held: boolean;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -214,8 +228,8 @@ function FilePreview({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton onClick={onCancel} />
-        <Button variant="primary" onClick={onApply}>
+        <CancelButton disabled={held} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.saving} settling={held && !busy} onClick={onApply}>
           {copy.upload.apply}
         </Button>
       </FormActions>
@@ -226,14 +240,15 @@ function FilePreview({
 /** The pincodes a file would add, not served yet, each in the city the file names: added before its changes are read. */
 function FileAdds({
   adds,
+  busy,
   onAdd,
   onCancel,
 }: {
   adds: readonly CsvRow[];
-  onAdd: () => Promise<void>;
+  busy: boolean;
+  onAdd: () => void;
   onCancel: () => void;
 }) {
-  const [busy, once] = useOneAtATime();
   return (
     <div className={styles.uploaded}>
       <InlineMessage tone="saved" className={form.saved}>
@@ -260,8 +275,8 @@ function FileAdds({
         </tbody>
       </Table>
       <FormActions>
-        <CancelButton onClick={onCancel} />
-        <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={() => void once(onAdd)}>
+        <CancelButton disabled={busy} onClick={onCancel} />
+        <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={onAdd}>
           {copy.upload.add(adds.length)}
         </Button>
       </FormActions>
@@ -269,54 +284,77 @@ function FileAdds({
   );
 }
 
-/** The whole file handed over: chosen, read, its new pincodes added, its changes shown, and put into the table or set aside. */
+/**
+ * The whole file handed over: chosen, read, its new pincodes added, its changes shown, and put into the table or set
+ * aside. Its box names the file those are of, so it takes no other while they are on their way.
+ */
 export function UploadFile({
   upload,
-  onFile,
+  picks,
+  file,
+  pincodes,
+  saving,
+  held,
   onAdd,
   onApply,
   onCancel,
 }: {
   upload: Upload | null;
-  onFile: (file: File) => void;
+  /** Names the box: another, and it is a fresh one that holds no file. */
+  picks: number;
+  file: ReturnType<typeof useFileText>;
+  pincodes: readonly ServedPincode[];
+  /** The file's own save is on its way. */
+  saving: boolean;
+  /** Any save is. */
+  held: boolean;
   onAdd: (lines: readonly CsvRow[], adds: readonly CsvRow[]) => Promise<void>;
   onApply: (rows: readonly FileChange[]) => void;
   onCancel: () => void;
 }) {
+  const [adding, once] = useOneAtATime();
+  const refused = upload?.step === "failed" ? upload.says : null;
   return (
     <AreaSection id="area-upload" title={copy.upload.title}>
       <Field
         label={copy.upload.label}
         hint={copy.upload.hint}
+        error={file.unread ? FILE_UNREAD : refused}
         className={form.field}
         look={{ hint: styles.uploadHint }}
       >
         {(control) => (
           <FilePick
+            key={picks}
             {...control}
             words={copy.upload.choose}
             accept=".csv,text/csv"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file !== undefined) onFile(file);
-            }}
+            reading={file.reading}
+            disabled={adding || held}
+            onFile={file.onFile}
           />
         )}
       </Field>
       {upload?.step === "read" && upload.said !== null && <Toast>{upload.said}</Toast>}
       {upload?.step === "read" && upload.adds.length > 0 && (
-        <FileAdds adds={upload.adds} onAdd={() => onAdd(upload.lines, upload.adds)} onCancel={onCancel} />
+        <FileAdds
+          adds={upload.adds}
+          busy={adding}
+          onAdd={() => void once(() => onAdd(upload.lines, upload.adds))}
+          onCancel={onCancel}
+        />
       )}
       {upload?.step === "read" && upload.adds.length === 0 && (
         <FilePreview
-          rows={upload.rows}
+          rows={upload.rows.map((row) => asNow(row, pincodes))}
+          busy={saving}
+          held={held}
           onApply={() => {
             onApply(upload.rows);
           }}
           onCancel={onCancel}
         />
       )}
-      {upload?.step === "failed" && <Refusal className={form.error} said={upload.says} />}
     </AreaSection>
   );
 }
@@ -353,22 +391,25 @@ export function CityTabs({
   );
 }
 
-/** How the last save went. */
+const says = (of: string | null, words: string): string => (of === null ? words : `${of}: ${words}`);
+
+/** How the changes sent from the page went. */
 export function SaveNotes({
-  saving,
+  went: { saved, failed },
   onLaunch,
 }: {
-  saving: Saving;
+  went: Went;
   onLaunch: (changes: readonly AreaChange[], reason: string) => void;
 }) {
-  if (saving.step === "saved") return <Toast>{copy.saved(saving.changed, saving.alerted)}</Toast>;
-  if (saving.step === "failed") {
-    return (
-      <>
-        <Refusal className={form.error} said={errorText(copy.errors, { code: saving.code })} />
-        <NotReady saving={saving} onLaunch={onLaunch} />
-      </>
-    );
-  }
-  return null;
+  return (
+    <>
+      {saved !== null && <Toast key={saved.nth}>{says(saved.of, copy.saved(saved.changed, saved.alerted))}</Toast>}
+      {failed.map((each) => (
+        <Fragment key={each.changes.map((change) => change.pincode).join()}>
+          <Refusal className={form.error} said={says(each.of, errorText(copy.errors, { code: each.code }))} />
+          <NotReady failed={each} onLaunch={onLaunch} />
+        </Fragment>
+      ))}
+    </>
+  );
 }

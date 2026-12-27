@@ -3,14 +3,7 @@
 @layer base, ui;
 
 @layer ui {
-  /* What the last decision did, above the rows it left. */
-  .done {
-    margin: 0;
-    padding: var(--sp-16) var(--sp-20);
-    border-bottom: var(--hairline) solid var(--ui-line);
-    color: var(--status-done);
-  } /* A decision queue (./DecisionQueue.tsx): its rows, the line when none wait, and the note beneath. */
-
+  /* Its rows, the line when none wait, and the note beneath. */
   .rows {
     margin: 0;
     padding: 0;

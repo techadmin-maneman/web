@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
-import { Field, TextInput } from "@maneman/ui/Field";
+import { Field, SaidByForm, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { AddressSearch, type AddressSuggestion } from "@maneman/ui/AddressSearch";
 import { useContext, useId, useRef, useState } from "react";
@@ -158,6 +158,17 @@ interface GivenAddressProps {
   readonly onCancel: () => void;
 }
 
+/** The address as it is sent: a part left empty is none. */
+const cleaned = (sent: Draft) => ({
+  ...sent,
+  line2: orNull(sent.line2),
+  access_notes: orNull(sent.access_notes),
+  flat: sent.flat.trim(),
+  floor: orNull(sent.floor),
+  tower: orNull(sent.tower),
+  landmark: orNull(sent.landmark),
+});
+
 export function GivenAddressForm({ clientId, address, onSaved, onCancel }: GivenAddressProps) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(address));
   const [invalid, setInvalid] = useState<readonly AddressPart[]>([]);
@@ -181,16 +192,7 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>("[aria-invalid]")?.focus());
         return;
       }
-      const answer = await clientsApi.saveGivenAddress(clientId, {
-        ...sent,
-        line2: orNull(sent.line2),
-        access_notes: orNull(sent.access_notes),
-        flat: sent.flat.trim(),
-        floor: orNull(sent.floor),
-        tower: orNull(sent.tower),
-        landmark: orNull(sent.landmark),
-        session_token: sessionToken,
-      });
+      const answer = await clientsApi.saveGivenAddress(clientId, { ...cleaned(sent), session_token: sessionToken });
       if (!answer.ok) {
         setProblem(errorText({ not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: copy.failed }, answer));
         return;
@@ -233,20 +235,22 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
       }}
     >
       <FormTitle id={`${formId}-title`} />
-      <BuildingSearch
-        clientId={clientId}
-        value={draft.building ?? ""}
-        sessionToken={sessionToken}
-        pincode={draft.pincode}
-        onType={(building) => {
-          setDraft((was) => withTyped(was, building));
-        }}
-        onChoose={(chosen) => {
-          setDraft((was) => withPicked(was, chosen));
-        }}
-        error={invalid.includes("line1") ? copy.invalid : null}
-      />
-      {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
+      <SaidByForm value>
+        <BuildingSearch
+          clientId={clientId}
+          value={draft.building ?? ""}
+          sessionToken={sessionToken}
+          pincode={draft.pincode}
+          onType={(building) => {
+            setDraft((was) => withTyped(was, building));
+          }}
+          onChoose={(chosen) => {
+            setDraft((was) => withPicked(was, chosen));
+          }}
+          error={invalid.includes("line1") ? copy.invalid : null}
+        />
+        {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
+      </SaidByForm>
       <FormFoot busy={busy} onCancel={onCancel} />
       {problem !== null && <Refusal className={styles.error} said={problem} />}
     </form>

@@ -214,7 +214,7 @@ test("keeps the drawer a note is written in until the note is in, its button in 
   const drawer = drawerOf(page, copy.page.note.title);
   await expect(button(drawer, copy.page.note.title)).toHaveText(copy.page.note.title);
   await button(drawer, copy.page.note.title).click();
-  await expect(drawer.getByRole("paragraph").filter({ hasText: copy.page.errors.note })).toBeVisible();
+  await expect(drawer.getByLabel(copy.page.note.box)).toHaveAccessibleDescription(new RegExp(copy.page.errors.note));
   expect(await axeViolations(page)).toEqual([]);
   await drawer.getByLabel(copy.page.note.box).fill("Ask about daylight.");
   await button(drawer, copy.page.note.title).click();

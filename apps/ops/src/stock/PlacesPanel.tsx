@@ -7,6 +7,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -17,7 +19,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
 import { keptIn, type Place } from "./kept-stock.ts";
@@ -187,7 +189,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           {copy.change.open}
         </Button>
       )}
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress row={props.name} said={refused} again={() => void reopen()} />
     </div>
   );
 }
@@ -276,6 +278,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
                 onAdded={(next) => {
                   onChanged(next);
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />

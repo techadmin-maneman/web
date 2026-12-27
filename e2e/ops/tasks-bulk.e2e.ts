@@ -322,19 +322,15 @@ test("assigns every row shown to one person, and closes them all with one reason
   await page.getByRole("option", { name: "Anil", exact: true }).click();
   await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toBeVisible();
   expect(owners).toEqual(["anil@maneman.in", "anil@maneman.in", "anil@maneman.in"]);
-  // A new choice lets the words go; clearing it does not bring them back.
-  await box(page, PEOPLE[0]).check();
-  await page.getByRole("button", { name: tables.clearChosen }).click();
-  await expect(page.getByText(opsCopy.tasks.bulk.done(3))).toHaveCount(0);
 
   await page.getByRole("checkbox", { name: tables.chooseAll }).check();
-  // Close asks why in its panel, ready to type in, and waits for it.
+  // Close asks why in its panel, ready to type in; pressed without it, nothing closes and the box is marked.
   await page.getByRole("button", { name: opsCopy.tasks.close.open }).click();
   await expect(page.getByLabel(opsCopy.tasks.close.label)).toBeFocused();
-  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) })).toBeDisabled();
-  await expect(page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) })).toHaveAccessibleDescription(
-    opsCopy.tasks.bulk.whyFirst,
-  );
+  await page.getByRole("button", { name: opsCopy.tasks.bulk.close(3) }).click();
+  await expect(page.getByLabel(opsCopy.tasks.close.label)).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(opsCopy.tasks.close.label)).toBeFocused();
+  expect(reasons).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
   // Closed and opened again, it keeps what was typed.
   await page.getByLabel(opsCopy.tasks.close.label).fill("Moved away; no more visits.");

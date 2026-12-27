@@ -197,13 +197,9 @@ test("puts the lines for one place together, and approves them all at the quanti
   await expect(
     transfers.getByRole("columnheader", { name: copy.group.title("Gurgaon stockroom", 2, null) }),
   ).toBeVisible();
-  const head = transfers.getByRole("rowgroup").nth(1).getByRole("row").first();
-  const height = async () => Math.round((await head.boundingBox())?.height ?? 0);
-  const before = await height();
   await transfers.getByRole("button", { name: copy.group.approveAll(2) }).click();
-  const check = transfers.getByRole("group", { name: copy.group.check(2, "Gurgaon stockroom") });
-  await expect(check).toBeFocused();
-  expect(await height()).toBe(before);
+  const check = page.getByRole("dialog", { name: copy.group.check(2, "Gurgaon stockroom") });
+  await expect(check.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
   expect(approving).toEqual([]);
   // Gone back from, the keyboard is on the button that asked.
   const all = transfers.getByRole("button", { name: copy.group.approveAll(2) });
@@ -357,7 +353,9 @@ test("says what an order costs as its quantity is typed, and what was refused in
   await expect(line).toContainText(copy.line.costs("Rs. 4,500", "Rs. 450", "bottle"));
   await quantity.fill("");
   await expect(line).toContainText(copy.line.costs(null, "Rs. 450", "bottle"));
-  await expect(line.getByRole("button", { name: copy.approve })).toBeDisabled();
+  await line.getByRole("button", { name: copy.approve }).click();
+  await expect(quantity).toBeFocused();
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
   await quantity.fill("10");
   await line.getByRole("button", { name: copy.approve }).click();
   await expect(line.getByRole("alert")).toHaveText(copy.errors.supplier_id);
@@ -457,7 +455,7 @@ test("on a phone, lists the events with no room kept for a button to someone who
   await expect(event.locator("span:empty")).toHaveCount(0);
 });
 
-test("on a phone, stands what refused a group clear of the line beneath it", async ({ page }) => {
+test("on a phone, says in the question what refused a group, and keeps it open", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const TAPE = { ...LOAN, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips" };
   await open(page, {
@@ -469,10 +467,8 @@ test("on a phone, stands what refused a group clear of the line beneath it", asy
   });
   const transfers = page.getByRole("region", { name: copy.transfers });
   await transfers.getByRole("button", { name: copy.group.approveAll(2) }).click();
-  await transfers.getByRole("button", { name: review.send }).click();
-  const refused = transfers.getByRole("alert");
-  await expect(refused).toHaveText(copy.errors.supplier_id);
-  const words = await refused.boundingBox();
-  const list = await transfers.getByRole("list", { name: "Gurgaon stockroom" }).boundingBox();
-  expect((list?.y ?? 0) - ((words?.y ?? 0) + (words?.height ?? 0))).toBeGreaterThanOrEqual(8);
+  const asked = page.getByRole("dialog", { name: copy.group.check(2, "Gurgaon stockroom") });
+  await asked.getByRole("button", { name: review.send }).click();
+  await expect(asked.getByRole("alert")).toHaveText(copy.errors.supplier_id);
+  await expect(asked.getByRole("button", { name: review.send })).toBeInViewport();
 });

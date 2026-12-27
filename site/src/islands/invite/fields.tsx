@@ -11,7 +11,7 @@ import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { ICONS } from "@maneman/brand/icons";
 import { referral } from "../../content/referral.ts";
@@ -146,7 +146,7 @@ export function AgreementBox(props: {
       }}
       label={
         <span class={typeLook("secondary", shared.consentText)}>
-          <NoticeLine line={props.label} href={props.label.href} more={CLIENT_WORDS.noticeMore} />
+          <ConsentLine line={props.label} href={props.label.href} more={CLIENT_WORDS.noticeMore} />
           {props.note !== "" && <span class={typeLook("caption", shared.consentNote)}>{` ${props.note}`}</span>}
         </span>
       }

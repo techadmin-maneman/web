@@ -1,6 +1,5 @@
 // The code screen (design/phase2/Client App).
 
-import { messageLook } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -8,11 +7,12 @@ import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { classes } from "@maneman/ui/classes";
 import { ICONS } from "@maneman/brand/icons";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { useEffect, useRef, useState, type RefCallback } from "react";
+import { useEffect, useRef, useState, type Ref, type RefCallback } from "react";
 import type { LoginChallenge } from "../api.ts";
 import { login, missing } from "../content.ts";
 import { useSecondsLeft } from "@maneman/ui/useSecondsLeft";
 import { CodeField } from "@maneman/ui/CodeField";
+import { Field } from "@maneman/ui/Field";
 import { typeLook } from "@maneman/ui/type";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import styles from "./login.module.css";
@@ -132,8 +132,39 @@ function useAnother(props: Props) {
   return { another, submit: { busy: props.busy && !asked, settling: asked } };
 }
 
-/** A problem with the code, on the white the screen stands on. */
-const ERROR_LOOK = messageLook({ tone: "error", className: styles.error });
+/**
+ * The code's boxes, what is wrong with it beneath them. Its sixth digit sends it: Continue is there for one typed while
+ * another was asked for, or for a refused one put right.
+ */
+function Code(props: {
+  boxes: Ref<HTMLInputElement>;
+  code: string;
+  message: string | null;
+  checking: boolean;
+  onCode: (typed: string) => void;
+  onComplete: (typed: string) => void;
+}) {
+  const { label } = login.code;
+  return (
+    <Field labelHidden label={label} error={props.message}>
+      {(control) => (
+        <CodeField
+          id={control.id}
+          ref={props.boxes}
+          className={styles.codeField}
+          value={props.code}
+          label={label}
+          invalid={props.message !== null}
+          describedBy={control["aria-describedby"]}
+          checking={props.checking}
+          autoFocus
+          onChange={props.onCode}
+          onComplete={props.onComplete}
+        />
+      )}
+    </Field>
+  );
+}
 
 export function CodeScreen(props: Props) {
   const copy = login.code;
@@ -179,29 +210,19 @@ export function CodeScreen(props: Props) {
       >
         <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
         <p className={typeLook("body", styles.lead)}>{sent(masked(props.mobile))}</p>
-        <CodeField
-          ref={field}
-          className={styles.codeField}
-          value={code}
-          label={copy.label}
-          invalid={message !== null}
-          autoFocus
-          onChange={(typed) => {
+        <Code
+          boxes={field}
+          code={code}
+          message={message}
+          checking={submit.busy}
+          onCode={(typed) => {
             setCode(typed);
             setTypedSince(problem);
           }}
-          // The sixth digit sends the code: Continue is there for a code pasted while the screen was busy.
           onComplete={(typed) => {
             if (!closed && !props.busy) props.onVerify(typed);
           }}
         />
-        {message !== null && (
-          // Busy while a code is on its way, so a screen reader is told the screen is working
-          // rather than re-reading the problem the client has already acted on.
-          <p className={ERROR_LOOK} role="alert" aria-busy={props.busy}>
-            {message}
-          </p>
-        )}
         {message !== null && problem?.kind === "limited" && <MessageUs />}
         <Links offerSms={offerSms} closed={closed} resendIn={resendIn} {...another} onHelp={props.onHelp} />
         {closed && <div ref={props.turnstileBox} className={styles.turnstile} />}

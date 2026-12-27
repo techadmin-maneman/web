@@ -239,7 +239,7 @@ export const noShows = {
     facts: { checkIn: "Check-in", distance: "Distance", whatsapp: "WhatsApp", waited: "Waited" },
     /** Beside a check-in time the bounds moved: "10:33 · phone time adjusted (phone said 9:18)". */
     adjusted: (time: string, said: string) => keptWhole(`${time} · phone time adjusted (phone said ${said})`),
-    /** The board's note, "Your note · required": what says why its buttons are greyed. */
+    /** The board's note, "Your note · required": neither ruling goes without it. */
     reason: {
       label: "Your note · required",
     },

@@ -93,7 +93,7 @@ sent every two minutes.
   closed, opens the sheet again to say so, with both calls, and one that goes with its sheet closed opens it to say it was
   sent. The page is not loaded again by itself, for a new build or a
   file a release removed, while one is on its way, a failure is unread, or a sheet that says it was sent is open
-  (`packages/web-kit/page-hold.ts`).
+  (`packages/web-kit/mid-act.ts`).
 - An SOS that did not go comes before everything else on the screen, wherever the technician is by then: the app's frame
   opens the Safety sheet over any screen and any other panel at once, and no other opens over it, with the SOS there to
   hold again. What stands beneath keeps what was typed in it. The phone marks an SOS before it goes, so one

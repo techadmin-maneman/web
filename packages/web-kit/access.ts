@@ -4,6 +4,8 @@
 // itself, marked so the worker lets it through to the network (./sw-requests.ts). Production's apps have no Access in
 // front of them, and never meet any of this.
 
+import { isPaying, whenFree } from "./mid-act.ts";
+
 /** The mark on a page's address that sends it past the service worker, named the same in ./sw-requests.ts. */
 const SIGN_IN_AGAIN = "signin";
 
@@ -33,9 +35,14 @@ export function takeSignInMark(): void {
   window.history.replaceState(window.history.state, "", back);
 }
 
-/** Sends the page through Access's sign-in, once, and never from a page that has just come back from it. */
+/** Sends the page through Access's sign-in, once and never during a payment, and never from a page that has just come back from it. */
 export function signInAgain(): void {
   if (sent) return;
   sent = true;
-  window.location.assign(markedForSignIn(window.location.href));
+  whenFree(
+    () => {
+      window.location.assign(markedForSignIn(window.location.href));
+    },
+    () => !isPaying(),
+  );
 }

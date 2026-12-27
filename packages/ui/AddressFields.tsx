@@ -7,9 +7,9 @@
 import { ADDRESS_FIELDS, type AddressField, type AddressPart } from "@maneman/web-kit/address";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { classes } from "./classes.ts";
-import { Label, TextInput } from "./Field.tsx";
+import { Field, TextInput } from "./Field.tsx";
 import { Button } from "./Button.tsx";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { strong, typeLook } from "./type.ts";
 import styles from "./address-fields.module.css";
 
@@ -44,50 +44,49 @@ interface Props {
 
 function PartInput({ field, props }: { field: AddressField; props: Props }) {
   const { part } = field;
-  const id = `${props.idPrefix}-${part}`;
-  const marked = props.marked.includes(part);
-  const error = marked && props.errorOf !== undefined ? props.errorOf(part) : null;
-  const hint = props.words.hints?.[part];
-  let describedBy = hint === undefined ? undefined : `${id}-hint`;
-  if (marked) describedBy = error === null ? props.describedBy : `${id}-error`;
+  const isMarked = props.marked.includes(part);
+  const error = isMarked && props.errorOf !== undefined ? props.errorOf(part) : null;
+  // Marked with no line of its own, it is described by the form's.
+  const marked = isMarked && error === null ? { "aria-invalid": true, "aria-describedby": props.describedBy } : {};
   return (
-    <div className={props.fieldClassName}>
-      <Label htmlFor={id}>{props.words.labels[part]}</Label>
-      <TextInput
-        id={id}
-        value={props.valueOf(part)}
-        maxLength={field.maxLength}
-        autoComplete={field.autoComplete}
-        inputMode={field.inputMode}
-        required={field.required}
-        aria-required={field.required === true ? "true" : undefined}
-        aria-invalid={marked ? true : undefined}
-        aria-describedby={describedBy}
-        disabled={props.disabled}
-        onInput={(event) => {
-          props.onChange(part, event.currentTarget.value);
-        }}
-      />
-      {props.errorOf !== undefined && (
-        <div aria-live="polite">
-          {error !== null && (
-            <p id={`${id}-error`} className={typeLook("secondary", styles.error)}>
-              {error}
-            </p>
-          )}
-        </div>
+    <Field
+      id={`${props.idPrefix}-${part}`}
+      label={props.words.labels[part]}
+      hint={props.words.hints?.[part]}
+      error={error}
+      className={props.fieldClassName}
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          {...marked}
+          value={props.valueOf(part)}
+          maxLength={field.maxLength}
+          autoComplete={field.autoComplete}
+          inputMode={field.inputMode}
+          required={field.required}
+          aria-required={field.required === true ? "true" : undefined}
+          disabled={props.disabled}
+          onInput={(event) => {
+            props.onChange(part, event.currentTarget.value);
+          }}
+        />
       )}
-      {hint !== undefined && (
-        <p id={`${id}-hint`} className={typeLook("secondary", styles.hint)}>
-          {hint}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 
+/** The first part folded away, which the keyboard goes to as they unfold. */
+const FIRST_FOLDED = ADDRESS_FIELDS.find(({ folded }) => folded === true)?.part;
+
 export function AddressFields(props: Props) {
-  const { words } = props;
+  const { words, idPrefix, folded } = props;
+  const wasUnfolded = useRef(false);
+  useEffect(() => {
+    if (folded !== undefined || !wasUnfolded.current || FIRST_FOLDED === undefined) return;
+    wasUnfolded.current = false;
+    document.getElementById(`${idPrefix}-${FIRST_FOLDED}`)?.focus();
+  }, [folded, idPrefix]);
   const shown = ADDRESS_FIELDS.filter(
     ({ part, folded }) => props.without?.includes(part) !== true && (props.folded === undefined || folded !== true),
   );
@@ -108,7 +107,17 @@ export function AddressFields(props: Props) {
         if (field.part !== "flat" || props.folded === undefined) return [input];
         return [
           input,
-          <Button variant="secondary" size="small" words inRow key="more" onClick={props.folded.onUnfold}>
+          <Button
+            variant="secondary"
+            size="small"
+            words
+            inRow
+            key="more"
+            onClick={() => {
+              wasUnfolded.current = true;
+              folded?.onUnfold();
+            }}
+          >
             {words.more}
           </Button>,
         ];

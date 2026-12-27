@@ -7,7 +7,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { TextField } from "@maneman/ui/FieldRows";
+import { TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -83,13 +83,13 @@ function NameForm(props: {
           onChange={props.onName}
         />
       </div>
+      <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
       <FormActions>
         <CancelButton disabled={busy} onClick={props.onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.name.saving} disabled={props.taking}>
           {copy.name.save}
         </Button>
       </FormActions>
-      <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
     </form>
   );
 }

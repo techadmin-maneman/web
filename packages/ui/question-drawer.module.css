@@ -1,0 +1,42 @@
+/* The console's question (./QuestionDrawer.tsx): in an open drawer, a tinted block at the end of its body, and its two
+   answers at the foot. */
+
+@layer base, ui;
+
+@layer ui {
+  .question {
+    margin-top: var(--sp-16);
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
+    border-radius: var(--radius-control);
+    background: var(--ui-tint);
+  }
+
+  .title {
+    margin: 0;
+    color: var(--ui-title);
+  }
+
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-8);
+    max-width: 100%;
+  }
+
+  /* One question asked while another stands: the last asked is the one to answer. */
+  .answers:has(~ .answers) {
+    display: none;
+  }
+
+  /* On a phone the act takes what No leaves of the row. */
+  @media (max-width: 600px) {
+    .answers {
+      flex: 1;
+    }
+
+    .answers > :last-child {
+      flex: 1 1 auto;
+    }
+  }
+}

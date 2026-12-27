@@ -14,7 +14,7 @@ a box to tick before the visitor could choose a look.
 ## Decision
 
 1. **The full notices live on the site's /notices page,** a section each: the try-on, your photos, and WhatsApp
-   (`NOTICE_SECTIONS`, src/config/notice-sections.ts). Each consent shows one line; `@maneman/ui/NoticeLine` links
+   (`NOTICE_SECTIONS`, src/config/notice-sections.ts). Each consent shows one line; `@maneman/ui/ConsentLine` links
    the words in it that name the notice, or adds "Details" after it, and opens the section in a new tab.
 2. **The try-on's consent screen goes.** The photo's line sits on the photo review, above Retake and Use photo:
    using the photo is the agreement. The gate's line sits beneath Send my look. Both are new versions, photo-v7 and

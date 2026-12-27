@@ -11,6 +11,9 @@ import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const KIT = {
   id: "ct-1",

@@ -31,7 +31,7 @@ const issuePath = (issue: Issue): string => `/visits/issues/${issue.reference ??
 export function IssueList() {
   const [loaded, retry] = useLoad(api.problems);
   return whenLoaded(loaded, {
-    loading: <Loading />,
+    loading: <Loading shape="rows" />,
     failed: <PageFailed onRetry={retry} />,
     loaded: ({ issues: log }) =>
       log.length === 0 ? (

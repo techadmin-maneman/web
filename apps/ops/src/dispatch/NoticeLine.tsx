@@ -1,37 +1,32 @@
-import { Button } from "@maneman/ui/Button";
-import { VERBS } from "@maneman/brand/action-icons";
+import { Notice } from "@maneman/ui/Notice";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { dispatch } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
+import type { Notice as Said } from "./landing.ts";
 import styles from "./notice-line.module.css";
-import type { Notice } from "./landing.ts";
 
-/** What a move did or why it was refused; a call still to make carries the button that records it. */
+/** A call a move left ops to make, kept over the board, and the button that records it where it is of a move. */
 export function NoticeLine({
   notice,
   onTold,
 }: {
-  notice: Notice;
+  notice: Said;
   onTold: (moveId: string, name: string) => Promise<void>;
 }) {
-  const done = notice.tone === "done";
+  const [busy, once] = useOneAtATime();
+  const { call } = notice;
   return (
-    <div
-      className={done ? typeLook("body", styles.done) : typeLook("body", styles.refusal)}
-      role={done ? "status" : "alert"}
+    <Notice
+      className={styles.line}
+      tone={notice.tone === "done" ? "warning" : "bad"}
+      icon={notice.tone === "done" ? "info" : undefined}
+      live
+      action={
+        call === null
+          ? undefined
+          : { label: dispatch.landing.told, busy, onPress: () => void once(() => onTold(call.moveId, call.name)) }
+      }
     >
-      <p className={styles.noticeText}>{notice.text}</p>
-      {notice.call !== null && (
-        <Button
-          icon={VERBS.logCall}
-          variant="secondary"
-          size="small"
-          onClick={() => {
-            if (notice.call !== null) void onTold(notice.call.moveId, notice.call.name);
-          }}
-        >
-          {dispatch.landing.told}
-        </Button>
-      )}
-    </div>
+      {notice.text}
+    </Notice>
   );
 }

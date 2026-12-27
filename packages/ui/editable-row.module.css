@@ -151,18 +151,14 @@
     gap: var(--sp-8);
   }
 
-  .boxes :is(input, select, textarea, div:has(> input)) {
+  .boxes :is(input, select, textarea, div:has(> input), span:has(input)) {
     max-width: 100%;
     margin-top: 0;
   }
 
   /* A box with words of its own over it is as far beneath them as anywhere. */
-  .boxes label:not(:has(input)) {
+  .boxes label:not(:has(input), span > *) {
     margin-bottom: var(--sp-8);
-  }
-
-  .unit {
-    color: var(--ui-text-muted);
   }
 
   .actions {
@@ -244,6 +240,9 @@
 
   /* Change's own dialog, small and in the middle of the window, its box, the value now, and Cancel and Save. */
   .dialog {
+    /* A refusal here has room for its mark, whatever the row leaves out of its Saved. */
+    --message-mark: flex;
+
     width: min(var(--drawer-width), calc(100% - 2 * var(--sp-16)));
     padding: var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
@@ -258,6 +257,10 @@
 
   .dialogTitle {
     margin: 0 0 var(--sp-16);
+  }
+
+  .dialog .refusal {
+    margin-top: var(--field-gap);
   }
 
   .now {

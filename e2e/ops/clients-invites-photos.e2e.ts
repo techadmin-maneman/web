@@ -49,10 +49,12 @@ test("attaches an invite to a client who came with none, with why, and shows it 
   const drawer = await attachDrawer(page);
   // The note forbade a fitted client, though one is allowed, held for review.
   const attach = drawer.getByRole("button", { name: clientInvite.form.save });
-  await expect(attach).toBeDisabled();
+  await attach.click();
+  await expect(drawer.getByLabel(clientInvite.form.code)).toBeFocused();
 
   await drawer.getByLabel(clientInvite.form.code).fill("rm4k7p");
-  await expect(attach).toBeDisabled();
+  await attach.click();
+  await expect(drawer.getByLabel(clientInvite.form.reason)).toBeFocused();
   await drawer.getByLabel(clientInvite.form.reason).fill("Told us Rohit sent them");
   expect(await axeViolations(page)).toEqual([]);
   const sent = page.waitForRequest((request) => request.url().endsWith("/referral") && request.method() === "POST");

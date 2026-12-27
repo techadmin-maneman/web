@@ -200,6 +200,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
         void add();
       }}
     >
+      {refused !== null && <Refusal className={styles.refusal} said={refused} />}
       <TextInput
         aria-label={copy.keyName}
         placeholder={copy.keyName}
@@ -226,7 +227,6 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
       <Button type="submit" variant="secondary" size="control" icon={VERBS.add} busy={busy}>
         {copy.add}
       </Button>
-      {refused !== null && <Refusal className={styles.refusal} said={refused} />}
     </form>
   );
 }

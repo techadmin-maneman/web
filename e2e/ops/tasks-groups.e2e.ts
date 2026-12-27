@@ -16,6 +16,7 @@ import {
 } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 
 /** What a task turns on, as the board answers it. */
 type Facts = OpsReply<"/api/tasks">["groups"][number]["tasks"][number]["facts"];
@@ -396,8 +397,12 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   const newer = (route: Route) => route.fulfill({ json: { outcome: "something_new" } });
   await page.route("**/api/payment-links/*/resend", newer);
   await sendAgain.click();
-  await expect(nikhil.getByRole("alert")).toHaveText(opsCopy.tasks.link.errors.unknown);
-  await expect(page.getByRole("status").filter({ hasText: opsCopy.tasks.link.errors.unknown })).toHaveCount(0);
+  await expect(nikhil.getByRole("alert")).toContainText(
+    withoutRetry(`Nikhil Suri: ${opsCopy.tasks.link.errors.unknown}`, states.retry),
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: withoutRetry(opsCopy.tasks.link.errors.unknown, states.retry) }),
+  ).toHaveCount(0);
   await page.unroute("**/api/payment-links/*/resend", newer);
   // One that closed while the drawer was open says so, that Razorpay's dashboard sends a new one, and the board is read
   // again: the row says the link closed and offers nothing more to copy or send.
@@ -596,7 +601,7 @@ test("narrows the board to my own tasks, one kind, or a client found by name", a
   await expect(row(page, "Kunal Mehta")).toHaveCount(0);
 
   await filters.getByLabel(opsCopy.tasks.filters.kind).selectOption("");
-  await filters.getByLabel(opsCopy.tasks.filters.search).fill("karan");
+  await filters.getByRole("searchbox", { name: opsCopy.tasks.filters.search }).fill("karan");
   await expect(row(page, "Karan Bose")).toBeVisible();
   await expect(row(page, "Rohan Bhalla")).toHaveCount(0);
 });

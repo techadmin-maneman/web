@@ -4,15 +4,14 @@
 
 import { WAITING_FOR } from "../content/common.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { VERBS } from "@maneman/brand/action-icons";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
@@ -21,6 +20,7 @@ import { clients } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./visit-dialog.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { clientsApi } from "./clients-api.ts";
 
 const copy = clients.visits.cancel;
@@ -71,6 +71,7 @@ function CancelForm({
   const [onClientTerms, setOnClientTerms] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
   const offerLateTerms = lateTermsDiffer(terms);
   const chosen = onClientTerms ? terms.client_terms : terms.free;
   const gives = givesOf(chosen, terms);
@@ -85,12 +86,7 @@ function CancelForm({
     });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void cancel();
-      }}
-    >
+    <form onSubmit={missing.press(cancel)}>
       <p className={typeLook("body", styles.done)}>{paidLine(terms)}</p>
       <p className={typeLook("body", styles.done)}>{copy.terms(onClientTerms ? copy.clientTerms : copy.free, gives)}</p>
       {offerLateTerms && (
@@ -105,7 +101,7 @@ function CancelForm({
           />
         </div>
       )}
-      <Field className={styles.field} label={copy.reason}>
+      <Field className={styles.field} label={copy.reason} error={missing.at("reason")}>
         {(control) => (
           <TextArea
             {...control}
@@ -119,21 +115,13 @@ function CancelForm({
           />
         )}
       </Field>
+      {failed !== null && <Refusal className={styles.error} said={failed} />}
       <FormActions>
         <CancelButton keep />
-        <Button
-          type="submit"
-          variant="destructive"
-          busy={busy}
-          busyLabel={copy.cancelling}
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("cancel-visit-waits", reason.trim() === "")}
-        >
+        <Button type="submit" variant="destructive" busy={busy} busyLabel={copy.cancelling}>
           {copy.confirm}
         </Button>
       </FormActions>
-      <Missing id="cancel-visit-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
     </form>
   );
 }
@@ -208,7 +196,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
   );
 }
 
-/** The panel ops cancel one client's visit in. Closing it says whether the visit was cancelled. */
+/** The panel ops cancel one client's visit in. It closes once the visit is, and the message says what goes back. */
 export function CancelVisit({
   visitId,
   name,
@@ -218,17 +206,21 @@ export function CancelVisit({
   name: string;
   onClose: (cancelled: boolean) => void;
 }) {
-  const [cancelled, setCancelled] = useState<string | null>(null);
-  const close = () => {
-    onClose(cancelled !== null);
-  };
   return (
-    <Drawer titleId="cancel-visit-title" title={copy.title(name)} onClose={close}>
-      {cancelled === null ? (
-        <Body visitId={visitId} onCancelled={setCancelled} />
-      ) : (
-        <InlineMessage tone="saved">{copy.done(cancelled)}</InlineMessage>
-      )}
+    <Drawer
+      titleId="cancel-visit-title"
+      title={copy.title(name)}
+      onClose={() => {
+        onClose(false);
+      }}
+    >
+      <Body
+        visitId={visitId}
+        onCancelled={(gives) => {
+          say({ words: copy.done(gives) });
+          onClose(true);
+        }}
+      />
     </Drawer>
   );
 }

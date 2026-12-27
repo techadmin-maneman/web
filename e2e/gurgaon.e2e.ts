@@ -260,6 +260,8 @@ test("books in the hero one field at a time, moving nothing, and /book goes on a
   await expect(form.pincode).toBeFocused();
   await stays(referral.pincode.check);
   expect((await size(form.pincode)).width).toBe(fieldWidth);
+  // A white box on the navy: a navy edge, as one typed in on white has, would be lost.
+  await expect(form.pincode).toHaveCSS("outline-color", "rgb(185, 139, 69)");
   await form.pincode.fill(SERVED.pincode);
   await form.press(referral.pincode.check);
   await expect(form.part.getByText(`We come to ${SERVED.area}`)).toBeVisible();
@@ -387,6 +389,10 @@ test("says a new code was refused in the place of the note that one was sent, mo
   await heroToAnswer(page, SERVED.pincode);
   await form.press(booking.start);
   await expect(form.part.getByText(booking.codeRenewed)).toBeVisible();
+  // Opened: pressed while the note still pushes it down, Playwright scrolls the button to the page's top itself.
+  await form.part.evaluate((part) =>
+    Promise.all(part.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => null))),
+  );
   await form.part.getByRole("button", { name: numberCode.again }).click();
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();
   await expect(form.part.getByText(booking.codeRenewed)).toHaveCount(0);
@@ -442,6 +448,10 @@ test("says why no new code came after a wrong one, marking the boxes only for th
   await form.press(booking.confirmNumber);
   await expect(form.part.getByText(numberCode.wrong(2))).toBeVisible();
   await expect(form.code).toHaveAttribute("aria-invalid", "true");
+  // The line opens over a moment, taking the link beneath it along: pressed on its way, it is scrolled to and missed.
+  await form.part.evaluate((part) =>
+    Promise.all(part.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
 
   await form.part.getByRole("button", { name: numberCode.again }).click();
   await expect(form.part.getByText(referral.errors.rateLimited)).toBeVisible();

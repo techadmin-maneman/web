@@ -4,15 +4,14 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { classes } from "@maneman/ui/classes";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Toast } from "@maneman/ui/Toast";
 import { IconButton } from "@maneman/ui/IconButton";
-import { Refusal } from "@maneman/ui/Refusal";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { askedIn, DISMISS } from "@maneman/ui/words";
 import { indiaDate, clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -21,6 +20,7 @@ import type { VisitType } from "../api.ts";
 import type { components } from "../api-schema.ts";
 import { dispatch, tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { clients } from "../content/clients.ts";
 import { clientsApi } from "./clients-api.ts";
 import styles from "./book-visit.module.css";
@@ -29,6 +29,7 @@ type HeldBooking = components["schemas"]["OpsHeldBookings"]["held"][number];
 
 const linkCopy = tasks.link;
 const copy = clients.visits.book.inTheWay;
+const [title, body] = askedIn(copy.letGoAsk);
 
 /** "Sun 22 Nov, 10:00 am", or the day alone for one held before holds kept their start. */
 const whenOf = (date: string, startsAt: string | null) =>
@@ -40,45 +41,24 @@ const untilOf = (instant: string, visitDate: string) =>
 
 const named = (type: VisitType) => dispatch.typeNames[type].toLowerCase();
 
-/** What a press came to, counted, so a second press says it again. */
-interface Said {
-  readonly text: string;
-  readonly count: number;
-}
-
-/** What copying or sending came to, on a line of its own, brought into view as it is said. */
-function CameTo({ said, failed }: { said: Said | null; failed: Said | null }) {
+/** A link the browser would not copy, on a line of its own to copy by hand from, brought into view as it is said. */
+function NotCopied({ said }: { readonly said: string }) {
   const line = useRef<HTMLSpanElement>(null);
-  const refused = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (said !== null) line.current?.scrollIntoView({ block: "nearest" });
-  }, [said]);
-  useEffect(() => {
-    if (failed !== null) refused.current?.scrollIntoView({ block: "nearest" });
-  }, [failed]);
+    line.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <>
-      <span role="status" ref={line} className={styles.said}>
-        {said !== null && (
-          <InlineMessage key={said.count} tone="note" inline className={styles.link}>
-            {said.text}
-          </InlineMessage>
-        )}
-      </span>
-      {failed !== null && (
-        <span key={failed.count} ref={refused} className={classes(styles.said, styles.link)}>
-          <Refusal inline said={failed.text} />
-        </span>
-      )}
-    </>
+    <span ref={line} className={classes(styles.said, styles.link)}>
+      <Refusal inline said={said} />
+    </span>
   );
 }
 
 /**
  * Copy a held booking's link, or have Razorpay text it again. `subject` names the booking to a screen reader where
  * several are listed; `shown` says the link is written out above already; `lead` goes first in the row, as letting
- * the booking go. What a press came to is said on its own line beneath the buttons, never in a toast, which would
- * cover them at a phone's width; counted, so a second press says it again.
+ * the booking go. What a press came to is said at the foot of the window, but for a link to copy by hand, which stays
+ * beneath the buttons.
  */
 export function HeldLinkActions({
   holdId,
@@ -93,34 +73,34 @@ export function HeldLinkActions({
   shown?: boolean;
   lead?: ReactNode;
 }) {
-  const [said, setSaid] = useState<Said | null>(null);
-  const [failed, setFailed] = useState<Said | null>(null);
+  const [said, say] = useSaid();
+  /** How many copies were refused since one was not, so another is said as the first was; 0 for none. */
+  const [uncopied, setUncopied] = useState(0);
+  const [failed, setFailed] = useState<string | null>(null);
+  /** An answer that nothing went, which another press would not change. */
+  const [unsent, setUnsent] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const maySend = useAccess().mayCall("POST /api/holds/{id}/send-link");
-  const say = (text: string) => {
-    setFailed(null);
-    setSaid((last) => ({ text, count: (last?.count ?? 0) + 1 }));
-  };
-  const refuse = (text: string) => {
-    setSaid(null);
-    setFailed((last) => ({ text, count: (last?.count ?? 0) + 1 }));
-  };
   const copyLink = async () => {
+    setFailed(null);
+    setUnsent(null);
     try {
       await navigator.clipboard.writeText(url);
+      setUncopied(0);
       say(linkCopy.copied);
     } catch {
       // The browser would not copy it: said so, with the link to copy by hand where it is not written out above.
-      refuse(shown ? copy.notCopied : copy.notCopiedHere(url));
+      setUncopied((times) => times + 1);
     }
   };
   const send = () =>
     once(async () => {
-      setSaid(null);
       setFailed(null);
+      setUnsent(null);
       const answer = await clientsApi.sendHeldLink(holdId);
-      if (answer.ok) say(linkCopy.outcomes[answer.body.outcome]);
-      else refuse(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
+      if (!answer.ok) setFailed(errorText({ ...copy.errors, ...linkCopy.errors }, { code: answer.code }));
+      else if (answer.body.outcome === "not_texted") setUnsent(linkCopy.outcomes.not_texted);
+      else say(linkCopy.outcomes[answer.body.outcome]);
     });
   const about = subject === "" ? "" : ` · ${subject}`;
   return (
@@ -138,7 +118,10 @@ export function HeldLinkActions({
           />
         )}
       </span>
-      <CameTo said={said} failed={failed} />
+      {uncopied > 0 && <NotCopied key={uncopied} said={shown ? copy.notCopied : copy.notCopiedHere(url)} />}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      <RefusedPress row={subject === "" ? undefined : subject} said={unsent} />
+      <RefusedPress row={subject === "" ? undefined : subject} said={failed} again={() => void send()} />
     </div>
   );
 }
@@ -149,32 +132,23 @@ export function HeldLinkActions({
  */
 function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) {
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
   const mayLetGo = useAccess().mayCall("POST /api/holds/{id}/let-go");
-  // The ask opens on its safe answer, Keep, clear of the Book bar; kept, or refused, the focus goes back to Let it go.
-  const { opener, question, safe } = useAskFocus(asking);
   const when = whenOf(held.date, held.starts_at);
   if (held.paid) return <p>{copy.paid(named(held.type), when)}</p>;
   const subject = `${named(held.type)}, ${when}`;
-  const letGo = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await clientsApi.letHeldBookingGo(held.hold_id);
-      if (answer.ok) {
-        onLetGo();
-        return;
-      }
-      setAsking(false);
-      setFailed(errorText(copy.errors, { code: answer.code }));
-    });
+  const letGo = async () => {
+    const answer = await clientsApi.letHeldBookingGo(held.hold_id);
+    if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    setAsking(false);
+    onLetGo();
+    return null;
+  };
   const letGoButton = mayLetGo ? (
     <Button
       variant="secondary"
       size="small"
       words
       aria-label={`${copy.letGo} · ${subject}`}
-      ref={opener}
       onClick={() => {
         setAsking(true);
       }}
@@ -192,27 +166,21 @@ function HeldRow({ held, onLetGo }: { held: HeldBooking; onLetGo: () => void }) 
   return (
     <div className={styles.inTheWay}>
       <p>{copy.held(named(held.type), when, untilOf(held.open_until, held.date))}</p>
-      {asking ? (
-        <div ref={question} role="group" aria-label={copy.letGoAsk}>
-          <p>{copy.letGoAsk}</p>
-          <FormActions>
-            <CancelButton
-              ref={safe}
-              keep
-              disabled={busy}
-              onClick={() => {
-                setAsking(false);
-              }}
-            />
-            <Button variant="destructive" busy={busy} busyLabel={copy.lettingGo} onClick={() => void letGo()}>
-              {copy.letGo}
-            </Button>
-          </FormActions>
-        </div>
-      ) : (
-        actions
+      {actions}
+      {asking && (
+        <ConfirmSheet
+          title={title}
+          body={body}
+          yes={copy.letGo}
+          sending={copy.lettingGo}
+          no={DISMISS.keep}
+          tone="danger"
+          onYes={letGo}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
       )}
-      {failed !== null && <Refusal inline said={failed} />}
     </div>
   );
 }

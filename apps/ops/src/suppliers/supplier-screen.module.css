@@ -35,29 +35,3 @@
     gap: var(--sp-20);
   }
 }
-
-/* A link that names no supplier, said as a gone client's page says it (../clients/erase.module.css). */
-.missing {
-  max-width: var(--ops-panel);
-  padding: var(--sp-24) var(--sp-28);
-}
-
-.missingName {
-  margin: 0;
-}
-
-.missingBack {
-  position: relative;
-  display: inline-block;
-  margin-top: var(--sp-16);
-  color: var(--ui-text);
-  text-decoration: underline;
-}
-
-/* Pressed in a finger's height about its words, as the kit's tight link is (packages/ui/text-link.module.css). */
-.missingBack::after {
-  position: absolute;
-  inset-block: var(--reach-y);
-  inset-inline: 0;
-  content: "";
-}

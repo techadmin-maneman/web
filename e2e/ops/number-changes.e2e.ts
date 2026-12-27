@@ -26,6 +26,7 @@ const READ_ONLY = json({
 } satisfies OpsReply<"/api/whoami">);
 
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import * as decisionsCopy from "../../apps/ops/src/content/decisions.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { expectTableFits } from "./table-fits.ts";
 
@@ -39,12 +40,12 @@ async function open(page: Page, decision = json({ state: "confirmed" }), path = 
   const { read, write } = decidedBy(NUMBER_CHANGES, left, decision);
   await answer(page, { "GET /api/number-changes": read, [DECIDE]: write });
   await page.goto(path);
-  await expect(page.getByRole("heading", { level: 1, name: opsCopy.numberChanges.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: decisionsCopy.numberChanges.title })).toBeVisible();
 }
 
-const words = opsCopy.numberChanges.queue;
+const words = decisionsCopy.numberChanges.queue;
 // The list's panel is titled as its page, its heading read rather than shown again.
-const queue = (page: Page) => page.getByRole("region", { name: opsCopy.numberChanges.title });
+const queue = (page: Page) => page.getByRole("region", { name: decisionsCopy.numberChanges.title });
 const row = (page: Page) => queue(page).getByRole("row").filter({ hasText: "Rohit Malhotra" });
 
 /** Opens the change from the client's name, in a drawer by their name. */
@@ -123,9 +124,13 @@ test("declines with a reason, which it will not send without", async ({ page }) 
   await open(page, json({ state: "rejected" }));
   const drawer = await declining(page);
   const send = drawer.getByRole("button", { name: words.reason.confirm });
-  await expect(send).toBeDisabled();
+  const reason = drawer.getByRole("textbox", { name: words.reason.label });
+  await send.click();
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveAttribute("aria-invalid", "true");
+  await expect(drawer).toBeVisible();
 
-  await drawer.getByRole("textbox", { name: words.reason.label }).fill("The client says they did not ask.");
+  await reason.fill("The client says they did not ask.");
   const sent = page.waitForRequest((request) => request.url().endsWith(DECISION) && request.method() === "POST");
   await send.click();
   expect((await sent).postDataJSON()).toEqual({ decision: "reject", reason: "The client says they did not ask." });
@@ -150,7 +155,7 @@ test("moves the keyboard into the reason as it opens, and to the heading once de
   await expect(reason).toBeFocused();
   await reason.fill("The client says they did not ask.");
   await drawer.getByRole("button", { name: words.reason.confirm }).click();
-  await expect(page.getByRole("heading", { level: 2, name: opsCopy.numberChanges.title })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2, name: decisionsCopy.numberChanges.title })).toBeFocused();
 });
 
 // The Tasks board links a number change to its row here.
@@ -165,8 +170,8 @@ test("says so when another client already holds the new number", async ({ page }
   await queue(page)
     .getByRole("button", { name: words.confirmLabel("Rohit Malhotra") })
     .click();
-  // Said in the row it answers, so with several waiting it is plain whose it is.
-  await expect(row(page).getByRole("alert")).toContainText(words.errors.number_in_use);
+  // Said with the name of the row it answers, so with several waiting it is plain whose it is.
+  await expect(page.getByRole("alert")).toContainText(`Rohit Malhotra: ${words.errors.number_in_use}`);
 });
 
 test("says so when someone has decided it already", async ({ page }) => {

@@ -8,6 +8,7 @@ import { leave } from "../../packages/ui/overlay-leave.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { onTopmost, topmost } from "../../packages/ui/useModal.ts";
+import { UNREAD_MS } from "../../packages/ui/useRead.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -45,9 +46,11 @@ function Opener() {
   );
 }
 
+/** Presses what is named, once the sheet it is in can be read. */
 function press(id: string): void {
+  const button = document.querySelector<HTMLElement>(`#${id}`);
+  if (button?.matches("[data-unread] *") === true) vi.advanceTimersByTime(UNREAD_MS);
   act(() => {
-    const button = document.querySelector<HTMLElement>(`#${id}`);
     button?.focus();
     button?.click();
   });

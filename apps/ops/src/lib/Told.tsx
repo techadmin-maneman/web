@@ -1,10 +1,19 @@
 // What came of a press, said over what a drawer holds. The press may be far below it, so it is brought into view.
 
 import { Notice } from "@maneman/ui/Notice";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./told.module.css";
 
-export function Told({ tone, words }: { tone: "bad" | "warning"; words: string }) {
+export function Told({
+  tone,
+  words,
+  names,
+}: {
+  tone: "bad" | "warning";
+  words: string;
+  /** What the words are about, before them: links to what still uses a file. */
+  names?: ReactNode;
+}) {
   const note = useRef<HTMLDivElement>(null);
   useEffect(() => {
     note.current?.scrollIntoView({ block: "nearest" });
@@ -12,7 +21,10 @@ export function Told({ tone, words }: { tone: "bad" | "warning"; words: string }
   return (
     <div ref={note} className={styles.note}>
       <Notice tone={tone}>
-        <span role="alert">{words}</span>
+        <span role="alert">
+          {names}
+          {words}
+        </span>
       </Notice>
     </div>
   );

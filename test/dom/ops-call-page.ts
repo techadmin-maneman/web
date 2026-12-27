@@ -8,6 +8,7 @@ import { CallsScreen } from "../../apps/ops/src/calls/CallsScreen.tsx";
 import { PageHead, type RecordHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { dataChanged } from "../../packages/ui/useLoad.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { NOW, plain, settle } from "./ops-call-fixtures.ts";
 import { serveCall } from "./ops-call-server.ts";
 
@@ -61,6 +62,8 @@ export function callPage() {
     view.actions = document.body.appendChild(document.createElement("div"));
     root = createRoot(view.page);
   });
+  // After the timers are the test's own, which a message goes by.
+  drawMessages();
   afterEach(() => {
     act(() => {
       root.unmount();

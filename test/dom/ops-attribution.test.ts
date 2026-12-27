@@ -19,6 +19,11 @@ import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { SAID } from "../../packages/ui/words.ts";
+import { drawMessages } from "./draw-messages.ts";
+import { askedIn } from "../../packages/ui/words.ts";
+
+drawMessages();
 
 // The year its days are in, so that none of them is said with it.
 beforeEach(() => {
@@ -161,10 +166,11 @@ async function show(element: React.ReactElement) {
   await answered();
 }
 
+/** The last by that name: a question's answer over the button of the same words that asked it. */
 const button = (name: string) =>
-  [...document.body.querySelectorAll("button")].find(
-    (each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name,
-  );
+  [...document.body.querySelectorAll("button")]
+    .filter((each) => each.textContent.trim() === name || each.getAttribute("aria-label") === name)
+    .at(-1);
 
 async function click(name: string) {
   await act(async () => {
@@ -276,25 +282,33 @@ describe("An offer link's landing", () => {
 });
 
 describe("A society's costs", () => {
-  it("keep Make link waiting, the box named, while one holds more than whole digits or staff is half typed", async () => {
+  it("send no link, the box marked, while one holds more than whole digits or staff is half typed", async () => {
     answers.set("GET /api/campaign-links", () => Response.json(LINKS));
     await show(createElement(CampaignLinksScreen));
     await click(linksCopy.newSociety);
     fill(linksCopy.society.name, "Palm Grove");
     fill(linksCopy.society.pincode, "122002");
-    const make = () => button(linksCopy.make);
 
     fill(linksCopy.society.stall, "2,000");
-    expect(make()?.disabled).toBe(true);
+    await click(linksCopy.make);
+    expect(box(linksCopy.society.stall).getAttribute("aria-invalid")).toBe("true");
     expect(document.body.textContent).toContain(linksCopy.missing.figures.stall);
 
     fill(linksCopy.society.stall, "2000");
     fill(linksCopy.society.staffHours, "3");
-    expect(make()?.disabled).toBe(true);
+    await click(linksCopy.make);
+    expect(box(linksCopy.society.staffRate).getAttribute("aria-invalid")).toBe("true");
     expect(document.body.textContent).toContain(linksCopy.missing.staff);
 
+    expect(sent).toEqual([]);
+
     fill(linksCopy.society.staffRate, "500");
-    expect(make()?.disabled).toBe(false);
+    expect(document.body.textContent).not.toContain(linksCopy.missing.staff);
+    answers.set("POST /api/campaign-links", () =>
+      Response.json({ error: { code: "internal_error", fields: [], request_id: "r-1" } }, { status: 500 }),
+    );
+    await click(linksCopy.make);
+    expect(sent).toHaveLength(1);
   });
 });
 
@@ -459,7 +473,8 @@ describe("How they found us", () => {
     // The link they are on already is nothing to save.
     expect(button(copy.tagging.save)?.disabled ?? button(copy.tagging.save)?.ariaDisabled).toBeTruthy();
     await click(copy.tagging.removing.label("Rohit Malhotra"));
-    expect(document.body.textContent).toContain(copy.tagging.removing.warning(recorded));
+    for (const line of askedIn(copy.tagging.removing.warning(recorded)))
+      expect(document.body.textContent).toContain(line);
   });
 
   /** The row of how they heard of us, as it reads before Change. */
@@ -601,7 +616,9 @@ describe("A lead from a call", () => {
     fill(copy.call.mobile, "9811113333");
     fill(copy.call.channel, "society");
     fill(copy.call.pincode, "0122");
-    expect(document.body.textContent).toContain(copy.call.missing.pincode);
+    await click(copy.call.save);
+    expect(sent).toEqual([]);
+    expect(box(copy.call.pincode).getAttribute("aria-invalid")).toBe("true");
     fill(copy.call.pincode, "122018");
     await click(copy.call.save);
 
@@ -678,7 +695,10 @@ describe("A spend import", () => {
       "2026-09-19,gurgaon-search,1250.00",
       "2026-09-20,brand,300.00",
     ];
-    Object.defineProperty(file, "files", { value: [new File([csv.join(String.fromCharCode(10))], "campaigns.csv")] });
+    Object.defineProperty(file, "files", {
+      configurable: true,
+      value: [new File([csv.join(String.fromCharCode(10))], "campaigns.csv")],
+    });
     await act(async () => {
       file.dispatchEvent(new Event("change", { bubbles: true }));
       await answered();
@@ -687,5 +707,31 @@ describe("A spend import", () => {
 
     expect(sent.at(-1)?.path).toBe("/api/spend/import");
     expect(plain(document.body.textContent)).toContain(said);
+  });
+
+  it("says one entry was added, once it is sent with an amount", async () => {
+    const when = { month: "2026-09", spent_date: "2026-09-21", entered_at: "2026-09-21T06:30:00.000Z" };
+    const what = { city: null, channel: "google_ads", campaign: null, amount: 125_000, note: null, source: "manual" };
+    const from = { link_id: null, cost_line: null, entered_by: "growth@maneman.test" };
+    const entry = { id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e61", ...when, ...what, ...from };
+    answers.set("GET /api/spend", () =>
+      Response.json({
+        entries: [],
+        cities: ["Gurgaon"],
+        channels: ["google_ads", "meta_ads"],
+        first_day: "2025-09-01",
+        today: "2026-09-21",
+      }),
+    );
+    answers.set("POST /api/spend", () => Response.json(entry));
+    await show(createElement(SpendScreen));
+    await click(spendCopy.addOne);
+    const before = sent.length;
+    await click(spendCopy.add);
+    expect(sent).toHaveLength(before);
+    fill(spendCopy.amount, "1250");
+    await click(spendCopy.add);
+    expect(sent.at(-1)?.path).toBe("/api/spend");
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(SAID.added);
   });
 });

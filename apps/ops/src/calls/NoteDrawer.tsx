@@ -22,7 +22,6 @@ function NoteBox({ note, type }: { readonly note: string; readonly type: (note: 
         {(control) => (
           <TextArea
             {...control}
-            rows={5}
             maxLength={1000}
             value={note}
             onChange={(event) => {

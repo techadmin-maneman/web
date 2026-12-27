@@ -51,6 +51,9 @@ function useHeadValue<T>(set: (value: T | undefined) => void, value: T | undefin
   }, [set, value]);
 }
 
+/** The line of figures beside the title before there is one to say: it holds its place, so what is beneath stays put. */
+export const SUB_WAITS = "\u00a0";
+
 /**
  * A line of figures beside the title, as the dispatch board puts its week there. One that holds a figure to press is
  * kept the same while it stands, as a new one draws the head again.

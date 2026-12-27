@@ -74,9 +74,14 @@ it("is not fetched behind the sign-in on a phone that is signed in, but as its s
   inside.unmount();
 });
 
-it("is said not to have loaded, with the way to try again, where it will not", async () => {
+it.each([
+  ["", false],
+  [", and while an SOS holds the page", true],
+])("is said not to have loaded, with the way to try again, where it will not%s", async (_, held) => {
   // Loaded again for it a moment ago, so it is not again (packages/web-kit/load-or-reload.ts).
   sessionStorage.setItem("mm-reloaded-for-code", String(Date.now()));
+  const { begin } = await import("../../packages/web-kit/mid-act.ts");
+  const letGo = held ? begin("sos") : () => undefined;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   const { useSignedIn } = await opened(() => {
     throw new Error("the part is gone");
@@ -98,6 +103,7 @@ it("is said not to have loaded, with the way to try again, where it will not", a
   act(() => {
     root.unmount();
   });
+  letGo();
   page.remove();
   sessionStorage.clear();
 });

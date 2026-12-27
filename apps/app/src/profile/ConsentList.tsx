@@ -8,7 +8,7 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Switch } from "@maneman/ui/Switch";
-import { NoticeLine } from "@maneman/ui/NoticeLine";
+import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -36,7 +36,7 @@ const NO_SWITCH: readonly ConsentPurpose[] = ["photos_own_record"];
 function PhotosLine({ says, className }: { says: string; className: string | undefined }) {
   return (
     <p className={className}>
-      <NoticeLine line={{ says, link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
+      <ConsentLine line={{ says, link: null }} href={noticeUrl("photos")} more={CLIENT_WORDS.noticeMore} />
     </p>
   );
 }
@@ -73,6 +73,16 @@ function CardsConfirm({ busy, onConfirm, onCancel }: { busy: boolean; onConfirm:
   );
 }
 
+/** What a switch that is off stops, where that needs saying. */
+function WhenOff({ consent }: { readonly consent: Consent }) {
+  const words = WHEN_OFF[consent.purpose];
+  if (words === undefined) return null;
+  return (
+    // Always in the page, so a screen reader hears the line come and go with the switch.
+    <div role="status">{!consent.granted && <p className={typeLook("body", shared.consequence)}>{words}</p>}</div>
+  );
+}
+
 interface ConsentListProps {
   readonly consents: readonly Consent[];
   readonly onSwitched: (consent: Consent) => void;
@@ -87,16 +97,18 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   const [failed, setFailed] = useState<ConsentPurpose | null>(null);
   // One switch at a time: each is a row in an append-only ledger, and two taps would be two agreements.
   const [busy, once] = useOneAtATime();
+  const [sent, setSent] = useState<ConsentPurpose | null>(null);
 
   const switchTo = (purpose: ConsentPurpose, granted: boolean) =>
     once(async () => {
+      setSent(purpose);
       const answer = await api.switchConsent(purpose, granted, "app_profile");
       if (!answer.ok) {
         setFailed(purpose);
         return;
       }
-      setFailed(null);
-      setConfirming(null);
+      setFailed((now) => (now === purpose ? null : now));
+      setConfirming((now) => (now === purpose ? null : now));
       onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
     });
 
@@ -113,6 +125,7 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
           </div>
           <Switch
             checked={consent.granted}
+            busy={busy && sent === consent.purpose}
             labelledBy={`consent-${consent.purpose}`}
             onToggle={() => {
               setFailed(null);
@@ -121,12 +134,7 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
             }}
           />
         </div>
-        {WHEN_OFF[consent.purpose] !== undefined && (
-          // Always in the page, so a screen reader hears the line come and go with the switch.
-          <div role="status">
-            {!consent.granted && <p className={typeLook("body", shared.consequence)}>{WHEN_OFF[consent.purpose]}</p>}
-          </div>
-        )}
+        <WhenOff consent={consent} />
         {failed === consent.purpose && (
           <InlineMessage tone="error" className={shared.error}>
             {copy.switchFailed}

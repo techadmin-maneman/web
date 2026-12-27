@@ -3,7 +3,7 @@
 // with why. Giving it (./AssignTask.tsx) and closing it (./CloseTask.tsx) each ask in a drawer over the task's own.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
@@ -79,11 +79,47 @@ interface TaskActionsProps {
   onClosed: () => void;
 }
 
+/** Sets who has the task, one press at a time; why it could not be is said at the foot of the window. */
+function useOwning(
+  { group, task, subject }: Pick<TaskActionsProps, "group" | "task" | "subject">,
+  /** `isLast`: nothing else was begun with the task meanwhile, so the page is still the press's own. */
+  onSet: (owner: string | null, isLast: boolean) => void,
+) {
+  const [refused, setRefused] = useState<{
+    readonly said: string;
+    readonly owner: string | null;
+    readonly isLast: boolean;
+  } | null>(null);
+  const [busy, once] = useOneAtATime();
+  /** Counts what else was begun with the task. */
+  const since = useRef(0);
+  const setOwner = (owner: string | null) =>
+    once(async () => {
+      setRefused(null);
+      const begun = since.current;
+      const answer = await tasksApi.setTaskOwner(group, task.id, owner);
+      const isLast = since.current === begun;
+      if (answer.ok) onSet(answer.body.owner, isLast);
+      else setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner, isLast });
+    });
+  const refusal = refused !== null && (
+    <RefusedPress
+      row={subject}
+      said={refused.said}
+      again={refused.isLast ? () => void setOwner(refused.owner) : undefined}
+    />
+  );
+  /** Something else is being done with the task: trying the last press again would undo it. */
+  const forget = () => {
+    since.current += 1;
+    setRefused(null);
+  };
+  return { busy, setOwner, forget, refusal };
+}
+
 export function TaskActions(props: TaskActionsProps) {
   const { group, task, subject, owner, me, staff, mayOwn, closable, onOwner, onClosed } = props;
   const [open, setOpen] = useState<Open>("none");
-  const [failed, setFailed] = useState<string | null>(null);
-  const [, once] = useOneAtATime();
   const mineButton = useRef<HTMLButtonElement>(null);
   const giveButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -99,17 +135,14 @@ export function TaskActions(props: TaskActionsProps) {
     requestAnimationFrame(() => button.current?.focus());
   };
 
-  const takeOrHandBack = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await tasksApi.setTaskOwner(group, task.id, mine ? null : me);
-      if (!answer.ok) {
-        setFailed(answer.code);
-        return;
-      }
-      onOwner(answer.body.owner);
-      backTo(mineButton);
-    });
+  const { setOwner, forget, refusal } = useOwning(props, (next, isLast) => {
+    onOwner(next);
+    if (isLast) backTo(mineButton);
+  });
+  const opens = (drawer: Open) => () => {
+    forget();
+    setOpen(drawer);
+  };
 
   return (
     <>
@@ -121,7 +154,7 @@ export function TaskActions(props: TaskActionsProps) {
             subject={subject}
             icon={mine ? VERBS.handBack : VERBS.take}
             actRef={mineButton}
-            onClick={() => void takeOrHandBack()}
+            onClick={() => void setOwner(mine ? null : me)}
           />
         )}
         {canGive && (
@@ -131,10 +164,7 @@ export function TaskActions(props: TaskActionsProps) {
             icon={VERBS.assign}
             actRef={giveButton}
             opens
-            onClick={() => {
-              setFailed(null);
-              setOpen("give");
-            }}
+            onClick={opens("give")}
           />
         )}
         {closing !== null && (
@@ -144,10 +174,7 @@ export function TaskActions(props: TaskActionsProps) {
             icon={VERBS.done}
             actRef={closeButton}
             opens
-            onClick={() => {
-              setFailed(null);
-              setOpen("close");
-            }}
+            onClick={opens("close")}
           />
         )}
       </span>
@@ -181,7 +208,7 @@ export function TaskActions(props: TaskActionsProps) {
           />
         )}
       </Suspense>
-      {failed !== null && <Refusal inline said={errorText(tasks.owner.errors, { code: failed })} />}
+      {refusal}
     </>
   );
 }
@@ -206,22 +233,14 @@ export function TakeButton({
   mayOwn: boolean;
   onOwner: (owner: string | null) => void;
 }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
+  const { busy, setOwner, refusal } = useOwning({ group, task, subject }, onOwner);
   if (owner !== null || !mayOwn || me === null || !staff.includes(me)) return null;
-  const take = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await tasksApi.setTaskOwner(group, task.id, me);
-      if (answer.ok) onOwner(answer.body.owner);
-      else setFailed(answer.code);
-    });
   return (
     <>
-      <RowButton icon={VERBS.take} busy={busy} onClick={() => void take()}>
+      <RowButton icon={VERBS.take} busy={busy} onClick={() => void setOwner(me)}>
         {named(tasks.owner.take, subject)}
       </RowButton>
-      {failed !== null && <Refusal inline said={errorText(tasks.owner.errors, { code: failed })} />}
+      {refusal}
     </>
   );
 }

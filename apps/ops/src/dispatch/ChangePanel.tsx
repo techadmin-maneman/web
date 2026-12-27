@@ -1,11 +1,9 @@
 // A visit on the board cancelled, closed by hand, or its technician let in past the geofence, each in its own panel
-// (./DispatchScreen.tsx), and what the board says once it has.
+// (./DispatchScreen.tsx). Each says what it did as it closes.
 
 import { CancelVisit, CloseVisit } from "../clients/index.ts";
 import type { Access } from "../lib/access.ts";
-import { dispatch } from "../content.ts";
 import { changeOf, idOf, nameOf, type BlockJob, type VisitChange } from "./job.ts";
-import type { Notice } from "./landing.ts";
 import { LetIn } from "./LetIn.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 
@@ -21,16 +19,6 @@ export function changeFor(job: BlockJob, access: Access): VisitChange | null {
   if (change === "cancel" && access.mayCall("POST /api/visits/{id}/cancel")) return change;
   if (change === "close" && access.mayCall("POST /api/visits/{id}/close")) return change;
   return null;
-}
-
-/** What a cancel or a close by hand did, over the board once its panel closes. */
-export function changedNotice(changing: Changing): Notice {
-  const name = nameOf(changing.job);
-  if (changing.change === "let_in") {
-    return { tone: "done", text: dispatch.landing.letIn(changing.job.technician.name, name), call: null };
-  }
-  const text = changing.change === "cancel" ? dispatch.landing.cancelled(name) : dispatch.landing.closedByHand(name);
-  return { tone: "done", text, call: null };
 }
 
 export function ChangePanel({ changing, onClose }: { changing: Changing; onClose: (changed: boolean) => void }) {

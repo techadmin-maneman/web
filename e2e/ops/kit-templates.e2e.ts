@@ -197,15 +197,19 @@ test("adds a template of tools and consumables, a box each, saying what it still
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("dialog", { name: copy.add });
   const save = form.getByRole("button", { name: copy.save });
-  await expect(save).toBeDisabled();
-  await expect(save).toHaveAccessibleDescription(copy.waits.name);
-  await form.getByLabel(copy.name, { exact: true }).fill("Barber kit");
-  await expect(save).toHaveAccessibleDescription(kits.send.waits.item);
+  const name = form.getByLabel(copy.name, { exact: true });
+  await save.click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription(copy.waits.name);
+  await name.fill("Barber kit");
+  await save.click();
+  await expect(form.getByRole("textbox").nth(1)).toBeFocused();
+  await expect(form.getByRole("textbox").nth(1)).toHaveAccessibleDescription(kits.send.waits.item);
   await form.getByLabel("Cordless clipper").fill("1");
-  await expect(save).toBeEnabled();
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("1.5");
   await expect(form).toContainText(copy.upTo(999));
-  await expect(save).toHaveAccessibleDescription(kits.send.waits.check);
+  await save.click();
+  await expect(form.getByLabel(copy.box("Bonding glue", "bottle"))).toBeFocused();
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");
   expect(await axeViolations(page)).toEqual([]);
   const sent = posted(page, "/api/kit-templates");
@@ -233,7 +237,7 @@ test("copies a template, changes one, and says where another has the name", asyn
   // On a window too short for the form, what Save came to is at the name's box, far above it.
   await page.setViewportSize({ width: 1440, height: 400 });
   await copying.getByRole("button", { name: copy.save }).click();
-  await expect(copying.getByRole("paragraph").filter({ hasText: copy.errors.name })).toBeInViewport();
+  await expect(copying.getByRole("alert").filter({ hasText: copy.errors.name })).toBeInViewport();
   await expect(copying.getByText(copy.name, { exact: true })).toBeInViewport();
   await page.keyboard.press("Escape");
 
@@ -262,7 +266,7 @@ test("deletes a template once sure", async ({ page }) => {
   const form = page.getByRole("dialog", { name: "Starter kit" });
   await form.getByRole("button", { name: deleting.label("Starter kit") }).click();
   const sent = posted(page, `/api/kit-templates/${STARTER}`, "DELETE");
-  await form.getByRole("button", { name: deleting.confirm }).click();
+  await form.getByRole("button", { name: deleting.confirm, exact: true }).click();
   await sent;
   await expect(row(page, "Starter kit")).toHaveCount(0);
   await expect(row(page, "Senior kit")).toBeVisible();
@@ -291,7 +295,8 @@ test("issues a template to each technician ticked, no more than the place holds"
   const warehouse = { kind: "warehouse", name: "" };
   await expect(form).toContainText(kits.held(3, warehouse, true));
   await glue.fill("2");
-  await expect(form.getByRole("button", { name: kits.send.send })).toBeDisabled();
+  await form.getByRole("button", { name: kits.send.send }).click();
+  await expect(glue).toBeFocused();
   await glue.fill("1");
   expect(await axeViolations(page)).toEqual([]);
   await form.getByRole("button", { name: kits.send.send }).click();
@@ -344,23 +349,27 @@ async function issuing(page: Page) {
   return page.getByRole("dialog", { name: kits.issue.title });
 }
 
-test("says what Send waits for: a technician, a quantity, or one put right", async ({ page }) => {
+test("marks what Send still needs: a technician, a quantity, or one put right", async ({ page }) => {
   await open(page);
   const form = await issuing(page);
   const send = form.getByRole("button", { name: kits.send.send });
-  await expect(send).toBeEnabled();
   await form.getByRole("checkbox", { name: "Faizan Ali" }).uncheck();
-  await expect(send).toBeDisabled();
-  await expect(send).toHaveAccessibleDescription(kits.issue.waits.technician);
+  await send.click();
+  await expect(form.getByRole("group", { name: kits.issue.people, exact: true })).toHaveAccessibleDescription(
+    kits.issue.waits.technician,
+  );
   await form.getByRole("checkbox", { name: "Faizan Ali" }).check();
   for (const box of await form.getByRole("textbox").all()) await box.fill("");
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.quantity);
+  await send.click();
+  await expect(form.getByRole("textbox").first()).toBeFocused();
+  // In the place of what the warehouse holds, until the box is filled.
+  await expect(form.getByRole("textbox").first()).toHaveAccessibleDescription(kits.send.waits.quantity);
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("4");
-  await expect(send).toHaveAccessibleDescription(kits.send.waits.check);
+  await send.click();
+  await expect(form.getByLabel(copy.box("Bonding glue", "bottle"))).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
   await form.getByLabel(copy.box("Bonding glue", "bottle")).fill("3");
-  await expect(send).toBeEnabled();
-  await expect(send).toHaveAccessibleDescription("");
+  await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0);
 });
 
 test("issued to several and refused partway, names who has theirs, and sends the rest on the next press", async ({

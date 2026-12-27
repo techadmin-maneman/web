@@ -105,7 +105,7 @@
   --table-column-fit: var(--ops-column-fit);
   --table-column-name: var(--ops-column-state);
   /* The shared boxes' widths, by what each holds (packages/ui/Field.tsx's BoxWidth). */
-  --box-figure: var(--ops-figure);
+  --box-figure: calc(var(--ops-figure) + var(--sp-12)); /* its column's figures, and a box's room at their sides */
   --screen-max: var(--ops-list);
   --box-amount: var(--ops-column-wide);
   --box-date: var(--ops-date);
@@ -170,15 +170,6 @@
   --progress-todo: var(--ui-line);
   /* A panel's figures: the name first, then the figure. */
   --figure-direction: column;
-  /* A notice: 11 by 14 px in, 10 px from its icon, on the blue wash for information. */
-  --notice-pad-y: 11px;
-  --notice-pad-x: calc(var(--sp-12) + var(--sp-2));
-  --notice-gap: var(--ops-ten);
-  --notice-info-ground: var(--console-blue-wash);
-  /* Nothing yet: 44 by 24 px in, a 44 px ring. */
-  --empty-ring: var(--tap);
-  --empty-pad-y: var(--empty-ring);
-  --empty-pad-x: var(--sp-24);
   /* A meter: 6 px, its ends rounded, on the shade, amber where it is behind. */
   --meter-height: calc(var(--sp-4) + var(--sp-2));
   --meter-track: var(--ui-shade);
@@ -222,7 +213,7 @@
   --call-score-narrow: 22rem;
   --call-words: 35rem;
   /* Its words that a draft adds: blue, in either theme. */
-  --kind-new-ground: var(--notice-info-ground);
+  --kind-new-ground: var(--console-blue-wash);
   --kind-new-edge: var(--visit-consultation-edge);
 }
 

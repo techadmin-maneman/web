@@ -3,6 +3,8 @@
 
 /* Where the hero's two buttons were, as tall as its tallest step with its longest error, so neither moves anything. */
 .form {
+  --box-typing: var(--site-focus); /* its boxes' edge, which navy would lose on the navy */
+
   container: hero-form / inline-size;
   margin-top: var(--hero-actions-gap);
   min-height: calc(var(--hero-form-min-h) + var(--hero-challenge-room));
@@ -90,9 +92,14 @@
 }
 
 /* What went wrong wraps within its row: a long line never widens the step, so nothing beside it moves. */
+.said,
+.problem {
+  contain: inline-size;
+}
+
+/* Beneath the answer's button, where no field gives it its room. */
 .problem {
   margin-top: var(--sp-8);
-  contain: inline-size;
 }
 
 /* The one line agreed under, in the hero's quieter white. */

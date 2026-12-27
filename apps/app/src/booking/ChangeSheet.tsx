@@ -160,13 +160,12 @@ export function ChangeSheet(props: {
     async (what: "move" | "cancel") => {
       setStep({ kind: "loading" });
       setProblem(null);
-      const failed = stepOfRefusal;
       if (what === "move") {
         const answer = await api.moveTerms(visit.id);
-        setStep(answer.ok ? { kind: "move", terms: answer.body } : failed(answer.code));
+        setStep(answer.ok ? { kind: "move", terms: answer.body } : stepOfRefusal(answer.code));
       } else {
         const answer = await api.cancelTerms(visit.id);
-        setStep(answer.ok ? { kind: "cancel", terms: answer.body, changed: false } : failed(answer.code));
+        setStep(answer.ok ? { kind: "cancel", terms: answer.body, changed: false } : stepOfRefusal(answer.code));
       }
     },
     [visit.id],
@@ -258,6 +257,7 @@ export function ChangeSheet(props: {
       title={shown.title}
       closeLabel={booking.close}
       held={busy}
+      says={JSON.stringify(step)} // a second tap on the way here is no answer to what it costs
       foot={shown.foot}
       onClose={() => {
         onClose(changed.current);

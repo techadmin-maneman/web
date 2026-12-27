@@ -3,7 +3,8 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { Field, FileInput } from "@maneman/ui/Field";
+import { Field } from "@maneman/ui/Field";
+import { FilePick } from "@maneman/ui/FilePick";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -27,10 +28,13 @@ export function StockPhoto({
   label,
   photoId,
   onPhoto,
+  error = null,
 }: {
   label: string;
   photoId: string | null;
   onPhoto: (id: string | null) => void;
+  /** What its form found still needed of it. */
+  error?: string | null;
 }) {
   const [busy, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
@@ -48,18 +52,18 @@ export function StockPhoto({
   const refused = failed === null ? null : errorText(copy.errors, { code: failed, fields: [] });
   return (
     <>
-      <Field label={label} className={form.field} error={refused} announce look={{ error: form.error }}>
+      <Field label={label} className={form.field} error={refused ?? error}>
         {(control) =>
           photoId === null ? (
-            <FileInput
+            <FilePick
               {...control}
-              className={form.file}
+              reading={busy}
               accept="image/jpeg,image/png,image/heic,image/webp"
               capture="environment"
               disabled={busy}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file !== undefined) void choose(file);
+              onFile={(file) => {
+                if (file === null) setFailed(null);
+                else void choose(file);
               }}
             />
           ) : (

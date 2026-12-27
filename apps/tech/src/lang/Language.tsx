@@ -2,7 +2,7 @@
 // and language switching"). Me's row is ../me/LanguageRow.tsx.
 
 import { Button } from "@maneman/ui/Button";
-import { languageNames } from "../content.ts";
+import { languageNames } from "../content/first.ts";
 import { chooseLanguage } from "./kept.ts";
 import { useLanguage, type Language } from "./language.ts";
 

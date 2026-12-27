@@ -14,7 +14,6 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ReadRow } from "@maneman/ui/RecordRows";
-import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency, inCurrencyWhole } from "@maneman/web-kit/money";
@@ -25,6 +24,7 @@ import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
+import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -32,7 +32,6 @@ import { useSaid } from "../lib/said.ts";
 import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
 import type { Claim, SupplierClaims, Orders } from "./types.ts";
-import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./purchasing.module.css";
 import { classes } from "@maneman/ui/classes";
 import { isOpenClaim } from "./open-orders.ts";
@@ -287,16 +286,13 @@ export function Claims(props: {
   const { orders, loaded } = props;
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
-  const [failure, setFailure] = useState<Failure | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const current = loaded.state === "loaded" ? loaded.value : null;
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const answered = (answer: ClaimAnswer, words: string) => {
-    if (answer.ok) {
-      props.onChanged(answer.body);
-      say(words);
-      setFailure(null);
-    } else setFailure({ code: answer.code, fields: answer.fields });
+    if (!answer.ok) return;
+    props.onChanged(answer.body);
+    say(words);
   };
   const returnsHeading = useRef<HTMLHeadingElement>(null);
   // A piece settled leaves its list, and the list goes with its last: the keyboard goes on to the title still there.
@@ -314,8 +310,14 @@ export function Claims(props: {
     // Followed once: the page read again, as when the claim has moved on, says so rather than opening it over the words.
     keepAddress(showPath("claims"));
   }, [loadedClaims, target, setOpen]);
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={props.onRetry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel titleId="claims" title={copy.claims.title}>
+        <WaitingFilters columns={columnsFor(supplierOf)} label={copy.claims.find} searches />
+        <PanelWaits loaded={loaded} onRetry={props.onRetry} />
+      </Panel>
+    );
+  }
   if (current === null) return null;
   // Back to the claim's row as its drawer closes; to the list's title for one the list leaves out.
   const close = () => {
@@ -346,7 +348,6 @@ export function Claims(props: {
       )}
       {opened !== null && <ClaimDrawer key={opened.id} claim={opened} {...inDrawer} />}
       {opened === null && open !== null && <OlderClaim key={open} id={open} {...inDrawer} />}
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (
         <Panel titleId="returned-pieces" title={copy.returns.title} headingRef={returnsHeading}>
           <ReturnedPieces pieces={current.returns} onAnswer={settled} />

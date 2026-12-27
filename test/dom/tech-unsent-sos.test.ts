@@ -9,15 +9,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { api } from "../../apps/tech/src/api.ts";
 import { safety } from "../../apps/tech/src/content.ts";
-import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
+import { onNewScreen, putAway, raiseSos, saySafe, signedOutSos, useSos } from "../../apps/tech/src/lib/sos.ts";
 import { readPosition } from "../../apps/tech/src/lib/where.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
-import { whenLetGo } from "../../packages/web-kit/page-hold.ts";
+import { whenFree } from "../../packages/web-kit/mid-act.ts";
 import { topmost } from "../../packages/ui/useModal.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
+import { renderHook } from "./render-hook.ts";
 
 /** 4:12 pm in India. */
 const TRIED = "2026-11-12T10:42:00.000Z";
@@ -229,6 +230,34 @@ describe("said", () => {
   });
 });
 
+it("never takes a later SOS for the one they said they were safe from", async () => {
+  on("today");
+  const told = Promise.withResolvers<Response>();
+  let raisedYet = 0;
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", (url, init) => {
+      if (url.endsWith("/safe")) return told.promise;
+      if (init.method !== "POST") return notTheApi();
+      raisedYet += 1;
+      const id = `5e000000-0000-4000-8000-00000000000${String(raisedYet)}`;
+      return Response.json({ ...OWN, id, sent_at: new Date().toISOString() }, { status: 201 });
+    }),
+  );
+  const { current, unmount } = renderHook(() => useSos());
+  raise();
+  await wait(4000);
+  void saySafe();
+  act(onNewScreen);
+  raise();
+  await wait(4000);
+  expect(raisedYet).toBe(2);
+  told.resolve(new Response(null, { status: 204 }));
+  await wait(0);
+  expect(current().sos).toMatchObject({ state: "sent", safe: "unsaid" });
+  unmount();
+});
+
 describe("said to have gone, as the API holds it", () => {
   const SENT = `${safety.sent("4:12 pm")}${safety.sentBody}`;
   const gone = () => sheets().map((one) => one.querySelector('[role="status"]')?.textContent);
@@ -251,13 +280,14 @@ describe("said to have gone, as the API holds it", () => {
     on("today");
     raise();
     const loadedAgain = vi.fn();
-    whenLetGo(loadedAgain);
+    whenFree(loadedAgain);
     await wait(1000);
     resolve(await raised());
     await wait(1000);
     expect(gone()).toEqual([SENT]);
     expect(loadedAgain).not.toHaveBeenCalled();
     close();
+    await wait(500);
     expect(loadedAgain).toHaveBeenCalledTimes(1);
   });
 
@@ -275,7 +305,7 @@ describe("said to have gone, as the API holds it", () => {
     on("today");
     raise();
     const loadedAgain = vi.fn();
-    whenLetGo(loadedAgain);
+    whenFree(loadedAgain);
     await wait(1000);
     held = holds(OWN);
     again[when]();
@@ -362,7 +392,7 @@ it("holds the page as the app opens, from before ops are asked what became of it
   held = () => promise;
   on("today");
   const loadedAgain = vi.fn();
-  whenLetGo(loadedAgain);
+  whenFree(loadedAgain);
   await wait(3000);
   expect(sheets()).toHaveLength(0);
   expect(loadedAgain).not.toHaveBeenCalled();
@@ -372,6 +402,7 @@ it("holds the page as the app opens, from before ops are asked what became of it
   expect(said()).toBe(NOT_SENT);
   expect(loadedAgain).not.toHaveBeenCalled();
   close();
+  await wait(500);
   expect(loadedAgain).toHaveBeenCalledTimes(1);
 });
 

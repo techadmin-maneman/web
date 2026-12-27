@@ -10,6 +10,8 @@ import { fakeServiceInstead, type Instead } from "./fake-service-instead.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { JOB_ID, type Step } from "./fixtures.ts";
 import { ago, startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
+import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
+import { wrappedButtons } from "../wrapped-buttons.ts";
 
 const copy = steps.serviceInstead;
 const PRICE = 120_000;
@@ -93,6 +95,22 @@ test.describe("changing it", () => {
     await expect(page.getByText(ownPatch.agreed)).toHaveCount(0);
   });
 
+  test("keeps the word whole while it is sent, on the narrowest phone and in larger text", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await atTheDemo(page);
+    await page.route("**/service-instead", (route) =>
+      route.request().method() === "POST" ? new Promise<never>(() => undefined) : route.fallback(),
+    );
+    await sayYes(page);
+    await expect(sureOf(page).getByRole("button", { name: copy.changing })).toBeVisible();
+    const broken = async () => (await wrappedButtons(page)).filter((each) => each.includes(copy.changing));
+    expect(await broken()).toEqual([]);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "130%";
+    });
+    expect(await broken()).toEqual([]);
+  });
+
   test("is offered on the first task alone, and under All steps until the visit closes", async ({ page }) => {
     await atTheDemo(page);
     await stepAction(page).click();
@@ -161,10 +179,10 @@ test.describe("not changed", () => {
     fake.online = false;
     await context.setOffline(true);
     await sureOf(page).getByRole("button", { name: copy.change }).click();
-    await expect(sheetOf(page)).toContainText(copy.failed.offline);
+    // The question stays, with why above its buttons.
+    await expect(sureOf(page).getByRole("alert")).toContainText(copy.failed.offline);
     fake.online = true;
     await context.setOffline(false);
-    await sheetOf(page).getByRole("button", { name: copy.change }).click();
     await sureOf(page).getByRole("button", { name: copy.change }).click();
     await expect(page.getByText(ownPatch.waiting).first()).toBeVisible();
   });
@@ -263,4 +281,20 @@ test.describe("its payment link", () => {
       steps.cannotService.linkCloses,
     );
   });
+});
+
+test("a second tap on what asks changes no visit into a service", async ({ page }) => {
+  await atTheDemo(page);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") writes.push(request.url());
+  });
+  for (const after of SECOND_TAPS) {
+    await opens(page).click();
+    await tapTwice(page, sheetOf(page).getByRole("button", { name: copy.change }), after);
+    await expect(sureOf(page), `${String(after)} ms`).toBeVisible();
+    await sureOf(page).getByRole("button", { name: copy.sure.no }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  expect(writes).toEqual([]);
 });

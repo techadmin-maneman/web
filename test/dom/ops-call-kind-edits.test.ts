@@ -14,10 +14,12 @@ import { ANSWERS_OUR_LINE, newKind, type KindChange } from "../../src/policy/cal
 import { contractChecked } from "./contract-fetch.ts";
 import { NOT_TRIED } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { alerts, buttonIn, choose, linksIn, nameOf, press, settle, top, type } from "./in-a-drawer.ts";
 
-const ASHA = "asha@team.test";
-const ROHIT = "rohit@team.test";
+drawMessages();
+
+const [ASHA, ROHIT] = ["asha@team.test", "rohit@team.test"] as const;
 const NOW = "2026-12-20T11:02:00.000Z";
 /** Said of one part, or of one answer or line of several. */
 const replacesIt = copy.first.replace(["brief"]);

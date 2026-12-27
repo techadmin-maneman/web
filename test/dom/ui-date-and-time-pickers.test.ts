@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { addMonths, firstMonth, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
+import { ICONS } from "../../packages/brand/icons.ts";
 import { DateRange, DateRangeField } from "../../packages/ui/DateRange.tsx";
 import { TimePicker } from "../../packages/ui/TimePicker.tsx";
 import { chooseDays, openPanel } from "./pickers.ts";
@@ -98,6 +99,18 @@ describe("a date range", () => {
   ])("says %o as “%s”", (range, words) => {
     draw(range);
     expect(page.querySelector("button")?.textContent).toBe(words);
+  });
+
+  it("has the arrow of the lists beside it until its cross stands there", () => {
+    const arrow = () => page.querySelector(`path[d="${ICONS.selectArrow}"]`);
+    draw({ from: "", to: "" });
+    expect(arrow()).not.toBeNull();
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    draw({ from: "2026-12-14", to: "2026-12-20" });
+    expect(arrow()).toBeNull();
   });
 
   it("has nothing to clear where its days are always chosen", () => {
@@ -441,6 +454,10 @@ describe("a time picker", () => {
       typing?.focus();
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(typing, "11");
       typing?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    // Its half second, which no press is taken in (packages/ui/useRead.ts).
+    await vi.waitFor(() => {
+      expect(sheet?.hasAttribute("data-unread")).toBe(false);
     });
     pressed(time("2:30 pm"));
     expect(taken).toEqual(["14:30"]);

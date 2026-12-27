@@ -39,6 +39,18 @@ export function changed(said: string): string {
 /** Whether a refusal's words are one `changed` named. */
 export const isChanged = (said: string): boolean => CHANGED.has(said);
 
+/** The refusals that say only that no answer came: the write may have been made. */
+const UNCONFIRMED = new Set<string>();
+
+/** A refusal whose write may have been made all the same, so it is looked at before it is sent again (./Refusal.tsx). */
+export function unconfirmed(said: string): string {
+  UNCONFIRMED.add(said);
+  return said;
+}
+
+/** Whether a refusal's words are ones `unconfirmed` named. */
+export const isUnconfirmed = (said: string): boolean => UNCONFIRMED.has(said);
+
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;
 
@@ -57,6 +69,22 @@ export const states = {
   retry: "Try again",
   /** The failed call's reference, to quote to the developers. */
   ref: { label: "Ref", copy: "Copy", copied: "Copied" },
+} as const;
+
+/** What did not come or go, beside the button that tries again: the button says so, so the words do not. */
+export function withoutRetry(words: string, retry: string): string {
+  const [stop] = [".", "।"].filter((mark) => words.endsWith(` ${retry}${mark}`));
+  return stop === undefined ? words : words.slice(0, -` ${retry}${stop}`.length);
+}
+
+/** What the message at the foot of the window says of a change (./say.ts), and its way back, its second try or a look. */
+export const SAID = {
+  saved: EDITING.saved,
+  added: "Added",
+  removed: "Removed",
+  undo: "Undo",
+  again: states.retry,
+  check: "Check again",
 } as const;
 
 /** A long table's search, its lists, its count and its next page (./TableTools.tsx). */
@@ -93,6 +121,9 @@ export const tables = {
   /** A row sent whose answer never came: it may have gone through. */
   unconfirmed: "1 not confirmed. Check before trying again.",
 } as const;
+
+/** The upload box (./FilePick.tsx). */
+export const files = { choose: "Choose a file", remove: "Remove" } as const;
 
 /** How many names a question gives before it counts the rest. */
 const NAMES_MOST = 5;
@@ -134,7 +165,7 @@ export const review = {
   nothing: "No changes.",
 } as const;
 
-/** Beneath a box for someone's own words, how much room is left (./WordsField.tsx). */
+/** Beneath a box for someone's own words, how much room is left (./text-area.tsx). */
 export const charactersLeft = (count: number) =>
   count === 1 ? "1 character left" : `${quantity(count)} characters left`;
 
@@ -144,3 +175,9 @@ export const charactersLeft = (count: number) =>
  * before.
  */
 export const DISMISS = { cancel: "Cancel", keep: "Keep it", back: "Back" } as const;
+
+/** A line that asks and then says more, as a question's title and its words: "Delete Bandra?", "This can't be undone." */
+export function askedIn(line: string): readonly [title: string, body: string | undefined] {
+  const [, title, body] = /^(.*?\?)\s+(.+)$/s.exec(line) ?? [];
+  return title === undefined ? [line, undefined] : [title, body];
+}

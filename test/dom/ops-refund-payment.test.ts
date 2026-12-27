@@ -101,7 +101,10 @@ describe("refunding a payment from the console", () => {
   it("starts at all that is left, and sends all of it with no amount named", async () => {
     await openDrawer();
     expect(boxOf(copy.refundAmount)?.value).toBe("30000");
-    expect(button(copy.refundConfirm(rupees(3_000_000)))?.disabled).toBe(true);
+    // Pressed with no reason, nothing goes back and the box is marked.
+    await press(copy.refundConfirm(rupees(3_000_000)));
+    expect(posted).toEqual([]);
+    expect(boxOf(copy.refundReason)?.getAttribute("aria-invalid")).toBe("true");
     type(copy.refundReason, "Paid twice for the same fit");
     await press(copy.refundConfirm(rupees(3_000_000)));
     expect(posted).toEqual([{ reason: "Paid twice for the same fit", key: KEY, seen: PAYMENT.refunds }]);
@@ -160,11 +163,14 @@ describe("refunding a payment from the console", () => {
     await openDrawer();
     type(copy.refundReason, "Goodwill");
     type(copy.refundAmount, "30000.01");
-    expect(button(copy.refundConfirm(rupees(3_000_000)))?.disabled).toBe(true);
+    await press(copy.refundConfirm(rupees(3_000_000)));
     expect(document.body.textContent).toContain(copy.refundAmountOver(rupees(3_000_000)));
     type(copy.refundAmount, "0");
-    expect(button(copy.refundConfirm(rupees(3_000_000)))?.disabled).toBe(true);
+    await press(copy.refundConfirm(rupees(3_000_000)));
     expect(document.body.textContent).toContain(copy.refundAmountNone);
+    type(copy.refundAmount, "");
+    await press(copy.refundConfirm(rupees(3_000_000)));
+    expect(boxOf(copy.refundAmount)?.getAttribute("aria-invalid")).toBe("true");
     expect(posted).toEqual([]);
   });
 });

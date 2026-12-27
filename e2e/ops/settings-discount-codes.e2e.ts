@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { wrappedButtons } from "../wrapped-buttons.ts";
 import { DISCOUNT_CODES, empty, fails, json, keeping } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { askedIn, tables } from "../../packages/ui/words.ts";
 
 // Discount codes (docs/decisions/0108-discount-codes.md), which no board draws. A row opens its code's record, where
 // it is switched off, or changed and deleted while no booking has used it
@@ -17,14 +18,14 @@ test.describe("the discount codes", () => {
   test("finds codes by how they begin as it is typed, with no Find to press", async ({ page }) => {
     await open(page, "/settings/discount-codes");
     const asked = page.waitForRequest((request) => request.url().includes("/api/discount-codes?code=DIW"));
-    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("DIW");
+    await page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find }).fill("DIW");
     await asked;
     await expect(page.getByRole("button", { name: copy.findButton, exact: true })).toHaveCount(0);
   });
   test("fills the line with the search on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/settings/discount-codes");
-    const search = page.getByRole("search", { name: copy.find }).getByLabel(copy.find);
+    const search = page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find });
     await expect(search).toBeVisible();
     const [box, panel] = await Promise.all([
       search.boundingBox(),
@@ -52,7 +53,7 @@ test.describe("the discount codes", () => {
       "GET /api/discount-codes": (route) =>
         json(route.request().url().includes("code=") ? { ...DISCOUNT_CODES, codes: typo } : DISCOUNT_CODES)(route),
     });
-    await page.getByRole("search", { name: copy.find }).getByLabel(copy.find).fill("TYP");
+    await page.getByRole("search", { name: copy.find }).getByRole("searchbox", { name: copy.find }).fill("TYP");
     const views = page.getByRole("radiogroup", { name: copy.views.label });
     const chip = (name: string) => views.getByRole("radio").filter({ hasText: name });
     await expect(chip(copy.views.all)).toContainText("1");
@@ -211,11 +212,52 @@ test.describe("the discount codes", () => {
     await view(page, copy.views.all).click();
     const record = await recordOf(page, "TYPO10");
     await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
-    await expect(record.getByText(deleting.warning("TYPO10"))).toBeVisible();
+    for (const said of askedIn(deleting.warning("TYPO10"))) {
+      await expect(record.locator("[data-question]")).toContainText(said ?? "");
+    }
     await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
 
     await expect(page.getByRole("status").filter({ hasText: settingsCopy.discountCodes.deleted })).toBeVisible();
     await expect(row(page, "TYPO10")).toHaveCount(0);
+  });
+
+  test("shows the whole of a refused delete above the foot, on a phone", async ({ page }) => {
+    const id = DISCOUNT_CODES.codes.find((code) => code.code === "TYPO10")?.id ?? "";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "/settings/discount-codes", {
+      [`POST /api/discount-codes/${id}/delete` as const]: fails(409, "in_use"),
+    });
+    await view(page, copy.views.all).click();
+    const record = await recordOf(page, "TYPO10");
+    await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
+    await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
+    await expect(record.getByRole("alert")).toBeVisible();
+    const clear = () =>
+      record.locator("[data-question]").evaluate((question) => {
+        const foot = question.closest("dialog")?.querySelector("[data-panel-foot]")?.getBoundingClientRect().top ?? 0;
+        return Math.round(foot - question.getBoundingClientRect().bottom);
+      });
+    await expect.poll(clear).toBeGreaterThanOrEqual(16);
+  });
+
+  test("says a code is being deleted in one line, at a desk and on a phone, the button no taller", async ({ page }) => {
+    const id = DISCOUNT_CODES.codes.find((code) => code.code === "TYPO10")?.id ?? "";
+    await open(page, "/settings/discount-codes", {
+      [`POST /api/discount-codes/${id}/delete` as const]: () => new Promise<never>(() => undefined),
+    });
+    await view(page, copy.views.all).click();
+    const record = await recordOf(page, "TYPO10");
+    await record.getByRole("button", { name: deleting.label("TYPO10") }).click();
+    const yes = record.getByRole("button", { name: deleting.confirm, exact: true });
+    const before = await yes.boundingBox();
+    await yes.click();
+    const busy = record.getByRole("button", { name: deleting.sending });
+    await expect(busy).toBeVisible();
+    expect(await busy.boundingBox()).toEqual(before);
+    const wrapped = async () => (await wrappedButtons(page)).filter((each) => each.includes(deleting.sending));
+    expect(await wrapped()).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await wrapped()).toEqual([]);
   });
 
   test("changes the terms of a code no booking has used, in its record, its text kept", async ({ page }) => {

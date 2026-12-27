@@ -179,16 +179,19 @@ test("reaches the client’s visits from the case", async ({ page }) => {
 });
 
 // "Charge or waive, with a reason": charging was once one click, with no reason and no second look.
-test("offers neither ruling until a reason is written", async ({ page }) => {
+test("takes neither ruling until a reason is written", async ({ page }) => {
   await open(page);
   const first = caseOf(page, FIRST);
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.waive })).toBeDisabled();
-  // Charge is in words, so its tip on a pointer's rest says only what it waits for.
-  await first.getByRole("button", { name: opsCopy.noShows.queue.charge }).hover();
-  await expect(page.locator("[popover]")).toHaveText(WAITING_FOR.reason);
-  await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("   ");
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge })).toBeDisabled();
+  const reason = first.getByLabel(opsCopy.noShows.queue.reason.label);
+  const { charge, waive } = opsCopy.noShows.queue;
+  await reason.fill("   ");
+  for (const ruling of [charge, waive]) {
+    await first.getByRole("button", { name: ruling, exact: true }).click();
+    await expect(reason, ruling).toBeFocused();
+    await expect(reason, ruling).toHaveAccessibleDescription(new RegExp(WAITING_FOR.reason));
+    // Neither asked about nor sent.
+    await expect(page.getByRole("dialog"), ruling).toHaveCount(0);
+  }
 });
 
 // The charge was once asked about with no figure: "Charge X for the visit of Fri 2 Oct?".
@@ -198,9 +201,9 @@ test("asks once more before it charges, with what it keeps, and sends the reason
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("Delivered the evening before; nobody came down");
   await first.getByRole("button", { name: opsCopy.noShows.queue.charge, exact: true }).click();
 
-  const confirm = first.getByRole("group", { name: "Keep all Rs. 2,360 paid?" });
-  await expect(confirm).toBeFocused();
-  await expect(confirm).toHaveAccessibleDescription(opsCopy.noShows.queue.confirm.who);
+  const confirm = page.getByRole("dialog", { name: "Keep all Rs. 2,360 paid?" });
+  await expect(confirm.getByRole("button", { name: opsCopy.noShows.queue.back })).toBeFocused();
+  await expect(confirm.getByRole("group")).toHaveAccessibleDescription(opsCopy.noShows.queue.confirm.who);
   const sent = page.waitForRequest((request) => request.url().includes("/decision") && request.method() === "POST");
   await confirm.getByRole("button", { name: opsCopy.noShows.queue.confirmCharge }).click();
   expect((await sent).postDataJSON()).toEqual({
@@ -222,11 +225,13 @@ test("says what a charge keeps and what it refunds, and what it keeps of a credi
   };
 
   await ask({ paid: 3_000_000, kept: 400_000, credit_kept: false });
-  await expect(first.getByText("Keep Rs. 4,000 of the Rs. 30,000 paid, and refund Rs. 26,000?")).toBeVisible();
-  await first.getByRole("button", { name: opsCopy.noShows.queue.back }).click();
+  await expect(
+    page.getByRole("dialog").getByText("Keep Rs. 4,000 of the Rs. 30,000 paid, and refund Rs. 26,000?"),
+  ).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: opsCopy.noShows.queue.back }).click();
 
   await ask({ paid: 0, kept: 0, credit_kept: true });
-  await expect(first.getByText(opsCopy.noShows.queue.confirm.keepsCredit)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(opsCopy.noShows.queue.confirm.keepsCredit)).toBeVisible();
 });
 
 test("sends no charge until it knows what the charge keeps", async ({ page }) => {
@@ -235,8 +240,10 @@ test("sends no charge until it knows what the charge keeps", async ({ page }) =>
   const first = caseOf(page, FIRST);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("Nobody came down");
   await first.getByRole("button", { name: opsCopy.noShows.queue.charge, exact: true }).click();
-  await expect(first.getByText("Couldn’t calculate the charge.")).toBeVisible();
-  await expect(first.getByRole("button", { name: opsCopy.noShows.queue.confirmCharge })).toBeDisabled();
+  await expect(page.getByRole("dialog").getByText("Couldn’t calculate the charge.")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: opsCopy.noShows.queue.confirmCharge }),
+  ).toBeDisabled();
 });
 
 // After a charge the page once still said "Nothing was charged today", and the case was gone.
@@ -318,7 +325,7 @@ test("sends nothing when the charge is taken back, and hands the keyboard to Cha
   const first = caseOf(page, FIRST);
   await first.getByLabel(opsCopy.noShows.queue.reason.label).fill("Delivered the evening before");
   await first.getByRole("button", { name: opsCopy.noShows.queue.charge, exact: true }).click();
-  await first.getByRole("button", { name: opsCopy.noShows.queue.back }).click();
+  await page.getByRole("dialog").getByRole("button", { name: opsCopy.noShows.queue.back }).click();
   await expect(first.getByRole("button", { name: opsCopy.noShows.queue.charge, exact: true })).toBeFocused();
   expect(sent).toBe(0);
 });

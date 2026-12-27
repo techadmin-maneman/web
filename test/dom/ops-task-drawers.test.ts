@@ -13,6 +13,7 @@ import { rupees } from "../../packages/web-kit/money.ts";
 import { CLOSABLE_TASK_GROUPS, TASK_GROUPS, type TaskGroup } from "../../src/policy/tasks.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 const ID = "96000000-0000-4000-8000-000000000071";
@@ -42,6 +43,8 @@ const taskOf = (facts: Task["facts"]): Task => ({
 /** A task of the group: its drawers read nothing else of its facts, but a refund's. */
 const oneOf = (group: TaskGroup): Task =>
   taskOf(group === "payment_to_refund" ? REFUND_LEFT : ({ group } as Task["facts"]));
+
+drawMessages();
 
 let page: HTMLDivElement;
 let root: Root;
@@ -126,6 +129,31 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("a press that was refused", () => {
+  it("is not offered again once the task is being given to someone", async () => {
+    act(() => {
+      root.render(
+        createElement(TaskActions, {
+          ...{
+            group: "recall_call",
+            task: oneOf("recall_call"),
+            subject: SUBJECT,
+            owner: null,
+            me: ANIL,
+            staff: [ANIL],
+          },
+          ...{ mayOwn: true, closable: true, onOwner, onClosed },
+        }),
+      );
+    });
+    refusal = { status: 503, code: "unavailable" };
+    await press(opener(tasks.owner.take));
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(SUBJECT);
+    await press(opener(tasks.owner.give));
+    expect(document.querySelector("[data-messages] [role=alert]")).toBeNull();
+  });
+});
+
 describe("a task’s own drawers", () => {
   it.each(TASK_GROUPS)("gives a %s task to someone", async (group) => {
     show(oneOf(group));
@@ -144,7 +172,10 @@ describe("a task’s own drawers", () => {
       show(oneOf(group));
       const words = closeWords(group);
       await press(opener(words.open));
-      expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+      // Pressed with no reason, it sends nothing and marks the box.
+      await press(buttonIn(drawer(), tasks.close.confirm));
+      expect(sent).toEqual([]);
+      expect(boxOf(words.label)?.getAttribute("aria-invalid")).toBe("true");
       fill(words.label, "  Settled on a call. ");
       await press(buttonIn(drawer(), tasks.close.confirm));
       expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/close`, body: { reason: "Settled on a call." } }]);
@@ -181,7 +212,9 @@ describe("closing what a failed refund left to send", () => {
     show(taskOf(REFUND_LEFT));
     await press(opener(refund.open));
     expect(drawer()?.textContent).toContain(tasks.formSub(SUBJECT, tasks.notSent(rupees(200_000))));
-    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([]);
+    expect(boxOf(refund.label)?.getAttribute("aria-invalid")).toBe("true");
     fill(refund.label, refund.agreed);
     expect(boxOf(refund.ownWords)).toBeNull();
     await press(buttonIn(drawer(), tasks.close.confirm));
@@ -193,7 +226,11 @@ describe("closing what a failed refund left to send", () => {
     show(taskOf(REFUND_LEFT));
     await press(opener(refund.open));
     fill(refund.label, "own");
-    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([]);
+    // The box still empty is the one marked, not the choice made.
+    expect(boxOf(refund.ownWords)?.getAttribute("aria-invalid")).toBe("true");
+    expect(boxOf(refund.label)?.getAttribute("aria-invalid")).toBeNull();
     fill(refund.ownWords, "Kept for the next visit.");
     fill(refund.label, refund.agreed);
     fill(refund.label, "own");

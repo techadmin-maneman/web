@@ -3,6 +3,7 @@
 // failed (ADR 0273). A phone keeps the list it got with the job and an item taken off is kept, so older records still
 // read. Until ops save a list, src/config/job-sheet.ts's stands.
 
+import { Panel } from "@maneman/ui/Panel";
 import { Field, Select } from "@maneman/ui/Field";
 import { Stack } from "@maneman/ui/Layout";
 import { Toolbar } from "@maneman/ui/Toolbar";
@@ -12,7 +13,7 @@ import { type JobSheet as Sheet, type VisitType } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { ListEditor, ListRead } from "./ListEditor.tsx";
 import { settingsApi } from "./settings-api.ts";
 
@@ -91,41 +92,61 @@ function ReasonLists({ current, onSaved }: { current: Sheet; onSaved: (sheet: Sh
   );
 }
 
+/** Which kind of visit the checklist is for. */
+function KindChoice(props: {
+  readonly kinds: readonly VisitType[];
+  readonly kind: VisitType;
+  readonly onKind: (kind: VisitType) => void;
+  readonly waiting?: boolean;
+}) {
+  return (
+    <Toolbar label={copy.title} waiting={props.waiting ?? false}>
+      <Field label={copy.kind} labelHidden>
+        {(control) => (
+          <Select
+            {...control}
+            pill
+            width="choice"
+            value={props.kind}
+            onChange={(event) => {
+              const chosen = props.kinds.find((each) => each === event.target.value);
+              if (chosen !== undefined) props.onKind(chosen);
+            }}
+          >
+            {props.kinds.map((each) => (
+              <option key={each} value={each}>
+                {typeName(each)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </Toolbar>
+  );
+}
+
 export function JobSheet() {
   const [loaded, retry, setSheet] = useLoad(settingsApi.jobSheet);
   const [kind, setKind] = useState<VisitType>("service");
   const access = useAccess();
   const mayChangeChecklists = access.mayCall("POST /api/job-sheet/checklists/{visit_type}");
 
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Stack>
+        <KindChoice kinds={[kind]} kind={kind} onKind={setKind} waiting />
+        <Panel titleId="checklist" title={copy.checklist(typeName(kind))}>
+          <PanelWaits loaded={loaded} onRetry={retry} />
+        </Panel>
+      </Stack>
+    );
+  }
   const current = loaded.value;
   const checklist = current.checklists.find((each) => each.visit_type === kind);
 
   return (
     <Stack>
-      <Toolbar label={copy.title}>
-        <Field label={copy.kind} labelHidden>
-          {(control) => (
-            <Select
-              {...control}
-              pill
-              width="choice"
-              value={kind}
-              onChange={(event) => {
-                const chosen = current.checklists.find((each) => each.visit_type === event.target.value);
-                if (chosen !== undefined) setKind(chosen.visit_type);
-              }}
-            >
-              {current.checklists.map((each) => (
-                <option key={each.visit_type} value={each.visit_type}>
-                  {typeName(each.visit_type)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </Toolbar>
+      <KindChoice kinds={current.checklists.map((each) => each.visit_type)} kind={kind} onKind={setKind} />
       {checklist !== undefined && !mayChangeChecklists && (
         <ListRead title={copy.checklist(typeName(kind))} list={checklist} />
       )}

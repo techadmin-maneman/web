@@ -4,6 +4,7 @@
 .tools {
   /* Its notes start at the strip's own edge, as the search and the rows under it do. */
   --note-inset: 0;
+  --state-inset: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -82,7 +83,7 @@
 .use {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
+  gap: var(--field-gap);
 }
 
 /* Their use of the site and the app named over it, as a field's label names its box ("Move to" just above). */
@@ -306,9 +307,4 @@
   align-items: center;
   margin-left: auto;
   gap: var(--sp-8);
-}
-
-/* A mobile number's box as far beneath its label as every other box. */
-.mobile {
-  margin-top: var(--sp-8);
 }

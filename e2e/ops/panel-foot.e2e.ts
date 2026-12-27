@@ -51,16 +51,26 @@ const ENDS: readonly Ends[] = [
   },
 ];
 
-/** The least room between a panel's foot and the last words in it, or the last box with an edge set in from its sides. */
+/**
+ * The least room between a panel's foot and the last words in it, or the last box set in from its sides: one with an edge,
+ * or with a ground unlike what it stands on.
+ */
 const roomBeneath = (panel: Locator): Promise<number> =>
   panel.evaluate((section) => {
     const its = section.getBoundingClientRect();
+    const CLEAR = "rgba(0, 0, 0, 0)";
+    const groundOf = (each: Element | null): string => {
+      if (each === null) return CLEAR;
+      const { backgroundColor } = getComputedStyle(each);
+      return backgroundColor === CLEAR ? groundOf(each.parentElement) : backgroundColor;
+    };
     const bottoms = [...section.querySelectorAll("*")].flatMap((each) => {
       const box = each.getBoundingClientRect();
       // A title that is read and not shown is a pixel wide, its words running down past it.
       if (box.height === 0 || box.width <= 1 || !each.checkVisibility()) return [];
       const { borderBottomWidth, borderLeftWidth } = getComputedStyle(each);
-      const isBox = borderBottomWidth !== "0px" && borderLeftWidth !== "0px" && box.left - its.left > 2;
+      const hasEdge = borderBottomWidth !== "0px" && borderLeftWidth !== "0px";
+      const isBox = box.left - its.left > 2 && (hasEdge || groundOf(each) !== groundOf(each.parentElement));
       const words = [...each.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
       const lines = words.flatMap((node) => {
         const range = document.createRange();

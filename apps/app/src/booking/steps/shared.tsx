@@ -83,7 +83,11 @@ export function Frame(props: {
         </>
       )}
       <div className={styles.body}>{props.children}</div>
-      {props.footer !== undefined && <div className={styles.footer}>{props.footer}</div>}
+      {props.footer !== undefined && (
+        <div className={styles.footer} data-panel-foot="">
+          {props.footer}
+        </div>
+      )}
     </>
   );
 }

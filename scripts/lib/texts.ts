@@ -94,6 +94,7 @@ export function copyFiles(root: string): { path: string; source: string }[] {
     "apps/ops/src/content.ts",
     ...filesUnder(root, "apps/ops/src/content", [".ts"]),
     "apps/tech/src/content.ts",
+    ...filesUnder(root, "apps/tech/src/content", [".ts"]),
     ...filesUnder(root, "site/src/content", [".ts"]),
     ...filesUnder(root, "site/src/components", [".astro"]),
     ...filesUnder(root, "src/config", [".ts"]).filter(

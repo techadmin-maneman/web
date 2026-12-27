@@ -313,10 +313,7 @@ test("gives the keyboard to the heading once a step is removed", async ({ page }
   await open(page, OPEN, (on) => ({ "POST /api/flows/{id}/draft": takes(on, without) }));
   await at(page, "follow_up").click();
   await button(page, words.remove.step).click();
-  await button(
-    page.getByRole("alertdialog").or(page.getByRole("dialog", { name: words.remove.asks })),
-    words.remove.step,
-  ).click();
+  await button(page.getByRole("group", { name: words.remove.asks }), words.remove.step).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
@@ -367,7 +364,7 @@ test("adds a wait where it was asked for, and gives the keyboard back", async ({
   await add(page, "wait");
   const drawer = drawerOf(page, words.add.wait);
   await button(drawer, words.add.wait).click();
-  await expect(drawer.getByRole("paragraph").filter({ hasText: words.length(0, 365) })).toBeVisible();
+  await expect(drawer.getByRole("alert").filter({ hasText: words.length(0, 365) })).toBeVisible();
   expect(server.sent).toEqual([]);
   await box(drawer, drawers.comesAfter).selectOption({ label: drawers.theStart });
   await drawer.getByRole("textbox").or(drawer.getByRole("spinbutton")).fill("4");

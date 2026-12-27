@@ -1,71 +1,65 @@
-/*
- * A question before a tap that cannot be taken back, at the foot of the column
- * on the ink-night ground (./Sheet.tsx). Both answers are
- * full width, the way back last, where the thumb is. On paper, the way
- * back is the filled one, first unless the question puts it last (safeLast).
- */
+/* The one question (./ConfirmSheet.tsx): its words, wherever it stands, and its two answers side by side in a sheet. */
 
 @layer base, ui;
 
 @layer ui {
-  .sheet {
-    min-height: 0;
-    padding: var(--sp-24) var(--sp-20) calc(var(--sp-24) + env(safe-area-inset-bottom));
-    overflow-y: auto;
-    border-top: var(--hairline) solid var(--ink-line);
-    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    background: var(--ink-deep);
-    color: var(--on-ink);
-  }
-
   .title {
     margin: 0;
-    color: var(--on-ink);
-  }
-
-  .body {
-    margin: var(--sp-12) 0 var(--sp-24);
-    color: var(--ink-soft);
-  }
-
-  .yes,
-  .no {
-    width: 100%;
-  }
-
-  .no {
-    margin-top: var(--sp-12);
-  }
-
-  .paper {
-    border-top-color: var(--ui-line);
-    background: var(--sheet-ground);
-    color: var(--sheet-text);
-  }
-
-  /* On paper, at the prototype's sizes: a 20 px title in the strong ink, a 15 px line, the answers 8 px apart. */
-  .paper .title {
     color: var(--ui-title);
   }
 
-  .paper .body {
-    margin: var(--sp-12) 0 var(--sp-16);
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+    margin-top: calc(var(--sp-4) + var(--sp-2));
+  }
+
+  .body,
+  .change {
+    margin: 0;
+  }
+
+  .body {
     color: var(--ui-text-soft);
   }
 
-  /* A question with no line under it: the answers as far below the title as they stand below a line. */
-  .title + .answers {
-    margin-top: var(--sp-16);
+  /* What it is now, an arrow and what it would be, on one line where they fit. */
+  .change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--sp-12);
+  }
+
+  .change svg {
+    flex-shrink: 0;
+  }
+
+  .now,
+  .change svg {
+    color: var(--ui-text-soft);
+  }
+
+  .typed,
+  .line,
+  .warning {
+    margin: 0;
+  }
+
+  .warning {
+    color: var(--status-warning);
   }
 
   .answers {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-8);
+    margin-top: var(--sp-20);
   }
 
-  .paper .yes,
-  .paper .no {
-    margin-top: 0;
+  /* One of them would take more than two lines of half the sheet. */
+  .answers[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

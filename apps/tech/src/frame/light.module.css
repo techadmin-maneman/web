@@ -12,7 +12,7 @@
   color: var(--ui-text-soft);
 }
 
-/* Beside the bell, the words wrap once the head's title can wrap no further; the cloud keeps its size. */
+/* Where a title or the bell leaves too little, the words wrap once the head's title can wrap no further; the cloud keeps its size. */
 .wraps {
   flex-shrink: 1;
   min-width: 0;
@@ -26,15 +26,6 @@
 .stopped {
   font-weight: var(--weight-semibold);
   color: var(--ui-error);
-}
-
-.message {
-  color: var(--ui-text);
-}
-
-/* A failure's reference, on paper: soft, but read, as a reference on ink is in paper's own colour. */
-.reference {
-  color: var(--ui-text-soft);
 }
 
 /* A screen on the ink frame (./frame.module.css) drawn in the new look: a job that did not load (./JobFailed.tsx), the

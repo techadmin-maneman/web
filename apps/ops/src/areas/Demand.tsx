@@ -7,7 +7,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { useLoad } from "@maneman/ui/useLoad";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";

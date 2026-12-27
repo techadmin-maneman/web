@@ -77,7 +77,9 @@ export function CardFrame({
         </div>
         {safety !== undefined && <Safety jobId={safety} className={styles.safety} />}
       </header>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body} data-page-end="">
+        {children}
+      </div>
       {foot !== null && <ActionBar helper={helper}>{foot}</ActionBar>}
     </main>
   );

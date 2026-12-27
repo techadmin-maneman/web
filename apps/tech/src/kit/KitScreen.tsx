@@ -241,9 +241,9 @@ export function KitScreen() {
           </h1>
           {readAt !== null && <p className={typeLook("secondary", styles.updated)}>{copy.updated(clock(readAt))}</p>}
         </div>
-        <SyncLabel />
+        <SyncLabel wraps />
       </header>
-      {kit === null && loaded.state === "loading" && <Loading onPaper />}
+      {kit === null && loaded.state === "loading" && <Loading onPaper shape="rows" />}
       {kit === null && loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}

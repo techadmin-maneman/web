@@ -126,7 +126,7 @@ export function OnePhoto({
             />
           )}
         </div>
-        <div className={styles.foot}>
+        <div className={styles.foot} data-panel-foot="">
           <Shutter label={copy.shutter} disabled={camera.state === "refused" || !ready} saving={busy} onTake={take} />
         </div>
       </div>

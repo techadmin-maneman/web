@@ -5,7 +5,8 @@ import { Button } from "@maneman/ui/Button";
 import { PhotoPick } from "@maneman/ui/PhotoPick";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Field, TextArea } from "@maneman/ui/Field";
+import { during } from "@maneman/web-kit/mid-act";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
 import { api, type Issue } from "../api.ts";
@@ -37,25 +38,38 @@ const photoAdded = (onChanged: () => void) => () => {
   onChanged();
 };
 
+/** Why something did not go, beneath what was pressed. */
+function Problem({ said }: { said: string }) {
+  return (
+    <p className={typeLook("secondary", styles.problem)} role="alert">
+      {said}
+    </p>
+  );
+}
+
 /** A photograph sent to the report as soon as it is picked. */
-function AddPhoto(props: { reference: string; onSent: () => void; onFailed: (code: string | null) => void }) {
+function AddPhoto(props: { reference: string; onSent: () => void }) {
   const [busy, once] = useOneAtATime();
+  const [problem, setProblem] = useState<string | null>(null);
   const send = (file: File | undefined) =>
     once(async () => {
       if (file === undefined) return;
-      const photo = await readable(file);
-      if (photo === null) {
-        props.onFailed("unread");
-        return;
-      }
-      const sent = await api.problemPhoto(props.reference, photo).catch(() => null);
-      if (sent?.ok === true) props.onSent();
-      else props.onFailed(sent?.code ?? null);
+      setProblem(null);
+      const sent = await during("keeping", async () => {
+        const photo = await readable(file);
+        return photo === null ? "unread" : api.problemPhoto(props.reference, photo).catch(() => null);
+      });
+      if (sent === "unread") setProblem(refusal("unread"));
+      else if (sent?.ok === true) props.onSent();
+      else setProblem(refusal(sent?.code ?? null));
     });
   return (
-    <PhotoPick look="words" label={issues.page.addPhoto} disabled={busy} onPick={(files) => void send(files[0])}>
-      {issues.page.addPhoto}
-    </PhotoPick>
+    <>
+      <PhotoPick look="words" label={issues.page.addPhoto} disabled={busy} onPick={(files) => void send(files[0])}>
+        {issues.page.addPhoto}
+      </PhotoPick>
+      {problem !== null && <Problem said={problem} />}
+    </>
   );
 }
 
@@ -119,20 +133,18 @@ export function IssueActions({
   const [busy, once] = useOneAtATime();
   const act = (call: () => Promise<Answer>) =>
     once(async () => {
+      setProblem(null);
       const answer = await call();
       if (!answer.ok) {
         setProblem(refusal(answer.code));
         return;
       }
-      setText("");
+      // What was typed since is not what was sent.
+      setText((now) => (now === text ? "" : now));
       setReopening(false);
-      setProblem(null);
       onChanged();
     });
   const words = text.trim();
-  const failed = (code: string | null) => {
-    setProblem(refusal(code));
-  };
   if (issue.state === "resolved" && !reopening)
     return (
       <Resolved
@@ -145,14 +157,22 @@ export function IssueActions({
     <div className={styles.actions}>
       {issue.photos > 0 && <p className={typeLook("secondary", styles.raised)}>{copy.photos(issue.photos)}</p>}
       {!reopening && issue.photos < PROBLEM_PHOTOS_MAX && (
-        <AddPhoto reference={reference} onSent={photoAdded(onChanged)} onFailed={failed} />
+        <AddPhoto reference={reference} onSent={photoAdded(onChanged)} />
       )}
-      <WordsField
-        label={reopening ? copy.againLabel : copy.update}
-        text={text}
-        max={PROBLEM_MAX_CHARS}
-        onText={setText}
-      />
+      <Field label={reopening ? copy.againLabel : copy.update}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={PROBLEM_MAX_CHARS}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       <Buttons
         reopening={reopening}
         busy={busy}
@@ -162,11 +182,7 @@ export function IssueActions({
         }
         onSorted={() => void act(() => api.problemSorted(reference))}
       />
-      {problem !== null && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {problem}
-        </p>
-      )}
+      {problem !== null && <Problem said={problem} />}
     </div>
   );
 }

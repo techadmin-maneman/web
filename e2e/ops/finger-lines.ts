@@ -1,4 +1,4 @@
-// A group's tick lines under a finger (packages/ui/field.module.css): on a touch screen each unruled line is a finger's
+// A group's tick lines under a finger (packages/ui/ticks.module.css): on a touch screen each unruled line is a finger's
 // height, each row of lines meets the row above it with no gap, and a press near a line's edge ticks that line.
 
 import type { Locator } from "@playwright/test";

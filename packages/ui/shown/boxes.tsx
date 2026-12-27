@@ -1,38 +1,23 @@
-// The library page's boxes and ticks (./LibraryPage.tsx).
+// The library page's boxes typed and chosen in (./LibraryPage.tsx).
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useId, useState } from "react";
-import { CheckRow } from "../CheckRow.tsx";
 import { CodeField } from "../CodeField.tsx";
 import {
-  Checkbox,
-  ChoiceGroup,
   ChoiceOptions,
   DateInput,
   DayInput,
   Field,
+  type FieldControl,
   Fieldset,
-  FileInput,
-  Label,
   NumberInput,
-  Radio,
   RangeInput,
   Select,
+  SelectField,
   TextArea,
+  TextField,
   TextInput,
-  type FieldControl,
 } from "../Field.tsx";
-import { SelectField, TextField } from "../FieldRows.tsx";
-import { FilePick } from "../FilePick.tsx";
 import { MobileInput } from "../MobileInput.tsx";
-import { PhotoPick } from "../PhotoPick.tsx";
-import { ScanField } from "../ScanField.tsx";
 import { SearchInput } from "../SearchInput.tsx";
-import { Stepper } from "../Stepper.tsx";
-import { Switch } from "../Switch.tsx";
-import { WordsField } from "../WordsField.tsx";
-import { Icon } from "../Icon.tsx";
-import { addresses } from "./addresses.tsx";
 import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
@@ -43,7 +28,6 @@ import {
   over,
   reached,
   shown,
-  touched,
   type Ground,
   type Sample,
 } from "./sample.tsx";
@@ -66,7 +50,7 @@ const amount = (value: string) => (control: FieldControl) => (
 
 const text = (
   ground: Ground,
-  extra: { label?: string; error?: string; value?: string; off?: boolean; width?: "amount" } = {},
+  extra: { label?: string; error?: string; value?: string; off?: boolean; locked?: boolean; width?: "amount" } = {},
 ) => (
   <Field label={extra.label ?? FIELDS.name} onInk={ground === "ink"} error={extra.error}>
     {(control) => (
@@ -74,6 +58,7 @@ const text = (
         {...control}
         onInk={ground === "ink"}
         disabled={extra.off}
+        readOnly={extra.locked}
         {...(extra.width === undefined ? {} : { width: extra.width })}
         defaultValue={extra.value ?? PEOPLE.rohan}
       />
@@ -81,8 +66,44 @@ const text = (
   </Field>
 );
 
-const tick = (props: { on?: boolean; off?: boolean; label?: string }) => (
-  <Checkbox label={props.label ?? FIELDS.tick} defaultChecked={props.on} disabled={props.off} />
+/** Two visits compared, each chosen from the days there were photographs, as Photos has them. */
+const visits = (ground: Ground) => (
+  <Kept<string> start={FIELDS.visits[1][0]}>
+    {(chosen, keep) => (
+      <Select
+        look="card"
+        onInk={ground === "ink"}
+        label={FIELDS.before}
+        shown={FIELDS.visits.find(([value]) => value === chosen)?.[1]}
+        value={chosen}
+        onChange={(event) => {
+          keep(event.target.value);
+        }}
+      >
+        <ChoiceOptions choices={FIELDS.visits} />
+      </Select>
+    )}
+  </Kept>
+);
+
+/** A list that narrows a page: all of them, or one. */
+const narrowed = (start: string) => (
+  <Kept start={start}>
+    {(chosen, keep) => (
+      <Select
+        pill
+        width="choice"
+        aria-label={FIELDS.city}
+        value={chosen}
+        onChange={(event) => {
+          keep(event.target.value);
+        }}
+      >
+        <option value="">{FIELDS.allCities}</option>
+        <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+      </Select>
+    )}
+  </Kept>
 );
 
 const dayAndNote = (
@@ -96,44 +117,43 @@ const dayAndNote = (
   </div>
 );
 
-const count = (start: number) => (
-  <Kept start={start}>
-    {(value, keep) => (
-      <Stepper
-        value={value}
-        onChange={keep}
-        max={6}
-        lessLabel={FIELDS.fewer}
-        moreLabel={FIELDS.extra}
-        said={FIELDS.stripsSaid(value)}
+const days = (more: { disabled?: boolean } = {}, error?: string) =>
+  boxed(
+    FIELDS.every,
+    (control) => (
+      <NumberInput
+        {...control}
+        {...more}
+        width="figure"
+        unit={FIELDS.days}
+        defaultValue={error === undefined ? 30 : 0}
       />
-    )}
-  </Kept>
-);
-
-function Flip({ start = false, off = false }: { start?: boolean; off?: boolean }) {
-  const id = useId();
-  const [on, setOn] = useState(start);
-  return (
-    <div className={styles.row}>
-      <span id={id}>{FIELDS.reminders}</span>
-      <Switch
-        checked={on}
-        disabled={off}
-        labelledBy={id}
-        onToggle={() => {
-          setOn(!on);
-        }}
-      />
-    </div>
+    ),
+    { error },
   );
-}
 
-const files = () => boxed(FIELDS.photos, (control) => <FileInput {...control} />);
-const picked = () => boxed(FIELDS.photos, (control) => <FilePick {...control} words={FIELDS.file} />);
+const price = (typed: string) =>
+  boxed(FIELDS.price, (control) => <NumberInput {...control} before={FIELDS.rupees} defaultValue={typed} />);
 
-const days = (off: boolean) =>
-  boxed(DAYS.howMany, (control) => <NumberInput {...control} disabled={off} width="figure" defaultValue={30} />);
+const wrongPrice = (ground: Ground) =>
+  text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero });
+
+const cityBox = (error?: string) =>
+  boxed(
+    FIELDS.city,
+    (control) => (
+      <Select {...control}>
+        {error !== undefined && <option value="">{FIELDS.choose}</option>}
+        <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+      </Select>
+    ),
+    { error },
+  );
+
+const note = (typed: string, error?: string) =>
+  boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={typed} />, { error });
+
+const find = (value: string) => <SearchInput label={FIELDS.find} value={value} onChange={nothing} />;
 
 const dayPill = () => (
   <div className={styles.row}>
@@ -141,28 +161,19 @@ const dayPill = () => (
   </div>
 );
 
-const mobile = (ground: Ground, error?: string) => (
+const mobile = (ground: Ground, error?: string, off = false) => (
   <Field label={FIELDS.mobile} onInk={ground === "ink"} error={error}>
     {(control) => (
       <MobileInput
         {...control}
         prefix="+91"
+        disabled={off}
         onInk={ground === "ink"}
-        defaultValue={error === undefined ? PEOPLE.mobileDigits : ""}
+        value={error === undefined ? PEOPLE.mobileDigits : ""}
+        onChange={nothing}
       />
     )}
   </Field>
-);
-
-const photos = (look: "button" | "tile" | "words") => (
-  <PhotoPick
-    look={look}
-    {...(look === "button" ? { icon: ACTION_ICONS.plus } : {})}
-    label={FIELDS.photos}
-    onPick={nothing}
-  >
-    {look === "tile" ? <Icon d={ACTION_ICONS.plus} size="md" /> : FIELDS.photos}
-  </PhotoPick>
 );
 
 export const boxes: readonly Sample[] = [
@@ -175,41 +186,59 @@ export const boxes: readonly Sample[] = [
     "TextInput",
     [
       ...focused((ground) => text(ground)),
+      over((ground) => text(ground)),
       [STATES.empty, (ground) => text(ground, { value: "" })],
-      [
-        STATES.wrong,
-        (ground) => text(ground, { label: FIELDS.price, value: "0", width: "amount", error: FIELDS.zero }),
-      ],
+      [STATES.wrong, wrongPrice],
+      ...named(STATES.wrong, [reached(wrongPrice)]),
       [STATES.off, (ground) => text(ground, { off: true })],
+      [STATES.locked, (ground) => text(ground, { locked: true })],
       [STATES.long, (ground) => text(ground, { value: LONG_NAME })],
     ],
     EVERY_GROUND,
   ),
-  ...shown("NumberInput", [
-    [STATES.rest, () => days(false)],
-    [STATES.off, () => days(true)],
-  ]),
+  ...shown(
+    "NumberInput",
+    [
+      ...focused(() => days()),
+      over(() => days()),
+      [STATES.wrong, () => days({}, FIELDS.noDays)],
+      ...named(STATES.wrong, [reached(() => days({}, FIELDS.noDays))]),
+      [STATES.off, () => days({ disabled: true })],
+      // The pieces counted by their labels, as a delivery's are.
+      [
+        STATES.locked,
+        () => boxed(FIELDS.came, (control) => <NumberInput {...control} readOnly width="figure" defaultValue={3} />),
+      ],
+      ["In rupees", () => price("2200")],
+      ["In lakhs", () => price("250000.50")],
+      ...named("In lakhs", [reached(() => price("250000.50"))]),
+    ],
+    ["card"],
+  ),
   ...shown("DateInput", [
     [STATES.rest, () => boxed(FIELDS.day, (control) => <DateInput {...control} defaultValue="2026-12-26" />)],
     [STATES.off, () => boxed(FIELDS.day, (control) => <DateInput {...control} disabled defaultValue="2026-12-26" />)],
   ]),
   ...shown("DayInput", [["As a pill", dayPill], ...named("As a pill", [reached(dayPill)])]),
   ...shown("Select", [
-    ...focused(() =>
-      boxed(FIELDS.city, (control) => (
-        <Select {...control}>
-          <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
-        </Select>
-      )),
-    ),
+    ...focused(() => cityBox()),
+    over(() => cityBox()),
+    [STATES.wrong, () => cityBox(FIELDS.noCity)],
     [
-      "As a pill",
-      () => (
-        <Select pill width="choice" aria-label={FIELDS.city}>
-          <option>{FIELDS.cities[0]}</option>
-        </Select>
-      ),
+      STATES.empty,
+      () =>
+        boxed(FIELDS.city, (control) => (
+          <Select {...control}>
+            <option value="">{FIELDS.choose}</option>
+            <ChoiceOptions choices={FIELDS.cities.map((city) => [city, city])} />
+          </Select>
+        )),
     ],
+    ...named(
+      "As a pill",
+      focused(() => narrowed("")),
+    ),
+    ["As a pill: Narrowed", () => narrowed("Delhi")],
     [
       STATES.off,
       () =>
@@ -220,6 +249,7 @@ export const boxes: readonly Sample[] = [
         )),
     ],
   ]),
+  ...shown("Select", named("As a card", [...focused(visits), over(visits)]), EVERY_GROUND),
   ...shown("ChoiceOptions", [
     [
       "In groups",
@@ -263,37 +293,44 @@ export const boxes: readonly Sample[] = [
       () => <TextField numeric label={FIELDS.price} value="0" error={FIELDS.zero} onChange={nothing} maxLength={6} />,
     ],
   ]),
-  ...shown("Label", [
+  ...shown("TextArea", [
+    ...focused(() => note(FIELDS.noteText)),
+    over(() => note(FIELDS.noteText)),
+    [STATES.wrong, () => note("", FIELDS.noteLong)],
     [
-      STATES.rest,
-      (ground) => (
-        <Label htmlFor="library-none" onInk={ground === "ink"}>
-          {FIELDS.name}
-        </Label>
+      STATES.filled,
+      () => (
+        <Kept<string> start={FIELDS.noteText}>
+          {(note, keep) =>
+            boxed(FIELDS.note, (control) => (
+              <TextArea
+                {...control}
+                count
+                maxLength={60}
+                value={note}
+                onChange={(event) => {
+                  keep(event.target.value);
+                }}
+              />
+            ))
+          }
+        </Kept>
       ),
     ],
-  ]),
-  ...shown("TextArea", [
-    ...focused(() => boxed(FIELDS.note, (control) => <TextArea {...control} defaultValue={FIELDS.noteText} />)),
     [
       STATES.off,
       () => boxed(FIELDS.note, (control) => <TextArea {...control} disabled defaultValue={FIELDS.noteText} />),
     ],
   ]),
-  ...shown("WordsField", [
-    [
-      STATES.filled,
-      () => (
-        <Kept<string> start={FIELDS.noteText}>
-          {(note, keep) => <WordsField optional label={FIELDS.note} text={note} max={60} onText={keep} />}
-        </Kept>
-      ),
-    ],
-    [STATES.off, () => <WordsField disabled label={FIELDS.note} text={FIELDS.noteText} max={200} onText={nothing} />],
-  ]),
   ...shown(
     "MobileInput",
-    [...focused((ground) => mobile(ground)), [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)]],
+    [
+      ...focused((ground) => mobile(ground)),
+      over((ground) => mobile(ground)),
+      [STATES.wrong, (ground) => mobile(ground, FIELDS.noMobile)],
+      ...named(STATES.wrong, [reached((ground) => mobile(ground, FIELDS.noMobile))]),
+      [STATES.off, (ground) => mobile(ground, undefined, true)],
+    ],
     EVERY_GROUND,
   ),
   ...shown(
@@ -302,54 +339,22 @@ export const boxes: readonly Sample[] = [
       [STATES.empty, () => <CodeField label={FIELDS.code} value="" onChange={nothing} />],
       ["Typing", () => <CodeField label={FIELDS.code} value="419" onChange={nothing} />],
       [STATES.wrong, () => <CodeField invalid label={FIELDS.code} value="419027" onChange={nothing} />],
+      over(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
       reached(() => <CodeField label={FIELDS.code} value="419" onChange={nothing} />),
       ...named(STATES.wrong, [reached(() => <CodeField invalid label={FIELDS.code} value="419" onChange={nothing} />)]),
+      [STATES.checking, () => <CodeField checking label={FIELDS.code} value="419027" onChange={nothing} />],
       [STATES.off, () => <CodeField disabled label={FIELDS.code} value="419027" onChange={nothing} />],
     ],
     EVERY_GROUND,
   ),
   ...shown("SearchInput", [
-    ...focused(() => <SearchInput label={FIELDS.find} value="" onChange={nothing} />),
-    [STATES.filled, () => <SearchInput label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
+    ...focused(() => find("")),
+    over(() => find("")),
+    [STATES.filled, () => find(PEOPLE.rohan)],
+    // The cross that clears it, after the box itself.
+    ...named(STATES.filled, [reached(() => find(PEOPLE.rohan), 1)]),
+    [STATES.finding, () => <SearchInput finding label={FIELDS.find} value={PEOPLE.rohan} onChange={nothing} />],
   ]),
-  ...shown("Checkbox", [
-    ...focused(() => tick({})),
-    [STATES.chosen, () => tick({ on: true })],
-    [STATES.off, () => tick({ on: true, off: true })],
-    [STATES.lines, () => tick({ label: LONG_LINE })],
-  ]),
-  ...shown("CheckRow", [
-    ...focused(() => (
-      <CheckRow done={false} onToggle={nothing}>
-        {FIELDS.tick}
-      </CheckRow>
-    )),
-    [
-      STATES.chosen,
-      () => (
-        <CheckRow done onToggle={nothing}>
-          {FIELDS.tick}
-        </CheckRow>
-      ),
-    ],
-  ]),
-  ...shown("Radio", [
-    ...focused(() => <Radio name="library-rest" label={FIELDS.full} detail={FIELDS.fullDetail} />),
-    [STATES.chosen, () => <Radio defaultChecked name="library-on" label={FIELDS.full} />],
-    [STATES.off, () => <Radio disabled name="library-off" label={FIELDS.none} />],
-  ]),
-  ...shown(
-    "ChoiceGroup",
-    ([undefined, FIELDS.noRefund] as const).map((error, at) => [
-      error === undefined ? STATES.rest : STATES.wrong,
-      () => (
-        <ChoiceGroup ruled legend={FIELDS.refund} error={error}>
-          <Radio defaultChecked={error === undefined} name={`library-group-${String(at)}`} label={FIELDS.full} />
-          <Radio name={`library-group-${String(at)}`} label={FIELDS.part} />
-        </ChoiceGroup>
-      ),
-    ]),
-  ),
   ...shown(
     "Fieldset",
     [
@@ -365,23 +370,5 @@ export const boxes: readonly Sample[] = [
     ],
     ["card"],
   ),
-  ...shown("Switch", [
-    ...focused(() => <Flip />),
-    [STATES.chosen, () => <Flip start />],
-    [STATES.off, () => <Flip start off />],
-  ]),
-  ...shown("Stepper", [...touched(() => count(4)), ["At its least", () => count(0)], ["At its most", () => count(6)]]),
   ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
-  ...shown("FileInput", [[STATES.rest, files], over(files), reached(files)]),
-  ...shown("FilePick", [[STATES.rest, picked], over(picked), reached(picked)]),
-  ...shown("PhotoPick", [
-    ["As a button", () => photos("button")],
-    ["As a tile", () => photos("tile")],
-    ["As words", () => photos("words")],
-    ...named("As a button", [reached(() => photos("button"))]),
-    ...named("As a tile", [reached(() => photos("tile"))]),
-    ...named("As words", [reached(() => photos("words"))]),
-  ]),
-  ...addresses,
-  ...shown("ScanField", [...focused(() => <ScanField words={FIELDS.scan} onScan={nothing} />)]),
 ];

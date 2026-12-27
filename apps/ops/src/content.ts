@@ -7,10 +7,8 @@ export * from "./content/shell.ts";
 export * from "./content/dispatch.ts";
 export * from "./content/referrals.ts";
 export * from "./content/clients.ts";
-export * from "./content/areas.ts";
 export * from "./content/no-shows.ts";
 export * from "./content/tasks.ts";
 export * from "./content/technicians.ts";
-export * from "./content/decisions.ts";
 // Settings' screens import their words from ./content/settings.ts; the every-page part is here.
 export * from "./content/settings-shell.ts";

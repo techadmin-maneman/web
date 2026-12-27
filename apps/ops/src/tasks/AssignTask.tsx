@@ -79,13 +79,13 @@ export function AssignTask({
             )}
           </Field>
         </div>
+        <Refused failed={failed} errors={copy.errors} />
         <FormActions>
           <CancelButton disabled={busy} onClick={onClose} />
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
             {copy.save}
           </Button>
         </FormActions>
-        <Refused failed={failed} errors={copy.errors} />
       </form>
     </Drawer>
   );

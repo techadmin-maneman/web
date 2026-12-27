@@ -215,6 +215,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
       <CheckPanel
         question={message.question}
         busy={busy}
+        refused={refused === null || "code" in chosen ? null : errorText(copy.errors, { code: refused })}
         ready={figures !== null && figures.sending > 0}
         onSend={() => void send()}
         onBack={onBack}
@@ -249,9 +250,6 @@ export function CohortSend<Template extends CohortTemplate>(props: {
         </div>
         {"code" in chosen && <Refusal className={form.error} said={errorText(copy.errors, chosen)} />}
       </CheckPanel>
-      {refused !== null && !("code" in chosen) && (
-        <Refusal className={form.error} said={errorText(copy.errors, { code: refused })} />
-      )}
     </>
   );
 }

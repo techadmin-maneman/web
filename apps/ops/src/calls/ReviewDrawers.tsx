@@ -6,7 +6,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Notice } from "@maneman/ui/Notice";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
@@ -26,7 +26,6 @@ import styles from "./call-screen.module.css";
 
 const copy = calls.page;
 const wide = classes(form.field, form.wide);
-const NO_BOXES: readonly string[] = [];
 
 export interface DrawerProps {
   readonly call: Call;
@@ -118,12 +117,7 @@ function ReviewDrawer(
         }}
       >
         {within(props.children)}
-        <FormRefusal
-          className={form.error}
-          errors={{ ...copy.errors, unchanged: props.unchanged }}
-          failure={failed}
-          boxes={NO_BOXES}
-        />
+        <Refused errors={{ ...copy.errors, unchanged: props.unchanged }} failed={failed} />
       </form>
       {question}
     </Drawer>
@@ -158,7 +152,6 @@ function LineBoxes(props: {
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             maxLength={1000}
             value={why}
             onChange={(event) => {

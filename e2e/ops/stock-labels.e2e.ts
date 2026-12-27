@@ -244,11 +244,15 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   for (const wrong of ["0", "201", "1.5"]) {
     await copies.fill(wrong);
     await expect(whole).toBeVisible();
-    await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
+    await drawer.getByRole("button", { name: /^Print/ }).click();
+    await expect(copies).toBeFocused();
   }
   await copies.fill("");
   await expect(whole).toHaveCount(0);
-  await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
+  await drawer.getByRole("button", { name: /^Print/ }).click();
+  await expect(copies).toBeFocused();
+  await expect(copies).toHaveAttribute("aria-invalid", "true");
+  expect(tries).toBe(0);
   await copies.fill("3");
   await drawer.getByRole("button", { name: stockLabels.print(5) }).click();
   await expectSending(drawer);
@@ -596,3 +600,41 @@ test("says so when no camera opens, leaving the label to be typed", async ({ pag
   await expect(labels.getByRole("alert")).toHaveText(stockLabels.scan.refused);
   await expect(labels.getByLabel(stockLabels.find)).toBeEditable();
 });
+
+for (const [width, height] of [
+  [1440, 900],
+  [1440, 700],
+  [390, 844],
+] as const) {
+  test(`shows a refused camera's words, Try again and the box to type in together, ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: { getUserMedia: () => Promise.reject(new Error("No camera")) },
+      });
+    });
+    await open(page, { "GET /api/stock": json(withPieces) });
+    await page.goto("/stock/labels");
+    const labels = page.getByRole("region", { name: stockLabels.title });
+    await labels.getByRole("button", { name: stockLabels.scan.camera }).click();
+    const parts = [
+      labels.getByLabel(stockLabels.find),
+      labels.getByRole("alert"),
+      labels.getByRole("button", { name: stockLabels.scan.retry }),
+    ];
+    for (const part of parts) {
+      // At its top and its foot nothing else stands over it, as the page's head and a phone's tab bar would.
+      const clear = () =>
+        part.evaluate((each) => {
+          const { left, top, bottom } = each.getBoundingClientRect();
+          return [top + 2, bottom - 2].every((y) => {
+            const at = document.elementFromPoint(left + 12, y);
+            return each.contains(at);
+          });
+        });
+      await expect.poll(clear).toBe(true);
+    }
+  });
+}

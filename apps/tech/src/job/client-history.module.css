@@ -3,6 +3,8 @@
    labelled tiles. */
 
 .page {
+  --place-inset: 0;
+
   padding: 0 var(--screen-gutter) var(--sp-24);
 }
 

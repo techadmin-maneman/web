@@ -318,7 +318,7 @@ describe("a sheet that says something new", () => {
     pressed = 0;
   });
 
-  it("is drawn pressed again once only its cross closed it no longer, within the half second too", () => {
+  it("takes a finger lifted, half a second on, once only its cross closed it no longer", () => {
     const draw = (crossOnly: boolean) => {
       act(() => {
         root.render(createElement(Sheet, { title: "Title", closeLabel: "Close", crossOnly, onClose }, "Words"));
@@ -331,8 +331,40 @@ describe("a sheet that says something new", () => {
     expect(sheet.matches("[data-unread][data-hurried]")).toBe(true);
     vi.advanceTimersByTime(100);
     draw(false);
-    vi.advanceTimersByTime(5000);
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointerup"));
+    });
+    vi.advanceTimersByTime(500);
     expect(sheet.matches("[data-unread], [data-hurried]")).toBe(false);
+  });
+
+  it("holds to the same with nothing said but its title: as it opens, and as that changes", () => {
+    const titled = (title: string): HTMLButtonElement => {
+      act(() => {
+        root.render(
+          createElement(
+            Sheet,
+            { title, closeLabel: "Close", onClose },
+            createElement("button", { id: "act", onClick: count }, "Add"),
+          ),
+        );
+      });
+      const button = document.querySelector<HTMLButtonElement>("#act");
+      if (button === null) throw new Error("No button");
+      return button;
+    };
+    for (const title of ["one", "two"]) {
+      pressed = 0;
+      const button = titled(title);
+      vi.advanceTimersByTime(499);
+      down(button);
+      up(button);
+      expect(pressed).toBe(0);
+      vi.advanceTimersByTime(1);
+      down(button);
+      up(button);
+      expect(pressed).toBe(1);
+    }
   });
 
   it("takes no press begun before it, though it is let go long after", () => {

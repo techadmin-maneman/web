@@ -5,6 +5,39 @@
 
 import { loadOrReload } from "@maneman/web-kit/load-or-reload";
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { hush, onSaid, saidNow, say } from "./say.ts";
+import { states } from "./words.ts";
+
+let words = (): string => states.failed;
+
+/** What an app says in its own words where a part of it did not load. */
+export function sayPartsIn(own: () => string): void {
+  words = own;
+}
+
+/** Says a part did not load until it has, is tried again or is sent away; back once what was said over it has gone. */
+function saysStuck(again: () => void): () => void {
+  const saying = () => say({ words: words(), tone: "failed", again, lasts: true });
+  let mine = saying();
+  let isOver = false;
+  let isDone = false;
+  const stop = onSaid(() => {
+    const now = saidNow();
+    if (now?.nth === mine.nth) return;
+    if (now !== null && !now.stays) isOver = true;
+    else if (isOver) {
+      isOver = false;
+      queueMicrotask(() => {
+        if (!isDone && saidNow()?.stays !== false) mine = saying();
+      });
+    } else stop();
+  });
+  return () => {
+    isDone = true;
+    stop();
+    hush(mine);
+  };
+}
 
 /** Each lazy part made so far, by its load, for preloadScreens. */
 const made = new Set<() => Promise<unknown>>();
@@ -14,7 +47,38 @@ export function lazyScreen<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): LazyExoticComponent<ComponentType<Props>> {
   made.add(load);
-  return lazy(async () => ({ default: await loadOrReload(load) }));
+  return lazy(async () => ({ default: await loadOrReload(load, saysStuck) }));
+}
+
+/** The longest a press waits for its part's code. */
+const PRESS_MS = 2000;
+
+/**
+ * A part that a press opens and that the page can do without, drawn in that press once its code is here: React keeps a
+ * lazy part back for 300 ms after its first wait, however soon the code comes. `here` is the part, or null until it is
+ * fetched, by `fetch` or ahead; `missed` that a press waited for it in vain. Neither loads the page again nor fails it,
+ * so nothing typed beside it is lost.
+ */
+export function pressedPart<Props extends object>(load: () => Promise<ComponentType<Props>>) {
+  let part: ComponentType<Props> | null = null;
+  let missed = false;
+  const bring = () =>
+    load().then((loaded) => {
+      part = loaded;
+    });
+  made.add(bring);
+  return {
+    here: () => part,
+    missed: () => part === null && missed,
+    /** Ends once the part is here, cannot be fetched or has taken too long. */
+    fetch: async () => {
+      const late = new Promise<void>((resolve) => {
+        setTimeout(resolve, PRESS_MS);
+      });
+      await Promise.race([bring().catch(() => undefined), late]);
+      missed = part === null;
+    },
+  };
 }
 
 /** How many parts are fetched at once. */

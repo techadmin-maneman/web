@@ -10,7 +10,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useId } from "react";
-import { waitlist } from "../content.ts";
+import { waitlist } from "../content/areas.ts";
 import { calledOf } from "../lib/called.ts";
 import { personPath } from "../route.ts";
 import { areasApi } from "./areas-api.ts";

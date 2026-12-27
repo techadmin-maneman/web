@@ -17,7 +17,7 @@ import { CLOSE, DISMISS, firstShown, states } from "../../packages/ui/words.ts";
 import { codeWhole } from "../../packages/web-kit/kept-whole.ts";
 import { inCurrency } from "../../packages/web-kit/money.ts";
 import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
-import { BOOK as PURCHASING_BOOK } from "./purchasing-fixtures.ts";
+import { BOOK as PURCHASING_BOOK, posted } from "./purchasing-fixtures.ts";
 
 const ORDERS = {
   orders: [],
@@ -87,9 +87,6 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
   await page.goto("/purchasing?show=claims");
   await expect(page.getByRole("heading", { name: copy.claims.title })).toBeVisible();
 }
-
-const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
 /** One claim's drawer, named by its number. */
 const claimDrawer = (page: Page, number: number) =>
@@ -299,7 +296,9 @@ test("withdraws a drafted claim once asked why, and keeps it on Keep it", async 
   const confirm = drawer.getByRole("button", { name: copy.claims.confirmWithdraw });
   const why = drawer.getByLabel(copy.claims.why, { exact: true });
   await expect(why).toBeFocused();
-  await expect(confirm).toBeDisabled();
+  await confirm.click();
+  await expect(why).toHaveAttribute("aria-invalid", "true");
+  await expect(why).toBeFocused();
   await expect(drawer.getByRole("button", { name: copy.claims.send })).toHaveCount(0);
   await expect(drawer.getByLabel(copy.photo.claim)).toHaveCount(0);
 
@@ -531,19 +530,19 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
   await expect(credit).toHaveValue("5");
-  // Out of range, the box says so and nothing can be recorded; empty, it asks for itself.
+  // Out of range, the box says so, and empty, Credited marks it: neither is sent.
   const record = claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited });
   const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo(inCurrency(SUPPLIER_BOUNDS.claimCredit, "USD")), {
     exact: true,
   });
-  for (const wrong of ["0", "100000000.01", "four"]) {
+  for (const wrong of ["0", "100000000.01", "four", ""]) {
+    // Were it sent, its box could not be typed in again.
     await credit.fill(wrong);
-    await expect(upTo).toBeVisible();
-    await expect(record).toBeDisabled();
+    await expect(upTo).toHaveCount(wrong === "" ? 0 : 1);
+    await record.click();
+    await expect(credit).toHaveAttribute("aria-invalid", "true");
+    await expect(credit).toBeFocused();
   }
-  await credit.fill("");
-  await expect(upTo).toHaveCount(0);
-  await expect(record).toBeDisabled();
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
   await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();
@@ -578,8 +577,8 @@ test("says why a claim was not settled in its drawer, and on the page once it ha
   await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
   await expect(drawer.getByLabel(copy.claims.note)).toHaveValue("Agreed by email.");
   await drawer.getByRole("button", { name: copy.claims.rejected }).click();
-  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
   await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.outcomes.replacement);
 });
 
@@ -670,7 +669,8 @@ test("claims a returned hair patch inside its warranty, and writes off another w
   // Written off in a drawer beside the list, with why and a photograph.
   const drawer = page.getByRole("dialog", { name: copy.returns.writeOffLabel(late.piece_code) });
   await drawer.getByLabel(copy.returns.why).fill("Torn base");
-  await expect(drawer.getByRole("button", { name: copy.returns.confirmWriteOff })).toBeDisabled();
+  await drawer.getByRole("button", { name: copy.returns.confirmWriteOff }).click();
+  await expect(drawer.getByLabel(copy.photo.writeOff)).toBeFocused();
   await drawer.getByLabel(copy.photo.writeOff).setInputFiles(TINY_JPEG);
   await expect(drawer.getByRole("img", { name: copy.photo.alt })).toBeVisible();
   const writeOff = posted(page, "/api/returned-pieces/ret-2/write-off");
@@ -705,7 +705,7 @@ test("claims a returned hair patch once, however often Claim is pressed", async 
   expect(sent).toBe(1);
 });
 
-// A refusal is said where it is seen: in the drawer it came from, or above the pieces while no claim is listed.
+// A refusal is said where it is seen: in the drawer it came from, or, after one press on a row, in the page's message.
 test("says why a write-off was refused in its drawer, and why a claim was, with no claims listed", async ({ page }) => {
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   await answer(page, {
@@ -724,7 +724,7 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
     .filter({ hasText: codeWhole(PIECE.piece_code) })
     .getByRole("button", { name: copy.returns.claim })
     .click();
-  await expect(page.getByRole("main").getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText(`${PIECE.piece_code}: ${copy.errors.not_permitted}`);
 
   await pieces
     .getByRole("row")

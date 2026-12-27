@@ -16,6 +16,7 @@ import { nameParts } from "../lib/who.ts";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { PanelLoading } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { BookFromTask } from "./BookFromTask.tsx";
 import { DecideLink } from "./DecideLink.tsx";
@@ -144,7 +145,7 @@ function WhatOf(props: Omit<Props, "now" | "onDismiss"> & { onDecided: () => voi
   const { task, subject } = facts;
   if (task.facts.group !== "call_this_number") return <Facts {...facts} owner={acting.owner} />;
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PanelLoading />}>
       <AskDetail
         {...{ task, subject, onDecided }}
         facts={task.facts}
@@ -214,7 +215,7 @@ export function TaskDrawer({ group, task, subject, now, acting, onDismiss }: Pro
         <RemedyDecision group={group} task={task} onDecided={done} />
         {task.facts.group === "kit_request" && (
           <div className={shared.request}>
-            <Suspense fallback={null}>
+            <Suspense fallback={<PanelLoading count={task.facts.items.length} />}>
               <RequestDecision requestId={task.id} request={task.facts} onDecided={done} />
             </Suspense>
           </div>

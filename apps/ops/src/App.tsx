@@ -29,6 +29,7 @@ import {
   type Route,
 } from "./route.ts";
 import { PageBoundary } from "./frame/ErrorBoundary.tsx";
+import { QuestionPlace, type PlacedQuestion } from "@maneman/ui/question-place";
 import { PanelLoading } from "@maneman/ui/States";
 
 const DispatchScreen = lazyScreen(() =>
@@ -116,6 +117,17 @@ const TechnicianScreen = lazyScreen(() =>
   import("./technicians/TechnicianScreen.tsx").then((module) => module.TechnicianScreen),
 );
 
+const QuestionDrawer = lazyScreen(() => import("@maneman/ui/QuestionDrawer").then((module) => module.QuestionDrawer));
+/** Beside the first page, which has nothing to say yet; what is said before it has loaded is kept for it. */
+const Messages = lazyScreen(() => import("@maneman/ui/Messages").then((module) => module.Messages));
+
+/** Where the console asks: in its right drawer, the page left as it is while that loads. */
+const InDrawer = (asked: PlacedQuestion) => (
+  <Suspense fallback={null}>
+    <QuestionDrawer {...asked} />
+  </Suspense>
+);
+
 /** The screen each page of one screen opens on. */
 const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   today: TodayScreen,
@@ -194,7 +206,7 @@ export function App() {
   const [read, setRead] = useState({ path, round: 0, note: null as string | null });
   const shown = read.path === path ? read : { path, round: 0, note: null };
   const refresh = useCallback(
-    (note: string) => {
+    (note: string | null) => {
       // Read afresh, not from what was kept: a write was refused because what is kept has changed.
       forgetKept();
       setRead((was) => ({ path, round: (was.path === path ? was.round : 0) + 1, note }));
@@ -220,17 +232,22 @@ export function App() {
   // data, and a page that failed to draw is left behind with it.
   return (
     <MessageAlertsRead>
-      <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
-        <PageRefresh value={refresh}>
-          <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
-            <PageBoundary>
-              <Suspense fallback={<PanelLoading />}>
-                <Page route={route} />
-              </Suspense>
-            </PageBoundary>
-          </Fragment>
-        </PageRefresh>
-      </Shell>
+      <QuestionPlace value={InDrawer}>
+        <Shell route={route} flush={flushOf(route, mayCall)} note={shown.note} round={shown.round}>
+          <PageRefresh value={refresh}>
+            <Fragment key={`${keyOf(route)} ${String(shown.round)}`}>
+              <PageBoundary>
+                <Suspense fallback={<PanelLoading />}>
+                  <Page route={route} />
+                </Suspense>
+              </PageBoundary>
+            </Fragment>
+          </PageRefresh>
+        </Shell>
+      </QuestionPlace>
+      <Suspense fallback={null}>
+        <Messages />
+      </Suspense>
     </MessageAlertsRead>
   );
 }

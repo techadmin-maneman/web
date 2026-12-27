@@ -5,9 +5,9 @@
 // the outbox, so both work with no signal.
 
 import { Button } from "@maneman/ui/Button";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
-import { WordsField } from "@maneman/ui/WordsField";
 import { useEffect, useState } from "react";
 import type { Job } from "../api.ts";
 import { signOff as copy, visit } from "../content.ts";
@@ -63,7 +63,21 @@ function DeclineSheet({ job, onDone, onClose }: { job: Job; onDone: () => void; 
       onClose={onClose}
     >
       <div className={styles.panel}>
-        <WordsField label={copy.decline.why} text={why} max={300} disabled={busy} onText={setWhy} />
+        <Field label={copy.decline.why}>
+          {(control) => (
+            <TextArea
+              {...control}
+              count
+              required
+              disabled={busy}
+              maxLength={300}
+              value={why}
+              onChange={(event) => {
+                setWhy(event.target.value);
+              }}
+            />
+          )}
+        </Field>
       </div>
     </Sheet>
   );

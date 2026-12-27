@@ -17,6 +17,8 @@ const SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 const PATIENCE_MS = 15_000;
 /** How long Checkout has to close itself at its timeout before the sheet takes it as closed. */
 const CLOSING_MS = 10_000;
+/** How long Checkout stays open with no hold to end it, as a fit's: as long as a booking's hold gives. */
+const SECONDS_TO_PAY = 720;
 /** The brand mark at the head of Checkout, which the build draws (CHECKOUT_MARK, packages/web-kit/pwa.ts). */
 const BRAND_MARK = "/checkout-mark.png";
 
@@ -63,7 +65,7 @@ export type Paid = "paid" | "failed" | "dismissed";
 /**
  * Opens Checkout on the order, where the client picks how to pay, until `payBy`: the hold's last moment for a payment
  * to count as in time, by the API's clock; with none, as a fit's (docs/decisions/0358-the-fit-is-paid-before-it-starts.md),
- * until the client closes it. Its script must have loaded. Checkout honours a method chosen beforehand only when it is
+ * for SECONDS_TO_PAY. Its script must have loaded. Checkout honours a method chosen beforehand only when it is
  * also given the client's e-mail, which the app does not have, so the app chooses none.
  */
 function openCheckout(checkout: NonNullable<Booking["checkout"]>, payBy: string | null): Promise<Paid> {
@@ -77,17 +79,14 @@ function openCheckout(checkout: NonNullable<Booking["checkout"]>, payBy: string 
     });
     return Promise.resolve("failed");
   }
-  const secondsToPay = payBy === null ? null : Math.max(1, secondsUntil(Date.parse(payBy)));
+  const secondsToPay = payBy === null ? SECONDS_TO_PAY : Math.max(1, secondsUntil(Date.parse(payBy)));
   return new Promise<Paid>((resolve) => {
-    const giveUp =
-      secondsToPay === null
-        ? undefined
-        : window.setTimeout(
-            () => {
-              resolve("dismissed");
-            },
-            secondsToPay * 1000 + CLOSING_MS,
-          );
+    const giveUp = window.setTimeout(
+      () => {
+        resolve("dismissed");
+      },
+      secondsToPay * 1000 + CLOSING_MS,
+    );
     const answer = (outcome: Paid) => {
       window.clearTimeout(giveUp);
       resolve(outcome);
@@ -106,7 +105,7 @@ function openCheckout(checkout: NonNullable<Booking["checkout"]>, payBy: string 
       // A failure comes back to the app's own screen, not Checkout's retry.
       retry: { enabled: false },
       // No payment is taken once it would be too late to keep the hold.
-      ...(secondsToPay === null ? {} : { timeout: secondsToPay }),
+      timeout: secondsToPay,
       handler: () => {
         answer("paid");
       },

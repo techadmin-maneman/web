@@ -112,6 +112,13 @@ td > .asked:empty {
   gap: var(--sp-4) var(--sp-16);
 }
 
+/* A link to copy by hand, on a line of its own beneath the buttons, which keep their places. */
+.byHand {
+  flex: 0 0 100%;
+  order: 1;
+  overflow-wrap: anywhere;
+}
+
 .acts:empty {
   display: none;
 }

@@ -1,5 +1,5 @@
-// What the board says over itself once a move is sent (./DispatchScreen.tsx): what the move did, from the server's
-// own answer, or why it was refused, naming the technician and the window the board asked for, since the API answers
+// What the board says once a move is sent (./DispatchScreen.tsx): what the move did, from the server's own answer, or
+// why it was refused, naming the technician and the window the board asked for, since the API answers
 // with the code alone.
 
 import { clockOf } from "@maneman/web-kit/dates";
@@ -9,11 +9,15 @@ import { dispatch } from "../content.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { atOf, fullNameOf, idOf, nameOf, personOf, shownOf, typeOf, type Job, type Target } from "./job.ts";
 
-/** A line over the board: what a move did, or why it was refused. A call still to make carries its move. */
+/**
+ * What a move did, or why it was refused: the message at the window's foot, but for one with a call still to make, which
+ * stays over the board with the number to ring. A call about a move carries it, to be recorded.
+ */
 export interface Notice {
   readonly tone: "done" | "refusal";
   readonly text: string;
   readonly call: { readonly moveId: string; readonly name: string } | null;
+  readonly toCall?: true;
 }
 
 /**
@@ -44,7 +48,7 @@ export function askedNotice(job: Job, to: Target, proposed: Proposed): Notice {
   const person = personOf(job);
   const when = `${plainDay(to.date)}, ${atOf(to)}`;
   if (proposed.client_notice === "call" && person !== null) {
-    return { tone: "done", text: copy.call(person.name, phoneWords(person.mobile), when), call: null };
+    return { tone: "done", text: copy.call(person.name, phoneWords(person.mobile), when), call: null, toCall: true };
   }
   return { tone: "done", text: copy.messaged(fullNameOf(job), when), call: null };
 }

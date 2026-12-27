@@ -16,7 +16,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { useState } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -27,6 +27,7 @@ import type { ClaimAnswer } from "./ClaimSteps.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -51,6 +52,7 @@ function WriteOffForm({
   const [photoId, setPhotoId] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
+  const missing = useMissing({ reason: reason.trim() === "" ? "" : null, photo: photoId === null ? "" : null });
   const writeOff = () =>
     once(async () => {
       setFailure(null);
@@ -61,7 +63,7 @@ function WriteOffForm({
   return (
     <>
       <Fieldset className={form.fields} legend={copy.returns.writeOff} legendLook="hidden" disabled={busy}>
-        <Field label={copy.returns.why} className={classes(form.field, form.wide)}>
+        <Field label={copy.returns.why} className={classes(form.field, form.wide)} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -73,20 +75,15 @@ function WriteOffForm({
             />
           )}
         </Field>
-        <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} />
+        <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} error={missing.at("photo")} />
       </Fieldset>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       <FormActions>
         <CancelButton onClick={onCancel} />
-        <Button
-          variant="destructive"
-          busy={busy}
-          disabled={reason.trim() === "" || photoId === null}
-          onClick={() => void writeOff()}
-        >
+        <Button variant="destructive" busy={busy} onClick={missing.press(writeOff)}>
           {copy.returns.confirmWriteOff}
         </Button>
       </FormActions>
-      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </>
   );
 }
@@ -155,17 +152,25 @@ function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer
   const { piece, onAnswer } = props;
   const access = useAccess();
   const [busy, once] = useOneAtATime();
-  const claim = async () => {
-    onAnswer(await purchasingApi.claimReturned(piece.id), copy.returns.claimed);
-  };
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const claim = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await purchasingApi.claimReturned(piece.id);
+      if (answer.ok) onAnswer(answer, copy.returns.claimed);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
   return (
     <RowActions>
+      {failure !== null && (
+        <RefusedPress row={piece.piece_code} said={errorText(copy.errors, failure)} again={() => void claim()} />
+      )}
       {piece.in_warranty && access.mayCall(CLAIMING) && (
         <RowButton
           words
           aria-label={copy.returns.claimLabel(piece.piece_code)}
           busy={busy}
-          onClick={() => void once(claim)}
+          onClick={() => void claim()}
         >
           {copy.returns.claim}
         </RowButton>
@@ -196,7 +201,7 @@ export function ReturnedPieces({
     (piece.in_warranty && access.mayCall(CLAIMING)) || access.mayCall(WRITING_OFF);
   const view = useTableView(pieces, COLUMNS, { search: (piece) => `${piece.piece_code} ${piece.name ?? ""}` });
   const phone = useIsPhone();
-  if (pieces.length === 0) return <EmptyState look="panel" line={copy.returns.none} />;
+  if (pieces.length === 0) return <EmptyState look="panel" done line={copy.returns.none} />;
   if (phone) {
     return (
       <>

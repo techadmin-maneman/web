@@ -130,9 +130,10 @@ test("records leave, saying first that nobody can be booked on those days, and s
   // The form takes the keyboard as it opens, where the button stood.
   await expect(daysButton(main)).toBeFocused();
   const record = main.getByRole("button", { name: opsCopy.technicians.leave.save });
-  await expect(record).toHaveAccessibleDescription(WAITING_FOR.days);
+  await record.click();
+  await expect(daysButton(main)).toHaveAccessibleDescription(WAITING_FOR.days);
   await main.getByRole("radio", { name: opsCopy.technicians.leave.partDay }).check();
-  await expect(record).toHaveAccessibleDescription(WAITING_FOR.day);
+  await expect(main.getByText(WAITING_FOR.day, { exact: true })).toBeVisible();
   await main.getByRole("radio", { name: opsCopy.technicians.leave.wholeDays }).check();
   await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
   // A routine entry, drawn as every other save is, not as a danger.
@@ -239,7 +240,7 @@ test("takes leave back only once asked", async ({ page }) => {
   });
 
   await main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
-  const check = main.getByRole("group", { name: "Cancel leave, 2 to 6 Oct?" });
+  const check = page.getByRole("dialog", { name: "Cancel leave, 2 to 6 Oct?" });
   await expect(check).toBeVisible();
   await check.getByRole("button", { name: DISMISS.cancel }).click();
   await expect(check).toBeHidden();
@@ -248,7 +249,7 @@ test("takes leave back only once asked", async ({ page }) => {
   await main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
   await answer(page, answersWith({ [SANDEEPS_LEAVE]: json(NO_LEAVE) }));
   const sent = page.waitForRequest((request) => request.url().endsWith(CANCEL) && request.method() === "POST");
-  await main.getByRole("button", { name: review.send }).click();
+  await check.getByRole("button", { name: review.send }).click();
   await sent;
   await expect(main.getByText(opsCopy.technicians.leave.none)).toBeVisible();
 });
@@ -261,7 +262,9 @@ test("meets WCAG 2.2 AA, no box in a table, on the roster and the page, with a r
 
   const main = await pageOf(page, "Imran Qureshi", "Phones");
   await main.getByRole("button", { name: PHONE }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
 
   await main.getByRole("link", { name: opsCopy.technicians.tabs.leave, exact: true }).click();
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();

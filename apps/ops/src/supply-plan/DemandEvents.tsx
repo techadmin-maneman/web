@@ -13,7 +13,7 @@ import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useRef, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -24,16 +24,13 @@ import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { ViewRows } from "@maneman/ui/ListRow";
-import { FormRefusal } from "@maneman/ui/Refusal";
+import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { supplyPlanApi } from "./supply-plan-api.ts";
 
 export type Calendar = Success<paths["/api/demand-events"]["get"]>;
-
-type Answer =
-  | { readonly ok: true; readonly body: Calendar }
-  | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
 
 const copy = supplyPlan.events;
 
@@ -106,20 +103,21 @@ function CityPick(props: {
  * An event added: its name, its city or every city, its days, and how much it changes demand; a refusal said in the
  * drawer it is added in, beside the box it names.
  */
-function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (answer: Answer) => boolean }) {
+function AddEvent({ cities, onAdded }: { cities: readonly string[]; onAdded: (calendar: Calendar) => void }) {
   const [draft, setDraft] = useState(EMPTY);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const refused = (box: string) => boxError(copy.errors, failure, box);
   const edit = (field: keyof typeof EMPTY) => (text: string) => {
     setDraft((was) => ({ ...was, [field]: text }));
   };
   const percent = Number(draft.percent);
-  const ready =
-    draft.name.trim() !== "" &&
-    draft.startsOn !== "" &&
-    draft.endsOn !== "" &&
-    draft.percent.trim() !== "" &&
-    Number.isInteger(percent);
+  const missing = useMissing(
+    {
+      name: draft.name.trim() === "" ? "" : null,
+      days: draft.startsOn === "" || draft.endsOn === "" ? "" : null,
+      uplift_percent: draft.percent.trim() === "" || !Number.isInteger(percent) ? "" : null,
+    },
+    (box) => boxError(copy.errors, failure, box),
+  );
   const [busy, once] = useOneAtATime();
   const add = async () => {
     setFailure(null);
@@ -134,58 +132,75 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
       setFailure({ code: answer.code, fields: answer.fields });
       return;
     }
-    if (onAnswer(answer)) setDraft(EMPTY);
+    onAdded(answer.body);
   };
   return (
     <div className={form.group}>
       <Fieldset className={form.fields} legend={copy.add} legendLook="hidden" disabled={busy}>
-        <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
+        <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={missing.at("name")} />
         <DateRangeField
           className={form.field}
           range={{ from: draft.startsOn, to: draft.endsOn }}
-          error={refused("starts_on") ?? refused("ends_on")}
+          error={missing.at("days") ?? missing.at("starts_on") ?? missing.at("ends_on")}
           onRange={({ from, to }) => {
             setDraft((was) => ({ ...was, startsOn: from, endsOn: to }));
           }}
         />
-        <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={refused("city")} />
+        <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={missing.at("city")} />
         <DemandEntry
           label={copy.percent}
           type="number"
           value={draft.percent}
           onChange={edit("percent")}
-          error={refused("uplift_percent")}
+          error={missing.at("uplift_percent")}
         />
       </Fieldset>
+      <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
       <FormActions>
         <CancelButton />
-        <Button variant="primary" busy={busy} disabled={!ready} onClick={() => void once(add)}>
+        <Button variant="primary" busy={busy} onClick={missing.press(() => once(add))}>
           {copy.save}
         </Button>
       </FormActions>
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
     </div>
   );
 }
 
 interface Taken {
   readonly mayRemove: boolean;
-  readonly onAnswer: (answer: Answer) => boolean;
+  readonly onRemoved: (calendar: Calendar) => void;
 }
 
 /** Takes an event off with a press, for those who may. */
-const RemoveEvent = ({ event, mayRemove, onAnswer }: Taken & { readonly event: DemandEvent }) =>
-  mayRemove && (
-    <Button
-      icon={VERBS.delete}
-      variant="secondary"
-      size="small"
-      aria-label={copy.remove(event.name)}
-      onClick={() => void supplyPlanApi.removeDemandEvent(event.id).then(onAnswer)}
-    >
-      {copy.removeShort}
-    </Button>
+function RemoveEvent({ event, mayRemove, onRemoved }: Taken & { readonly event: DemandEvent }) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  if (!mayRemove) return null;
+  const remove = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await supplyPlanApi.removeDemandEvent(event.id);
+      if (answer.ok) onRemoved(answer.body);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  return (
+    <>
+      <Button
+        icon={VERBS.delete}
+        variant="secondary"
+        size="small"
+        busy={busy}
+        aria-label={copy.remove(event.name)}
+        onClick={() => void remove()}
+      >
+        {copy.removeShort}
+      </Button>
+      {failure !== null && (
+        <RefusedPress row={event.name} said={errorText(copy.errors, failure)} again={() => void remove()} />
+      )}
+    </>
   );
+}
 
 const daysOf = (event: DemandEvent) => copy.days(event.starts_on, event.ends_on);
 const cityOf = (event: DemandEvent) => event.city ?? supplyPlan.everyCity;
@@ -249,24 +264,12 @@ export function EventsPanel(props: {
   const access = useAccess();
   const Events = useIsPhone() ? PhoneEvents : EventsTable;
   const [said, say] = useSaid();
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const answered = (words: string) => (answer: Answer) => {
-    if (!answer.ok) {
-      setFailure({ code: answer.code, fields: answer.fields });
-      say(null);
-      return false;
-    }
-    onCalendar(answer.body);
-    say(words);
-    setFailure(null);
-    return true;
-  };
   const heading = useRef<HTMLHeadingElement>(null);
   // Its row goes, the button with it: the keyboard goes on to the title.
-  const removed = (answer: Answer) => {
-    const gone = answered(copy.removed)(answer);
-    if (gone) goOnFrom(() => heading.current);
-    return gone;
+  const removed = (calendar: Calendar) => {
+    onCalendar(calendar);
+    say(copy.removed);
+    goOnFrom(() => heading.current);
   };
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");
   // Added in a drawer from the panel's head, as the redesign draws it; it closes once the event is on the list.
@@ -275,10 +278,10 @@ export function EventsPanel(props: {
       {(close) => (
         <AddEvent
           cities={demand.cities}
-          onAnswer={(answer) => {
-            const added = answered(copy.added)(answer);
-            if (added) close();
-            return added;
+          onAdded={(calendar) => {
+            onCalendar(calendar);
+            say(copy.added);
+            close();
           }}
         />
       )}
@@ -289,10 +292,9 @@ export function EventsPanel(props: {
       {demand.events.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <Events events={demand.events} mayRemove={mayRemove} onAnswer={removed} />
+        <Events events={demand.events} mayRemove={mayRemove} onRemoved={removed} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-      <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />
     </Panel>
   );
 }

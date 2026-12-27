@@ -11,6 +11,9 @@ import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { chooseDays } from "./pickers.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const WEDDINGS = {
   id: "ev-1",

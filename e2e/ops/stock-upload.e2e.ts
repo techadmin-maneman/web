@@ -8,7 +8,9 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, IMRAN, json, STOCK, type Answers } from "./fixtures.ts";
 import { NOTHING_TO_SEND } from "./stock-fixtures.ts";
+import { FILE_UNREAD } from "../../apps/ops/src/content/common.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { files } from "../../packages/ui/words.ts";
 
 const words = stock.upload;
 /** The template's own headings, and the columns the files below fill, read by those words in any order. */
@@ -60,7 +62,13 @@ test("says each row that cannot be recorded by its line, and records none", asyn
   await expect(drawer.getByText(words.refused(2), { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.row(2, words.whys.held), { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.row(3, words.whys.item), { exact: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent.push(request.url());
+  });
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
+  await expect(drawer.getByLabel(words.file)).toBeFocused();
+  expect(sent).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -129,7 +137,7 @@ test("says the line a row refused as it was written stopped at, keeping what lan
 
   // The lines recorded are not to go again, and the box is emptied so the fixed file is read afresh.
   await expect(drawer.getByRole("alert")).toHaveText(words.stopped(1, 3, words.whys.held));
-  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: words.submit(0) })).toBeVisible();
   expect(await drawer.getByLabel(words.file).inputValue()).toBe("");
 });
 
@@ -168,7 +176,7 @@ test("says exactly what landed where a later request is refused whole", async ({
   await expect(drawer.getByText(stock.errors.not_found)).toBeVisible();
 });
 
-test("says what a file that is not the template waits for, and lets go of a file as the picker opens", async ({
+test("says why a file that is not the template cannot be recorded, and keeps the file it holds until it is removed", async ({
   page,
 }) => {
   const drawer = await uploading(page);
@@ -178,16 +186,63 @@ test("says what a file that is not the template waits for, and lets go of a file
     buffer: Buffer.from("pincode,served\n122018,yes"),
   });
   await expect(drawer.getByText(words.header, { exact: true })).toBeVisible();
-  await expect(drawer.getByText(words.notTemplate, { exact: true })).toBeVisible();
 
   await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
-  // Opened again and cancelled: the box holds no file, so nothing is offered to record.
+  // Opened again and closed with nothing chosen: the box shows the file it had, and its rows still wait.
   const picker = page.waitForEvent("filechooser");
   await drawer.getByLabel(words.file).click();
   await picker;
+  await expect(drawer.getByText(words.templateName)).toBeVisible();
+  await expect(drawer.getByText(words.read(1), { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: files.remove }).click();
+  await expect(drawer.getByText(files.choose, { exact: true })).toBeVisible();
   await expect(drawer.getByText(words.read(1), { exact: true })).toBeHidden();
+  await expect(drawer.getByText(words.missing, { exact: true })).toHaveCount(0);
+  // Pressed with no file, it records nothing, and the box says what it needs.
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
   await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+  const file = drawer.getByLabel(words.file);
+  await expect(file).toBeFocused();
+  // The box is the red its words are.
+  const line = drawer.getByText(words.missing, { exact: true });
+  const red = await line.evaluate((said) => getComputedStyle(said).color);
+  await expect(file.locator("..")).toHaveCSS("border-top-color", red);
+});
+
+test("leaves nothing to record where the file that takes another's place cannot be read, and says so", async ({
+  page,
+}) => {
+  const drawer = await uploading(page);
+  await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`);
+  await expect(drawer.getByRole("button", { name: words.submit(1) })).toBeEnabled();
+  await page.evaluate(() => {
+    File.prototype.text = () => Promise.reject(new DOMException("moved", "NotReadableError"));
+  });
+  await drawer.getByLabel(words.file).setInputFiles({
+    name: "tuesday.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(HEAD),
+  });
+  await expect(drawer.getByRole("alert").filter({ hasText: FILE_UNREAD })).toBeVisible();
+  await expect(drawer.getByText("tuesday.csv")).toBeVisible();
+  // Pressed, it records nothing and still says why.
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
+  await expect(drawer.getByLabel(words.file)).toBeFocused();
+  await expect(drawer.getByRole("alert").filter({ hasText: FILE_UNREAD })).toBeVisible();
+});
+
+test("asks for no file while the one chosen is being read", async ({ page }) => {
+  const drawer = await uploading(page);
+  await drawer.getByRole("button", { name: words.submit(0) }).click();
+  await expect(drawer.getByText(words.missing, { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    File.prototype.text = () => new Promise<never>(() => undefined);
+  });
+  await choose(drawer);
+  await expect(drawer.getByText(words.templateName)).toBeVisible();
+  await expect(drawer.getByText(words.missing, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByLabel(words.file)).not.toHaveAttribute("aria-invalid");
 });
 
 test("keeps Record a movement to the places one's role records at, as the file is", async ({ page }) => {

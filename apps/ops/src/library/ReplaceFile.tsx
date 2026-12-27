@@ -5,7 +5,7 @@ import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -118,7 +118,6 @@ export function ReplaceFile(props: {
               {copy.replace.button}
             </Button>
           )}
-          {came !== null && "refusal" in came && <InlineMessage tone="error">{came.refusal}</InlineMessage>}
         </>
       }
     >
@@ -126,6 +125,7 @@ export function ReplaceFile(props: {
       <div className={form.fields}>{within(<FileBox file={file} others={others} missing={missing} />)}</div>
       {file.chosen.state === "reading" && <PanelLoading />}
       {read !== null && <Texts read={read} over={over} first={first} />}
+      {came !== null && "refusal" in came && <Refusal said={came.refusal} />}
       {question}
     </Drawer>
   );

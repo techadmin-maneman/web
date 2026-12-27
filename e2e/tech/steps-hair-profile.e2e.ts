@@ -2,6 +2,7 @@
 // checked before it can strand the close-out, the piece step takes what the
 // pieces tab needs, and every step says where the technician is.
 
+import { expectBoxRooms } from "../box-rooms.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -146,6 +147,7 @@ test.describe("the client’s hair profile", () => {
     await year.fill("1939");
     await expect(wrong).toBeVisible();
     await expect(page.getByText(checkFigure(birthYear))).toBeVisible();
+    await expectBoxRooms(page, 3);
     expect(await axeViolations(page)).toEqual([]);
     await year.fill("1984");
     await expect(wrong).toBeHidden();

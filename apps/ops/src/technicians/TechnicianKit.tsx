@@ -287,9 +287,17 @@ export function Kit({ technician }: { technician: TechnicianSummary }) {
   const toStock = useHeadingAfter(stockHeading);
   const maySend = useAccess().mayCall("POST /api/technicians/{id}/kit/deliveries");
 
-  if (readStock.state === "failed") return <PanelFailed onRetry={retryStock} requestId={readStock.requestId} />;
-  if (readKit.state === "failed") return <PanelFailed onRetry={retryKit} requestId={readKit.requestId} />;
-  if (stockNow === null || kit === null) return <PanelLoading />;
+  if (stockNow === null || kit === null) {
+    return (
+      <Panel titleId="technician-kit" title={kits.tab.stock}>
+        {readStock.state === "failed" && <PanelFailed onRetry={retryStock} requestId={readStock.requestId} />}
+        {readStock.state !== "failed" && readKit.state === "failed" && (
+          <PanelFailed onRetry={retryKit} requestId={readKit.requestId} />
+        )}
+        {readStock.state !== "failed" && readKit.state !== "failed" && <PanelLoading />}
+      </Panel>
+    );
+  }
 
   const onKit = (next: typeof kit, words: string) => {
     setKit(next);

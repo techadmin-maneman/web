@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { ACTIONS, CellDetail, givesWay, RowActions, RowHead, rowRule, Table, TableScroll } from "@maneman/ui/Table";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -237,7 +237,7 @@ export function OpenRows(props: { readonly leads: readonly Lead[]; readonly onLo
   );
 }
 
-/** Takes a loss back; why it could not be, beside it. */
+/** Takes a loss back; why it could not be, at the foot of the window. */
 export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onReopened: () => void }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
@@ -250,7 +250,13 @@ export function Reopen({ lead, onReopened }: { readonly lead: Lead; readonly onR
     });
   return (
     <>
-      {failed !== null && <Refusal inline said={errorText(copy.lost.errors, { code: failed })} />}
+      {failed !== null && (
+        <RefusedPress
+          row={calledFor(lead)}
+          said={errorText(copy.lost.errors, { code: failed })}
+          again={() => void reopen()}
+        />
+      )}
       <Button
         icon={VERBS.restore}
         variant="secondary"

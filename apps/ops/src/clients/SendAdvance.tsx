@@ -73,6 +73,7 @@ function AdvanceForm({
   return (
     <div>
       {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
+      {refused !== null && <Refusal className={form.error} said={refused} />}
       <FormActions>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button
@@ -85,7 +86,6 @@ function AdvanceForm({
           {copy.send}
         </Button>
       </FormActions>
-      {refused !== null && <Refusal className={form.error} said={refused} />}
     </div>
   );
 }

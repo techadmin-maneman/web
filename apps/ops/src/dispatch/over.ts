@@ -1,6 +1,7 @@
 // What stands over the dispatch board (./DispatchScreen.tsx): the drawer a block opened, the panel a change to its
-// visit opened, a day's routes, and the line the last action left. A change replaces the drawer it was asked from.
+// visit opened, a day's routes, and a call the last action left to make. A change replaces the drawer it was asked from.
 
+import { say } from "@maneman/ui/say";
 import { useMemo, useReducer } from "react";
 import type { Changing } from "./ChangePanel.tsx";
 import type { Job } from "./job.ts";
@@ -10,6 +11,7 @@ export interface Over {
   readonly opened: Job | null;
   readonly changing: Changing | null;
   readonly routesOn: string | null;
+  /** A call still to make. */
   readonly notice: Notice | null;
 }
 
@@ -51,8 +53,11 @@ export function useOver() {
       routesOn: (date: string | null) => {
         dispatch({ kind: "routes", date });
       },
+      /** Kept over the board where there is a call to make; anything else is said once, at the window's foot. */
       notice: (notice: Notice | null) => {
-        dispatch({ kind: "notice", notice });
+        const stays = notice !== null && (notice.call !== null || notice.toCall === true);
+        if (notice !== null && !stays) say({ words: notice.text, tone: notice.tone === "done" ? "done" : "failed" });
+        dispatch({ kind: "notice", notice: stays ? notice : null });
       },
     }),
     [],

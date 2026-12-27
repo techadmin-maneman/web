@@ -18,6 +18,8 @@ export interface Sample {
   readonly grounds?: readonly Ground[];
   /** Its name in the address, for what opens over the page: one can be open at a time, so each has a page of its own. */
   readonly opens?: string;
+  /** Not on the site, which has no such size and draws none. */
+  readonly inApps?: boolean;
 }
 
 type Drawn = Sample["draw"];
@@ -50,7 +52,7 @@ export const opening = (part: string, state: string, opens: string, draw: Drawn)
 /** The states a mouse or a keyboard makes, which the picture run turns on in the browser. */
 type Forced = "hover" | "active" | "focus-visible";
 
-const CONTROLS = "button, a, input, select, textarea, summary, [tabindex]";
+const CONTROLS = "button, a, input, select, textarea, summary, [tabindex], [role=option]";
 
 /**
  * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. A pointer over a
@@ -173,6 +175,24 @@ export function TypedIn({ words, children }: { words: string; children: ReactNod
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
     box.dispatchEvent(new Event("input", { bubbles: true }));
   }, [words]);
+  return (
+    <div className={styles.within} ref={at}>
+      {children}
+    </div>
+  );
+}
+
+/** Gives the box in `children` a file once it is drawn, as a person choosing one would. */
+export function Given({ file, children }: { file: File; children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = at.current?.querySelector<HTMLInputElement>('input[type="file"]');
+    if (box === null || box === undefined) throw new Error("no box to give a file to");
+    const given = new DataTransfer();
+    given.items.add(file);
+    box.files = given.files;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  }, [file]);
   return (
     <div className={styles.within} ref={at}>
       {children}

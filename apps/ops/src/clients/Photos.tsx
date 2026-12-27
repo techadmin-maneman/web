@@ -215,7 +215,7 @@ function Before({ view }: { view: PhotoView }) {
 /** The earlier visits, fetched a few at a time, while any are left. */
 function Earlier({ waiting, fetching, onMore }: { waiting: number; fetching: boolean; onMore: () => void }) {
   if (waiting === 0) return null;
-  if (fetching) return <PanelLoading />;
+  if (fetching) return <PanelLoading shape="card" />;
   return (
     <Button icon={VERBS.showMore} variant="secondary" size="small" className={styles.secondary} onClick={onMore}>
       {copy.earlier(Math.min(waiting, VISITS_AT_ONCE))}
@@ -254,7 +254,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
       <h3 className={typeLook("section", styles.photosTitle)}>{copy.title(name)}</h3>
       <p className={typeLook("body", styles.warning)}>{copy.warning(firstNameOf(name))}</p>
       {state.step === "opening" ? (
-        <PanelLoading />
+        <PanelLoading shape="card" />
       ) : (
         <Button variant="primary" size="small" className={styles.primary} onClick={() => void open()}>
           {copy.open}

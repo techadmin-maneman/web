@@ -3,10 +3,9 @@
 // The page asks for a new build whenever it comes back to the front and every hour, since an app that never
 // navigates is never checked by the browser. Once one is waiting, the app says so, and the page has it take over,
 // which loads the page again on the new build: when the person taps to, or by itself while the app is out of sight on
-// its first screen with nothing open over it, where nothing is lost. Neither happens while the page is held
-// (./page-hold.ts).
+// its first screen with nothing open over it, where nothing is lost.
 
-import { pageHeld, whenLetGo } from "./page-hold.ts";
+import { answerTheWorker, isFree, whenFree } from "./mid-act.ts";
 
 /** What the waiting worker is told to take over with (TAKE_OVER in ./sw-shell.ts, which imports nothing). */
 export const TAKE_OVER = "mm-take-over";
@@ -33,17 +32,13 @@ export function onUpdateReady(listener: () => void): () => void {
   };
 }
 
-const takeOver = () => {
-  waiting?.postMessage(TAKE_OVER);
-};
-
-/** Has the waiting build take over, once nothing holds the page; it loads again on it once it has. */
+/** Has the waiting build take over, once nothing is broken off by it; the page loads again on it once it has. */
 export function applyUpdate(): void {
-  whenLetGo(takeOver);
+  whenFree(() => waiting?.postMessage(TAKE_OVER));
 }
 
-/** No sheet or dialog over the screen, as a booking and its payment are: the client may be paying in another app. */
-const nothingOpen = (): boolean => document.querySelector("dialog[open]") === null;
+/** Nothing under way (./mid-act.ts), and no sheet or dialog over the screen. */
+const nothingOpen = (): boolean => isFree() && document.querySelector("dialog[open]") === null;
 
 function nowWaiting(worker: ServiceWorker): void {
   waiting = worker;
@@ -56,17 +51,17 @@ function nowWaiting(worker: ServiceWorker): void {
  */
 export async function keepUpToDate(): Promise<void> {
   const { serviceWorker } = navigator;
+  answerTheWorker();
   // A page that opened under a worker is reloaded when another takes over, whichever page told it to, since the old
-  // build's files go with the old worker. A first worker taking over a page that had none changes nothing.
+  // build's files go with the old worker; once what is under way or open there is done. A first worker taking over a page that had none changes nothing.
   const opened = serviceWorker.controller !== null;
   let reloading = false;
   serviceWorker.addEventListener("controllerchange", () => {
     if (!opened || reloading) return;
     reloading = true;
-    // Another page of the app may have told it to, while this one is held.
-    whenLetGo(() => {
+    whenFree(() => {
       window.location.reload();
-    });
+    }, nothingOpen);
   });
 
   const registration = await serviceWorker.register("/sw.js");
@@ -86,6 +81,6 @@ export async function keepUpToDate(): Promise<void> {
   setInterval(ask, EVERY_HOUR);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") ask();
-    else if (updateReady() && resting && nothingOpen() && !pageHeld()) applyUpdate();
+    else if (updateReady() && resting && nothingOpen()) applyUpdate();
   });
 }

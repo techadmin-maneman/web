@@ -450,9 +450,9 @@ describe("the kind of a new call", () => {
     open(AddCall, "");
     await add();
     const { missing } = copy;
-    expect(page.querySelector('[role="alert"]')?.textContent).toMatch(
-      new RegExp(`^${[callSaid.errors.kind, missing.place, missing.name].join(".*")}`),
-    );
+    const heard = [...page.querySelectorAll('[role="alert"]')].map(({ textContent }) => textContent);
+    expect(heard.slice(0, 3)).toEqual([callSaid.errors.kind, missing.place, missing.name]);
+    expect(new Set(heard).size).toBe(heard.length);
   });
 
   it("is said to be approved nowhere yet, and no box is shown, where there is none", () => {

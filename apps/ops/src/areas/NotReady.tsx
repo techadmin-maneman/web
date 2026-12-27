@@ -2,36 +2,37 @@
 // the same, with why (docs/decisions/0221-launches-scheduled-paused-and-checked.md).
 
 import { WAITING_FOR } from "../content/common.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
-import { areas } from "../content.ts";
+import { areas } from "../content/areas.ts";
 import type { AreaChange } from "../api.ts";
 import { useAccess } from "../lib/access.ts";
-import type { Saving } from "./useAreaSaves.ts";
+import type { Refused } from "./useAreaSaves.ts";
 import form from "@maneman/ui/forms.module.css";
 
 const copy = areas.notReady;
 
 /** Shown after a refusal for a city not ready, and only to a national Admin, whose call it is. */
 export function NotReady({
-  saving,
+  failed,
   onLaunch,
 }: {
-  saving: Saving;
+  failed: Refused;
   onLaunch: (changes: readonly AreaChange[], reason: string) => void;
 }) {
   const access = useAccess();
   const [reason, setReason] = useState("");
-  if (saving.step !== "failed" || saving.code !== "not_ready") return null;
+  const missing = useMissing({ reason: reason.trim() === "" ? WAITING_FOR.reason : null });
+  if (failed.code !== "not_ready") return null;
   if (!access.reaches({ level: "manage", area: "settings_business" })) return null;
-  const { changes } = saving;
+  const { changes } = failed;
   return (
     <>
       <div className={form.fields}>
-        <Field label={copy.label} className={form.wide}>
+        <Field label={copy.label} className={form.wide} error={missing.at("reason")}>
           {(control) => (
             <TextInput
               {...control}
@@ -48,16 +49,13 @@ export function NotReady({
         <Button
           words
           variant="secondary"
-          disabled={reason.trim() === ""}
-          aria-describedby={describedBy("launch-waits", reason.trim() === "")}
-          onClick={() => {
+          onClick={missing.press(() => {
             onLaunch(changes, reason.trim());
-          }}
+          })}
         >
           {copy.launch}
         </Button>
       </FormActions>
-      <Missing id="launch-waits" what={reason.trim() === "" ? WAITING_FOR.reason : null} />
     </>
   );
 }

@@ -5,7 +5,6 @@
 
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";
 import { HANDED_ON } from "@maneman/ui/EditableRow";
-import { Refusal } from "@maneman/ui/Refusal";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
@@ -117,6 +116,7 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
       <CheckPanel
         question={`${question}${asking.leaves}`}
         busy={busy}
+        refused={refused}
         onSend={() =>
           void once(async () => {
             const answer = await send(asking.change);
@@ -133,7 +133,6 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
         {asking.turningOff && asking.launches !== 0 && <CheckWarning>{copy.launches(asking.launches)}</CheckWarning>}
         <CheckWarning>{copy.staysOff}</CheckWarning>
       </CheckPanel>
-      {refused !== null && <Refusal said={refused} />}
     </>
   );
   return { save, panel };

@@ -43,7 +43,6 @@ function TextBox({ part, typed, type }: { part: TextPart; typed: string; type: (
         {(control) => (
           <TextArea
             {...control}
-            rows={part === "brief" ? 18 : 4}
             lang={part === "opening_hi" ? "hi" : undefined}
             value={typed}
             onChange={(event) => {
@@ -79,7 +78,6 @@ function NeverBox({ typed, type }: { typed: string; type: (typed: string) => voi
         {(control) => (
           <TextArea
             {...control}
-            rows={3}
             value={typed}
             onChange={(event) => {
               type(event.target.value);

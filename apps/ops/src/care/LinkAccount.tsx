@@ -1,14 +1,14 @@
 // Beside an Instagram chat nobody is known by (docs/decisions/0414-instagram-in-the-inbox.md): the client it is linked
 // to, found as a name or a number is typed, or whoever writes there saved as someone new, under the number they give.
 
+import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
-import { Field } from "@maneman/ui/Field";
-import { SelectField, TextField } from "@maneman/ui/FieldRows";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -52,6 +52,7 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
           setClient(chosen);
         }}
       />
+      <Refused failed={failure} errors={copy.errors} />
       {client !== null && (
         <FormActions>
           <Button variant="primary" busy={busy} busyLabel={copy.linking} onClick={() => void link(client.id)}>
@@ -59,7 +60,6 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
           </Button>
         </FormActions>
       )}
-      <Refused failed={failure} errors={copy.errors} />
     </div>
   );
 }
@@ -67,12 +67,6 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
 /** Said of one saved; of a number that was a client's already, whose, as the chat is theirs now. */
 const savedWords = ({ number_known: known, conversation: { person } }: LinkedChat): string =>
   known ? copy.known(person?.name ?? "") : copy.saved;
-
-/** What saving waits for, the first thing missing; null once it can. */
-function missingOf(name: string, mobile: string): string | null {
-  if (name.trim() === "") return copy.missing.name;
-  return mobile.replace(/\D/g, "").length < 10 ? copy.missing.mobile : null;
-}
 
 /** Someone new, by the number they gave. */
 function SaveNew({ conversationId, onThread }: LinkProps) {
@@ -89,33 +83,29 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
       if (answer.ok) onThread(answer.body, savedWords(answer.body));
       else setFailure(answer);
     });
-  const missing = missingOf(name, mobile);
+  const missing = useMissing(
+    { name: name.trim() === "" ? "" : null, mobile: mobile.replace(/\D/g, "").length < 10 ? "" : null },
+    (box) => boxError(copy.errors, failure, box),
+  );
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (missing === null) void save();
-      }}
-    >
+    <form noValidate onSubmit={missing.press(save)}>
       <div className={form.fields}>
         <TextField
           label={copy.name}
           className={form.wide}
-          error={boxError(copy.errors, failure, "name")}
+          error={missing.at("name")}
           maxLength={80}
           value={name}
           onChange={setName}
         />
-        <Field label={copy.mobile} className={form.wide} error={boxError(copy.errors, failure, "mobile")}>
+        <Field label={copy.mobile} className={form.wide} error={missing.at("mobile")}>
           {(control) => (
             <MobileInput
               {...control}
-              className={styles.mobile}
               prefix="+91"
               value={mobile}
               onChange={(event) => {
-                setMobile(event.target.value);
+                setMobile(fieldDigits(event.target.value));
               }}
             />
           )}
@@ -130,20 +120,12 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
           }}
         />
       </div>
+      <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />
       <FormActions>
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          busyLabel={copy.saving}
-          disabled={missing !== null}
-          aria-describedby={describedBy("save-account-missing", missing !== null)}
-        >
+        <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
       </FormActions>
-      <Missing id="save-account-missing" what={missing} />
-      <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />
     </form>
   );
 }

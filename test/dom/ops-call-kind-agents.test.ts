@@ -14,6 +14,7 @@ import { libraryItemPath } from "../../apps/ops/src/lib/library-item.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 const ASHA = "asha@team.test";
@@ -245,6 +246,8 @@ describe("an agent the provider refused", () => {
 });
 
 describe("an agent that is not in step for another reason", () => {
+  drawMessages();
+
   it("says since when the provider has not answered, and nothing once it is up to date", async () => {
     kind = kindWith({ ...WELL, state: "getting_ready", waits: true, synced: null, fault: UNREACHABLE });
     await open();

@@ -7,6 +7,7 @@ import { card, JOB_ID, jobsToday, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { errorColour, stepAction, startedThrough, writesTo } from "./steps-fixtures.ts";
 import type { Page } from "@playwright/test";
+import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 const { closeOut } = techCopy;
@@ -620,9 +621,10 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
   expect(await axeViolations(page)).toEqual([]);
   await sure.getByRole("button", { name: copy.sheet.send }).click();
-  // Back on the sheet while it sends, as Change to a service is.
-  await expect(sheet.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
+  // Still asked while it sends, as Change to a service is, and gone once it has.
+  await expect(sure.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
   answer(undefined);
+  await expect(sure).toHaveCount(0);
   await expect(sheet).toHaveCount(0);
   await expect(advance.getByRole("status")).toHaveText(copy.said.sent);
   await expect(advance).toContainText(closeOut.payment.notPaid);
@@ -708,4 +710,26 @@ test("an advance says why none can be sent, and offers nothing, with no hair pat
   const advance = page.getByRole("region", { name: closeOut.advance.title });
   await expect(advance).toContainText(closeOut.advance.no_system);
   await expect(advance.getByRole("button")).toHaveCount(0);
+});
+
+test("a second tap on what asks sends no advance link", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = ADVANCE;
+  let asked = 0;
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, (route) => {
+    asked += 1;
+    return route.fulfill({ json: { outcome: "sent", amount: 900_000 } });
+  });
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const sheet = page.getByRole("dialog", { name: copy.sheet.title });
+  const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
+  for (const after of SECOND_TAPS) {
+    await page.getByRole("region", { name: copy.title }).getByRole("button", { name: copy.send }).click();
+    await tapTwice(page, sheet.getByRole("button", { name: copy.sheet.send }), after);
+    await expect(sure, `${String(after)} ms`).toBeVisible();
+    await sure.getByRole("button", { name: copy.sure.no }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  expect(asked).toBe(0);
 });

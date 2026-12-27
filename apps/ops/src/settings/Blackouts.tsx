@@ -12,6 +12,8 @@ import { CheckWarning } from "@maneman/ui/CheckPanel";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { addDays, longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -23,7 +25,7 @@ import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
@@ -273,6 +275,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
                 refusal={(code) => errorText(copy.errors, { code })}
                 onDeleted={(body) => {
                   onRemoved(body.blackouts);
+                  say({ words: SAID.removed });
                 }}
               />
             )}
@@ -326,8 +329,14 @@ export function Blackouts() {
   const mayRemove = access.mayCall("POST /api/blackouts/remove");
   const mayShow = access.mayCall("GET /api/dispatch");
 
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  if (closed === null) return <PanelLoading />;
+  if (closed === null) {
+    return (
+      <Panel titleId="blackouts" title={copy.title}>
+        <WaitingAction loaded={loaded} label={copy.formTitle} may={mayAdd} />
+        {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={retry} />}
+      </Panel>
+    );
+  }
   const changed = (blackouts: readonly Blackout[]) => {
     setClosed((now) => ({ ...now, blackouts: [...blackouts] }));
   };
@@ -344,6 +353,7 @@ export function Blackouts() {
                 onAdded={(next) => {
                   changed(next);
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />

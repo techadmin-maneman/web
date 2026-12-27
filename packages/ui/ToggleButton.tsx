@@ -7,6 +7,9 @@ import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./toggle-button.module.css";
 
+/** The room of a count of three figures, each as wide as a figure is. */
+const COUNT_ROOM = "\u2007\u2007\u2007";
+
 export function ToggleButton({
   pressed,
   onInk = false,
@@ -24,8 +27,8 @@ export function ToggleButton({
   readonly asRadio?: boolean;
   /** Chosen, filled in ink rather than edged in it: the console's chips and filters. */
   readonly filled?: boolean;
-  /** How many it shows, after its words: a filter's. */
-  readonly count?: number | undefined;
+  /** How many it shows, after its words: a filter's; null while that is read, its room kept. */
+  readonly count?: number | null | undefined;
   /** A quieter line beneath its words: what a choice means, or who does what next. */
   readonly sub?: ReactNode;
 }) {
@@ -50,7 +53,9 @@ export function ToggleButton({
           <span className={typeLook("secondary", styles.sub)}>{sub}</span>
         </span>
       )}
-      {count !== undefined && <span className={typeLook("caption", styles.count)}>{quantity(count)}</span>}
+      {count !== undefined && (
+        <span className={typeLook("caption", styles.count)}>{count === null ? COUNT_ROOM : quantity(count)}</span>
+      )}
     </button>
   );
 }

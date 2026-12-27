@@ -114,6 +114,7 @@
    far from the compose box's rule as from the head's. */
 .none {
   --note-inset: 0;
+  --state-inset: 0;
 
   flex: 1;
   padding: var(--sp-16) var(--sp-20);

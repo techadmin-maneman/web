@@ -119,7 +119,12 @@ export function DateRange({
         button={{ className: styles.opener }}
         className={styles.opens}
         name={words.startsWith(label) ? words : `${label}: ${words}`}
-        words={words}
+        words={
+          <>
+            {words}
+            {!clears && <Icon d={ICONS.selectArrow} size="sm" />}
+          </>
+        }
       />
       {clears && (
         <button

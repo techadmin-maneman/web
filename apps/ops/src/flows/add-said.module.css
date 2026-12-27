@@ -25,9 +25,9 @@
 
 /* The room under the name is the two lines', so each line's words stand level with its box. */
 .tries label + * {
-  margin-block-start: var(--sp-8);
+  margin-block-start: var(--field-gap);
 }
 
-.tries input {
+.tries :is(input, :has(> * > input)) {
   margin-block-start: 0;
 }

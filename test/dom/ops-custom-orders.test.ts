@@ -9,9 +9,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
-import { DISMISS, review } from "../../packages/ui/words.ts";
+import { DISMISS, review, states, withoutRetry } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
@@ -57,19 +58,22 @@ const BOOK = {
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
 const UNKNOWN_CALLER = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
 
+drawMessages();
+
 let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
 /** The book as the last write left it, which every read answers: the page reads again once a write settles. */
 let book: object;
-/** What was brought into view, in order. */
-let scrolled: Element[];
 
 /** A button by its words, on the page or in a drawer it opened, which is drawn at the document's foot. */
 const button = (text: string) =>
   [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
 
 const settle = () => answered();
+/** The question open now by its title, or null. */
+const asked = (title: string) =>
+  [...document.body.querySelectorAll("dialog")].find((each) => each.querySelector("h2")?.textContent === title) ?? null;
 /** Past the read useLoad makes again 250 ms after a write settles, so what is asserted is what that read drew. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
@@ -129,10 +133,6 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   posted = [];
   book = BOOK;
-  scrolled = [];
-  Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
-    scrolled.push(this);
-  });
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
@@ -188,7 +188,9 @@ describe("the client’s custom orders", () => {
     act(() => {
       button(copy.raise.open)?.click();
     });
-    expect(button(copy.raise.send)?.disabled).toBe(true);
+    await press(copy.raise.send);
+    expect(posted).toEqual([]);
+    expect(boxOf(copy.raise.supplierPrice("USD"))?.getAttribute("aria-invalid")).toBe("true");
     type(copy.raise.supplierPrice("USD"), "150");
     type(copy.raise.amount, "45000");
     await press(copy.raise.send);
@@ -254,27 +256,36 @@ describe("the client’s custom orders", () => {
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
   });
 
-  it("closes the cancel's ask once the order has moved on, says so, and keeps the focus on the panel", async () => {
+  it("says a link was not sent where Razorpay would not make it, though the API answered", async () => {
+    serve(() => BOOK, [() => Response.json(BOOK)]);
+    await show();
+    await press(copy.sendAgain);
+    expect(document.body.textContent).not.toContain(copy.sent);
+    expect(document.querySelector("[data-messages] [role=alert]")?.textContent).toContain(
+      withoutRetry(copy.errors.unknown, states.retry),
+    );
+  });
+
+  it("says in the cancel's ask that the order has moved on, and gives the focus back from it", async () => {
     serve(() => BOOK, [() => Response.json({ error: { code: "order_state", request_id: "r-1" } }, { status: 409 })]);
     await show();
+    button(copy.cancelOrder)?.focus();
     await press(copy.cancelOrder);
     await press(copy.cancelYes);
     expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
-    expect(page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`)).toBeNull();
-    expect(document.body.textContent).toContain(copy.errors.order_state);
-    // Cancel order is back where the ask was, and holds the focus.
+    expect(asked(copy.cancelAsk)?.querySelector('[role="alert"]')?.textContent).toBe(copy.errors.order_state);
+    await press(DISMISS.keep);
+    expect(asked(copy.cancelAsk)).toBeNull();
     expect(document.activeElement).toBe(button(copy.cancelOrder));
   });
 
-  it("asks a cancel on Keep, brought into view, and Keep gives the focus back to Cancel order", async () => {
+  it("asks a cancel on Keep, and Keep gives the focus back to Cancel order", async () => {
     await show();
     act(() => {
       button(copy.cancelOrder)?.focus();
       button(copy.cancelOrder)?.click();
     });
-    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`);
-    expect(ask).not.toBeNull();
-    expect(scrolled).toEqual([ask]);
+    expect(asked(copy.cancelAsk)).not.toBeNull();
     expect(document.activeElement).toBe(button(DISMISS.keep));
     act(() => {
       button(DISMISS.keep)?.click();
@@ -332,7 +343,9 @@ describe("the client’s custom orders", () => {
     // Refunding opens a drawer from the row: the reason, then the refund; refused, it stays open and says why.
     await press(copy.refundOpen);
     await press(copy.refund);
-    expect(document.body.textContent).toContain(copy.errors.refund_not_due);
+    // Why stands just above the button that was pressed.
+    const answers = button(copy.refund)?.closest("[data-panel-foot]");
+    expect(answers?.previousElementSibling?.textContent).toContain(copy.errors.refund_not_due);
     await press(copy.refund);
     expect(posted).toEqual([
       { path: "/api/custom-orders/co-1/refund", body: { reason: "late" } },
@@ -415,7 +428,7 @@ describe("the client’s custom orders", () => {
     expect(document.body.textContent).toContain(copy.raise.raisedFree);
   });
 
-  it("cancels a free order while its purchase order is a draft, asked on a line beneath its row, and not once it is sent", async () => {
+  it("cancels a free order while its purchase order is a draft, asked in a drawer, and not once it is sent", async () => {
     const free = {
       ...ORDER,
       status: "paid",
@@ -437,15 +450,12 @@ describe("the client’s custom orders", () => {
     );
     await show();
     await press(copy.cancelOrder);
-    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelFreeAsk}"]`);
-    // The ask is a row of its own, beneath the order's, so the order's columns keep their width.
-    expect(ask?.closest("td")?.colSpan).toBe(5);
-    expect(button(copy.cancelOrder)).toBeUndefined();
+    expect(asked(copy.cancelFreeAsk)).not.toBeNull();
     await press(copy.cancelYes);
     expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
     await settled();
     expect(page.textContent).toContain(copy.statuses.cancelled);
-    expect(page.querySelector('[role="group"]')).toBeNull();
+    expect(asked(copy.cancelFreeAsk)).toBeNull();
 
     shown = { ...BOOK, orders: [{ ...free, status: "ordered", may_cancel: false }] };
     await show();
@@ -487,7 +497,9 @@ describe("the client’s custom orders", () => {
     expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
     expect(boxOf(copy.raise.amount)).not.toBeNull();
     expect(document.activeElement).toBe(boxOf(copy.raise.amount));
-    expect(button(copy.raise.send)?.disabled).toBe(true);
+    const before = posted.length;
+    await press(copy.raise.send);
+    expect(posted).toHaveLength(before);
   });
 
   it("says the read's own refusal when the panel cannot be read again after a free raise is refused", async () => {
@@ -539,7 +551,9 @@ describe("the client’s custom orders", () => {
     await press(copy.pay.open);
     // The order's price to start with; nothing reviewed until how it came, its reference and its day are given.
     expect(boxOf(copy.pay.amount)?.value).toBe("45000");
-    expect(button(copy.pay.review)?.disabled).toBe(true);
+    await press(copy.pay.review);
+    expect(button(review.send)).toBeUndefined();
+    expect(boxOf(copy.pay.how)?.getAttribute("aria-invalid")).toBe("true");
     type(copy.pay.how, "upi");
     type(copy.pay.reference, "upi435218907761");
     type(copy.pay.paidOn, "2026-09-22");

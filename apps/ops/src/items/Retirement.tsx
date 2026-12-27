@@ -12,7 +12,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Consumable, type Consumables } from "../api.ts";
 import { FormActions } from "@maneman/ui/FormActions";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { settings } from "../content/settings.ts";
 import { itemsApi } from "./items-api.ts";
 import styles from "./consumables.module.css";
@@ -58,7 +58,7 @@ export function Restoring({ consumable, onSaved }: Props) {
       >
         {copy.restore}
       </Button>
-      {refused !== null && <Refusal said={refused} />}
+      <RefusedPress row={consumable.name} said={refused} again={() => void restore()} />
     </>
   );
 }
@@ -120,6 +120,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
         )}
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
+      {refused !== null && <Refusal said={refused} />}
       <FormActions>
         <CancelButton
           onClick={() => {
@@ -130,7 +131,6 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
           {copy.retire}
         </Button>
       </FormActions>
-      {refused !== null && <Refusal said={refused} />}
     </form>
   );
 }

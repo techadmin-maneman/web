@@ -16,11 +16,6 @@
   margin: 0;
 }
 
-/* A field's line beneath its box keeps its room (@maneman/ui/Field). */
-.sheet :is(input, textarea, select) ~ p {
-  margin-top: var(--sp-8);
-}
-
 .loading {
   height: var(--skeleton-card);
   border-radius: var(--radius-card);
@@ -330,12 +325,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-16);
-}
-
-.noteField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
 }
 
 .offlineLine {

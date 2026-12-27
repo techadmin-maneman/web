@@ -182,8 +182,6 @@ export const stock = {
     },
     recording: "Recording…",
     missing: "Choose a file.",
-    notTemplate: "Choose the filled-in template.",
-    fixFirst: "Fix the rows refused first.",
     done: (rows: number) => keptWhole(rows === 1 ? "Recorded 1 movement." : `Recorded ${String(rows)} movements.`),
     /** A row refused or failing as it was written: those before it landed, and are not to go again. */
     stopped: (rows: number, row: number, why: string | null) =>

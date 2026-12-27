@@ -14,6 +14,7 @@ import {
   useChoosingRows,
   type ChosenAction,
 } from "../../packages/ui/ChosenActions.tsx";
+import { Messages } from "../../packages/ui/Messages.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { dataChanged, useLoad } from "@maneman/ui/useLoad";
 import { changed, tables } from "../../packages/ui/words.ts";
@@ -42,7 +43,7 @@ let answers: Record<string, string>;
 /** Where set, what a row is sent to waits on this, then refuses with the code it gives. */
 let waits: Promise<string> | null;
 let sent: string[];
-let notes: string[];
+let notes: (string | null)[];
 let page: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
@@ -96,7 +97,14 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(PageRefresh, { value: (note: string) => void notes.push(note) }, createElement(Codes)));
+    root.render(
+      createElement(
+        PageRefresh,
+        { value: (note: string | null) => void notes.push(note) },
+        createElement(Codes),
+        createElement(Messages),
+      ),
+    );
   });
 });
 afterEach(() => {
@@ -211,7 +219,8 @@ describe("rows chosen together", () => {
     answer("in_use");
     await answered();
     await answered();
-    expect(document.body.textContent).toContain("1 not deleted. That code could not be deleted.");
+    const said = document.querySelector("[data-messages] [role=alert]");
+    expect(said?.textContent).toBe("1 not deleted. That code could not be deleted.");
     // Not again, as another row is chosen and let go.
     press(box("Choose TYPO10"));
     expect(page.textContent).not.toContain("not deleted");

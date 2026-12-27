@@ -96,12 +96,12 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
     "care/Composer.tsx": "compose.closeChat",
     "dispatch/BlockDrawer.tsx": "copy.closeByHand",
     "tasks/BulkActions.tsx": "words.open",
-    "tasks/TaskActions.tsx": 'setOpen("close")',
+    "tasks/TaskActions.tsx": 'opens("close")',
   },
   assign: {
     "dispatch/TrayDrawer.tsx": "copy.assign",
     "tasks/BulkActions.tsx": "copy.assignTo",
-    "tasks/TaskActions.tsx": 'setOpen("give")',
+    "tasks/TaskActions.tsx": 'opens("give")',
   },
   change: {
     "clients/FoundUs.tsx": "copy.tagging.open",
@@ -124,7 +124,7 @@ const DRAWN: Readonly<Partial<Record<keyof typeof VERBS, Readonly<Record<string,
   retry: {
     "call-kinds/AgentSays.tsx": "copy.agent.tryAgain",
   },
-  switchOn: { "staff/Staff.tsx": "words.starting" },
+  switchOn: { "staff/Enforcement.tsx": "words.starting" },
   undo: {
     "clients/PieceFailure.tsx": "copy.undo",
     "settings/Rules.tsx": "copy.undo",

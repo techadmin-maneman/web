@@ -8,12 +8,9 @@ import { Button } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { classes } from "@maneman/ui/classes";
 import { ListRows } from "@maneman/ui/ListRow";
-import { Refusal } from "@maneman/ui/Refusal";
-import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
-import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
 import { costOfAll, type Line, type Plan } from "./plan-line.ts";
@@ -49,8 +46,10 @@ function useApproveAll(lines: readonly Line[], onPlan: OnPlan) {
   const send = () =>
     void once(() =>
       holding(async () => {
+        setFailure(null);
         const approved = await approvedAll(lines);
-        setAsking(false);
+        // Refused, the question stays and says why, over the lines still to approve.
+        setAsking(approved.failure !== null);
         setFailure(approved.failure);
         if (approved.plan !== null) {
           onPlan(approved.plan, approved.failure === null ? copy.group.approved(lines.length) : null);
@@ -58,7 +57,7 @@ function useApproveAll(lines: readonly Line[], onPlan: OnPlan) {
       }),
     );
   const ask = (asked: boolean) => {
-    if (asked) setFailure(null);
+    setFailure(null);
     setAsking(asked);
   };
   return { asking, failure, busy, send, ask };
@@ -75,7 +74,6 @@ export function LineGroup(props: {
 }) {
   const { where, lines, columns } = props;
   const { asking, failure, busy, send, ask } = useApproveAll(lines, props.onPlan);
-  const { opener } = useAskFocus(asking);
   const mayApprove = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve");
   const together = mayApprove && lines.length > 1;
   const head = (
@@ -83,9 +81,8 @@ export function LineGroup(props: {
       <span className={classes(styles.groupTitle, together && styles.besideButton)}>
         {copy.group.title(where, lines.length, costOfAll(lines))}
       </span>
-      {together && !asking && (
+      {together && (
         <Button
-          ref={opener}
           icon={VERBS.approve}
           variant="secondary"
           size="small"
@@ -102,19 +99,18 @@ export function LineGroup(props: {
     <CheckPanel
       question={copy.group.check(lines.length, where)}
       busy={busy}
+      refused={failure === null ? null : errorText(copy.errors, failure)}
       onSend={send}
       onBack={() => {
         ask(false);
       }}
     />
   );
-  const refused = failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />;
   if (columns === null) {
     return (
       <>
         {head}
         {check}
-        {refused && <div className={styles.phoneRefusal}>{refused}</div>}
         <ListRows label={where} inPanel>
           {props.children}
         </ListRows>
@@ -126,16 +122,9 @@ export function LineGroup(props: {
       <tr className={styles.groupHead}>
         <th scope="colgroup" colSpan={columns}>
           {head}
+          {check}
         </th>
       </tr>
-      {(asking || failure !== null) && (
-        <tr>
-          <td colSpan={columns}>
-            {check}
-            {refused}
-          </td>
-        </tr>
-      )}
       {props.children}
     </tbody>
   );

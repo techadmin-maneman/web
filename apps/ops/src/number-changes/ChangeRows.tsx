@@ -3,7 +3,6 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { Refusal } from "@maneman/ui/Refusal";
 import {
   ACTIONS,
   CellDetail,
@@ -24,7 +23,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { type NumberChange } from "../api.ts";
-import { numberChanges } from "../content.ts";
+import { numberChanges } from "../content/decisions.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./number-changes.module.css";
@@ -52,30 +51,22 @@ function checkOf(change: NumberChange): string {
   return held.client ? copy.heldByClient(held.name) : copy.heldShort(held.name);
 }
 
-/** An Approve from a row the API refused: whose, and why. */
-export interface Refused {
-  readonly id: string;
-  readonly said: string;
-}
-
 interface RowsProps {
   readonly changes: readonly NumberChange[];
   readonly now: Date;
   readonly mayDecide: boolean;
   readonly busy: string | null;
-  readonly refused: Refused | null;
   readonly onOpen: (id: string, asking: boolean) => void;
   readonly onConfirm: (change: NumberChange) => void;
 }
 
 /**
- * Approve and Decline at a row's end, for those who may decide; an Approve refused is said in its row. Approve is off
- * where the new number is another client's, which the change can't take while they hold it.
+ * Approve and Decline at a row's end, for those who may decide. Approve is off where the new number is another
+ * client's, which the change can't take while they hold it.
  */
 function RowDecision({
   change,
   busy,
-  refused,
   onOpen,
   onConfirm,
 }: Omit<RowsProps, "changes" | "now" | "mayDecide"> & {
@@ -111,13 +102,12 @@ function RowDecision({
           {copy.reject}
         </RowButton>
       </RowActions>
-      {refused?.id === change.id && <Refusal className={styles.rowRefusal} said={refused.said} />}
     </td>
   );
 }
 
 /** The changes waiting, a row each: whose, from which number to which, when, its check, and its decision. */
-function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm }: RowsProps) {
+function ChangeRows({ changes, now, mayDecide, busy, onOpen, onConfirm }: RowsProps) {
   return (
     <TableScroll labelledBy="number-changes">
       <Table>
@@ -169,9 +159,7 @@ function ChangeRows({ changes, now, mayDecide, busy, refused, onOpen, onConfirm 
               <td className={givesWay(ANSWER_BY)}>
                 <Left due={change.due} now={now} />
               </td>
-              {mayDecide && (
-                <RowDecision change={change} busy={busy} refused={refused} onOpen={onOpen} onConfirm={onConfirm} />
-              )}
+              {mayDecide && <RowDecision change={change} busy={busy} onOpen={onOpen} onConfirm={onConfirm} />}
             </tr>
           ))}
         </tbody>

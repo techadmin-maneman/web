@@ -39,6 +39,7 @@ function Discard({ busy, body, onYes }: Discarding & { readonly busy: boolean })
           body={body}
           yes={copy.discard.button}
           no={copy.discard.keep}
+          tone="danger"
           onYes={() => {
             setAsked(false);
             onYes();

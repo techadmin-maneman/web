@@ -18,6 +18,7 @@ const ELSEWHERE: Readonly<Record<string, Verb | OwnVerb>> = {
   "ICONS.plus": "add",
   "ICONS.minus": "fewer",
   "ICONS.sending": "sending",
+  "ICONS.tick": "done",
   "GLYPHS.bell": "alerts",
   "GLYPHS.chevron": "next",
   "GLYPHS.bubble": "message",

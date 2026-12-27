@@ -15,6 +15,9 @@ import { WORD_LINES } from "../../src/domain/words/catalogue.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan, pressBeside } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
+
+drawMessages();
 
 const REPLY: Word = {
   key: "message:care_after_hours_v1",

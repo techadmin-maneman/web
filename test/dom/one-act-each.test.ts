@@ -1,0 +1,352 @@
+// An answer is said at the press it answers, and closes nothing else begun meanwhile: a launch looked at in Areas
+// (apps/ops/src/areas/Waiting.tsx), who has a task (apps/ops/src/tasks/TaskActions.tsx), and a client's report, its
+// photograph and its words (apps/app/src/issues/IssueActions.tsx). Every name and number is made up.
+
+import { act, createElement, type ContextType } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Issue } from "../../apps/app/src/api.ts";
+import { issues, live } from "../../apps/app/src/content.ts";
+import { FitApprovalPanel } from "../../apps/app/src/home/FitApprovalPanel.tsx";
+import { SignOffPanel } from "../../apps/app/src/home/SignOffPanel.tsx";
+import { IssueActions } from "../../apps/app/src/issues/IssueActions.tsx";
+import { SessionContext } from "../../apps/app/src/session.ts";
+import { ARJUN } from "../../e2e/ops/fixtures/chats.ts";
+import type { Task } from "../../apps/ops/src/api.ts";
+import { useLaunch } from "../../apps/ops/src/areas/Waiting.tsx";
+import { StaffNotes } from "../../apps/ops/src/clients/StaffNotes.tsx";
+import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-notes.ts";
+import { useWriting } from "../../apps/ops/src/care/Composer.tsx";
+import { ClientAlerts } from "../../apps/ops/src/clients/ClientAlerts.tsx";
+import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
+import { dispatch, tasks } from "../../apps/ops/src/content.ts";
+import { numberChanges } from "../../apps/ops/src/content/decisions.ts";
+import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
+import type { Notice } from "../../apps/ops/src/dispatch/landing.ts";
+import { useClientCalls } from "../../apps/ops/src/dispatch/useBoardCalls.ts";
+import { NumberChangesScreen } from "../../apps/ops/src/number-changes/NumberChangesScreen.tsx";
+import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
+import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { drawMessages } from "./draw-messages.ts";
+import { answered, renderHook } from "./render-hook.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
+
+vi.mock("../../apps/app/src/issues/RaisePhotos.tsx", () => ({ small: (file: File) => Promise.resolve(file) }));
+
+const ANIL = "anil@maneman.in";
+const SUBJECT = "Manoj Iyer";
+const ID = (at: number) => `96000000-0000-4000-8000-00000000000${String(at)}`;
+const REFUSED = () => Response.json({ error: { code: "internal_error", request_id: "r" } }, { status: 500 });
+
+/** Whose API a path is. */
+const SURFACE = (path: string) => (/^\/api\/(visits|me)\//.test(path) ? "client" : "ops");
+
+let page: HTMLDivElement;
+let root: Root;
+/** Each call out, by its path, answered when the test says. */
+let out: { path: string; answer: (response: Response) => void }[];
+
+const answer = async (path: string, response: Response) => {
+  await act(async () => {
+    out.find((each) => each.path.includes(path))?.answer(response);
+    await Promise.resolve();
+  });
+  await answered();
+};
+const button = (words: string) =>
+  [...document.querySelectorAll("button")].find((each) => each.textContent.trim().startsWith(words));
+const press = async (words: string) => {
+  act(() => {
+    button(words)?.click();
+  });
+  await answered();
+};
+
+drawMessages();
+
+beforeEach(() => {
+  openDialogsAsJsdomCan();
+  out = [];
+  vi.stubGlobal(
+    "fetch",
+    contractChecked(
+      SURFACE,
+      (url) =>
+        new Promise<Response>((resolve) => {
+          out.push({ path: new URL(url, "https://ops.maneman.test").pathname, answer: resolve });
+        }),
+    ),
+  );
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.unstubAllGlobals();
+});
+
+it.each(["taken", "refused"])("asks about the launch pressed last, the one before it %s late", async (how) => {
+  type Area = Parameters<ReturnType<typeof useLaunch>["preview"]>[0];
+  const area = (pincode: string) => ({ pincode, waiting: 1, launched_at: null }) as unknown as Area;
+  const hook = renderHook(() => useLaunch("2027-03-01", () => undefined));
+  act(() => {
+    void hook.current().preview(area("122001"));
+    void hook.current().preview(area("122002"));
+  });
+  const looked = (pincode: string, alerts: number) =>
+    Response.json({ pincode, waiting: 1, in_city: 0, alerts, launched: false, city_off: false });
+  await answer("122002", looked("122002", 2));
+  await answer("122001", how === "taken" ? looked("122001", 9) : REFUSED());
+  expect(hook.current().launching).toMatchObject({ area: { pincode: "122002" }, preview: { alerts: 2 } });
+  expect(hook.current().refused).toBeNull();
+});
+
+it.each(["taken", "refused"])("keeps the task's drawer opened since, as Take is %s", async (how) => {
+  const task = {
+    id: "96000000-0000-4000-8000-000000000071",
+    person: { id: "22000000-0000-4000-8000-000000000030", name: SUBJECT },
+    facts: { group: "recall_call" },
+    detail: null,
+    since: "2027-09-16T07:30:00.000Z",
+    due: "2027-09-17T07:30:00.000Z",
+    owner: null,
+  } as unknown as Task;
+  const onOwner = vi.fn();
+  act(() => {
+    root.render(
+      createElement(TaskActions, {
+        ...{ group: "recall_call", task, subject: SUBJECT, owner: null, me: ANIL, staff: [ANIL], mayOwn: true },
+        ...{ closable: true, onOwner, onClosed: () => undefined },
+      }),
+    );
+  });
+  await press(tasks.owner.take);
+  await press(tasks.owner.give);
+  // The drawer's own part loads as it is first opened.
+  await vi.waitFor(async () => {
+    await answered();
+    expect(document.querySelector("dialog[open]") !== null).toBe(true);
+  });
+  await answer("owner", how === "taken" ? Response.json({ owner: ANIL }) : REFUSED());
+  expect(document.querySelector("dialog[open]")).not.toBeNull();
+  expect(onOwner).toHaveBeenCalledTimes(how === "taken" ? 1 : 0);
+  // Pressed again now, it would undo what is being done.
+  expect(document.querySelector("[data-messages] button")).toBeNull();
+});
+
+it("says a photograph's refusal beneath it, and an update that lands leaves it there", async () => {
+  const issue = { state: "open", photos: 0 } as unknown as Issue;
+  act(() => {
+    root.render(createElement(IssueActions, { issue, reference: "MM-1", onChanged: () => undefined }));
+  });
+  const box = page.querySelector("textarea");
+  act(() => {
+    if (box === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "It lifts at the left.");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const pick = page.querySelector<HTMLInputElement>('input[type="file"]');
+  act(() => {
+    if (pick === null) return;
+    Object.defineProperty(pick, "files", { value: [new File(["photo"], "a.jpg", { type: "image/jpeg" })] });
+    pick.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await answered();
+  await press(issues.page.send);
+  await answer("photo", REFUSED());
+  const refusal = page.querySelector("[role=alert]");
+  expect(refusal?.textContent).toBe(issues.page.failed);
+  expect((refusal?.compareDocumentPosition(box as Node) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const update = out.find((each) => !each.path.includes("photo"));
+  await answer(update?.path ?? "", new Response(null, { status: 204 }));
+  expect(page.querySelectorAll("[role=alert]")).toHaveLength(1);
+});
+
+/** A panel of Home's card, for the visit under way. */
+const onHome = (panel: typeof SignOffPanel | typeof FitApprovalPanel, visit: object) => {
+  const session = { me: { guarantee_days: 30 }, refresh: () => undefined } as unknown as ContextType<
+    typeof SessionContext
+  >;
+  const drawn = createElement(panel, {
+    visit: { id: "v-1", type: "first_fit", ...visit } as never,
+    technician: "Imran",
+  });
+  act(() => {
+    root.render(createElement(SessionContext, { value: session }, drawn));
+  });
+};
+const failedLines = () => [...page.querySelectorAll("[role=alert]")].map((each) => each.textContent);
+
+it("holds Not right while Happy is on its way, and does not say one's refusal under the other", async () => {
+  const copy = live.signOff;
+  onHome(SignOffPanel, { sign_off: { state: "asked", asks: 1, flag_text: null, signed_at: null } });
+  for (const box of page.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    act(() => {
+      box.click();
+    });
+  }
+  await press(copy.happy);
+  await press(copy.notRight);
+  expect(page.querySelector("textarea")).toBeNull();
+  await answer("sign-off", REFUSED());
+  expect(failedLines()).toEqual([copy.failed]);
+  await press(copy.notRight);
+  expect(page.querySelector("textarea")).not.toBeNull();
+  expect(failedLines()).toEqual([]);
+});
+
+it("does not say a payment failed while the hair patch is being sent back", async () => {
+  const copy = live.fitApproval;
+  const price = { amount: 100, amount_ex_gst: 100, gst_percent: 0 };
+  onHome(FitApprovalPanel, {
+    fit_approval: { state: "asked", price, list_price: price, parts: null, add_ons: [], code: null, advance: null },
+  });
+  await press(copy.pay("Rs. 1"));
+  await answer("fit-approval/pay", REFUSED());
+  expect(failedLines()).toEqual([copy.failed]);
+  await press(copy.notThisOne);
+  expect(failedLines()).toEqual([]);
+});
+
+it("keeps the note begun while a reply was on its way", async () => {
+  const hook = renderHook(() => useWriting("c-1", false, () => undefined));
+  act(() => {
+    hook.current().setText("On our way.");
+  });
+  act(() => {
+    void hook.current().send();
+  });
+  await answered();
+  act(() => {
+    hook.current().setText("Prefers mornings");
+  });
+  await answer("", Response.json({ conversation: ARJUN, items: [], close_reason: null, piece_report: null }));
+  expect(hook.current().busy).toBe(false);
+  expect(hook.current().text).toBe("Prefers mornings");
+});
+
+it.each(["taken", "refused"])("keeps the note taken up since open, the one before it %s", async (how) => {
+  const note = (id: string, body: string) => ({ id, body, written_by: ANIL, written_at: "2027-03-01T05:00:00.000Z" });
+  const notes = [note(ID(1), "Parks at the back"), note(ID(2), "Has a dog")];
+  act(() => {
+    root.render(createElement(StaffNotes, { clientId: "22000000-0000-4000-8000-000000000030" }));
+  });
+  await answer("notes", Response.json({ notes }));
+  await press(staffNotes.change);
+  const box = page.querySelector("textarea");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, "Parks by the gate");
+    box?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  out = [];
+  await press(staffNotes.save);
+  await press(staffNotes.change);
+  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
+  await answer("notes", how === "taken" ? Response.json({ notes }, { status: 201 }) : REFUSED());
+  expect(page.querySelector("textarea")?.value).toBe("Has a dog");
+  const said = document.querySelector("[data-messages]")?.textContent ?? "";
+  expect(said).toContain(
+    how === "taken" ? "Saved" : withoutRetry(`Parks at the back: ${staffNotes.errors.unknown}`, states.retry),
+  );
+  if (how === "taken") return;
+  // Taken up again, it holds what was typed.
+  await press(staffNotes.change);
+  expect(page.querySelector("textarea")?.value).toBe("Parks by the gate");
+});
+
+const CLIENT = "22000000-0000-4000-8000-000000000030";
+const messages = () => document.querySelector("[data-messages]")?.textContent ?? "";
+const drawer = () => document.querySelector("dialog[open] h2")?.textContent;
+
+it("keeps the custom order being raised as another's payment link is sent", async () => {
+  const order = {
+    ...{ id: "co-1", number: 7, product: "essential", base_width_in: 7.5, base_length_in: 9, colour: "1B" },
+    ...{ grey_percent: 30, density_percent: 120, note: null, supplier_id: "sup-1", supplier_price: 15000 },
+    ...{ currency: "USD", amount: 4500000, promised_on: null, status: "awaiting_payment", short_url: null },
+    ...{ link_sent_at: null, paid_at: null, paid_by: null, po_number: null, po_id: null, piece_at: null },
+    ...{ refund_reason: null, raised_at: "2027-03-01T05:00:00.000Z", may_cancel: true },
+  };
+  const book = (link_sent_at: string | null) => ({
+    orders: [{ ...order, link_sent_at }],
+    suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD" }],
+    ...{ profile_ready: true, first_fit_paid_at: null },
+  });
+  act(() => {
+    root.render(createElement(CustomOrders, { clientId: CLIENT }));
+  });
+  await answer("custom-orders", Response.json(book(null)));
+  await press(customOrders.sendAgain);
+  await press(customOrders.raise.open);
+  expect(drawer()).toBe(customOrders.raise.title);
+  await answer("send-link", Response.json(book("2027-03-01T05:20:00.000Z")));
+  expect(messages()).toContain(customOrders.sent);
+  expect(drawer()).toBe(customOrders.raise.title);
+});
+
+it("keeps the number change opened since open, as the one before it is approved", async () => {
+  const change = (at: number, name: string) => ({
+    ...{ id: ID(at), name, person_id: `22000000-0000-4000-8000-00000000003${String(at)}`, new_number_held_by: null },
+    ...{ old_mobile: "+919800000001", new_mobile: "+919800000002" },
+    ...{ requested_at: "2027-03-01T05:00:00.000Z", due: "2027-03-03T05:00:00.000Z" },
+  });
+  act(() => {
+    root.render(createElement(NumberChangesScreen));
+  });
+  await answer("number-changes", Response.json({ changes: [change(1, SUBJECT), change(2, "Dev Rao")] }));
+  await press(numberChanges.queue.confirm);
+  await press("Dev Rao");
+  expect(drawer()).toBe("Dev Rao");
+  await answer(`${ID(1)}/decision`, Response.json({ state: "confirmed" }));
+  expect(messages()).toContain(numberChanges.queue.confirmed(SUBJECT));
+  expect(drawer()).toBe("Dev Rao");
+});
+
+it.each(["taken", "refused"])("keeps another client's call to make over the board, a call %s late", async (how) => {
+  const still: Notice = { tone: "done", text: "Moved. Call Dev.", call: { moveId: "m-2", name: "Dev Rao" } };
+  let stands: Notice | null = { tone: "done", text: "Moved. Call Manoj.", call: { moveId: "m-1", name: SUBJECT } };
+  const set = vi.fn((notice: Notice | null) => {
+    stands = notice;
+  });
+  const hook = renderHook(() => useClientCalls(() => Promise.resolve(null), stands, set));
+  act(() => {
+    void hook.current().told("m-1", SUBJECT);
+  });
+  stands = still;
+  hook.rerender(undefined);
+  await answer("m-1", how === "taken" ? Response.json({ told: true }) : REFUSED());
+  expect(set).not.toHaveBeenCalled();
+  const { toldDone, toldErrors } = dispatch.landing;
+  expect(messages()).toContain(
+    how === "taken" ? toldDone(SUBJECT) : withoutRetry(`${SUBJECT}: ${toldErrors.unknown}`, states.retry),
+  );
+});
+
+it("names the alert, and the note, that would not come off", async () => {
+  const LONG = "Ring the bell at the side gate, as the front one has not worked since March";
+  const row = (at: number, body: string) => ({ id: ID(at), body, written_at: "2027-03-01T05:00:00.000Z" });
+  const raised_by = { kind: "staff", staff: ANIL };
+  const [first, second] = [row(1, LONG), row(2, "Allergic to latex")];
+  act(() => {
+    root.render(createElement(ClientAlerts, { clientId: CLIENT }));
+  });
+  await answer("alerts", Response.json({ alerts: [first, second].map((each) => ({ ...each, raised_by })) }));
+  await press(clientAlerts.takeOff);
+  await answer(ID(1), REFUSED());
+  expect(messages()).toContain(
+    withoutRetry(`Ring the bell at the side gate, as the…: ${clientAlerts.errors.unknown}`, states.retry),
+  );
+
+  act(() => {
+    root.render(createElement(StaffNotes, { clientId: CLIENT }));
+  });
+  await answer("notes", Response.json({ notes: [{ ...row(3, "Has a dog"), written_by: ANIL }] }));
+  await press(staffNotes.takeOff);
+  await answer(ID(3), REFUSED());
+  expect(messages()).toContain(withoutRetry(`Has a dog: ${staffNotes.errors.unknown}`, states.retry));
+});

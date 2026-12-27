@@ -1,6 +1,6 @@
 /*
- * A label read in (./ScanField.tsx): the box, then Add and the camera beside each other, and the camera's picture
- * beneath them while it reads.
+ * A label read in (./ScanField.tsx): the box, then Add and the camera beside each other. The camera's picture,
+ * beneath them while it reads, is ./qr-camera.module.css.
  */
 
 @layer base, ui;
@@ -11,51 +11,5 @@
     flex-wrap: wrap;
     gap: var(--sp-8);
     margin-top: var(--sp-8);
-  }
-
-  .camera {
-    display: grid;
-    gap: var(--sp-8);
-    margin-top: var(--sp-8);
-  }
-
-  .view {
-    position: relative;
-  }
-
-  /* 4:3, or the height and ground a screen sets, as the technician's hair system step sets the prototype's band. */
-  .video {
-    display: block;
-    width: 100%;
-    height: var(--scan-height);
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    background: var(--scan-ground);
-  }
-
-  /* Where the label is held: a white frame at the picture's middle, and the words beneath it. */
-  .frame {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: var(--scan-frame-width);
-    height: var(--scan-frame-height);
-    border: var(--rule-strong) solid var(--white);
-    border-radius: var(--radius-card);
-    transform: translate(-50%, -50%);
-  }
-
-  .aim {
-    position: absolute;
-    right: 0;
-    bottom: var(--sp-12);
-    left: 0;
-    color: var(--white);
-    text-align: center;
-  }
-
-  .note {
-    margin: 0;
-    color: var(--ui-text-muted);
   }
 }

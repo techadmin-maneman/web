@@ -4,9 +4,9 @@
 // app. Each ask starts with nothing ticked: Home keys the panel by the ask.
 
 import { Button } from "@maneman/ui/Button";
-import { CheckRow } from "@maneman/ui/CheckRow";
+import { useAct } from "@maneman/ui/useAct";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { WordsField } from "@maneman/ui/WordsField";
+import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
 import { useState } from "react";
@@ -38,7 +38,20 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
   const [words, setWords] = useState("");
   return (
     <>
-      <WordsField label={copy.whatsWrong} text={words} max={FLAG_MAX_CHARS} onText={setWords} />
+      <Field label={copy.whatsWrong}>
+        {(control) => (
+          <TextArea
+            {...control}
+            count
+            required
+            maxLength={FLAG_MAX_CHARS}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       <Button
         variant="primary"
         size="action"
@@ -52,7 +65,7 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
         {copy.send(props.technician)}
       </Button>
       <Missing id="not-right-words" what={words.trim() === "" ? missing.notRightWords : null} />
-      <Button variant="secondary" size="control" onClick={props.onBack}>
+      <Button variant="secondary" size="control" settling={props.busy} onClick={props.onBack}>
         {copy.cancel}
       </Button>
     </>
@@ -67,31 +80,38 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const signOff = visit.sign_off;
+  useAct("signOff", signOff?.state === "asked" && (busy || flagging || CHECKS.some((check) => checks[check])));
   if (signOff === null) return null;
   if (signOff.state === "flagged") return <Flagged technician={technician} words={signOff.flag_text} />;
   if (signOff.state !== "asked") return null;
   const allTicked = CHECKS.every((check) => checks[check]);
   const answer = (body: Answer) =>
     once(async () => {
+      setFailed(false);
       const answered = await api.signOff(visit.id, body);
       setFailed(!answered.ok);
       if (answered.ok) refresh();
     });
+  /** To what isn't right, or back to the checks: what the other was refused is not said there. */
+  const turnTo = (flag: boolean) => () => {
+    setFlagging(flag);
+    setFailed(false);
+  };
   return (
     <div className={styles.panel} data-ground="card">
       <h3 className={typeLook("card", styles.panelTitle)}>{copy.check(technician)}</h3>
       <AfterPhotos visitId={visit.id} />
       <div className={styles.checks}>
         {CHECKS.map((check) => (
-          <CheckRow
+          <Checkbox
             key={check}
-            done={checks[check]}
-            onToggle={() => {
+            row
+            label={copy.checks[check]}
+            checked={checks[check]}
+            onChange={() => {
               setChecks({ ...checks, [check]: !checks[check] });
             }}
-          >
-            {copy.checks[check]}
-          </CheckRow>
+          />
         ))}
       </div>
       {flagging ? (
@@ -99,9 +119,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
           technician={technician}
           busy={busy}
           onSend={(words) => void answer({ result: "flagged", checks, flag_text: words })}
-          onBack={() => {
-            setFlagging(false);
-          }}
+          onBack={turnTo(false)}
         />
       ) : (
         <>
@@ -116,13 +134,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
             {copy.happy}
           </Button>
           <Missing id="sign-off-checks" what={allTicked ? null : missing.signOffChecks} />
-          <Button
-            variant="secondary"
-            size="control"
-            onClick={() => {
-              setFlagging(true);
-            }}
-          >
+          <Button variant="secondary" size="control" settling={busy} onClick={turnTo(true)}>
             {copy.notRight}
           </Button>
         </>

@@ -3,6 +3,7 @@
 // remounted; and the lines the catalog does not yet word, which docs/technician-redesign/REPORT.md lists for the
 // native speaker's review. A line added to the app without Hindi is added to that list, or given Hindi.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import * as content from "../../../apps/tech/src/content.ts";
@@ -18,6 +19,7 @@ import { CHECKLIST, FAILURE_REASONS, LOST_REASONS, PARTIAL_REASONS } from "../..
 import { plain } from "./plain-text.ts";
 import catalog from "../../../design/tech-redesign/strings-hi.json" with { type: "json" };
 import app from "../../../apps/tech/src/lang/app-hi.json" with { type: "json" };
+import kept from "../../../apps/tech/src/lang/catalog-hi.json" with { type: "json" };
 
 afterEach(() => {
   speak("en");
@@ -352,5 +354,35 @@ describe("the app's own Hindi", () => {
     };
     const words = [...Object.keys(app.strings), ...Object.keys(app.templates)];
     expect(words.filter((each) => !shows(each))).toEqual([]);
+  });
+});
+
+// The phone keeps every line, so those of the prototype's sample people, days and stock stay out of its copy.
+describe("the catalog the phone keeps", () => {
+  const received: Readonly<Record<string, string>> = catalog.strings;
+  const plainly = (text: string) =>
+    text
+      .replace(/[\u00a0\s]+/g, " ")
+      .replace(/\u2060/g, "")
+      .replace(/’/g, "'")
+      .toLowerCase();
+
+  it("holds each line, pattern, template and day as it was received", () => {
+    expect(Object.entries(kept.strings).filter(([line, hindi]) => received[line] !== hindi)).toEqual([]);
+    expect(kept.patterns).toEqual(catalog.patterns);
+    expect(kept.templates).toEqual(catalog.templates);
+    expect(kept.dateTokens).toEqual(catalog.dateTokens);
+  });
+
+  it("leaves out no line the code says, but those the app words itself", () => {
+    const files = execFileSync("git", ["ls-files", "--", "apps/tech/src", "packages", "src", "migrations"], {
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter((file) => /\.(tsx?|sql)$/.test(file));
+    const said = plainly(files.map((file) => readFileSync(file, "utf8")).join("\n"));
+    const left = Object.keys(received).filter((line) => !(line in kept.strings) && !(line in app.strings));
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.filter((line) => said.includes(plainly(line)))).toEqual([]);
   });
 });

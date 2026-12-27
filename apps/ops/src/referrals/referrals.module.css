@@ -67,10 +67,6 @@
   height: var(--skeleton-card);
 }
 
-.error {
-  margin: var(--sp-12) 0 0;
-}
-
 /* ---- Every referrer's figures -------------------------------------------- */
 
 .name {

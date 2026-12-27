@@ -27,26 +27,17 @@ interface Said {
   readonly problem: NotChanged | null;
 }
 
-function Offer(props: { readonly offer: ServiceInsteadOffer; readonly problem: NotChanged | null }) {
-  const { offer, problem } = props;
+function Offer({ offer }: { readonly offer: ServiceInsteadOffer }) {
   return (
-    <>
-      <dl className={classes(endsLook, styles.facts)}>
-        <Fact term={copy.takes} details={copy.doneBy(offer.minutes, clock(offer.ends_at))} />
-        <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
-        {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
-      </dl>
-      {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
-    </>
+    <dl className={classes(endsLook, styles.facts)}>
+      <Fact term={copy.takes} details={copy.doneBy(offer.minutes, clock(offer.ends_at))} />
+      <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
+      {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
+    </dl>
   );
 }
 
-function InsteadSheet(props: {
-  readonly said: Said;
-  readonly busy: boolean;
-  readonly onChange: () => void;
-  readonly onClose: () => void;
-}) {
+function InsteadSheet(props: { readonly said: Said; readonly onChange: () => void; readonly onClose: () => void }) {
   const { offer, problem } = props.said;
   // One with no room is no mistake to put right: it is said as plain words.
   const plain = problem === "no_room";
@@ -54,10 +45,9 @@ function InsteadSheet(props: {
     <Sheet
       title={copy.action}
       closeLabel={copy.dismiss}
-      held={props.busy}
       foot={
         offer === null ? undefined : (
-          <Button variant="primary" size="action" busy={props.busy} busyLabel={copy.changing} onClick={props.onChange}>
+          <Button variant="primary" size="action" onClick={props.onChange}>
             {copy.change}
           </Button>
         )
@@ -73,7 +63,7 @@ function InsteadSheet(props: {
             {copy.failed.no_room}
           </p>
         )}
-        {offer !== null && <Offer offer={offer} problem={problem} />}
+        {offer !== null && <Offer offer={offer} />}
       </div>
     </Sheet>
   );
@@ -105,19 +95,18 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
     once(async () => {
       setSaid(await offerOf(job.id));
     });
-  const change = (offer: ServiceInsteadOffer) =>
-    once(async () => {
-      setSure(false);
-      setSaid({ offer, problem: null });
-      const problem = await changeNow(job.id);
-      if (problem === null) {
-        // The card says what the visit now is, and this goes with it.
-        readCard();
-        setSaid(null);
-      }
-      // Still offered where trying again may do; not where the day or the visit has moved on.
-      else setSaid({ offer: problem === "no_room" || problem === "not_offered" ? null : offer, problem });
-    });
+  /** Still asked where trying again may do; said in the sheet where the day or the visit has moved on. */
+  const change = async (): Promise<string | null> => {
+    const problem = await changeNow(job.id);
+    if (problem !== null && problem !== "no_room" && problem !== "not_offered") return copy.failed[problem];
+    setSure(false);
+    if (problem === null) {
+      // The card says what the visit now is, and this goes with it.
+      readCard();
+      setSaid(null);
+    } else setSaid({ offer: null, problem });
+    return null;
+  };
   const offer = said?.offer ?? null;
   return (
     <>
@@ -135,7 +124,6 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
       {said !== null && !sure && (
         <InsteadSheet
           said={said}
-          busy={busy}
           onChange={() => {
             setSure(true);
           }}
@@ -144,13 +132,12 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
       )}
       {offer !== null && sure && (
         <ConfirmSheet
-          onPaper
-          safeLast
           title={copy.sure.title}
           body={offer.price === 0 ? copy.sure.free : copy.sure.body(rupees(offer.price))}
           yes={copy.change}
+          sending={copy.changing}
           no={copy.sure.no}
-          onYes={() => void change(offer)}
+          onYes={change}
           onNo={close}
         />
       )}

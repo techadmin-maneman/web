@@ -63,9 +63,9 @@ async function opened() {
   const frame = await import("../../apps/tech/src/frame/Safety.tsx");
   const sos = await import("../../apps/tech/src/lib/sos.ts");
   const { api } = await import("../../apps/tech/src/api.ts");
-  const { whenLetGo } = await import("../../packages/web-kit/page-hold.ts");
+  const { whenFree } = await import("../../packages/web-kit/mid-act.ts");
   const { unreadSos } = await import("../../apps/tech/src/store/unsent-sos.ts");
-  return { ...frame, ...sos, api, whenLetGo, unreadSos };
+  return { ...frame, ...sos, api, whenFree, unreadSos };
 }
 
 /** Numbers from 0 to 1 that are the same for a seed each time (mulberry32). */
@@ -329,8 +329,8 @@ async function run(seed: number): Promise<void> {
       app = await opened();
       root = createRoot(page);
       draw();
-      const { whenLetGo, unreadSos } = app;
-      whenLetGo(() => {
+      const { whenFree, unreadSos } = app;
+      whenFree(() => {
         if (unreadSos() !== null) wrong.push("loaded again with one unsaid");
       });
     },

@@ -181,14 +181,24 @@ test("links the account to a client found as they type", async ({ page }) => {
 test("saves whoever writes as someone new, once there is a name and a number", async ({ page }) => {
   await open(page);
   const save = side(page).getByRole("button", { name: words.save, exact: true });
-  await expect(save).toBeDisabled();
-  await expect(side(page).getByText(words.missing.name)).toBeVisible();
+  // Pressed empty, it saves nobody and goes to the name.
+  await save.click();
+  await expect(side(page).getByLabel(words.name)).toBeFocused();
+  await expect(side(page).getByLabel(words.name)).toHaveAttribute("aria-invalid", "true");
+  // The box gone to stays red, its ring with it, though the keyboard is on it.
+  const name = side(page).getByLabel(words.name);
+  const [edge, ring] = await name.evaluate((box) => {
+    const { borderTopColor, outlineColor } = getComputedStyle(box);
+    return [borderTopColor, outlineColor];
+  });
+  expect(ring).toBe(edge);
+  await expect(side(page).getByLabel(words.mobile)).toHaveAttribute("aria-invalid", "true");
   await side(page).getByLabel(words.name).fill("Rohit Malhotra");
   await side(page).getByLabel(words.mobile).fill("98100 04417");
   await side(page).getByLabel(words.heard).selectOption("friend");
   const sent = page.waitForRequest((request) => request.url().endsWith("/client"));
   await save.click();
-  expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "98100 04417", heard_from: "friend" });
+  expect((await sent).postDataJSON()).toEqual({ name: "Rohit Malhotra", mobile: "9810004417", heard_from: "friend" });
   await expect(page.getByText(words.saved)).toBeVisible();
 });
 

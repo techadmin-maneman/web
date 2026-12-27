@@ -101,24 +101,71 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await expect(waiting).toHaveCount(0);
 });
 
+test("a wrong code of a number change is said beneath its own boxes, until it is typed again", async ({ page }) => {
+  await loggedIn(page, "account");
+  await page.getByRole("textbox", { name: appCopy.profile.change.newNumber }).fill(randomMobile());
+  await page.getByRole("button", { name: appCopy.profile.change.start }).click();
+  const old = page.getByLabel(appCopy.profile.change.oldCode);
+  const fresh = page.getByLabel(/^Code sent to \+91\s/);
+  await old.fill("135791");
+  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
+
+  const wrong = appCopy.login.code.mismatch(4);
+  await expect(page.getByRole("alert")).toHaveText(wrong);
+  await expect(old).toHaveAccessibleDescription(wrong);
+  await expect(old).toHaveAttribute("aria-invalid", "true");
+  await expect(fresh).not.toHaveAttribute("aria-invalid", "true");
+  const label = page.getByText(appCopy.profile.change.oldCode, { exact: true });
+  const ink = await label.evaluate((words) => getComputedStyle(words).color);
+
+  await old.click({ position: { x: 5, y: 20 } });
+  await page.keyboard.type("2");
+  await expect(old).toHaveValue("2");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Right, the other still to come: accepted, under its label as it was. One press has one spinner.
+  await old.fill(CODE);
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/number-change/verify", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: appCopy.profile.change.check }).click();
+  await expect(page.getByRole("button", { name: appCopy.profile.change.withdraw })).toHaveAttribute("data-settling");
+  await expect(page.locator("button[aria-busy='true']")).toHaveCount(1);
+  answer(undefined);
+  await expect(page.getByText(appCopy.profile.change.proven)).toBeVisible();
+  await expect(label).toHaveCSS("color", ink);
+});
+
 // A switch the API did not answer stays as it was, and says so: a switch that looks off while the consent stands
 // would tell the client something untrue about their data.
 test("a consent that did not go through says so, and the switch stays as it was", async ({ page }) => {
   await loggedIn(page, "privacy");
-  await page.route("**/api/consents/*", (route) =>
-    route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "test" } } }),
-  );
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/consents/*", async (route) => {
+    await held;
+    await route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "test" } } });
+  });
   const visits = page.getByRole("switch", { name: appCopy.profile.purposes.whatsapp_visits });
   await visits.click();
+  await expect(visits).toHaveAttribute("aria-busy", "true");
+  answer(undefined);
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(visits).toHaveAttribute("aria-checked", "false");
 });
 
 test("a usage switch that did not go through says so, and stays as it was", async ({ page }) => {
   await loggedIn(page, "privacy");
-  await page.route("**/api/me/usage-measurement", (route) => route.abort());
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route("**/api/me/usage-measurement", async (route) => {
+    await held;
+    await route.abort();
+  });
   const usage = page.getByRole("switch", { name: appCopy.profile.usage.name });
   await usage.click();
+  await expect(usage).toHaveAttribute("aria-busy", "true");
+  answer(undefined);
   await expect(page.getByRole("alert")).toHaveText(appCopy.profile.switchFailed);
   await expect(usage).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText(appCopy.profile.usage.note)).toBeVisible();

@@ -6,7 +6,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Notice } from "@maneman/ui/Notice";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -205,7 +205,6 @@ function Approval(props: Props & { readonly tries: Tries }) {
           {copy.approve.keep}
         </Button>
       )}
-      {refusal !== null && <InlineMessage tone="error">{refusal}</InlineMessage>}
     </>
   );
   return (
@@ -253,6 +252,7 @@ function Approval(props: Props & { readonly tries: Tries }) {
           {...{ before, now: draft.shape, files: read.files }}
         />
       ))}
+      {refusal !== null && <Refusal said={refusal} />}
     </Drawer>
   );
 }
