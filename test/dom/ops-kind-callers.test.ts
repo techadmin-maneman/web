@@ -155,6 +155,28 @@ it("rings the next, or whoever's row is pressed", async () => {
   expect(top().textContent).toContain("You are Asks the price.");
 });
 
+it("rings the next not tried by now, though the page was read before another was", async () => {
+  tries = { ...TRIES, callers: [PRICE, HINDI, caller("In a hurry", "not_rung", 75, null)] };
+  await open();
+  tries = {
+    ...tries,
+    callers: [PRICE, caller("Speaks Hindi", "better", 75, 90), caller("In a hurry", "not_rung", 75, null)],
+  };
+  await press(copy.next);
+  expect(top().textContent).toContain("You are In a hurry.");
+});
+
+it("has what Approve read, once it is closed", async () => {
+  tries = { ...TRIES, stands: "as_good", callers: [PRICE, caller("Busy", "same", 80, 80)] };
+  await open();
+  tries = { ...TRIES, callers: [PRICE, BUSY] };
+  await press(approve.button);
+  await press(approve.keep);
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(document.querySelector("h2")?.textContent).toBe("Better in 1, worse in 1");
+  expect(names()).toEqual(["Busy", "Asks the price"]);
+});
+
 it("leads with Ring next while one is not rung, then with Approve, unless a caller holds it up", async () => {
   await open();
   expect(acts()).toEqual([copy.next, approve.button]);

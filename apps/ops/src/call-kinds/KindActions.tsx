@@ -268,26 +268,21 @@ function AskedDrawer({
     no();
     setCame({ tone: "warning", words });
   };
+  /** Either has read the test calls anew, so the page behind it is read again. */
+  const closed = () => {
+    no();
+    onScored();
+  };
   if (asked.what === "test") {
     return (
-      <TestKind
-        kind={kind}
-        caller={asked.caller}
-        onKind={onKind}
-        onScored={onScored}
-        onGone={gone}
-        onClose={() => {
-          no();
-          onScored();
-        }}
-      />
+      <TestKind kind={kind} caller={asked.caller} onKind={onKind} onScored={onScored} onGone={gone} onClose={closed} />
     );
   }
   return (
     <ApproveKind
       kind={kind}
       onKind={onKind}
-      onClose={no}
+      onClose={closed}
       onApproved={() => {
         no();
         say(kind.agent?.fault?.why === "unreachable" ? copy.approve.doneAlone : copy.approve.done);

@@ -159,17 +159,18 @@ function CallerRows({ callers, onOpen, onRing }: RowsProps) {
 /** Ring next while one is not rung, and Approve, which leads once all are and none holds the draft up. */
 function TriesButtons({ kind, tries, acts }: { readonly kind: Kind; readonly tries: Tries; readonly acts: KindActs }) {
   const phone = useIsPhone();
-  const next = tries.callers.find(({ is }) => is === "not_rung");
+  const hasNext = tries.callers.some(({ is }) => is === "not_rung");
   const isHeld = tries.stands === "worse" || tries.stands === "not_tested";
-  if (next === undefined && kind.draft === null) return null;
+  if (!hasNext && kind.draft === null) return null;
   const buttons = (
     <>
-      {next !== undefined && (
+      {hasNext && (
         <Button
           words
           variant="primary"
           onClick={() => {
-            acts.ask({ what: "test", caller: next.id });
+            // Which is next, its drawer says: another may have been rung since the page was read.
+            acts.ask({ what: "test" });
           }}
         >
           {copy.next}
@@ -178,7 +179,7 @@ function TriesButtons({ kind, tries, acts }: { readonly kind: Kind; readonly tri
       {kind.draft !== null && (
         <Button
           words
-          variant={next !== undefined || isHeld ? "secondary" : APPROVE_LOOK}
+          variant={hasNext || isHeld ? "secondary" : APPROVE_LOOK}
           onClick={() => {
             acts.ask({ what: "approve" });
           }}

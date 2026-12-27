@@ -9022,6 +9022,20 @@
    "added": "2026-12-27",
    "ref": "test/dom/ui-second-tap-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M760",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page whose drawer reads the same thing afresh: what the page's own button hands the drawer from its old read, and what the page says once that drawer is closed",
+   "source": "#1201 round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-callers.test.ts",
+   "automate": "test"
   }
  ]
 }
