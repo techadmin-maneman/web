@@ -1,7 +1,8 @@
 // Five stars (packages/ui/StarRating.tsx) in any order: seeded runs of taps, slides, slides taken back, pages scrolled from
-// a star, up to three fingers set down and lifted in any order, a mouse passing over, keys, and answers that come at once,
-// late, or under a finger that is down, each held against the rule as a person would tell it: what is sent, which star is on
-// its way, and how many are filled. Only a finger alone on the stars from first to last rates.
+// a star, up to three fingers set down and lifted in any order, a mouse passing over, fingers down or not, keys, and
+// answers that come at once, late, or under a finger that is down, each held against the rule as a person would tell it:
+// what is sent, which star is on its way, and how many are filled. Only a finger alone on the stars from first to last
+// rates.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -165,6 +166,14 @@ async function run(seed: number): Promise<Readonly<Record<string, number>>> {
     }
     count(!isAlone ? "among others" : isSlid ? "slid" : "tapped");
   };
+  /** A mouse over the stars while fingers are down, let go there where it was pressed elsewhere, or taken off them. */
+  const passing = async () => {
+    const at = { x: under(240), y: under(TALL) };
+    const type = ["pointermove", "pointerup", "pointerout"][under(3)] ?? "pointermove";
+    aimed = type === "pointermove" ? starOf(at) : 0;
+    await points(type, type === "pointerout" ? { x: 400, y: 20 } : at);
+    count("beside a mouse");
+  };
   /** Up to `most` fingers, each set down, moved and lifted in any order, till none is down. */
   const fingers = async (most: number) => {
     const all: Finger[] = [];
@@ -177,7 +186,8 @@ async function run(seed: number): Promise<Readonly<Record<string, number>>> {
       if (does < 0.3 && all.length < most) await setDown(all);
       else if (does < 0.6) await move(one);
       else if (does < 0.7) await answers();
-      else if (does < 0.75) {
+      else if (does < 0.75) await passing();
+      else if (does < 0.8) {
         // The page scrolls: the browser takes every finger away.
         aimed = 0;
         for (const { id, at } of all.splice(0)) await points("pointercancel", at, id);
@@ -237,6 +247,6 @@ it("sends what was meant, once, and shows what is on its way, whatever comes in 
   for (let seed = 0; seed < SEEDS; seed += 1)
     for (const [what, times] of Object.entries(await run(seed))) seen[what] = (seen[what] ?? 0) + times;
   // Each kind of thing did happen, and often.
-  for (const what of ["sent", "answered", "slid", "tapped", "scrolled", "among others", "keys"])
+  for (const what of ["sent", "answered", "slid", "tapped", "scrolled", "among others", "beside a mouse", "keys"])
     expect(seen[what], what).toBeGreaterThan(100);
 }, 60_000);

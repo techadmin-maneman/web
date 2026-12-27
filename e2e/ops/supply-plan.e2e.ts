@@ -4,15 +4,17 @@
 // (docs/decisions/0182-the-events-calendar.md).
 
 import type { Page, Route } from "@playwright/test";
+import { calendarHolds, WINDOWS } from "../calendars.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { allBut } from "./fixtures/whoami.ts";
-import { chooseDays } from "./period.ts";
+import { chooseDays, daysButton } from "./period.ts";
 import { trackHolds } from "../tracks.ts";
 
 const LOAN = {
@@ -480,3 +482,13 @@ test("holds its three views' words and counts at every width and text size", asy
   await expect(track.getByText(/^\d+$/)).toHaveCount(2);
   await trackHolds(track, "the supply plan");
 });
+
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`a demand event's days hold their calendar, ${sized}`, async ({ page }) => {
+    await calendarHolds(page, windows, DATES.dates, async () => {
+      await open(page);
+      await turnTo(page, copy.eventsView);
+      await page.getByRole("button", { name: copy.events.add }).click();
+      return daysButton(page.getByRole("dialog", { name: copy.events.add }));
+    });
+  });

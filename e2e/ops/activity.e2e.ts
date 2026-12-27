@@ -4,6 +4,7 @@
 
 import { readFile } from "node:fs/promises";
 import type { Page, Route } from "@playwright/test";
+import { calendarHolds, WINDOWS } from "../calendars.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, fails, json } from "./fixtures.ts";
@@ -336,3 +337,11 @@ test("lists a client's record on a thread on their History tab, each line's time
   await expect(page.getByRole("dialog", { name: activity.detailsTitle })).toContainText("ops.lead@maneman.in");
   expect(await axeViolations(page)).toEqual([]);
 });
+
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`the days of the activity hold their calendar, ${sized}`, async ({ page }) => {
+    await calendarHolds(page, windows, tables.period, async () => {
+      await open(page);
+      return daysButton(page.getByRole("main"), tables.period);
+    });
+  });

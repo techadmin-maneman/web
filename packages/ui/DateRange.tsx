@@ -5,15 +5,7 @@
 // own, fetched while the browser is idle, so a page with a table on it never waits for a calendar.
 
 import { GLYPHS, ICONS } from "@maneman/brand/icons";
-import {
-  Suspense,
-  useContext,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { useContext, useRef, useState, type ComponentProps } from "react";
 import { NONE } from "./calendar-days.ts";
 import { BesideButton } from "./BesideButton.tsx";
 import { classes } from "./classes.ts";
@@ -22,7 +14,6 @@ import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
 import { DrawerChanged } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
-import { useIsPhone } from "./media.ts";
 import { daysIn, filterWords, formWords, namedWords, realDays } from "./period-words.ts";
 import { crossLook, crossMark, holdingLook, insideLook } from "./pill.ts";
 import type { RangeProps } from "./useChoosingDays.ts";
@@ -37,57 +28,25 @@ interface Opening extends RangeProps {
   readonly sheet?: boolean;
 }
 
-/** The button, its name read out, and what it shows. */
-interface Opener {
-  readonly button: ButtonHTMLAttributes<HTMLButtonElement>;
-  readonly name: string;
-  readonly words: ReactNode;
-}
-
-/** The button and, while open, the sheet it opens on a phone. */
-function InSheet(props: RangeProps & Opener) {
-  const { button, name, words, ...rest } = props;
-  const [open, setOpen] = useState(false);
+/** The button and what it opens: a sheet on a phone, two months beside it elsewhere. */
+function Opens(
+  props: RangeProps &
+    Pick<ComponentProps<typeof BesideButton>, "button" | "words" | "className" | "sheet"> & {
+      /** The button's name, read out. */
+      readonly name: string;
+    },
+) {
+  const { button, name, words, className, sheet, ...range } = props;
   return (
-    <>
-      <button
-        {...button}
-        type="button"
-        aria-label={name}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {words}
-      </button>
-      {open && (
-        <Suspense fallback={null}>
-          <RangeSheet
-            {...rest}
-            onClose={() => {
-              setOpen(false);
-            }}
-          />
-        </Suspense>
-      )}
-    </>
-  );
-}
-
-/** The button and what it opens: a sheet on a phone, a popover beside it elsewhere. */
-function Opens({ sheet = false, ...props }: Opening & Opener & { readonly className?: string | undefined }) {
-  const phone = useIsPhone();
-  const { button, name, words, className, ...range } = props;
-  if (phone || sheet) return <InSheet {...range} button={button} name={name} words={words} />;
-  return (
-    <BesideButton button={button} label={name} words={words} className={className}>
-      {(close, beside) => (
-        <Suspense fallback={null}>
-          <RangePopover {...range} beside={beside} close={close} />
-        </Suspense>
-      )}
+    <BesideButton
+      button={button}
+      label={name}
+      words={words}
+      className={className}
+      sheet={sheet}
+      inSheet={(close) => <RangeSheet {...range} onClose={close} />}
+    >
+      {(close, beside) => <RangePopover {...range} beside={beside} close={close} />}
     </BesideButton>
   );
 }

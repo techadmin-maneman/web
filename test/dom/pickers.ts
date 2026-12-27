@@ -43,7 +43,8 @@ export async function chooseDays(
   if (days.from !== undefined) typeInto(DATES.from, days.from);
   if (days.to !== undefined) typeInto(DATES.to, days.to);
   act(() => {
-    [...panel.querySelectorAll("button")].find((each) => each.textContent === DATES.done)?.click();
+    const whole = panel.closest("dialog, [popover]") ?? panel;
+    [...whole.querySelectorAll("button")].find((each) => each.textContent === DATES.done)?.click();
   });
 }
 

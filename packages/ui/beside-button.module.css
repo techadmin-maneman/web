@@ -7,9 +7,4 @@
     position: relative;
     display: inline-flex;
   }
-
-  .panel {
-    position: absolute;
-    left: 0;
-  }
 }

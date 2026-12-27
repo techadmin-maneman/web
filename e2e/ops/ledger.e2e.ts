@@ -4,10 +4,12 @@
 
 import { readFile } from "node:fs/promises";
 import type { Route } from "@playwright/test";
+import { calendarHolds, WINDOWS } from "../calendars.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
+import { daysButton } from "./period.ts";
 import { expectBadgeInColumn, expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
@@ -433,3 +435,12 @@ test("keeps the payments to the page on a narrow screen, what has no column bene
   // Beneath the date; the date's button says it too, to a screen reader alone.
   await expect(row.getByText("MM-R-1", { exact: true }).filter({ visible: true })).toHaveCount(2);
 });
+
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`the ledger's days hold their calendar, ${sized}`, async ({ page }) => {
+    await calendarHolds(page, windows, copy.between, async () => {
+      await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
+      await page.goto("/ledger");
+      return daysButton(page.getByRole("main"), copy.between);
+    });
+  });

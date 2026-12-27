@@ -27,15 +27,18 @@ export function formWords({ from, to }: DayRange): string | null {
   return `${shortWeekday(from)} ${first} ${DATES.until} ${shortWeekday(to)} ${last}`;
 }
 
-/** A filter's pill: its days, or the name of the quick pick they are. */
-export function filterWords(range: DayRange, limits: DayLimits): string | null {
-  const { from, to } = range;
+/** Its days as they are: "1 to 23 Dec". */
+export function rangeWords({ from, to }: DayRange): string | null {
   if (from === "" && to === "") return null;
-  const preset = presetsWithin(todayInIndia(apiNow()), limits).find(([, days]) => same(days, range))?.[0];
-  if (preset !== undefined) return DATES.presets[preset];
   if (to === "") return `${DATES.from} ${plainDate(from)}`;
   if (from === "") return `${DATES.upTo} ${plainDate(to)}`;
   return from === to ? plainDay(from) : plainRange(from, to).join(` ${DATES.until} `);
+}
+
+/** A filter's pill: its days, or the name of the quick pick they are. */
+export function filterWords(range: DayRange, limits: DayLimits): string | null {
+  const preset = presetsWithin(todayInIndia(apiNow()), limits).find(([, days]) => same(days, range))?.[0];
+  return preset === undefined ? rangeWords(range) : DATES.presets[preset];
 }
 
 /** Words after a filter's name: "Joined last 7 days", but "Joined Mon 7 Dec". */

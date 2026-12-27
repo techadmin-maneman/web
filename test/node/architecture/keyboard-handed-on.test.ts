@@ -35,6 +35,9 @@ const READS = [
   "packages/ui/useFocusOnMount.ts",
   "packages/ui/useMenuKeys.ts",
   "packages/ui/useScrollStop.ts",
+  // An arrow pressed, or a panel closed: whether the keyboard was on a day or a month of its own, which goes with it.
+  "packages/ui/Calendar.tsx",
+  "packages/ui/CalendarMonths.tsx",
   // Beside the shared question: a button of its own let go of first; a press that has the keyboard still.
   "apps/ops/src/clients/BookVisit.tsx",
   "apps/ops/src/lib/useListKeyboard.ts",

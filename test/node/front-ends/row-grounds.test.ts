@@ -91,6 +91,8 @@ const STYLES = ["packages/ui", "apps/app/src", "apps/ops/src", "apps/tech/src", 
 const AT_REST = new Set([
   "packages/ui/base.css --document-hover",
   "packages/ui/base.css --segmented-lit",
+  "packages/ui/calendar.module.css background",
+  "packages/ui/date-range-panel.module.css background",
   "packages/ui/list-row.module.css --row-mark-ground",
   "apps/app/src/home/home.module.css background",
   "apps/ops/src/styles/tokens.css --initials-ground",

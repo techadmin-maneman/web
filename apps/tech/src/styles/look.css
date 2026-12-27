@@ -78,5 +78,6 @@
   --outline-off-edge: var(--navy-700);
   --ui-on-strong: var(--ink);
   --ui-strong-pressed: var(--mist-300);
+  --strong-quiet: var(--words-whole); /* less than the whole is under 4.5:1 held down */
   --focus-colour: var(--white);
 }

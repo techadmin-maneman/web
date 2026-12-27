@@ -9092,6 +9092,62 @@
    "added": "2026-12-27",
    "ref": "e2e/tracks.ts",
    "automate": "test"
+  },
+  {
+   "id": "M770",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "words that change weight in place keep the room of BOTH weights, never of the heavier alone: with whole-pixel letters (Linux, Android) the lighter can be the wider, and a word breaks there and nowhere on Windows; the test swaps the two weights' font files in the page's own rules, and proves they are still swapped after each resize, measuring them large, as at 14 px both weights may round to one width; a test that rests on how wide text is runs once in CI's own browser image before the review",
+   "source": "PR 1202, CI on efcfd1684, and round 4",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/tracks.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M771",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a mark set for the next drawing to act on (a ref read in a layout effect) by a press or a key that changes nothing: nothing is drawn, the mark stays, and the next drawing from any other cause acts on it, as a keyboard taken from the box being typed in; set it only where the state changes",
+   "source": "#1204 round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-calendar-months.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M772",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a mark drawn on more than one ground (today outside, between and at the end of a period; light and dark) is measured on each, its colour laid over the ground it stands on, never read without its transparency; and one drawn by a ground or a shadow alone is gone in high contrast colours: give it a clear outline too",
+   "source": "#1204 round 1",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/calendars.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M773",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a clear outline given to a part so that high contrast colours draw it is looked at beside the outlines its neighbours have there: over their shared edge it is one more box among boxes; it stands inside its own tile, clear of theirs by a pixel or more, and the test reads its offset and its width together",
+   "source": "#1204 round 2",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/calendars.e2e.ts",
+   "automate": "test"
   }
  ]
 }

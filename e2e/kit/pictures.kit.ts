@@ -149,6 +149,8 @@ async function opened(page: Page, name: string): Promise<void> {
     'dialog[open], :popover-open, [data-ground="card"]:not([hidden], :empty), [role="listbox"]',
   );
   await expect(panel.filter({ visible: true }).first(), `what ${name} opens`).toBeVisible();
+  // A sample that presses something in a sheet does so once the sheet takes a press.
+  await expect(page.locator("[data-unread]"), `${name} takes a press`).toHaveCount(0);
 }
 
 test.beforeEach(async ({ page }) => {
