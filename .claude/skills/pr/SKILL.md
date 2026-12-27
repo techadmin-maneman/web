@@ -87,7 +87,7 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    included: set `Status: question` with today's and the new side by side, and stop. Where the ticket's Open says the
    owner looks first, set `Status: question` with the paths of today's and the new pictures, side by side, and wait
    for the yes before opening. Open it ready, not as a draft, and only once the three reviewers have passed: it
-   merges itself once CI passes, and goes to staging (`CONTRIBUTING.md`, "Mark it ready").
+   merges itself once CI has passed on that head too, and goes to staging (`CONTRIBUTING.md`, "Mark it ready").
    Never merge it yourself, add the `reviewed` label or take `hold-for-review` off: the labels are the owner's. Once
    the pull request is open, set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same
@@ -155,7 +155,7 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
   code; no sleep over 30 seconds.
 - Draw new designs and get the owner's yes before building them: .claude/rules/designs.md.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
-- Open the PR ready, not as a draft, once the three reviewers pass: it merges itself when CI does. Never run gh pr merge,
+- Open the PR ready, not as a draft, once the three reviewers pass: it merges itself once CI has too. Never run gh pr merge,
   and leave the reviewed and hold-for-review labels to the owner.
 - Never deploy, release, start a workflow, write to a remote database, or change a secret or a vendor's setting.
 - Keep the Status line true: building, handover, question <q>, stuck <why> or pr-open <address>. /master reads it.

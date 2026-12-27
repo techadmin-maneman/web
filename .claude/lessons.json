@@ -8525,6 +8525,19 @@
    "added": "2026-12-27",
    "ref": "e2e/ops/panel-foot.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M725",
+   "class": "security",
+   "triggers": [
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a pull request a workflow acts on, taken for ours because its branch is: on a public repository anyone can open one from a branch already pushed, to any branch. Check who opened it and what it merges into",
+   "source": "PR 53 piece 1, security review round 1",
+   "added": "2026-12-27",
+   "ref": "test/node/tooling/auto-merge-orders.test.ts",
+   "automate": "test"
   }
  ]
 }
