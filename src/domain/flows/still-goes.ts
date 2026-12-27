@@ -93,7 +93,7 @@ function wouldDo(
   if (holdsPlace(version)) {
     // The step a path aside goes back to is not known here: a run that ended has lost it.
     if (isTakenBack(version, step, facts)) return false;
-    return settle(version, facts, { step, left: null }, at).open?.step.id === step;
+    return settle(version, { ...facts, reachedAt: written }, { step, left: null }, at).open?.step.id === step;
   }
   return walk(version, facts, at, run.from).open.some((open) => open.step.id === step);
 }
