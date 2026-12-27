@@ -5,6 +5,9 @@ import type { Tries } from "./kinds-api.ts";
 
 export type TryRead = NonNullable<Tries["latest"]>;
 
+/** Whether a caller holds the draft up: they did worse on it, or it broke a rule. */
+export const holdsItUp = ({ is, broken }: Tries["callers"][number]): boolean => is === "worse" || broken.length > 0;
+
 /** What came of a ring that gave no score, or why there was none. */
 export type Came =
   | { readonly why: "nobody" | "not_scored" | "not_placed" | "not_known" | "held" | "later" | "closed" | "changed" }

@@ -119,3 +119,13 @@ export function saysFirstOverPage(first: CameFirst, today: string): string {
   const isUnread = first.what === "changed" || (first.what === "approved" && first.changes.length > 0);
   return isUnread ? `${words} ${copy.first.lookAgain}` : words;
 }
+
+/** Reads the kind again where a press was refused; why nobody here may change it now, or null where they may. */
+export async function goneSince(id: string, onKind: (kind: Kind) => void): Promise<string | null> {
+  const now = await kindsApi.kind(id);
+  if (!now.ok) return null;
+  const { retired, mine, team } = now.body.kind;
+  onKind(now.body.kind);
+  if (retired !== null) return copy.first.retired(whoDid(retired));
+  return mine ? null : copy.first.team(copy.teams[team]);
+}

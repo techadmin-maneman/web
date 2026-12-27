@@ -3,14 +3,18 @@
 import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
+import { countsOf } from "@rules/policy/call-tries.ts";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
+import { OpsLink } from "../frame/Shell.tsx";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import scored from "../lib/scored.module.css";
 import { staffFirstName } from "../lib/who.ts";
+import { triesPath } from "../route.ts";
 import type { Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
@@ -27,7 +31,9 @@ function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
 const isTested = ({ callers, alone }: Tries): boolean =>
   callers.some(({ now, next }) => (alone === "nothing_new" ? now : next) !== null);
 
-function Latest({ tries, tried }: { readonly tries: Tries; readonly tried: TryRead }) {
+function Latest({ id, tries, tried }: { readonly id: string; readonly tries: Tries; readonly tried: TryRead }) {
+  const { worse, not_rung: left } = countsOf(tries.callers);
+  const all = tries.callers.length;
   return (
     <div className={scored.inset}>
       {!isTested(tries) && (
@@ -35,13 +41,29 @@ function Latest({ tries, tried }: { readonly tries: Tries; readonly tried: TryRe
           <Badge tone="attention">{copy.approve.notTested}</Badge>
         </p>
       )}
-      <TryResult tries={tries} tried={tried} under={underOf(tried)} />
+      <TryResult
+        {...{ tries, tried }}
+        under={underOf(tried)}
+        link={
+          isTested(tries) && (
+            <p className={styles.link}>
+              <OpsLink className={textLinkLook()} to={triesPath(id)}>
+                {copy.tries.link(all - left, all, worse)}
+              </OpsLink>
+            </p>
+          )
+        }
+      />
     </div>
   );
 }
 
-export function LatestTest(props: { readonly loaded: Loaded<Tries>; readonly onRetry: () => void }) {
-  const { loaded, onRetry } = props;
+export function LatestTest(props: {
+  readonly id: string;
+  readonly loaded: Loaded<Tries>;
+  readonly onRetry: () => void;
+}) {
+  const { id, loaded, onRetry } = props;
   return (
     <Panel titleId="test" title={copy.latestTest}>
       {loaded.state !== "loaded" && <PanelWaits loaded={loaded} onRetry={onRetry} />}
@@ -49,7 +71,7 @@ export function LatestTest(props: { readonly loaded: Loaded<Tries>; readonly onR
         (loaded.value.latest === null ? (
           <EmptyState look="line" line={copy.notRung} />
         ) : (
-          <Latest tries={loaded.value} tried={loaded.value.latest} />
+          <Latest id={id} tries={loaded.value} tried={loaded.value.latest} />
         ))}
     </Panel>
   );

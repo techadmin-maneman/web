@@ -1,4 +1,4 @@
-/* What a test call came to: where its parts stand. */
+/* A kind's test calls: what one came to, how each caller did, and both calls of one caller. */
 
 .mark {
   margin: 0 0 var(--sp-12);
@@ -28,4 +28,36 @@
 
 .part {
   margin: var(--sp-20) 0 var(--sp-8);
+}
+
+.link {
+  margin: var(--sp-12) 0 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.head > * {
+  margin: 0;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--sp-20);
+  margin-top: var(--sp-16);
+}
+
+.side {
+  display: grid;
+  gap: var(--sp-8);
+  align-content: start;
+  min-width: 0;
+}
+
+.side > h3,
+.lead {
+  margin: 0;
 }

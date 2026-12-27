@@ -20,6 +20,7 @@ import { KindEdits, type Editing } from "./KindEdits.tsx";
 import { KindHistory } from "./KindHistory.tsx";
 import { KindFinds, KindKnows } from "./KindRows.tsx";
 import { KindSays, type Shown } from "./KindSays.tsx";
+import { KindTries } from "./KindTries.tsx";
 import { LatestTest } from "./LatestTest.tsx";
 import { kindsApi, type Kind } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
@@ -121,6 +122,19 @@ function useTries({ id }: Kind) {
   return { loaded, retry, onScored };
 }
 
+function TriesPage({ kind, onKind }: PageProps) {
+  const acts = useKindActs(kind, onKind);
+  const { loaded, retry, onScored } = useTries(kind);
+  // The draft is what is tried: whether calls go by the kind is its own page's to say.
+  const badges = useMemo(() => {
+    const all = badgesOf(kind, false);
+    return kind.draft === null || kind.live === null ? all : all.filter(({ words }) => words !== copy.status.on);
+  }, [kind]);
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  return <KindTries {...{ kind, acts, badges, onKind, onScored }} tries={loaded.value} />;
+}
+
 export function KindPage({ kind, onKind }: PageProps) {
   const phone = useIsPhone();
   const [version, setVersion] = useState<Shown>("new");
@@ -165,7 +179,7 @@ export function KindPage({ kind, onKind }: PageProps) {
         <KindHistory history={kind.history} onBack={onEdit === null ? null : back} />
       </>
     ),
-    test: <LatestTest loaded={loaded} onRetry={retry} />,
+    test: <LatestTest id={kind.id} loaded={loaded} onRetry={retry} />,
   };
   return (
     <div className={styles.column}>
@@ -189,7 +203,7 @@ export function KindPage({ kind, onKind }: PageProps) {
   );
 }
 
-export function KindScreen({ kindId }: { readonly kindId: string }) {
+export function KindScreen({ kindId, isTries = false }: { readonly kindId: string; readonly isTries?: boolean }) {
   const [loaded, retry, answered] = useLoad(
     useCallback(() => kindsApi.kind(kindId), [kindId]),
     `kind of call ${kindId}`,
@@ -205,5 +219,6 @@ export function KindScreen({ kindId }: { readonly kindId: string }) {
     if (loaded.notFound) return <PanelMissing line={copy.missing} />;
     return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   }
-  return <KindPage kind={loaded.value.kind} onKind={onKind} />;
+  const Page = isTries ? TriesPage : KindPage;
+  return <Page kind={loaded.value.kind} onKind={onKind} />;
 }

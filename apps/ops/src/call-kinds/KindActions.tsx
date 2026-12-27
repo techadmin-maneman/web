@@ -33,7 +33,9 @@ import styles from "./kind-screen.module.css";
 
 /** What is asked before it is done: `back` with the version it goes back to. */
 type Asked =
-  | { readonly what: "approve" | "test" }
+  | { readonly what: "approve" }
+  /** A test call, with the caller to play where one was pressed. */
+  | { readonly what: "test"; readonly caller?: string }
   | { readonly what: "discard" | "retire" }
   | { readonly what: "back"; readonly version: number };
 
@@ -270,6 +272,7 @@ function AskedDrawer({
     return (
       <TestKind
         kind={kind}
+        caller={asked.caller}
         onKind={onKind}
         onScored={onScored}
         onGone={gone}

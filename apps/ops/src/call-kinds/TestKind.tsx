@@ -11,6 +11,7 @@ import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -22,14 +23,16 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { said } from "../content/said.ts";
+import { OpsLink } from "../frame/Shell.tsx";
 import { whoami } from "../lib/access.ts";
 import { useInSight } from "../lib/in-sight.ts";
 import { Told } from "../lib/Told.tsx";
 import { staffFirstName, staffName } from "../lib/who.ts";
+import { triesPath } from "../route.ts";
 import { FilesBlock, isFilesHeld } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
-import { whoDid } from "./sending.ts";
+import { goneSince } from "./sending.ts";
 import { afterPress, afterRead, gaveUp, TO_RING, type Came, type Trying, type TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 
@@ -168,6 +171,8 @@ function Unready({ kind, isRefusal }: { readonly kind: Kind; readonly isRefusal:
 
 interface Props {
   readonly kind: Kind;
+  /** The caller to play, until another is chosen; else the first not rung. */
+  readonly caller?: string | undefined;
   readonly onKind: (kind: Kind) => void;
   /** One was scored, which every page of its tries reads again. */
   readonly onScored: () => void;
@@ -213,13 +218,8 @@ function useTrying({ kind, onKind, onScored, onGone }: Props, reread: () => Prom
       const after = afterPress(sending, answer);
       if (after.at === "form" && after.came?.why === "closed") await reread();
       if (after.at === "form" && after.came?.why === "changed") {
-        const now = await kindsApi.kind(kind.id);
-        if (now.ok) {
-          const { retired, mine, team } = now.body.kind;
-          onKind(now.body.kind);
-          if (retired !== null) onGone(callKinds.first.retired(whoDid(retired)));
-          else if (!mine) onGone(callKinds.first.team(callKinds.teams[team]));
-        }
+        const why = await goneSince(kind.id, onKind);
+        if (why !== null) onGone(why);
       }
       setStands(after);
     });
@@ -307,7 +307,15 @@ function ToRing(
       {words !== null && !isClosed && <Told tone="bad" words={words} />}
       {tries.phones.length === 0 && <Notice tone="warning">{copy.noPhones}</Notice>}
       {tries.callers.length === 0 ? (
-        <EmptyState look="line" line={copy.noCallers} />
+        <EmptyState
+          look="panel"
+          line={copy.noCallers}
+          action={
+            <OpsLink className={textLinkLook()} to={triesPath(kind.id)}>
+              {callKinds.tries.add}
+            </OpsLink>
+          }
+        />
       ) : (
         <Asked
           {...{ chosen, isMissing, isBusy, onChange }}
@@ -322,11 +330,11 @@ function ToRing(
 
 /** One drawer from its opening to the score, so nothing slides in again. Its callers, the hours and the phones are read as it opens. */
 export function TestKind(props: Props) {
-  const { kind, onClose } = props;
+  const { kind, caller, onClose } = props;
   const [loaded, retry, , reread] = useLoad(useCallback(() => kindsApi.tries(kind.id), [kind.id]));
   const [signedIn] = useLoad(whoami, "whoami");
   const me = valueOfLoad(signedIn)?.signed_in_as ?? null;
-  const [given, setGiven] = useState<Partial<Chosen>>({});
+  const [given, setGiven] = useState<Partial<Chosen>>(caller === undefined ? {} : { caller });
   const [isMissing, setMissing] = useState(false);
   const { stands, read, rung, ring, again } = useTrying(props, reread);
   const titleId = useId();

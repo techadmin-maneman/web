@@ -5,6 +5,7 @@ import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
 import { strong, typeLook } from "@maneman/ui/type";
+import type { ReactNode } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { CallTurns } from "../lib/CallTurns.tsx";
@@ -20,7 +21,7 @@ const { page } = calls;
 const small = typeLook("secondary", styles.quiet);
 
 /** What was said on one: ours by the voice it was rung with, and whose phone it was. */
-function TryTurns({ tried: { turns, voice, staff } }: { readonly tried: TryRead }) {
+export function TryTurns({ tried: { turns, voice, staff } }: { readonly tried: TryRead }) {
   if (turns.length === 0) return <p className={small}>{page.noWords}</p>;
   const agent = voice === null ? page.assistant : callKinds.voices[voice];
   return <CallTurns turns={turns} agent={agent} person={staffFirstName(staff)} />;
@@ -37,8 +38,10 @@ export function TryResult(props: {
   readonly tried: TryRead;
   /** Whose phone it was, and when. */
   readonly under: string;
+  /** The way to how every caller did. */
+  readonly link?: ReactNode;
 }) {
-  const { tries, tried, under } = props;
+  const { tries, tried, under, link } = props;
   const { score, broken, found } = tried;
   const lines = tried.lines.toSorted((one, other) => Number(isBad(other.answer)) - Number(isBad(one.answer)));
   return (
@@ -48,6 +51,7 @@ export function TryResult(props: {
         <span className={small}>{callKinds.test.of(scoreNow(tries, tried))}</span>
       </p>
       <p className={small}>{under}</p>
+      {link}
       <ul className={classes(form.rules, styles.lines)}>
         {broken.map(({ rule, why }) => (
           <li key={rule} className={scored.row}>

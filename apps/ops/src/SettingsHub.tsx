@@ -247,9 +247,10 @@ export function SettingsScreen(props: {
   readonly tab: SettingsTab | null;
   readonly flowId: string | undefined;
   readonly kindId: string | undefined;
+  readonly isTries: boolean;
 }) {
-  const { tab, flowId, kindId } = props;
-  if (kindId !== undefined) return <KindScreen key={kindId} kindId={kindId} />;
+  const { tab, flowId, kindId, isTries } = props;
+  if (kindId !== undefined) return <KindScreen key={kindId} kindId={kindId} isTries={isTries} />;
   return flowId === undefined ? <SettingsPages tab={tab} /> : <FlowScreen flowId={flowId} />;
 }
 
