@@ -4,7 +4,7 @@
 
 import { act, createElement, Fragment, useState, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddForm } from "../../packages/ui/AddForm.tsx";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
 import { DatePicker } from "../../packages/ui/DatePicker.tsx";
@@ -175,6 +175,56 @@ it("sends what is typed by a press that leaves the keyboard in the box, as a voi
   });
   expect(document.activeElement).toBe(box());
   expect(sent.mock.calls).toEqual([["2026-10-21"]]);
+});
+
+describe("a press that is never let go, as a dragged link's or a menu's may be", () => {
+  const press = (target: Element, type: string) => {
+    act(() => {
+      target.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+  };
+  const save = () => page.querySelector<HTMLButtonElement>("form > button") ?? page;
+  beforeEach(() => {
+    act(() => {
+      root.render(createElement(Pressed));
+    });
+  });
+
+  it.each(["keydown", "dragend", "mousedown", "click"])("leaves the day to the next %s", async (next) => {
+    type(box(), "21 Oct 2026");
+    press(document.body, "mousedown");
+    leave();
+    if (next !== "click") press(save(), next);
+    if (next === "mousedown") press(save(), "mouseup");
+    await act(async () => {
+      save().click();
+      await Promise.resolve();
+    });
+    expect(sent.mock.calls).toEqual([["2026-10-21"]]);
+  });
+
+  it("holds nothing back once the keyboard is used", () => {
+    press(document.body, "mousedown");
+    type(box(), "soon");
+    press(box(), "keydown");
+    leave();
+    expect(page.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
+
+it("reads nothing while its words are selected by a drag that ends outside it", () => {
+  act(() => {
+    root.render(createElement(Pressed));
+  });
+  type(box(), "5 Jan");
+  for (const [target, type] of [
+    [box(), "mousedown"],
+    [document.body, "mouseup"],
+  ] as const)
+    act(() => {
+      target.dispatchEvent(new Event(type, { bubbles: true }));
+    });
+  expect(box().value).toBe("5 Jan");
 });
 
 it("sends no day where the box is emptied, as one taken away", async () => {

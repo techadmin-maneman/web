@@ -20,23 +20,23 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
     if (!isDown) now.current?.();
   }, []);
   useEffect(() => {
-    const isElsewhere = (at: EventTarget | null): at is Element =>
+    const isAway = (at: EventTarget | null) =>
       at instanceof Element && box.current?.contains(document.activeElement) === true && !box.current.contains(at);
-    const letGo = (isLeft = false) => {
-      if (press.current.isOwed || isLeft) read();
+    const letGo = () => {
+      if (press.current.isOwed) read();
       press.current.isDown = false;
     };
     const heard: Record<string, (event: Event) => void> = {
-      mousedown: () => (press.current.isDown = true),
-      mouseup: ({ target }) => {
-        letGo(isElsewhere(target));
-      },
-      // Let go over a button that is off, a press may end in no `mouseup`.
+      mousedown: ({ target }) => (press.current = { isDown: true, isOwed: press.current.isOwed || isAway(target) }),
+      mouseup: letGo,
+      // One over a button that is off, a drag or a menu may never end in a `mouseup`.
       pointerup: () => setTimeout(letGo),
-      pointercancel: () => setTimeout(letGo),
+      dragend: letGo,
+      keydown: letGo,
       // Pressed by voice or a script, with no pointer: a tick has turned by now, and says so first.
       click: ({ target }) => {
-        if (isElsewhere(target) && target.closest("input, label") === null) flushSync(read);
+        if (!(press.current.isOwed || isAway(target))) return;
+        if (target instanceof Element && target.closest("input, label") === null) flushSync(read);
       },
     };
     const gone = new AbortController();

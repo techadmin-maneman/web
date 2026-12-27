@@ -9175,6 +9175,20 @@
    "added": "2026-12-27",
    "ref": "test/dom/leave-sent-once.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M776",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "work held until a press is let go is lost where the press never is (a link dragged in WebKit, a menu opened): whatever comes next, a key, a drag's end, another press or a click, does it first; and only a press that began outside the box leaves it, never one that selects words in it",
+   "source": "#1205 round 2",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-unread-day.test.ts",
+   "automate": "test"
   }
  ]
 }
