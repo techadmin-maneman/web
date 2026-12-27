@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { firstLoadScripts, precachedScripts, usageScripts } from "../../../scripts/lib/spa-build.ts";
+import { scopedName } from "../../../scripts/build/app-vite-config.ts";
+import { firstLoadScripts, precachedScripts, stylesheets, usageScripts } from "../../../scripts/lib/spa-build.ts";
 
 const PAGE = `<!doctype html><html><head>
 <script type="module" crossorigin src="/assets/index-a1.js"></script>
@@ -34,6 +35,7 @@ function built(page: string, withWorker: boolean): string {
   ]) {
     writeFileSync(join(dist, "assets", file), "export {};");
   }
+  writeFileSync(join(dist, "assets", "index-c3.css"), "a{}");
   if (withWorker) writeFileSync(join(dist, "sw.js"), "self;");
   return dist;
 }
@@ -73,6 +75,21 @@ describe("what a service worker keeps", () => {
       ["assets/usage-library-f6.js", "usage-library"],
       ["assets/usage-recorder-g7.js", "usage-recorder"],
     ]);
+  });
+});
+
+describe("what a build's styles come to", () => {
+  it("counts every stylesheet it serves, and no script", () => {
+    expect(names(stylesheets(built(PAGE, true)))).toEqual(["assets/index-c3.css"]);
+  });
+
+  it("names a class by its own name and its stylesheet's, and by nothing that tells no two apart", () => {
+    const sheet = ".row { gap: 0 }\n.name { gap: 0 }";
+    expect(scopedName("row", "a.module.css", sheet)).toMatch(/^_row_[a-z0-9]{5}$/);
+    expect(scopedName("name", "a.module.css", sheet).slice(-5)).toBe(
+      scopedName("row", "a.module.css", sheet).slice(-5),
+    );
+    expect(scopedName("row", "b.module.css", ".row { gap: 1px }")).not.toBe(scopedName("row", "a.module.css", sheet));
   });
 });
 

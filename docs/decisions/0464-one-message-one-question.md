@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-25
 - Topic: Platform
+- Amends [0462](0462-one-sheet-one-drawer-one-menu.md) on the size of the technician app's first script, now 148 KB
 
 ## Context
 
@@ -44,6 +45,11 @@ the grey of nothing to do, not on blue, and an empty state has no ring.
   loads its first screen as one file (`apps/app/vite.config.ts`): on a slow phone each more request costs more than what is
   in it. The technician app's later screens are one part (`apps/tech/src/screens.ts`), which keeps its page at two files and
   what the phone keeps within its size.
+- The technician app's words are two files: what the sign-in and the SOS say (`apps/tech/src/content/first.ts`), in its first
+  script, and the rest (`apps/tech/src/content.ts`), which comes with the signed-in part. Anything the first script draws
+  reads the first file, or all the words stand in front of the sign-in; its budget is 148 KB, so the build says so.
+- Its one stylesheet is held to 29 KB gzipped. A slow phone is sent about 30 KB in each round trip, and the last one makes
+  the sign-in 150 ms later. A class is named by its own name and its stylesheet's alone (`scopedName`).
 - The console and the technician app fetch `Messages` behind their first screen, which has nothing to say yet; what is said
   before it is here is kept for it.
 - Tests: `test/dom/ui-messages.test.ts`, `test/dom/ui-question.test.ts`, `test/dom/ui-notices.test.ts`,
