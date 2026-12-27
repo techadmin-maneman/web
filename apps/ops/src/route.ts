@@ -42,7 +42,7 @@ export const SECTIONS = [
   { page: "grievances", path: "/grievances", reads: "GET /api/grievances" },
   { page: "number-changes", path: "/number-changes", reads: "GET /api/number-changes" },
   { page: "deletion-requests", path: "/deletion-requests", reads: "GET /api/deletion-requests" },
-  { page: "calls", path: "/calls", reads: "GET /api/calls" },
+  { page: "calls-to-review", path: "/calls", reads: "GET /api/calls" },
   { page: "call-weeks", path: "/calls/weeks", reads: "GET /api/call-weeks" },
   { page: "ledger", path: "/ledger", reads: "GET /api/payments/ledger" },
   { page: "payments", path: "/payments", reads: "GET /api/no-shows" },
@@ -92,7 +92,7 @@ export const NAV = [
     ],
   },
   { entry: "requests", pages: ["grievances", "number-changes", "deletion-requests"] },
-  { entry: "calls", pages: ["calls", "call-weeks"] },
+  { entry: "calls", pages: ["calls-to-review", "call-weeks"] },
   { entry: "money", pages: ["ledger", "payments", "technician-pay", "partner-commission"] },
   { entry: "growth", pages: ["marketing", "funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
   { entry: "reports", pages: ["care-numbers", "activity", "driving"] },
@@ -192,7 +192,10 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 };
 
 /** A section that is one page, with nothing beneath it. */
-export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock" | "suppliers" | "calls" | "call-weeks">;
+export type PlainPage = Exclude<
+  Page,
+  "clients" | "technicians" | "stock" | "suppliers" | "calls-to-review" | "call-weeks"
+>;
 
 /**
  * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0422-one-profile-one-timeline.md).
@@ -248,7 +251,7 @@ export type Route =
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
   | { readonly page: "suppliers"; readonly supplierId: string | null; readonly tab: SupplierTab }
-  | { readonly page: "calls"; readonly callId: string | null }
+  | { readonly page: "calls-to-review"; readonly callId: string | null }
   | { readonly page: "call-weeks"; readonly kindId: string | null }
   | { readonly page: "stock"; readonly view: StockView };
 
@@ -313,7 +316,7 @@ const supplierTabOf = (named: string | undefined): SupplierTab =>
 
 const stockViewOf = (named: string | undefined): StockView => STOCK_VIEWS.find((view) => view === named) ?? "to-send";
 
-const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers", "calls", "call-weeks"];
+const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers", "calls-to-review", "call-weeks"];
 const isPlain = (page: Page): page is PlainPage => !WITH_TABS.includes(page);
 
 /** The page a path names, or null for a path the console has no page at. */
@@ -334,7 +337,7 @@ function knownRoute(asked: string): Route | null {
   const call = CALLS_PATH.exec(path);
   if (call !== null) {
     if (path.startsWith("/calls/weeks")) return { page: "call-weeks", kindId: call[1] ?? null };
-    return { page: "calls", callId: call[2] ?? null };
+    return { page: "calls-to-review", callId: call[2] ?? null };
   }
   const stock = STOCK_PATH.exec(path);
   if (stock !== null) return { page: "stock", view: stockViewOf(stock[1]) };
@@ -509,7 +512,7 @@ export function titleOf(route: Route): string {
   if (route.page === "suppliers" && route.supplierId !== null) {
     return shell.documentTitle([SUPPLIER_TAB_NAMES[route.tab], section]);
   }
-  if (route.page === "calls" && route.callId !== null) return shell.documentTitle([shell.oneCall, section]);
+  if (route.page === "calls-to-review" && route.callId !== null) return shell.documentTitle([shell.oneCall, section]);
   if (route.page === "call-weeks" && route.kindId !== null) return shell.documentTitle([shell.oneKind, section]);
   return shell.documentTitle([section]);
 }
@@ -522,7 +525,7 @@ export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
   if (route.page === "suppliers") return `suppliers/${route.supplierId ?? ""}`;
-  if (route.page === "calls") return `calls/${route.callId ?? ""}`;
+  if (route.page === "calls-to-review") return `calls/${route.callId ?? ""}`;
   if (route.page === "call-weeks") return `call-weeks/${route.kindId ?? ""}`;
   if (route.page === "settings") return `settings/${route.tab ?? ""}/${route.flowId ?? route.kindId ?? ""}`;
   return route.page;

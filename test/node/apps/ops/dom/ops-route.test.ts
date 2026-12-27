@@ -191,8 +191,8 @@ describe("the ops console’s routes", () => {
 
   it("opens a call and a kind's weeks each at its own path, and never reads the weeks as a call", () => {
     const CALL = "33333333-3333-4333-8333-333333333333";
-    expect(routeOf("/calls")).toEqual({ page: "calls", callId: null });
-    expect(routeOf(callPath(CALL))).toEqual({ page: "calls", callId: CALL });
+    expect(routeOf("/calls")).toEqual({ page: "calls-to-review", callId: null });
+    expect(routeOf(callPath(CALL))).toEqual({ page: "calls-to-review", callId: CALL });
     expect(routeOf("/calls/weeks")).toEqual({ page: "call-weeks", kindId: null });
     expect(routeOf("/calls/weeks/demo_booking")).toEqual({ page: "call-weeks", kindId: "demo_booking" });
     expect(routeOf(`/calls/${CALL}/nowhere`)).toEqual({ page: "today" });

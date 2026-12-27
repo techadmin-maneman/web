@@ -165,7 +165,7 @@ function useFocusOnArrival(
  */
 function entryCrumb(route: Exclude<Route, { readonly page: "more" | "settings" }>, mayCall: MayCall): Crumb[] {
   const entry = navOf(route.page);
-  if (entry.pages.length < 2 || NAV_NAMES[entry.entry] === SECTION_NAMES[route.page]) return [];
+  if (entry.pages.length < 2 || entry.entry === route.page) return [];
   const first = (entry.pages as readonly Page[]).find((page) => mayOpen(mayCall, page)) ?? route.page;
   return [{ label: NAV_NAMES[entry.entry], to: sectionOf(first).path }];
 }

@@ -175,7 +175,8 @@ function Page({ route }: { route: Route }) {
     if (route.supplierId === null) return <SuppliersScreen />;
     return <SupplierScreen supplierId={route.supplierId} tab={route.tab} />;
   }
-  if (route.page === "calls") return route.callId === null ? <CallsScreen /> : <CallScreen callId={route.callId} />;
+  if (route.page === "calls-to-review")
+    return route.callId === null ? <CallsScreen /> : <CallScreen callId={route.callId} />;
   if (route.page === "call-weeks") {
     return route.kindId === null ? <WeeksScreen /> : <KindWeeksScreen kindId={route.kindId} />;
   }

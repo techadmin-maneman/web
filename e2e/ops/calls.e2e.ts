@@ -114,7 +114,7 @@ test("stands the list under Calls in the trail, on a panel of its own", async ({
   const table = page.getByRole("table");
   await expect(table).toBeVisible();
   const trail = page.getByRole("navigation", { name: shell.crumbs });
-  await expect(trail).toContainText(shell.nav.calls);
+  await expect(trail).toHaveText(`${shell.nav.calls}${shell.sections["calls-to-review"]}`);
   const [behind, ground] = await table.evaluate((box) => {
     const panel = box.closest("section");
     const colourOf = (each: Element | null) => (each === null ? "" : getComputedStyle(each).backgroundColor);
@@ -465,12 +465,12 @@ for (const width of [320, 390, 1024, 1440]) {
   });
 }
 
-test("adds a file for the library with its buttons at the drawer's foot, whatever is above them", async ({ page }) => {
-  await answer(page, { [CALL]: json({ call: LOW_CALL }) });
-  for (const size of [
-    { width: 1440, height: 900, zoom: 1 },
-    { width: 390, height: 844, zoom: 1 },
-  ]) {
+for (const size of [
+  { width: 1440, height: 900, zoom: 1 },
+  { width: 390, height: 844, zoom: 1 },
+]) {
+  test(`adds a file for the library with its buttons at the drawer's foot at ${named(size)}`, async ({ page }) => {
+    await answer(page, { [CALL]: json({ call: LOW_CALL }) });
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(pathOf(LOW_CALL));
     await button(page, copy.page.library).click();
@@ -479,16 +479,16 @@ test("adds a file for the library with its buttons at the drawer's foot, whateve
       const box = await button(drawer, library.add).boundingBox();
       return box === null ? null : size.height - box.y - box.height;
     };
-    await expect.poll(below, `${named(size)}, empty`).toBeLessThanOrEqual(40);
+    await expect.poll(below, "empty").toBeLessThanOrEqual(40);
     const text = "Yes, you can swim with it.\n".repeat(60);
     await drawer
       .getByLabel(library.file, { exact: true })
       .setInputFiles({ name: "Swimming.txt", mimeType: "text/plain", buffer: Buffer.from(text) });
     await expect(drawer.getByLabel(library.name, { exact: true })).toHaveValue("Swimming");
-    expect(await below(), `${named(size)}, with a file`).toBeLessThanOrEqual(40);
-    expect(await below(), `${named(size)}, with a file`).toBeGreaterThan(0);
-  }
-});
+    expect(await below(), "with a file").toBeLessThanOrEqual(40);
+    expect(await below(), "with a file").toBeGreaterThan(0);
+  });
+}
 
 test("leaves no empty room beside the last of five figures", async ({ page }) => {
   await answer(page, { "GET /api/call-weeks/{kind}": json(LONG_KIND_WEEKS) });
