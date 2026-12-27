@@ -2,7 +2,7 @@
 // only one file holds are walked there: counts, driving, flow-actions, flow-words, funnel, quality, supplier-claims and
 // supply-plan.
 
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";
 import { calls } from "../../apps/ops/src/content/calls.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
@@ -153,6 +153,49 @@ const APART: Readonly<Record<string, { readonly roomless?: string; readonly side
   "a kind of call's versions": { roomless: "320 at 2" },
   "the dispatch board": { side: 4 },
 };
+
+/** Draws the lighter weight with the heavier's letters and the heavier with the lighter's, in the page's own rules. */
+const swapWeights = (page: Page) =>
+  page.evaluate(() => {
+    const other: Readonly<Record<string, string>> = { "500": "600", "600": "500" };
+    for (const rule of [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const weight = other[rule.style.getPropertyValue("font-weight")];
+      if (weight !== undefined) rule.style.setProperty("font-weight", weight);
+    }
+  });
+
+/** How much wider the track's words are at the lighter weight than at the heavier, in pixels. */
+const lighterIsWiderBy = (track: Locator) =>
+  track.evaluate(async (node) => {
+    const pen = document.createElement("canvas").getContext("2d");
+    if (pen === null) throw new Error("no words can be measured");
+    const wide = async (weight: number) => {
+      const font = `${String(weight)} 14px ${getComputedStyle(node).fontFamily}`;
+      await document.fonts.load(font);
+      pen.font = font;
+      return pen.measureText(node.textContent).width;
+    };
+    return (await wide(500)) - (await wide(600));
+  });
+
+test("a track holds its words whichever of their two weights is the wider", async ({ page }) => {
+  await answer(page, {
+    "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }),
+    "GET /api/call-kinds/{kind}/tries": json(TRIES.none),
+  });
+  await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}`);
+  const track = trackIn(page, callKinds.version);
+  await expect(track).toBeVisible();
+  expect(await lighterIsWiderBy(track)).toBeLessThan(0);
+  await swapWeights(page);
+  for (const option of await track.getByRole("radio").all()) {
+    await option.click();
+    await expect(option).toBeChecked();
+    await trackHolds(track, `with "${(await option.textContent()) ?? ""}" chosen`, { widths: [390, 1440] });
+    expect(await lighterIsWiderBy(track)).toBeGreaterThan(0);
+  }
+});
 
 for (const [what, opened] of Object.entries(PLACES))
   test(`the track of ${what} holds its words`, async ({ page }) => {
