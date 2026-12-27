@@ -8354,6 +8354,84 @@
   },
   {
    "id": "M712",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen's own look left over a shared part's state (chosen, open, pressed): the part draws it alone, its words read at 4.5:1 on every ground it stands on, and each ground lights to another",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M713",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row that opens a new tab has the arrow out, however it opens it",
+   "source": "PR 72 round 1",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/new-tab-arrow.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M714",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row's states taken together, as the pointer leaves them (open and still under it, open and held), in light and dark: one name on the row sets its ground and every cell reads it, each ground told from the next, its words measured as drawn",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/row-grounds.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M715",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a screen that passes a shared part's state itself (ListRow opened) and draws what follows on its own: found by the prop, not the wrapper's name, and its room and movement held beside the part's",
+   "source": "PR 72 round 2",
+   "added": "2026-12-26",
+   "ref": "e2e/ops/stock-to-send.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M716",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's setting taken out in a mend: each surface that set none of its own is compared again, in the library's pictures by the bands that changed, before the change goes to a reviewer",
+   "source": "PR 72 before round 3",
+   "added": "2026-12-26",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M717",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that wraps what it is given in a box of its own: every style rule that reads a direct child of the old box is found (git grep for has(> and > .name) and held again, and a sweep of row heights looks for rows made lower as well as higher",
+   "source": "PR 72, joining 68",
+   "added": "2026-12-27",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M718",
    "class": "form",
    "triggers": [
     "form",
@@ -8367,7 +8445,7 @@
    "automate": "test"
   },
   {
-   "id": "M713",
+   "id": "M719",
    "class": "logic",
    "triggers": [
     "list",
@@ -8382,7 +8460,7 @@
    "automate": "test"
   },
   {
-   "id": "M714",
+   "id": "M720",
    "class": "async",
    "triggers": [
     "async",
@@ -8396,7 +8474,7 @@
    "automate": "test"
   },
   {
-   "id": "M715",
+   "id": "M721",
    "class": "async",
    "triggers": [
     "search",
@@ -8410,7 +8488,7 @@
    "automate": "test"
   },
   {
-   "id": "M716",
+   "id": "M722",
    "class": "async",
    "triggers": [
     "async",
@@ -8424,7 +8502,7 @@
    "automate": "test"
   },
   {
-   "id": "M717",
+   "id": "M723",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8439,7 +8517,7 @@
    "automate": "visual"
   },
   {
-   "id": "M718",
+   "id": "M724",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8453,7 +8531,7 @@
    "automate": "test"
   },
   {
-   "id": "M719",
+   "id": "M725",
    "class": "privacy",
    "triggers": [
     "ui",
@@ -8467,7 +8545,7 @@
    "automate": "test"
   },
   {
-   "id": "M720",
+   "id": "M726",
    "class": "ui",
    "triggers": [
     "style"
@@ -8480,7 +8558,7 @@
    "automate": "test"
   },
   {
-   "id": "M721",
+   "id": "M727",
    "class": "form",
    "triggers": [
     "form",
@@ -8494,7 +8572,7 @@
    "automate": "test"
   },
   {
-   "id": "M722",
+   "id": "M728",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8509,7 +8587,7 @@
    "automate": "visual"
   },
   {
-   "id": "M723",
+   "id": "M729",
    "class": "form",
    "triggers": [
     "form",
@@ -8523,7 +8601,7 @@
    "automate": "test"
   },
   {
-   "id": "M724",
+   "id": "M730",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8538,7 +8616,7 @@
    "automate": "test"
   },
   {
-   "id": "M725",
+   "id": "M731",
    "class": "scroll",
    "triggers": [
     "ui",
@@ -8553,7 +8631,7 @@
    "automate": "test"
   },
   {
-   "id": "M726",
+   "id": "M732",
    "class": "form",
    "triggers": [
     "form",
@@ -8567,7 +8645,7 @@
    "automate": "test"
   },
   {
-   "id": "M727",
+   "id": "M733",
    "class": "form",
    "triggers": [
     "form",
@@ -8581,7 +8659,7 @@
    "automate": "test"
   },
   {
-   "id": "M728",
+   "id": "M734",
    "class": "async",
    "triggers": [
     "async",
@@ -8595,7 +8673,7 @@
    "automate": "test"
   },
   {
-   "id": "M729",
+   "id": "M735",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8609,7 +8687,7 @@
    "automate": "test"
   },
   {
-   "id": "M730",
+   "id": "M736",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8624,7 +8702,7 @@
    "automate": "test"
   },
   {
-   "id": "M731",
+   "id": "M737",
    "class": "layout",
    "triggers": [
     "ui",
@@ -8639,7 +8717,7 @@
    "automate": "test"
   },
   {
-   "id": "M732",
+   "id": "M738",
    "class": "concurrency",
    "triggers": [
     "ui",
@@ -8653,7 +8731,7 @@
    "automate": "test"
   },
   {
-   "id": "M733",
+   "id": "M739",
    "class": "state",
    "triggers": [
     "ui",
@@ -8667,7 +8745,7 @@
    "automate": "test"
   },
   {
-   "id": "M734",
+   "id": "M740",
    "class": "state",
    "triggers": [
     "ui",

@@ -1,4 +1,4 @@
-// The lists group's rows being chosen (./lists.tsx).
+// The tables group's rows being chosen (./lists.tsx).
 
 import {
   ChooseBox,

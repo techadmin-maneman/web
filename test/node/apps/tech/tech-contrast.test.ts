@@ -170,7 +170,6 @@ const REDRAWN = [
   "apps/tech/src/job/PhotoTiles.tsx",
   "apps/tech/src/frame/chevron.module.css",
   "apps/tech/src/frame/Chevron.tsx",
-  "apps/tech/src/frame/row-end.module.css",
   "apps/tech/src/frame/RowEnd.tsx",
   "apps/tech/src/job/door.module.css",
   "apps/tech/src/job/DoorScreen.tsx",

@@ -46,15 +46,10 @@ export const KNOWN: readonly Known[] = [
   ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
   ...known(
     [...PHONES, "site-1440"],
-    "its ground under a pointer shows on the console's cards alone",
-    "ListRow: Pointer over = ",
-    "ListRow: Pressed = ",
-  ),
-  ...known(
-    [...PHONES, "site-1440"],
     "a table's row is lit in the console alone, whose cards are not its ground's colour",
     "RowOpener: Pointer over (card) = ",
     "RowOpener: Pressed (card) = ",
+    "ExpandRows: Pointer over (card) = ",
   ),
   ...known(
     [...PHONES, "site-1440"],

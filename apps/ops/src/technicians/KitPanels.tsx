@@ -9,8 +9,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
 import { RefusedPress } from "@maneman/ui/Refusal";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, columnWidth, FIGURE, RowActions, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, FIGURE, RowActions, RowHead, Table } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -316,11 +315,7 @@ export function NotReceived(props: Props & Emptied & { readonly items: readonly 
   const heading = useRef<HTMLHeadingElement>(null);
   const settled = useHeadingAfter(heading);
   const [busy, once] = useOneAtATime();
-  const [failed, setFailed] = useState<{
-    readonly item: NotReceivedItem;
-    readonly outcome: Outcome;
-    readonly failure: Failure;
-  } | null>(null);
+  const [failed, setFailed] = useState<{ item: NotReceivedItem; outcome: Outcome; failure: Failure } | null>(null);
   const maySettle = useAccess().mayCall("POST /api/technicians/{id}/kit/not-received/{transfer}");
   const settle = (item: NotReceivedItem, outcome: Outcome) =>
     once(async () => {

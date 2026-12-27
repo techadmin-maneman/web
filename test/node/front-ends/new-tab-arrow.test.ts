@@ -60,7 +60,30 @@ function classesGiven(file: string): { readonly sheet: string; readonly name: st
   return given;
 }
 
+/** The list rows said to open a new tab, and whether each is drawn as one that leaves. */
+function rowsOut(file: string): { readonly where: string; readonly leaves: boolean }[] {
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const rows: { where: string; leaves: boolean }[] = [];
+  const visit = (node: ts.Node): void => {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText() === "ListRow") {
+      const props = node.attributes.properties.filter(ts.isJsxAttribute);
+      const named = (name: string) => props.find((prop) => prop.name.getText() === name);
+      if (/\bnewTab\b/.test(named("label")?.getText() ?? ""))
+        rows.push({ where: file, leaves: named("leaves") !== undefined || named("href") !== undefined });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return rows;
+}
+
 describe("the arrow out of a page", () => {
+  it("ends every list row that says it opens a new tab", () => {
+    const rows = ROOTS.flatMap(filesUnder).flatMap(rowsOut);
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.filter(({ leaves }) => !leaves)).toEqual([]);
+  });
+
   it("is never pulled back over the words it follows", () => {
     const pulled = rulesOf("packages/ui/text-link.module.css").filter(
       ({ selector, sets }) =>

@@ -28,7 +28,6 @@ import { TellClient } from "./TellClient.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./job-card.module.css";
-import { Chevron } from "../frame/Chevron.tsx";
 
 interface Line {
   readonly key: string;
@@ -216,7 +215,7 @@ export function JobCard({ job }: { job: Job }) {
       <ClientBlock block={blockOf(job)} />
       {job.type === "consultation" && (
         <ListRows className={styles.rowList}>
-          <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} end={<Chevron />} />
+          <ListRow title={optionsCopy.link} to={`/jobs/${job.id}/options`} />
         </ListRows>
       )}
       {/* Last, as the prototype orders the card: the way the visit is done, its steps counted. */}

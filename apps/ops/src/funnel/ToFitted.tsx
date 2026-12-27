@@ -5,7 +5,6 @@
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { RowHead } from "@maneman/ui/RowHead";
 import { classes } from "@maneman/ui/classes";
 import {
   CellDetail,
@@ -14,6 +13,7 @@ import {
   FIGURE,
   givesWay,
   type GivesWay,
+  RowHead,
   SUM,
   Table,
   TableScroll,

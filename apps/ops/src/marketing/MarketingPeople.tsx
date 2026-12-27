@@ -4,9 +4,8 @@
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";

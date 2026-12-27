@@ -159,6 +159,7 @@ describe("the library's page", () => {
       "days",
       "messages",
       "lists",
+      "tables",
       "facts",
       "page",
       "pictures",

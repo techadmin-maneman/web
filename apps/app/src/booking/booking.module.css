@@ -117,7 +117,6 @@
 
 /* The earliest open time, on the wash, taken at a tap. */
 .suggest {
-  --ui-raised: var(--ui-tint);
   --row-pad-x: var(--sp-16);
   /* A wash tile, unruled, as the design draws it. */
   --list-edge-block: 0;

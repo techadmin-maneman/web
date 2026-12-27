@@ -1,8 +1,141 @@
-/* A disclosure (./Disclosure.tsx): its summary in underlined words, with no marker. */
+/* A disclosure (./Disclosure.tsx): a box whose row opens it; on the site, its summary in underlined words. */
 
 @layer base, ui;
 
 @layer ui {
+  .fold {
+    border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
+    background: var(--ui-raised);
+    /* What it opens to grows from nothing to its own height, where the browser can. */
+    interpolate-size: allow-keywords;
+  }
+
+  /* A panel with no head that holds a fold alone is the fold's box. */
+  :where([data-panel-head]) + .fold:last-child {
+    border: 0;
+    border-radius: inherit;
+  }
+
+  /* Its state sets --row-ground, and it alone paints it, as a row does (./list-row.module.css). */
+  .foldSummary {
+    --row-ground: transparent;
+
+    display: flex;
+    align-items: center;
+    gap: var(--sp-12);
+    min-height: calc(var(--sp-48) + var(--sp-4));
+    padding: var(--sp-8) var(--sp-16);
+    border-radius: calc(var(--radius-card) - var(--hairline));
+    background: var(--row-ground);
+    color: var(--ui-text);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .foldSummary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The name of anything that unfolds, a table's row too (./ExpandRows.tsx). */
+  .foldName {
+    font-weight: var(--weight-medium);
+  }
+
+  .foldText {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .turns {
+    flex: none;
+    transition: transform var(--duration-quick) var(--ease-house);
+  }
+
+  .fold[open] > .foldSummary {
+    --row-ground: var(--ui-tint);
+
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .fold[open] > .foldSummary > .turns {
+    transform: rotate(90deg);
+  }
+
+  @media (hover: hover) {
+    .foldSummary:hover {
+      --row-ground: var(--ui-tint);
+    }
+
+    .fold[open] > .foldSummary:hover {
+      --row-ground: color-mix(in srgb, var(--ui-tint), var(--ui-pressed));
+    }
+  }
+
+  .fold > .foldSummary:active,
+  .fold[open] > .foldSummary:active {
+    --row-ground: var(--ui-pressed);
+    --ui-text-muted: var(--ui-text-pressed);
+    --ui-text-soft: var(--ui-text-pressed);
+    --status-note: var(--ui-text-pressed);
+    --status-error: var(--status-error-pressed);
+    --ui-error: var(--status-error-pressed);
+  }
+
+  .foldSummary:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  /* In past the chevron and its gap, to where the name above starts. */
+  .beneath {
+    padding: var(--sp-12) var(--sp-16) var(--sp-12) var(--fold-in);
+    border-top: var(--hairline) solid var(--ui-line);
+  }
+
+  /* A table stands at the box's sides, its first column where the name above starts. */
+  .beneath:has(> [data-table]) {
+    --table-start: var(--fold-in);
+
+    padding: 0;
+  }
+
+  .beneath,
+  .beneath > :last-child {
+    border-bottom-right-radius: calc(var(--radius-card) - var(--hairline));
+    border-bottom-left-radius: calc(var(--radius-card) - var(--hairline));
+  }
+
+  @media (max-width: 600px) {
+    .beneath:has(> [data-table]) {
+      padding-left: calc(var(--fold-in) - var(--row-inset));
+    }
+  }
+
+  .fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-travel) var(--ease-house),
+      content-visibility var(--duration-travel) allow-discrete;
+  }
+
+  .fold[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold::details-content {
+      transition: none;
+    }
+  }
+
+  /* ---- The site's: underlined words, with no marker -------------------------------------------------------------- */
+
   .summary {
     display: flex;
     align-items: center;

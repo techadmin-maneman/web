@@ -6,7 +6,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { ACTIONS, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -21,7 +21,6 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import form from "@maneman/ui/forms.module.css";
 import type { Cities } from "./types.ts";
-import { RowHead } from "@maneman/ui/RowHead";
 import { citiesApi } from "./cities-api.ts";
 
 const copy = cities.registrations;

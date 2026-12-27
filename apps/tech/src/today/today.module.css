@@ -135,12 +135,10 @@
 }
 
 /*
- * The rows inside the gutter, as the prototype draws them: 14 px above and below, the lines at the font's own leading,
- * a 4 px mark on the gutter's line and the time 12 px beside it, in the prototype's 68 px at 15 px — in em, so it grows
- * with a larger text size rather than break a time over two lines.
+ * The rows inside the gutter: a 4 px mark on the gutter's line and the time 12 px beside it, in the prototype's 68 px
+ * at 15 px — in em, so it grows with a larger text size rather than break a time over two lines.
  */
 .rows {
-  --row-pad-y: calc(var(--sp-12) + var(--sp-2));
   --row-lead-width: calc(var(--sp-4) + var(--sp-12) + var(--tech-time-today));
   --row-lead-align: stretch;
 

@@ -108,7 +108,9 @@ describe("a client's note", () => {
 
   it("says it was saved once changed, and removed once taken off", async () => {
     answers.set(`GET ${notes}`, () => Response.json({ notes: [NOTE] }));
-    answers.set(`POST ${notes}`, () => Response.json({ notes: [{ ...NOTE, body: "Prefers evenings." }] }, { status: 201 }));
+    answers.set(`POST ${notes}`, () =>
+      Response.json({ notes: [{ ...NOTE, body: "Prefers evenings." }] }, { status: 201 }),
+    );
     answers.set(`POST ${notes}/${NOTE.id}/take-off`, () => Response.json({ notes: [] }));
     await show(createElement(StaffNotes, { clientId: CLIENT }));
     await press(staffNotes.change);
@@ -204,7 +206,16 @@ describe("what a move on the dispatch board did", () => {
     return createElement(
       "div",
       null,
-      createElement("button", { type: "button", onClick: () => { set.notice(first); } }, "Move"),
+      createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            set.notice(first);
+          },
+        },
+        "Move",
+      ),
       over.notice !== null && createElement(NoticeLine, { notice: over.notice, onTold }),
     );
   }

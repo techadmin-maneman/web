@@ -119,6 +119,7 @@ function PhoneList({ said, view }: Drawn) {
             meta={dotted(said.when(movement), place, said.why(movement), movement.note, who === place ? null : who)}
             end={amountsWhole(said.change(movement))}
             endTone={movement.quantity < 0 ? "error" : "plain"}
+            endFigure
           />
         );
       })}

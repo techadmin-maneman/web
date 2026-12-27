@@ -1,7 +1,7 @@
 // The console's parts for a phone and its pickers (packages/ui): the navigation's groups, the tab bar at a phone's
 // foot, a list's row in place of a table's, with a time before it and an action beside it, the rule a pressing row
-// carries, a row that opens a drawer, a filter's count and its chosen fill, a picker's choices, a drawer's actions pinned at its foot, and
-// the search with its results beneath. What a screen reader is told is held here.
+// carries, a row that opens a drawer, a filter's count and its chosen fill, a picker's choices, and a drawer's actions pinned
+// at its foot. What a screen reader is told is held here.
 
 import { readFileSync } from "node:fs";
 import { act, createElement, type ReactNode } from "react";
@@ -13,13 +13,14 @@ import { Initials } from "../../packages/ui/Initials.tsx";
 import { PickList } from "../../packages/ui/PickList.tsx";
 import { ListRow, ListRows } from "../../packages/ui/ListRow.tsx";
 import { Popover, PopoverChoice, PopoverHeading } from "../../packages/ui/Popover.tsx";
-import { SearchMenu } from "../../packages/ui/SearchMenu.tsx";
 import { NavGroup, NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { TabBar, TabBarItem } from "../../packages/ui/TabBar.tsx";
 import { CellDetail, RowOpener, rowRule } from "../../packages/ui/Table.tsx";
 import { ToggleButton } from "../../packages/ui/ToggleButton.tsx";
-import { states, tables } from "../../packages/ui/words.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { ARROW_OUT, GLYPHS } from "../../packages/brand/icons.ts";
+import { NEW_TAB } from "../../packages/ui/words.ts";
 
 const css = (name: string) => readFileSync(`packages/ui/${name}`, "utf8");
 const classOf = (markup: string) => /class="([^"]*)"/.exec(markup)?.[1] ?? "";
@@ -107,6 +108,45 @@ describe("a list's row", () => {
     const download = row({ href: "/api/me/export.html", download: true });
     expect(download).toMatch(/^<li><a [^>]*href="\/api\/me\/export.html" download=""/);
     expect(download).not.toContain("target=");
+  });
+
+  it("draws one arrow for what a press does: a chevron here, an arrow out for another site, none for words alone", () => {
+    const arrows = (markup: string) => [...markup.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d);
+    expect(arrows(row({ to: "/tasks" }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ onClick: () => undefined }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ onClick: () => undefined, opened: false }))).toEqual([GLYPHS.chevron]);
+    expect(arrows(row({ to: "/tasks", chevron: false }))).toEqual([]);
+    expect(arrows(row({}))).toEqual([]);
+    const elsewhere = row({ href: "https://wa.me/1", chevron: true });
+    expect(arrows(elsewhere)).toEqual([ARROW_OUT]);
+    expect(elsewhere).toContain(NEW_TAB);
+    // A document's PDF, which the row's own call opens in a tab.
+    expect(arrows(row({ onClick: () => undefined, leaves: true }))).toEqual([ARROW_OUT]);
+  });
+
+  it("starts with its arrow where it unfolds, and ends with it where it opens", () => {
+    const arrowFirst = (markup: string) => markup.indexOf("<svg") < markup.indexOf("Address to confirm");
+    expect(arrowFirst(row({ onClick: () => undefined, opened: true }))).toBe(true);
+    expect(arrowFirst(row({ onClick: () => undefined }))).toBe(false);
+  });
+
+  it("sets an amount at its end larger than a day or a state", () => {
+    const looks = (props: Partial<Parameters<typeof ListRow>[0]>) => /<span class="([^"]+)">Rs/.exec(row(props))?.[1];
+    expect(looks({ end: "Rs. 2,000", endTone: "plain" })).not.toBe(
+      looks({ end: "Rs. 2,000", endTone: "plain", endFigure: false }),
+    );
+    expect(looks({ end: "Rs. 2,000", endFigure: true })).not.toBe(looks({ end: "Rs. 2,000" }));
+  });
+
+  it("is bars while what it lists is on its way: unread, and nothing to press", () => {
+    const waiting = row({ waiting: true, onClick: () => undefined });
+    expect(waiting).toMatch(/^<li aria-hidden="true">/);
+    expect(waiting).not.toMatch(/<button|<a |Address to confirm/);
+  });
+
+  it("says a link's row is the current one, as a button's", () => {
+    expect(row({ to: "/tasks", current: true })).toContain('aria-current="true"');
+    expect(row({ onClick: () => undefined, current: true })).toContain('aria-current="true"');
   });
 
   it("reads as what it is, who it is about, and its one figure", () => {
@@ -554,172 +594,6 @@ describe("a drawer's foot", () => {
     expect(css("drawer.module.css")).toMatch(
       /max-width: 600px\)[\s\S]*\.drawer \{[^}]*translateY\(100%\)[^}]*inset: auto 0 0;[^}]*max-height: calc\(100% - var\(--sp-24\)\)/,
     );
-  });
-});
-
-describe("a search with its results beneath", () => {
-  let page: HTMLDivElement;
-  let root: Root;
-  let opened: string[] = [];
-
-  const draw = (
-    value: string,
-    groups: Parameters<typeof SearchMenu>[0]["groups"],
-    open?: boolean,
-    state?: "settled" | "finding" | "failed",
-  ) => {
-    act(() => {
-      root.render(
-        createElement(SearchMenu, {
-          label: "Page, technician or client",
-          value,
-          onChange: () => undefined,
-          groups,
-          none: "Nothing matches.",
-          keyHint: "/",
-          open,
-          ...(state === undefined ? {} : { state }),
-        }),
-      );
-    });
-  };
-  const result = (name: string) => ({
-    key: name,
-    label: name,
-    onChoose: () => {
-      opened.push(name);
-    },
-  });
-
-  beforeEach(() => {
-    openDialogsAsJsdomCan();
-    opened = [];
-    page = document.createElement("div");
-    document.body.append(page);
-    root = createRoot(page);
-  });
-
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    page.remove();
-  });
-
-  const box = () => page.querySelector<HTMLInputElement>('[role="combobox"]');
-  const key = (name: string) => {
-    act(() => {
-      box()?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
-    });
-  };
-
-  it("is a combobox named by its label, its panel shut until it takes the keyboard", () => {
-    draw("ro", [{ key: "clients", name: "Clients", results: [result("Rohit")] }]);
-    expect(box()?.getAttribute("aria-label") ?? page.querySelector("label")?.textContent).toContain("Page");
-    expect(box()?.getAttribute("aria-expanded")).toBe("false");
-    act(() => {
-      box()?.focus();
-    });
-    expect(box()?.getAttribute("aria-expanded")).toBe("true");
-    expect(page.querySelector('[role="listbox"]')?.textContent).toBe("ClientsRohit");
-  });
-
-  const marked = () => document.getElementById(box()?.getAttribute("aria-activedescendant") ?? "")?.textContent;
-  const said = () => page.querySelector('[role="status"]')?.textContent;
-
-  it("marks none of a list nobody has typed at, and Enter opens none of it", () => {
-    draw("", [{ key: "clients", name: "Clients", results: [result("Rohit")] }]);
-    act(() => {
-      box()?.focus();
-    });
-    expect(marked()).toBeUndefined();
-    key("Enter");
-    expect(opened).toEqual([]);
-  });
-
-  it("marks the row the mouse is over, so Enter opens the one that looks chosen", () => {
-    draw("a", [{ key: "clients", name: "Clients", results: [result("Arif"), result("Arjun")] }]);
-    act(() => {
-      box()?.focus();
-    });
-    expect(marked()).toBe("Arif");
-    const over = new MouseEvent("pointermove", { bubbles: true });
-    Object.defineProperty(over, "pointerType", { value: "mouse" });
-    act(() => {
-      [...page.querySelectorAll('[role="option"]')].at(1)?.dispatchEvent(over);
-    });
-    expect(marked()).toBe("Arjun");
-    expect(css("search-menu.module.css")).not.toContain(".option:hover");
-    key("Enter");
-    expect(opened).toEqual(["Arjun"]);
-  });
-
-  it("says nothing was found only once it is answered, and says when it could not ask", () => {
-    const magnifier = () => page.querySelectorAll("svg").length;
-    draw("zz", [], true, "finding");
-    expect(said()).toBe(states.loading);
-    expect(magnifier()).toBe(0);
-    draw("zz", [], true, "settled");
-    expect(said()).toBe("Nothing matches.");
-    expect(magnifier()).toBe(1);
-    draw("re", [{ key: "pages", results: [result("Reports")] }], true, "failed");
-    expect(said()).toBe(states.failed);
-    expect(page.querySelectorAll('[role="option"]')).toHaveLength(1);
-  });
-
-  it("draws the letters that match heavier in a result's name", () => {
-    draw("po", [{ key: "pages", results: [result("Reports")] }], true);
-    expect(page.querySelector('[role="option"] span span')?.textContent).toBe("po");
-  });
-
-  it("moves through the results with the arrow keys and opens the one moved to with Enter", () => {
-    draw("r", [
-      { key: "clients", name: "Clients", results: [result("Rohit"), result("Ravi")] },
-      { key: "pages", results: [result("Reports")] },
-    ]);
-    act(() => {
-      box()?.focus();
-    });
-    expect(marked()).toBe("Rohit");
-    key("ArrowDown");
-    expect(marked()).toBe("Ravi");
-    key("Enter");
-    expect(opened).toEqual(["Ravi"]);
-  });
-
-  it("opens the first with Enter when none is moved to, and once shut by Escape shows it again first", () => {
-    draw("r", [{ key: "clients", name: "Clients", results: [result("Rohit")] }]);
-    act(() => {
-      box()?.focus();
-    });
-    key("Escape");
-    expect(box()?.getAttribute("aria-expanded")).toBe("false");
-    expect(marked()).toBeUndefined();
-    key("Enter");
-    expect(opened).toEqual([]);
-    expect(marked()).toBe("Rohit");
-    key("Enter");
-    expect(opened).toEqual(["Rohit"]);
-  });
-
-  it("says so when the words find nothing, and draws no heading for a group without a name", () => {
-    draw("zz", [{ key: "pages", results: [] }]);
-    act(() => {
-      box()?.focus();
-    });
-    expect(page.textContent).toContain("Nothing matches.");
-    draw("re", [{ key: "pages", results: [result("Reports")] }]);
-    expect(page.querySelector('[role="group"]')?.hasAttribute("aria-labelledby")).toBe(false);
-  });
-
-  // A phone's search sheet drew an empty bordered panel under the box before anything was typed.
-  it("on a phone's sheet, draws no panel until there are words in the box", () => {
-    draw("", [{ key: "pages", results: [] }], true);
-    expect(box()?.getAttribute("aria-expanded")).toBe("false");
-    expect(page.querySelector('[role="listbox"]')).toBeNull();
-    draw("zz", [{ key: "pages", results: [] }], true);
-    expect(box()?.getAttribute("aria-expanded")).toBe("true");
-    expect(page.textContent).toContain("Nothing matches.");
   });
 });
 

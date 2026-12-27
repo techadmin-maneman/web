@@ -18,6 +18,7 @@ const GROUPS = [
   "days",
   "messages",
   "lists",
+  "tables",
   "facts",
   "page",
   "pictures",

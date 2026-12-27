@@ -76,7 +76,6 @@ function Row(props: {
           {last !== null && <span className={styles.rowLine}>{formLine(dotsKept(last))}</span>}
         </>
       }
-      end={<Chevron />}
     />
   );
 }

@@ -4,8 +4,7 @@
 import { Badge } from "@maneman/ui/Badge";
 import { ExpandedRow, ExpandListRow, ExpandRows, useOpened } from "@maneman/ui/ExpandRows";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { RowHead } from "@maneman/ui/RowHead";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { classes } from "@maneman/ui/classes";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
@@ -162,6 +161,8 @@ function TechnicianPhone({ view, opened }: TechniciansDrawn) {
                   title={keptWhole(item.name)}
                   meta={copy.phone.usedOf(copy.amount(item.used, item.unit), copy.amount(item.expected, item.unit))}
                   end={overOf(item.over_percent)}
+                  endTone="plain"
+                  endFigure={item.over_percent !== null}
                 />
               ))}
             </ExpandListRow>

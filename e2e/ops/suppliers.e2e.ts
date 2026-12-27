@@ -2,6 +2,7 @@
 // supplies. A row opens its record, where each value changes where it reads (docs/decisions/0212-editing-in-place.md).
 
 import type { Page } from "@playwright/test";
+import { three } from "../row-looks.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
@@ -200,6 +201,8 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
   await picker.getByRole("searchbox", { name: copy.item.find }).fill("Item");
   await picker.getByRole("checkbox", { name: tables.chooseAll }).check();
   await expect(picker.getByText(tables.chosen(10))).toBeVisible();
+  const shades = await three(page, picker.locator("tbody tr").first().getByRole("cell").last(), "a ticked item");
+  expect(new Set(shades).size, "one shade, under the pointer too").toBe(1);
   const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/add`);
   await picker.getByRole("button", { name: copy.item.addCount(10) }).click();
   expect((await sent).postDataJSON()).toEqual({ consumable_codes: TEN.map((each) => each.code) });

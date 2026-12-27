@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotted } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted } from "@maneman/web-kit/kept-whole";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -13,7 +13,7 @@ import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, RowHead, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -36,7 +36,6 @@ import { type Access, useAccess } from "../lib/access.ts";
 import { AskFoot } from "../lib/AskFirst.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { FormActions } from "@maneman/ui/FormActions";
-import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
 
 export type Quality = Success<paths["/api/recalls"]["get"]>;
@@ -62,7 +61,12 @@ function HeldRows({ recall }: { recall: Detail }) {
         <ViewRows
           rows={view.shown}
           label={copy.held}
-          row={(each) => ({ key: each.place_id, title: each.place, end: stock.held(each.quantity, recall) })}
+          row={(each) => ({
+            key: each.place_id,
+            title: each.place,
+            end: stock.held(each.quantity, recall),
+            endTone: "plain",
+          })}
         />
         <TableEnd view={view} />
       </>
@@ -180,7 +184,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
         <tbody>
           {view.shown.map((each) => (
             <tr key={each.piece_id}>
-              <RowHead>{named ? (each.person ?? <NoValue />) : each.piece_code}</RowHead>
+              <RowHead>{named ? (each.person ?? <NoValue />) : codeWhole(each.piece_code)}</RowHead>
               {named && <td>{each.piece_code}</td>}
               <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
               {books && <td className={ACTIONS}>{bookingOf(each)}</td>}

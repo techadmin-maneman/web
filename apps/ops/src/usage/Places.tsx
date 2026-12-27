@@ -3,8 +3,7 @@
 import { Badge } from "@maneman/ui/Badge";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
-import { RowHead } from "@maneman/ui/RowHead";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
@@ -90,6 +89,7 @@ function PlacePhone({ view }: { view: TableView<Place> }) {
           ),
           end: percentOf(place.shrinkage_percent),
           endTone: place.flagged ? "warning" : "plain",
+          endFigure: true,
         })}
       />
       <ListTotal view={view} />

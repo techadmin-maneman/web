@@ -100,9 +100,7 @@ function WithOps(props: {
           }}
         />
       )}
-      {sent > 0 && (
-        <Toast key={sent}>{booking.request.opening}</Toast>
-      )}
+      {sent > 0 && <Toast key={sent}>{booking.request.opening}</Toast>}
     </>
   );
 }

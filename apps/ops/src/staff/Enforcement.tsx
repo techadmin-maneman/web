@@ -24,10 +24,7 @@ export function EnforcementWaits() {
   );
 }
 
-export function Enforcement(props: {
-  readonly staff: StaffList;
-  readonly onChanged: (staff: StaffList) => void;
-}) {
+export function Enforcement(props: { readonly staff: StaffList; readonly onChanged: (staff: StaffList) => void }) {
   const { staff, onChanged } = props;
   const words = copy.enforcement;
   const on = staff.enforced.on;

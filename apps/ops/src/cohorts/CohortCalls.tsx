@@ -6,9 +6,8 @@
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Notice } from "@maneman/ui/Notice";
-import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextLink, textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";

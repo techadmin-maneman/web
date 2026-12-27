@@ -87,6 +87,33 @@ test("opens a template to its lines, each beside what the warehouse holds, marki
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("lights a template's row to its last cell while it is held down", async ({ page }) => {
+  await open(page);
+  const grounds = () =>
+    row(page, "Starter kit").evaluate((element) => [
+      ...new Set([...element.children].map((cell) => getComputedStyle(cell).backgroundColor)),
+    ]);
+  await opener(page, "Starter kit").hover();
+  const over = await grounds();
+  await page.mouse.down();
+  const held = await grounds();
+  await page.mouse.up();
+  expect(held).toHaveLength(1);
+  expect(held).not.toEqual(over);
+});
+
+test("sets a template's own figures heavier than those of the lines it opens to", async ({ page }) => {
+  await open(page);
+  await opener(page, "Starter kit").click();
+  const own = row(page, "Starter kit");
+  // Open, it stands on the tint a quiet button is drawn in, so its buttons are lighter than it, the pointer elsewhere.
+  await page.mouse.move(1, 1);
+  await expect(own.getByRole("button").last()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const cost = (line: typeof own) => line.getByRole("cell", { name: /^Rs\. / });
+  await expect(cost(own)).toHaveCSS("font-weight", "600");
+  await expect(cost(own.locator("xpath=following::tr[1]"))).toHaveCSS("font-weight", "400");
+});
+
 test("marks nothing short where the warehouse can fill a kit for all who wait, or none waits", async ({ page }) => {
   await open(page, { "GET /api/kit-templates": json(PLENTY) });
   await expect(row(page, "Senior kit")).toContainText(copy.kits(15));
@@ -109,6 +136,16 @@ test("on a phone, says how many it can fill in the warning's ink, and opens to t
   await starter.getByRole("button", { name: /^Starter kit/ }).click();
   const lines = page.getByRole("list", { name: "Starter kit" });
   await expect(lines.getByRole("listitem")).toHaveCount(4);
+  await expect(starter.first()).toHaveCSS("background-color", "rgb(241, 243, 246)");
+  // Its lines start where its own name does, past the arrow: 46 px in.
+  const startOf = async (name: string) => (await page.getByTitle(name, { exact: true }).boundingBox())?.x ?? 0;
+  const inset = (await startOf("Starter kit")) - ((await starter.first().boundingBox())?.x ?? 0);
+  expect(inset).toBeCloseTo(46, 0);
+  expect(await startOf("Gloves")).toBeCloseTo(await startOf("Starter kit"), 0);
+  // Its own buttons start there too, and keep a ground of their own on the open row's.
+  const own = starter.first().getByRole("button");
+  expect((await own.nth(1).boundingBox())?.x).toBeCloseTo(await startOf("Starter kit"), 0);
+  await expect(own.nth(1)).toHaveCSS("background-color", "rgb(255, 255, 255)");
   const warehouse = { kind: "warehouse", name: "" };
   const short = lines.getByText(copy.heldThere("3 bottles", warehouse), { exact: true });
   expect(await short.evaluate((element) => getComputedStyle(element).color)).toBe(ink);

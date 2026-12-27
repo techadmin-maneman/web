@@ -14,7 +14,8 @@ export const GROUPS = {
   ticks: "Ticks, files, addresses",
   days: "Days, times, choices",
   messages: "Messages and questions",
-  lists: "Lists and tables",
+  lists: "Lists",
+  tables: "Tables",
   facts: "Facts and the edit step",
   page: "Page parts",
   pictures: "Pictures, charts, visits",
@@ -44,6 +45,7 @@ export const STATES = {
   icon: "With an icon",
   count: "With a count",
   viewOnly: "View only",
+  waiting: "On its way",
 } as const;
 
 /** Forty letters with no space, and a sentence that takes two lines: what each part must hold. */

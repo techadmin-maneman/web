@@ -3,7 +3,6 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
-import { RowHead } from "@maneman/ui/RowHead";
 import {
   ACTIONS,
   CellDetail,
@@ -12,6 +11,7 @@ import {
   givesWay,
   type GivesWay,
   RowActions,
+  RowHead,
   Table,
   TableScroll,
 } from "@maneman/ui/Table";

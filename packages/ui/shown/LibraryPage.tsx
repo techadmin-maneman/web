@@ -13,7 +13,7 @@ import { buttons } from "./buttons.tsx";
 import { days } from "./days.tsx";
 import { facts } from "./facts.tsx";
 import styles from "./library-page.module.css";
-import { lists } from "./lists.tsx";
+import { lists, tables } from "./lists.tsx";
 import { messages } from "./messages.tsx";
 import { page } from "./page.tsx";
 import { pictures } from "./pictures.tsx";
@@ -33,6 +33,7 @@ const SAMPLES: Readonly<Record<GroupName, readonly Sample[]>> = {
   days,
   messages,
   lists,
+  tables,
   facts,
   page,
   pictures,

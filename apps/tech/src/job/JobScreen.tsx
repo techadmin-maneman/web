@@ -24,7 +24,6 @@ import { JobCard } from "./JobCard.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./job-screen.module.css";
-import { Chevron } from "../frame/Chevron.tsx";
 
 /** What ops changed, in the app's words: the new time when the card now carries one, else the field that moved. */
 function whatChanged(job: Job, queued: readonly Queued[]): string {
@@ -173,7 +172,7 @@ export function JobScreen({ id }: { id: string }) {
       {line !== null && <p className={typeLook("secondary", classes(strong, styles.state))}>{line}</p>}
       {stage === "started" && (
         <ListRows className={styles.plan}>
-          <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} end={<Chevron />} />
+          <ListRow title={visitCopy.allSteps} to={`/jobs/${job.id}/plan`} />
         </ListRows>
       )}
       <JobCard job={job} />

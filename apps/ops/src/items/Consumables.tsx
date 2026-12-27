@@ -9,7 +9,7 @@ import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { TextButton } from "@maneman/ui/TextLink";
@@ -24,7 +24,6 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { RowHead } from "@maneman/ui/RowHead";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
@@ -100,6 +99,7 @@ function ConsumableTable(props: {
             meta: metaOf(consumable),
             end: consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost),
             endTone: "plain",
+            endFigure: consumable.sku_cost > 0,
             label: copy.open(consumable.name),
             onClick: () => {
               props.onOpen(consumable.code);

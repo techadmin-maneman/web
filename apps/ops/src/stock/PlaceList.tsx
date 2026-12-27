@@ -3,9 +3,8 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
-import form from "@maneman/ui/forms.module.css";
 import { ViewRows, type ViewRow } from "@maneman/ui/ListRow";
-import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { rowId } from "@maneman/ui/target";
 import { TextButton } from "@maneman/ui/TextLink";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
@@ -76,7 +75,7 @@ function PlaceTable({ stock, rows, onOpen, labelledBy }: Listed & { readonly lab
         <tbody>
           {rows.map((row) => (
             <tr key={row.place.id}>
-              <th scope="row" className={form.rowHead}>
+              <RowHead>
                 <TextButton
                   compact
                   id={rowId("place", row.place.id)}
@@ -88,7 +87,7 @@ function PlaceTable({ stock, rows, onOpen, labelledBy }: Listed & { readonly lab
                 >
                   {named(stock, row.place)}
                 </TextButton>
-              </th>
+              </RowHead>
               <td>{copy.kinds[row.place.kind]}</td>
               <td>{areaOf(row.place)}</td>
               <td className={FIGURE}>{itemsHeld(row)}</td>

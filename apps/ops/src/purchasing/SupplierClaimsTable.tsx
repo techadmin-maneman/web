@@ -4,8 +4,7 @@
 import { BooksState } from "../lib/BooksBadge.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
-import { RowHead } from "@maneman/ui/RowHead";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { rowPath } from "@maneman/ui/target";
 import { textLinkLook } from "@maneman/ui/TextLink";
