@@ -176,8 +176,7 @@ export function useAgree(
   call: Call,
   { me, hear, refuse }: MetCall,
   onCall: (call: Call) => void,
-  read: readonly CallListed[],
-  city: string | null,
+  { read, city }: { readonly read: readonly CallListed[]; readonly city: string | null },
 ) {
   const [busy, once] = useOneAtATime();
   // Read again only once the page has gone on, or the call would be drawn as reviewed for a moment first.

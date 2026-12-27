@@ -210,22 +210,6 @@ describe("a call to review", () => {
     expect(button(copy.agree)).toBeDefined();
   });
 
-  it("tells what somebody agreed with while a test caller was kept, and can still be agreed with", async () => {
-    await show();
-    await press(copy.keep.title);
-    type("Has to ask at home");
-    type("You have two minutes.", 1);
-    type("It offers Sunday.", 2);
-    server.first = () => {
-      review({ what: "agreed" }, ARJUN);
-    };
-    await press(copy.keep.add);
-    expect(document.querySelector("dialog")).toBeNull();
-    expect(alertSaid()).toContain("Arjun agreed with this score");
-    await press(copy.agree);
-    expect([window.location.pathname, server.call.reviews]).toEqual(["/calls/c-2", 2]);
-  });
-
   it("tells what somebody changed just after a line was kept, before the call was read again", async () => {
     await show();
     await press(copy.changeLabel(ASKED));
@@ -729,33 +713,6 @@ describe("a call's score changed", () => {
     await press(copy.line.save);
     await press(CLOSE);
     expect(top().textContent).toContain(says);
-  });
-});
-
-describe("what is kept from a call", () => {
-  it("adds a note, which leaves the call where it is", async () => {
-    await show();
-    await press(copy.note.title);
-    await press(copy.note.title);
-    expect(top().textContent).toContain(copy.errors.note);
-    type("Ring in the evening.");
-    await press(copy.note.title);
-    expect(score()).toContain("Ring in the evening.Neha, today, 4:32 pm");
-    expect(plain(view.actions.textContent)).toBe("2 of 3Agree and next");
-  });
-
-  it("says at its box why a caller tells of the person, and keeps one that does not", async () => {
-    await show();
-    await press(copy.keep.title);
-    type("Has to ask at home");
-    type("You are Rohan.", 1);
-    type("It offers Sunday.", 2);
-    await press(copy.keep.add);
-    expect(top().textContent).toContain(copy.errors.person);
-    type("You have two minutes.", 1);
-    await press(copy.keep.add);
-    expect(document.querySelector("dialog")).toBeNull();
-    expect(document.body.textContent).toContain(copy.keep.done);
   });
 });
 

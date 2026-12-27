@@ -176,7 +176,7 @@ function CallPage(props: { readonly call: Call; readonly held: Held; readonly on
   const at = read.findIndex(({ id }) => id === call.id);
   const met = useMet(call, held);
   const { since, refused, isWaiting } = met;
-  const { busy, agree } = useAgree(call, met, onCall, read, city);
+  const { busy, agree } = useAgree(call, met, onCall, { read, city });
   const [open, setOpen] = useState<Open | null>(null);
   const place = isWaiting && at >= 0 ? copy.place(at + 1, waiting) : null;
   // An open drawer tells of it itself, or is left first.
