@@ -1,6 +1,6 @@
 // The console's tracks of options, each on its own screen, at every width and text size (../tracks.ts). Those whose data
-// only one file holds are walked there: counts, driving, flow-actions, flow-words, funnel, quality, supplier-claims and
-// supply-plan.
+// only one file holds are walked there: call-kind-tests, counts, driving, flow-actions, flow-words, funnel, quality,
+// supplier-claims and supply-plan.
 
 import type { Locator, Page } from "@playwright/test";
 import { callKinds } from "../../apps/ops/src/content/call-kinds.ts";

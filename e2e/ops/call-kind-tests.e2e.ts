@@ -4,6 +4,7 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { trackHolds } from "../tracks.ts";
 import { answer, fails, json } from "./fixtures.ts";
 import { DEMO_BOOKING, TEST_CALL, triesFor, type Kind, type Tries } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
@@ -321,9 +322,11 @@ test("has both calls one at a time on a phone, by a switch clear of what is said
   const heading = (name: string) => both.getByRole("heading", { name, exact: true });
   await expect(heading(side(columns.next, 88))).toBeVisible();
   const said = await both.getByText(`${is.better}.`).boundingBox();
-  const track = await both.getByRole("radiogroup", { name: copy.version }).boundingBox();
+  const which = both.getByRole("radiogroup", { name: copy.version });
+  const track = await which.boundingBox();
   if (said === null || track === null) throw new Error("the switch is not drawn");
   expect(track.y - said.y - said.height).toBeGreaterThanOrEqual(12);
+  await trackHolds(which, "the switch between both calls", { widths: [320, 360, 390] });
   await both.getByRole("radio", { name: side(shortNow, ON_CALLS.score) }).click();
   await expect(heading(side(columns.now, ON_CALLS.score))).toBeVisible();
   await expect(heading(side(columns.next, 88))).toHaveCount(0);
