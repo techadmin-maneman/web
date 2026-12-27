@@ -47,7 +47,9 @@ interface PullAnswer {
   state: string;
   draft: boolean;
   head: { sha: string; repo: { full_name: string } | null };
-  base: { repo: { full_name: string } };
+  base: { ref: string; repo: { full_name: string } };
+  user: { login: string } | null;
+  author_association: string;
   labels: { name: string }[];
 }
 interface FileAnswer {
@@ -102,6 +104,8 @@ const verdict = mergeVerdict(
     review: statuses.find((status) => status.context === REVIEW_STATUS)?.state ?? null,
     headRepository: pull.head.repo?.full_name ?? null,
     baseRepository: pull.base.repo.full_name,
+    base: pull.base.ref,
+    author: { login: pull.user?.login ?? "", association: pull.author_association },
     labels: pull.labels.map((label) => label.name),
     files,
   },

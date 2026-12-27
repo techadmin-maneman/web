@@ -1,6 +1,6 @@
 // Whether a pull request merges itself. A workflow asks this after every run of ci, and when the review or the reviewed
-// label comes. A pull request merges when its branch is in this repository, a run passed the full suite and the
-// reviewers passed the code, both on its current head, and it is ready for review. One that touches money, personal data, the files that decide this or a workflow, or that
+// label comes. A pull request merges when its branch is in this repository, somebody of ours opened it to main, a run
+// passed the full suite and the reviewers passed the code, both on its current head, and it is ready for review. One that touches money, personal data, the files that decide this or a workflow, or that
 // updates dependencies, also waits for the reviewed label, which a push takes off (.github/workflows/review-label.yml),
 // and any pull request can be held by hand with the hold label. Who may give the label is CONTRIBUTING.md's: today
 // whoever lands the pull request, after reading it; nothing here checks who.
@@ -8,6 +8,15 @@
 // It imports nothing from node_modules: its job installs nothing.
 
 import { FULL_SUITE_JOB } from "./already-checked.ts";
+
+/** The one branch a pull request merges itself into: the branch rules hold no other. */
+const MAIN = "main";
+
+/** What GitHub calls those who can write to the repository. */
+const OURS = ["OWNER", "MEMBER", "COLLABORATOR"];
+
+/** Whose dependency updates merge too, once a person has labelled each. No person can take a name ending in [bot]. */
+const RENOVATE = "renovate[bot]";
 
 /** The label that keeps any pull request from merging itself, whatever it touches. */
 export const HOLD_LABEL = "hold-for-review";
@@ -162,6 +171,10 @@ export interface PullRequest {
   readonly headRepository: string | null;
   /** The repository the pull request asks to merge into. */
   readonly baseRepository: string;
+  /** The branch it asks to merge into. */
+  readonly base: string;
+  /** Who opened it, and what GitHub says they are to the repository. */
+  readonly author: { readonly login: string; readonly association: string };
   readonly labels: readonly string[];
   /** Every path the pull request changes, with a renamed file's old path as well as its new one. */
   readonly files: readonly string[];
@@ -195,6 +208,11 @@ export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
   if (pull.headRepository !== pull.baseRepository) {
     return { merge: false, reason: "its branch is in a fork, not this repository" };
   }
+  // The repository is public: anyone can open a pull request, to any branch, from a branch already pushed here.
+  if (!OURS.includes(pull.author.association) && pull.author.login !== RENOVATE) {
+    return { merge: false, reason: "somebody who cannot write to this repository opened it" };
+  }
+  if (pull.base !== MAIN) return { merge: false, reason: `it asks to merge into another branch than ${MAIN}` };
   if (run.conclusion === null) return { merge: false, reason: "its checks have not ended" };
   if (run.conclusion !== "success") return { merge: false, reason: "the run did not pass" };
   if (pull.state !== "open") return { merge: false, reason: "the pull request is not open" };

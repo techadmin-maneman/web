@@ -29,6 +29,8 @@ type Payload = Record<string, unknown>;
 const fresh = () => ({
   head: "a",
   headRepository: REPOSITORY,
+  base: "main",
+  author: { login: "o", association: "OWNER" },
   state: "open",
   labels: [] as string[],
   files: ["src/domain/booking/availability.ts"],
@@ -79,7 +81,9 @@ function answer(method: string, url: URL, body: string): { status: number; json?
           state: hub.state,
           draft: false,
           head: { sha: hub.head, repo: { full_name: hub.headRepository } },
-          base: { repo: { full_name: REPOSITORY } },
+          base: { ref: hub.base, repo: { full_name: REPOSITORY } },
+          user: { login: hub.author.login },
+          author_association: hub.author.association,
           labels: hub.labels.map((name) => ({ name })),
         },
       };
@@ -315,6 +319,24 @@ describe("a pull request that stays open", () => {
     expect(hub.merged).toEqual([]);
   });
 
+  // Anyone can open a pull request from a branch already pushed here, as ours are before their review.
+  it("was opened by a stranger from our own branch, whatever passed on it", async () => {
+    for (const association of ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR"]) {
+      hub.author = { login: "someone", association };
+      const said = await ends(begins());
+      expect(said, association).toContain("somebody who cannot write to this repository opened it");
+    }
+    expect(await status()).toContain("somebody who cannot write to this repository opened it");
+    expect(hub.merged).toEqual([]);
+  });
+
+  it("asks to merge into another branch than main, which the branch rules do not hold", async () => {
+    hub.base = "plan/other";
+    await status();
+    expect(await ends(begins())).toContain("it asks to merge into another branch than main");
+    expect(hub.merged).toEqual([]);
+  });
+
   it("is given another label, or a status of another name", async () => {
     await ends(begins());
     expect(await label("dependencies")).toBeNull();
@@ -322,6 +344,16 @@ describe("a pull request that stays open", () => {
     expect(await status("pending")).toBeNull();
     expect(hub.merged).toEqual([]);
   });
+});
+
+it("merges Renovate's update once it is labelled, though Renovate is no one who can write here", async () => {
+  hub.author = { login: "renovate[bot]", association: "CONTRIBUTOR" };
+  hub.labels = ["dependencies"];
+  hub.files = ["package.json"];
+  await ends(begins());
+  expect(await status()).toContain("it updates dependencies and waits for the reviewed label");
+  await label();
+  expect(hub.merged).toEqual(["a"]);
 });
 
 it("never takes a fork's run on the same commit for the pull request's own", async () => {
