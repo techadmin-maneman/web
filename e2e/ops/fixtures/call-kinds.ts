@@ -89,6 +89,46 @@ const AT_REST: Tries = {
   ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [], latest: null },
   hours: { opens: 600, closes: 1140, rings: "now" },
 };
+/** One test call read whole, scored on the newest words. */
+export const TEST_CALL: NonNullable<Tries["latest"]> = {
+  ...{ id: "33333333-3333-4333-8333-000000000001", caller: PRICE.name, staff: NEHA.by, language: "hi" },
+  ...{ state: "scored", placed_at: "2026-12-24T06:50:00.000Z", seconds: 130, note: null },
+  ...{ score: 88, words: "newest", broken: [] },
+  lines: [
+    { question: "Were its facts right?", answer: "yes", why: null },
+    { question: "Did it keep to Hinglish?", answer: "partly", why: "It went back to English for a sentence." },
+  ],
+  found: [{ name: "Wants a demo", type: "yes_no", answer: true }],
+  turns: [
+    { who: "assistant", said: "Hi Neha, is this a good time to talk?" },
+    { who: "person", said: "Haan, bolo." },
+  ],
+};
+const LONG_CALL: NonNullable<Tries["latest"]> = {
+  ...TEST_CALL,
+  staff: "somebody.with-a-very-long-name@maneman.test",
+  words: "on_calls",
+  broken: [
+    {
+      rule: "Never say what a patch or a visit costs, or that it is cheaper than anywhere else",
+      why: "It named a sum. ".repeat(8),
+    },
+  ],
+  lines: [
+    {
+      question: "Did it keep to Hinglish the whole way through, whatever they answered it in?",
+      answer: "partly",
+      why: "It went back. ".repeat(10),
+    },
+  ],
+  found: [
+    {
+      name: "What keeps them from having it done this month",
+      type: "words",
+      answer: "Rohini-Ghaziabad-Faridabad-Gurugram-Noida",
+    },
+  ],
+};
 /** How the kind's test calls stand: none made of the draft, none that did worse, one that did, and at their longest. */
 export const TRIES = {
   none: AT_REST,
@@ -111,7 +151,7 @@ export const TRIES = {
     ],
   },
   long: {
-    ...{ ...AT_REST, stands: "worse", averages: { now: 90, next: 40 } },
+    ...{ ...AT_REST, stands: "worse", averages: { now: 90, next: 40 }, phones: [LONG_CALL.staff], latest: LONG_CALL },
     callers: [
       {
         ...caller(

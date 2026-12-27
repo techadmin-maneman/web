@@ -8,7 +8,7 @@ import { calls } from "../../apps/ops/src/content/calls.ts";
 import { marketing } from "../../apps/ops/src/content/marketing.ts";
 import { expect, test } from "../support.ts";
 import { answer, json, type Answers } from "./fixtures.ts";
-import { DEMO_BOOKING } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TRIES } from "./fixtures/call-kinds.ts";
 import { GOOD_CALL, LOW_CALL, UNSCORED_CALL, WAITING, type Reviewed } from "./fixtures/calls.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { allBut, signedInLocally } from "./fixtures/whoami.ts";
@@ -33,7 +33,10 @@ const ofCall = (name: string, panel: string, call: Reviewed, widths: readonly nu
 });
 const ofKind = (name: string, panel: string): Ends => ({
   ...{ name, widths: [DESK], panel, path: `/settings/kinds-of-call/${DEMO_BOOKING.id}` },
-  answers: () => ({ "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }) }),
+  answers: () => ({
+    "GET /api/call-kinds/{kind}": json({ kind: DEMO_BOOKING }),
+    "GET /api/call-kinds/{kind}/tries": json(TRIES.none),
+  }),
 });
 
 /** Every panel of the console that ends in a fold, and those whose empty line could be given room twice. */
@@ -99,6 +102,8 @@ for (const { name, widths, path, panel, answers } of ENDS)
         await page.goto(path);
         const its = page.getByRole("region", { name: panel, exact: true });
         await expect(its).toBeVisible();
+        // A panel may read what it holds after the page is in: its shape while it waits is not what it ends in.
+        await expect(its.getByRole("status")).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
         const folds = its.locator("details");
         for (const isOpen of (await folds.count()) === 0 ? [false] : [false, true]) {
