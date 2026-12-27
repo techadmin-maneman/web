@@ -334,7 +334,8 @@ function knownRoute(asked: string): Route | null {
   const setting = SETTINGS_PATH.exec(path);
   if (setting?.[2] !== undefined) return { page: "settings", tab: "flows", flowId: setting[2] };
   if (setting?.[3] !== undefined) {
-    return { page: "settings", tab: "kinds-of-call", kindId: setting[3], isTries: setting[4] !== undefined };
+    const kind = { page: "settings", tab: "kinds-of-call", kindId: setting[3] } as const;
+    return setting[4] === undefined ? kind : { ...kind, isTries: true };
   }
   if (setting !== null) return { page: "settings", tab: settingsTabOf(setting[1]) };
   const technician = TECHNICIAN_PATH.exec(path);
