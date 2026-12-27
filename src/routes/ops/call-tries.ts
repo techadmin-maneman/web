@@ -151,11 +151,7 @@ export function registerOpsCallTries(app: App): void {
     const kind = await callKind(db, c.req.valid("param").kind);
     if (kind === null) return refuse(c, "not_found");
     const isTheirs = await wouldPermit(c, managingKindsOf(kind.team));
-    const [stand, inputs, phones] = await Promise.all([
-      triedNow(db, kind),
-      opsInputs(c),
-      isTheirs ? testers(db) : [],
-    ]);
+    const [stand, inputs, phones] = await Promise.all([triedNow(db, kind), opsInputs(c), isTheirs ? testers(db) : []]);
     const { stands, alone, averages } = stand.tried;
     const { opens, closes } = inputs.callTimes;
     const callers = callersShown(stand, kind.draft?.shape.never ?? []);

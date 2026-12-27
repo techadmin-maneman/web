@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { triedNow } from "../../../src/domain/calls/kind-tries.ts";
 import { countedIn } from "../../../src/policy/call-tries.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
-import { aKindToTry, ARJUN, kindNow, NEHA } from "./trying-a-kind.ts";
+import { aKindToTry, ARJUN, beforeItIsApproved, kindNow, NEHA } from "./trying-a-kind.ts";
 
 let world: Awaited<ReturnType<typeof aKindToTry>>["world"];
 let minutes: number;
@@ -106,6 +106,14 @@ describe("an approval", () => {
     await before("yes");
     expect(await world.approve(seen)).toEqual({ outcome: "conflict" });
     expect(await stand()).toMatchObject({ stands: "worse" });
+  });
+
+  it("is refused where one ends after its tries were read and before it is written", async () => {
+    await world.change({ brief: "Ask once." });
+    const ring = await rings("a");
+    const late = beforeItIsApproved(() => ring("no"));
+    expect(await world.approve(await read(), 0, NEHA, late)).toEqual({ outcome: "conflict" });
+    expect((await kindNow()).draft).not.toBeNull();
   });
 
   it("is not held by one that rings still, and is refused where none was said to be read", async () => {

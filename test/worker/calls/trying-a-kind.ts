@@ -6,7 +6,12 @@ import { callKind, newestOf } from "../../../src/domain/calls/call-kinds.ts";
 import { followTries } from "../../../src/domain/calls/ending-tries.ts";
 import { keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
 import { tryKind } from "../../../src/domain/calls/placing-tries.ts";
-import { changeCallKind, approveCallKind, type KindGiven } from "../../../src/domain/calls/call-kind-changes.ts";
+import {
+  approveCallKind,
+  changeCallKind,
+  discardCallKind,
+  type KindGiven,
+} from "../../../src/domain/calls/call-kind-changes.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type {
@@ -38,6 +43,21 @@ export const kindNow = async () => {
   return kind;
 };
 const move = async () => ({ id: DEMO, team: "growth" as const, revision: newestOf(await kindNow()).revision });
+
+/** The database, with something done once an approval has read all it goes by, just before it is written. */
+export function beforeItIsApproved(act: () => Promise<unknown>): D1Database {
+  let isWritten = false;
+  return {
+    prepare: (sql: string) => {
+      isWritten ||= sql.includes("SET approved_by");
+      return env.DB.prepare(sql);
+    },
+    batch: async (statements: D1PreparedStatement[]) => {
+      if (isWritten) await act();
+      return env.DB.batch(statements);
+    },
+  } as D1Database;
+}
 
 export async function aKindToTry() {
   await staffed(NEHA, MOBILE);
@@ -91,10 +111,12 @@ export async function aKindToTry() {
     minute: (minutes: number, budget = 60) =>
       followTries({ ...keeping(minutes), provider: world.isOn ? provider : null, budget: createCallBudget(budget) }),
     change: async (given: KindGiven, minutes = 0) => changeCallKind(env.DB, { ...(await move()), given }, by(minutes)),
-    approve: async (tries?: readonly string[], minutes = 0, id = NEHA) =>
-      approveCallKind(env.DB, { ...(await move()), tries }, by(minutes, id)),
-    row: (id: string) =>
-      env.DB.prepare("SELECT * FROM call_tries WHERE id = ?1").bind(id).first(),
+    approve: async (tries?: readonly string[], minutes = 0, id = NEHA, db = env.DB) =>
+      approveCallKind(db, { ...(await move()), tries }, by(minutes, id)),
+    discard: async (minutes: number) => discardCallKind(env.DB, await move(), by(minutes)),
+    /** What the job that keeps the agents does, with the kind held as it does. */
+    sync: (minutes: number) => keepAgents(keeping(minutes)),
+    row: (id: string) => env.DB.prepare("SELECT * FROM call_tries WHERE id = ?1").bind(id).first(),
   };
   const asks = async () => {
     const { id: kind, ...rest } = await move();
