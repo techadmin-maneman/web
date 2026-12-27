@@ -107,7 +107,7 @@ function CallerTable({ tries: { alone }, callers, onOpen, onRing }: RowsProps) {
               {onRing !== null && (
                 <td className={ACTIONS}>
                   <RowButton
-                    icon={ACTION_ICONS.phone}
+                    icon={VERBS.call}
                     aria-label={copy.ring(caller.name, caller.is !== "not_rung")}
                     onClick={() => {
                       onRing(caller);
