@@ -47,7 +47,9 @@ function useRating(onRate: Rate) {
   const [sent, setSent] = useState<number | null>(null);
   const [stop, setStop] = useState(1);
   const sending = useRef(false);
-  /** The press being held: where it was set down, on which star, and whether it has slid from there. */
+  /** The fingers on the stars, or the mouse, by their ids: only one that is alone from first to last rates. */
+  const down = useRef(new Set<number>());
+  /** The one alone there: where it was set down, on which star, and whether it has slid from there. */
   const held = useRef<{ x: number; y: number; star: number | null; slid: boolean } | null>(null);
   const lifted = useRef(false);
 
@@ -65,15 +67,15 @@ function useRating(onRate: Rate) {
   };
   const aim = (event: PointerEvent<HTMLElement>) => {
     const star = starAt(event.currentTarget, event);
-    const press = held.current;
+    const press = down.current.has(event.pointerId) ? held.current : null;
     if (press !== null) {
       const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
       press.slid ||= moved >= SLIDES || star !== press.star;
     }
     if (press !== null || (event.pointerType === "mouse" && event.buttons === 0)) setAimed(star);
   };
-  const letGo = () => {
-    held.current = null;
+  const letGo = ({ pointerId }: PointerEvent<HTMLElement>) => {
+    if (down.current.delete(pointerId)) held.current = null;
     setAimed(null);
   };
   const row = {
@@ -88,9 +90,10 @@ function useRating(onRate: Rate) {
     },
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       lifted.current = false;
-      // Two fingers down are no slide, whichever is lifted first.
-      if (held.current !== null) {
-        letGo();
+      down.current.add(event.pointerId);
+      if (down.current.size > 1) {
+        held.current = null;
+        setAimed(null);
         return;
       }
       // On stars that have only just come, a finger slides no more than it taps (./second-tap.ts).
@@ -102,10 +105,10 @@ function useRating(onRate: Rate) {
     onPointerMove: aim,
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
       aim(event);
-      const slid = held.current?.slid === true;
+      const slid = down.current.has(event.pointerId) && held.current?.slid === true;
       const stars = slid ? starAt(event.currentTarget, event) : null;
       lifted.current = slid;
-      letGo();
+      letGo(event);
       if (stars !== null) void send(stars);
     },
     onPointerCancel: letGo,

@@ -1,6 +1,7 @@
 // Five stars (packages/ui/StarRating.tsx) in any order: seeded runs of taps, slides, slides taken back, pages scrolled from
-// a star, two fingers at once, a mouse passing over, keys, and answers that come at once, late, or under a finger that is
-// down, each held against the rule as a person would tell it: what is sent, which star is on its way, and how many are filled.
+// a star, up to three fingers set down and lifted in any order, a mouse passing over, keys, and answers that come at once,
+// late, or under a finger that is down, each held against the rule as a person would tell it: what is sent, which star is on
+// its way, and how many are filled. Only a finger alone on the stars from first to last rates.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -28,6 +29,15 @@ interface Spot {
   readonly x: number;
   readonly y: number;
 }
+interface Finger {
+  readonly id: number;
+  readonly from: Spot;
+  at: Spot;
+  isAlone: boolean;
+  isSlid: boolean;
+}
+/** The mouse's own id, as a browser gives it, beside the fingers', each new as it is set down. */
+const MOUSE = 1;
 
 let page: HTMLElement;
 let root: Root;
@@ -87,9 +97,11 @@ async function run(seed: number): Promise<Readonly<Record<string, number>>> {
       on.dispatchEvent(event);
       await Promise.resolve();
     });
-  const points = (type: string, { x, y }: Spot, pointerType = "touch", buttons = 1) => {
-    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, buttons });
-    Object.defineProperty(event, "pointerType", { value: pointerType });
+  const points = (type: string, { x, y }: Spot, pointerId = MOUSE) => {
+    const isMouse = pointerId === MOUSE;
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, buttons: isMouse ? 0 : 1 });
+    Object.defineProperty(event, "pointerType", { value: isMouse ? "mouse" : "touch" });
+    Object.defineProperty(event, "pointerId", { value: pointerId });
     return says(group, event);
   };
   const clicks = (star: number, detail: number) =>
@@ -123,59 +135,68 @@ async function run(seed: number): Promise<Readonly<Record<string, number>>> {
     expect(filled, `${why}: how many are filled`).toBe(onItsWay ?? aimed);
   };
 
-  /** A finger set down, moved and lifted, as a browser tells it: a click follows where it is lifted from the same star. */
-  const finger = async () => {
-    const from = { x: under(240), y: 4 + under(40) };
-    const path = Array.from({ length: under(4) }, () =>
-      next() < 0.5
-        ? { x: from.x + under(6), y: from.y }
-        : { x: under(240), y: next() < 0.2 ? 150 + under(50) : under(TALL) },
-    );
-    const to = path.at(-1) ?? from;
-    const isSlid = path.some(
-      (at) => Math.hypot(at.x - from.x, at.y - from.y) >= 10 || isAway(at) || starOf(at) !== starOf(from),
-    );
-    await points("pointerdown", from);
-    aimed = starOf(from);
-    for (const at of path) {
-      await points("pointermove", at);
-      aimed = isAway(at) ? 0 : starOf(at);
-      if (next() < 0.15) await answers();
-    }
-    if (next() < 0.15) {
-      await points("pointercancel", to);
-      aimed = 0;
-      return count("scrolled");
-    }
-    aimed = 0;
-    if (isSlid && !isAway(to)) rates(starOf(to));
-    await points("pointerup", to);
-    if (starOf(to) === starOf(from) && isOnStars(to)) {
-      if (!isSlid) rates(starOf(to));
-      await clicks(starOf(to), 1);
-    }
-    return count(isSlid ? "slid" : "tapped");
+  let ids = MOUSE;
+  const spot = () => ({ x: under(240), y: 4 + under(40) });
+  const setDown = async (all: Finger[]) => {
+    const from = spot();
+    const finger = { id: (ids += 1), from, at: from, isAlone: all.length === 0, isSlid: false };
+    for (const other of all) other.isAlone = false;
+    all.push(finger);
+    aimed = finger.isAlone ? starOf(from) : 0;
+    await points("pointerdown", from, finger.id);
   };
-  /** Two fingers down together, as to zoom, lifted one after the other: no rating is meant, and a browser sends no click. */
-  const twoFingers = async () => {
-    const [one, other] = [
-      { x: under(240), y: 20 },
-      { x: under(240), y: 20 },
-    ];
-    await points("pointerdown", one);
-    await points("pointerdown", other);
-    await points("pointermove", { x: under(240), y: 20 });
-    await points("pointerup", one);
-    await points("pointerup", other);
-    aimed = 0;
-    count("two fingers");
+  const move = async (finger: Finger) => {
+    const { from } = finger;
+    const away = { x: under(240), y: 150 + under(50) };
+    const at = next() < 0.5 ? { x: from.x + under(6), y: from.y } : next() < 0.2 ? away : spot();
+    finger.at = at;
+    finger.isSlid ||= Math.hypot(at.x - from.x, at.y - from.y) >= 10 || starOf(at) !== starOf(from);
+    if (finger.isAlone) aimed = isAway(at) ? 0 : starOf(at);
+    await points("pointermove", at, finger.id);
   };
+  /** As a browser tells it: a click follows where a finger that was alone is lifted from the star it was set down on. */
+  const liftOne = async ({ id, from, at, isAlone, isSlid }: Finger) => {
+    aimed = 0;
+    if (isAlone && isSlid && !isAway(at)) rates(starOf(at));
+    await points("pointerup", at, id);
+    if (isAlone && starOf(at) === starOf(from) && isOnStars(at)) {
+      if (!isSlid) rates(starOf(at));
+      await clicks(starOf(at), 1);
+    }
+    count(!isAlone ? "among others" : isSlid ? "slid" : "tapped");
+  };
+  /** Up to `most` fingers, each set down, moved and lifted in any order, till none is down. */
+  const fingers = async (most: number) => {
+    const all: Finger[] = [];
+    await setDown(all);
+    while (all.length > 0) {
+      const which = under(all.length);
+      const one = all[which];
+      const does = next();
+      if (one === undefined) return;
+      if (does < 0.3 && all.length < most) await setDown(all);
+      else if (does < 0.6) await move(one);
+      else if (does < 0.7) await answers();
+      else if (does < 0.75) {
+        // The page scrolls: the browser takes every finger away.
+        aimed = 0;
+        for (const { id, at } of all.splice(0)) await points("pointercancel", at, id);
+        count("scrolled");
+      } else {
+        all.splice(which, 1);
+        await liftOne(one);
+      }
+    }
+  };
+  const finger = () => fingers(1);
+  const twoFingers = () => fingers(2);
+  const threeFingers = () => fingers(3);
   const mouse = async () => {
     const at = { x: under(240), y: under(TALL) };
-    await points("pointermove", at, "mouse", 0);
+    await points("pointermove", at);
     aimed = starOf(at);
     if (next() < 0.5) return;
-    await points("pointerout", { x: 400, y: 20 }, "mouse", 0);
+    await points("pointerout", { x: 400, y: 20 });
     aimed = 0;
   };
   const key = async () => {
@@ -201,7 +222,7 @@ async function run(seed: number): Promise<Readonly<Record<string, number>>> {
     count("keys");
   };
 
-  const often = [finger, finger, finger, twoFingers, mouse, key, key, answers, answers];
+  const often = [finger, finger, finger, twoFingers, threeFingers, mouse, key, key, answers, answers];
   for (let step = 0; step < STEPS; step += 1) {
     isAtOnce = next() < 0.2;
     const does = often[under(often.length)] ?? finger;
@@ -216,6 +237,6 @@ it("sends what was meant, once, and shows what is on its way, whatever comes in 
   for (let seed = 0; seed < SEEDS; seed += 1)
     for (const [what, times] of Object.entries(await run(seed))) seen[what] = (seen[what] ?? 0) + times;
   // Each kind of thing did happen, and often.
-  for (const what of ["sent", "answered", "slid", "tapped", "scrolled", "two fingers", "keys"])
+  for (const what of ["sent", "answered", "slid", "tapped", "scrolled", "among others", "keys"])
     expect(seen[what], what).toBeGreaterThan(100);
 }, 60_000);
