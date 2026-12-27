@@ -9050,6 +9050,20 @@
    "added": "2026-12-27",
    "ref": "e2e/site-look.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M762",
+   "class": "a11y",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words drawn in part of their own ink (a color-mix, an opacity) are measured as they are seen, at 4.5:1 on every ground the part takes: off, held, chosen, chosen and held, in each theme and on navy; a named colour's own ratio does not answer for its fade",
+   "source": "PR 1200 round 2, UI",
+   "added": "2026-12-27",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
   }
  ]
 }
