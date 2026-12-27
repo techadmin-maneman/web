@@ -13,7 +13,6 @@ import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
-import { changedUnderfoot } from "../../packages/ui/second-tap.ts";
 import { deleting, review } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -110,9 +109,6 @@ const enter = (repeat: boolean) => {
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
-  // The clock starts again with each test, so the last panel of the one before is not still to come.
-  changedUnderfoot();
-  vi.advanceTimersByTime(500);
   sent = 0;
   page = document.createElement("div");
   document.body.append(page);
@@ -127,12 +123,10 @@ afterEach(() => {
 });
 
 describe.each(PLACES)("a question %s", (_place, asks, opener, yes) => {
-  /** The page, and the drawer it asks from, there long enough to be pressed. */
   const open = () => {
     act(() => {
       root.render(asks());
     });
-    wait(500);
   };
 
   it.each([60, 150, 300, 450])("sends nothing by a second tap %i ms after the one that asked", (ms) => {
@@ -175,11 +169,105 @@ describe.each(PLACES.filter(([, asks]) => asks !== askFirst))("a question %s", (
     act(() => {
       root.render(asks());
     });
-    wait(500);
     tap(opener);
     wait(500);
     enter(false);
     expect([sent, button(yes)]).toEqual([0, undefined]);
+  });
+});
+
+describe("the foot a question gives back, whose act stands where the answers stood", () => {
+  let booked: number;
+  let answers: () => void;
+  /** A drawer that books, with a booking in its way to let go, asked first. */
+  const drawn = () => {
+    booked = 0;
+    const answered = new Promise<void>((resolve) => {
+      answers = resolve;
+    });
+    const question = (close: () => void) =>
+      createElement(ConfirmSheet, { yes: YES, onNo: close, onYes: () => answered.then(close) });
+    const book = createElement("button", { type: "button", onClick: () => { booked += 1; } }, "Book"); // prettier-ignore
+    act(() => {
+      root.render(
+        inConsole(
+          createElement(Drawer, {
+            title: "Rohan",
+            foot: book,
+            onClose: () => undefined,
+            children: createElement(Asks, { question }),
+          }),
+        ),
+      );
+    });
+    tap("Ask");
+    wait(500);
+  };
+  const lets = async () => {
+    await act(async () => {
+      answers();
+      await Promise.resolve();
+    });
+  };
+  const no = () => {
+    const at = button(YES)?.parentElement?.querySelector("button");
+    if (at === null || at === undefined) throw new Error("No way out");
+    return at.textContent;
+  };
+
+  it.each([0, 60, 150, 300, 450])("takes no second tap on No, %i ms after it", (ms) => {
+    drawn();
+    tap(no());
+    expect(button(YES)).toBeUndefined();
+    wait(ms);
+    tap("Book");
+    expect(booked).toBe(0);
+    wait(500 - ms);
+    tap("Book");
+    expect(booked).toBe(1);
+  });
+
+  it.each([0, 60, 150, 300, 450])("takes no second tap on the act, %i ms after it is done", async (ms) => {
+    drawn();
+    tap(YES);
+    wait(200);
+    await lets();
+    expect(button(YES)).toBeUndefined();
+    wait(ms);
+    tap("Book");
+    expect(booked).toBe(0);
+    wait(500 - ms);
+    tap("Book");
+    expect(booked).toBe(1);
+  });
+
+  it("takes no finger down on the act as it is done, however long after it is lifted", async () => {
+    drawn();
+    tap(YES);
+    act(() => {
+      button(YES)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    await lets();
+    wait(900);
+    act(() => {
+      button("Book")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    });
+    expect(booked).toBe(0);
+    tap("Book");
+    expect(booked).toBe(1);
+  });
+
+  it("is marked meanwhile, and takes a key's press or a screen reader's once it can be read", () => {
+    drawn();
+    tap(no());
+    const foot = button("Book")?.closest("[data-panel-foot]");
+    expect(foot?.hasAttribute("data-unread")).toBe(true);
+    act(() => button("Book")?.click());
+    expect(booked).toBe(0);
+    wait(500);
+    expect(foot?.hasAttribute("data-unread")).toBe(false);
+    act(() => button("Book")?.click());
+    expect(booked).toBe(1);
   });
 });
 

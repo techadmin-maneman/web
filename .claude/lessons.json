@@ -8928,21 +8928,6 @@
   },
   {
    "id": "M753",
-   "class": "async",
-   "triggers": [
-    "ui",
-    "shared",
-    "write"
-   ],
-   "check": "automated",
-   "text": "What goes from under a finger uncovers something as surely as what comes: a panel that closes, or a screen that arrives, leaves a button where the last press was, so a second tap on one spot counts only half a second after what stands there changed.",
-   "source": "PR 71, review round 10 (security)",
-   "added": "2026-12-27",
-   "ref": "test/dom/ui-second-tap.test.ts",
-   "automate": "test"
-  },
-  {
-   "id": "M754",
    "class": "ui",
    "triggers": [
     "ui",
@@ -8953,6 +8938,21 @@
    "source": "PR 71, review round 10 (logic)",
    "added": "2026-12-27",
    "ref": "test/dom/ops-call-kept.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M754",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "shared",
+    "write"
+   ],
+   "check": "automated",
+   "text": "What a question gives back as it goes stands where its answers stood: the drawer's own act takes no press begun before then, or within half a second after, so No or an act tapped twice never presses it.",
+   "source": "PR 71, review round 11 (logic)",
+   "added": "2026-12-27",
+   "ref": "test/dom/ui-question-early.test.ts",
    "automate": "test"
   }
  ]

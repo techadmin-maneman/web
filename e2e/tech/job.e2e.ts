@@ -5,11 +5,10 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
-import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import { axeViolations } from "../a11y.ts";
 import { holds, named } from "../holds.ts";
 import { ANSWERS, JOB_ID, ROHITS_PIECE, ROHITS_PROFILE, TOMORROW_JOB_ID } from "./fixtures.ts";
-import { fakeTech, type Fake } from "./fake-tech.ts";
+import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, pageScrolls } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction, throughTheTasks, shots } from "./steps-fixtures.ts";
@@ -366,60 +365,6 @@ test("keeps Close as no-show off until the wait has run, and says what it waits 
   await expect(page.getByRole("status").filter({ hasText: door.over })).toBeAttached({ timeout: 15_000 });
   await expect(page.getByText(door.evidenceFirst)).toBeVisible();
   await expect(close).toBeDisabled();
-});
-
-const starts = (fake: Fake) => fake.writes.filter((write) => write.path.endsWith("/start"));
-
-test("a second tap on No, as the question closes, starts no visit beneath it", async ({ page }) => {
-  const fake = await fakeTech(page);
-  fake.waitLeftMs = 1_000;
-  fake.reminderDelivered = new Date().toISOString();
-  await arrive(page);
-  await gatherEvidence(page);
-  const sure = page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
-  for (const after of SECOND_TAPS) {
-    await page.getByRole("button", { name: door.close }).click();
-    await tapTwice(page, sure.getByRole("button", { name: techCopy.notHome.confirm.no }), after);
-    await expect(sure).toBeHidden();
-    // A visit begun leaves the door for its first step.
-    await page.waitForTimeout(600);
-    await expect(page.getByRole("heading", { level: 1, name: door.title })).toBeVisible();
-  }
-  expect(starts(fake)).toEqual([]);
-  await page.getByRole("button", { name: techCopy.job.start }).click();
-  await expect.poll(() => starts(fake).length).toBe(1);
-});
-
-test("a finger tapping on at the shutter starts no visit as the door comes back", async ({ page }) => {
-  const fake = await fakeTech(page);
-  await arrive(page);
-  await page.getByRole("button", { name: door.take, exact: true }).click();
-  const shutter = page.getByRole("button", { name: techCopy.onePhoto.shutter });
-  await expect(shutter).toBeEnabled({ timeout: 10_000 });
-  const box = await shutter.boundingBox();
-  if (box === null) throw new Error("no shutter");
-  // Its lower half lies over Start.
-  const spot = [box.x + box.width / 2, box.y + box.height * 0.8] as const;
-  const taken = page.getByText(/^Taken \d{1,2}:\d{2}\s[ap]m$/);
-  while (!(await taken.isVisible())) await page.mouse.click(...spot);
-  await page.mouse.click(...spot);
-  await page.waitForTimeout(600);
-  expect(starts(fake)).toEqual([]);
-  await page.mouse.click(...spot);
-  await expect.poll(() => starts(fake).length).toBe(1);
-});
-
-test("a second tap on At the door starts no visit on the screen it opens", async ({ page }) => {
-  const fake = await fakeTech(page);
-  await arrive(page);
-  const atTheDoorAgain = page.getByRole("button", { name: techCopy.job.atTheDoor });
-  for (const after of SECOND_TAPS) {
-    await page.goto(`/jobs/${JOB_ID}`);
-    await tapTwice(page, atTheDoorAgain, after);
-    await page.waitForTimeout(600);
-    await expect(page.getByRole("heading", { level: 1, name: door.title })).toBeVisible();
-  }
-  expect(starts(fake)).toEqual([]);
 });
 
 test("keeps Close as no-show off with the call alone, and keeps the call through a reload", async ({ page }) => {

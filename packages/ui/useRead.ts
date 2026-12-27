@@ -47,6 +47,38 @@ function markUnread(panel: Element | null): () => void {
   return unmark;
 }
 
+/**
+ * What stands in `part` has just come back where something else was pressed: it takes no press begun before now, a finger
+ * down already included, or within half a second after. Marked meanwhile, so none is drawn pressed.
+ */
+export function comesBack(part: Element): void {
+  const unmark = markUnread(part);
+  let isRead = false;
+  const stop = () => {
+    window.removeEventListener("pointerdown", stopOnceRead, true);
+    window.removeEventListener("click", click, true);
+  };
+  // A press begun from here on is of what stands there.
+  const stopOnceRead = () => {
+    if (isRead) stop();
+  };
+  const click = (event: MouseEvent) => {
+    // One with no count is a key's or a screen reader's, which begins as it is made.
+    const began = isRead && event.detail === 0;
+    if (!began && event.target instanceof Node && part.contains(event.target)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    stopOnceRead();
+  };
+  window.addEventListener("pointerdown", stopOnceRead, true);
+  window.addEventListener("click", click, true);
+  window.setTimeout(() => {
+    isRead = true;
+    unmark();
+  }, UNREAD_MS);
+}
+
 /** The label pressed, but on its box itself, which is clicked once. */
 function labelPressed({ target }: Press): HTMLLabelElement | null {
   const label = target instanceof Element ? target.closest("label") : null;

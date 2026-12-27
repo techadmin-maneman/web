@@ -11,7 +11,7 @@ import type { PlacedQuestion } from "./question-place.ts";
 import { enterSheet } from "./sheetHistory.ts";
 import { typeLook } from "./type.ts";
 import { topmost } from "./useModal.ts";
-import { useReadWithin } from "./useRead.ts";
+import { comesBack, useReadWithin } from "./useRead.ts";
 import styles from "./question-drawer.module.css";
 
 /** Its answers in a drawer's foot, read with the question they answer. */
@@ -167,7 +167,11 @@ function InOpenDrawer({
     block.current?.scrollIntoView({ block: "nearest" });
     safe.current?.focus({ preventScroll: true });
     return () => {
-      if (leave()) back();
+      if (leave()) {
+        back();
+        // A second tap on the answer is none on the drawer's own act, which stands where it stood.
+        comesBack(element);
+      }
       giveBack(was, element.closest("dialog"));
     };
   }, [element, stand, safe, now]);
