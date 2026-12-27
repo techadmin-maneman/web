@@ -1,7 +1,8 @@
 // The technician app's messages (apps/tech/src/frame/Said.tsx), fetched behind the first screen: one said before they are
-// here is drawn once they are, and a fetch that fails takes no screen away while there is nothing to say.
+// here is drawn once they are, a fetch that fails takes no screen away while there is nothing to say, and each person
+// signed in reads what is said to them, from their first screen on, and nothing said to the one before.
 
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { answered } from "./render-hook.ts";
@@ -74,4 +75,49 @@ it("leaves the screen as it is where they cannot be fetched and nothing is said,
     expect(page.textContent).toBe("The daydrawn");
   });
   expect(asked).toBe(2);
+});
+
+/** Signs in, drawing a first screen that says `words` as it opens, and gives back the way out. */
+async function signedIn(words: string | null) {
+  const { Said } = await import("../../apps/tech/src/frame/Said.tsx");
+  const { say } = await import("../../packages/ui/say.ts");
+  function Day() {
+    useEffect(() => {
+      if (words !== null) say({ words });
+    }, []);
+    return "The day";
+  }
+  act(() => {
+    root.render(createElement("main", null, createElement(Day), createElement(Said)));
+  });
+  return () => {
+    act(() => {
+      root.render(null);
+    });
+  };
+}
+
+it("draws what the first screen says at once to somebody who signs in after a sign-out", async () => {
+  const signOut = await signedIn("Kit confirmed");
+  await vi.waitFor(async () => {
+    await answered();
+    expect(document.body.textContent).toContain("Kit confirmed");
+  });
+  signOut();
+  await signedIn("Job reassigned");
+  await vi.waitFor(async () => {
+    await answered();
+    expect(document.body.textContent).toContain("Job reassigned");
+  });
+});
+
+it("never draws, to the next person signed in, what was said before messages were here", async () => {
+  const signOut = await signedIn("Kit confirmed");
+  signOut();
+  await signedIn(null);
+  await vi.waitFor(async () => {
+    await answered();
+    expect(document.querySelector("[data-messages]") === null).toBe(false);
+  });
+  expect(document.body.textContent).not.toContain("Kit confirmed");
 });
