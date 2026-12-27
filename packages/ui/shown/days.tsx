@@ -118,9 +118,7 @@ export const days: readonly Sample[] = [
     <PressedOpen then="[data-names]">{period(CHOSEN)}</PressedOpen>
   )),
   ...shown("DateRangeField", [
-    [STATES.rest, () => periodField({ start: CHOSEN })],
-    over(() => periodField({ start: CHOSEN })),
-    reached(() => periodField({ start: CHOSEN })),
+    ...touched(() => periodField({ start: CHOSEN })),
     [STATES.empty, () => periodField({ start: NONE })],
     [STATES.wrong, () => periodField({ start: NONE, error: DAYS.missed })],
     [STATES.off, () => periodField({ start: CHOSEN, off: true })],

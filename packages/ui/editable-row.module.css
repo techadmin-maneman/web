@@ -244,8 +244,8 @@
     --message-mark: flex;
 
     width: min(var(--drawer-width), calc(100% - 2 * var(--sp-16)));
-    /* The browser's own room at its sides grows with the text, and leaves a day too little. */
-    max-width: calc(100% - 2 * var(--sp-16) - 2 * var(--hairline));
+    /* The browser's own room at its sides, which would grow with the text and leave a day too little. */
+    max-width: calc(100% - 3 * var(--sp-2) - min(2 * var(--type-body-size), var(--sp-32)));
     padding: var(--sp-20);
     border: var(--hairline) solid var(--ui-line);
     border-radius: var(--radius-sheet);
