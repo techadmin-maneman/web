@@ -172,7 +172,9 @@ function SocietyFields(props: {
         }}
       />
       <Field label={copy.society.day} className={form.field} error={refused("held_date")}>
-        {(control) => <DatePicker ahead {...control} label={copy.society.day} value={draft.day} onDay={props.onDay} />}
+        {(control) => (
+          <DatePicker ahead="nearest" {...control} label={copy.society.day} value={draft.day} onDay={props.onDay} />
+        )}
       </Field>
       {SOCIETY_FIGURES.map((figure) => (
         <TextField

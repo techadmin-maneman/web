@@ -40,7 +40,7 @@ export function usePickingDay(props: DayProps) {
   // A day tapped as its sheet closes: the box typed in is left with it, its words already dealt with.
   const tapped = useRef(false);
   if (disabled && open) setOpen(false);
-  const readAs = (text: string) => readDay(text, props, ahead);
+  const readAs = (text: string) => readDay(text, props, ahead === true);
   const read = typed === null ? null : readAs(typed);
   const outside = typed === null && value !== "" ? whyNot(value, props) : null;
   const why = read !== null && "why" in read ? read.why : outside;

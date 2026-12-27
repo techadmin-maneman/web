@@ -9,8 +9,8 @@ import { monthOf, nearestDay, nextDay, within, type DayLimits } from "./calendar
 import { DATES } from "./date-words.ts";
 
 export interface Reading extends DayLimits {
-  /** Days still to come as likely as past ones: one typed with no year may be next year's. */
-  readonly ahead?: boolean | undefined;
+  /** Days to come: one typed with no year is the next, or in a period and with "nearest", one just past where nearer. */
+  readonly ahead?: boolean | "nearest" | undefined;
   /** A month, YYYY-MM, and not a day; its limits are months too. */
   readonly month?: boolean | undefined;
   /** A day or a month as the app writes it. */
@@ -40,7 +40,7 @@ export function readDay(
   const now = todayInIndia(apiNow());
   const today = month ? monthOf(now) : now;
   const read = (year: number) => (month ? typedMonth : typedDay)(typed, year);
-  const day = isNext ? nextDay(read, today, props) : nearestDay(read, today, props, ahead);
+  const day = isNext ? nextDay(read, today, props) : nearestDay(read, today, props, ahead !== false);
   if (day === null) return { why: say(month ? DATES.unreadMonth : DATES.unread) };
   const why = whyNot(day, props);
   return why === null ? { day } : { why };

@@ -217,7 +217,7 @@ function LeaveWhen({
           <Field className={form.field} label={copy.day} error={errorAt("day")}>
             {(control) => (
               <DatePicker
-                ahead
+                ahead="nearest"
                 {...control}
                 label={copy.day}
                 value={entry.from}

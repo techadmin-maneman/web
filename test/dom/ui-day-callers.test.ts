@@ -30,7 +30,9 @@ const CLOCKS = {
 } as const;
 
 const FLAGS = ["month", "ahead", "sheet", "pill", "min", "max"] as const;
-type Shape = Partial<Record<(typeof FLAGS)[number], boolean>>;
+type Shape = Partial<Record<Exclude<(typeof FLAGS)[number], "ahead">, boolean>> & {
+  readonly ahead?: boolean | "nearest";
+};
 
 /** The names of a tag's own props, whatever is inside their braces. */
 function propsOf(tag: string): Set<string> {
@@ -268,6 +270,8 @@ describe("a day typed with no year", () => {
     ["29 Feb", { ahead: true }, "2028-02-29"],
     ["Jul 2026", { ahead: true, month: true }, "2026-07"],
     ["5 Jan", {}, "2026-01-05"],
+    ["27 Dec", { ahead: "nearest" }, "2026-12-27"],
+    ["5 Jan", { ahead: "nearest" }, "2027-01-05"],
   ] as const)("%s, asked for %o, is %s", async (words, shape, day) => {
     draw(shape, "", {});
     typeAndLeave(await boxOf(shape), words);

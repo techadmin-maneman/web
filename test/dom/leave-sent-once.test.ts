@@ -139,3 +139,40 @@ it.each(SURFACES)("keeps the days chosen as the answer was on its way, once refu
     ["2027-10-19", "2027-10-20"],
   ]);
 });
+
+it("sends part of a day just past as that day, and one soon to come as next year's", async () => {
+  const { leave } = technicians;
+  for (const [typed, day] of [
+    ["27 Dec", "2027-12-27"],
+    ["5 Jan", "2028-01-05"],
+  ] as const) {
+    vi.setSystemTime(new Date("2027-12-28T06:00:00Z"));
+    sent.length = 0;
+    await act(async () => {
+      root.render(createElement(Leave, { technician: TECHNICIAN, key: day }));
+      await answered();
+    });
+    act(() => button(leave.addLabel(TECHNICIAN.name))?.click());
+    for (const [name, words] of [
+      [leave.day, typed],
+      [leave.fromTime, "2:00 pm"],
+      [leave.toTime, "4:00 pm"],
+    ] as const) {
+      const label = [...page.querySelectorAll("label")].find((each) => each.textContent === name);
+      const box = document.getElementById(label?.htmlFor ?? "") as HTMLInputElement;
+      act(() => {
+        box.focus();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, words);
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      act(() => {
+        box.blur();
+      });
+    }
+    await act(async () => {
+      button(leave.save)?.click();
+      await answered();
+    });
+    expect(sent.map(({ body }) => body.from)).toEqual([day]);
+  }
+});

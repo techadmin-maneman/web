@@ -19,7 +19,7 @@ const copy = technicians.training;
 export function TrainingField({ value, onChange }: { value: string; onChange: (day: string) => void }) {
   return (
     <Field label={copy.optional}>
-      {(control) => <DatePicker ahead {...control} label={copy.optional} value={value} onDay={onChange} />}
+      {(control) => <DatePicker ahead="nearest" {...control} label={copy.optional} value={value} onDay={onChange} />}
     </Field>
   );
 }
@@ -52,7 +52,7 @@ export function TrainingRow({
       {(control, typed, type) => (
         // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.
         <Field id={control.id} label={copy.until} className={styles.trainingBox}>
-          {() => <DatePicker ahead {...control} label={copy.until} value={typed} onDay={type} />}
+          {() => <DatePicker ahead="nearest" {...control} label={copy.until} value={typed} onDay={type} />}
         </Field>
       )}
     </EditableRow>

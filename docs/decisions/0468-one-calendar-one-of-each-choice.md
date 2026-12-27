@@ -36,7 +36,8 @@ keys, and each of their options was a stop of its own. Five stars sent on a tap 
    (`data-scrolls`). No width is written down for either, since the reader's text decides it as much as the window.
 8. **A day or a month has one box**, `DatePicker`, which may be typed in or opens the calendar: beside it at a desk, in a
    sheet on a phone and in both phone apps. A day typed with no year is the nearest that may be chosen, or the next to
-   come where days `ahead` are asked for, so an expiry typed in December is never last July's.
+   come where days `ahead` are asked for, so an expiry typed in December is never last July's. Where a day just past is
+   as likely (part of a day's leave, the end of a training, a society's day) it is whichever is nearer, as in a period.
 9. **Words that name no day or time are never sent as none.** The box passes on "" and keeps the words, with why beneath.
    A native form is held by the box's own validity. Anything else asks `goToUnread` as it is pressed, which takes the
    reader to the box: `useMissing`, `EditableRow`, `AddForm`, `CheckPanel` and the technician's `StepFrame` do. A button
