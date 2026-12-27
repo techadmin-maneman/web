@@ -1,20 +1,20 @@
-// What axe-core finds on a page against WCAG 2.2 AA, rule by rule, and each box that stands off its label or its words
-// (./box-rooms.ts), so every form a test scans is held to one gap. A test expects none.
+// What axe-core finds on a page against WCAG 2.2 AA, rule by rule, and each box too near its label or its words
+// (./box-rooms.ts), so every form a test scans is held to the gap. A test expects none.
 
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { boxesOutOfPlace } from "./box-rooms.ts";
+import { boxesTooNear } from "./box-rooms.ts";
 
 export const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-/** The rules the page breaks, and its boxes out of place. `scope` narrows or widens what axe reads, as `(axe) => axe.include("main")`. */
+/** The rules the page breaks, and its boxes too near their words. `scope` narrows or widens what axe reads, as `(axe) => axe.include("main")`. */
 export async function axeViolations(
   page: Page,
   scope: (axe: AxeBuilder) => AxeBuilder = (axe) => axe,
 ): Promise<string[]> {
   const [results, boxes] = await atRest(page, async () => [
     await scope(new AxeBuilder({ page }).withTags(WCAG_22_AA)).analyze(),
-    await boxesOutOfPlace(page),
+    await boxesTooNear(page),
   ]);
   return [...results.violations.map((violation) => violation.id), ...boxes];
 }

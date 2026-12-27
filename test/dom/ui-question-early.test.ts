@@ -3,7 +3,7 @@
 // one is a tap on the other. Every way a question is asked is here; that no screen asks one another way is
 // test/node/architecture/one-question.test.ts. A finger's two taps on the screens themselves: e2e/tap-twice.ts.
 
-import { act, createElement, useState, type ReactNode } from "react";
+import { act, createElement, Fragment, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckPanel } from "../../packages/ui/CheckPanel.tsx";
@@ -147,6 +147,33 @@ describe.each(PLACES)("a question %s", (_place, asks, opener, yes) => {
     expect(dialog?.hasAttribute("data-unread")).toBe(true);
     wait(500);
     expect(dialog?.hasAttribute("data-unread")).toBe(false);
+  });
+});
+
+describe("two questions asked at once in one drawer", () => {
+  it("are marked until the one that stands takes a press, though the other goes sooner", () => {
+    function Two() {
+      const [isFirst, setIsFirst] = useState(true);
+      const one = (yes: string, onNo: () => void) => createElement(ConfirmSheet, { key: yes, yes, onYes: send, onNo });
+      return createElement(Fragment, null, [
+        one(YES, () => undefined),
+        isFirst &&
+          one("Remove", () => {
+            window.setTimeout(() => {
+              setIsFirst(false);
+            }, 100);
+          }),
+      ]);
+    }
+    act(() => {
+      root.render(inDrawer(createElement(Two)));
+    });
+    const dialog = document.querySelector("dialog");
+    wait(300);
+    expect(dialog?.hasAttribute("data-unread")).toBe(true);
+    wait(200);
+    expect(dialog?.hasAttribute("data-unread")).toBe(false);
+    expect(button(YES)).toBeDefined();
   });
 });
 

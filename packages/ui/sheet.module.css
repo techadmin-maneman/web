@@ -44,7 +44,7 @@
   }
 
   /* What will not take a press yet (`says` in ./Sheet.tsx) is not drawn pressed. A HoldButton always takes one. */
-  :where(.frame[data-unread]) :where(a, button),
+  :where(.frame[data-unread]) :where(a, button, input, label),
   :where(.frame[data-hurried]) :where([data-unhurried]) {
     pointer-events: none;
   }

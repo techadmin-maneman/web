@@ -381,6 +381,8 @@ test("a job ops gave away while its photographs waited says whom to, and asks be
   await page.getByRole("button", { name: techCopy.queue.forget.open }).click();
   await expect(page.getByText(techCopy.queue.forget.what(5, 0))).toBeVisible();
   await expect(page.getByRole("button", { name: techCopy.queue.forget.keep })).toBeFocused();
+  // It answers a key once it could be read, and a key pressed does not wait for that as a click does.
+  await expect(page.locator("dialog[data-unread]")).toHaveCount(0);
   await page.keyboard.press("Enter");
   expect(await heldOnPhone(page)).toMatchObject({ frames: 5 });
 

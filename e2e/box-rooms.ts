@@ -17,6 +17,8 @@ async function roomsIn(within: Page | Locator): Promise<readonly { readonly name
       let edged: Element = box;
       while (parseFloat(getComputedStyle(edged).borderTopWidth) === 0 && edged.parentElement !== null)
         edged = edged.parentElement;
+      // A code's drawn boxes have no edge that is its own: what is found holds its label too.
+      if ([...(box.labels ?? [])].some((label) => edged.contains(label))) return [];
       const { top, bottom } = edged.getBoundingClientRect();
       const above = [...(box.labels ?? [])]
         .map((label) => label.getBoundingClientRect())
@@ -33,10 +35,13 @@ async function roomsIn(within: Page | Locator): Promise<readonly { readonly name
   );
 }
 
-/** Each box or line that touches what is over it or stands off it, by name: read with every form's scan (./a11y.ts). */
-export const boxesOutOfPlace = async (page: Page): Promise<string[]> =>
+/**
+ * Each box that touches its label or its words, or stands nearer them than any may, by name: read with every form's scan
+ * (./a11y.ts). A design may stand one further off, as the technician's sign-in does.
+ */
+export const boxesTooNear = async (page: Page): Promise<string[]> =>
   (await roomsIn(page))
-    .filter(({ room }) => room !== GAP)
+    .filter(({ room }) => room < GAP)
     .map(({ name, room }) => `box-room: ${name}, ${String(room)} px`);
 
 /** Each box under a label and each line of words under a box stands that room away, `least` of them at least. */

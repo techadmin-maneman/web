@@ -16,7 +16,7 @@ import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../../apps/ops/src/content/item-ke
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, states, withoutRetry } from "../../packages/ui/words.ts";
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
@@ -103,7 +103,9 @@ test.describe("the consultation and the late fees", () => {
     const consultation = panel(page, settingsCopy.services.consultation);
     const withdraw = consultation.getByRole("button", { name: packagesCopy.price.takeBack("Fri 1 Oct") });
     await withdraw.click();
-    const refused = page.getByRole("alert").filter({ hasText: packagesCopy.errors.unknown });
+    const refused = page
+      .getByRole("alert")
+      .filter({ hasText: withoutRetry(packagesCopy.errors.unknown, states.retry) });
     await expect(refused).toBeVisible();
     await expect(withdraw).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);

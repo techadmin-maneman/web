@@ -36,7 +36,7 @@
   }
 
   /* What will not answer the question that has just come (./useRead.ts) is not drawn pressed. */
-  :where(.drawer[data-unread]) :where(a, button) {
+  :where(.drawer[data-unread]) :where(a, button, input, label) {
     pointer-events: none;
   }
 

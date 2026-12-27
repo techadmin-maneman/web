@@ -120,6 +120,8 @@ for (const leave of [DISMISS.cancel, "Escape"]) {
     await drawer.getByLabel(copy.name).fill("Days and times");
     await goes();
     await expect(page.getByText(unsaved.body([unsaved.of.name]))).toBeVisible();
+    // It takes a press once it could be read, and this one does not wait for it as a click does.
+    await expect(page.locator("dialog[data-unread]")).toHaveCount(0);
     // Both go at once: no question is left among the words of the drawer seen going.
     const goingWith = await button(page, unsaved.yes).evaluate((yes: HTMLElement) => {
       yes.click();

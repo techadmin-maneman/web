@@ -1,7 +1,7 @@
 // A press counts only on what could be read as it began: not one meant for what was there before, whose second tap lands
 // on what has come in its place. A sheet that `says` (./Sheet.tsx) and every question (./ConfirmSheet.tsx) keep to it.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useFirst } from "./useModal.ts";
 
 /** What a press tells of itself, React's own event or the browser's. */
@@ -29,6 +29,23 @@ export const UNHURRIED = { "data-unhurried": "" } as const;
 
 const isUnhurried = ({ target }: Press): boolean =>
   target instanceof Element && target.closest("[data-unhurried]") !== null;
+
+/** What each panel says that can't be read yet: a question may come, or go, while another stands in the same drawer. */
+const UNREAD = new WeakMap<Element, Set<() => void>>();
+
+/** Marks a panel as taking no press until all it says can be read: what it gives back takes its own part of that off. */
+function markUnread(panel: Element | null): () => void {
+  if (panel === null) return () => undefined;
+  const all = UNREAD.get(panel) ?? new Set();
+  UNREAD.set(panel, all);
+  const unmark = () => {
+    all.delete(unmark);
+    if (all.size === 0) panel.removeAttribute("data-unread");
+  };
+  all.add(unmark);
+  panel.setAttribute("data-unread", "");
+  return unmark;
+}
 
 /** The label pressed, but on its box itself, which is clicked once. */
 function labelPressed({ target }: Press): HTMLLabelElement | null {
@@ -90,7 +107,6 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
   useFirst(dialog, crossOnly);
   const says = given ?? (crossOnly ? "" : undefined);
   const readable = useRef(false);
-  const own = useId();
   const { isHurried, down, struck } = useHurried(dialog, says !== undefined);
   /** Whether a press begun now on what `event` is on counts. */
   const takes = (event: Press) => readable.current && !(isUnhurried(event) && isHurried());
@@ -102,11 +118,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
     if (says === undefined) return undefined;
     if (press.current !== null) press.current.read = false;
     const panel = dialog.current;
-    // One question may come as another goes from the same drawer: the mark is the last one's to take off.
-    const unmark = () => {
-      if (panel?.getAttribute("data-unread") === own) panel.removeAttribute("data-unread");
-    };
-    panel?.setAttribute("data-unread", own);
+    const unmark = markUnread(panel);
     const read = window.setTimeout(() => {
       readable.current = true;
       unmark();
@@ -116,7 +128,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
       readable.current = false;
       unmark();
     };
-  }, [dialog, says, own]);
+  }, [dialog, says]);
   if (says === undefined) return {};
   return {
     onPointerDownCapture: (event: Press) => {

@@ -28,6 +28,7 @@ import {
 } from "./fixtures/leads.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { states, withoutRetry } from "../../packages/ui/words.ts";
 
 const FIND = "POST /api/leads/find";
 const LOG = "POST /api/leads/{id}/contacts";
@@ -352,7 +353,9 @@ test("reopens one lost, and says why one could not be", async ({ page }) => {
   const reopen = row(page, GAURAV.name).getByRole("button", { name: copy.lost.reopenLabel(GAURAV.name) });
   await reopen.click();
   await expect(
-    page.getByRole("alert").filter({ hasText: `${GAURAV.name}: ${copy.lost.errors.unknown}` }),
+    page
+      .getByRole("alert")
+      .filter({ hasText: withoutRetry(`${GAURAV.name}: ${copy.lost.errors.unknown}`, states.retry) }),
   ).toBeVisible();
   taken = true;
   await reopen.click();
