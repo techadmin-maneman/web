@@ -1,5 +1,6 @@
 // A new record's few boxes and its Add (docs/decisions/0212-editing-in-place.md): Enter or Add sends it, Cancel puts
-// it away. A refusal is said on the box it names, else above its buttons, and nothing typed is lost.
+// it away. A refusal is said on the box it names, else above its buttons, and nothing typed is lost: in a drawer, where
+// its buttons stand at the foot, it asks before it is left with something typed (./leave-first.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "./Button.tsx";
@@ -8,9 +9,12 @@ import { Fieldset, RefusedBoxes } from "./Field.tsx";
 import { goToUnread } from "./marked.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
 import { InDrawer } from "./Drawer.tsx";
+import { FormFoot } from "./drawer-inside.tsx";
+import { DrawerChanged } from "./hold-open.ts";
+import { useAsksFirst } from "./leave-first.tsx";
 import { Refused } from "./Refusal.tsx";
 import form from "./forms.module.css";
 
@@ -34,10 +38,15 @@ export function AddForm<Body>(props: {
   readonly onAdded: (body: Body) => void | Promise<void>;
   /** Null where there is nothing to go back to, as for a list's first item. */
   readonly onCancel: (() => void) | null;
+  /** What is lost where it is left half filled: what it adds, or a change; false where its drawer asks for it. */
+  readonly asks?: "adding" | "saving" | false;
   readonly children: ReactNode;
 }) {
+  const { asks = "adding", onCancel } = props;
   const inDrawer = useContext(InDrawer);
+  const id = useId();
   const [busy, once] = useOneAtATime();
+  const first = useAsksFirst(asks === false || !inDrawer ? null : asks, busy);
   const missing = [props.missing ?? []].flat().join(" ");
   const [refused, setFailed] = useState<Failure | null>(null);
   const [incomplete, setIncomplete] = useState(false);
@@ -55,32 +64,48 @@ export function AddForm<Body>(props: {
         setFailed(answer);
         return;
       }
+      first.untouch();
       await props.onAdded(answer.body);
     });
+  const actions = (
+    <>
+      {onCancel !== null && (
+        <CancelButton
+          disabled={busy}
+          onClick={() => {
+            first.ask(onCancel);
+          }}
+        />
+      )}
+      <Button variant="primary" type="submit" form={id} busy={busy} icon={VERBS.add}>
+        {props.words.add}
+      </Button>
+    </>
+  );
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!goToUnread(event.currentTarget)) void add();
-      }}
-    >
-      <Fieldset
-        className={inDrawer ? form.inDrawer : form.group}
-        legend={props.title}
-        legendLook={inDrawer || props.titledByPanel === true ? "hidden" : "title"}
+    <>
+      <form
+        id={id}
+        noValidate
+        {...first.listens}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!goToUnread(event.currentTarget)) void add();
+        }}
       >
-        <RefusedBoxes.Provider value={(box) => boxError(props.errors, failed, box)}>
-          {props.children}
-        </RefusedBoxes.Provider>
-        <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
-        <FormActions>
-          {props.onCancel !== null && <CancelButton disabled={busy} onClick={props.onCancel} />}
-          <Button variant="primary" type="submit" busy={busy} icon={VERBS.add}>
-            {props.words.add}
-          </Button>
-        </FormActions>
-      </Fieldset>
-    </form>
+        <Fieldset
+          className={inDrawer ? form.inDrawer : form.group}
+          legend={props.title}
+          legendLook={inDrawer || props.titledByPanel === true ? "hidden" : "title"}
+        >
+          <RefusedBoxes.Provider value={(box) => boxError(props.errors, failed, box)}>
+            <DrawerChanged value={first.changed}>{props.children}</DrawerChanged>
+          </RefusedBoxes.Provider>
+          <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
+          {inDrawer ? <FormFoot form={id}>{actions}</FormFoot> : <FormActions>{actions}</FormActions>}
+        </Fieldset>
+      </form>
+      {first.question}
+    </>
   );
 }

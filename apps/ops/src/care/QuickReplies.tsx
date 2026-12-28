@@ -107,6 +107,7 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
       words={reply === undefined ? copy : { add: copy.save }}
       errors={copy.errors}
       boxes={["title", "text"]}
+      asks={reply === undefined ? "adding" : "saving"}
       send={() =>
         reply === undefined
           ? careApi.addQuickReply(title.trim(), text.trim())

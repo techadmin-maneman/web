@@ -230,6 +230,7 @@ export function AddCall({ to, place: first, onDone, onCancel, reread }: Props) {
     return <EmptyState look="panel" icon={ACTION_ICONS.phone} line={callSaid.kind.unapproved} action={<KindsWay />} />;
   return (
     <AddForm
+      asks={false}
       title={words.add.call}
       titledByPanel
       words={{ add: words.add.call }}

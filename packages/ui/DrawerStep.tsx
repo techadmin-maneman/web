@@ -8,9 +8,11 @@
 
 import { useContext, useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Body, Cross, Drawer, StepPlace, useKeptScroll } from "./Drawer.tsx";
+import { Drawer } from "./Drawer.tsx";
+import { Body, Cross, StepPlace, useKeptScroll } from "./drawer-inside.tsx";
 import styles from "./drawer.module.css";
 import { CloseDrawer, useHoldOpen } from "./hold-open.ts";
+import { LeaveFirst, useLeaveFirst } from "./leave-first.tsx";
 import { PanelHead } from "./PanelHead.tsx";
 import { DISMISS } from "./words.ts";
 
@@ -52,21 +54,16 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
   const body = useRef<HTMLDivElement>(null);
   const { open, pressed, held, close } = place;
   const isShown = !place.isUnder(id);
-  const dismiss =
-    props.onClose ??
-    (() => {
-      props.onBack();
-      close();
-    });
-  const ways = useRef({ onBack: props.onBack, dismiss });
-  useLayoutEffect(() => {
-    ways.current = { onBack: props.onBack, dismiss };
-  });
+  const dismiss = () => {
+    props.onBack();
+    close();
+  };
+  const first = useLeaveFirst({ onBack: props.onBack, dismiss: props.onClose ?? dismiss });
   useHoldOpen(props.busy === true);
   useKeptScroll(body, isShown);
   useLayoutEffect(() => {
     const opener = pressed.current;
-    const leave = open(id, ways);
+    const leave = open(id, first);
     if (body.current !== null) body.current.dataset.step = "in";
     const title = document.getElementById(id);
     if (title !== null && body.current?.contains(document.activeElement) !== true) {
@@ -77,11 +74,11 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
       leave();
       giveBack(opener, element);
     };
-  }, [id, open, pressed, element]);
+  }, [id, open, first, pressed, element]);
   return createPortal(
     <div
       className={styles.part}
-      data-drawer-part=""
+      data-drawer-part={id}
       hidden={!isShown}
       // React hands a form's submit on to the drawer the step is written in, whose own form it is not.
       onSubmit={(event) => {
@@ -92,14 +89,16 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
         className={styles.head}
         titleId={id}
         title={props.title}
-        back={{ label: DISMISS.back, held, onBack: props.onBack }}
-        cross={<Cross held={held} onClose={dismiss} />}
+        back={{ label: DISMISS.back, held, onBack: first.onBack }}
+        cross={<Cross held={held} onClose={first.dismiss} />}
         drag={place.drag}
       />
-      <CloseDrawer value={props.onBack}>
-        <Body body={body} onSubmit={props.onSubmit} foot={props.foot}>
-          {props.children}
-        </Body>
+      <CloseDrawer value={first.onBack}>
+        <LeaveFirst value={first.place}>
+          <Body body={body} onSubmit={props.onSubmit} foot={props.foot}>
+            {props.children}
+          </Body>
+        </LeaveFirst>
       </CloseDrawer>
     </div>,
     element,

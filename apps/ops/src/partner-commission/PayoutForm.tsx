@@ -89,6 +89,7 @@ export function PayoutForm(props: {
   const amount = paiseFromRupees(draft.amount);
   return (
     <AddForm
+      asks="saving"
       title={formWords.title(statement.name, props.monthName)}
       words={formWords}
       errors={{ ...errors, amount: partnerCommission.amountUpTo(rupees(props.maxAmount)) }}

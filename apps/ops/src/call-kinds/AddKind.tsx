@@ -89,6 +89,7 @@ export function AddKind(props: {
   return (
     <Drawer title={copy.add} onClose={close}>
       <AddForm
+        asks={false}
         title={copy.add}
         words={{ add: copy.add }}
         errors={copy.errors}
