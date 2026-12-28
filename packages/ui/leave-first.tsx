@@ -122,9 +122,10 @@ function useEntry(place: Place | null, now: RefObject<{ readonly isHeld: boolean
 
 /**
  * Asks before the form this is called in is left with something typed or chosen in it; `asks` says of what, and null
- * where its drawer asks for it, or it is in none. `untouch` once what was typed is sent.
+ * where its drawer asks for it, or it is in none. `isUnsure` where it was sent and no answer came. `untouch` once what
+ * was typed is kept.
  */
-export function useAsksFirst(asks: keyof typeof LEAVING.asks | null, busy: boolean) {
+export function useAsksFirst(asks: keyof typeof LEAVING.asks | null, busy: boolean, isUnsure: boolean) {
   const drawer = useContext(LeaveFirst);
   const place = asks === null ? null : drawer;
   const tellDrawer = useContext(DrawerChanged);
@@ -156,6 +157,7 @@ export function useAsksFirst(asks: keyof typeof LEAVING.asks | null, busy: boole
   const question = go !== null && asks !== null && (
     <ConfirmSheet
       title={LEAVING.asks[asks]}
+      body={isUnsure ? LEAVING.unsure : undefined}
       yes={LEAVING.yes}
       no={LEAVING.no}
       onYes={() => {

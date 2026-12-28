@@ -12,6 +12,7 @@ import { DrawerStep } from "../../packages/ui/DrawerStep.tsx";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { afterSheets, atSheetEntry } from "../../packages/ui/sheetHistory.ts";
+import { go } from "../../packages/ui/router.tsx";
 import { CLOSE, DISMISS, LEAVING } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { twoFrames } from "./render-hook.ts";
@@ -25,8 +26,9 @@ let answers: { ok: true; body: null } | { ok: false; code: string };
 
 type Asks = Parameters<typeof AddForm>[0]["asks"];
 
-/** A drawer holding a form that adds: in the drawer itself or a step of it, gone or kept once it has added. */
-function Adding({ asks, inStep = false, stays = false }: { asks?: Asks; inStep?: boolean; stays?: boolean }) {
+/** A drawer holding a form that adds: in the drawer itself or a step of it, gone or kept once it has added, or moved on from. */
+function Adding(props: { asks?: Asks; inStep?: boolean; stays?: boolean; opens?: string }) {
+  const { asks, inStep = false, stays = false, opens } = props;
   const [isOpen, setIsOpen] = useState(true);
   const [isAdding, setIsAdding] = useState(true);
   if (!isOpen) return null;
@@ -46,7 +48,8 @@ function Adding({ asks, inStep = false, stays = false }: { asks?: Asks; inStep?:
     ...(asks === undefined ? {} : { asks }),
     send: () => Promise.resolve(answers),
     onAdded: () => {
-      if (!stays) close();
+      if (opens !== undefined) go(opens);
+      else if (!stays) close();
     },
     onCancel: inStep ? back : close,
     children: createElement("input", { "aria-label": "Name" }),
@@ -258,6 +261,44 @@ describe("a form that adds, in a drawer", () => {
     draw(null);
     await settle();
     expect(atSheetEntry()).toBe(false);
+  });
+
+  it("says that what was sent with no answer may not be saved, until something is added", async () => {
+    draw(createElement(Adding, { stays: true }));
+    const words = () => document.querySelector("[data-question]")?.textContent ?? "";
+    const askedOfClosing = () => {
+      press(CLOSE);
+      const says = [asked(), words().includes(LEAVING.unsure)];
+      press(LEAVING.no);
+      return says;
+    };
+    type();
+    expect(askedOfClosing()).toEqual([LEAVING.asks.adding, false]);
+    answers = { ok: false, code: "unconfirmed" };
+    await send();
+    expect(askedOfClosing()).toEqual([LEAVING.asks.adding, true]);
+    answers = { ok: false, code: "refused" };
+    await send();
+    expect(askedOfClosing()).toEqual([LEAVING.asks.adding, true]);
+    answers = { ok: true, body: null };
+    await send();
+    type();
+    expect(askedOfClosing()).toEqual([LEAVING.asks.adding, false]);
+  });
+
+  it("moves on to what it added on a phone, one Back from the page it was over", async () => {
+    asPhone();
+    window.history.pushState(null, "", "/alerts");
+    draw(createElement(Adding, { opens: "/alerts/1" }));
+    await settle();
+    type();
+    await send();
+    await settle();
+    expect(window.location.pathname).toBe("/alerts/1");
+    draw(null);
+    await settle();
+    await pageBack();
+    expect([window.location.pathname, atSheetEntry()]).toEqual(["/alerts", false]);
   });
 
   it("says a change is not saved, and asks nothing where its drawer does", () => {

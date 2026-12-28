@@ -179,6 +179,8 @@ export const DISMISS = { cancel: "Cancel", keep: "Keep it", back: "Back" } as co
 /** Asked before a form is left with something typed in it (./leave-first.tsx): one that adds, or one that changes. */
 export const LEAVING = {
   asks: { adding: "Leave without adding?", changing: "Leave without saving?" },
+  /** Beneath either, where it was sent and no answer came. */
+  unsure: "What you typed may not be saved.",
   yes: "Leave",
   no: "Keep editing",
 } as const;

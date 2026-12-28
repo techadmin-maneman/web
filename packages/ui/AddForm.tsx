@@ -46,7 +46,8 @@ export function AddForm<Body>(props: {
   const inDrawer = useContext(InDrawer);
   const id = useId();
   const [busy, once] = useOneAtATime();
-  const first = useAsksFirst(asks === false || !inDrawer ? null : asks, busy);
+  const [isUnsure, setIsUnsure] = useState(false);
+  const first = useAsksFirst(asks === false || !inDrawer ? null : asks, busy, isUnsure);
   const missing = [props.missing ?? []].flat().join(" ");
   const [refused, setFailed] = useState<Failure | null>(null);
   const [incomplete, setIncomplete] = useState(false);
@@ -61,10 +62,15 @@ export function AddForm<Body>(props: {
       if (missing !== "") return;
       const answer = await props.send();
       if (!answer.ok) {
+        // Until something is added: a second try refused does not say the first was.
+        if (answer.code === "unconfirmed") setIsUnsure(true);
         setFailed(answer);
         return;
       }
+      setIsUnsure(false);
       first.untouch();
+      // Its entry in the history is on its way out before a move to what was added, which waits for it.
+      await Promise.resolve();
       await props.onAdded(answer.body);
     });
   const actions = (
