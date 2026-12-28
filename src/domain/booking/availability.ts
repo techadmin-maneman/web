@@ -20,11 +20,12 @@ import type { Fitting } from "./occupancy.ts";
 import { missedDayOver, todayStartsOf } from "../visits/visit-begun.ts";
 
 /**
- * The client ?1's visit booked and still to happen: not one nobody arrived at, once its day is over (missedDayOver).
- * ?2 is the start of today in India.
+ * The client's visit `a` booked and still to happen: not one nobody arrived at, once its day is over (missedDayOver).
+ * `todayStarts` is the start of today in India.
  */
-const STILL_TO_HAPPEN = `a.person_id = ?1 AND a.deleted_at IS NULL
-  AND ${statusIn("a.status", VISIT_LIVE)} AND NOT ${missedDayOver("a", "?2")}`;
+const stillToHappen = (person: string, todayStarts: string): string => `a.person_id = ${person} AND a.deleted_at IS NULL
+  AND ${statusIn("a.status", VISIT_LIVE)} AND NOT ${missedDayOver("a", todayStarts)}`;
+const STILL_TO_HAPPEN = stillToHappen("?1", "?2");
 
 const PAID_HOLD = paidNotBooked("slot_holds");
 
@@ -216,6 +217,25 @@ export async function nextToCome(db: D1Database, personId: string, now: Date): P
     .first<string | null>("start");
   return start === null ? null : new Date(start);
 }
+
+/**
+ * Whether the hold `hold`, of a demo or a one visit and no move, would be their second: another is to come, as liveVisitOf
+ * reads it. Asked in the write that confirms the hold, since two bookings at one moment each find none before it.
+ */
+export const secondDemoSql = (hold: string, todayStarts: string): string => {
+  const isDemo = (of: string): string => `(${of}.type = 'consultation' OR ${of}.one_visit = 1)`;
+  return `(${hold}.moves_appointment_id IS NULL AND ${isDemo(hold)} AND (
+    EXISTS (SELECT 1 FROM appointments a WHERE ${stillToHappen(`${hold}.person_id`, todayStarts)}
+      AND (a.type = 'consultation' OR a.one_visit = 'booked'))
+    OR EXISTS (SELECT 1 FROM slot_holds other WHERE other.person_id = ${hold}.person_id AND other.id <> ${hold}.id
+      AND ${paidNotBooked("other")} AND ${isDemo("other")})))`;
+};
+
+/** Refuses the batch where the hold just made and confirmed would be their second demo: a hold is never without its person. */
+export const noSecondDemo = (db: D1Database, holdId: string, now: Date): D1PreparedStatement =>
+  db
+    .prepare(`UPDATE slot_holds SET person_id = NULL WHERE id = ?1 AND ${secondDemoSql("slot_holds", "?2")}`)
+    .bind(holdId, todayStartsOf(now));
 
 interface WindowOffer {
   readonly window: BookingWindow;

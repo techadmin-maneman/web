@@ -3,7 +3,7 @@
 // itself; holds nobody is paying for are let go first. A start a draft's move makes room for (./make-room.ts) is held
 // with that move in the same batch, so a draft fixed or moved meanwhile fails the hold, which tries the next taker.
 
-import { failedUniqueOn } from "../../lib/d1-errors.ts";
+import { failedNotNullOn, failedUniqueOn } from "../../lib/d1-errors.ts";
 import { graceEnds, ownUnpaid } from "./hold-stages.ts";
 import { PAYMENT_GRACE_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
 import { isAFitting, type VisitType } from "../../config/visit-types.ts";
@@ -25,6 +25,7 @@ import { insertRow, type SqlValue } from "../../lib/sql.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import type { Room } from "./make-room.ts";
 import { draftChanged, draftMove, startOf } from "./draft-moves.ts";
+import { noSecondDemo } from "./availability.ts";
 
 /**
  * What a hold is for: its service's kind and tier, and the length it is held and booked for, copied onto the hold as
@@ -274,6 +275,10 @@ function roomMade(
   };
 }
 
+/** Booked at once, with nothing to pay first, so that its hold is confirmed as it is made. */
+const isBookedAtOnce = ({ from, payByLink }: HoldInput): boolean =>
+  (from === "site" || from === "whatsapp") && payByLink !== true;
+
 /** The hold's row: the service, the day, the technician and its start, the price, and the terms it is sold under. */
 function holdRow(
   input: HoldInput,
@@ -288,8 +293,7 @@ function holdRow(
   },
 ): Record<string, SqlValue> {
   const { personId, service, date, window, price, moves, useCredit = false, oneVisit = false, from = "app" } = input;
-  const bookedAtOnce = (from === "site" || from === "whatsapp") && input.payByLink !== true;
-  const confirmedAt = bookedAtOnce ? hold.at : null;
+  const confirmedAt = isBookedAtOnce(input) ? hold.at : null;
   return {
     id: hold.id,
     person_id: personId,
@@ -336,7 +340,7 @@ function holdRow(
  * after it (src/domain/booking/technician-rotation.ts), but for the technician at the door booking it there. Where
  * Google is on, the drives either side are checked first.
  * Holds nobody is paying for are let go first. A start only a draft's move makes room for is held with that move
- * (./make-room.ts). Null when nobody is free, or the day is blacked out. The hold waits `holdSeconds` for payment, and
+ * (./make-room.ts). Null when nobody is free, the day is blacked out, or it is a demo booked at once and they have one by now. The hold waits `holdSeconds` for payment, and
  * keeps its time for `graceSeconds` after, both as ops set them when it is made.
  */
 export async function holdSlot({
@@ -388,9 +392,11 @@ export async function holdSlot({
         ...(making === null ? [] : [making.after(id)]),
         ...heldAddOns(db, id, input.addOns ?? []),
         ...(input.afterHold?.(id) ?? []),
+        ...(isBookedAtOnce(input) ? [noSecondDemo(db, id, now)] : []),
       ]);
       return { id, service, date, window: held.window, technician, startUnit: start, startsAt, price, expiresAt };
     } catch (error) {
+      if (failedNotNullOn(error, "slot_holds.person_id")) return null;
       // Another hold took this technician's time, or changed their day, or the draft making room was fixed or moved,
       // between the look and the write: the next one, then. Any other failure, a new number's person written twice at
       // once say, is not a lost window.

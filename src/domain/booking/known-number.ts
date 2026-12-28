@@ -4,7 +4,8 @@
 // pay for, at the same time.
 
 import { HOUR_MS } from "../../lib/durations.ts";
-import type { Address } from "../clients/profile.ts";
+import { type Address, currentAddress } from "../clients/profile.ts";
+import { type Pincode, pincodeOf } from "../clients/service-area.ts";
 import type { Plan } from "../../policy/one-visit.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { notBookedFromSite } from "../../policy/site-booking.ts";
@@ -25,6 +26,25 @@ interface Known {
   readonly addressOutsideArea: boolean;
   /** The place typed, as any booking is answered it. */
   readonly area: string;
+}
+
+/**
+ * The address on the account of a number we know and its pincode, none for a new number, and what is known of them; `area`
+ * is the place typed.
+ */
+export async function whoIsKnown(
+  db: D1Database,
+  knownId: string | null,
+  area: string,
+): Promise<{ readonly saved: Address | null; readonly savedPincode: Pincode | null; readonly known: Known | null }> {
+  const saved = knownId === null ? null : await currentAddress(db, knownId);
+  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
+  const addressOutsideArea = saved !== null && savedPincode?.served !== 1;
+  return {
+    saved,
+    savedPincode,
+    known: knownId === null ? null : { personId: knownId, saved, addressOutsideArea, area },
+  };
 }
 
 /** The visit a plan books, of which a client has one at a time. */
@@ -142,4 +162,19 @@ export async function answerKnownNumber(
   await tellPrivately(form, personId, notBooked.reason);
   form.log.info("consultation_not_booked", { reason: notBooked.reason, one_visit: request.plan === "one_visit" });
   return { ok: true, state: "not_booked", personId, ...notBooked };
+}
+
+/**
+ * What a known number whose time was refused is answered: that it was taken, or, of a demo, the one they have by now, which
+ * is refused as taken is where another of theirs was booked since they were looked up (secondDemoSql).
+ */
+export async function takenOrTheirSecond(
+  form: FormRequest,
+  request: ConsultationRequest,
+  known: Known,
+  refused: Refusal,
+): Promise<Booked | NotBooked | Refusal> {
+  if (refused.code !== "taken" || request.plan === "own_patch") return refused;
+  const answered = await answerKnownNumber(form, request, known);
+  return answered.ok && answered.state === "may_book" ? refused : answered;
 }
