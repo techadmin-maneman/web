@@ -123,7 +123,8 @@ export const tookBesideSql = (s: string): string =>
          OR (${s}.event NOT IN ${BY_DAY} AND (${whileHad(`${s}.came_at`)} OR ${whileHad("o.moment_at")})))
        AND (o.started_at >= ${s}.came_at OR ${s}.event IN ${BY_DAY} OR ${followsMove("o", s)})
        AND (o.event = ${s}.event OR ${s}.event IN ('visit_booked', 'visit_moved'))
-       AND (o.counted_from = ${s}.counted_from OR ${followsMove("o", s)} OR (json_each.value ->> '$.alike' = 0
+       AND (o.counted_from = ${s}.counted_from OR ${followsMove("o", s)}
+         OR (${s}.subject_kind = 'lead' AND o.subject_id = ${s}.subject_id AND o.counted_from > ${s}.counted_from) OR (json_each.value ->> '$.alike' = 0
          AND (o.subject_id = ${s}.subject_id OR ${s}.event = 'own_patch_marked'
            OR (${s}.event = 'credits_ending' AND (o.moment_at = ${s}.counted_from OR o.counted_from = ${s}.moment_at))))))`;
 

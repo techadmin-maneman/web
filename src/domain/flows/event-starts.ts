@@ -46,7 +46,8 @@ const IN_ITS_TIME = `NOT ${tookBesideSql("r")}
  * Who starts flow ?1 by what was recorded from `from` on, while version ?2 was in force. Once a person, or once a
  * subject, is once in the flow, whichever of its starts they came by. Whoever it is for is asked as they stand
  * now. Nothing that happened is undone, so a start is taken once for good, and none from before the last that began
- * them anew. Null where nothing it starts from is read.
+ * them anew. A lead dated back, as an earlier call of theirs is read only later, is the start it was. Null where
+ * nothing it starts from is read.
  */
 export async function startsFrom(
   { starts, only_for: onlyFor }: Pick<FlowDefinition, "starts" | "only_for">,
@@ -63,7 +64,7 @@ export async function startsFrom(
   }
   if (read.length === 0) return null;
   const anew = starts.flatMap(({ event, often }) => (often === "anew" ? [event] : []));
-  const taken = `(h.counted_from = r.counted_from
+  const taken = `(h.counted_from = r.counted_from OR (r.subject_kind = 'lead' AND h.counted_from > r.counted_from)
     OR (h.event IN (${anew.map((event) => `'${event}'`).join(", ")}) AND h.moment_at > r.came_at))`;
   return {
     sql: `SELECT n.person_id, n.subject_kind, n.subject_id, n.event, n.counted_from, n.moment_at, n.came_at

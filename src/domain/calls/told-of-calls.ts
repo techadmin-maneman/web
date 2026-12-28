@@ -19,10 +19,14 @@ export interface CallToUs extends CameToUs {
   readonly seconds: number;
 }
 
-/** The columns of each, of the row `c` of `calls`. */
+/**
+ * The columns of each, of the row `c` of `calls`. The lead is of the call that ended at its date; one made while a call went on
+ * is dated by when that began, and is that call's own unless an earlier one was given it since.
+ */
 export const cameToUsSql = (c: string): string =>
   `${c}.passed, ${c}.told_problem, EXISTS (SELECT 1 FROM leads l JOIN calls made ON made.id = l.id
-     WHERE l.person_id = ${c}.person_id AND l.created_at = ${c}.ended_at) AS new_lead`;
+     WHERE l.person_id = ${c}.person_id AND (l.created_at = ${c}.ended_at OR (l.id = ${c}.id AND NOT EXISTS (
+       SELECT 1 FROM calls first WHERE first.person_id = l.person_id AND first.ended_at = l.created_at)))) AS new_lead`;
 export const toldToUsSql = (c: string): string => `${c}.result, ${c}.note AS text, ${c}.seconds, ${cameToUsSql(c)}`;
 
 export interface CameToUsRow {

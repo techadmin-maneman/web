@@ -91,11 +91,15 @@ export const notContactable = (db: D1Database, personId: string, at: Date): D1Pr
 export const knownSince = (db: D1Database, personId: string, at: Date): D1PreparedStatement =>
   db.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1 AND created_at > ?2").bind(personId, at.toISOString());
 
+/** Whether a call made the lead `lead`, which has its ID: one settled, or one to us that is still to be. */
+export const madeByCallSql = (lead: string): string =>
+  `(EXISTS (SELECT 1 FROM calls made WHERE made.id = ${lead}.id) OR EXISTS (SELECT 1 FROM calls_to_us heard WHERE heard.id = ${lead}.id))`;
+
 /** The same, for a batch that makes their lead by that call: refused with it where another call of theirs has made one. */
 export const knownSinceCall = (db: D1Database, personId: string, at: Date): D1PreparedStatement =>
   db
     .prepare(
-      `UPDATE people SET created_at = IIF(EXISTS (SELECT 1 FROM leads l JOIN calls c ON c.id = l.id WHERE l.person_id = ?1),
+      `UPDATE people SET created_at = IIF(EXISTS (SELECT 1 FROM leads l WHERE l.person_id = ?1 AND ${madeByCallSql("l")}),
          NULL, MIN(created_at, ?2)) WHERE id = ?1`,
     )
     .bind(personId, at.toISOString());
