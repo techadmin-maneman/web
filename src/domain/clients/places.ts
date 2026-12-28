@@ -5,6 +5,7 @@
 // reads it. The subqueries name their tables `place_…`, so they never shadow the alias of the row they read.
 
 import type { PlacesReached } from "../../policy/access.ts";
+import { whoCalledSql } from "../../lib/second-numbers.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 
 const pincodeCity = (pincode: string): string =>
@@ -163,6 +164,12 @@ const RECORD_PLACES = {
   number_change: { table: "number_change_requests", city: cityOfItsClient },
   deletion_request: { table: "deletion_requests", city: cityOfItsClient },
   call: { table: "calls", city: cityOfItsClient },
+  // What was said yes to on a call, settled or not: its person's.
+  call_yes: {
+    table: `(SELECT c.id, c.person_id FROM calls c
+      UNION ALL SELECT h.id, ${whoCalledSql("h")} FROM calls_to_us h WHERE h.settled_at IS NULL)`,
+    city: cityOfItsClient,
+  },
   call_ask: { table: "call_asks", city: cityOfItsClient },
   referral: { table: "referral_attributions", city: (row) => clientCity(`${row}.referred_person_id`) },
   consultation_request: { table: "consultation_requests", city: (row) => pincodeCity(`${row}.pincode`) },

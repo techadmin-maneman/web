@@ -30,13 +30,16 @@ const notClosedSql = (group: CallGroup, c: string, from: string): string =>
     : `NOT EXISTS (SELECT 1 FROM calls told JOIN task_closures t ON t.task_group = '${group}' AND t.subject_id = told.id
          WHERE told.person_id = ${c}.person_id AND (told.id = ${c}.id OR t.closed_at >= COALESCE(${c}.settled_at, ${from})))`;
 
+/** Whether a call logged with the person whose ID `person` is reached them, at `from` or since. */
+export const reachedSinceSql = (person: string, from: string): string =>
+  `EXISTS (SELECT 1 FROM lead_contacts l WHERE l.person_id = ${person} AND l.at >= ${from} AND l.outcome IN (${reachedThem}))`;
+
 /**
  * That call `c` is left to Care: its person has not asked us to stop, and since `from` nobody has reached them, nor closed
  * its task.
  */
 export const leftToCareSql = (group: CallGroup, c: string, from: string): string =>
-  `${mayHearSql(group, c, from)} AND NOT EXISTS (SELECT 1 FROM lead_contacts l
-       WHERE l.person_id = ${c}.person_id AND l.at >= ${from} AND l.outcome IN (${reachedThem}))
+  `${mayHearSql(group, c, from)} AND NOT ${reachedSinceSql(`${c}.person_id`, from)}
      AND ${notClosedSql(group, c, from)}`;
 
 /** Whether they answered the call `c` and nobody can tell what they said: it may have been not to be called again. */

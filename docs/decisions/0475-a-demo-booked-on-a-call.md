@@ -37,3 +37,4 @@ before they hang up, by the rules the console books by, and never twice.
   again, and one call alone says that it made the lead.
 - The Timeline tells the same answer said again on one call once. The ledger and the data export have every row.
 - A booking answered `not_yet` that then fails is only logged, as `call_booking_late`.
+- A visit is moved on a call by [ADR 0476](0476-a-visit-moved-on-a-call.md).

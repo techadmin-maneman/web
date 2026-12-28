@@ -135,6 +135,8 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   message_undelivered: "clients_care",
   asked_for_person: "clients_care",
   told_problem: "clients_care",
+  told_booked: "clients_care",
+  told_moved: "clients_care",
   call_not_known: "clients_care",
   erasure_follow_up: "clients_care",
   low_rating: "clients_care",

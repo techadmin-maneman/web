@@ -12,6 +12,7 @@ const REFERS_TO: Readonly<Record<string, string>> = {
   person_id: "people",
   appointment_id: "appointments",
   visit_id: "appointments",
+  call_id: "calls",
 };
 
 /** What is between the brackets of the subselect a query calls `alias`. */
@@ -37,7 +38,10 @@ describe("the city a task is in", () => {
   it.each([...QUEUES, ...STAFF_TASK_QUEUES].map(({ group, sql }) => [group, sql] as const))(
     "is read from the record the queue names: %s",
     (group, sql) => {
-      const read = /FROM (\w+) place_record/.exec(taskWithinReach(group, "t.id", "?1"))?.[1];
+      const reach = taskWithinReach(group, "t.id", "?1");
+      // One whose rows are in two tables is read from both, by the first here.
+      const read = (/FROM (\w+) place_record/.exec(reach) ??
+        /FROM \(SELECT \w+\.id, \w+\.person_id FROM (\w+)/.exec(reach))?.[1];
       expect(read).toBeDefined();
       expect(read).toBe(tableNamed(sql));
     },

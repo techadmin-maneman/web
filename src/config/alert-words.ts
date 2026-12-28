@@ -318,6 +318,9 @@ export const ALERT_WORDS = {
   calls_to_us_not_listed: () =>
     'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour we have not been able to go ' +
     "through its list of the calls made to us, so the newest calls are not on the console yet.",
+  call_yes_not_kept: () =>
+    'Call them (runbook, "Calls made to us"): they were told on a call that WhatsApp will confirm a visit, and we could not ' +
+    "keep which. Look at whether it is booked, or moved, first.",
   call_lookup_address: () =>
     'Look at who sent our token (runbook, "Calls made to us"): a question about a call came with it from an ' +
     "address the call provider does not name, and was refused.",

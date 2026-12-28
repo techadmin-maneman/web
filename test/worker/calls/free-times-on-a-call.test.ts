@@ -59,15 +59,13 @@ describe("whose call it is", () => {
     ["is another provider's", "UPDATE calls_to_us SET provider = 'sparrow'"],
     ["was left to Care since", `UPDATE calls_to_us SET let_go_by = '${PERSON}'`],
     ["was nobody's to begin with", "UPDATE calls_to_us SET mobile_e164 = NULL"],
-    ["is of a kind that books nothing", "UPDATE call_agents SET kind_version = 1"],
-    ["is of a kind that only moves visits", "MOVES"],
+    ["is of a kind that books nothing", "NOTHING"],
   ])("is nobody's where a call to us %s", async (_, sql) => {
     const reference = await rings();
-    if (sql === "MOVES") {
-      await approve("calls_to_us", { books: "move" });
+    if (sql === "NOTHING") {
+      await approve("calls_to_us", { books: "none" });
       await run("UPDATE calls_to_us SET kind_version = kind_version + 1");
-    } else if (sql.startsWith("UPDATE call_agents")) await run("UPDATE calls_to_us SET kind_version = 1");
-    else await run(sql);
+    } else await run(sql);
     expect(await asks(reference)).toEqual(CARE);
   });
 

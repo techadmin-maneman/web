@@ -26,6 +26,7 @@ import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import type { Room } from "./make-room.ts";
 import { draftChanged, draftMove, startOf } from "./draft-moves.ts";
 import { noSecondDemo } from "./availability.ts";
+import { movedSinceRead } from "./move-order.ts";
 
 /**
  * What a hold is for: its service's kind and tier, and the length it is held and booked for, copied onto the hold as
@@ -100,8 +101,8 @@ export interface HoldInput {
   addOns?: readonly AddOn[];
   /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
-  /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
-  moves?: { readonly visit: Moving; readonly kind: "move" | "replace" };
+  /** A move in place, which keeps its technician, on a call only `from` the start it was seen at; or a new visit replacing it. */
+  moves?: { readonly visit: Moving; readonly kind: "move" | "replace"; readonly from?: Date };
   /**
    * Where it is held. In the app the client's other unpaid holds are let go. The site lets none of theirs go,
    * and books its free consultation at once, so its hold is confirmed as it is made; so is the form's inside WhatsApp.
@@ -337,10 +338,10 @@ function holdRow(
  * Holds the start the client chose, or the best start in their window, with whoever it costs least
  * (./start-offers.ts, src/policy/allotment.ts), never the technician who took the client's visit just before or just
  * after it (src/domain/booking/technician-rotation.ts), but for the technician at the door booking it there. Where
- * Google is on, the drives either side are checked first.
- * Holds nobody is paying for are let go first. A start only a draft's move makes room for is held with that move
- * (./make-room.ts). Null when nobody is free, the day is blacked out, or it is a demo booked at once and they have one by now. The hold waits `holdSeconds` for payment, and
- * keeps its time for `graceSeconds` after, both as ops set them when it is made.
+ * Google is on, the drives either side are checked first. Holds nobody is paying for are let go first. A start only a draft's
+ * move makes room for is held with that move (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo
+ * booked at once and they have one by now, or the visit a call moves is not as it was seen.
+ * The hold waits `holdSeconds` for payment, and keeps its time for `graceSeconds` after, both as ops set them when it is made.
  */
 export async function holdSlot({
   db,
@@ -366,8 +367,7 @@ export async function holdSlot({
     reading,
   ]);
 
-  const at = now.toISOString();
-  const expiresAt = new Date(now.getTime() + holdSeconds * 1000).toISOString();
+  const [at, expiresAt] = [now.toISOString(), new Date(now.getTime() + holdSeconds * 1000).toISOString()];
   const roadFits = await roadCheck(db, { input, now, inputs, drives: drives ?? null, candidates });
   for (const { technician, time, startsAt, revision, room } of candidates) {
     if (!(await roadFits(technician.id, time, room))) continue;
@@ -391,6 +391,7 @@ export async function holdSlot({
         ...(making === null ? [] : [making.after(id)]),
         ...heldAddOns(db, id, input.addOns ?? []),
         ...(input.afterHold?.(id) ?? []),
+        ...(input.moves?.from === undefined ? [] : [movedSinceRead(db, id, input.moves.from)]),
         ...(isBookedAtOnce(input) ? [noSecondDemo(db, id, now)] : []),
       ]);
       return { id, service, date, window: held.window, technician, startUnit: start, startsAt, price, expiresAt };

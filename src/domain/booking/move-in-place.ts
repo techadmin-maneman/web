@@ -12,6 +12,10 @@ import { type ConfirmOptions, type HoldRow, type Confirmed, type BookingContext 
 import { giveBack, AUTO_REFUND_NOTES, autoRefundMarked, giveBackUnkept } from "./give-back.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
+import { ASSISTANT } from "../leads/call-lead.ts";
+import { auditStatement } from "../platform/audit.ts";
+import { movableBy } from "./move-order.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 
 interface VisitToMove {
@@ -21,19 +25,43 @@ interface VisitToMove {
   technician_draft: number;
 }
 
-/**
- * Moves the visit to the hold's time, with the hold's technician, its own or another in its city; its payment carries
- * over, and a late fee is kept.
- */
+/** How many times a visit that changes as it is moved is looked at again, before the half-hour pass has the hold. */
+const MOVE_TRIES = 3;
+
+/** Moves the visit to the hold's time, or lets the hold go where the visit can no longer take it. */
 export async function moveInPlace(context: BookingContext, hold: HoldRow): Promise<Confirmed> {
+  for (let tries = 0; tries < MOVE_TRIES; tries += 1) {
+    const moved = await tryMoveInPlace(context, hold);
+    if (moved !== "changed") return moved;
+  }
+  throw new Error("the visit kept changing as it was moved");
+}
+
+/** The assistant's entry for a move it made on a call, written with the move itself. */
+function movedOnCall({ db, now, requestId }: BookingContext, hold: HoldRow, visitId: string): D1PreparedStatement[] {
+  if (hold.call_id === null) return [];
+  const entry = {
+    ...({ surface: "ops", actor: ASSISTANT, action: "visit.move", requestId: requestId ?? null } as const),
+    ...{ subject: { kind: "person", id: hold.person_id } as const },
+    detail: { hold_id: hold.id, visit: visitId, call: hold.call_id },
+  };
+  return [auditStatement(db, entry, now)];
+}
+
+/**
+ * One try: the visit takes the hold's technician, its own or another in its city; its payment carries over, and a late fee
+ * is kept. "changed" where the visit is no longer as it was looked at, with nothing written.
+ */
+async function tryMoveInPlace(context: BookingContext, hold: HoldRow): Promise<Confirmed | "changed"> {
   const { db, now } = context;
   const options: ConfirmOptions = context;
+  const saidAt = hold.confirmed_at ?? hold.created_at;
   const visit = await db
     .prepare(
       `SELECT a.id, a.window_start, a.technician_id, a.technician_draft FROM appointments a
-       WHERE a.id = ?1 AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.deleted_at IS NULL AND NOT ${visitBegun("a")}`,
+       WHERE a.id = ?1 AND ${movableBy("?2")}`,
     )
-    .bind(hold.moves_appointment_id)
+    .bind(hold.moves_appointment_id, saidAt)
     .first<VisitToMove>();
   if (visit === null) return moveRefused(context, hold);
   if (!(await takesHeldTime(db, hold, visit, now))) return moveOvertaken(context, hold);
@@ -51,7 +79,28 @@ export async function moveInPlace(context: BookingContext, hold: HoldRow): Promi
     kind: "reschedule_confirmation",
     now,
   });
-  await db.batch([
+  const writes = [
+    // Ahead of the visit's own change, whose start it reads: it refuses the batch where the visit is not as looked at.
+    db
+      .prepare(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, kept_amount,
+           payment_id, hold_id, created_at)
+         VALUES (?2, (SELECT a.id FROM appointments a WHERE a.id = ?3 AND a.window_start = ?6 AND ${movableBy("?11")}),
+           ?4, 'moved', ?5, ?6, ?7, ?8, ${lateFee}, ?9, ?10)`,
+      )
+      .bind(
+        hold.razorpay_order_id,
+        crypto.randomUUID(),
+        visit.id,
+        hold.person_id,
+        hold.amount > 0 ? "late" : "free",
+        visit.window_start,
+        start.toISOString(),
+        hold.amount,
+        hold.id,
+        at,
+        saidAt,
+      ),
     db
       // The client chose this time, so their notice counts from it, however ops had moved the visit before.
       .prepare(
@@ -70,27 +119,16 @@ export async function moveInPlace(context: BookingContext, hold: HoldRow): Promi
          WHERE razorpay_order_id = ?1 AND appointment_id IS NULL`,
       )
       .bind(hold.razorpay_order_id, visit.id, at),
-    db
-      .prepare(
-        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, kept_amount,
-           payment_id, hold_id, created_at)
-         VALUES (?2, ?3, ?4, 'moved', ?5, ?6, ?7, ?8, ${lateFee}, ?9, ?10)`,
-      )
-      .bind(
-        hold.razorpay_order_id,
-        crypto.randomUUID(),
-        visit.id,
-        hold.person_id,
-        hold.amount > 0 ? "late" : "free",
-        visit.window_start,
-        start.toISOString(),
-        hold.amount,
-        hold.id,
-        at,
-      ),
     message.statement,
+    ...movedOnCall(context, hold, visit.id),
     ...visitUpkeep(db, { visits: [visit.id] }, at),
-  ]);
+  ];
+  try {
+    await db.batch(writes);
+  } catch (error) {
+    if (failedNotNullOn(error, "visit_changes.appointment_id")) return "changed";
+    throw error;
+  }
   await options.notify?.(message.id);
   return "booked";
 }
@@ -133,7 +171,10 @@ export async function replacesBegunVisit(db: D1Database, hold: HoldRow): Promise
   return hasBegun(db, hold.moves_appointment_id);
 }
 
-/** Lets a move's hold go, and gives its payment back, since the visit it moves can no longer be changed. */
+/**
+ * Lets a move's hold go, and gives its payment back, since the visit it moves can no longer be changed, or was moved by one
+ * they asked for later. Told only where money went back.
+ */
 export async function moveRefused(context: BookingContext, hold: HoldRow): Promise<Confirmed> {
   await giveBackUnkept(context, hold, "not_movable");
   return hold.amount > 0 ? "refunded" : "lapsed";

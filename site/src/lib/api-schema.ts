@@ -4675,7 +4675,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * The calling provider asks for free times for a demo, during a call
+         * The calling provider asks for free times, for a demo or to move their visit, during a call
          * @description The token as "Authorization: Bearer <token>". The body is { reference, pincode?, day? }: the reference the call was given, and what the person said. One that is empty or cannot be read is as one left out.
          */
         post: {
@@ -4687,7 +4687,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care */
+                /** @description times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. Where the kind of call moves visits, visit is the one to be moved, and late and no_visit are as for a move. not_yet: too late to say. call_care: pass them to Care */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4763,6 +4763,81 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnswerOnCall"];
+                    };
+                };
+                /** @description unauthorized: the token is wrong, or it came from another address */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unauthorized";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hooks/calls/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The calling provider asks for their visit to be moved, during a call
+         * @description As for a demo. The body is { reference, day, time, messages? }: the start they said yes to. It is moved only where that costs nothing. Asked again it is moved once, and of two moves the one asked for last stands.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5467,7 +5542,7 @@ export interface components {
         };
         AnswerOnCall: {
             /** @enum {string} */
-            answer: "times" | "not_free" | "no_times" | "need_pincode" | "not_served" | "has_visit" | "not_yet" | "call_care" | "booked" | "need_name";
+            answer: "times" | "not_free" | "no_times" | "need_pincode" | "not_served" | "has_visit" | "not_yet" | "call_care" | "booked" | "need_name" | "moved" | "late" | "no_visit";
             times?: components["schemas"]["TimeSaidOnCall"][];
             visit?: components["schemas"]["TimeSaidOnCall"];
             area?: string | null;

@@ -96,7 +96,8 @@ export const READ_CAP = 2000;
 
 /**
  * The visit a task settled on the dispatch board is about, so the task links to it there: a move's visit, found by
- * the move, a technician's ask to move one, found by the ask, and a job on leave, which is the task's own row. A move
+ * the move, a technician's ask to move one, found by the ask, a job on leave, which is the task's own row, and the one
+ * somebody was told is moved, in its facts. A move
  * also carries its client's mobile, for the call, as a patch ending soon or due its service, a lead to contact and what the
  * assistant's calls leave Care do, and a task about someone with no name theirs, to name them by.
  */
@@ -105,10 +106,10 @@ const BOARD_VISIT = `
   LEFT JOIN reschedule_requests rr ON t."group" = 'reschedule_request' AND rr.id = t.id
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
     CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun',
-      'late_for_next_visit') THEN t.id END)
+      'late_for_next_visit') THEN t.id WHEN t."group" = 'told_moved' THEN json_extract(t.facts, '$.visit_id') END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
     WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up',
-      'asked_for_person', 'told_problem', 'call_not_known') THEN t.person_id END
+      'asked_for_person', 'told_problem', 'told_booked', 'told_moved', 'call_not_known') THEN t.person_id END
   LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;
 
 /**

@@ -2,6 +2,8 @@
 // booking-on-a-call.test.ts): our line, somebody on it, and the question as the provider puts it. Everyone is made up.
 
 import { env } from "cloudflare:workers";
+import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
+import { createLogger } from "../../../src/log.ts";
 import { IMRAN, technician } from "../booking/client-booking-fixtures.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -54,6 +56,16 @@ export async function rings(from: string | null = MOBILE): Promise<string> {
   await lineToUs().rings("theirs", from);
   return `${(await env.DB.prepare("SELECT id FROM calls_to_us").first<string>("id")) ?? ""}.0`;
 }
+/** Whoever is on the call erased, as the console does it. */
+export function erase(db = env.DB) {
+  const { payments, alertOnce } = fakeDependencies();
+  const audit = {
+    ...({ surface: "ops", actor: { kind: "system", id: "test" }, action: "person.erase", requestId: null } as const),
+    subject: { kind: "person", id: PERSON } as const,
+  };
+  const options = { audit, payments, alertOnce, calling: null, requestId: "r", now: NOW, log: createLogger() };
+  return eraseAndQueue({ ...env, DB: db, CRM_QUEUE: fakeQueue() }, PERSON, options);
+}
 /** We call them, on the first try; what the provider hands back. */
 export async function calls(person = PERSON): Promise<string> {
   await approve("demo_booking", { books: "demo" });
@@ -77,7 +89,7 @@ export interface By {
 export const crm = fakeQueue();
 export const alerts: string[] = [];
 export async function asksWith(
-  what: "times" | "demo",
+  what: "times" | "demo" | "move",
   body: string,
   { token = TOKEN, address = ITS_ADDRESS, isOn = true, db, now = NOW, clock = () => now }: By = {},
 ) {

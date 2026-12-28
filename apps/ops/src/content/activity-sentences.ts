@@ -698,6 +698,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "booking.give_back": "released an unpaid booking for {name}",
   "booking.link_resend": "sent a payment link to {name} again",
   "visit.book": "booked a visit for {name}",
+  "visit.move": "moved a visit for {name}",
   "visit.move_accepted": "accepted a new day for {name}",
   "visit.cancel": "cancelled a visit for {name}",
   "visit.close": "closed a visit by hand for {name}",

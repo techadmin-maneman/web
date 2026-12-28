@@ -6129,9 +6129,9 @@ The calling provider asks who is calling us, before its agent speaks
 
 ### POST /api/hooks/calls/times
 
-The calling provider asks for free times for a demo, during a call
+The calling provider asks for free times, for a demo or to move their visit, during a call
 
-**200**: times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care
+**200**: times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. Where the kind of call moves visits, visit is the one to be moved, and late and no_visit are as for a move. not_yet: too late to say. call_care: pass them to Care
 
 ```json
 {
@@ -6216,6 +6216,90 @@ The calling provider asks for free times for a demo, during a call
 The calling provider asks for a demo to be booked, during a call
 
 **200**: booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since
+
+```json
+{
+  "$ref": "#/components/schemas/AnswerOnCall"
+}
+```
+
+**401**: unauthorized: the token is wrong, or it came from another address
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unauthorized"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/hooks/calls/move
+
+The calling provider asks for their visit to be moved, during a call
+
+**200**: moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times
 
 ```json
 {
@@ -8924,7 +9008,10 @@ The calling provider asks for a demo to be booked, during a call
         "not_yet",
         "call_care",
         "booked",
-        "need_name"
+        "need_name",
+        "moved",
+        "late",
+        "no_visit"
       ]
     },
     "times": {

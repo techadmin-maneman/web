@@ -241,6 +241,20 @@ describe("alertOnce", () => {
     expect(await stored()).toEqual([]);
   });
 
+  it.each([
+    ["it is counted", "INSERT INTO alerts"],
+    ["it is marked told", "UPDATE alerts SET"],
+  ])("still tells ops where the database never answers as %s", async (what, named) => {
+    const never = () => new Promise<never>(() => undefined);
+    const hung = { bind: () => ({ first: never, run: never, all: never }) } as unknown as D1PreparedStatement;
+    const silent = {
+      prepare: (sql: string) => (sql.includes(named) ? hung : env.DB.prepare(sql)),
+      batch: never,
+    } as unknown as D1Database;
+    await alertOnceOn(silent)({ key: `silent ${what}`, message: "Call them." });
+    expect(told).toEqual(["Call them."]);
+  });
+
   it("still tells ops when the alert cannot be kept", async () => {
     const broken = {
       prepare: () => {

@@ -9,6 +9,7 @@ import type { CrmSyncMessage, MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { callRules } from "../domain/calls/call-rules.ts";
 import { letGoOfCalls, lookForCalls, notLooked } from "../domain/calls/calls-heard.ts";
+import { tellOfNobodys } from "../domain/calls/late-yeses.ts";
 import { ourNumbers } from "../domain/calls/our-numbers.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
 import { settleCalls } from "../domain/calls/settling-calls.ts";
@@ -165,7 +166,8 @@ async function takeCallsToUs({ env, deps, config, log, budget, inputs }: CronCon
       await deps.alertOnce({ key: "call_from_our_number", message: ALERT_WORDS.call_from_our_number() });
     if (settled.length > 0) log.info("calls_to_us_looked_at", { count: settled.length, leads: leads.length });
   };
-  await inTurn(isLook ? [look, settle, () => letGoOfCalls(env.DB, now)] : [settle]);
+  const tell = () => tellOfNobodys(env.DB, deps.alertOnce, now);
+  await inTurn(isLook ? [look, settle, tell, () => letGoOfCalls(env.DB, now)] : [settle, tell]);
 }
 
 /**

@@ -7,7 +7,7 @@ import type { Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
 import { useMayCall } from "../lib/access.ts";
-import { decidedAt } from "../lib/task-links.ts";
+import { decidedAt, isAmongVisits } from "../lib/task-links.ts";
 import { mayFollow } from "../route.ts";
 
 type Group = TaskGroup["group"];
@@ -26,7 +26,7 @@ export function DecideLink({
 }) {
   const mayCall = useMayCall();
   const where = decidedAt(group, task);
-  const action = tasks.decide[group];
+  const action = isAmongVisits(task) ? tasks.openVisits : tasks.decide[group];
   // Where the person may not open the section it is decided in, there is no way to it to offer.
   if (where === null || action === undefined || !mayFollow(mayCall, where)) return null;
   return (

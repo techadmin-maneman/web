@@ -312,8 +312,8 @@
     color: inherit;
   }
 
-  /* ListRow's `wrap`: the title runs on, and nothing in it is clipped. */
-  .titleWraps {
+  /* ListRow's `wrap` and `metaWraps`: the line runs on, and nothing in it is clipped. */
+  .wraps {
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;

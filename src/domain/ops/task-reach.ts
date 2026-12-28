@@ -18,6 +18,8 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
   message_undelivered: "message",
   asked_for_person: "call",
   told_problem: "call",
+  told_booked: "call_yes",
+  told_moved: "call_yes",
   call_not_known: "call",
   call_this_number: "call_ask",
   erasure_follow_up: "client",

@@ -6,6 +6,7 @@ import type { Task } from "../../../../../apps/ops/src/api.ts";
 import { CLIENT_TABS } from "../../../../../apps/ops/src/route.ts";
 import { nameIn } from "../../../../../apps/ops/src/lib/chat-called.ts";
 import { decidedAt, subjectOf, taskClientPath, taskTabOf } from "../../../../../apps/ops/src/lib/task-links.ts";
+import { booksFrom } from "../../../../../apps/ops/src/tasks/BookFromTask.tsx";
 import { callsFrom } from "../../../../../apps/ops/src/tasks/CallClient.tsx";
 import { subOf } from "../../../../../apps/ops/src/tasks/task-subs.ts";
 import { TASK_GROUPS } from "../../../../../src/policy/tasks.ts";
@@ -89,6 +90,39 @@ describe("where a task leads", () => {
       );
     expect(words(true)).toBe("On a call to us");
     expect(words(false)).toBe("We don’t know how our assistant’s call went");
+  });
+
+  const TO = "2027-09-26T05:30:00.000Z";
+  const line = (facts: Task["facts"]) =>
+    plain(subOf({ ...task("call-1"), facts }, new Date("2027-09-22T06:00:00.000Z")));
+
+  it("tells what they were told is booked, and books it from the row", () => {
+    const facts = { group: "told_booked", to: TO, taken: true, no_calls: false } as const;
+    expect(line(facts)).toBe("Demo, Sun 26 Sep, 11:00 am · the time went as they said yes");
+    expect(line({ ...facts, taken: false, no_calls: true })).toBe(
+      "Demo, Sun 26 Sep, 11:00 am · asked not to be called",
+    );
+    expect(decidedAt("told_booked", { ...task("call-1"), facts })).toBeNull();
+    expect(booksFrom({ ...task("call-1"), facts })).toBe(true);
+  });
+
+  it("tells what they were told is moved, and leads to the visit, to all of theirs, or books one where they have none", () => {
+    const visit = { id: "v-1", starts_at: "2027-09-25T05:30:00.000Z" };
+    const about = { group: "told_moved", to: TO, kind: "service", has_visits: true, no_calls: false } as const;
+    const one = { ...about, visit_id: "v-1", still: visit.starts_at };
+    const several = { ...about, visit_id: null, still: null };
+    const none = { ...several, has_visits: false };
+    expect(line(one)).toBe("Service visit, still Sat 25 Sep, 11:00 am · said yes to Sun 26 Sep, 11:00 am");
+    expect(line(several)).toBe("Service visit · said yes to Sun 26 Sep, 11:00 am");
+    expect(line({ ...none, kind: null })).toBe("Said yes to Sun 26 Sep, 11:00 am");
+    // The stop before the time, as a long line is cut at its end on their page.
+    expect(line({ ...one, no_calls: true })).toBe(
+      "Service visit, still Sat 25 Sep, 11:00 am · asked not to be called · said yes to Sun 26 Sep, 11:00 am",
+    );
+    const at = (left: Task) => [decidedAt("told_moved", left), booksFrom(left)];
+    expect(at({ ...task("call-1"), visit, facts: one })).toEqual(["/dispatch?from=2027-09-25&visit=v-1", false]);
+    expect(at({ ...task("call-1"), facts: several })).toEqual([`/clients/${CLIENT}/visits`, false]);
+    expect(at({ ...task("call-1"), facts: none })).toEqual([null, true]);
   });
 
   it("names the provider of an erased person's calls once, however many it has", () => {
