@@ -108,6 +108,12 @@ describe("on their page", () => {
       ["call_to_us", "Asked how it is fitted"],
       ["in", "Any news?"],
     ]);
+    await run(
+      "UPDATE calls SET result = 'asked_not_to_be_called', call_back_at = ?2 WHERE id = ?1",
+      ...[FIRST, after(1).toISOString()],
+    );
+    const left = await (await request(ops(), `/api/conversations/${CHAT}`)).json<{ items: Told[] }>();
+    expect([items[1]?.led_to, left.items[1]?.led_to]).toEqual([[], [{ group: "asked_for_person", open: true }]]);
   });
 });
 

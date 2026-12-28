@@ -29,7 +29,7 @@ it.each([
   ["Wanted Care.", "missed", "Wanted Care."],
   [null, null, ""],
 ] as const)("says after the note that Care took the call: %s, %s", (text, passed, words) => {
-  expect(timeline.callToUs.note(text, passed)).toBe(words);
+  expect(timeline.callToUs.note({ result: "asked_for_person", text, passed, led_to: [] })).toBe(words);
 });
 
 it("says on the line what a call Care took was about", () => {

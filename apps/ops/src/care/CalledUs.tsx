@@ -13,7 +13,7 @@ type Call = Extract<ThreadItem, { kind: "call_to_us" }>;
 
 export function CalledUs({ call, person }: { readonly call: Call; readonly person: Conversation["person"] }) {
   const what = timeline.callToUs.what(call);
-  const note = timeline.callToUs.note(call.text, call.passed);
+  const note = timeline.callToUs.note(call);
   const after = [clockOf(call.at), ...(call.seconds > 0 ? [timeline.call.length(call.seconds)] : [])];
   return (
     <li className={typeLook("secondary", styles.note)}>

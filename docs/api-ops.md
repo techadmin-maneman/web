@@ -64097,6 +64097,31 @@ Request body:
           "type": "boolean",
           "description": "The call made them a lead."
         },
+        "led_to": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
+                  "told_problem",
+                  "asked_for_person",
+                  "call_not_known"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "group",
+              "open"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The tasks it left Care, each open while what the call asked for is still to be done."
+        },
         "found": {
           "type": "array",
           "items": {
@@ -64141,31 +64166,6 @@ Request body:
             "additionalProperties": false
           },
           "description": "What the call was to find out, with each answer; null for one not known."
-        },
-        "led_to": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "group": {
-                "type": "string",
-                "enum": [
-                  "told_problem",
-                  "asked_for_person",
-                  "call_not_known"
-                ]
-              },
-              "open": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "group",
-              "open"
-            ],
-            "additionalProperties": false
-          },
-          "description": "The tasks it left Care, each open while what the call asked for is still to be done."
         }
       },
       "required": [
@@ -64179,8 +64179,8 @@ Request body:
         "passed",
         "told_problem",
         "new_lead",
-        "found",
-        "led_to"
+        "led_to",
+        "found"
       ],
       "additionalProperties": false
     },
@@ -75074,6 +75074,31 @@ Request body:
         "new_lead": {
           "type": "boolean",
           "description": "The call made them a lead."
+        },
+        "led_to": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
+                  "told_problem",
+                  "asked_for_person",
+                  "call_not_known"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "group",
+              "open"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The tasks it left Care, each open while what the call asked for is still to be done."
         }
       },
       "required": [
@@ -75085,7 +75110,8 @@ Request body:
         "seconds",
         "passed",
         "told_problem",
-        "new_lead"
+        "new_lead",
+        "led_to"
       ],
       "additionalProperties": false,
       "description": "A call they made to us, in its place among what was written."

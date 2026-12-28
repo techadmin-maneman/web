@@ -13,6 +13,7 @@ import { openReportsOf } from "./issue-log.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { ledTo, ledToSql, type LedTo, type LedToRow } from "../calls/call-tasks.ts";
 import { toldToUs, toldToUsSql, type CallToUs, type ToldToUsRow } from "../calls/told-of-calls.ts";
 import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { read, readAll } from "../../lib/read-all.ts";
@@ -59,7 +60,12 @@ type ThreadItem =
       readonly delivered_at: string | null;
       readonly read_at: string | null;
     }
-  | (CallToUs & { readonly kind: "call_to_us"; readonly id: string; readonly at: string });
+  | (CallToUs & {
+      readonly kind: "call_to_us";
+      readonly id: string;
+      readonly at: string;
+      readonly led_to: LedTo[];
+    });
 
 /** What the client wrote, our reply or a note. */
 type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
@@ -199,10 +205,10 @@ export async function conversationThread(
         // They go on WhatsApp, and stand in the chat there.
         .bind(instagramAccountOf(row.mobile_e164) === null ? row.person_id : null, THREAD_ITEMS),
     ),
-    calls: read<ToldToUsRow & { id: string; at: string }>(
+    calls: read<ToldToUsRow & LedToRow & { id: string; at: string }>(
       db
         .prepare(
-          `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")} FROM calls c
+          `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")}, ${ledToSql("c")} FROM calls c
            WHERE c.person_id = ?1 AND c.made_to_us = 1 ORDER BY c.placed_at DESC LIMIT ?2`,
         )
         .bind(row.person_id, THREAD_ITEMS),
@@ -224,6 +230,7 @@ export async function conversationThread(
   const calledUs = calls.map((call) => ({
     ...{ kind: "call_to_us" as const, id: call.id, at: call.at },
     ...toldToUs(call),
+    led_to: ledTo(call),
   }));
   const items = [...archived, ...said, ...automatic, ...calledUs]
     .sort((one, other) => one.at.localeCompare(other.at))

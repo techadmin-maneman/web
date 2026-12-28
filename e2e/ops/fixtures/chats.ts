@@ -107,7 +107,7 @@ export const pressed = (at: string, button: Extract<ThreadItem, { kind: "press" 
 export const calledUs = (at: string, over: Partial<Extract<ThreadItem, { kind: "call_to_us" }>> = {}) =>
   ({
     ...{ kind: "call_to_us", id: "55555555-5555-4555-8555-555555555501", at, result: "done", passed: null },
-    ...{ told_problem: true, new_lead: false, seconds: 130 },
+    ...{ told_problem: true, new_lead: false, seconds: 130, led_to: [] },
     text: "The front edge lifts at the left since the gym. Wants it seen to this week.",
     ...over,
   }) satisfies ThreadItem;

@@ -44195,18 +44195,18 @@ export interface components {
             told_problem: boolean;
             /** @description The call made them a lead. */
             new_lead: boolean;
+            /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
+            led_to: {
+                /** @enum {string} */
+                group: "told_problem" | "asked_for_person" | "call_not_known";
+                open: boolean;
+            }[];
             /** @description What the call was to find out, with each answer; null for one not known. */
             found: {
                 name: string;
                 /** @enum {string} */
                 type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
                 answer: boolean | number | string | null;
-            }[];
-            /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
-            led_to: {
-                /** @enum {string} */
-                group: "told_problem" | "asked_for_person" | "call_not_known";
-                open: boolean;
             }[];
         } | {
             /** @description One line's alone, within its kind. */
@@ -46623,6 +46623,12 @@ export interface components {
             told_problem: boolean;
             /** @description The call made them a lead. */
             new_lead: boolean;
+            /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
+            led_to: {
+                /** @enum {string} */
+                group: "told_problem" | "asked_for_person" | "call_not_known";
+                open: boolean;
+            }[];
         };
         ChatReply: {
             /** @description The words; with a photograph, its caption of at most 1024 characters, "" for none. */

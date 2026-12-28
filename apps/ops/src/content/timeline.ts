@@ -45,10 +45,16 @@ function toUs({ result, seconds, told_problem, new_lead }: CameToUs): string | n
   return result === "done" || (new_lead && result === "call_later") ? null : RESULTS[result];
 }
 
+interface NotedToUs extends Pick<CameToUs, "result" | "passed"> {
+  readonly text: string | null;
+  readonly led_to: readonly unknown[];
+}
+
 /** Whether Care took it, and nothing it says of itself comes before that. */
 const isWithCare = ({ result, passed, told_problem }: CameToUs): boolean =>
   passed === "taken" && !told_problem && ![HUNG_UP, "asked_not_to_be_called", "failed"].includes(result);
 
+const STOPPED = "Asked us not to call again. Calls and offers have stopped.";
 const inLine = (words: string): string => `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
 
 /** Which of its flow's calls one was. */
@@ -93,7 +99,7 @@ export const timeline = {
       return keptWhole(rest === 0 ? lengthShort(minutes) : `${lengthShort(minutes)} ${String(rest)} sec`);
     },
     tries: (tries: number, most: number) => keptWhole(`${String(tries)} of ${String(most)}`),
-    stopped: "Asked us not to call again. Calls and offers have stopped.",
+    stopped: STOPPED,
     found: "What we found out",
     answers: { yes: "Yes", no: "No", notKnown: "Not known" },
     transcript: "Transcript",
@@ -109,8 +115,12 @@ export const timeline = {
     title: "Call to us",
     cameTo: (call: CameToUs) =>
       isWithCare(call) ? "Passed to Care" : (toUs(call) ?? (call.new_lead ? "New lead" : RESULTS.done)),
-    /** The call in a line or two, and that Care took it. */
-    note: (text: string | null, passed: Passed | null) => {
+    /**
+     * The call in a line or two, and that Care took it; one that asked us to stop, in our own words. One that left Care a
+     * task has stopped nothing: that is theirs to ask about.
+     */
+    note: ({ result, text, passed, led_to }: NotedToUs) => {
+      if (result === "asked_not_to_be_called" && led_to.length === 0) return STOPPED;
       const said = (text ?? "").trim();
       if (passed !== "taken") return said;
       const whole = said === "" || /[.!?।]$/.test(said) ? said : `${said}.`;
