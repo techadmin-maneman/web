@@ -5,94 +5,24 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { visit, IMRAN, SANA, technician } from "../booking/client-booking-fixtures.ts";
 import { aHold, anOutcome } from "../fixtures/index.ts";
-import { appFor, captureLogs, fakeDependencies, markDatabase, request, savedAddress } from "../helpers.ts";
+import { savedAddress } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { lineToUs } from "./line-to-us.ts";
+import * as line from "./asked-on-a-call.ts";
+import { alerts, CARE, calls, FRIDAY, NEW, rings, SERVED, TOKEN, TUESDAY } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
 import { heldAt } from "./slow-database.ts";
-import { aCallTo, after, MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
-import { LINES } from "./two-providers.ts";
+import { after, NOW, PERSON, run } from "./someone-to-call.ts";
 
-const TOKEN = "a-calling-token-of-thirty-two-characters";
-const ITS_ADDRESS = "13.126.9.249";
-const NEW = "+919810000073";
-const [[, make]] = LINES;
-/** Monday 5 October is NOW, so times are offered from the day after. */
-const [TUESDAY, FRIDAY] = ["2026-10-06", "2026-10-09"];
-const SERVED = "122018";
-
-interface Said {
-  readonly day: string;
-  readonly time: string;
-  readonly said: string;
-}
-interface Answer {
-  readonly answer: string;
-  readonly times?: readonly Said[];
-  readonly visit?: Said;
-  readonly area?: string | null;
-}
-
-let logs: ReturnType<typeof captureLogs>;
+let logs: ReturnType<typeof line.setUp> extends Promise<infer Logs> ? Logs : never;
 beforeEach(async () => {
-  logs = captureLogs();
-  await markDatabase();
-  await insertPerson(PERSON, MOBILE, "Karan Bhatia");
-  await technician(IMRAN, "Imran Qureshi", "IQ");
-  await run(
-    `INSERT INTO serviceable_pincodes (pincode, area, city, served, launched_at, area_named_by) VALUES
-       ('${SERVED}', 'Sector 65', 'Gurgaon', 1, '2026-09-01', 'ops'), ('110017', 'Saket', 'Delhi', 0, NULL, 'ops')`,
-  );
-  await approve("calls_to_us", { books: "demo" });
-  await run(
-    `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, kind_version)
-     SELECT 'calls_to_us', 'bolna', 'our-agent', 'live', MAX(version) FROM call_kind_versions WHERE kind_id = 'calls_to_us'`,
-  );
+  logs = await line.setUp();
 });
-
-/** Somebody calls us; what the provider hands back on that call. */
-async function rings(from: string | null = MOBILE): Promise<string> {
-  await lineToUs().rings("theirs", from);
-  return `${(await env.DB.prepare("SELECT id FROM calls_to_us").first<string>("id")) ?? ""}.0`;
-}
-/** We call them, on the first try; what the provider hands back. */
-async function calls(): Promise<string> {
-  await approve("demo_booking", { books: "demo" });
-  await aCallTo(PERSON, { state: "placed" }, NOW);
-  await run(
-    "UPDATE calls SET kind_id = 'demo_booking', kind_version = (SELECT MAX(version) FROM call_kind_versions WHERE kind_id = 'demo_booking')",
-  );
-  return "c-1.1";
-}
-
-interface By {
-  readonly token?: string;
-  readonly address?: string;
-  readonly isOn?: boolean;
-  readonly db?: D1Database;
-}
-const alerts: string[] = [];
-async function asksWith(body: string, { token = TOKEN, address = ITS_ADDRESS, isOn = true, db }: By = {}) {
-  const deps = fakeDependencies({
-    now: () => NOW,
-    calling: make().provider,
-    alertOnce: ({ key }) => {
-      alerts.push(key);
-      return Promise.resolve();
-    },
-  });
-  const settings = { apiKey: "k", fromNumber: null, webhookToken: isOn ? TOKEN : null, allowlist: [] };
-  const response = await request(
-    appFor("local", deps, { calling: settings }),
-    "/api/hooks/calls/times",
-    { method: "POST", body, headers: { Authorization: `Bearer ${token}`, "CF-Connecting-IP": address } },
-    db === undefined ? {} : { DB: db },
-  );
-  return { status: response.status, body: await response.json<Answer>() };
-}
-const asks = async (reference: string, more: Readonly<Record<string, unknown>> = { pincode: SERVED }, by: By = {}) =>
-  (await asksWith(JSON.stringify({ reference, ...more }), by)).body;
-const CARE = { answer: "call_care" };
+const asksWith = (body: string, by: line.By = {}) => line.asksWith("times", body, by);
+const asks = async (
+  reference: string,
+  more: Readonly<Record<string, unknown>> = { pincode: SERVED },
+  by: line.By = {},
+) => (await asksWith(JSON.stringify({ reference, ...more }), by)).body;
 
 describe("who may ask", () => {
   it("is nobody until a token is set, and nobody by another token or from another address", async () => {
@@ -310,9 +240,10 @@ describe("which times", () => {
     }
   });
 
-  it("says there are none with nobody to go, and past the last day anybody may book", async () => {
+  it("offers the next two for a day past the last anybody may book, and says there are none with nobody to go", async () => {
     const reference = await rings();
-    expect(await asks(reference, { pincode: SERVED, day: "2027-12-01" })).toEqual({ answer: "no_times" });
+    const past = await asks(reference, { pincode: SERVED, day: "2027-12-01" });
+    expect([past.answer, past.times?.[0]?.day]).toEqual(["not_free", TUESDAY]);
     await run("UPDATE technicians SET active = 0");
     expect(await asks(reference)).toEqual({ answer: "no_times" });
   });

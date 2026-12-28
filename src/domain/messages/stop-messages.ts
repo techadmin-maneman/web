@@ -69,7 +69,7 @@ interface Withdrawal {
  * One purpose's no and its audit entry, each written under the rule given: a withdrawal only while the person still
  * gives it; a STOP's no to a purpose only while they have said nothing on it.
  */
-function withdrawalStatements(
+export function withdrawalStatements(
   db: D1Database,
   withdrawal: Withdrawal,
   purpose: MessagePurpose,

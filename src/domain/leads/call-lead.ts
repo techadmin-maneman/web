@@ -125,7 +125,7 @@ async function callLogged(db: D1Database, call: CallLead, personId: string): Pro
 }
 
 /** The assistant that took the call. */
-const ASSISTANT: AuditActor = { kind: "system", id: "calls" };
+export const ASSISTANT: AuditActor = { kind: "system", id: "calls" };
 
 /** The lead a call to us made of person ?1 that ended after ?2. */
 const BY_A_LATER_CALL = `SELECT l.id FROM leads l JOIN calls c ON c.id = l.id WHERE l.person_id = ?1 AND l.created_at > ?2`;

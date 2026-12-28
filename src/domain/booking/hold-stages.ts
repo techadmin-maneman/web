@@ -58,3 +58,11 @@ export const ownAtCheckout = (
   `${hold}.person_id = ${on.person} AND ${hold}.type = ${on.type} AND ${hold}.tier = ${on.tier}
    AND ${hold}.state = 'held' AND ${hold}.confirmed_at IS NULL AND ${hold}.razorpay_order_id IS NOT NULL
    AND ${hold}.pay_by_link = 0 AND ${hold}.moves_appointment_id IS NULL AND ${hold}.expires_at > ${on.now}`;
+
+/** Whether a hold is booked at once, with nothing to pay first, and so is confirmed as it is made: the site's, WhatsApp's or a call's. */
+export const isBookedAtOnce = (hold: {
+  readonly from?: "app" | "site" | "whatsapp" | "ops";
+  readonly payByLink?: boolean;
+  readonly callId?: string;
+}): boolean =>
+  hold.callId !== undefined || ((hold.from === "site" || hold.from === "whatsapp") && hold.payByLink !== true);

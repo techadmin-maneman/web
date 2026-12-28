@@ -2375,6 +2375,71 @@
           "key"
         ],
         "additionalProperties": false
+      },
+      "AnswerOnCall": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "times",
+              "not_free",
+              "no_times",
+              "need_pincode",
+              "not_served",
+              "has_visit",
+              "not_yet",
+              "call_care",
+              "booked",
+              "need_name"
+            ]
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeSaidOnCall"
+            }
+          },
+          "visit": {
+            "$ref": "#/components/schemas/TimeSaidOnCall"
+          },
+          "area": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "messages": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "TimeSaidOnCall": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "time": {
+            "type": "string"
+          },
+          "said": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "time",
+          "said"
+        ]
       }
     },
     "parameters": {}
@@ -9395,78 +9460,105 @@
         "description": "The token as \"Authorization: Bearer <token>\". The body is { reference, pincode?, day? }: the reference the call was given, and what the person said. One that is empty or cannot be read is as one left out.",
         "responses": {
           "200": {
-            "description": "times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (the visit they have to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
+            "description": "times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "answer": {
-                      "type": "string",
-                      "enum": [
-                        "times",
-                        "not_free",
-                        "no_times",
-                        "need_pincode",
-                        "not_served",
-                        "has_visit",
-                        "not_yet",
-                        "call_care"
-                      ]
+                  "$ref": "#/components/schemas/AnswerOnCall"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: the token is wrong, or it came from another address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
                     },
-                    "times": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "day": {
-                            "type": "string",
-                            "format": "date"
-                          },
-                          "time": {
-                            "type": "string"
-                          },
-                          "said": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "day",
-                          "time",
-                          "said"
-                        ]
-                      }
-                    },
-                    "visit": {
+                    {
                       "type": "object",
                       "properties": {
-                        "day": {
-                          "type": "string",
-                          "format": "date"
-                        },
-                        "time": {
-                          "type": "string"
-                        },
-                        "said": {
-                          "type": "string"
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "unauthorized"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
                         }
                       },
                       "required": [
-                        "day",
-                        "time",
-                        "said"
-                      ]
-                    },
-                    "area": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                        "error"
+                      ],
+                      "additionalProperties": {}
                     }
-                  },
-                  "required": [
-                    "answer"
                   ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hooks/calls/demo": {
+      "post": {
+        "summary": "The calling provider asks for a demo to be booked, during a call",
+        "description": "As for the free times. The body is { reference, day, time, pincode?, name?, messages? }: the start they said yes to, and messages true or false only where they answered whether we may message them. Asked again it books no second.",
+        "responses": {
+          "200": {
+            "description": "booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOnCall"
                 }
               }
             }

@@ -4,7 +4,7 @@
 // with that move in the same batch, so a draft fixed or moved meanwhile fails the hold, which tries the next taker.
 
 import { failedNotNullOn, failedUniqueOn } from "../../lib/d1-errors.ts";
-import { graceEnds, ownUnpaid } from "./hold-stages.ts";
+import { graceEnds, isBookedAtOnce, ownUnpaid } from "./hold-stages.ts";
 import { PAYMENT_GRACE_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
 import { isAFitting, type VisitType } from "../../config/visit-types.ts";
 import { indiaTime } from "../../lib/india-time.ts";
@@ -117,6 +117,8 @@ export interface HoldInput {
   payAtVisit?: boolean;
   /** The kept advance the price is net of, a first fit's (docs/decisions/0432-an-advance-on-the-fit.md). */
   advanceLinkId?: string | null;
+  /** The call it is booked on, free, so that it is confirmed as it is made (docs/decisions/0474-a-demo-booked-on-a-call.md). */
+  callId?: string;
   /** The technician at the door, where they book it there: today from now, with them (./start-offers.ts). */
   atTheDoor?: string;
   /** Written in the same batch, so they stand or fall with the hold: the person and their consent, from the site. */
@@ -275,10 +277,6 @@ function roomMade(
   };
 }
 
-/** Booked at once, with nothing to pay first, so that its hold is confirmed as it is made. */
-const isBookedAtOnce = ({ from, payByLink }: HoldInput): boolean =>
-  (from === "site" || from === "whatsapp") && payByLink !== true;
-
 /** The hold's row: the service, the day, the technician and its start, the price, and the terms it is sold under. */
 function holdRow(
   input: HoldInput,
@@ -329,6 +327,7 @@ function holdRow(
     pay_at_visit: input.payAtVisit === true ? 1 : 0,
     advance_link_id: input.advanceLinkId ?? null,
     booked_from: from,
+    call_id: input.callId ?? null,
     // Ops chose who goes: the visit is booked fixed with them (./allotment-lock.ts).
     technician_chosen: input.technicianId === undefined ? 0 : 1,
   };

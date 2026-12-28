@@ -88,7 +88,7 @@ function isWordOfName(word: string, at: number): boolean {
 }
 
 /** The first name in what was given, a capital first where it was typed small; null where that is none, or one letter. */
-function firstNameIn(given: string | null): string | null {
+export function firstNameIn(given: string | null): string | null {
   const words = (given ?? "")
     .normalize("NFC")
     .trim()

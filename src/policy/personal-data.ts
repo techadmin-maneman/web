@@ -571,9 +571,10 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "tier",
       "technician_chosen",
       "advance_link_id",
+      "call_id",
     ],
     whyLeftOut:
-      "How each slot was held and placed, by our, Razorpay's and FSM's keys; its price before GST; when we last asked Razorpay about its payment; a one-way hash of the network address, which reads as nothing; the price code, which the hair system's name says; and whether ops chose the technician, which is our scheduling, not about them.",
+      "How each slot was held and placed, by our, Razorpay's and FSM's keys; its price before GST; when we last asked Razorpay about its payment; a one-way hash of the network address, which reads as nothing; the price code, which the hair system's name says; our key of the call it was booked on; and whether ops chose the technician, which is our scheduling, not about them.",
     erasure: {
       blanks: ["consents_shown", "consents_ip_hash"],
       why: "What the pay step showed, and the hashed network address, go; the booking stays.",

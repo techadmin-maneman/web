@@ -2330,6 +2330,7 @@ export interface Rows {
     readonly technician_chosen: number;
     readonly booked_from: string | null;
     readonly advance_link_id: string | null;
+    readonly call_id: string | null;
   };
   readonly slot_times: {
     readonly id: string;
