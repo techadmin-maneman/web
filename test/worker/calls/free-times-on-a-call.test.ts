@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { visit, IMRAN, SANA, technician } from "../booking/client-booking-fixtures.ts";
-import { aHold } from "../fixtures/index.ts";
+import { aHold, anOutcome } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request, savedAddress } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { lineToUs } from "./line-to-us.ts";
@@ -202,6 +202,41 @@ describe("who may have a demo", () => {
       confirmed_at: at,
     });
     expect(await asks(reference)).toEqual({ answer: "has_visit", visit: its });
+  });
+
+  /** A visit of theirs that begun and was never closed. */
+  const leftOpen = async (type: string, startsAt: string) => {
+    const id = await visit(PERSON, type, "in_progress", startsAt, IMRAN);
+    await anOutcome({ id, technicianId: IMRAN }, startsAt);
+  };
+
+  it("says the next visit's day, and never that of one left open from a day gone by", async () => {
+    const reference = await rings();
+    await leftOpen("service", "2026-09-28T06:00:00.000Z");
+    expect((await asks(reference)).answer).toBe("times");
+    await visit(PERSON, "service", "scheduled", "2026-10-09T06:00:00.000Z", IMRAN);
+    expect((await asks(reference)).visit?.day).toBe(FRIDAY);
+  });
+
+  it("passes to Care somebody whose demo is left open, or paid for and not booked, from a day gone by", async () => {
+    const reference = await rings();
+    await leftOpen("consultation", "2026-10-04T06:00:00.000Z");
+    expect(await asks(reference)).toEqual(CARE);
+    await run("UPDATE appointments SET status = 'cancelled'");
+    expect((await asks(reference)).answer).toBe("times");
+    const at = "2026-09-20T06:00:00.000Z";
+    await aHold({ person_id: PERSON, technician_id: IMRAN, type: "consultation", starts_at: at, confirmed_at: at });
+    expect(await asks(reference)).toEqual(CARE);
+  });
+
+  it.each([
+    ["later", "2026-10-07T06:00:00.000Z", "2026-10-09T06:00:00.000Z"],
+    ["sooner", "2026-10-09T06:00:00.000Z", "2026-10-07T06:00:00.000Z"],
+  ])("says where a visit moved %s goes, while the move is still to be booked", async (_, from, to) => {
+    const moved = await visit(PERSON, "service", "scheduled", from, IMRAN);
+    const hold = { person_id: PERSON, technician_id: IMRAN, moves_appointment_id: moved };
+    await aHold({ ...hold, date: to.slice(0, 10), starts_at: to, confirmed_at: NOW.toISOString() });
+    expect((await asks(await rings())).visit?.day).toBe(to.slice(0, 10));
   });
 
   it("passes to Care somebody who had a demo already", async () => {
