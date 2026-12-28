@@ -15,6 +15,9 @@ it.each([
   ["no words of a talk are held", { result: "done", seconds: 40, transcript: [], passed: null }, "done"],
   ["nobody can read it", { result: "failed", seconds: 40, transcript: THEY_SPOKE, passed: "missed" }, "failed"],
   ["nobody took it", { result: "wrong_number", seconds: 9, transcript: SILENT, passed: "missed" }, "asked_for_person"],
+  ["Care were busy", { result: "busy", seconds: 9, transcript: THEY_SPOKE, passed: "missed" }, "asked_for_person"],
+  ["it went to voicemail", { result: "voicemail", seconds: 9, transcript: [], passed: "missed" }, "asked_for_person"],
+  ["nobody answered", { result: "no_answer", seconds: 9, transcript: THEY_SPOKE, passed: null }, "failed"],
   [
     "they asked us to stop, and nobody took it",
     { result: "asked_not_to_be_called", seconds: 9, transcript: THEY_SPOKE, passed: "missed" },

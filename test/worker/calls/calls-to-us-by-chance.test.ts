@@ -256,7 +256,25 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))(
         owned.add(CHANGED_TO);
       },
     };
+    /** A number given up while the provider is answering of a call from it. */
+    const whileRead = async () => {
+      const [from, gives] = pick([
+        [SECOND, "takeOff"],
+        [MOBILE, "change"],
+      ] as const);
+      await ring(from, [from]);
+      const last = rung.at(-1);
+      if (last !== undefined) line.calls.set(last.id, last.end);
+      line.asRead = async () => {
+        line.asRead = () => Promise.resolve();
+        await steps[gives]();
+      };
+      await line.settles(at);
+      line.asRead = () => Promise.resolve();
+    };
     const order = [
+      "whileRead",
+      "whileRead",
       "ring",
       "ring",
       "ring",
@@ -274,7 +292,7 @@ it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))(
     for (let step = 1; step <= 24; step += 1) {
       at += pick([1, 2, 5, 20]);
       const what = pick(order);
-      await steps[what]();
+      await (what === "whileRead" ? whileRead() : steps[what]());
       await holds(`step ${String(step)}, ${what}`);
     }
 

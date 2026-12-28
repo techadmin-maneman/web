@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordTouch, NOTHING_CARRIED, NO_CODES, resolveCodes } from "../../../src/domain/attribution/touches.ts";
 import { CALLS_NOT_KNOWN } from "../../../src/domain/calls/call-tasks.ts";
+import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { aHold, aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { merge } from "../merging/merged.ts";
@@ -189,4 +190,16 @@ it.each([
   );
   await calledBefore(MOBILE, { result });
   expect(await all("SELECT lost_reason FROM person_attribution")).toEqual([{ lost_reason: reason }]);
+});
+
+it("leaves lost one staff marked so again since, though they first did before the call", async () => {
+  const lost = { reason: "price", objection: null, tryOn: null, noContact: false };
+  const actor = { kind: "staff", id: "neha@example.com" } as const;
+  await aLead(PERSON);
+  for (const minute of [-60, 2])
+    await env.DB.batch(lostStatements(env.DB, { personId: PERSON, actor, requestId: "r", now: after(minute), lost }));
+  await calledBefore(MOBILE, { result: "call_later", told: { day: "2026-10-09", time: "16:30" } });
+  expect(await all("SELECT lost_reason FROM person_attribution")).toEqual([{ lost_reason: "price" }]);
+  expect(await all("SELECT at FROM lead_follow_ups")).toEqual([]);
+  expect(await askedForPerson()).toMatchObject([{ person_id: PERSON, due_by: "2026-10-09T11:00:00.000Z" }]);
 });

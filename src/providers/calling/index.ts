@@ -77,7 +77,7 @@ export interface HeardFrom {
   readonly at: Date | null;
 }
 
-/** What they told us on it that is none of its kind's own answers, as the provider gave it, not checked yet. */
+/** What they told us on it that is none of its kind's own answers, as the provider gave it. */
 export interface ToldUs {
   /** Of something wrong with the patch they wear. */
   readonly problem: boolean;

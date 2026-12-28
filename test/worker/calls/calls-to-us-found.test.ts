@@ -73,7 +73,16 @@ describe("the place a look got to", () => {
     expect([await place(), await found()]).toEqual([null, 50]);
     line.provider.heard = (asked) => provider.heard(asked);
     expect(await line.looks(15)).toBe("looked");
-    expect([await place(), await found()]).toEqual([after(15).toISOString(), 80]);
+    expect([await place(), await found()]).toEqual([after(0).toISOString(), 80]);
+  });
+
+  it("stays where the first look began, until one gets through", async () => {
+    line.listed = [60, 29 * 60].map((at) => ({ id: `at-${String(at)}`, mobileE164: null, at: after(at) }));
+    line.isListDown = true;
+    for (let at = 0; at < 30 * 60; at += 60) await line.looks(at);
+    line.isListDown = false;
+    for (const at of [30 * 60, 30 * 60 + 15, 30 * 60 + 30]) await line.looks(at);
+    expect([await place(), await found()]).toEqual([after(30 * 60 + 30).toISOString(), 2]);
   });
 
   it("never goes back, where half a stretch ends before it", async () => {

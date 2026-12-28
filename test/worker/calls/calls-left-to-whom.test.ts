@@ -13,7 +13,7 @@ import { captureLogs, fakeDependencies, fakeQueue, markDatabase } from "../basic
 import { aVisit } from "../fixtures/index.ts";
 import { askToChange, confirmChange, merge } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
-import { askedForPerson, lineToUs, named, over } from "./line-to-us.ts";
+import { askedForPerson, lineToUs, named, over, SILENT } from "./line-to-us.ts";
 import { after, MOBILE, PERSON, run } from "./someone-to-call.ts";
 
 const SECOND = "+919810000064";
@@ -166,6 +166,30 @@ describe("a call from a number they gave up before it was read", () => {
     await line.settles(3);
     expect([await calls(), await leads(), await intake()]).toMatchObject([[{ person_id: PERSON }], [], SETTLED]);
     expect(await all("SELECT let_go_by FROM calls_to_us")).toEqual([{ let_go_by: null }]);
+  });
+
+  it.each(
+    LETS_GO.flatMap((way) =>
+      (["done", "asked_not_to_be_called", "hung_up"] as const).map((as) => [...way, as] as const),
+    ),
+  )("is theirs where they give it up while the provider is answering: %s, %4$s", async (_, from, letsGo, as) => {
+    const heard =
+      as === "hung_up" ? { transcript: SILENT, seconds: 3, result: "failed" as const } : { ...said, result: as };
+    line.calls.set("theirs", over({ from, ...heard }));
+    await line.rings("theirs", from);
+    line.asRead = async () => {
+      line.asRead = () => Promise.resolve();
+      await letsGo();
+    };
+    await line.settles(3);
+    expect([await calls(), await leads(), await stops()]).toEqual([[], [], []]);
+    await line.settles(6);
+    expect([await calls(), await leads(), await intake()]).toMatchObject([
+      [{ person_id: PERSON, result: as }],
+      [],
+      SETTLED,
+    ]);
+    expect(await stops()).toEqual(as === "asked_not_to_be_called" ? [{ person_id: PERSON }] : []);
   });
 
   it.each(LETS_GO)(

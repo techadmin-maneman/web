@@ -61,13 +61,14 @@ const UNREAD: EndedCall = {
   scored: { lines: {}, broken: [] },
 };
 
-const settledNow = (db: D1Database, id: string, now: Date, isLeftToCare = false): D1PreparedStatement =>
+/** Not where its number was given up since the row was read: it is read again, as the call of whoever gave it up. */
+const settledNow = (db: D1Database, call: HeardRow, now: Date, isLeftToCare = false): D1PreparedStatement =>
   db
     .prepare(
       `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = ?3
-       WHERE id = ?1 AND settled_at IS NULL`,
+       WHERE id = ?1 AND settled_at IS NULL AND let_go_by IS ?4`,
     )
-    .bind(id, now.toISOString(), isLeftToCare ? 1 : 0);
+    .bind(call.id, now.toISOString(), isLeftToCare ? 1 : 0, call.let_go_by);
 
 /** When it began, as its own record says, else the provider's list; one with neither, as we heard of it. */
 const beganAt = ({ heard_at: heard, began_at: listed }: HeardRow, found: EndedCall): Date =>
@@ -130,9 +131,9 @@ interface Kept {
 }
 
 /**
- * The call as a row of its person's. It has no person where it is settled already, or they are erased or merged into
- * another by now, or a follow-up they asked for would no longer be seen, and so is refused with the whole batch: read again,
- * all of it goes on the record that stands, and the time is Care's.
+ * The call as a row of its person's. It has no person where it is settled already, its number was given up as it was read,
+ * they are erased or merged into another by now, or a follow-up they asked for would no longer be seen: all of it is refused
+ * then, and read again goes on the record that stands, the time being Care's.
  */
 function callKept({ db, now }: Settling, kept: Kept): D1PreparedStatement {
   const { call, personId, found, next, answers, shape } = kept;
@@ -149,7 +150,7 @@ function callKept({ db, now }: Settling, kept: Kept): D1PreparedStatement {
          score_now, broken_now, cost_cents, passed, told_problem, first_placed_at,
          settled_at, call_back_at)
        VALUES (?1, (SELECT p.id FROM calls_to_us h JOIN people p ON p.id = ?2
-           WHERE h.id = ?1 AND h.settled_at IS NULL AND p.erased_at IS NULL
+           WHERE h.id = ?1 AND h.settled_at IS NULL AND h.let_go_by IS ?24 AND p.erased_at IS NULL
              AND (?23 = 0 OR ${followUpSeenSql("p.id", "?11")})),
          1, 'ended', 1, 1, ?3, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?3, ?11, ?12, ?13, ?14, ?15, ?16, ?15, ?17, ?18, ?19, ?20, ?3, ?21,
          ?22)`,
@@ -166,6 +167,7 @@ function callKept({ db, now }: Settling, kept: Kept): D1PreparedStatement {
       ...[found.costCents ?? null, found.heardFrom?.passed ?? null],
       isHeard && found.toldUs?.problem === true ? 1 : 0,
       ...[now.toISOString(), next.careAt?.toISOString() ?? null, next.followUp === null ? 0 : 1],
+      call.let_go_by,
     );
 }
 
@@ -201,7 +203,7 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
     (!isNew && !isSaid) || (mobileE164 !== null && isTalk && (!isNew || !(await isStaffs(db, mobileE164))));
   if (!isKept) {
     // One nobody could read, with no number: somebody called, which only Care can now find out about.
-    await settledNow(db, call.id, now, found === UNREAD && mobileE164 === null).run();
+    await settledNow(db, call, now, found === UNREAD && mobileE164 === null).run();
     return { leadId: null, isOurNumber };
   }
   const began = beganAt(call, found);
@@ -210,7 +212,7 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
     (known !== null && mobileE164 !== null && (await wasTheirsBy(db, { personId: known, mobileE164, began })));
   if (!isSurelyTheirs && (await maybeErased(db, call, began))) {
     log.warn("call_to_us_left_to_care", { call: call.id });
-    await settledNow(db, call.id, now, true).run();
+    await settledNow(db, call, now, true).run();
     return { leadId: null, isOurNumber };
   }
   const personId = known ?? crypto.randomUUID();
@@ -248,7 +250,7 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
     ...(next.followUp === null ? [] : [followUpAsked(db, { personId, at: next.followUp, said: ended })]),
     ...(isStop ? toldToStop(db, { personId, source: "on_call", requestId, now: ended }) : []),
     ...(isStop && isOfLead ? stopOfLead(db, { personId, now, said: ended }) : []),
-    settledNow(db, call.id, now),
+    settledNow(db, call, now),
   ];
   if (lead === null) await db.batch(writes);
   else await withAttribution(db, personId, writes, now);
@@ -272,7 +274,7 @@ async function readOne(settling: Settling, call: HeardRow): Promise<Settled> {
   if (found.state === "ended" && (found.heardFrom ?? null) !== null) return settle(settling, call, found);
   if (found.state === "ended") {
     log.error("call_not_to_us", { call: call.id });
-    await settledNow(db, call.id, now).run();
+    await settledNow(db, call, now).run();
     return NOTHING;
   }
   if (now.getTime() - Date.parse(call.heard_at) >= READ_FOR_MS) {
@@ -291,7 +293,7 @@ async function takeOne(settling: Settling, call: HeardRow): Promise<Settled> {
   } catch (error) {
     log.error("call_to_us_failed", { call: call.id, error });
     if (now.getTime() - Date.parse(call.heard_at) < TRIED_FOR_MS) await readLater(settling, call);
-    else await settledNow(db, call.id, now, true).run();
+    else await settledNow(db, call, now, true).run();
     return NOTHING;
   }
 }

@@ -9259,6 +9259,50 @@
    "added": "2026-12-27",
    "ref": "test/dom/ops-kind-in-step.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M777",
+   "class": "async",
+   "triggers": [
+    "async",
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a row read before waiting on a vendor and used after it: every column another write may change meanwhile (whose number it is, that it is settled) held in the write itself, not only checked before it",
+   "source": "PR 54b round 1 (logic, security)",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/calls-left-to-whom.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M778",
+   "class": "jobs",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "where a job that has never yet succeeded begins: from a fixed start, not from a time that moves on with each failure, tried with an outage longer than its first stretch",
+   "source": "PR 54b round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/calls-to-us-found.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M779",
+   "class": "data",
+   "triggers": [
+    "data",
+    "person",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a date kept from the first time a thing was marked, read as when it was last said: mark it again after the event and see which is believed",
+   "source": "PR 54b round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/what-stands-since.test.ts",
+   "automate": "test"
   }
  ]
 }

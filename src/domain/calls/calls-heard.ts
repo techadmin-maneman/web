@@ -127,11 +127,14 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
     .bind(provider.name, ANSWERS_OUR_LINE)
     .first<Pick<Rows["call_agents"], "agent_id" | "heard_to" | "not_listed_since">>();
   if (typeof agent?.agent_id !== "string") return null;
-  const last = agent.heard_to === null ? now.getTime() - ONE_LOOK_MS : Date.parse(agent.heard_to) - AGAIN_MS;
+  const { heard_to: heardTo, not_listed_since: failedSince } = agent;
+  // Before the first look that gets through, each begins where the first of them did.
+  const first = (failedSince === null ? now.getTime() : Date.parse(failedSince)) - ONE_LOOK_MS;
+  const last = heardTo === null ? first : Date.parse(heardTo) - AGAIN_MS;
   const from = new Date(Math.max(last, now.getTime() - LOOKED_BACK_MS));
   const to = await lookedUpTo(looking, agent.agent_id, from);
   // Half a stretch may end where the last look did or before it, as each begins before that.
-  const isFurther = to !== null && (agent.heard_to === null || to > new Date(agent.heard_to) || to >= now);
+  const isFurther = to !== null && (heardTo === null || to > new Date(heardTo) || to >= now);
   if (!isFurther) {
     log.warn("calls_to_us_not_listed");
     await db
@@ -140,8 +143,7 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
       )
       .bind(provider.name, ANSWERS_OUR_LINE, now.toISOString())
       .run();
-    const since = agent.not_listed_since;
-    return since !== null && now.getTime() - Date.parse(since) >= TOLD_AFTER_MS ? "failing" : "later";
+    return failedSince !== null && now.getTime() - Date.parse(failedSince) >= TOLD_AFTER_MS ? "failing" : "later";
   }
   await db
     .prepare(

@@ -8,6 +8,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
+import { lostSinceSql } from "../attribution/lost-again.ts";
 import { chatAnsweredOn, owedAnAnswer } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
@@ -25,8 +26,7 @@ const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v
  * since the call nobody marked them lost or set a follow-up, but by a call of theirs, which the later of the two settles.
  */
 export const followUpSeenSql = (person: string, said: string): string => `(NOT ${BOOKED(person)}
-  AND NOT EXISTS (SELECT 1 FROM person_attribution gone WHERE gone.person_id = ${person} AND gone.lost_reason IS NOT NULL
-    AND gone.lost_at > ${said})
+  AND NOT ${lostSinceSql(person, said)}
   AND NOT EXISTS (SELECT 1 FROM lead_follow_ups other WHERE other.person_id = ${person} AND other.set_at >= ${said}
     AND NOT (other.set_by = 'system' AND other.why = 'contact')))`;
 export const isFollowUpSeen = async (db: D1Database, personId: string, said: Date): Promise<boolean> =>
