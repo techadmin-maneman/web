@@ -9,7 +9,8 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
@@ -82,7 +83,7 @@ function Rows(props: {
   readonly onAsk: (asked: Asked) => void;
 }) {
   const { item, acts, seesPrices } = props;
-  if (item.own) return <ReadRow label={copy.changedOn} value={<ChangedOn />} />;
+  if (item.own) return <Fact term={copy.changedOn} details={<ChangedOn />} />;
   const mayChange = item.mine && item.retired === null;
   const current = item.versions.find((version) => version.in_use);
   const file = current?.file ?? null;
@@ -110,9 +111,9 @@ function Rows(props: {
         }}
       />
       {current !== undefined && file !== null && (
-        <ReadRow
-          label={copy.file}
-          value={
+        <Fact
+          term={copy.file}
+          details={
             <>
               {file.name}
               {file.kept && (

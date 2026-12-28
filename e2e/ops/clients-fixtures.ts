@@ -1,7 +1,7 @@
 // What the console's client page tests share (clients*.e2e.ts): the calls the page makes for one client, the page
 // opened with the API answering them, and the parts of the page each test reads.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import {
   answer,
@@ -155,3 +155,14 @@ export const glanceFigure = (page: Page, label: string) =>
 
 /** What waits on Tasks for the client, under the head. */
 export const openTasks = (page: Page) => page.getByRole("list", { name: opsCopy.clients.openTasks.title });
+
+/** How far what stands at a fact row's end is from the middle of the row's name and value, in px. */
+export const offItsWords = (at: Locator) =>
+  at.evaluate((end) => {
+    const [name, value] = [...(end.closest("[data-roomed]")?.children ?? [])].map((part) =>
+      part.getBoundingClientRect(),
+    );
+    if (name === undefined || value === undefined) throw new Error("it stands in no row");
+    const own = end.getBoundingClientRect();
+    return Math.abs((own.top + own.bottom) / 2 - (name.top + value.bottom) / 2);
+  });

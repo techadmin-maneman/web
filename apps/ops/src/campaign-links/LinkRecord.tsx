@@ -7,7 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { Toast } from "@maneman/ui/Toast";
 import { deleting } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
@@ -135,7 +135,7 @@ export function LinkRecord(props: {
     <>
       <div className={form.record}>
         {rowsOf(link, props.days).map(([label, value]) => (
-          <ReadRow key={label} label={label} value={value} />
+          <Fact key={label} term={label} details={value} />
         ))}
       </div>
       <div className={form.recordFoot}>

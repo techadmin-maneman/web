@@ -166,16 +166,17 @@ test("keeps a client's long name whole on a phone, and Book a visit out to the l
   }
 });
 
-test("draws a row's Change at the middle of its value, inside its card", async ({ page }) => {
+test("draws a row's Change at the middle of its name and its value, inside its card", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
   const change = page.getByRole("button", { name: new RegExp(`${serviceEvery.label}$`) });
   const place = await change.evaluate((button) => {
-    const middle = (box: DOMRect | undefined) => (box === undefined ? 0 : box.top + box.height / 2);
-    const row = button.closest("[data-roomed]")?.getBoundingClientRect();
+    const row = button.closest("[data-roomed]");
+    const [name, value] = [...(row?.children ?? [])].map((part) => part.getBoundingClientRect());
+    if (row === null || name === undefined || value === undefined) throw new Error("a row is a name and a value");
     const own = button.getBoundingClientRect();
     return {
-      off: Math.abs(middle(own) - middle(button.previousElementSibling?.getBoundingClientRect())),
-      past: own.bottom - (row?.bottom ?? 0),
+      off: Math.abs((own.top + own.bottom) / 2 - (name.top + value.bottom) / 2),
+      past: own.bottom - row.getBoundingClientRect().bottom,
     };
   });
   expect(place.off).toBeLessThanOrEqual(1);

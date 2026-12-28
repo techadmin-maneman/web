@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
 import type { StaffList, StaffPerson } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { NoValue } from "@maneman/ui/NoValue";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -93,7 +94,7 @@ export function StaffRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <ReadRow label={copy.form.email} value={person.email} />
+        <Fact term={copy.form.email} details={person.email} />
         <TextRow
           label={copy.form.mobile}
           type="tel"

@@ -6,7 +6,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -78,7 +78,7 @@ export function ChangedOutside(props: Props) {
   return (
     <Drawer title={outside.title} sub={kind.name} busy={busy} foot={foot} onClose={onClose}>
       <div className={form.record}>
-        <ReadRow label={outside.putBack} value={outside.putBackAt(changed.put_back, todayInIndia(apiNow()))} />
+        <Fact term={outside.putBack} details={outside.putBackAt(changed.put_back, todayInIndia(apiNow()))} />
       </div>
       {parts.map((part) => (
         <PartRead

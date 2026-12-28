@@ -6,7 +6,8 @@ import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ReadLines, ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ReadLines } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -62,13 +63,13 @@ function Rows({ usage, onRetry }: { usage: ClientUsage; onRetry: () => void }) {
   return (
     <>
       <SettingPairs>
-        <ReadRow label={copy.cohorts} value={cohortLines(usage)} />
-        {usage.actions?.length === 0 && <ReadRow label={copy.latest} value={copy.none} />}
+        <Fact term={copy.cohorts} details={cohortLines(usage)} />
+        {usage.actions?.length === 0 && <Fact term={copy.latest} details={copy.none} />}
         {usage.actions?.map((action) => (
-          <ReadRow
+          <Fact
             key={`${action.at} ${action.name}`}
-            label={action.name}
-            value={whenOf(action.at)}
+            term={action.name}
+            details={whenOf(action.at)}
             action={action.recording_url === null ? undefined : <RecordingLink action={action} />}
           />
         ))}

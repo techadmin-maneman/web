@@ -13,7 +13,7 @@ import { booking } from "../../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
-import { Fact } from "./Fact.tsx";
+import { Fact } from "@maneman/ui/DescriptionList";
 
 const copy = booking.service;
 
@@ -74,11 +74,9 @@ export function AddOnParts({ hold }: { hold: Hold }) {
   const priced = (amount: number) => (covered ? booking.pay.free : rupees(amount));
   return (
     <>
-      <Fact name={hold.service.name}>{priced(whole - added)}</Fact>
+      <Fact term={hold.service.name} details={priced(whole - added)} />
       {hold.add_ons.map((addOn) => (
-        <Fact key={addOn.code} name={addOn.name}>
-          {priced(addOn.price.amount)}
-        </Fact>
+        <Fact key={addOn.code} term={addOn.name} details={priced(addOn.price.amount)} />
       ))}
     </>
   );

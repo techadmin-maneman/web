@@ -16,7 +16,7 @@ const rows = settingsCopy.services.rows;
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
-const shown = (scope: Locator, label: string) => change(scope, label).locator("..");
+const shown = (scope: Locator, label: string) => change(scope, label).locator("xpath=ancestor::*[@data-roomed][1]");
 const dialog = (page: Page) => page.getByRole("dialog");
 const dialogBox = (page: Page, label: string) => dialog(page).getByLabel(label, { exact: true });
 const panelOf = (page: Page, name: string) => page.getByRole("region", { name, exact: true });

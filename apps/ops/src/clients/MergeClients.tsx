@@ -235,7 +235,6 @@ function After({ records, kept }: { records: Records; kept: string }) {
     <div className={styles.after}>
       <RowGroupTitle>{copy.after}</RowGroupTitle>
       <DescriptionList
-        layout="ends"
         items={[
           { term: copy.rows.name, details: hasName(after.name) ? after.name : <NoValue /> },
           { term: copy.rows.signsIn, details: phoneWords(after.mobile) },

@@ -122,23 +122,3 @@
   margin: 0;
   border-top: var(--hairline) solid var(--ui-line);
 }
-
-.fact {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  padding: var(--sp-16) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-/* A fact's name keeps its words together, to a little over half the row; its value wraps. */
-.fact dt {
-  flex-shrink: 0;
-  max-width: 60%;
-  color: var(--ui-text-muted);
-}
-
-.fact dd {
-  margin: 0;
-  text-align: right;
-}

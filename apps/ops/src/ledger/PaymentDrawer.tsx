@@ -32,7 +32,6 @@ export function PaymentDrawer(props: {
       onClose={props.onDismiss}
     >
       <DescriptionList
-        layout="list"
         items={[
           {
             term: client,

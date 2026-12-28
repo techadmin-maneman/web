@@ -1,9 +1,9 @@
 /* ---- An item of a list ops order: its words, and its own buttons beside them (./Moves.tsx) ---- */
-/* One ruled row an item: its name over its words, then Change and its own buttons in a line at the row's foot. */
+/* One ruled row an item: its name over its words, then Change and its own buttons in a line at the row's middle. */
 .item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: center;
   column-gap: var(--sp-8);
   border-bottom: var(--hairline) solid var(--ui-line);
 }
@@ -18,13 +18,12 @@
   border-bottom: 0;
 }
 
-/* In line with Change, at the foot of the item's row: centred on its line at a desk, where they are smaller. */
+/* In line with Change, at the middle of the item's row. */
 .moves {
   --reach-x: calc(var(--sp-4) / -2); /* halfway to the next */
 
   display: flex;
   gap: var(--sp-4);
-  padding-bottom: calc(var(--sp-8) + (var(--sp-20) - var(--ops-row)) / 2);
 }
 
 /* Each an icon at a table row's height. */
@@ -53,7 +52,6 @@
      rule. */
   .moves {
     justify-self: end;
-    padding-bottom: 0;
   }
 
   .move {

@@ -32,18 +32,10 @@ import { dayTime, plainDay, plainDate } from "@maneman/web-kit/plain-date";
 import { NotFound } from "../frame/NotFound.tsx";
 import { go } from "../route.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./visits.module.css";
 import styles from "./visit-screen.module.css";
-
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div className={typeLook("body", shared.fact)}>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
 
 /** An invoice not here when it should be, with a way to ask us for it on WhatsApp. */
 function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
@@ -121,8 +113,8 @@ function ChargeFacts({ note }: { note: NoShowNote }) {
   return (
     <>
       {/* A refund undoes the charge, so after one only its outcome is said. */}
-      {note.dispute !== "refunded" && <Fact name={copy.charge} value={rulingOf(note)} />}
-      {note.dispute !== null && <Fact name={copy.yourDispute} value={copy.disputed[note.dispute]} />}
+      {note.dispute !== "refunded" && <Fact term={copy.charge} details={rulingOf(note)} />}
+      {note.dispute !== null && <Fact term={copy.yourDispute} details={copy.disputed[note.dispute]} />}
     </>
   );
 }
@@ -174,19 +166,21 @@ function FitFacts({ visit }: { visit: VisitDetail }) {
   const until = visit.guarantee_until;
   return (
     <>
-      {signedAt !== null && <Fact name={copy.signedOff} value={copy.signedBy(dayTime(signedAt))} />}
+      {signedAt !== null && <Fact term={copy.signedOff} details={copy.signedBy(dayTime(signedAt))} />}
       {until !== null && (
-        <div className={typeLook("body", shared.fact)}>
-          <dt>{copy.guarantee}</dt>
-          <dd>
-            {copy.guaranteeUntil(plainDate(until))}
-            {todayInIndia(apiNow()) <= until && (
-              <TextLink className={styles.claim} to={`/visits/issues/new?about=fit_guarantee&visit=${visit.id}`}>
-                {copy.notRight}
-              </TextLink>
-            )}
-          </dd>
-        </div>
+        <Fact
+          term={copy.guarantee}
+          details={
+            <>
+              {copy.guaranteeUntil(plainDate(until))}
+              {todayInIndia(apiNow()) <= until && (
+                <TextLink className={styles.claim} to={`/visits/issues/new?about=fit_guarantee&visit=${visit.id}`}>
+                  {copy.notRight}
+                </TextLink>
+              )}
+            </>
+          }
+        />
       )}
     </>
   );
@@ -224,15 +218,15 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
       {visit.status === "cancelled" && <p className={typeLook("body", styles.cancelled)}>{copy.cancelled}</p>}
       {visit.no_show !== null && <MissedNotice note={visit.no_show} />}
       <Photographs visit={visit} relink={relink} />
-      <dl className={shared.facts}>
+      <DescriptionList className={shared.facts}>
         <FitFacts visit={visit} />
-        {visit.technician !== null && <Fact name={copy.technician} value={visit.technician.name} />}
+        {visit.technician !== null && <Fact term={copy.technician} details={visit.technician.name} />}
         {visit.duration_minutes !== null && visit.duration_minutes > 0 && (
-          <Fact name={copy.duration} value={visitLength(visit.duration_minutes)} />
+          <Fact term={copy.duration} details={visitLength(visit.duration_minutes)} />
         )}
         {visit.paid !== null && <Paid paid={visit.paid} />}
         {visit.no_show !== null && <ChargeFacts note={visit.no_show} />}
-      </dl>
+      </DescriptionList>
       {visit.no_show !== null && <Dispute visitId={visit.id} note={visit.no_show} onDisputed={onChanged} />}
       {visit.what_was_done !== null && visit.what_was_done.length > 0 && (
         <section aria-labelledby="done">
@@ -265,12 +259,7 @@ function PastVisit({ visit, onChanged, relink }: { visit: VisitDetail; onChanged
 
 /** What was paid, on a row as every other fact is. Its receipt is a document beside the invoice. */
 function Paid({ paid }: { paid: NonNullable<VisitDetail["paid"]> }) {
-  return (
-    <div className={typeLook("body", shared.fact)}>
-      <dt>{visits.detail.paid}</dt>
-      <dd>{rupees(paid.amount)}</dd>
-    </div>
-  );
+  return <Fact term={visits.detail.paid} details={rupees(paid.amount)} />;
 }
 
 /** The payment's receipt, opened as the invoice is, once Books has recorded the payment. */

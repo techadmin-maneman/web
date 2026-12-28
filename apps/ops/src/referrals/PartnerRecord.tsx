@@ -11,7 +11,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Partner, type Partners, type PartnerTerms } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { figureOrNone, FigureRow, MoneyRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { figureOrNone, FigureRow, MoneyRow, TextRow } from "@maneman/ui/RecordRows";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { partners as copy } from "../content/partners.ts";
@@ -148,15 +149,15 @@ export function PartnerRecord(props: Props) {
           mayChange={mayChange}
           save={(typed) => save({ discount_code: typed.trim() === "" ? null : typed.trim().toUpperCase() })}
         />
-        <ReadRow
-          label={rows.link}
-          value={
+        <Fact
+          term={rows.link}
+          details={
             <TextLink href={`${site.origin}/r/${partner.code}`} newTab>
               {copy.link(site.host, partner.code)}
             </TextLink>
           }
         />
-        <ReadRow label={rows.status} value={partner.paused_at === null ? rows.active : copy.paused} />
+        <Fact term={rows.status} details={partner.paused_at === null ? rows.active : copy.paused} />
       </div>
       <PartnerFoot partner={partner} site={site} onSaved={onSaved} />
     </>

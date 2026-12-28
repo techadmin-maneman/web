@@ -4,7 +4,8 @@
 
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -53,13 +54,13 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
   };
   return (
     <SettingPairs>
-      <ReadRow label={copy.rows.became} value={dayOf(lead.became_lead_at)} />
-      <ReadRow label={copy.rows.firstReply} value={dayOf(lead.first_reply_at)} />
-      <ReadRow label={copy.rows.qualified} value={dayOf(lead.qualified_at)} />
-      <ReadRow label={copy.rows.attended} value={dayOf(lead.attended_at)} />
-      <ReadRow
-        label={copy.rows.fitted}
-        value={lead.fitted_at === null ? copy.notYet : fullDate(indiaDate(lead.fitted_at))}
+      <Fact term={copy.rows.became} details={dayOf(lead.became_lead_at)} />
+      <Fact term={copy.rows.firstReply} details={dayOf(lead.first_reply_at)} />
+      <Fact term={copy.rows.qualified} details={dayOf(lead.qualified_at)} />
+      <Fact term={copy.rows.attended} details={dayOf(lead.attended_at)} />
+      <Fact
+        term={copy.rows.fitted}
+        details={lead.fitted_at === null ? copy.notYet : fullDate(indiaDate(lead.fitted_at))}
       />
       <ChoiceRow
         label={copy.rows.lost}
@@ -70,7 +71,7 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
       />
       {lead.lost_reason !== null && (
         <>
-          <ReadRow label={copy.rows.lostOn} value={dayOf(lead.lost_at)} />
+          <Fact term={copy.rows.lostOn} details={dayOf(lead.lost_at)} />
           <TextRow
             label={copy.rows.objection}
             maxLength={LOST_OBJECTION_MAX}

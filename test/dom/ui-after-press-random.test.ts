@@ -98,9 +98,10 @@ function reads(event: Act): boolean {
   }
   if (event.startsWith("press"))
     Object.assign(expected, { isPressed: true, isLeft: isLeft || (isIn && event === "press elsewhere") });
-  const isOver = ENDS.has(event) || (event === "click by script" && isLeft);
-  if (isOver) Object.assign(expected, { isPressed: false, isLeft: false });
-  return isOver && isLeft;
+  // A click with no press before it is a tool's, and the keyboard may still be in the box.
+  const isClicked = event === "click by script" && (isIn || isLeft);
+  if (ENDS.has(event) || isClicked) Object.assign(expected, { isPressed: false, isLeft: false });
+  return isClicked || (ENDS.has(event) && isLeft);
 }
 
 it("reads what was typed once the box is left and no press is under way, in any order", () => {

@@ -8,12 +8,13 @@ import { Spinner } from "@maneman/ui/Spinner";
 import { TextLink } from "@maneman/ui/TextLink";
 import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Address, Hold, MoveTerms } from "../../api.ts";
 import { arrivalHours, booking, home, messages, ONE_VISIT, VISIT_TYPES } from "../../content.ts";
 import { AddToCalendar } from "../../visits/index.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
 import { NoteSheet } from "../NoteSheet.tsx";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import bookingSheet from "../booking.module.css";
@@ -73,16 +74,6 @@ export function WaitStep(props: { title: string; line?: string; waiting?: boolea
   );
 }
 
-/** A name beside its value on the navy, as the design's booked screen lists them. */
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className={typeLook("secondary", styles.fact)}>
-      <dt>{name}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
 /** What booking took: a visit credit, the money paid, what a move kept, or, for a free visit, nothing. */
 function paymentOf(hold: Hold, moving: MoveTerms | undefined): string {
   const copy = booking.confirmed;
@@ -119,14 +110,14 @@ export function ConfirmedStep(props: {
         </h2>
         <p className={styles.confirmedDate}>{keptWhole(weekdayDate(hold.date))}</p>
         <p className={styles.arrives}>{copy.arrives(arrivalHours(hold))}</p>
-        <dl className={styles.facts}>
-          <Fact name={copy.technician}>{hold.technician === null ? copy.dayBefore : hold.technician.name}</Fact>
+        <DescriptionList className={styles.facts}>
+          <Fact term={copy.technician} details={hold.technician === null ? copy.dayBefore : hold.technician.name} />
           {/* A move keeps its visit's own address, which the profile's may no longer be. */}
           {props.address !== null && props.moving === undefined && (
-            <Fact name={copy.address}>{props.address.line1}</Fact>
+            <Fact term={copy.address} details={props.address.line1} />
           )}
-          <Fact name={copy.payment}>{paymentOf(hold, props.moving)}</Fact>
-        </dl>
+          <Fact term={copy.payment} details={paymentOf(hold, props.moving)} />
+        </DescriptionList>
         <div className={styles.calendar}>
           <AddToCalendar
             visit={{

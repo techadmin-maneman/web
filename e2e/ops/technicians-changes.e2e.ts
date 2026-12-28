@@ -8,7 +8,7 @@
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { TIMES } from "../../packages/ui/date-words.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -62,6 +62,11 @@ async function openWith(page: Page, answers: Answers, roster: Answer = json(TECH
   await page.goto("/technicians");
   await expect(page.getByRole("heading", { level: 1, name: opsCopy.technicians.title })).toBeVisible();
 }
+
+const changeOf = (scope: Locator, label: string) => scope.getByRole("button", { name: `${EDITING.change} ${label}` });
+
+/** A detail's whole row, its value with it. */
+const shown = (scope: Locator, label: string) => changeOf(scope, label).locator("xpath=ancestor::*[@data-roomed][1]");
 
 test("adds a technician, whose number signs in at once", async ({ page }) => {
   await openWith(page, { [ADD]: json(TECHNICIAN_ADDED, 201) });
@@ -140,10 +145,9 @@ test("changes a technician’s detail where it reads, sending only that one", as
 test("moves a technician to another city, or to none", async ({ page }) => {
   await openWith(page, { [CHANGE]: json({ id: IMRAN }) });
   const main = await detailsOf(page, "Imran Qureshi");
-  const change = main.getByRole("button", { name: `${EDITING.change} ${opsCopy.technicians.details.city}` });
-  await expect(change.locator("..")).toContainText("Gurgaon");
+  await expect(shown(main, opsCopy.technicians.details.city)).toContainText("Gurgaon");
 
-  await change.click();
+  await changeOf(main, opsCopy.technicians.details.city).click();
   const city = main.getByRole("combobox", { name: opsCopy.technicians.details.city });
   await expect(city).toHaveValue("Gurgaon");
   await city.selectOption(opsCopy.technicians.fields.noCity);
@@ -219,9 +223,7 @@ test("says in a technician's head the day they started, and changes it on their 
   roster.current = TECHNICIANS;
   await main.getByRole("button", { name: EDITING.save }).click();
   expect((await cleared).postDataJSON()).toEqual({ start_date: null });
-  await expect(main.getByRole("button", { name: `${EDITING.change} ${words.label}` }).locator("..")).toContainText(
-    words.none,
-  );
+  await expect(shown(main, words.label)).toContainText(words.none);
 });
 
 // Training ends with its day, nobody marking it done (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
@@ -239,9 +241,7 @@ test("reads a training whose day has passed as ended, with no in-training mark",
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
   const main = page.getByRole("dialog", { name: "Imran Qureshi" });
   const training = opsCopy.technicians.training;
-  await expect(main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).locator("..")).toContainText(
-    training.ended(shortDate("2027-09-01")),
-  );
+  await expect(shown(main, training.label)).toContainText(training.ended(shortDate("2027-09-01")));
 });
 
 test("shows the day a technician's training ends, and marks it done on their details", async ({ page }) => {
@@ -268,9 +268,7 @@ test("shows the day a technician's training ends, and marks it done on their det
   await main.getByRole("button", { name: EDITING.save }).click();
 
   expect((await sent).postDataJSON()).toEqual({ training_end_date: null });
-  await expect(main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).locator("..")).toContainText(
-    training.none,
-  );
+  await expect(shown(main, training.label)).toContainText(training.none);
 });
 
 test("switches a technician off only once asked, and lists the visits they no longer hold", async ({ page }) => {

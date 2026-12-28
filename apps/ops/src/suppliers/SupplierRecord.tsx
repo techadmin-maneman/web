@@ -8,7 +8,8 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { figureOrNone, FigureRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
@@ -147,7 +148,7 @@ export function SupplierRecord(props: Props) {
           mayChange={mayChange}
           save={days("warranty_days")}
         />
-        <ReadRow item label={rows.status} value={supplier.retired_at === null ? copy.active : copy.retired} />
+        <Fact over term={rows.status} details={supplier.retired_at === null ? copy.active : copy.retired} />
       </div>
       <SupplierFoot supplier={supplier} onSaved={onSaved} />
     </>

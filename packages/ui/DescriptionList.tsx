@@ -1,9 +1,14 @@
-// Facts as their names over their values: a record's head, "Status · Fitted", "Mobile · +91 98100 04417", in a row
-// that wraps, or a list down the page; or each name at the start of a ruled row and its value at the end (`ends`).
+// Facts, one to a ruled row: the name at the left, its value at the right, the same on every screen. A value goes under
+// its name only where the row itself is narrow, so neither is ever cut. DescriptionLine is a head's facts on one line,
+// each name over its value.
 //
 //   <DescriptionList items={[{ term: copy.status, details: status }]} />
+//   <DescriptionList>{isPaid && <Fact term={copy.paid} details={amount} />}</DescriptionList>
+//
+// A Fact in a list is a name and its value to a screen reader. One among rows that may be changed (./EditableRow.tsx),
+// which stand in no such list, is drawn the same and read as its words.
 
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./description-list.module.css";
@@ -11,67 +16,98 @@ import styles from "./description-list.module.css";
 export interface Description {
   readonly term: string;
   readonly details: ReactNode;
+  /** What stands at the row's end: a way on from it. */
+  readonly action?: ReactNode;
 }
 
+/** A row; one of a side column; or close lines with no rules, each value beside the longest name. */
+type FactSize = "row" | "small" | "close";
+
+const InList = createContext(false);
+
 export function DescriptionList({
-  items,
-  layout = "row",
-  inLabel = false,
+  items = [],
+  size = "row",
   className,
+  children,
 }: {
-  readonly items: readonly Description[];
-  /**
-   * A row that wraps, as a record's head is; a list, a name beside each value; ruled rows, name and value apart; or
-   * close lines with no rules, each value beside the longest name.
-   */
-  readonly layout?: "row" | "list" | "ends" | "beside";
-  /**
-   * Inside a label, as a choice card's, which holds words alone: the same facts in spans, read out as the label's
-   * words.
-   */
-  readonly inLabel?: boolean;
+  readonly items?: readonly Description[];
+  readonly size?: FactSize;
   readonly className?: string | undefined;
+  /** Facts that come and go one by one, in place of `items`. */
+  readonly children?: ReactNode;
 }) {
-  const look = classes(styles.facts, styles[layout], className);
-  if (inLabel) {
-    return (
-      <span className={look}>
-        {items.map((item) => (
-          <span key={item.term} className={styles.item}>
-            <span className={typeLook("secondary", styles.term)}>{item.term}</span>
-            <span className={typeLook("body", styles.details)}>{item.details}</span>
-          </span>
-        ))}
-      </span>
-    );
-  }
-  // Ruled rows, as a table's: a panel they end runs to the last (./panel.module.css), whose rule its edge then is.
+  // Ruled rows, as a table's: a panel they end runs to the last (./panel.module.css).
   return (
-    <dl className={look} data-table={layout === "row" || layout === "beside" ? undefined : ""}>
-      {items.map((item) => (
-        <Fact key={item.term} term={item.term} details={item.details} />
-      ))}
+    <dl className={classes(styles.facts, styles[size], className)} data-table={size === "close" ? undefined : ""}>
+      <InList value>
+        {items.map((item) => (
+          <Fact key={item.term} {...item} />
+        ))}
+        {children}
+      </InList>
     </dl>
   );
 }
 
-/** The `ends` list's own look, for a list whose facts come and go one by one: `<dl className={endsLook}>` of Facts. */
-export const endsLook = classes(styles.facts, styles.ends);
+/** Written as ./money.ts writes an amount below nothing. */
+const isBelowNothing = (details: ReactNode) => typeof details === "string" && details.startsWith("−Rs.");
 
-/** One fact, its name and its value, in a DescriptionList or a list drawn with `endsLook`. */
-export function Fact({
-  term,
-  details,
-  className,
-}: {
+export interface FactProps {
   readonly term: ReactNode;
   readonly details: ReactNode;
+  readonly action?: ReactNode;
+  /** The name over the value at every width, as an item of a list has it. */
+  readonly over?: boolean | undefined;
+  /** Its value is several parts, or lines, one under another: a price struck out, the price, its GST. */
+  readonly lines?: boolean | undefined;
+  /** For what gives the keyboard back to the row, or links to it. */
+  readonly ref?: Ref<HTMLDivElement> | undefined;
+  readonly id?: string | undefined;
+  readonly tabIndex?: number | undefined;
+  readonly className?: string | undefined;
+}
+
+export function Fact({ term, details, action, over = false, lines = false, className, ...row }: FactProps) {
+  const inList = useContext(InList);
+  const [Name, Value] = inList ? (["dt", "dd"] as const) : (["span", "span"] as const);
+  return (
+    <div
+      {...row}
+      className={classes(styles.fact, !inList && styles.loose, over && styles.over, className)}
+      data-roomed={inList ? undefined : ""}
+    >
+      <Name className={styles.term}>{term}</Name>
+      <Value className={classes(styles.details, lines && styles.lines, isBelowNothing(details) && styles.below)}>
+        {details}
+      </Value>
+      {action !== undefined && <span className={styles.action}>{action}</span>}
+    </div>
+  );
+}
+
+/** A head's facts in a line that wraps, "Status · Fitted", "Mobile · +91 98100 04417". */
+export function DescriptionLine({
+  items,
+  inLabel = false,
+  className,
+}: {
+  readonly items: readonly Description[];
+  /** Inside a label, as a choice card's, which holds words alone: the same in spans, read out as the label's words. */
+  readonly inLabel?: boolean;
   readonly className?: string | undefined;
 }) {
+  const [List, Pair, Name, Value] = inLabel
+    ? (["span", "span", "span", "span"] as const)
+    : (["dl", "div", "dt", "dd"] as const);
   return (
-    <div className={classes(styles.item, className)}>
-      <dt className={typeLook("secondary", styles.term)}>{term}</dt>
-      <dd className={typeLook("body", styles.details)}>{details}</dd>
-    </div>
+    <List className={classes(styles.facts, styles.line, className)}>
+      {items.map((item) => (
+        <Pair key={item.term} className={styles.pair}>
+          <Name className={typeLook("secondary", styles.name)}>{item.term}</Name>
+          <Value className={typeLook("body", styles.value)}>{item.details}</Value>
+        </Pair>
+      ))}
+    </List>
   );
 }

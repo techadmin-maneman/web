@@ -42,7 +42,7 @@ function WearingNow({ name, facts }: { name: string; facts: readonly Fact[] }) {
       <h2 className={typeLook("page", styles.name)} id="worn">
         {name}
       </h2>
-      <DescriptionList layout="list" className={styles.facts} items={facts} />
+      <DescriptionList items={facts} />
     </section>
   );
 }

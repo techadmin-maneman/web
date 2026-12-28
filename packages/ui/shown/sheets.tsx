@@ -152,7 +152,7 @@ const saveOrCancel = (
 /** A drawer with a title, its facts and a foot, or as a sample changes it. */
 const drawer = (props: Partial<Parameters<typeof Drawer>[0]> = {}) => (
   <Drawer title={DAYS.service} sub={PEOPLE.rohan} onClose={nothing} foot={saveOrCancel} {...props}>
-    {props.children ?? <DescriptionList layout="ends" items={FACTS.items} />}
+    {props.children ?? <DescriptionList items={FACTS.items} />}
   </Drawer>
 );
 

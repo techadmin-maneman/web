@@ -27,7 +27,7 @@ import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
 import { AddOnParts } from "./AddOnChoice.tsx";
 import { Agreements } from "./Agreements.tsx";
-import { Fact } from "./Fact.tsx";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
 function itemName(hold: Hold, moving: MoveTerms | undefined): string {
@@ -160,16 +160,22 @@ function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefine
   return (
     <>
       {hold.add_ons.length > 0 && <AddOnParts hold={hold} />}
-      {hold.credit !== null && <Fact name={copy.credit.used}>{copy.credit.remaining(hold.credit.remaining)}</Fact>}
+      {hold.credit !== null && <Fact term={copy.credit.used} details={copy.credit.remaining(hold.credit.remaining)} />}
       {kept !== null && free ? (
-        <Fact name={copy.payment}>{kept}</Fact>
+        <Fact term={copy.payment} details={kept} />
       ) : (
-        <Fact name={free ? copy.total : copy.totalWithGst}>
-          {covered && <s className={styles.was}>{rupees(hold.price.amount)}</s>}
-          {listPrice !== null && <s className={styles.was}>{rupees(listPrice.amount)}</s>}
-          <strong className={styles.amount}>{amountLine(hold, covered, free)}</strong>
-          {!free && split !== null && <span className={typeLook("caption", styles.factNote)}>{split}</span>}
-        </Fact>
+        <Fact
+          lines
+          term={free ? copy.total : copy.totalWithGst}
+          details={
+            <>
+              {covered && <s className={styles.was}>{rupees(hold.price.amount)}</s>}
+              {listPrice !== null && <s className={styles.was}>{rupees(listPrice.amount)}</s>}
+              <strong className={styles.amount}>{amountLine(hold, covered, free)}</strong>
+              {!free && split !== null && <span className={typeLook("caption", styles.factNote)}>{split}</span>}
+            </>
+          }
+        />
       )}
     </>
   );
@@ -186,34 +192,46 @@ function HeldFacts(props: {
   const { hold } = props;
   const copy = booking.pay;
   return (
-    <dl className={styles.facts}>
-      <Fact name={copy.visit}>
-        <span>{itemName(hold, props.moving)}</span>
-        {/* A first fit takes the morning, and add-ons make a visit longer: how long, as its service says. */}
-        {(hold.type === "first_fit" || hold.add_ons.length > 0) && props.moving === undefined && (
-          <span className={typeLook("caption", styles.factNote)}>{booking.length(hold.service.minutes)}</span>
-        )}
-      </Fact>
-      <Fact name={copy.when}>{booking.when.summary(plainDay(hold.date), arrivalHours(hold))}</Fact>
-      <Fact name={copy.technician}>{copy.assigned}</Fact>
+    <DescriptionList className={styles.facts}>
+      <Fact
+        lines
+        term={copy.visit}
+        details={
+          <>
+            <span>{itemName(hold, props.moving)}</span>
+            {/* A first fit takes the morning, and add-ons make a visit longer: how long, as its service says. */}
+            {(hold.type === "first_fit" || hold.add_ons.length > 0) && props.moving === undefined && (
+              <span className={typeLook("caption", styles.factNote)}>{booking.length(hold.service.minutes)}</span>
+            )}
+          </>
+        }
+      />
+      <Fact term={copy.when} details={booking.when.summary(plainDay(hold.date), arrivalHours(hold))} />
+      <Fact term={copy.technician} details={copy.assigned} />
       {props.address !== null && (
-        <Fact name={copy.address}>
-          {props.address.line1}
-          {props.onChangeAddress !== undefined && (
-            <Button
-              variant="secondary"
-              size="small"
-              inRow
-              className={styles.factAction}
-              onClick={props.onChangeAddress}
-            >
-              {copy.changeAddress}
-            </Button>
-          )}
-        </Fact>
+        <Fact
+          lines
+          term={copy.address}
+          details={
+            <>
+              {props.address.line1}
+              {props.onChangeAddress !== undefined && (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  inRow
+                  className={styles.factAction}
+                  onClick={props.onChangeAddress}
+                >
+                  {copy.changeAddress}
+                </Button>
+              )}
+            </>
+          }
+        />
       )}
       <PriceFacts hold={hold} moving={props.moving} />
-    </dl>
+    </DescriptionList>
   );
 }
 

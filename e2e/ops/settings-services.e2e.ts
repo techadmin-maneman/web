@@ -23,7 +23,7 @@ const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
 
 /** A setting's value as its row reads it, beside its Change. */
-const shown = (scope: Locator, label: string) => change(scope, label).locator("..");
+const shown = (scope: Locator, label: string) => change(scope, label).locator("xpath=ancestor::*[@data-roomed][1]");
 
 /** A box in the dialog a setting's Change opened. */
 const dialogBox = (page: Page, label: string) => page.getByRole("dialog").getByLabel(label, { exact: true });

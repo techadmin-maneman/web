@@ -557,7 +557,10 @@ test("gives a technician a grade from a later day, listing the grades they held 
   await expect(grades).toContainText(copy.grading.always);
   await record.getByRole("button", { name: `${EDITING.change} ${copy.grading.grade}` }).click();
   await record.getByRole("combobox", { name: copy.grading.grade }).selectOption("Senior");
-  await record.getByLabel(copy.grading.from).fill("2026-10-15");
+  const from = record.getByRole("combobox", { name: copy.grading.from });
+  await from.fill("2026-10-15");
+  // Its calendar may stand over Save.
+  await from.press("Escape");
   await record.getByRole("button", { name: EDITING.save }).click();
   // The drawer cannot be left until the change is answered.
   await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.grading.grade}` })).toBeVisible();

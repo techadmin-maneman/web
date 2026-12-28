@@ -149,14 +149,15 @@ test("changes a technician's grade on their details", async ({ page }) => {
   await pageOf(page, "Imran Qureshi");
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
   const main = page.getByRole("dialog", { name: "Imran Qureshi" });
-  const row = main.getByRole("button", { name: `${EDITING.change} ${words.label}` });
-  await expect(row.locator("..")).toContainText(words.none);
-  await row.click();
+  const change = main.getByRole("button", { name: `${EDITING.change} ${words.label}` });
+  const row = change.locator("xpath=ancestor::*[@data-roomed][1]");
+  await expect(row).toContainText(words.none);
+  await change.click();
   await main.getByLabel(words.label).selectOption({ label: "Senior" });
   const graded = page.waitForRequest((request) => request.url().includes(`/api/technician-pay/technicians/${IMRAN}`));
   await main.getByRole("button", { name: EDITING.save }).click();
   expect((await graded).postDataJSON()).toEqual({ grade_id: SENIOR, from: PAY.today });
-  await expect(row.locator("..")).toContainText("Senior");
+  await expect(row).toContainText("Senior");
 });
 
 test("shows no grade, and reads none, to someone whose access gives none", async ({ page }) => {

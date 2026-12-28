@@ -56,7 +56,7 @@ test("takes a target off once its figure is emptied", async ({ page }) => {
   const removing = changedBy(SEPTEMBER, { ...SEPTEMBER, targets: [] });
   await open(page, { "GET /api/targets": removing.read, "POST /api/targets/remove": removing.write });
   const change = page.getByRole("button", { name: `${EDITING.change} ${copy.measures.new_clients}` });
-  await expect(change.locator("..")).toContainText("40");
+  await expect(change.locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("40");
   await change.click();
   const box = page.getByRole("textbox", { name: copy.measures.new_clients });
   await box.fill("");

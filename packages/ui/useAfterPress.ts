@@ -23,7 +23,8 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
     const isAway = (at: EventTarget | null) =>
       at instanceof Element && box.current?.contains(document.activeElement) === true && !box.current.contains(at);
     const letGo = () => {
-      if (press.current === "owed") read();
+      // Drawn at once: a voice tool's click comes in the same go, and acts on the form as it is drawn.
+      if (press.current === "owed") flushSync(read);
       press.current = "none";
     };
     const heard: Record<string, (event: Event) => void> = {
@@ -35,7 +36,8 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
       keydown: letGo,
       // Pressed next by a script, with no pointer: a tick has turned by now, and says so first.
       click: ({ target }) => {
-        if (press.current === "owed" && target instanceof Element && !target.closest("input, label")) flushSync(read);
+        const isOwed = press.current === "owed" || isAway(target);
+        if (isOwed && target instanceof Element && !target.closest("input, label")) flushSync(read);
       },
     };
     const gone = new AbortController();
