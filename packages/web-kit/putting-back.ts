@@ -5,8 +5,8 @@
 export interface Turns {
   /** Sends a write in its turn: once the one that puts a value back is answered, or a record read before it would go over it. */
   inTurn<A>(send: () => Promise<A>): Promise<A>;
-  /** The keys of lost writes as this one may use them: the client's, or none for what puts a value back. */
-  keysFor(unanswered: Map<string, string>, sent: string | null): Map<string, string>;
+  /** Lets go the key kept of a lost write that was the same, where this one puts a value back. */
+  letsGo(unanswered: Map<string, string>, sent: string | null): void;
 }
 
 /** One for each client. */
@@ -26,11 +26,8 @@ export function puttingBack() {
   };
   return {
     inTurn,
-    // Its own key is not kept either: a later save of the same value would be answered from it, and nothing written.
-    keysFor: (unanswered: Map<string, string>, sent: string | null) => {
-      if (!isSending) return unanswered;
-      if (sent !== null) unanswered.delete(sent);
-      return new Map<string, string>();
+    letsGo: (unanswered: Map<string, string>, sent: string | null) => {
+      if (isSending && sent !== null) unanswered.delete(sent);
     },
     /**
      * Does what puts a value back, its write under a new key: one sent before word for word, whose answer never came,

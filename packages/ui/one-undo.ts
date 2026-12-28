@@ -8,7 +8,7 @@ import { hush, saidNow, say, type Said } from "./say.ts";
 import { forgetUndos, isUndoOut, onQuestion, undoBegun } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
-import { states, tables } from "./words.ts";
+import { states } from "./words.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
@@ -93,7 +93,7 @@ function sayUnread(): void {
   const again = async () => {
     if (!(await readNow())) sayUnread();
   };
-  say({ words: states.failed, tone: "failed", again: () => void again(), passing: true });
+  say({ words: states.failed, tone: "failed", again: () => void again() });
 }
 
 /** `sends` runs an Undo: the app's client's `anew`, where a write may be answered for by an earlier one's key. */
@@ -101,9 +101,9 @@ async function putBack(said: Said, sends: Sends): Promise<void> {
   const { undo } = said;
   if (undo === undefined) return;
   const ended = undoBegun();
-  // One that breaks may have been sent all the same.
-  const refused = await sends(async () => undo()).catch(() => tables.unconfirmed);
-  const isRead = await readNow().finally(ended);
+  const [refused, isRead] = await sends(undo)
+    .then(async (why) => [why, await readNow()] as const)
+    .finally(ended);
   // Said even where another message has taken its place: what they asked for was not done.
   if (refused !== null) say({ words: refused, tone: "failed", key: said.key, passing: true });
   else {

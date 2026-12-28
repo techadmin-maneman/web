@@ -500,8 +500,8 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
-    const keys = options.turns?.keysFor(unanswered, sent) ?? unanswered;
-    const key = keyFor(keys, sent, headers);
+    options.turns?.letsGo(unanswered, sent);
+    const key = keyFor(unanswered, sent, headers);
     const reached = await reach(
       url,
       {
@@ -512,7 +512,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
       },
       init.patience ?? patienceFor(patience, method),
     );
-    if (sent !== null && key !== null) heardOf(keys, { sent, key, answered: reached !== null });
+    if (sent !== null && key !== null) heardOf(unanswered, { sent, key, answered: reached !== null });
     if (reached === null) {
       unreached(init);
       return sent === null ? OFFLINE : UNCONFIRMED;

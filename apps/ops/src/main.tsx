@@ -20,13 +20,8 @@ if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
 
-/** Beside the first page, which is drawn without waiting for the words of its icons, and stands where they never come. */
-const ActionTips = lazyScreen<object>(() =>
-  import("@maneman/ui/ActionTips").then(
-    (module) => module.ActionTips,
-    () => () => null,
-  ),
-);
+/** Beside the first page, which is drawn without waiting for the words of its icons. */
+const ActionTips = lazyScreen(() => import("@maneman/ui/ActionTips").then((module) => module.ActionTips));
 
 /** Every button of the console waits while an Undo is on its way. */
 function WaitsForUndo({ children }: { readonly children: ReactNode }) {

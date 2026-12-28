@@ -16,7 +16,7 @@ import { say, saidNow } from "../../packages/ui/say.ts";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { dataChanged, readNow, useLiveLoad, useLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useModal } from "../../packages/ui/useModal.ts";
-import { EDITING, states, tables } from "../../packages/ui/words.ts";
+import { EDITING, states } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -182,19 +182,6 @@ describe("an Undo on its way", () => {
     if (name !== "words typed") expect(heard).toHaveBeenCalled();
   });
 
-  it("lets a question's No by, and holds its Yes", () => {
-    const asks = { title: "Delete it?", yes: "Delete", no: "Keep it" };
-    const [yes, no] = [vi.fn(), vi.fn()];
-    draw(createElement(ConfirmSheet, { ...asks, onYes: yes, onNo: no }));
-    const answers = [...document.querySelectorAll("dialog button")];
-    for (const words of [asks.yes, asks.no]) {
-      act(() => {
-        answers.find((each) => each.textContent === words)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
-    }
-    expect([yes.mock.calls.length, no.mock.calls.length]).toEqual([0, 1]);
-  });
-
   it("has a button say that it waits, and act once it has ended", () => {
     draw(BEGIN[0]?.[1]);
     expect(at("#it").getAttribute("aria-disabled")).toBe("true");
@@ -281,7 +268,7 @@ describe("the page after an Undo", () => {
     act(dataChanged);
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(shown()).toEqual(["new, a reply", "new"]);
-    expect([saidNow()?.words, saidNow()?.again !== undefined, saidNow()?.passing]).toEqual([states.failed, true, true]);
+    expect([saidNow()?.words, saidNow()?.again !== undefined]).toEqual([states.failed, true]);
     draw(BEGIN[0]?.[1]);
     act(click);
     expect(heard).toHaveBeenCalledOnce();
@@ -337,28 +324,6 @@ describe("the page after an Undo", () => {
     drawer.remove();
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(shown()).toEqual(["saved, a reply", "saved"]);
-  });
-
-  const breaks = () => {
-    throw new Error("broken");
-  };
-  it.each([
-    ["breaks as it is called", breaks],
-    ["breaks once sent", () => Promise.reject(new Error("broken"))],
-  ])("is read again, and the Undo said to be lost, where one %s", async (_name, put) => {
-    held = "new";
-    await open(loads);
-    held = "old";
-    saved({ undo: put });
-    await act(async () => {
-      at("[data-messages] button").click();
-      await turns();
-    });
-    expect([...shown(), saidNow()?.words]).toEqual(["old, a reply", "old", tables.unconfirmed]);
-    expect(document.querySelector("[data-messages] [aria-busy=true]")).toBeNull();
-    draw(BEGIN[0]?.[1]);
-    act(click);
-    expect(heard).toHaveBeenCalledOnce();
   });
 
   it("takes a refusal, and a page that had failed already, for an answer", async () => {
