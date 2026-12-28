@@ -11,7 +11,8 @@
   .name {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    /* By the words of "Saved", its last part, and not by its tick. */
+    align-items: last baseline;
     justify-content: space-between;
     column-gap: var(--sp-8);
   }
