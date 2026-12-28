@@ -1,7 +1,6 @@
 // A demo booked on a call (docs/decisions/0474-a-demo-booked-on-a-call.md), by the rules the console books by: once a call,
 // for whoever the call is with, and never beside another of theirs. A request asked again finds what the first one booked.
 
-import { ON_CALL_LINE } from "../../config/notices-whatsapp-lines.ts";
 import { VISIT_LIVE, statusIn } from "../../config/statuses.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 import { personOfNumber } from "../../lib/second-numbers.ts";
@@ -16,9 +15,8 @@ import { bookableRange, holdForSale, saleFor } from "../booking/visit-booking.ts
 import { nameSaidOnCall } from "../clients/client-names.ts";
 import { pincodeTold } from "../clients/people.ts";
 import { ASSISTANT, leadByCalling } from "../leads/call-lead.ts";
-import { withdrawalStatements } from "../messages/stop-messages.ts";
+import { type Messages, saidOfMessages, visitMessagesAgreed } from "../messages/said-on-a-call.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { consentGiven, recordConsent } from "../privacy/consents.ts";
 import {
   type Asked,
   CARE,
@@ -30,8 +28,6 @@ import {
   type TimesAnswer,
 } from "./demo-on-a-call.ts";
 
-/** Whether a WhatsApp about the visit can go. */
-export type Messages = "yes" | "no";
 export type BookingAnswer =
   | Exclude<TimesAnswer, { readonly answer: "times" }>
   | { readonly answer: "booked"; readonly visit: TimeSaid; readonly messages: Messages }
@@ -45,7 +41,7 @@ export interface DemoAsked {
   readonly time: string | null;
   readonly pincode: string | null;
   readonly name: string | null;
-  /** Their answer to ON_CALL_LINE; null where they gave none. */
+  /** Their answer to the notice ON_CALL_LINE; null where they gave none. */
   readonly messages: Messages | null;
 }
 
@@ -64,21 +60,6 @@ export interface Booking extends Asked {
   readonly messagesKnown: (messages: Messages) => void;
 }
 
-/** What they said of messages about the visit. A no takes back a yes they gave elsewhere; nothing said changes nothing. */
-function saidOfMessages({ db, now, requestId }: Booking, personId: string, messages: Messages | null) {
-  if (messages === null) return [];
-  if (messages === "no") {
-    const withdrawal = { personId, purposes: [], source: "on_call", ipHash: null, requestId, now } as const;
-    const { consent, audit } = withdrawalStatements(db, withdrawal, "whatsapp_visits");
-    return [consent.statement, audit];
-  }
-  const yes = {
-    ...({ person: { id: personId }, purpose: "whatsapp_visits", granted: true, source: "on_call" } as const),
-    ...({ notice: ON_CALL_LINE.version, rule: "if_changed", ipHash: null, givenAt: now.toISOString() } as const),
-  };
-  return [recordConsent(db, yes).statement];
-}
-
 /** This call's own demo at the time asked, held and confirmed or its visit still then, and whether its confirmation was skipped. */
 const ownDemo = (db: D1Database, callId: string, startsAt: string): Promise<{ readonly unsaid: number } | null> =>
   db
@@ -94,16 +75,16 @@ const ownDemo = (db: D1Database, callId: string, startsAt: string): Promise<{ re
 
 /** What they have already: the demo this call booked then, or whatever stands in the way of a new one. Null for nothing. */
 async function already(booking: Booking, personId: string, asked: DemoAsked): Promise<BookingAnswer | null> {
-  const { db, now, call } = booking;
+  const { db, now, call, requestId } = booking;
   const { day, time, messages } = asked;
   const own = day && time ? await ownDemo(db, call.id, indiaInstant(day, time).toISOString()) : null;
   if (own === null || !day || !time) {
     const instead = await insteadOfOne(booking, personId);
     return instead?.answer === "times" ? null : instead;
   }
-  const words = saidOfMessages(booking, personId, messages);
+  const words = saidOfMessages(db, { personId, messages, requestId, now });
   if (words.length > 0) await db.batch(words);
-  const canGo = own.unsaid === 0 && (await consentGiven(db, personId, "whatsapp_visits"));
+  const canGo = own.unsaid === 0 && (await visitMessagesAgreed(db, personId));
   return { answer: "booked", visit: said(day, time, now), messages: canGo ? "yes" : "no" };
 }
 
@@ -174,7 +155,7 @@ async function held(
   if (!sold.ok) return sold.refusal.code === "not_found" ? "care" : "looked";
   if (sold.sale.pays !== "nothing") return "care";
   const by = { actor: ASSISTANT, requestId, call: call.id };
-  const onCall = { pincode, alongside: saidOfMessages(booking, personId, messages) };
+  const onCall = { pincode, alongside: saidOfMessages(db, { personId, messages, requestId, now }) };
   await clearing(personId, async () => {
     const terms = { closesAt: null, graceSeconds: inputs.paymentHold.grace * 60, by, drives, onCall };
     const hold = await holdForSale({ db, asked, sale: sold.sale, hold: terms, now });
@@ -192,7 +173,7 @@ export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<Bo
   if (call.personId !== null) {
     const [has, agrees] = await Promise.all([
       already(booking, call.personId, asked),
-      consentGiven(db, call.personId, "whatsapp_visits"),
+      visitMessagesAgreed(db, call.personId),
     ]);
     if (agrees && asked.messages !== "no") messagesKnown("yes");
     if (has !== null) return has;

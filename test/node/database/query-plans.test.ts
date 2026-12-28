@@ -18,6 +18,7 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import * as STATUSES from "../../../src/config/statuses.ts";
+import { secondDemoSql, stillToHappen } from "../../../src/domain/booking/availability.ts";
 import {
   graceEnds,
   heldOnLink,
@@ -387,8 +388,10 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   placeSet,
   priorityColumns,
   recordsOfSql,
+  secondDemoSql,
   signInNumberSql,
   standingRecordSql,
+  stillToHappen,
   statusIn: STATUSES.statusIn,
   statusNotIn: STATUSES.statusNotIn,
   stepOf,

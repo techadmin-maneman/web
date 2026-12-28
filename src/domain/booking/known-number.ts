@@ -29,7 +29,7 @@ interface Known {
 }
 
 /**
- * The address on the account of a number we know and its pincode, none for a new number, and what is known of them; `area`
+ * The address on the account of a known number and its pincode, none for a new number, and what is known of them; `area`
  * is the place typed.
  */
 export async function whoIsKnown(

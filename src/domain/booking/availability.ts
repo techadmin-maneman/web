@@ -23,7 +23,7 @@ import { missedDayOver, todayStartsOf } from "../visits/visit-begun.ts";
  * The client's visit `a` booked and still to happen: not one nobody arrived at, once its day is over (missedDayOver).
  * `todayStarts` is the start of today in India.
  */
-const stillToHappen = (person: string, todayStarts: string): string => `a.person_id = ${person} AND a.deleted_at IS NULL
+export const stillToHappen = (person: string, todayStarts: string): string => `a.person_id = ${person} AND a.deleted_at IS NULL
   AND ${statusIn("a.status", VISIT_LIVE)} AND NOT ${missedDayOver("a", todayStarts)}`;
 const STILL_TO_HAPPEN = stillToHappen("?1", "?2");
 

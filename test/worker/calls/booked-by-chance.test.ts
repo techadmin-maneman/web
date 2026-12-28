@@ -47,7 +47,7 @@ async function elsewhere(personId: string, from: "site" | "app", date: string): 
   const { payments, alertOnce } = fakeDependencies();
   const service = { type: "consultation", tier: "standard", minutes: 60 } as const;
   const price = { amount_ex_gst: 0, amount: 0, gst_percent: 0 };
-  const input = { ...{ personId, service, date, window: "morning", price, from }, pincode: SERVED } as const;
+  const input = { ...({ personId, service, date, window: "morning", price, from } as const), pincode: SERVED };
   const hold = await holdSlot({ db: env.DB, input, now: NOW, holdSeconds: 600 });
   if (hold === null) return;
   const basis = { db: env.DB, payments, now: NOW };

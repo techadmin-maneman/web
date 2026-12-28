@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IMRAN, SANDEEP, technician, visit } from "../booking/client-booking-fixtures.ts";
-import { anOutcome } from "../fixtures/index.ts";
+import { anOutcome, aPerson } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, type By, CARE, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
@@ -225,9 +225,7 @@ it("is booked for them though the call was settled as they were made a record", 
       return async (statements: D1PreparedStatement[]) => {
         if (!isSettled) {
           isSettled = true;
-          await run(
-            `INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('made-by-settling', '2026-10-05', '${NEW}', 'Vikram')`,
-          );
+          await aPerson({ id: "made-by-settling", mobile_e164: NEW, name: "Vikram" });
           await run(
             `INSERT INTO leads (id, person_id, created_at, source, request_id) VALUES ('${call}', 'made-by-settling', '2026-10-05', 'phone', 'r')`,
           );

@@ -62,7 +62,8 @@ function landingBefore(named: string, lands: () => Promise<unknown>): D1Database
 }
 
 const anotherLands = () => visit(ROHIT, "consultation", "scheduled", THURSDAY_AT_NINE, SANDEEP);
-const HOLDING = "INSERT INTO slot_holds";
+/** Only the batch that makes a hold has it. */
+const HOLDING = "UPDATE slot_holds SET person_id = NULL";
 const CONFIRMING = "UPDATE slot_holds SET confirmed_at";
 
 /** As the site and WhatsApp hold a demo, confirmed as it is made. */

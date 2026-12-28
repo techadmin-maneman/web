@@ -1,6 +1,8 @@
-# 0474: A demo booked on a call
+# 0474. A demo booked on a call
 
-Status: accepted, 28 December 2026
+- Status: accepted
+- Date: 2026-12-28
+- Topic: Messages and the CRM
 
 ## Context
 
