@@ -54,8 +54,8 @@ function productKey(job: Job): string {
   return job.badge === "at_visit" ? jobCopy.piece.rows.bookedAs : jobCopy.piece.rows.paidFor;
 }
 
-function Row({ name, last = false, children }: { name: string; last?: boolean; children: ReactNode }) {
-  return <Fact term={name} details={children} className={last ? styles.lastRow : undefined} />;
+function Row({ name, children }: { name: string; children: ReactNode }) {
+  return <Fact term={name} details={children} />;
 }
 
 /**
@@ -87,11 +87,11 @@ export function Expected(props: {
       <h2 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
         {noLabel ? copy.pickTitle : copy.scanTitle}
       </h2>
-      <DescriptionList className={styles.rows}>
+      <DescriptionList>
         {product !== null && <Row name={productKey(job)}>{sayKnown(product)}</Row>}
         {spec !== "" && <Row name={copy.expected.spec}>{spec}</Row>}
         {old !== null && (
-          <Row name={copy.expected.replacing} last>
+          <Row name={copy.expected.replacing}>
             {copy.listed(old.piece_code, old.fitted_at === null ? null : fullDate(old.fitted_at))}
           </Row>
         )}
@@ -325,7 +325,7 @@ export function Confirmed(props: {
       </div>
       <DescriptionList className={styles.rows}>
         {props.matches !== null && (
-          <Row name={copy.confirmed.profile} last={props.left === null}>
+          <Row name={copy.confirmed.profile}>
             {props.matches ? (
               <span className={styles.match}>{copy.confirmed.match}</span>
             ) : (
@@ -333,11 +333,7 @@ export function Confirmed(props: {
             )}
           </Row>
         )}
-        {props.left !== null && (
-          <Row name={copy.confirmed.kit} last>
-            {copy.confirmed.left(props.left)}
-          </Row>
-        )}
+        {props.left !== null && <Row name={copy.confirmed.kit}>{copy.confirmed.left(props.left)}</Row>}
       </DescriptionList>
       <div className={styles.rescan}>
         <Button variant="secondary" size="small" inRow onClick={props.onRescan}>

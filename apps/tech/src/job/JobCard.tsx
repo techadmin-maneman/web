@@ -113,9 +113,7 @@ function answersOf({ type, profile }: Job): Block | null {
 }
 
 function Rows({ lines }: { lines: readonly Line[] }) {
-  return (
-    <DescriptionList items={lines.map((line) => ({ term: line.key, details: line.value }))} className={styles.rows} />
-  );
+  return <DescriptionList items={lines.map((line) => ({ term: line.key, details: line.value }))} />;
 }
 
 /** The drive to the job, its minutes and km, from the day's list the phone keeps; null where it does not know it. */

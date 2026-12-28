@@ -28,7 +28,7 @@ interface Said {
 
 function Offer({ offer }: { readonly offer: ServiceInsteadOffer }) {
   return (
-    <DescriptionList className={styles.facts}>
+    <DescriptionList>
       <Fact term={copy.takes} details={copy.doneBy(offer.minutes, clock(offer.ends_at))} />
       <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
       {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}

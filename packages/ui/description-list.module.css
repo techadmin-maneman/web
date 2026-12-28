@@ -9,19 +9,17 @@
 
   /* The value takes what it needs, to three fifths; the name has the rest, never under two. */
   .fact {
-    --fact-columns: minmax(40%, 1fr) fit-content(60%);
-
     container: fact / inline-size;
     display: grid;
-    grid-template-columns: var(--fact-columns);
+    grid-template-columns: minmax(40%, 1fr) fit-content(60%);
     column-gap: var(--sp-8);
     align-content: center;
     align-items: baseline;
     min-height: calc(var(--sp-48) + var(--sp-4));
     padding-block: var(--sp-8);
     border-bottom: var(--hairline) solid var(--ui-line);
-    font-size: var(--fact-size);
-    line-height: var(--fact-line);
+    font-size: var(--fs-15);
+    line-height: calc(21 / 15);
   }
 
   .fact:last-child {
@@ -29,7 +27,7 @@
   }
 
   .acting {
-    grid-template-columns: var(--fact-columns) auto;
+    grid-template-columns: minmax(40%, 1fr) fit-content(60%) auto;
   }
 
   /* Among a record's rows, in from the edge of what holds it as they are. */
@@ -43,7 +41,8 @@
     overflow-wrap: anywhere;
   }
 
-  .term {
+  .term,
+  .name {
     color: var(--ui-text-muted);
   }
 
@@ -142,10 +141,6 @@
     flex-direction: column;
     gap: var(--sp-2);
     min-width: 0;
-  }
-
-  .name {
-    color: var(--ui-text-muted);
   }
 
   .value {

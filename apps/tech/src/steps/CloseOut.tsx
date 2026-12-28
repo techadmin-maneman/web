@@ -42,7 +42,6 @@ import { changedAt } from "./own-patch-standing.ts";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
 import { AdvanceLink } from "./Advance.tsx";
 import { paymentOf } from "./OutcomeParts.tsx";
-import shared from "./steps.module.css";
 import styles from "./close-out.module.css";
 import { sayKnown, theirs, useLanguage } from "../lang/index.ts";
 
@@ -134,7 +133,7 @@ function Evidence({ job }: { job: Job }) {
   // no record of them here, and the close says only what the API knows.
   const keptHere = kept !== null && (kept.arrival !== null || kept.called !== null || photographed !== null);
   return (
-    <DescriptionList className={classes(shared.rows, styles.rows)}>
+    <DescriptionList className={styles.rows}>
       {checkedIn !== null && (
         <Row
           name={copy.noShow.checkedIn}
@@ -235,7 +234,7 @@ function Rows(props: {
     props.took === null ? null : <Row name={copy.duration} value={copy.length(props.took.hours, props.took.minutes)} />;
   if (consultation) {
     return (
-      <DescriptionList className={classes(shared.rows, styles.rows)}>
+      <DescriptionList className={styles.rows}>
         {took}
         <Row name={copy.photos} value={props.photos} />
         <Decided job={props.job} closing={props.closing} />
@@ -244,7 +243,7 @@ function Rows(props: {
     );
   }
   return (
-    <DescriptionList className={classes(shared.rows, styles.rows)}>
+    <DescriptionList className={styles.rows}>
       <Decided job={props.job} closing={props.closing} />
       {took}
       <Row name={copy.photos} value={props.photos} />
@@ -262,7 +261,7 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
   const code = said?.outcome === "partial" ? said.not_fitted_reason : undefined;
   const why = job.not_fitted_reasons.find((reason) => reason.id === code)?.label;
   return (
-    <DescriptionList className={classes(shared.rows, styles.rows)}>
+    <DescriptionList className={styles.rows}>
       <Row name={copy.result} value={copy.notFittedWhy(why === undefined ? null : theirs(sayKnown(why)))} />
       <Row name={copy.photos} value={photos} />
       <Row name={copy.nextStep} value={copy.opsRebook} />
@@ -275,7 +274,7 @@ function NotServicedRows({ job, photos }: { job: Job; photos: string }) {
   const linkClosed = job.badge === "at_visit" && job.payment_link !== null;
   const givenBack = linkClosed ? copy.linkClosed : copy.givenBack[job.badge];
   return (
-    <DescriptionList className={classes(shared.rows, styles.rows)}>
+    <DescriptionList className={styles.rows}>
       <Row name={copy.result} value={copy.cannotService} />
       <Row name={copy.photos} value={photos} />
       {givenBack !== null && <Row name={copy.paymentRow} value={givenBack} />}

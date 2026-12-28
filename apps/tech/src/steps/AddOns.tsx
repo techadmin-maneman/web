@@ -127,7 +127,7 @@ function AddSheet(props: {
       onClose={props.onClose}
     >
       <div className={styles.panel}>
-        <DescriptionList className={styles.facts}>
+        <DescriptionList>
           <Fact term={facts.takes} details={facts.doneBy(offer.minutes, doneBy(job, offer.minutes))} />
           <Fact term={facts.price} details={priceOf(offer.price)} />
           {offer.price > 0 && <Fact term={facts.payment} details={facts.byLink} />}

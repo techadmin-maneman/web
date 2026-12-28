@@ -65,7 +65,7 @@ function AdvanceSheet(props: { offer: Offer; onSend: () => void; onClose: () => 
       onClose={props.onClose}
     >
       <div className={sheetLook.panel}>
-        <DescriptionList className={sheetLook.facts}>
+        <DescriptionList>
           <Fact term={copy.sheet.system} details={offer.hairSystem} />
           <Fact term={copy.sheet.advance} details={copy.sheet.amount(rupees(offer.amount), offer.share)} />
           <Fact term={copy.sheet.balance} details={copy.sheet.balanceBy(rupees(offer.price - offer.amount))} />
