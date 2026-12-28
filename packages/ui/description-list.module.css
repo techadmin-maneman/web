@@ -7,11 +7,12 @@
     margin: 0;
   }
 
-  /* The value takes what it needs, to three fifths; the name has the rest, never under two. */
+  /* The value takes what it needs, to three fifths; the name has the rest, never under two: but in a row too narrow for
+     the pair, where it gives way to the action. */
   .fact {
     container: fact / inline-size;
     display: grid;
-    grid-template-columns: minmax(40%, 1fr) fit-content(60%);
+    grid-template-columns: minmax(clamp(0px, 100% - 11em, 40%), 1fr) fit-content(60%);
     column-gap: var(--sp-8);
     align-content: center;
     align-items: baseline;
