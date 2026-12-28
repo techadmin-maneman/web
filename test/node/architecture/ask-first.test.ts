@@ -20,6 +20,7 @@ const CALLS: Readonly<Partial<Record<Act, readonly string[]>>> = {
   "fit.not-this-one": ["fitNotThisOne"],
   "fit-today.book": ["bookFitToday"],
   "hold.let-go": ["releaseHold"],
+  "number-change.withdraw": ["withdrawNumberChange"],
   "sessions.sign-out-others": ["signOutOthers"],
   "stock.hand-back": ["handBack"],
   "stock.missing": ["receiveTopUp"],

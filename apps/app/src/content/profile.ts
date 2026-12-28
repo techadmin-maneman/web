@@ -143,6 +143,8 @@ export const profile = {
     proven: "Code accepted.",
     waiting: (number: string) => keptWhole(`We’ll confirm ${number} with you first.`),
     withdraw: "Withdraw this change",
+    /** No to that, asked only on a device that could not put it back. */
+    keep: "Keep it",
     withdrawn: "Number change withdrawn",
     /** Undo, where another change has been asked since, or its codes have run out. */
     tooLate: "That change can’t be put back. Start again.",

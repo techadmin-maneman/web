@@ -1,6 +1,7 @@
 // The account's change of mobile number: both numbers proved by a code each, then ops decide, each state in the
 // same card.
 
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
@@ -67,26 +68,39 @@ const putBack =
     return now.ok && answer.status === 404 ? copy.tooLate : { words: copy.failed, undo: putBack(id) };
   };
 
-/** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
+/**
+ * Until ops decide it, the client can take the change back; why it could not be is said beside its own button. The device
+ * that asked for it takes it back at once, with Undo. On any other it cannot be put back, so it is asked first.
+ */
 function Withdrawal(props: {
-  id: string;
+  change: NumberChange;
   busy: boolean;
   /** The codes are on their way, and this waits for them. */
   checking: boolean;
   once: (work: () => Promise<void>) => Promise<void>;
   onChanged: () => void;
 }) {
-  const { id, busy, checking, once, onChanged } = props;
+  const { change, busy, checking, once, onChanged } = props;
+  const id = change.request_id;
   const [problem, setProblem] = useState<string | null>(null);
-  const withdraw = () =>
-    once(async () => {
-      const answer = await api.withdrawNumberChange(id);
-      // Ops decided it first: the card says what, once read again.
-      const isDecided = !answer.ok && answer.status === 409;
-      setProblem(answer.ok || isDecided ? null : copy.failed);
-      if (answer.ok || isDecided) onChanged();
-      if (answer.ok) say({ words: copy.withdrawn, undo: putBack(id) });
-    });
+  const [isAsking, setIsAsking] = useState(false);
+  const withdraw = async () => {
+    const answer = await api.withdrawNumberChange(id);
+    // Ops decided it first: the card says what, once read again.
+    const isDecided = !answer.ok && answer.status === 409;
+    if (!answer.ok && !isDecided) return copy.failed;
+    setIsAsking(false);
+    onChanged();
+    if (answer.ok) say(change.asked_here ? { words: copy.withdrawn, undo: putBack(id) } : { words: copy.withdrawn });
+    return null;
+  };
+  const press = () => {
+    if (change.asked_here)
+      void once(async () => {
+        setProblem(await withdraw());
+      });
+    else setIsAsking(true);
+  };
   return (
     <>
       {problem !== null && (
@@ -101,10 +115,22 @@ function Withdrawal(props: {
         className={styles.withdraw}
         busy={busy && !checking}
         settling={checking}
-        onClick={() => void withdraw()}
+        onClick={press}
       >
         {copy.withdraw}
       </Button>
+      {isAsking && (
+        <ConfirmSheet
+          act="number-change.withdraw"
+          yes={copy.withdraw}
+          no={copy.keep}
+          tone="danger"
+          onYes={withdraw}
+          onNo={() => {
+            setIsAsking(false);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -300,7 +326,7 @@ export function NumberChangeCard({
     });
 
   const withdrawal = change !== null && (
-    <Withdrawal id={change.request_id} busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />
+    <Withdrawal change={change} busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />
   );
 
   return (

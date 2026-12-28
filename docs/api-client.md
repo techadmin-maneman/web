@@ -2642,7 +2642,7 @@ Request body:
 }
 ```
 
-**409**: not_changeable: another was begun since, another device withdrew it, or its time has run out
+**409**: not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out
 
 ```json
 {
@@ -2717,6 +2717,10 @@ Request body:
     "new_verified": {
       "type": "boolean"
     },
+    "asked_here": {
+      "type": "boolean",
+      "description": "Whether this device asked: it alone may put the change back."
+    },
     "attempts_left": {
       "type": [
         "integer",
@@ -2730,6 +2734,7 @@ Request body:
     "new_mobile",
     "old_verified",
     "new_verified",
+    "asked_here",
     "attempts_left"
   ],
   "additionalProperties": false
@@ -13416,6 +13421,10 @@ Request body:
     },
     "new_verified": {
       "type": "boolean"
+    },
+    "asked_here": {
+      "type": "boolean",
+      "description": "Whether this device asked: it alone may put the change back."
     }
   },
   "required": [
@@ -13423,7 +13432,8 @@ Request body:
     "state",
     "new_mobile",
     "old_verified",
-    "new_verified"
+    "new_verified",
+    "asked_here"
   ],
   "additionalProperties": false
 }

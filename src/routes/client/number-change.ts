@@ -82,7 +82,9 @@ const numberChangeRestoreRoute = clientRoute({
   responses: {
     204: { description: "Under way again" },
     404: errorResponse("not_found: no change of theirs that they withdrew"),
-    409: errorResponse("not_changeable: another was begun since, another device withdrew it, or its time has run out"),
+    409: errorResponse(
+      "not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out",
+    ),
     ...signedIn,
   },
 });
@@ -188,7 +190,7 @@ export function registerClientNumberChange(app: App): void {
 
   app.openapi(numberChangeVerifyRoute, async (c) => {
     const { deps, config } = c.var;
-    const personId = clientOf(c).subjectId;
+    const { subjectId: personId, id: sessionId } = clientOf(c);
     const { request_id: id, number, code } = c.req.valid("json");
     const change = await openNumberChange(c.env.DB, personId);
     if (change?.id !== id) return refuse(c, "code_expired");
@@ -207,6 +209,6 @@ export function registerClientNumberChange(app: App): void {
     if (contact !== null)
       await keepNumberProved(c.env.DB, { mobile: contact.mobileE164, now: deps.now(), log: c.var.log });
     const attemptsLeft = result.verification.outcome === "mismatch" ? result.verification.attemptsLeft : null;
-    return c.json({ ...numberChangeBody(result.change), attempts_left: attemptsLeft }, 200);
+    return c.json({ ...numberChangeBody(result.change, sessionId), attempts_left: attemptsLeft }, 200);
   });
 }

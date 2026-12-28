@@ -1,6 +1,6 @@
 // What the client app asks before it does it (packages/ui/asks.ts), each in one question whose first press sends nothing:
 // a visit cancelled, an account's deletion, every other device signed out, a hair patch sent back, and a time held let
-// go. And a change of number withdrawn at once, with Undo. Every name and number is made up.
+// go. And a change of number, withdrawn at once with Undo on the device that asked for it, asked first on any other. Every name and number is made up.
 
 import { act, createElement, Fragment, type ContextType, type Dispatch, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -321,7 +321,7 @@ describe("a time held", () => {
 
 describe("a change of number withdrawn", () => {
   const copy = profile.change;
-  const NOW = { state: "awaiting_ops", request_id: CHANGE, new_mobile: "+91 98xxx x0002" };
+  const NOW = { state: "awaiting_ops", request_id: CHANGE, new_mobile: "+91 98xxx x0002", asked_here: true };
   const PROFILE = {
     ...{ name: "Rohit Malhotra", mobile: "+91 98xxx x4417", consents: [], number_change_decided: null },
     ...{ deletion: null, deletion_rejected: null, address: null, care_person: null },
@@ -368,6 +368,43 @@ describe("a change of number withdrawn", () => {
     expect(onChanged).toHaveBeenCalledOnce();
     expect(document.body.textContent).not.toContain(copy.withdrawn);
     expect(document.body.textContent).not.toContain(copy.failed);
+  });
+
+  it("is asked first on a device that did not ask for it, then withdrawn once, with no Undo", async () => {
+    const onChanged = vi.fn();
+    const change = { ...NOW, asked_here: false } as never;
+    await draw(createElement(NumberChangeCard, { change, decided: null, onChanged }));
+    await press(copy.withdraw);
+    expect(question()?.textContent).toContain(`${copy.withdraw}?`);
+    expect(sent).toEqual([]);
+    await press(copy.keep);
+    expect(question()).toBeUndefined();
+    expect(sent).toEqual([]);
+
+    await press(copy.withdraw);
+    answers = [FAILED()];
+    await press(copy.withdraw);
+    expect(question()?.textContent).toContain(copy.failed);
+    expect(onChanged).not.toHaveBeenCalled();
+    answers = [new Response(null, { status: 204 })];
+    await press(copy.withdraw);
+    expect(sent).toEqual(["DELETE /api/number-change", "DELETE /api/number-change"]);
+    expect(question()).toBeUndefined();
+    expect(onChanged).toHaveBeenCalledOnce();
+    expect(document.body.textContent).toContain(copy.withdrawn);
+    expect(button(SAID.undo)).toBeUndefined();
+  });
+
+  it("asked first, closes its question where ops decided it meanwhile", async () => {
+    const onChanged = vi.fn();
+    const change = { ...NOW, asked_here: false } as never;
+    await draw(createElement(NumberChangeCard, { change, decided: null, onChanged }));
+    await press(copy.withdraw);
+    answers = [refusal("not_changeable", 409)];
+    await press(copy.withdraw);
+    expect(question()).toBeUndefined();
+    expect(onChanged).toHaveBeenCalledOnce();
+    expect(document.body.textContent).not.toContain(copy.withdrawn);
   });
 
   it("is tried again where no answer came, unless that same change is under way", async () => {

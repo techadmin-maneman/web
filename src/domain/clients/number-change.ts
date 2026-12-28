@@ -12,7 +12,7 @@ import { notAClientStatements } from "./not-a-client.ts";
 import { signInWithSecond } from "./people.ts";
 import { reachBinding, withinReach } from "./places.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import { failedUniqueOn } from "../../lib/d1-errors.ts";
+import { failedNotNullOn, failedUniqueOn } from "../../lib/d1-errors.ts";
 import { revokeOthersStatement } from "../sign-in/sessions.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
@@ -28,7 +28,7 @@ export interface NumberChange {
   readonly oldVerified: boolean;
   readonly newVerified: boolean;
   readonly createdAt: string;
-  /** The session that asked; null for a change asked for before it was kept. */
+  /** The session that asked; null for a change asked for before it was kept, or withdrawn from another. */
   readonly sessionId: string | null;
 }
 
@@ -168,18 +168,28 @@ export async function startNumberChange(
   return { change, codes: { old: await codeFor("old"), new: await codeFor("new") } };
 }
 
+/** The client's change under way, or else the last they withdrew. */
+const openOrWithdrawn = (db: D1Database, personId: string): Promise<string | null> =>
+  db
+    .prepare(
+      `SELECT id FROM number_change_requests WHERE person_id = ?1 AND state IN ('verifying', 'awaiting_ops', 'withdrawn')
+       ORDER BY rowid DESC LIMIT 1`,
+    )
+    .bind(personId)
+    .first<string>("id");
+
 /**
  * The client withdraws the change they have under way, before ops decide it: the one named, or, with none named, whichever
- * it is. Whether it stands withdrawn, by this or before: not where ops have decided it. The row keeps the session that
- * withdrew it, the only one that may put it back.
+ * it is. Whether it stands withdrawn, by this or before: not where ops have decided it. Withdrawn from any session but
+ * the one that asked, first or after it, it is final: the row forgets who asked, and nobody can put it back.
  */
 export async function withdrawNumberChange(
   db: D1Database,
   options: { id: string | undefined; personId: string; sessionId: string; audit: AuditEntry; now: Date },
 ): Promise<boolean> {
   const { personId, sessionId, now } = options;
-  const id = options.id ?? (await openNumberChange(db, personId))?.id;
-  if (id === undefined) return true;
+  const id = options.id ?? (await openOrWithdrawn(db, personId));
+  if (id === null) return true;
   const isOpen = (of: string, person: string) =>
     `EXISTS (SELECT 1 FROM number_change_requests
        WHERE id = ${of} AND person_id = ${person} AND state IN ('verifying', 'awaiting_ops'))`;
@@ -191,10 +201,16 @@ export async function withdrawNumberChange(
     }),
     db
       .prepare(
-        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?3, session_id = ?4
+        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?3
          WHERE id = ?1 AND ${isOpen("?1", "?2")}`,
       )
-      .bind(id, personId, now.toISOString(), sessionId),
+      .bind(id, personId, now.toISOString()),
+    db
+      .prepare(
+        `UPDATE number_change_requests SET session_id = NULL
+         WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn' AND session_id <> ?3`,
+      )
+      .bind(id, personId, sessionId),
   ]);
   return isWithdrawn(db, id, personId);
 }
@@ -209,9 +225,9 @@ async function isWithdrawn(db: D1Database, id: string, personId: string): Promis
 }
 
 /**
- * Whether change `id` is one `person` withdrew in this very `session`, with none asked for since, that can go on: both
- * numbers proven and withdrawn after `since`, or its codes still good, begun after it. Another device signed in to the
- * account may not bring back what the client stopped. Rows are kept in the order they were asked.
+ * Whether change `id` is one `person` asked for and withdrew in this very `session`, with none asked for since, that can
+ * go on: both numbers proven and withdrawn after `since`, or its codes still good, begun after it. Another device signed
+ * in to the account may not bring back what the client stopped. Rows are kept in the order they were asked.
  */
 const backInReach = (id: string, person: string, since: string, session: string) =>
   `EXISTS (SELECT 1 FROM number_change_requests r WHERE r.id = ${id} AND r.person_id = ${person} AND r.state = 'withdrawn'
@@ -221,7 +237,8 @@ const backInReach = (id: string, person: string, since: string, session: string)
 
 /**
  * The client's own change, withdrawn, under way again where it was. Refused where they had not withdrawn it (not_found),
- * or have begun another since, withdrew it on another device or too long ago, or its codes have run out (not_changeable).
+ * or have begun another since, asked for it or withdrew it on another device, withdrew it too long ago, or its codes have
+ * run out (not_changeable).
  */
 export async function restoreNumberChange(
   db: D1Database,
@@ -345,7 +362,7 @@ type Decision = "confirm" | "reject";
  * referral fraud rules compare (src/domain/referrals/referral-grants.ts). It signs out
  * every session of theirs but the one that asked, so a phone that went with the
  * old number is signed in no longer. Only a change waiting for ops can be
- * decided. The caller sends a confirmed number on to the client's Books
+ * decided: one withdrawn or replaced as they decide leaves nothing of the decision written. The caller sends a confirmed number on to the client's Books
  * customer and the CRM lead.
  *
  * A second number of another client's (docs/decisions/0397-merging-two-clients.md) is in use as their own is.
@@ -375,17 +392,16 @@ export async function decideNumberChange(
   const at = options.now.toISOString();
   const decide = db
     .prepare(
-      `UPDATE number_change_requests SET state = ?2, decided_at = ?3, decided_by = ?4, reason = ?5
-       WHERE id = ?1 AND state = 'awaiting_ops'`,
+      // One no longer waiting is left with no state, which fails the batch whole.
+      `UPDATE number_change_requests SET state = CASE WHEN state = 'awaiting_ops' THEN ?2 END, decided_at = ?3,
+         decided_by = ?4, reason = ?5
+       WHERE id = ?1`,
     )
     .bind(change.id, options.decision === "confirm" ? "confirmed" : "rejected", at, options.staff, options.reason);
   // The decision's audit entry goes in the same batch as the decision (src/domain/platform/audit.ts).
   const audit = auditStatement(db, options.audit, options.now);
   const decided = { personId: change.personId };
-  if (options.decision === "reject") {
-    await db.batch([decide, audit]);
-    return decided;
-  }
+  if (options.decision === "reject") return (await notWritten(db, [decide, audit])) ?? decided;
 
   const holder = await db
     .prepare(
@@ -399,8 +415,8 @@ export async function decideNumberChange(
   const client = { kind: "client", id: change.personId } as const;
   const released = holder === null ? [] : releaseNumber(db, holder, options);
   const decision = holder === null ? audit : auditStatement(db, releasedIn(options.audit, holder.id), options.now);
-  try {
-    await db.batch([
+  return (
+    (await notWritten(db, [
       ...released,
       decide,
       // Read before the next statements move the person off the one, and make the other second no more.
@@ -424,13 +440,23 @@ export async function decideNumberChange(
         .bind(change.personId, change.newMobileE164),
       revokeOthersStatement(db, client, change.sessionId, options.now),
       decision,
-    ]);
+    ])) ?? decided
+  );
+}
+
+/** The decision written whole, or why none of it was: withdrawn, or its number taken, since either was read. */
+async function notWritten(
+  db: D1Database,
+  statements: D1PreparedStatement[],
+): Promise<"not_waiting" | "number_in_use" | null> {
+  try {
+    await db.batch(statements);
+    return null;
   } catch (error) {
-    // Someone took the number between the check and the batch: the batch wrote nothing.
+    if (failedNotNullOn(error, "number_change_requests.state")) return "not_waiting";
     if (failedUniqueOn(error, "people")) return "number_in_use";
     throw error;
   }
-  return decided;
 }
 
 /** Whoever else the number asked for is a number of. */

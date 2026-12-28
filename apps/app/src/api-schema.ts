@@ -1983,7 +1983,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_changeable: another was begun since, another device withdrew it, or its time has run out */
+                /** @description not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2047,6 +2047,8 @@ export interface paths {
                             new_mobile: string;
                             old_verified: boolean;
                             new_verified: boolean;
+                            /** @description Whether this device asked: it alone may put the change back. */
+                            asked_here: boolean;
                             attempts_left: number | null;
                         };
                     };
@@ -8258,6 +8260,8 @@ export interface components {
             new_mobile: string;
             old_verified: boolean;
             new_verified: boolean;
+            /** @description Whether this device asked: it alone may put the change back. */
+            asked_here: boolean;
         };
         AddressSuggestions: {
             suggestions: {

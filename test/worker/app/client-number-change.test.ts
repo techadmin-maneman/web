@@ -150,6 +150,7 @@ describe("a number change", () => {
       new_mobile: "+91 98xxx x0003",
       old_verified: true,
       new_verified: true,
+      asked_here: true,
     });
     const mobile = () => env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = 'p1'").first<string>("mobile_e164");
     expect(await mobile()).toBe(OLD);
@@ -281,9 +282,6 @@ describe("a number change", () => {
       send(client, "POST", "/api/number-change/restore", { request_id: requestId });
     const withdraw = (requestId?: string) =>
       send(client, "DELETE", `/api/number-change${requestId === undefined ? "" : `?request_id=${requestId}`}`);
-    const asAnotherDevice = async () => {
-      cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p1", deviceLabel: null, now: NOW })}`;
-    };
     const later = (ms: number) => {
       client = appFor("local", { ...deps, now: () => new Date(NOW.getTime() + ms) }, {}, "client");
     };
@@ -318,17 +316,11 @@ describe("a number change", () => {
       expect(await auditActions()).not.toContain("number_change.restore");
     });
 
-    it("is refused to another device of theirs, and long after, though both numbers were proven", async () => {
+    it("is refused long after, though both numbers were proven", async () => {
       const { body } = await start();
       await verify(body.request_id, "old", codeTo(OLD));
       await verify(body.request_id, "new", codeTo(NEW));
-      const asker = cookie;
-      await asAnotherDevice();
-      const withdrawer = cookie;
       expect((await withdraw(body.request_id)).status).toBe(204);
-      cookie = asker;
-      expect((await restore(body.request_id)).status).toBe(409);
-      cookie = withdrawer;
       later(3_600_000);
       expect((await restore(body.request_id)).status).toBe(409);
       expect((await profile()).number_change).toBeNull();

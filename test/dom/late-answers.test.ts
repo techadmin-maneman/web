@@ -155,7 +155,10 @@ it("leaves the question about every other phone open as one is signed out", asyn
 
 it("does not say a withdrawal's refusal at the box for a new number", async () => {
   type Change = NonNullable<Parameters<typeof NumberChangeCard>[0]["change"]>;
-  const change = { state: "awaiting_ops", request_id: "r-1", new_mobile: "+919800000002" } as unknown as Change;
+  const change = {
+    ...{ state: "awaiting_ops", request_id: "r-1", new_mobile: "+919800000002" },
+    asked_here: true,
+  } as unknown as Change;
   const card = (now: Change | null) =>
     createElement(NumberChangeCard, { change: now, decided: null, onChanged: () => undefined });
   await show(card(change));

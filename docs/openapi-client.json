@@ -3152,6 +3152,10 @@
           },
           "new_verified": {
             "type": "boolean"
+          },
+          "asked_here": {
+            "type": "boolean",
+            "description": "Whether this device asked: it alone may put the change back."
           }
         },
         "required": [
@@ -3159,7 +3163,8 @@
           "state",
           "new_mobile",
           "old_verified",
-          "new_verified"
+          "new_verified",
+          "asked_here"
         ],
         "additionalProperties": false
       },
@@ -10582,7 +10587,7 @@
             }
           },
           "409": {
-            "description": "not_changeable: another was begun since, another device withdrew it, or its time has run out",
+            "description": "not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out",
             "content": {
               "application/json": {
                 "schema": {
@@ -10664,6 +10669,10 @@
                     "new_verified": {
                       "type": "boolean"
                     },
+                    "asked_here": {
+                      "type": "boolean",
+                      "description": "Whether this device asked: it alone may put the change back."
+                    },
                     "attempts_left": {
                       "type": [
                         "integer",
@@ -10677,6 +10686,7 @@
                     "new_mobile",
                     "old_verified",
                     "new_verified",
+                    "asked_here",
                     "attempts_left"
                   ],
                   "additionalProperties": false

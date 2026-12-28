@@ -16,6 +16,7 @@ export const ASKS = {
   "fit-today.book": { surface: "tech", why: "money" },
   "hold.let-go": { surface: "app", why: "permanent" },
   "no-show.close": { surface: "tech", why: "permanent" },
+  "number-change.withdraw": { surface: "app", why: "permanent" },
   "sessions.sign-out-others": { surface: "app", why: "permanent" },
   "sign-out": { surface: "tech", why: "permanent" },
   "stock.hand-back": { surface: "tech", why: "stock" },
