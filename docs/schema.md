@@ -103,7 +103,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [call_tries](#call_tries): Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
 - [calls](#calls): Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
-- [calls_to_us](#calls_to_us): Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
+- [calls_to_us](#calls_to_us): Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID, and when a caller on no record said no to messages, for some days, so that it is never kept twice (ADR 0470, ADR 0475).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -1052,9 +1052,9 @@ Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_ca
 
 ## calls_to_us
 
-Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
+Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID, and when a caller on no record said no to messages, for some days, so that it is never kept twice (ADR 0470, ADR 0475).
 
-Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`.
+Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`, `0341_the_call_a_visit_was_booked_on.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1069,6 +1069,7 @@ Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`.
 | `settled_at` | TEXT | yes |  |  |  |
 | `maybe_erased` | INTEGER | no | `0` |  | 1 where somebody was erased while no number was known for it, so that it may be theirs: it makes nobody new. Once it is settled, 1 only where it was left to Care, with nothing of what was said: for that, or as nobody could read it and no number was known, or it could not be written for days. |
 | `began_at` | TEXT | yes |  |  | As the provider lists it; NULL for one found by a release that did not keep it, which goes by heard_at. |
+| `no_messages_at` | TEXT | yes |  |  | When somebody we had no record of last said no, on this call, to messages about a visit: theirs once they are on record. |
 
 Indexes:
 

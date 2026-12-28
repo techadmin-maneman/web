@@ -6,6 +6,7 @@
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
+import { refusedBeforeKnown } from "../messages/said-on-a-call.ts";
 import type { Logger } from "../../log.ts";
 import { ANSWERS_OUR_LINE, type CallKindShape } from "../../policy/call-kinds.ts";
 import { firstScored, isScored, judgedAtFirst } from "../../policy/call-reviews.ts";
@@ -245,6 +246,7 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
     ...(lead?.statements ?? []),
     callKept(settling, { call, personId, found, next, answers, shape, began, ended }),
     ...(owed === "theirs" ? leadSinceCall(db, { personId, at: ended }) : []),
+    ...(isTheirs ? refusedBeforeKnown(db, { callId: call.id, personId, requestId, now }) : []),
     ...(isNew || !isTheirs ? [] : nameSaidOnCall(db, { personId, name, callId: call.id, at: ended, now })),
     ...(isOfLead && !isNew && !isStop ? [lostWhoCalled(db, personId, ended.toISOString())] : []),
     ...(next.followUp === null ? [] : [followUpAsked(db, { personId, at: next.followUp, said: ended })]),

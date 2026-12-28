@@ -4,11 +4,11 @@
 // and try-ons, what they agreed to, and staff's notes. Each kind is read apart and the lines put in order together. The
 // console words each line; nothing here is a sentence.
 
-import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import { lookMadeSql } from "../try-on/client-try-ons.ts";
 import { askLines } from "./ask-lines.ts";
 import { callLines, callsToUsLines } from "./call-lines.ts";
+import { consentLines } from "./consent-lines.ts";
 import { flowMessageLines } from "./flow-message-lines.ts";
 import { chatLines, chatNoteLines, contactLines, stageLines } from "./lead-lines.ts";
 import { CLIENT, newest, NOBODY, rowsOf, staff, technician, type TimelineBy, type TimelineLine } from "./lines.ts";
@@ -70,17 +70,6 @@ function linesOfTask(row: TaskRow): TimelineLine[] {
 const TRY_ONS = `SELECT j.id, j.created_at AS at, j.stage, j.hair_color FROM tryon_jobs j
   WHERE j.person_id = ?1 AND j.number_proved_at IS NOT NULL AND ${lookMadeSql("j")} ${newest("j.created_at")}`;
 
-const CONSENTS = `SELECT id, created_at AS at, purpose, granted, source FROM consents WHERE person_id = ?1
-  ${newest("created_at")}`;
-
-interface ConsentRow {
-  readonly id: string;
-  readonly at: string;
-  readonly purpose: ConsentPurpose;
-  readonly granted: number;
-  readonly source: ConsentSource | null;
-}
-
 const NOTES = `SELECT id, written_at AS at, written_by, body FROM staff_notes
   WHERE person_id = ?1 AND taken_off_at IS NULL ${newest("written_at")}`;
 
@@ -113,9 +102,7 @@ export async function timelineOf(
         return { id, at, by: CLIENT, kind: "try_on" as const, stage, colour: hair_color };
       }),
     ),
-    read<ConsentRow>(CONSENTS).then((rows) =>
-      rows.map((row) => ({ ...row, by: CLIENT, kind: "consent" as const, granted: row.granted === 1 })),
-    ),
+    consentLines(db, personId),
     stageLines(db, personId),
   ]);
   return kinds.flat<TimelineLine[][]>().sort((a, b) => b.at.localeCompare(a.at));

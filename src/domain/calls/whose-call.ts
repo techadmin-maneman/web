@@ -8,7 +8,7 @@ import { versionShapes } from "./call-kinds.ts";
 import { isStaffs } from "./settling-calls.ts";
 
 /** Longer than any call goes on: an agent ends one at ten minutes. */
-const LIVE_FOR_MS = 30 * MINUTE_MS;
+export const LIVE_FOR_MS = 30 * MINUTE_MS;
 
 /** A call to us has no tries, and ours are counted from 1. */
 const TO_US = 0;

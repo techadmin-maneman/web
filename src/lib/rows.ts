@@ -417,6 +417,7 @@ export interface Rows {
     readonly settled_at: string | null;
     readonly maybe_erased: number;
     readonly began_at: string | null;
+    readonly no_messages_at: string | null;
   };
   readonly campaign_links: {
     readonly id: string;

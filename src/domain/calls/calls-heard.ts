@@ -162,3 +162,9 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
     .run();
   return "looked";
 }
+
+/** That somebody on no record said no, on this call, to messages about a visit: the latest time they did. */
+export const noToMessages = (db: D1Database, callId: string, at: Date): D1PreparedStatement =>
+  db
+    .prepare("UPDATE calls_to_us SET no_messages_at = MAX(COALESCE(no_messages_at, ''), ?2) WHERE id = ?1")
+    .bind(callId, at.toISOString());

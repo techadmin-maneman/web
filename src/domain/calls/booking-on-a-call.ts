@@ -15,8 +15,15 @@ import { bookableRange, holdForSale, saleFor } from "../booking/visit-booking.ts
 import { nameSaidOnCall } from "../clients/client-names.ts";
 import { pincodeTold } from "../clients/people.ts";
 import { ASSISTANT, leadByCalling } from "../leads/call-lead.ts";
-import { agreedOnCall, type Messages, refusedOnCall, visitMessagesAgreed } from "../messages/said-on-a-call.ts";
+import {
+  agreedOnCall,
+  type Messages,
+  refusedBeforeKnown,
+  refusedOnCall,
+  visitMessagesAgreed,
+} from "../messages/said-on-a-call.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { noToMessages } from "./calls-heard.ts";
 import {
   type Asked,
   CARE,
@@ -82,7 +89,7 @@ async function already(booking: Booking, personId: string, asked: DemoAsked): Pr
     const instead = await insteadOfOne(booking, personId);
     return instead?.answer === "times" ? null : instead;
   }
-  if (messages === "yes") await agreedOnCall(db, { personId, requestId, now }).run();
+  if (messages === "yes") await db.batch(agreedOnCall(db, { callId: call.id, personId, requestId, now }));
   const canGo = own.unsaid === 0 && (await visitMessagesAgreed(db, personId));
   return { answer: "booked", visit: said(day, time, now), messages: canGo ? "yes" : "no" };
 }
@@ -98,8 +105,9 @@ async function madeByCall(booking: Booking, name: string, pincode: string): Prom
   const personId = crypto.randomUUID();
   const caller = { id, personId, name, mobileE164, testRecord: isTest(name), requestId, now, at, isOnRecord: false };
   const lead = leadByCalling(db, caller);
+  const no = refusedBeforeKnown(db, { callId: id, personId, requestId, now });
   try {
-    await withAttribution(db, personId, [...lead.statements, pincodeTold(db, personId, pincode)], now);
+    await withAttribution(db, personId, [...lead.statements, pincodeTold(db, personId, pincode), ...no], now);
   } catch (error) {
     const theirs = await personOfNumber(db, mobileE164);
     if (theirs === null) throw error;
@@ -154,28 +162,40 @@ async function held(
   if (!sold.ok) return sold.refusal.code === "not_found" ? "care" : "looked";
   if (sold.sale.pays !== "nothing") return "care";
   const by = { actor: ASSISTANT, requestId, call: call.id };
-  const onCall = { pincode, alongside: messages === "yes" ? [agreedOnCall(db, { personId, requestId, now })] : [] };
+  const words = { callId: call.id, personId, requestId, now };
+  const onCall = { pincode, alongside: (messages === "yes" ? agreedOnCall : refusedBeforeKnown)(db, words) };
   await clearing(personId, async () => {
     const terms = { closesAt: null, graceSeconds: inputs.paymentHold.grace * 60, by, drives, onCall };
     const hold = await holdForSale({ db, asked, sale: sold.sale, hold: terms, now });
     if (hold === null) return;
-    if (messages !== null) messagesKnown(messages);
-    await bookHold(hold.id);
+    const agrees = visitMessagesAgreed(db, personId).then((yes) => {
+      messagesKnown(yes ? "yes" : "no");
+    });
+    await Promise.all([bookHold(hold.id), agrees]);
   });
   return "looked";
 }
 
 /** Keeps a no to messages as soon as it is heard, whatever comes of the time; a yes is kept with the visit it is for. */
-async function keepNo({ db, now, requestId }: Booking, personId: string, { messages }: DemoAsked): Promise<void> {
-  if (messages === "no") await db.batch(refusedOnCall(db, { personId, requestId, now }));
+async function keepNo({ db, now, requestId, call }: Booking, { messages }: DemoAsked): Promise<void> {
+  if (messages !== "no") return;
+  const said = { callId: call.id, requestId, now };
+  if (call.personId !== null) {
+    await db.batch(refusedOnCall(db, { ...said, personId: call.personId }));
+    return;
+  }
+  await noToMessages(db, call.id, now).run();
+  // Made a person meanwhile, by a request whose yes may have gone before this no.
+  const personId = call.mobileE164 === null ? null : await personOfNumber(db, call.mobileE164);
+  if (personId !== null) await db.batch(refusedBeforeKnown(db, { ...said, personId }));
 }
 
 /** Books the demo asked for, or says what stands in the way. `booked` is said only of one that is there to be read. */
 export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<BookingAnswer> {
   const { db, call, messagesKnown } = booking;
   if (call.books !== "demo") return CARE;
+  await keepNo(booking, asked);
   if (call.personId !== null) {
-    await keepNo(booking, call.personId, asked);
     const [has, agrees] = await Promise.all([
       already(booking, call.personId, asked),
       visitMessagesAgreed(db, call.personId),
@@ -187,7 +207,6 @@ export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<Bo
   if (typeof pincode !== "string") return pincode.answer === "times" ? CARE : pincode;
   const personId = await bookedFor(booking, asked, pincode);
   if (typeof personId !== "string") return personId;
-  if (call.personId === null) await keepNo(booking, personId, asked);
   // Somebody new may have been made meanwhile, by a request that has booked them by now.
   const has = call.personId === null ? await already(booking, personId, asked) : null;
   if (has !== null) return has;

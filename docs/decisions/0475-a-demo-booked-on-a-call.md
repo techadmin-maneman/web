@@ -21,8 +21,13 @@ before they hang up, by the rules the console books by, and never twice.
   ([ADR 0471](0471-what-a-call-to-us-comes-to.md)), dated by when the call began. Refused a time, they are a lead all the same.
 - A person has one demo to come, whoever books it. The write that confirms a hold asks for another, as two bookings at one moment
   each find none before it. The site, the app, the console and a call are all refused so.
-- A yes to WhatsApp messages about the visit is kept under a notice of its own, `whatsapp-visits-call-v1`. A no is kept as soon
-  as it is said, whatever comes of the time, since a yes given elsewhere would send the messages all the same. Not asked changes nothing.
+- A yes to WhatsApp messages about the visit is kept with the visit, under a notice of its own, `whatsapp-visits-call-v1`. A no
+  is kept as soon as it is said, whatever comes of the time, since a yes given elsewhere would send the messages all the same.
+  Not asked changes nothing.
+- Each answer is a row of its own, dated when its request came in, so the latest said stands however late it lands. A yes is not
+  kept where a STOP has come since it was said. Nothing is kept of somebody erased meanwhile, and a no follows to the record they were merged into.
+- A no said before we have a record of them is kept by the call (`calls_to_us.no_messages_at`). It is theirs in the batch that
+  makes them, books for them or settles the call, whichever is first.
 
 ## Consequences
 
@@ -30,4 +35,5 @@ before they hang up, by the rules the console books by, and never twice.
   to Care.
 - A lead made during a call may be dated back once an earlier call of theirs is read. A flow that has it already does not take it
   again, and one call alone says that it made the lead.
+- The Timeline tells the same answer said again on one call once. The ledger and the data export have every row.
 - A booking answered `not_yet` that then fails is only logged, as `call_booking_late`.

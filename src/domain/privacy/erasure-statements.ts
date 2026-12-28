@@ -194,13 +194,15 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     // One they are making to us now is taken as read, so that nothing of it is kept once it is over.
     db
       .prepare(
-        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0
+        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0,
+           no_messages_at = NULL
          WHERE ${FROM_ONE_GIVEN_UP}`,
       )
       .bind(personId, at),
     db
       .prepare(
-        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0
+        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0,
+           no_messages_at = NULL
          WHERE ${FROM_ONE_OF_THEIRS}`,
       )
       .bind(personId, at),

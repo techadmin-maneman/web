@@ -34,7 +34,7 @@ export async function askedByProvider(c: Context<AppEnv>): Promise<ProviderAsks 
   const { calling } = deps;
   const callers = calling?.callers;
   if (token === null || calling === null || callers === undefined) return "not_found";
-  const [db, now, late] = [c.env.DB, deps.now(), after(ANSWERED_WITHIN_MS)];
+  const [db, now, late] = [c.env.DB, c.var.cameAt, after(ANSWERED_WITHIN_MS)];
   if (!(await secretsMatch(bearerToken(c), token))) {
     log.warn("callers_hook_unauthorized");
     await webhookRefused({ db, alertOnce: deps.alertOnce, now }, "calls");

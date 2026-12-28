@@ -220,7 +220,7 @@ this map, or when the map names something that no longer exists.
 Everything that has happened with a person, newest first, the first tab of their page
 (docs/decisions/0422-one-profile-one-timeline.md).
 
-- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds), `flow-message-lines` (the messages the flows sent), `ask-lines` (what came of a call that waited for a yes),
+- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds), `flow-message-lines` (the messages the flows sent), `consent-lines` (what they agreed to or refused), `ask-lines` (what came of a call that waited for a yes),
   `lead-lines` (the follow-up and the chats), `call-lines` (the assistant's calls), `visit-lines` (the visits, their money and custom orders), `task-people`
   (whose each task is)
 - **Routes** (`src/routes/`): `ops/client-timeline`

@@ -340,6 +340,7 @@ function requestContext({
     // Locally, a run that moves the clock says on every request how far ahead it is (src/lib/dev-clock.ts).
     if (config.settings.devRoutes) followDevClock(c.req.header(DEV_CLOCK_HEADER));
     c.set("deps", makeDependencies(c.env, log, "request"));
+    c.set("cameAt", c.var.deps.now());
     c.set("checkIdentity", checkIdentity);
     c.set("readOpsInputs", readOpsInputs);
     c.set("surface", surface);
