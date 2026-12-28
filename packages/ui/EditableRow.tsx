@@ -151,7 +151,7 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
   const changeButton = useRef<HTMLButtonElement>(null);
   const reading = useRef<HTMLDivElement>(null);
   const returning = useRef(false);
-  // What the box opened with at the last save kept: opening with it again, the read after that save has failed.
+  // What the row showed as the last save kept was pressed: opening with it again, the read after that save has failed.
   const left = useRef<{ readonly was: Draft } | null>(null);
   // The draft last sent from the step that is open: sent again, it goes under the key it had.
   const tried = useRef<{ readonly draft: Draft } | null>(null);
@@ -189,7 +189,7 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
       }
       close();
       if (why === HANDED_ON) return;
-      left.current = rereads ? { was } : null;
+      left.current = rereads ? { was: start() } : null;
       const back = isStale ? null : putsBack(save, undo, was, draft);
       const putBack = async () => {
         const refused = (await back?.()) ?? null;

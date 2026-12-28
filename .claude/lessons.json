@@ -9619,6 +9619,21 @@
    "added": "2026-12-28",
    "ref": "test/dom/ops-undo.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M803",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a value kept to tell whether a page is out of date is what the page showed as Save was pressed, never what the box opened with: a read between the two (after a lost answer) parts them",
+   "source": "73e, found by its random run before review",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-row-random.test.ts",
+   "automate": "test"
   }
  ]
 }
