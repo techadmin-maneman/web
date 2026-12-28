@@ -276,6 +276,15 @@ describe("an entry as a sentence", () => {
     expect(given({ visits: 1 })).toBe(`Ops Lead ${DONE["remedy.give"].replace("{name}", "Neha Kapoor")}`);
   });
 
+  it("is the assistant's where it was done on a call, and says so", () => {
+    const subject = { kind: "person", id: "p-1", label: "Neha Kapoor" };
+    const said = (action: Entry["action"], id: string, detail: Entry["detail"]) =>
+      sentenceText(sentenceOf(entry({ action, subject, actor: { kind: "system", id, name: null }, detail })));
+    expect(said("visit.book", "calls", { call: "c-1" })).toBe("Assistant booked a demo for Neha Kapoor on a call");
+    expect(said("visit.move", "calls", { call: "c-1" })).toBe("Assistant moved a visit for Neha Kapoor on a call");
+    expect(said("visit.book", "launches", {})).toBe("System booked a visit for Neha Kapoor");
+  });
+
   // "Ops deleted a discount code", of three that day: which one was in the details alone.
   it("names what was changed: a code by its code, and what has no name by what it is", () => {
     const said = (over: Partial<Entry>) => sentenceText(sentenceOf(entry(over)));
