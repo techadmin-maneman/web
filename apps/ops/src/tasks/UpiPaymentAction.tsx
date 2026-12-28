@@ -5,15 +5,14 @@
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
 import { IconButton } from "@maneman/ui/IconButton";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { type Task, type VisitType } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -30,8 +29,8 @@ function dueOf(task: Task): { visitId: string; kind: VisitType; amount: number }
   return null;
 }
 
-/** The drawer's one field, the UTR, and its two buttons. */
-function UpiDrawer(props: {
+/** A step of the task's drawer: its one field, the UTR, and its two buttons. */
+function UpiStep(props: {
   sub: string;
   utr: string;
   failed: string | null;
@@ -40,31 +39,36 @@ function UpiDrawer(props: {
   onRecord: () => void;
   onClose: () => void;
 }) {
-  const titleId = useId();
   const missing = useMissing({ utr: props.utr.trim() === "" ? "" : null }, () => props.failed);
   return (
-    <Drawer titleId={titleId} title={copy.title} sub={props.sub} busy={props.busy} onClose={props.onClose}>
-      <form onSubmit={missing.press(props.onRecord)}>
-        <Field label={copy.utr} error={missing.at("utr")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              value={props.utr}
-              autoComplete="off"
-              onChange={(event) => {
-                props.onUtr(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <FormActions>
+    <DrawerStep
+      title={copy.title}
+      sub={props.sub}
+      busy={props.busy}
+      onBack={props.onClose}
+      onSubmit={missing.press(props.onRecord)}
+      foot={
+        <>
           <CancelButton disabled={props.busy} onClick={props.onClose} />
           <Button type="submit" variant="primary" busy={props.busy} busyLabel={copy.recording}>
             {copy.record}
           </Button>
-        </FormActions>
-      </form>
-    </Drawer>
+        </>
+      }
+    >
+      <Field label={copy.utr} error={missing.at("utr")}>
+        {(control) => (
+          <TextInput
+            {...control}
+            value={props.utr}
+            autoComplete="off"
+            onChange={(event) => {
+              props.onUtr(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+    </DrawerStep>
   );
 }
 
@@ -113,7 +117,7 @@ export function UpiPaymentAction({
         />
       </span>
       {open && (
-        <UpiDrawer
+        <UpiStep
           sub={copy.sub(`${subject}, ${dispatch.typeNames[due.kind]}`, rupees(due.amount))}
           utr={utr}
           failed={failed}
