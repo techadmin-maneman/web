@@ -113,8 +113,8 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
 export function MeScreen() {
   const { me, offline, signOut } = useSession();
   const waiting = useOutbox();
-  // Not read yet, or not to be read: what the phone still holds is not known.
-  const lost = waiting.lost || !waiting.read;
+  // Not read yet, or not to be read, or holding what is not counted: a photo at the door, a write sent too early.
+  const lost = waiting.lost || !waiting.read || waiting.events.length + waiting.frames.length > 0;
   const { unsent } = useUnsent();
   const [leaving, setLeaving] = useState<Leaving>(null);
   const [contact, setContact] = useState(false);
