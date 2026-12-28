@@ -180,6 +180,10 @@ Each with a suggestion, all on 24 December 2026.
 
 ## Open
 
+- Built: all but "Calls made to us", "Booking on the call" and a caller written by hand, for which this ticket stays open.
+- "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
+  caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
+- No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
 - Revises answers of the 22 December 2026 ticket (`docs/planner/tickets/2026-12-22-ai-calls-in-flows.md`): the agents carry our knowledge and briefs, and a
   step's questions become its kind's fields.
 - The hair profile, address, money, notes and chats go to the calling provider, whose retention is "ask support" and which has no way to delete one call.

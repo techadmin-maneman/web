@@ -141,6 +141,7 @@ const IN_WORDS: Readonly<Record<string, string>> = {
     "the last press of an approval, anyway where a test call did worse, which a tick would not say",
   "call-kinds/KindActions.tsx copy.approve.button":
     "the page's main act once its draft was tried, and the same words until then",
+  "call-kinds/KindTries.tsx callKinds.approve.button": "the same act, on the page of the kind's callers",
   "care/CareTeam.tsx copy.takeBack": "cancels a leave, where the hand takes a task",
   "deletion-requests/DeletionDecision.tsx copy.delete": "erases a person, where the bin deletes a thing",
   "deletion-requests/DeletionsScreen.tsx copy.delete": "erases a person, where the bin deletes a thing",

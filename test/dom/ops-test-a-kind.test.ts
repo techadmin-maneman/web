@@ -14,7 +14,7 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { alerts, buttonIn, choose, top } from "./in-a-drawer.ts";
-import { NOT_TRIED } from "./kind-not-tried.ts";
+import { NOT_TRIED, triesFor } from "./kind-not-tried.ts";
 import { WHOAMI } from "./ops-call-fixtures.ts";
 
 const { test: copy } = callKinds;
@@ -57,22 +57,27 @@ let asked = 0;
 let root: Root;
 const nothing = () => undefined;
 /** The console's frame, whose head has the page's buttons. */
+/** Whether nothing can be read any more. */
+let isDown: boolean;
 let frame: ComponentProps<typeof PageHead.Provider>["value"];
 const refused = (status: number, code: string) => Response.json({ error: { code, request_id: "r-1" } }, { status });
 const read = (id: string): TryRead | null =>
   state === "no such call"
     ? null
     : {
-        ...{ id, caller: "c", staff: NEHA, language: "hi", state, placed_at: SET.at, seconds: 130, note: null },
+        ...{ id, caller: "c", staff: NEHA, language: "hi", state, placed_at: SET.at, seconds: 130, voice: "asha" },
         ...{ score: state === "scored" ? 90 : null, words: "newest", broken: [], found: [] },
         lines: [{ question: "Was it asked?", answer: "partly", why: "It gave no time." }],
-        turns: [{ who: "person", said: "Haan, bolo." }],
+        turns: [
+          { who: "assistant", said: "Is this a good time?" },
+          { who: "person", said: "Haan, bolo." },
+        ],
       };
 beforeEach(() => {
   openDialogsAsJsdomCan();
   forgetKept();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: new Date("2026-12-20T10:00:00.000Z") });
-  [kind, tries, state, rung] = [KIND, TRIES, "calling", []];
+  [kind, tries, state, rung, isDown] = [KIND, TRIES, "calling", [], false];
   ringing = () => Response.json({ state: "calling" }, { status: 201 });
   const api: Parameters<typeof contractChecked>[1] = (url, init) => {
     const { pathname, searchParams } = new URL(url, "https://ops.maneman.test");
@@ -81,10 +86,11 @@ beforeEach(() => {
       rung.push(JSON.parse(typeof init.body === "string" ? init.body : "{}") as (typeof rung)[number]);
       return ringing();
     }
+    if (isDown) return refused(500, "internal_error");
     const named = searchParams.get("try");
     if (named !== null) asked += 1;
     if (pathname.endsWith("/tries"))
-      return Response.json({ ...tries, latest: named === null ? tries.latest : read(named) });
+      return Response.json(triesFor(kind, { ...tries, latest: named === null ? tries.latest : read(named) }));
     return Response.json({ kind });
   };
   vi.stubGlobal("fetch", contractChecked("ops", api));
@@ -119,6 +125,7 @@ const pressed = async (name: string) => {
   const button = buttonIn(top(), name);
   if (button === undefined) throw new Error(`no button called ${name}`);
   act(() => {
+    (button as HTMLElement).focus();
     (button as HTMLElement).click();
   });
   await passes(200);
@@ -182,6 +189,16 @@ it("gives up asking after ten minutes, and says where the score will be", async 
   expect(alerts()).toEqual([copy.came.later]);
 });
 
+it("says it can't tell where one that was never known to ring is still not known after ten minutes", async () => {
+  ringing = () => Response.json({ state: "placing" }, { status: 201 });
+  state = "placing";
+  await open();
+  await pressed(copy.button);
+  await pressed(copy.now);
+  await passes(10 * 60_000 + 4000);
+  expect(alerts()).toEqual([copy.came.not_known]);
+});
+
 /** Chooses whom to ring, as the drawer's first list has them. */
 const chosen = async (at: number) => {
   act(() => {
@@ -201,6 +218,28 @@ it("keeps what came of a press by whoever was rung, though another is chosen sin
   expect(alerts()).toEqual([words]);
   await chosen(0);
   expect(alerts()).toEqual([words]);
+});
+
+it("words the part by who plays it", async () => {
+  tries = { ...TRIES, phones: [NEHA, ARJUN] };
+  await open();
+  await pressed(copy.button);
+  expect(top().textContent).toContain(copy.play(null));
+  await chosen(1);
+  expect(top().textContent).toContain(copy.play("Arjun"));
+  expect(top().textContent).toContain(copy.part("Arjun"));
+  expect(top().textContent).not.toContain(copy.part(null));
+});
+
+it("names our speaker by the voice it was rung with, whichever the kind has now", async () => {
+  kind = { ...KIND, draft: { version: 2, shape: { ...LIVE, voice: "meera" }, set: SET, approved: null } };
+  await open();
+  await pressed(copy.button);
+  await pressed(copy.now);
+  state = "scored";
+  await passes(3200);
+  expect(top().textContent).toContain(callKinds.voices.asha);
+  expect(top().textContent).not.toContain(callKinds.voices.meera);
 });
 
 describe("whether the page says nobody tested the words as they are", () => {
@@ -231,7 +270,7 @@ describe("whether the page says nobody tested the words as they are", () => {
 });
 
 it.each([
-  [409, "in_progress", "Your phone is on a test call. Ring again when it ends."],
+  [409, "in_progress", "Your phone is on a test call. Ring again when it\u00a0ends."],
   [503, "unavailable", "Calls aren’t switched on yet."],
 ])("says why where it is refused, %d %s", async (status, code, words) => {
   ringing = () => refused(status, code);
@@ -255,6 +294,7 @@ it("has no way to ring outside the hours, whether as it opens or by the time it 
     "Calls go out from 10 am to 7 pm. Ring tomorrow from 10 am.",
   );
   expect(buttonIn(top(), copy.now)).toBeUndefined();
+  expect(document.activeElement?.textContent, "the keyboard, as the button it was on has gone").toBe(copy.button);
 });
 
 const library = { ...LIVE, brief: "Ask once.", library: ["prices"] };
@@ -269,9 +309,24 @@ it.each([
   };
   await open();
   await pressed(copy.button);
+  const shown = vi.spyOn(Element.prototype, "scrollIntoView");
   await pressed(copy.now);
   expect(alerts()).toEqual([words]);
+  expect(shown.mock.contexts, "brought into view").toContain(top().querySelector("[role=alert]"));
   expect(buttonIn(top(), copy.now)).toBeUndefined();
+  expect(document.activeElement?.textContent).toBe(copy.button);
+});
+
+it("says when calls open by the clock, where the hours shut as it was open and can't be read again", async () => {
+  ringing = () => {
+    isDown = true;
+    return refused(409, "window_closed");
+  };
+  await open();
+  await pressed(copy.button);
+  vi.setSystemTime("2026-12-21T02:00:00.000Z");
+  await pressed(copy.now);
+  expect(alerts()).toEqual([copy.hours(600, 1140, "today")]);
 });
 
 it("reads the kind again where it changed, and rings the words as they are at the next press", async () => {

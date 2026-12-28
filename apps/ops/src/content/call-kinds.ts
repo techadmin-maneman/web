@@ -1,6 +1,7 @@
 // The words of Settings · Calls · Kinds of call: the list, adding one, and a kind's own page.
 
 import type { CallKindShape, Detail, DETAIL_GROUPS, KindChange } from "@rules/policy/call-kinds.ts";
+import type { Compared } from "@rules/policy/call-tries.ts";
 import { clockAt, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { counted } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -181,14 +182,15 @@ export const callKinds = {
   } satisfies Record<KindChange["part"], string>,
   tabs: { says: "Says", finds: "Finds out", knows: "Knows", test: "Test" },
   latestTest: "Latest test call",
-  notRung: "Nobody has rung this yet.",
+  notRung: "Not tested yet.",
   /** A test call of its newest words, with one of the team as a caller. */
   test: {
     button: "Test call",
     ring: "Ring",
     language: "Language",
-    play: "You play",
-    part: "Your part",
+    /** `who` plays the caller, null for the reader. */
+    play: (who: string | null) => (who === null ? "You play" : "They play"),
+    part: (who: string | null) => (who === null ? "Your part" : "Their part"),
     now: "Ring now",
     again: "Test again",
     choose: "Choose",
@@ -196,8 +198,8 @@ export const callKinds = {
     /** `who` is null for the reader. */
     calling: (who: string | null) =>
       who === null
-        ? "Calling you now. The score comes when you hang up."
-        : `Calling ${who} now. The score comes when they hang up.`,
+        ? "Calling you now. The score comes when you hang\u00a0up."
+        : `Calling ${who} now. The score comes when they hang\u00a0up.`,
     /** The hours in minutes past midnight, as ops set them. */
     hours: (opens: number, closes: number, day: "today" | "tomorrow") =>
       keptWhole(`Calls go out from ${minuteOf(opens)} to ${minuteOf(closes)}. Ring ${day} from ${minuteOf(opens)}.`),
@@ -213,7 +215,7 @@ export const callKinds = {
     errors: (who: string | null) => ({
       ...callSaid.test.errors(who ?? "Your"),
       not_ready: `${who === null ? "Your" : `${who}’s`} mobile isn’t on the list for test calls.`,
-      in_progress: `${who === null ? "Your" : `${who}’s`} phone is on a test call. Ring again when it ends.`,
+      in_progress: `${who === null ? "Your" : `${who}’s`} phone is on a test call. Ring again when it\u00a0ends.`,
       caller: "That caller is gone. Choose another.",
     }),
     toChoose: "Choose who to ring.",
@@ -227,6 +229,32 @@ export const callKinds = {
     played: (who: string | null, caller: string) => `${who === null ? "You" : "They"} played: ${caller}`,
     at: (at: string, today: string) => dayAndClock(at, today),
     words: { newest: null, on_calls: "The version on calls now.", earlier: "An earlier version." },
+  },
+  /** How its callers did, on a page of their own. */
+  tries: {
+    title: "Callers",
+    who: "Callers played by us, rung on our own phones",
+    columns: { caller: "Caller", state: "How it did", now: "On calls now", next: "New", why: "What changed" },
+    is: { better: "Better", worse: "Worse", same: "Same", rung: "Rung", not_rung: "Not rung" } satisfies Record<
+      Compared,
+      string
+    >,
+    next: "Ring next",
+    /** "New 79, on calls now 78, over the three rung", where each one rung has both scores. */
+    averages: (words: string, both: number, rung: number) => (both > 1 && both === rung ? `${words} rung` : words),
+    ring: (caller: string, again: boolean) => `${again ? "Ring again" : "Ring"}: ${caller}`,
+    again: "Ring again",
+    /** On a phone: "New 70 · Now 80 · It asked for a day." */
+    row: (next: number | null, now: number | null, why: string | null) =>
+      [next === null ? null : `New ${String(next)}`, now === null ? null : `Now ${String(now)}`, why]
+        .filter((each) => each !== null)
+        .join(" · "),
+    link: (rung: number, all: number, worse: number) =>
+      `Tried with ${String(rung)} of ${String(all)} callers${worse === 0 ? "" : `, worse in ${String(worse)}`}`,
+    side: (name: string, score: number) => `${name}, ${String(score)}`,
+    /** "On calls now" where there is no room for it. */
+    shortNow: "Now",
+    brief: "Change the brief",
   },
   missing: "No kind of call at this link.",
   /** An answer or a line the draft added. */

@@ -4,8 +4,9 @@
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { trackHolds } from "../tracks.ts";
 import { answer, fails, json } from "./fixtures.ts";
-import { DEMO_BOOKING, TEST_CALL, TRIES, type Kind, type Tries } from "./fixtures/call-kinds.ts";
+import { DEMO_BOOKING, TEST_CALL, triesFor, type Kind, type Tries } from "./fixtures/call-kinds.ts";
 import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { CLOSE } from "../../packages/ui/words.ts";
 
@@ -27,6 +28,8 @@ class Server {
   answers: (route: Route) => Promise<void> = json({ state: "calling" }, 201);
   rung: { id: string; caller: string; to: string; language: string; revision: string }[] = [];
   approved: unknown[] = [];
+  /** More callers, not rung. */
+  added: { name: string; part: string; goes_well: string }[] = [];
   isOver = false;
   /** Whether one that ended since the last read did worse, for which the approval on its way is refused. */
   isWorse = false;
@@ -42,7 +45,7 @@ class Server {
     const isTried = last !== undefined && this.isOver;
     const [tried, is, score] = this.isWorse ? (["worse", "worse", 60] as const) : (["as_good", "better", 88] as const);
     return {
-      ...TRIES.none,
+      ...triesFor(this.kind),
       ...{ stands: isTried ? tried : "not_tested", averages: isTried ? { now: 75, next: score } : null },
       ...{ hours: this.hours, phones: [ME] },
       callers: [
@@ -51,6 +54,10 @@ class Server {
           ...{ is: isTried ? is : "not_rung", why: null, broken: [], now: ON_CALLS },
           next: isTried ? { id: `${last}${is}`, score } : null,
         },
+        ...this.added.map((each) => ({
+          ...{ ...each, id: each.name, is: "not_rung" as const, why: null, broken: [] },
+          ...{ now: null, next: null },
+        })),
       ],
       latest: last !== undefined && (named === last || isTried) ? this.one(last) : null,
     };
@@ -96,6 +103,12 @@ async function rings(page: Page) {
   await expect(drawer.getByText("Ask what a patch costs.")).toBeVisible();
   await button(page, copy.test.now).click();
   return drawer;
+}
+/** The page of how each caller did. */
+async function triesOf(page: Page, server: Server): Promise<void> {
+  await server.stands(page);
+  await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}/tries`);
+  await expect(page.getByRole("heading", { name: copy.tries.title, exact: true })).toBeVisible();
 }
 const latest = (page: Page) => page.getByRole("region", { name: copy.latestTest });
 
@@ -250,4 +263,71 @@ for (const width of [1440, 390]) {
     await page.mouse.click(...spot);
     await expect(drawer).toBeHidden();
   });
+  test(`rings nobody by a second press of Ring next, and reads both calls after, at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const server = new Server();
+    await triesOf(page, server);
+    const next = button(page, copy.tries.next);
+    await expect(next).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    const box = await next.boundingBox();
+    if (box === null) throw new Error("Ring next is not drawn");
+    const spot = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    await page.mouse.click(...spot);
+    await page.mouse.click(...spot);
+    await page.waitForTimeout(REST_MS);
+    const drawer = drawerOf(page, copy.test.button);
+    await expect(drawer.getByText("Ask what a patch costs.")).toBeVisible();
+    expect(server.rung).toHaveLength(0);
+    await button(page, copy.test.now).click();
+    server.isOver = true;
+    await expect(button(page, copy.test.again)).toBeVisible();
+    expect(server.rung).toHaveLength(1);
+    await button(page, CLOSE).click();
+    await expect(drawer).toBeHidden();
+    await expect(next).toHaveCount(0);
+    await page.getByRole("button", { name: CALLER, exact: width !== 390 }).click();
+    const both = drawerOf(page, CALLER);
+    await expect(both.getByRole("heading", { name: copy.tries.side(copy.tries.columns.next, 88) })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
 }
+
+test("has the score of a caller who did worse in bold, and an unrung name as heavy as the rest", async ({ page }) => {
+  const server = new Server();
+  server.rung = [{ id: TEST_CALL.id, caller: CALLER, to: ME, language: "hi", revision: DEMO_BOOKING.revision }];
+  server.isOver = server.isWorse = true;
+  server.added = [{ name: "Wants it by a wedding", part: "Say so.", goes_well: "" }];
+  await triesOf(page, server);
+  const weightOf = (words: string) =>
+    page
+      .getByRole("table")
+      .getByText(words, { exact: true })
+      .evaluate((each) => getComputedStyle(each).fontWeight);
+  expect(await weightOf("60")).toBe("600");
+  expect(await weightOf("Wants it by a wedding")).toBe(await weightOf(CALLER));
+});
+
+test("has both calls one at a time on a phone, by a switch clear of what is said over it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const server = new Server();
+  server.rung = [{ id: TEST_CALL.id, caller: CALLER, to: ME, language: "hi", revision: DEMO_BOOKING.revision }];
+  server.isOver = true;
+  await triesOf(page, server);
+  await page.getByRole("button", { name: CALLER }).click();
+  const both = drawerOf(page, CALLER);
+  const { side, columns, shortNow, is } = copy.tries;
+  const heading = (name: string) => both.getByRole("heading", { name, exact: true });
+  await expect(heading(side(columns.next, 88))).toBeVisible();
+  const said = await both.getByText(`${is.better}.`).boundingBox();
+  const which = both.getByRole("radiogroup", { name: copy.version });
+  const track = await which.boundingBox();
+  if (said === null || track === null) throw new Error("the switch is not drawn");
+  expect(track.y - said.y - said.height).toBeGreaterThanOrEqual(12);
+  await trackHolds(which, "the switch between both calls", { widths: [320, 360, 390] });
+  await both.getByRole("radio", { name: side(shortNow, ON_CALLS.score) }).click();
+  await expect(heading(side(columns.now, ON_CALLS.score))).toBeVisible();
+  await expect(heading(side(columns.next, 88))).toHaveCount(0);
+});

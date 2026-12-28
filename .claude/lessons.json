@@ -9189,6 +9189,76 @@
    "added": "2026-12-27",
    "ref": "test/dom/ui-unread-day.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M765",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page whose drawer reads the same thing afresh: what the page's own button hands the drawer from its old read, and what the page says once that drawer is closed",
+   "source": "#1201 round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-callers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M766",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a page drawn from two reads (a thing, and how it did): whichever a refusal, a lost answer or a closed drawer brings anew, the other is read again too, so the page is never half of before and half of after",
+   "source": "#1201 round 2",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-callers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M767",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read added behind a page: what is open over it when the answer lands (a sheet that asks first), and whose revision its yes then sends: the one it was asked over, never the page's newest",
+   "source": "#1201 round 3",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-callers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M768",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "something open over a page that may be read again: all of it holds what it was opened over, from one place, for its words and for what it sends; a figure beside words is drawn only where the answer says it is of those words, else it waits or says it could not load",
+   "source": "#1201, designed again",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-in-step.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M769",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a read asked for inside a drawer that may be closed while it is on its way (Try again, a retry): once the drawer has gone its answer does nothing, neither closing what was opened since nor putting back a kind the page has moved on from; the seeded run starts from the lost read, loses reads as well as writes, and holds that typed words go by a press alone",
+   "source": "plan/53f-the-tries round 1",
+   "added": "2026-12-27",
+   "ref": "test/dom/ops-kind-in-step.test.ts",
+   "automate": "test"
   }
  ]
 }

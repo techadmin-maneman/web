@@ -2,7 +2,7 @@
 // for whoever manages the team that has the kind, and read by whoever may read the kind. A number is never told or taken.
 
 import { z } from "@hono/zod-openapi";
-import { callKind } from "../../domain/calls/call-kinds.ts";
+import { callKind, newestOf } from "../../domain/calls/call-kinds.ts";
 import { followTry, openTry } from "../../domain/calls/ending-tries.ts";
 import { triedNow, tryShown, type TriedNow } from "../../domain/calls/kind-tries.ts";
 import { tryKind, type TryPlaced } from "../../domain/calls/placing-tries.ts";
@@ -15,7 +15,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { wouldPermit } from "../../http/staff-access.ts";
 import { createCallBudget } from "../../lib/call-budget.ts";
-import { FIND_TYPES, managingKindsOf } from "../../policy/call-kinds.ts";
+import { FIND_TYPES, managingKindsOf, VOICES } from "../../policy/call-kinds.ts";
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { COMPARED, STANDS, TRIED_WORDS, TRY_STATES } from "../../policy/call-tries.ts";
 import { RINGS_FROM, ringsFrom } from "../../policy/calls.ts";
@@ -44,7 +44,8 @@ const TrySchema = z
     ...{ id: z.string(), caller: z.string(), staff: z.string(), language: LanguageSchema },
     state: z.enum(TRY_STATES),
     placed_at: z.iso.datetime(),
-    ...{ seconds: Whole, score: Whole, note: Text },
+    ...{ seconds: Whole, score: Whole },
+    voice: z.union([z.enum(VOICES), z.null()]).openapi({ description: "The one it was rung with." }),
     words: z.enum(TRIED_WORDS).openapi({ description: "Those it was rung by, against the newest as they are now." }),
     lines: z.array(z.object({ question: z.string(), answer: z.enum(LINE_ANSWERS), why: Text }).strict()),
     broken: z.array(z.object({ rule: z.string(), why: Text }).strict()),
@@ -77,6 +78,10 @@ const readRoute = opsRoute({
       ...json(
         z
           .object({
+            revision: z
+              .uuid()
+              .openapi({ description: "Of the newest version they were read for, as the kind has it." }),
+            retired: z.boolean().openapi({ description: "Whether the kind was retired by then." }),
             callers: z.array(CallerSchema),
             stands: z.enum(STANDS).openapi({ description: "How the draft stands, for whoever approves it." }),
             alone: z.union([z.enum(["nothing_new", "first", "scorecard"]), z.null()]).openapi({
@@ -202,7 +207,8 @@ export function registerOpsCallTries(app: App): void {
     const { opens, closes } = inputs.callTimes;
     const callers = callersShown(stand, kind.draft?.shape.never ?? []);
     const hours = { opens, closes, rings: ringsFrom({ opens, closes }, now) };
-    return c.json({ callers, stands, alone, averages, hours, phones, latest }, 200);
+    const of = { revision: newestOf(kind).revision, retired: kind.retired !== null };
+    return c.json({ ...of, callers, stands, alone, averages, hours, phones, latest }, 200);
   });
 
   app.openapi(ringRoute, async (c) => {

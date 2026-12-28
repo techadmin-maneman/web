@@ -86,13 +86,14 @@ const caller = (
 const HOME = caller("Has to ask at home", "same", 80, 80);
 const PRICE = caller("Asks the price twice", "better", 75, 88, "It now says the technician tells them.");
 const AT_REST: Tries = {
+  ...{ revision: DEMO_BOOKING.revision, retired: false },
   ...{ callers: [], stands: "not_tested", alone: null, averages: null, phones: [], latest: null },
   hours: { opens: 600, closes: 1140, rings: "now" },
 };
 /** One test call read whole, scored on the newest words. */
 export const TEST_CALL: NonNullable<Tries["latest"]> = {
   ...{ id: "33333333-3333-4333-8333-000000000001", caller: PRICE.name, staff: NEHA.by, language: "hi" },
-  ...{ state: "scored", placed_at: "2026-12-24T06:50:00.000Z", seconds: 130, note: null },
+  ...{ state: "scored", placed_at: "2026-12-24T06:50:00.000Z", seconds: 130, voice: "asha" },
   ...{ score: 88, words: "newest", broken: [] },
   lines: [
     { question: "Were its facts right?", answer: "yes", why: null },
@@ -169,6 +170,11 @@ export const TRIES = {
     ],
   },
 } satisfies Record<string, Tries>;
+/** The same, of the kind as the server has it then. */
+export const triesFor = ({ revision, retired }: Kind, tries: Tries = AT_REST): Tries => ({
+  ...{ ...tries, revision },
+  retired: retired !== null,
+});
 
 export const NOT_WRITTEN: Kind = {
   ...DEMO_BOOKING,

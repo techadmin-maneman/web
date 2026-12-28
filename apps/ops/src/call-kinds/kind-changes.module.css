@@ -33,6 +33,10 @@
   margin-top: var(--sp-12);
 }
 
+.refusal {
+  margin-top: var(--sp-20);
+}
+
 .under {
   margin: var(--sp-8) 0 0;
 }

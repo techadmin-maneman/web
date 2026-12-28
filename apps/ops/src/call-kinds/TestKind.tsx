@@ -4,6 +4,7 @@
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
+import { EmptyState } from "@maneman/ui/EmptyState";
 import { Field, Select } from "@maneman/ui/Field";
 import { Notice } from "@maneman/ui/Notice";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
@@ -16,17 +17,19 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
 import { errorText } from "@maneman/web-kit/refusal";
 import { missingFrom } from "@rules/policy/call-kinds.ts";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ringsFrom } from "@rules/policy/calls.ts";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { callKinds } from "../content/call-kinds.ts";
 import { calls } from "../content/calls.ts";
 import { said } from "../content/said.ts";
 import { whoami } from "../lib/access.ts";
+import { useInSight } from "../lib/in-sight.ts";
 import { Told } from "../lib/Told.tsx";
 import { staffFirstName, staffName } from "../lib/who.ts";
 import { FilesBlock, isFilesHeld } from "./ApproveKind.tsx";
 import { newestShape } from "./came-first.ts";
 import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
-import { whoDid } from "./sending.ts";
+import { readSince, triesOver, whyGone, type Tried } from "./sending.ts";
 import { afterPress, afterRead, gaveUp, TO_RING, type Came, type Trying, type TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 
@@ -80,11 +83,13 @@ function Asked(props: {
   readonly phones: Choices;
   readonly callers: Tries["callers"];
   readonly chosen: Chosen;
+  /** Who plays the caller; null for the reader, and while nobody is chosen. */
+  readonly who: string | null;
   readonly isMissing: boolean;
   readonly isBusy: boolean;
   readonly onChange: (next: Partial<Chosen>) => void;
 }) {
-  const { phones, callers, chosen, isMissing, isBusy, onChange } = props;
+  const { phones, callers, chosen, who, isMissing, isBusy, onChange } = props;
   const part = callers.find(({ id }) => id === chosen.caller)?.part ?? null;
   return (
     <>
@@ -109,7 +114,7 @@ function Asked(props: {
           }}
         />
         <Choose
-          label={copy.play}
+          label={copy.play(who)}
           value={chosen.caller}
           choices={callers.map(({ id, name }) => [id, name])}
           disabled={isBusy}
@@ -120,7 +125,7 @@ function Asked(props: {
       </div>
       {part !== null && (
         <section className={form.group}>
-          <h3 className={typeLook("card", form.ruleTitle)}>{copy.part}</h3>
+          <h3 className={typeLook("card", form.ruleTitle)}>{copy.part(who)}</h3>
           <NumberedSteps steps={part.split("\n")} />
         </section>
       )}
@@ -144,7 +149,7 @@ const isReady = (kind: Kind): boolean => missingFrom(newestShape(kind)).length =
 
 /** Why nobody can be rung by these words yet, told as it comes where it answers a press; null where somebody can. */
 function Unready({ kind, isRefusal }: { readonly kind: Kind; readonly isRefusal: boolean }) {
-  const line = useRef<HTMLSpanElement>(null);
+  const line = useInSight(isRefusal ? kind : null);
   const shape = newestShape(kind);
   const missing = missingFrom(shape);
   const [first] = missing;
@@ -152,7 +157,7 @@ function Unready({ kind, isRefusal }: { readonly kind: Kind; readonly isRefusal:
   const { needed } = callKinds.approve;
   return (
     <Notice tone="warning">
-      <span role={isRefusal ? "alert" : undefined}>
+      <span ref={line} role={isRefusal ? "alert" : undefined}>
         {missing.length === 1
           ? copy.missingOne(callKinds.toDo[first])
           : copy.missing(missing.map((part) => needed[part]))}
@@ -162,7 +167,10 @@ function Unready({ kind, isRefusal }: { readonly kind: Kind; readonly isRefusal:
 }
 
 interface Props {
+  /** As it was when this opened. */
   readonly kind: Kind;
+  /** The caller to play, until another is chosen; else the first not rung. */
+  readonly caller?: string | undefined;
   readonly onKind: (kind: Kind) => void;
   /** One was scored, which every page of its tries reads again. */
   readonly onScored: () => void;
@@ -172,7 +180,23 @@ interface Props {
 }
 
 /** Where the test call stands, with the way to ring one and to go back for another. */
-function useTrying({ kind, onKind, onScored, onGone }: Props, reread: () => Promise<void>) {
+function useTrying(
+  { kind: given, onKind, onScored, onGone }: Props,
+  opened: Tried | null,
+  reread: () => Promise<void>,
+) {
+  /** As it stood once a ring was refused as it had changed: null before one was. */
+  const [since, setSince] = useState<Kind | null>(null);
+  const kind = since ?? opened?.kind ?? given;
+  const onOpened = useEffectEvent(({ kind: now }: Tried) => {
+    if (now === given) return;
+    onKind(now);
+    const why = whyGone(now);
+    if (why !== null) onGone(why);
+  });
+  useEffect(() => {
+    if (opened !== null) onOpened(opened);
+  }, [opened]);
   const [stands, setStands] = useState<Trying>(TO_RING);
   const [read, setRead] = useState<Tries | null>(null);
   /** Whose phone the last press was for, whoever is chosen since. */
@@ -205,23 +229,22 @@ function useTrying({ kind, onKind, onScored, onGone }: Props, reread: () => Prom
       setStands(sending);
       setRung(given.to);
       const answer = await kindsApi.ring(kind.id, { ...given, id: sending.id, revision: kind.revision });
-      const after = afterPress(sending, answer);
-      if (after.at === "form" && after.came?.why === "closed") await reread();
-      if (after.at === "form" && after.came?.why === "changed") {
-        const now = await kindsApi.kind(kind.id);
-        if (now.ok) {
-          const { retired, mine, team } = now.body.kind;
-          onKind(now.body.kind);
-          if (retired !== null) onGone(callKinds.first.retired(whoDid(retired)));
-          else if (!mine) onGone(callKinds.first.team(callKinds.teams[team]));
-        }
+      let after = afterPress(sending, answer);
+      const came = after.at === "form" ? after.came : null;
+      if (came?.why === "closed") await reread();
+      if (came?.why === "changed" || (came?.why === "refused" && came.code === "not_permitted")) {
+        const { now, why } = await readSince(kind.id, onKind);
+        if (why !== null) onGone(why);
+        if (now !== null) setSince(now);
+        // Not read, it can't be rung as it is: the next press asks again.
+        else if (came.why === "changed") after = { at: "form", came: { why: "refused", code: "unknown" } };
       }
       setStands(after);
     });
   const again = () => {
     setStands(TO_RING);
   };
-  return { stands, read, rung, ring, again };
+  return { kind, stands, read, rung, ring, again };
 }
 
 const cameWords = (came: Came, who: string | null): string | null => {
@@ -229,17 +252,22 @@ const cameWords = (came: Came, who: string | null): string | null => {
   return came.why === "refused" ? errorText(copy.errors(who), came) : copy.came[came.why];
 };
 
-/** The score in the form's place, or the form again: read from its top, by the keyboard too, as what was pressed has gone. */
-function useFromTheTop(titleId: string, isEnded: boolean): void {
-  const was = useRef(isEnded);
+/**
+ * What takes the place of what was pressed is read from the top, by the keyboard too: the score, the form again, or why
+ * there is no Ring now.
+ */
+function useFromTheTop(titleId: string, shows: "score" | "form" | "why not"): void {
+  const last = useRef(shows);
   useEffect(() => {
-    if (was.current === isEnded) return;
-    was.current = isEnded;
+    const was = last.current;
+    last.current = shows;
+    // The form as it opens has the keyboard where the drawer put it.
+    if (was === shows || (was === "why not" && shows === "form")) return;
     const title = document.getElementById(titleId);
     const body = title?.closest("dialog")?.querySelector("[data-drawer-body]");
     if (body) body.scrollTop = 0;
     focusIfLost(title);
-  }, [titleId, isEnded]);
+  }, [titleId, shows]);
 }
 
 interface Read {
@@ -249,11 +277,11 @@ interface Read {
 }
 const whose = (email: string, me: string | null) => (email === me ? null : staffFirstName(email));
 
-function Ended({ kind, tries, me, tried }: Read & { readonly tried: TryRead }) {
+function Ended({ tries, me, tried }: Omit<Read, "kind"> & { readonly tried: TryRead }) {
   const who = whose(tried.staff, me);
   const name = tries.callers.find(({ id }) => id === tried.caller)?.name ?? "";
   const under = `${copy.phone(who)}, ${calls.length(tried.seconds ?? 0)}. ${copy.played(who, name)}`;
-  return <TryResult {...{ kind, tries, tried, under }} />;
+  return <TryResult {...{ tries, tried, under }} />;
 }
 
 /** The reader's own phone, in Hindi, as the first caller not rung, until they choose otherwise. */
@@ -280,6 +308,8 @@ function ToRing(
   const { opens, closes, rings } = tries.hours;
   const isBusy = stands.at !== "form";
   const isClosed = isShut(stands, tries);
+  // Shut since they were read, where they could not be read again.
+  const day = rings === "now" ? ringsFrom({ opens, closes }, new Date(apiNow())) : rings;
   const came = stands.at === "form" ? stands.came : null;
   const who = whose(rung ?? chosen.to, me);
   // As it changed it may have lost what a ring needs, and then that alone is said.
@@ -290,17 +320,18 @@ function ToRing(
       {isBusy && <Told tone="info" words={copy.calling(who)} />}
       {!isReady(kind) && <Unready {...{ kind, isRefusal }} />}
       {isReady(kind) && isClosed && (
-        <Told tone="warning" words={copy.hours(opens, closes, rings === "today" ? "today" : "tomorrow")} />
+        <Told tone="warning" words={copy.hours(opens, closes, day === "today" ? "today" : "tomorrow")} />
       )}
       {words !== null && !isClosed && <Told tone="bad" words={words} />}
       {tries.phones.length === 0 && <Notice tone="warning">{copy.noPhones}</Notice>}
       {tries.callers.length === 0 ? (
-        <p className={typeLook("body")}>{copy.noCallers}</p>
+        <EmptyState look="panel" line={copy.noCallers} />
       ) : (
         <Asked
           {...{ chosen, isMissing, isBusy, onChange }}
           phones={phonesOf(tries.phones, me)}
           callers={tries.callers}
+          who={chosen.to === "" ? null : whose(chosen.to, me)}
         />
       )}
     </>
@@ -309,19 +340,20 @@ function ToRing(
 
 /** One drawer from its opening to the score, so nothing slides in again. Its callers, the hours and the phones are read as it opens. */
 export function TestKind(props: Props) {
-  const { kind, onClose } = props;
-  const [loaded, retry, , reread] = useLoad(useCallback(() => kindsApi.tries(kind.id), [kind.id]));
+  const { kind: over, caller, onClose } = props;
+  const [loaded, retry, , reread] = useLoad(useCallback(() => triesOver(over), [over]));
   const [signedIn] = useLoad(whoami, "whoami");
   const me = valueOfLoad(signedIn)?.signed_in_as ?? null;
-  const [given, setGiven] = useState<Partial<Chosen>>({});
+  const [given, setGiven] = useState<Partial<Chosen>>(caller === undefined ? {} : { caller });
   const [isMissing, setMissing] = useState(false);
-  const { stands, read, rung, ring, again } = useTrying(props, reread);
+  const { kind, stands, read, rung, ring, again } = useTrying(props, valueOfLoad(loaded), reread);
   const titleId = useId();
-  useFromTheTop(titleId, stands.at === "ended");
-  const tries = signedIn.state === "loading" ? null : valueOfLoad(loaded);
+  const tries = signedIn.state === "loading" ? null : (valueOfLoad(loaded)?.tries ?? null);
   const chosen = tries === null ? null : chosenFrom(tries, me, given);
   const canRing =
     tries !== null && isReady(kind) && !isShut(stands, tries) && tries.callers.length > 0 && tries.phones.length > 0;
+  const isForm = canRing ? "form" : "why not";
+  useFromTheTop(titleId, stands.at === "ended" ? "score" : isForm);
   const press = () => {
     if (chosen === null) return;
     setGiven(chosen);
@@ -348,9 +380,7 @@ export function TestKind(props: Props) {
     <Drawer {...{ titleId, foot, onClose }} title={copy.button} sub={kind.name} busy={stands.at === "sending"}>
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state !== "failed" && tries === null && <PanelLoading />}
-      {tries !== null && stands.at === "ended" && (
-        <Ended {...{ kind, me }} tries={read ?? tries} tried={stands.tried} />
-      )}
+      {tries !== null && stands.at === "ended" && <Ended me={me} tries={read ?? tries} tried={stands.tried} />}
       {tries !== null && chosen !== null && stands.at !== "ended" && (
         <ToRing
           {...{ kind, tries, me, stands, rung, chosen, isMissing }}

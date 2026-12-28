@@ -49449,6 +49449,13 @@ export interface components {
             version: number;
         };
         CallKindTries: {
+            /**
+             * Format: uuid
+             * @description Of the newest version they were read for, as the kind has it.
+             */
+            revision: string;
+            /** @description Whether the kind was retired by then. */
+            retired: boolean;
             callers: {
                 id: string;
                 name: string;
@@ -49505,7 +49512,8 @@ export interface components {
                 placed_at: string;
                 seconds: number | null;
                 score: number | null;
-                note: string | null;
+                /** @description The one it was rung with. */
+                voice: ("asha" | "meera") | null;
                 /**
                  * @description Those it was rung by, against the newest as they are now.
                  * @enum {string}

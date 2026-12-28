@@ -14,7 +14,7 @@ A change to a kind's words reached clients as soon as somebody approved it, and 
 ## Decision
 
 1. **A try is one test call with one caller:** a card one of the team plays on their own phone. Four callers come with each kind that came
-   ready, and the rest are kept from real calls in words that name nobody.
+   ready. The rest are kept from real calls in words that name nobody.
 2. **No client's call can go by a version not live.** Theirs take the version from `agentsInUse`, which reads the one that is live. A try
    goes by a method of its own, which takes a version by name, and one file may call it.
 3. **A try's version is saved at the provider and never made live,** by whoever has the kind's hold, so a try and the job that keeps the

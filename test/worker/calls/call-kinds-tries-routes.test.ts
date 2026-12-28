@@ -69,6 +69,18 @@ it("is read by whoever may read the kind, with the phones for whoever may ring t
   expect((await request(growth, "/api/call-kinds/no_such_kind/tries")).status).toBe(404);
 });
 
+it("says which kind its scores are of: by its newest words, and whether it was retired by then", async () => {
+  const live = await kindNow();
+  expect(await read(growth)).toMatchObject({ revision: live.live?.revision, retired: false });
+  await world.change({ brief: "Ask once." });
+  const { draft } = await kindNow();
+  expect(draft?.revision).not.toBe(live.live?.revision);
+  await env.DB.prepare("UPDATE call_kinds SET retired_by = ?1, retired_at = ?2 WHERE id = 'demo_booking'")
+    .bind(NEHA, "2026-12-24T06:00:00.000Z")
+    .run();
+  expect(await read(growth)).toMatchObject({ revision: draft?.revision, retired: true });
+});
+
 it("is rung for the kind's own team alone, and for nobody while calls are off", async () => {
   expect(await codeOf(await post(care, `${PATH}/tries`, await asked()))).toEqual([403, "not_permitted"]);
   expect(await codeOf(await post(growth, `${PATH}/tries`, await asked()))).toEqual([503, "unavailable"]);

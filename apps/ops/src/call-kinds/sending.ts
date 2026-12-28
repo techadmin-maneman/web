@@ -1,13 +1,14 @@
 // A change of a kind of call as it is sent: the page takes the kind as it then stands, and one refused as the kind moved
 // on, or that nobody answered, is told from the kind read again.
 
+import type { Answered as Read } from "@maneman/ui/useLoad";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { whoami } from "../lib/access.ts";
 import { asUnconfirmed, mayBeIn } from "../lib/may-be-in.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { cameFirst, changesIn, type CameFirst } from "./came-first.ts";
-import { kindsApi, type Kind } from "./kinds-api.ts";
+import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
 
 type Answered = Awaited<ReturnType<typeof kindsApi.kind>>;
 
@@ -118,4 +119,40 @@ export function saysFirstOverPage(first: CameFirst, today: string): string {
   const words = saysFirst(first, today);
   const isUnread = first.what === "changed" || (first.what === "approved" && first.changes.length > 0);
   return isUnread ? `${words} ${copy.first.lookAgain}` : words;
+}
+
+/** Why nobody here may change a kind now; null where they may. */
+export function whyGone({ retired, mine, team }: Kind): string | null {
+  if (retired !== null) return copy.first.retired(whoDid(retired));
+  return mine ? null : copy.first.team(copy.teams[team]);
+}
+
+/** Reads the kind again where a press was refused: `now` is null where it did not come, and nothing is known of it. */
+export async function readSince(id: string, onKind: (kind: Kind) => void) {
+  const again = await kindsApi.kind(id);
+  if (!again.ok) return { now: null, why: null };
+  const now = again.body.kind;
+  onKind(now);
+  return { now, why: whyGone(now) };
+}
+
+/** Whether scores are of a kind as it is read here. A retirement is told by itself, as it leaves the words as they are. */
+export const areOf = (tries: Tries, { revision, retired }: Kind): boolean =>
+  tries.revision === revision && tries.retired === (retired !== null);
+
+export interface Tried {
+  readonly kind: Kind;
+  readonly tries: Tries;
+}
+/** The scores, with the kind they are of: the one held, or as it now stands where somebody changed it since. */
+export async function triesOver(held: Kind): Promise<Read<Tried>> {
+  const tries = await kindsApi.tries(held.id);
+  if (!tries.ok) return tries;
+  if (areOf(tries.body, held)) return { ok: true, body: { kind: held, tries: tries.body } };
+  const again = await kindsApi.kind(held.id);
+  if (!again.ok) return again;
+  const { kind } = again.body;
+  // Changed once more between the two: neither is shown beside the other.
+  if (!areOf(tries.body, kind)) return { ok: false, status: 0, requestId: null };
+  return { ok: true, body: { kind, tries: tries.body } };
 }

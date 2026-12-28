@@ -91423,6 +91423,15 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "revision": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Of the newest version they were read for, as the kind has it."
+    },
+    "retired": {
+      "type": "boolean",
+      "description": "Whether the kind was retired by then."
+    },
     "callers": {
       "type": "array",
       "items": {
@@ -91672,15 +91681,20 @@ Request body:
                 }
               ]
             },
-            "note": {
+            "voice": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "asha",
+                    "meera"
+                  ]
                 },
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The one it was rung with."
             },
             "words": {
               "type": "string",
@@ -91830,7 +91844,7 @@ Request body:
             "placed_at",
             "seconds",
             "score",
-            "note",
+            "voice",
             "words",
             "lines",
             "broken",
@@ -91847,6 +91861,8 @@ Request body:
     }
   },
   "required": [
+    "revision",
+    "retired",
     "callers",
     "stands",
     "alone",

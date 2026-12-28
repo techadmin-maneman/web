@@ -44,6 +44,18 @@ export interface CallerTried {
   readonly why: string | null;
 }
 
+/** How many callers did each way. */
+export function countsOf(callers: readonly { readonly is: Compared }[]): Record<Compared, number> {
+  const count = (is: Compared) => callers.filter((each) => each.is === is).length;
+  return {
+    better: count("better"),
+    worse: count("worse"),
+    same: count("same"),
+    rung: count("rung"),
+    not_rung: count("not_rung"),
+  };
+}
+
 /** How the new words stand, for whoever approves them. */
 export const STANDS = ["nothing_said", "not_tested", "worse", "as_good", "nothing_to_compare"] as const;
 type TriesStand = (typeof STANDS)[number];
@@ -133,14 +145,7 @@ export function triedOn(
     const is = comparedAs(now, next, alone);
     return { caller, now, next, is, why: whyIs(is, now, next) };
   });
-  const count = (is: Compared) => tried.filter((each) => each.is === is).length;
-  const counts = {
-    better: count("better"),
-    worse: count("worse"),
-    same: count("same"),
-    rung: count("rung"),
-    not_rung: count("not_rung"),
-  };
+  const counts = countsOf(tried);
   const both = alone === null ? tried.flatMap(({ now, next }) => (now && next ? [{ now, next }] : [])) : [];
   const averages =
     both.length === 0

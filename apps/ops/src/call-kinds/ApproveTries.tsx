@@ -3,19 +3,18 @@
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
-import { comparedInWords, triesInWords, type Compared } from "@rules/policy/call-tries.ts";
+import { comparedInWords, countsOf, triesInWords } from "@rules/policy/call-tries.ts";
 import { callKinds } from "../content/call-kinds.ts";
 import styles from "./kind-changes.module.css";
 import type { Tries } from "./kinds-api.ts";
+import { holdsItUp } from "./trying.ts";
 
 const { approve: copy } = callKinds;
 type Caller = Tries["callers"][number];
 const fallOf = ({ now, next }: Caller): number => (next?.score ?? 0) - (now?.score ?? 100);
 
 function Line({ callers, alone }: Pick<Tries, "callers" | "alone">) {
-  const count = (is: Compared) => callers.filter((each) => each.is === is).length;
-  const [better, worse, same, rung, left] = (["better", "worse", "same", "rung", "not_rung"] as const).map(count);
-  const counts = { better, worse, same, rung, not_rung: left } as Record<Compared, number>;
+  const counts = countsOf(callers);
   if (alone !== null) return `${triesInWords({ counts, alone, callers })}.`;
   return (
     <>
@@ -34,7 +33,7 @@ function Line({ callers, alone }: Pick<Tries, "callers" | "alone">) {
 
 export function ApproveTries({ tries: { callers, alone, averages } }: { readonly tries: Tries }) {
   const held = callers
-    .filter(({ is, broken }) => is === "worse" || broken.length > 0)
+    .filter(holdsItUp)
     // Where no caller is compared, a score by another scorecard is nothing it fell from.
     .map((each) => (alone === null ? each : { ...each, now: null }));
   const both = callers.filter(({ now, next }) => now !== null && next !== null).length;

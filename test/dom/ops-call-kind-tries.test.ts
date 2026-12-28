@@ -212,11 +212,13 @@ describe("an approval, by its test calls", () => {
         arrive = done;
       });
     await open();
-    expect(offered()).toEqual([]);
+    const panel = top();
+    expect(offered()).toEqual([DISMISS.cancel]);
     arrive(refused(500, "internal_error"));
     await settle();
-    expect(offered()).toEqual([]);
+    expect(offered()).toEqual([DISMISS.cancel]);
     await press(states.retry);
+    expect(top(), "one panel, which would slide in again if it were another").toBe(panel);
     expect(offered()).toEqual([callKinds.test.button, anyway, DISMISS.cancel]);
     await press(callKinds.test.button);
     expect(onTest).toHaveBeenCalledOnce();

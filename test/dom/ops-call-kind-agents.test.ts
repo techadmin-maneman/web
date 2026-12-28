@@ -13,7 +13,7 @@ import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { libraryItemPath } from "../../apps/ops/src/lib/library-item.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { NOT_TRIED } from "./kind-not-tried.ts";
+import { triesFor } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
@@ -89,7 +89,7 @@ beforeEach(() => {
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
       if (path === "/api/whoami") return Promise.reject(new TypeError("not asked here"));
-      if (path.endsWith("/tries")) return Promise.resolve(Response.json(NOT_TRIED));
+      if (path.endsWith("/tries")) return Promise.resolve(Response.json(triesFor(kind)));
       if ((init?.method ?? "GET") === "GET") {
         return Promise.resolve(Response.json(path === "/api/call-kinds" ? { kinds, teams: ["growth"] } : { kind }));
       }

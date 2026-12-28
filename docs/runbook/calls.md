@@ -95,7 +95,7 @@ SELECT kind_id, kind_version, synced_at, fault, fault_detail, fault_since, try_a
 
 ## A test call of a kind
 
-One of the team is rung by a kind's newest words before calls go by them ([ADR 0467](../decisions/0467-a-change-is-tried-first.md)). It is "Test call" on the kind's page. The drawer reads the call it rang every 3 seconds, and the job `call_tries` reads each minute all that are open:
+One of the team is rung by a kind's newest words before calls go by them ([ADR 0467](../decisions/0467-a-change-is-tried-first.md)). It is "Test call" on the kind's page, and "Ring next" on the page of its callers. The drawer reads the call it rang every 3 seconds, and the job `call_tries` reads each minute all that are open:
 
 ```sql
 SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM call_tries ORDER BY placed_at DESC LIMIT 10;

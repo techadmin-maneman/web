@@ -23,6 +23,7 @@ import {
   SECTIONS,
   flowPath,
   kindPath,
+  triesPath,
   settingsPath,
   stockPath,
   SETTINGS_PAGE_NAMES,
@@ -139,6 +140,8 @@ describe("the ops console’s routes", () => {
       tab: "kinds-of-call",
       kindId: "demo_booking",
     });
+    const tries = { page: "settings", tab: "kinds-of-call", kindId: "demo_booking", isTries: true };
+    expect(routeOf(triesPath("demo_booking"))).toEqual(tries);
     expect(routeOf(settingsPath("flows"))).toEqual({ page: "settings", tab: "flows" });
     for (const path of ["/settings/flows/", "/settings/flows/After", "/settings/flows/after/steps"]) {
       expect(routeOf(path), path).toEqual({ page: "today" });

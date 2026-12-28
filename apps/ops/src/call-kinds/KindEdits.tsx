@@ -1,6 +1,5 @@
 // The drawer that changes a part of a kind of call, for whichever was pressed on its page.
 
-import { useState } from "react";
 import { newestShape } from "./came-first.ts";
 import type { EditProps } from "./EditKind.tsx";
 import { AddFind, AddLine, EditFind, EditLine } from "./EditList.tsx";
@@ -12,10 +11,9 @@ export type Editing =
   | { readonly what: "opening_en" | "opening_hi" | "brief" | "never" | "low_below" | "told" | "library" | "set_up" }
   | { readonly what: "find" | "line"; readonly key: string | null };
 
-export function KindEdits({ editing, kind: now, ...rest }: EditProps & { readonly editing: Editing }) {
-  // As it was opened: an answer somebody takes out meanwhile is still the one being changed here.
-  const [kind] = useState(now);
-  const props = { ...rest, kind };
+/** `kind` is as it was when this opened: an answer somebody takes out meanwhile is still the one being changed here. */
+export function KindEdits({ editing, ...props }: EditProps & { readonly editing: Editing }) {
+  const { kind } = props;
   switch (editing.what) {
     case "opening_en":
     case "opening_hi":

@@ -88,6 +88,8 @@ export async function aKindToTry() {
     allowlist: [] as readonly string[],
     /** The time once a try has waited; null for the one it was asked at. */
     clock: null as Date | null,
+    /** What happens while a try waits for another. */
+    waits: () => Promise.resolve() as Promise<unknown>,
     answers: (): PlacedTry => ({ state: "placed", id: `call-${String(rung.length)}` }),
     found: (): readonly string[] | null => [],
     /** What the provider was asked, apart from the ring. */
@@ -111,7 +113,9 @@ export async function aKindToTry() {
           ...{
             settings: { allowlist: world.allowlist },
             times: world.times,
-            pause: () => Promise.resolve(),
+            pause: async () => {
+              await world.waits();
+            },
             clock: () => world.clock ?? by(minutes).now,
           },
         },
