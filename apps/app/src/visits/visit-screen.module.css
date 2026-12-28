@@ -53,12 +53,13 @@
   display: none;
 }
 
-/* A line of words in a document's place needs no rule over it: the facts above end in one. Under a document's row, it
-   stands off the row's rule. */
-.documents:has(> :is(.late, .invoiceLine):first-child) {
+/* A line of words in a document's place has a rule over it only straight after the facts, whose last draws none. */
+:not(dl) + .documents:has(> :is(.late, .invoiceLine):first-child) {
   border-top: 0;
 }
 
+/* Under a rule, the facts' or a document's row's, it stands off it. */
+dl + .documents > :is(.late, .invoiceLine):first-child,
 .documents > * + :is(.late, .invoiceLine) {
   margin-top: var(--sp-16);
 }

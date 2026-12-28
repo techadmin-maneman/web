@@ -60,6 +60,8 @@ export const CONTAINER = {
   pickerWords: "(width < 10rem)",
   /** Under it a calendar's weekdays would run together: every other one a line beneath, then. */
   weekdays: "(width < 11.2rem)",
+  /** Under it, in the row's own letters, a fact's name and its value have no room side by side: the value beneath, then. */
+  factRow: "(width < 18.66em)",
   /** The city hero's code step: its name and the number the code went to, on one line or two. */
   heroCode: "(width < 19.5rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */

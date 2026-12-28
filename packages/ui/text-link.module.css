@@ -11,7 +11,7 @@
     padding: 0;
     border: 0;
     background: none;
-    text-align: left;
+    text-align: inherit;
     text-decoration: underline;
     text-decoration-thickness: var(--hairline);
     text-underline-offset: var(--sp-4);

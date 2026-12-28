@@ -5,7 +5,7 @@
 // pincode opens. A pincode we serve gets Book, which tells the ads of the lead; one we do not goes on to the list
 // (./useFirstStep.ts). On a phone, How it works folds above the step's button (ADR 0265).
 
-import { DescriptionList } from "@maneman/ui/DescriptionList";
+import { DescriptionLine } from "@maneman/ui/DescriptionList";
 import { Icon } from "@maneman/ui/Icon";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { ICONS } from "@maneman/brand/icons";
@@ -30,7 +30,7 @@ type FirstStep = ReturnType<typeof useFirstStep>;
  */
 function ProvedPerson(props: { fields: PersonFields; onChange: () => void }) {
   return (
-    <DescriptionList
+    <DescriptionLine
       className={styles.proved}
       items={[
         { term: referral.form.name, details: <span class={NOT_RECORDED}>{props.fields.name.trim()}</span> },

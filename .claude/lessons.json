@@ -9303,6 +9303,58 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/what-stands-since.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M780",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control at a row's end that is not the pencil (a tag button, a recording's link): it stands on the middle of its row's name and value, and never makes their line as high as itself; the room that lets a finger's square past the line belongs to the row's own end, not to one button",
+   "source": "#1208 round 1",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/cohorts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M781",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "words that come beside a control as the keyboard returns to it (Saved, an error): clear of the control's tip, which opens at the same moment, and on the line of the words they stand by, whatever a mark before them stands on",
+   "source": "#1208 round 1",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/job-sheet.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M782",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a measurement that holds a part to what it is written in: a dialog or a popover is drawn over the page, so it is held to the window, never to the cell its markup stands in",
+   "source": "#1208 CI on 3a70fffed",
+   "added": "2026-12-28",
+   "ref": "e2e/calendars.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M783",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a rule that lines up a passing state (Saved, a refusal) is put on that state's own part, never on the box that holds the name at rest; the row at rest is then looked at again with a name of two lines, its value of one and of several, each starting on the name's first line",
+   "source": "#1208 round 2",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/alignment.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

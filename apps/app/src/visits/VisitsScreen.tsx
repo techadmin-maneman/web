@@ -32,6 +32,7 @@ import { IssueList } from "./IssueList.tsx";
 import { Loading } from "@maneman/ui/States";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { upcomingEntries, type UpcomingEntry } from "./upcoming.ts";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./visits.module.css";
 
@@ -156,19 +157,23 @@ function Record({ history }: { history: Visits["history"] }) {
           </p>
         </div>
       )}
-      <dl className={styles.facts}>
+      <DescriptionList className={styles.facts}>
         <Fact
-          label={copy.rows.firstFit}
-          value={history.first_fit_on === null ? copy.noFirstFit : fullDate(history.first_fit_on)}
+          term={copy.rows.firstFit}
+          details={history.first_fit_on === null ? copy.noFirstFit : fullDate(history.first_fit_on)}
         />
-        <Fact label={copy.rows.services} value={String(history.services)} />
-        <Fact label={copy.rows.replacements} value={String(history.replacements)} />
+        <Fact term={copy.rows.services} details={String(history.services)} />
+        <Fact term={copy.rows.replacements} details={String(history.replacements)} />
         <Fact
-          label={copy.rows.spend}
-          value={rupees(history.spend)}
-          note={history.spend_has_gst ? copy.gst : undefined}
+          term={copy.rows.spend}
+          details={
+            <>
+              {rupees(history.spend)}
+              {history.spend_has_gst && <span className={typeLook("secondary", styles.factNote)}>{copy.gst}</span>}
+            </>
+          }
         />
-      </dl>
+      </DescriptionList>
     </section>
   );
 }
@@ -182,18 +187,6 @@ function pastLine(visit: VisitSummary): string {
     return technicianOf(visit);
   };
   return [visitTitle(visit), ...after()].join(" · ");
-}
-
-function Fact({ label, value, note }: { label: string; value: string; note?: string | undefined }) {
-  return (
-    <div className={typeLook("body", styles.fact)}>
-      <dt>{label}</dt>
-      <dd>
-        {value}
-        {note !== undefined && <span className={typeLook("secondary", styles.factNote)}>{note}</span>}
-      </dd>
-    </div>
-  );
 }
 
 /** Each entry's key: a visit's ID, or the one consultation or booking of its kind. */

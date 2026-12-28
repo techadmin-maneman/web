@@ -7,13 +7,12 @@ import { ICONS } from "@maneman/brand/icons";
 import { takesAddOns } from "@rules/policy/add-ons.ts";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage, messageLook } from "@maneman/ui/InlineMessage";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
 import { focusIfLost } from "@maneman/ui/arrival";
-import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { rupees } from "@maneman/web-kit/money";
@@ -128,7 +127,7 @@ function AddSheet(props: {
       onClose={props.onClose}
     >
       <div className={styles.panel}>
-        <dl className={classes(endsLook, styles.facts)}>
+        <DescriptionList>
           <Fact term={facts.takes} details={facts.doneBy(offer.minutes, doneBy(job, offer.minutes))} />
           <Fact term={facts.price} details={priceOf(offer.price)} />
           {offer.price > 0 && <Fact term={facts.payment} details={facts.byLink} />}
@@ -138,7 +137,7 @@ function AddSheet(props: {
               details={offer.in_kit <= 0 ? <span className={own.none}>{copy.noneInKit}</span> : String(offer.in_kit)}
             />
           )}
-        </dl>
+        </DescriptionList>
         {offer.late && <ProblemCard title={copy.late(nextOf(offer))} />}
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
       </div>

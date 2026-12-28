@@ -22,7 +22,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
-import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { TextRow } from "@maneman/ui/RecordRows";
 import { EDITING } from "../content/common.ts";
 import { care } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -266,14 +267,14 @@ function MemberRecord(props: {
             return null;
           }}
         />
-        <ReadRow label={copy.columns.clients} value={member.clients} />
+        <Fact term={copy.columns.clients} details={member.clients} />
         <DaysOff member={member} mayChange={mayChange} onSaved={reread} />
-        <ReadRow
-          label={copy.columns.leave}
-          value={<LeaveList leave={member.leave} mayManage={mayManage} onChanged={() => void reread()} />}
+        <Fact
+          term={copy.columns.leave}
+          details={<LeaveList leave={member.leave} mayManage={mayManage} onChanged={() => void reread()} />}
         />
-        <ReadRow label={copy.columns.today} value={todayOf(member)} />
-        <ReadRow label={copy.columns.alerts} value={<AlertsOf member={member} />} />
+        <Fact term={copy.columns.today} details={todayOf(member)} />
+        <Fact term={copy.columns.alerts} details={<AlertsOf member={member} />} />
       </div>
       {mayChange && adding && (
         <AddLeave

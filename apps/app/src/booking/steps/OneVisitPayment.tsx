@@ -3,20 +3,24 @@
 
 import { booking, home } from "../../content.ts";
 import { useSession } from "../../session.ts";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 
 export function OneVisitPayment() {
   const { me } = useSession();
   return (
-    <div className={typeLook("secondary", styles.fact)}>
-      <dt>{booking.pay.payment}</dt>
-      <dd>
-        <span>{home.oneVisit.unpriced}</span>
-        <span className={typeLook("caption", styles.factNote)}>
-          {me.booking.pay_before_fit ? home.oneVisit.paidInApp : home.oneVisit.paidBy}
-        </span>
-      </dd>
-    </div>
+    <Fact
+      lines
+      term={booking.pay.payment}
+      details={
+        <>
+          <span>{home.oneVisit.unpriced}</span>
+          <span className={typeLook("caption", styles.factNote)}>
+            {me.booking.pay_before_fit ? home.oneVisit.paidInApp : home.oneVisit.paidBy}
+          </span>
+        </>
+      }
+    />
   );
 }

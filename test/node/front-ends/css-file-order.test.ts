@@ -273,9 +273,13 @@ function classesIn(node: ts.Node, file: string, seen = new Set<ts.Node>()): Worn
   return found;
 }
 
+/** An element drawn in an expression, as a fact's value is handed to its row: its classes are its own to wear. */
+const isDrawn = (node: ts.Node): boolean =>
+  ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node);
+
 /** Whether an expression holds the class handed in as this prop, by a name set to it as well. */
 function holds(node: ts.Node, prop: string, seen = new Set<ts.Node>()): boolean {
-  if (seen.has(node)) return false;
+  if (seen.has(node) || isDrawn(node)) return false;
   seen.add(node);
   if (ts.isIdentifier(node)) {
     if (node.text === prop) return true;
@@ -316,25 +320,29 @@ const inLayer = once((sheet = "") => readFileSync(sheet, "utf8").includes("@laye
 
 const elementOf = (attribute: ts.JsxAttribute | ts.JsxSpreadAttribute) => attribute.parent.parent.tagName.getText();
 
-/** Every class a part puts beside the one handed to it as this prop, the parts it hands that on to among them. */
-function besideHanded(part: string, prop: string, file: string, seen = new Set<string>()): Worn[] {
-  const found: Worn[] = [];
+/**
+ * Every class a part puts beside the one handed to it as this prop, the parts it hands that on to among them: a set for
+ * each element it can land on, as a row at rest and the same row opened are two.
+ */
+function besideHanded(part: string, prop: string, file: string, seen: ReadonlySet<string> = new Set()): Worn[][] {
+  const found: Worn[][] = [];
   const source = sources.get(file);
   if (source === undefined || seen.has(`${file} ${part} ${prop}`)) return found;
-  seen.add(`${file} ${part} ${prop}`);
+  const met = new Set([...seen, `${file} ${part} ${prop}`]);
   const drawn = source.named.get(part);
   if (drawn === undefined) {
     const elsewhere = source.from.get(part);
-    return elsewhere === undefined ? found : besideHanded(part, prop, elsewhere, seen);
+    return elsewhere === undefined ? found : besideHanded(part, prop, elsewhere, met);
   }
-  const handOn = (element: string, as: string): void => {
-    if (/^[A-Z]/.test(element)) found.push(...besideHanded(element, as, file, seen));
+  const handOn = (element: string, as: string, own: readonly Worn[]): void => {
+    const further = /^[A-Z]/.test(element) ? besideHanded(element, as, file, met) : [];
+    found.push(...(further.length === 0 ? [[]] : further).map((beside) => [...own, ...beside]));
   };
   const visit = (node: ts.Node): void => {
-    if (ts.isJsxSpreadAttribute(node) && spreads(drawn, node, prop)) handOn(elementOf(node), prop);
+    if (ts.isJsxSpreadAttribute(node) && spreads(drawn, node, prop)) handOn(elementOf(node), prop, []);
     if (ts.isJsxAttribute(node) && node.initializer !== undefined && holds(node.initializer, prop)) {
-      found.push(...classesIn(node.initializer, file).filter((worn) => !forNone(worn, prop)));
-      handOn(elementOf(node), node.name.getText());
+      const own = classesIn(node.initializer, file).filter((worn) => !forNone(worn, prop));
+      handOn(elementOf(node), node.name.getText(), own);
     }
     ts.forEachChild(node, visit);
   };
@@ -352,10 +360,12 @@ function meetings(): { at: string; worn: Worn[] }[] {
       if (ts.isJsxAttribute(node) && node.initializer !== undefined && /className$/i.test(node.name.getText())) {
         const own = classesIn(node.initializer, file);
         const element = elementOf(node);
-        const beside = /^[A-Z]/.test(element) && own.length > 0 ? besideOf(element, node.name.getText(), file) : [];
-        const worn = [...own, ...beside].filter(({ sheet }) => sheet.startsWith(`${UI}/`) && inLayer(sheet));
+        const handed = /^[A-Z]/.test(element) && own.length > 0 ? besideOf(element, node.name.getText(), file) : [];
         const line = tree.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-        if (new Set(worn.map(({ sheet }) => sheet)).size > 1) met.push({ at: `${file}:${String(line)}`, worn });
+        for (const beside of handed.length === 0 ? [[]] : handed) {
+          const worn = [...own, ...beside].filter(({ sheet }) => sheet.startsWith(`${UI}/`) && inLayer(sheet));
+          if (new Set(worn.map(({ sheet }) => sheet)).size > 1) met.push({ at: `${file}:${String(line)}`, worn });
+        }
       }
       ts.forEachChild(node, visit);
     };

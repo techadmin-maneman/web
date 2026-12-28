@@ -595,9 +595,9 @@ describe("a client's use of the site and the app, on their page", () => {
 
   it("ends a row with no recording at its time, in line with the values above it", async () => {
     await show(createElement(SiteUse, { clientId: CLIENT }));
-    // The value is the span the row's words name by its id; what follows it is the row's end.
+    // A row is its name, its value and what stands at its end.
     const timeOf = (at: string) =>
-      [...page.querySelectorAll("span[id]")].find((span) => span.textContent === whenOf(at));
+      [...page.querySelectorAll("[data-roomed] > span")].find((span) => span.textContent === whenOf(at));
     expect(timeOf(PINCODE_AT)?.nextElementSibling?.querySelector("a")?.href).toBe(RECORDING);
     expect(timeOf("2026-12-06T04:44:00.000Z")?.nextElementSibling).toBeNull();
   });

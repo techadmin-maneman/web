@@ -7,7 +7,7 @@ import { roundRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { type DiscountCode } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -57,7 +57,7 @@ export function CodeRecord(props: {
     <>
       <div className={form.record}>
         {rows.map(([label, value]) => (
-          <ReadRow key={label} label={label} value={value} />
+          <Fact key={label} term={label} details={value} />
         ))}
       </div>
       <div className={form.recordFoot}>

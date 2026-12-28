@@ -37,6 +37,7 @@ import {
   openRefundLine,
   refundIsLate,
 } from "./entry.ts";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./entry-screen.module.css";
@@ -89,15 +90,6 @@ function discountOf(code: PaymentCode): string {
   return payments.discount.fact(code.code, code.took_off === null ? null : rupees(code.took_off));
 }
 
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div className={typeLook("body", styles.fact)}>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
 /** A payment's documents: its visit's invoice, where one will come, and its receipt. */
 function PaymentDocuments({ entry, today }: { entry: Extract<EntryDetail, { kind: "payment" }>; today: string }) {
   const named = entryNamed(entry);
@@ -135,29 +127,34 @@ function Detail({ entry }: { entry: EntryDetail }) {
         <p className={typeLook("secondary", styles.including)}>{includingGst}</p>
       )}
       {split !== null && <p className={typeLook("secondary", styles.including)}>{split}</p>}
-      <dl className={styles.facts}>
-        <Fact name={rows.date} value={fullDate(entry.date)} />
-        {entry.kind === "refund" && <Fact name={rows.for} value={entryWhat(entry)} />}
-        {method !== null && <Fact name={entry.kind === "refund" ? rows.destination : rows.method} value={method} />}
-        <Fact name={rows.status} value={late ? payments.lateRefund : entryStatus(entry, true)} />
+      <DescriptionList className={styles.facts}>
+        <Fact term={rows.date} details={fullDate(entry.date)} />
+        {entry.kind === "refund" && <Fact term={rows.for} details={entryWhat(entry)} />}
+        {method !== null && <Fact term={entry.kind === "refund" ? rows.destination : rows.method} details={method} />}
+        <Fact term={rows.status} details={late ? payments.lateRefund : entryStatus(entry, true)} />
         {entry.kind === "payment" &&
           entry.open_refunds.map((refund) => (
-            <Fact key={refund.id} name={payments.refund} value={openRefundLine(refund, today)} />
+            <Fact key={refund.id} term={payments.refund} details={openRefundLine(refund, today)} />
           ))}
         {entry.kind === "payment" && entry.charge !== null && (
-          <Fact name={payments.charge[entry.charge.change]} value={chargeEvidence(entry.charge)} />
+          <Fact term={payments.charge[entry.charge.change]} details={chargeEvidence(entry.charge)} />
         )}
         {entry.kind === "payment" && entry.no_show !== null && (
           <Fact
-            name={payments.noShow.label}
-            value={payments.noShow.fact(entry.no_show.waited_minutes, payments.noShow.decision[entry.no_show.decision])}
+            term={payments.noShow.label}
+            details={payments.noShow.fact(
+              entry.no_show.waited_minutes,
+              payments.noShow.decision[entry.no_show.decision],
+            )}
           />
         )}
         {entry.kind === "payment" && entry.discount_code !== null && (
-          <Fact name={payments.discount.label} value={discountOf(entry.discount_code)} />
+          <Fact term={payments.discount.label} details={discountOf(entry.discount_code)} />
         )}
-        {entry.kind === "payment" && entry.reference !== null && <Fact name={rows.reference} value={entry.reference} />}
-      </dl>
+        {entry.kind === "payment" && entry.reference !== null && (
+          <Fact term={rows.reference} details={entry.reference} />
+        )}
+      </DescriptionList>
       {late && (
         <ButtonLink
           variant="secondary"

@@ -8,7 +8,8 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
@@ -38,7 +39,7 @@ function OwnerRow({ record }: { record: LeadRecord }) {
   const { lead, team } = record;
   const mayMove = useAccess().mayCall("POST /api/leads/{id}/owner") && team.length > 0;
   const now = lead.owner === null ? words.owner.none : staffName(lead.owner);
-  if (!mayMove) return <ReadRow label={copy.columns.owner} value={now} />;
+  if (!mayMove) return <Fact term={copy.columns.owner} details={now} />;
   const others = lead.owner === null || !team.includes(lead.owner) ? [[lead.owner ?? "", now] as const] : [];
   return (
     <ChoiceRow
@@ -61,9 +62,9 @@ function NextRows({ lead }: { lead: Lead }) {
   if (lead.lost !== null)
     return (
       <>
-        <ReadRow label={copy.columns.why} value={lead.lost.label} />
-        <ReadRow label={words.lostOn} value={keptWhole(plainDay(indiaDate(lead.lost.at)))} />
-        <ReadRow label={copy.columns.again} value={againTold(lead) ?? <NoValue />} />
+        <Fact term={copy.columns.why} details={lead.lost.label} />
+        <Fact term={words.lostOn} details={keptWhole(plainDay(indiaDate(lead.lost.at)))} />
+        <Fact term={copy.columns.again} details={againTold(lead) ?? <NoValue />} />
       </>
     );
   const { next, no_contact: never, was_lost: was } = lead;
@@ -71,8 +72,8 @@ function NextRows({ lead }: { lead: Lead }) {
   const set = next === null ? none : dotted(nextTold(next, today), whyNext(lead));
   return (
     <>
-      <ReadRow label={copy.columns.next} value={dotted(set, never ? keptWhole(copy.neverContact) : null)} />
-      {typeof was?.objection === "string" && <ReadRow label={copy.columns.words} value={was.objection} />}
+      <Fact term={copy.columns.next} details={dotted(set, never ? keptWhole(copy.neverContact) : null)} />
+      {typeof was?.objection === "string" && <Fact term={copy.columns.words} details={was.objection} />}
     </>
   );
 }
@@ -193,8 +194,8 @@ function FollowUp({ record }: { readonly record: LeadRecord }) {
         }
       >
         <SettingPairs>
-          <ReadRow label={copy.columns.step} value={<Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>} />
-          <ReadRow label={copy.columns.source} value={broughtBy(lead)} />
+          <Fact term={copy.columns.step} details={<Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>} />
+          <Fact term={copy.columns.source} details={broughtBy(lead)} />
           <NextRows lead={lead} />
           <OwnerRow record={record} />
         </SettingPairs>

@@ -1,4 +1,4 @@
-/* Facts by name (./DescriptionList.tsx): in a row that wraps, or down the page, each name beside its value. */
+/* Facts (./DescriptionList.tsx): a name at the left, its value at the right, a rule beneath each but the last. */
 
 @layer base, ui;
 
@@ -7,100 +7,145 @@
     margin: 0;
   }
 
-  .term {
+  /* The value takes what it needs, to three fifths; the name has the rest, never under two: but in a row too narrow for
+     the pair, where it gives way to the action. */
+  .fact {
+    container: fact / inline-size;
+    display: grid;
+    grid-template-columns: minmax(min(40%, 100% - 8lh), 1fr) fit-content(60%);
+    column-gap: var(--sp-8);
+    align-content: center;
+    align-items: baseline;
+    min-height: calc(var(--sp-48) + var(--sp-4));
+    padding-block: var(--sp-8);
+    border-bottom: var(--hairline) solid var(--ui-line);
+    font-size: var(--fs-15);
+    line-height: calc(21 / 15);
+  }
+
+  .fact:last-child {
+    border-bottom: 0;
+  }
+
+  /* Among a record's rows, in from the edge of what holds it as they are, and as high as a pencil clear of its rules. */
+  .loose {
+    min-height: max(var(--sp-48) + var(--sp-4), var(--small-height) + 2 * var(--sp-8) + var(--hairline));
+    padding-inline: var(--row-inset);
+  }
+
+  .term,
+  .details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .term,
+  .name {
     color: var(--ui-text-muted);
   }
 
   .details {
     margin: 0;
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    text-wrap: balance;
     color: var(--ui-text);
   }
 
-  .row {
+  .lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    white-space: pre-line;
+  }
+
+  .below {
+    color: var(--status-error);
+  }
+
+  /* A finger's square reaches past the words' line into the row's own room, so the line is no higher for it. */
+  .action {
+    grid-column: 3;
+    align-self: center;
+    margin-block: calc(-1 * var(--sp-12));
+  }
+
+  /* A side column's. */
+  .small .fact {
+    min-height: var(--sp-40);
+    font-size: var(--fs-13);
+    line-height: calc(18 / 13);
+  }
+
+  /* The value under its name, where the row has no room for both, or as an item of a list has it: the action stays by the
+     two. The row is what is measured, so each part of it moves itself. */
+  @container fact (width < 18.66em) {
+    .term {
+      grid-area: 1 / 1 / auto / span 2;
+    }
+
+    .details {
+      grid-area: 2 / 1 / auto / span 2;
+      align-items: flex-start;
+      text-align: start;
+    }
+
+    .action {
+      grid-row: 1 / span 2;
+    }
+  }
+
+  .over .term {
+    grid-area: 1 / 1 / auto / span 2;
+  }
+
+  .over .details {
+    grid-area: 2 / 1 / auto / span 2;
+    text-align: start;
+  }
+
+  .over .action {
+    grid-row: 1 / span 2;
+  }
+
+  /* Close lines, the values in one column past the longest name, which takes half the width at most. */
+  .close {
+    display: grid;
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    gap: var(--sp-4) var(--sp-16);
+  }
+
+  .close .fact {
+    container: none;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .close .details {
+    font-weight: inherit;
+    text-align: start;
+  }
+
+  /* A head's facts on one line, each name over its value. */
+  .line {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-12) var(--sp-32);
   }
 
-  .row .item {
+  .pair {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
     min-width: 0;
   }
 
-  .list .item {
-    display: grid;
-    grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
-    gap: var(--sp-16);
-    align-items: baseline;
-    padding: var(--sp-12) 0;
-    border-bottom: var(--hairline) solid var(--ui-line);
-  }
-
-  /* A link's finger square reaches into the row's own room, so its row is as high as the others. */
-  .list .details > :is(a, button) {
-    margin-block: calc((var(--sp-20) - var(--tap)) / 2);
-  }
-
-  /* Each name at the start of a ruled row and its value at the end, one size for both. */
-  .ends .item {
-    display: flex;
-    gap: var(--sp-16);
-    align-items: baseline;
-    justify-content: space-between;
-    padding: calc(var(--sp-12) - var(--hairline)) 0;
-    border-bottom: var(--hairline) solid var(--ui-line);
-  }
-
-  /* Close lines, the values in one column past the longest name, which takes half the width at most. */
-  .beside {
-    display: grid;
-    grid-template-columns: fit-content(50%) minmax(0, 1fr);
-    gap: var(--sp-4) var(--sp-16);
-  }
-
-  .beside .item {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: baseline;
-  }
-
-  .beside .term {
-    overflow-wrap: anywhere;
-  }
-
-  .beside .details {
-    overflow-wrap: anywhere;
-  }
-
-  /* Ending a panel, which runs to it: the panel's edge is the last row's rule. */
-  :where([data-panel]) > .facts:last-child > .item:last-child {
-    border-bottom: 0;
-  }
-
-  .ends .term,
-  .beside .term {
-    font-size: var(--facts-ends-size);
-    line-height: var(--facts-ends-line);
-  }
-
-  /* The name keeps to its line; a long value wraps beside it. */
-  .ends .term {
-    flex-shrink: 0;
-    color: var(--ui-text-soft);
-  }
-
-  .ends .details {
-    font-size: var(--facts-ends-size);
-    line-height: var(--facts-ends-line);
-    text-align: right;
-  }
-
-  /* A name longer than its column breaks within it. */
-  .list .details,
-  .ends .details {
-    overflow-wrap: anywhere;
+  .value {
+    margin: 0;
+    color: var(--ui-text);
   }
 }

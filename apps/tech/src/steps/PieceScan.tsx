@@ -4,8 +4,7 @@
 // and the piece that came off are the label's and the card's, so the screen asks for the scan alone.
 
 import { Button } from "@maneman/ui/Button";
-import { classes } from "@maneman/ui/classes";
-import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { QrCamera } from "@maneman/ui/QrCamera";
 import { StepMark } from "@maneman/ui/StepMark";
@@ -55,8 +54,8 @@ function productKey(job: Job): string {
   return job.badge === "at_visit" ? jobCopy.piece.rows.bookedAs : jobCopy.piece.rows.paidFor;
 }
 
-function Row({ name, last = false, children }: { name: string; last?: boolean; children: ReactNode }) {
-  return <Fact term={name} details={children} className={last ? styles.lastRow : undefined} />;
+function Row({ name, children }: { name: string; children: ReactNode }) {
+  return <Fact term={name} details={children} />;
 }
 
 /**
@@ -88,15 +87,15 @@ export function Expected(props: {
       <h2 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
         {noLabel ? copy.pickTitle : copy.scanTitle}
       </h2>
-      <dl className={classes(endsLook, styles.rows)}>
+      <DescriptionList>
         {product !== null && <Row name={productKey(job)}>{sayKnown(product)}</Row>}
         {spec !== "" && <Row name={copy.expected.spec}>{spec}</Row>}
         {old !== null && (
-          <Row name={copy.expected.replacing} last>
+          <Row name={copy.expected.replacing}>
             {copy.listed(old.piece_code, old.fitted_at === null ? null : fullDate(old.fitted_at))}
           </Row>
         )}
-      </dl>
+      </DescriptionList>
       {cameOffEarly(job) && <CameOffEarly reasons={job.failure_reasons} picked={failure} onPick={props.onFailure} />}
       {inProfile !== null && (
         <p className={typeLook("secondary", styles.warn)} role="alert">
@@ -324,9 +323,9 @@ export function Confirmed(props: {
           {props.line !== "" && <p className={typeLook("secondary", styles.line)}>{keptWhole(props.line)}</p>}
         </div>
       </div>
-      <dl className={classes(endsLook, styles.rows)}>
+      <DescriptionList className={styles.rows}>
         {props.matches !== null && (
-          <Row name={copy.confirmed.profile} last={props.left === null}>
+          <Row name={copy.confirmed.profile}>
             {props.matches ? (
               <span className={styles.match}>{copy.confirmed.match}</span>
             ) : (
@@ -334,12 +333,8 @@ export function Confirmed(props: {
             )}
           </Row>
         )}
-        {props.left !== null && (
-          <Row name={copy.confirmed.kit} last>
-            {copy.confirmed.left(props.left)}
-          </Row>
-        )}
-      </dl>
+        {props.left !== null && <Row name={copy.confirmed.kit}>{copy.confirmed.left(props.left)}</Row>}
+      </DescriptionList>
       <div className={styles.rescan}>
         <Button variant="secondary" size="small" inRow onClick={props.onRescan}>
           {copy.confirmed.rescan}

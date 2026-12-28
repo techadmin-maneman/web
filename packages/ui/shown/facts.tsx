@@ -3,7 +3,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
-import { DescriptionList, endsLook, Fact } from "../DescriptionList.tsx";
+import { DescriptionLine, DescriptionList, Fact } from "../DescriptionList.tsx";
 import { EditableRow, OpenRow } from "../EditableRow.tsx";
 import { NumberInput, TextField, TextInput } from "../Field.tsx";
 import { FigureGrid } from "../FigureGrid.tsx";
@@ -100,15 +100,13 @@ const IN_PANELS = [
 
 export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("DescriptionList", [
-    ["In a row", () => <DescriptionList items={FACTS.items} />],
-    ["In a list", () => <DescriptionList layout="list" items={FACTS.items} />],
-    ["Name left, value right", () => <DescriptionList layout="ends" items={FACTS.items} />],
-    ["Close lines", () => <DescriptionList layout="beside" items={FACTS.items} />],
+    [STATES.rest, () => <DescriptionList items={FACTS.items} />],
+    [STATES.small, () => <DescriptionList size="small" items={FACTS.items} />],
+    ["Close lines", () => <DescriptionList size="close" items={FACTS.items} />],
     [
       STATES.long,
       () => (
         <DescriptionList
-          layout="ends"
           items={[
             { term: FIELDS.name, details: LONG_NAME },
             { term: FIELDS.note, details: LONG_LINE },
@@ -117,13 +115,14 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
+  ...shown("DescriptionLine", [[STATES.rest, () => <DescriptionLine items={FACTS.items} />]]),
   ...shown("Fact", [
     [
       STATES.rest,
       () => (
-        <dl className={endsLook}>
+        <DescriptionList>
           <Fact term={FIELDS.mobile} details={PEOPLE.mobile} />
-        </dl>
+        </DescriptionList>
       ),
     ],
   ]),

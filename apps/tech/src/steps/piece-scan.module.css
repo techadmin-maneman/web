@@ -13,15 +13,6 @@
   color: var(--ui-strong);
 }
 
-.rows {
-  margin: 0;
-}
-
-/* The prototype's rows (DescriptionList's ends), ruled beneath but for the last. */
-.lastRow {
-  border-bottom: 0;
-}
-
 /* The scanner's band, 160 px high, its buttons beneath. */
 .scanner {
   --scan-height: calc(var(--sp-72) * 2 + var(--sp-16));
@@ -88,7 +79,7 @@
   border-top: var(--rule-strong) solid var(--ui-strong);
 }
 
-.confirmed .rows {
+.rows {
   align-self: stretch;
 }
 

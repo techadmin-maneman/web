@@ -25,6 +25,7 @@ import { CancelButton } from "./CancelButton.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
 import { goToUnread } from "./marked.ts";
 import { classes } from "./classes.ts";
+import { Fact } from "./DescriptionList.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { typeLook } from "./type.ts";
@@ -44,7 +45,7 @@ export interface EditingWords {
 /** What `save` answers when a question of its own asks before anything is kept: the box closes, saying nothing. */
 export const HANDED_ON = Symbol("handed on");
 
-/** How long "Saved" stays beside the value, in milliseconds. */
+/** How long "Saved" stays by the name, in milliseconds. */
 const SAVED_FOR = 4000;
 
 interface EditableRowProps<Draft> {
@@ -192,9 +193,8 @@ function useEditing<Draft>(
 const nameLook = (item = false) => typeLook(item ? "secondary" : "body", styles.label);
 
 /**
- * The row as it reads: its name, its value, and Change for a person who may change it, "Saved" beside once a change
- * is kept. On a page it is drawn as the redesign draws a setting, the value and Change at the row's end; in a drawer
- * its name stands quiet in its column and Change at the row's end. `children` is Change's dialog, where it has one.
+ * The row as it reads: a fact (./DescriptionList.tsx) with Change at its end for a person who may change it, "Saved"
+ * by its name once a change is kept. `children` is Change's dialog, where it has one.
  */
 function ReadingRow(props: {
   readonly label: string;
@@ -213,56 +213,59 @@ function ReadingRow(props: {
   readonly action?: ReactNode;
   readonly children?: ReactNode;
 }) {
-  const onPage = useContext(ChangeInDialog);
   // What its drawer has on its way may change the value its box would open with.
   const isHeld = useContext(Held);
   const valueId = useId();
+  const change = props.onOpen !== null && (
+    <Button
+      ref={props.changeButton}
+      variant="secondary"
+      size="small"
+      icon={VERBS.change}
+      aria-label={`${props.words.change} ${props.label}`}
+      aria-describedby={valueId}
+      disabled={isHeld}
+      onClick={props.onOpen}
+    >
+      {props.words.change}
+    </Button>
+  );
+  const isPlain = props.action === undefined && props.onOpen === null && !isDrawn(props.children);
   return (
-    <div
+    <Fact
       ref={props.place}
       tabIndex={props.place !== undefined && props.onOpen === null ? -1 : undefined}
-      className={classes(styles.row, onPage && styles.setting, props.className)}
+      className={props.className}
       id={props.id}
-      data-roomed=""
-    >
-      {props.note === undefined ? (
-        <span className={nameLook(props.item)}>{props.label}</span>
-      ) : (
+      over={props.item}
+      term={
         <span className={styles.naming}>
-          <span className={nameLook(props.item)}>{props.label}</span>
-          <span className={typeLook("secondary", styles.note)}>{props.note}</span>
+          <span className={classes(styles.name, props.item && styles.over)}>
+            <span>{props.label}</span>
+            {props.saved && (
+              <InlineMessage tone="saved" className={styles.saved}>
+                {props.words.saved}
+              </InlineMessage>
+            )}
+          </span>
+          {props.note !== undefined && <span className={typeLook("secondary")}>{props.note}</span>}
         </span>
-      )}
-      <span className={styles.reading}>
-        <span id={valueId} className={typeLook("body", styles.shown)}>
-          {props.value}
-        </span>
-        {props.saved && (
-          <InlineMessage tone="saved" className={styles.saved}>
-            {props.words.saved}
-          </InlineMessage>
-        )}
-        {props.action !== undefined && <span className={styles.change}>{props.action}</span>}
-        {props.onOpen !== null && (
-          <Button
-            ref={props.changeButton}
-            variant="secondary"
-            size="small"
-            className={styles.change}
-            icon={VERBS.change}
-            aria-label={`${props.words.change} ${props.label}`}
-            aria-describedby={valueId}
-            disabled={isHeld}
-            onClick={props.onOpen}
-          >
-            {props.words.change}
-          </Button>
-        )}
-      </span>
-      {props.children}
-    </div>
+      }
+      details={<span id={valueId}>{props.value}</span>}
+      action={
+        isPlain ? undefined : (
+          <span className={styles.acts}>
+            {props.action}
+            {change}
+            {props.children}
+          </span>
+        )
+      }
+    />
   );
 }
+
+const isDrawn = (part: ReactNode) => part !== undefined && part !== null && part !== false;
 
 type Editing<Draft> = ReturnType<typeof useEditing<Draft>>;
 
@@ -404,9 +407,8 @@ export function EditableRow<Draft>({
 }: EditableRowProps<Draft>) {
   const inPairs = useContext(StackedRows);
   const onPage = useContext(ChangeInDialog);
-  // Name above value only in a drawer's pairs, or for a list's item: on a page every row stands one to a line, as a
-  // setting does.
-  const look = classes(!onPage && (asked ?? inPairs) && styles.stacked, item && styles.item, className);
+  // Its box beneath its name only in a drawer's pairs, or for a list's item: as it reads, its own width says.
+  const open = classes((asked ?? inPairs) && styles.stacked, item && styles.item, className);
   const row = useEditing(start, save, opened, mayChange);
 
   // A box already open keeps what is typed in it, and why it was refused, though the value may no longer be changed: it
@@ -424,7 +426,7 @@ export function EditableRow<Draft>({
         changeButton={row.changeButton}
         place={row.reading}
         id={id}
-        className={look}
+        className={className}
         action={action}
       >
         {onPage && (mayChange || row.draft !== null) && (
@@ -437,7 +439,7 @@ export function EditableRow<Draft>({
   }
 
   return (
-    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={look} item={item}>
+    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={open} item={item}>
       {children}
     </InlineEditing>
   );
@@ -456,7 +458,6 @@ export function OpenRow(props: {
   /** The row's own id, for what gives the keyboard back to it. */
   readonly id?: string | undefined;
 }) {
-  const stacked = useContext(StackedRows);
   return (
     <ReadingRow
       label={props.label}
@@ -465,7 +466,6 @@ export function OpenRow(props: {
       onOpen={props.mayChange ? props.onOpen : null}
       saved={false}
       id={props.id}
-      className={classes(stacked && styles.stacked)}
     />
   );
 }

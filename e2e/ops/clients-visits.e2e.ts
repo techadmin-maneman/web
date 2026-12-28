@@ -52,7 +52,7 @@ test.describe("the client’s hair profile", () => {
   const change = (page: Page, label: string) =>
     section(page).getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
   /** A row's value, beside its Change. */
-  const shown = (page: Page, label: string) => change(page, label).locator("..");
+  const shown = (page: Page, label: string) => change(page, label).locator("xpath=ancestor::*[@data-roomed][1]");
 
   /** The profile's history, opened from its head. */
   const history = async (page: Page) => {

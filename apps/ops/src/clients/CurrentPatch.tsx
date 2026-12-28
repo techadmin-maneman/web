@@ -62,7 +62,7 @@ export function OurPatch({ patch, every }: { patch: NonNullable<ClientRecord["ou
   return (
     <Panel titleId="current-patch" title={copy.title}>
       <DescriptionList
-        layout="ends"
+        size="small"
         className={styles.patchRows}
         items={[
           { term: copy.brand, details: copy.ours },
@@ -210,7 +210,7 @@ export function CurrentPatch({
         </>
       ) : (
         <>
-          <DescriptionList layout="ends" className={styles.patchRows} items={rows} />
+          <DescriptionList size="small" className={styles.patchRows} items={rows} />
           {current.patch?.kind !== "none" && every}
         </>
       )}

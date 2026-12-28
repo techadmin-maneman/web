@@ -91,7 +91,7 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
       }
     >
       {onAssignTo !== null && <Suggestions each={each} technicians={technicians} onAssign={onAssignTo} />}
-      <DescriptionList layout="list" items={rows.map((row) => ({ term: row.key, details: row.value }))} />
+      <DescriptionList items={rows.map((row) => ({ term: row.key, details: row.value }))} />
       {each.was_technician !== null && (
         <p className={typeLook("body", styles.untoldLine)}>{dispatch.tray.was(each.was_technician.name)}</p>
       )}

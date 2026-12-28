@@ -10,7 +10,7 @@ import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { Place, ZoneOfCity } from "@rules/policy/access.ts";
@@ -92,7 +92,7 @@ function Sight({ roles: held, zoneOf }: { roles: readonly HeldRole[]; zoneOf: Zo
       ) : (
         <div className={form.record}>
           {sights.map((each, at) => (
-            <ReadRow key={placeOf(each.place)} label={placeOf(each.place)} value={sightWords(each, at === 0)} />
+            <Fact key={placeOf(each.place)} term={placeOf(each.place)} details={sightWords(each, at === 0)} />
           ))}
         </div>
       )}

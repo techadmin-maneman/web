@@ -38,7 +38,11 @@ test("shows the times offered to clients under Booking, each figure with its own
   expect(labels).toBeDefined();
   // Each figure reads with its unit beside its own Change.
   const change = (label: string) => group.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
-  await expect(change(labels?.recommended ?? "").locator("..")).toContainText("3 times a day");
-  await expect(change(labels?.drive_cap ?? "").locator("..")).toContainText("30 minutes beyond the day’s best");
+  await expect(change(labels?.recommended ?? "").locator("xpath=ancestor::*[@data-roomed][1]")).toContainText(
+    "3 times a day",
+  );
+  await expect(change(labels?.drive_cap ?? "").locator("xpath=ancestor::*[@data-roomed][1]")).toContainText(
+    "30 minutes beyond the day’s best",
+  );
   expect(await axeViolations(page)).toEqual([]);
 });

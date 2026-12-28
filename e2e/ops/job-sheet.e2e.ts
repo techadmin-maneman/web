@@ -39,16 +39,18 @@ test("shows a kind’s checklist in its order, who set it, and what was taken of
 
   const list = checklist(page);
   const first = list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` });
-  await expect(first.locator("..")).toContainText("Piece removed");
-  await expect(first.locator("..")).toContainText("Hair patch removed");
+  await expect(first.locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("Piece removed");
+  await expect(first.locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("Hair patch removed");
   await expect(list.getByRole("button", { name: `${EDITING.change} ${copy.item(2)}` })).toHaveAccessibleDescription(
     "Scalp cleaned",
   );
   await expect(list.getByRole("button", { name: copy.up("Piece removed") })).toBeDisabled();
   await expect(list.getByRole("button", { name: copy.down("Piece refitted") })).toBeDisabled();
-  await expect(list.getByRole("button", { name: `${EDITING.change} ${copy.item(3)}` }).locator("..")).toContainText(
-    "Piece refitted",
-  );
+  await expect(
+    list
+      .getByRole("button", { name: `${EDITING.change} ${copy.item(3)}` })
+      .locator("xpath=ancestor::*[@data-roomed][1]"),
+  ).toContainText("Piece refitted");
   await expect(list).toContainText("Set by ops@maneman.in on 20 Sep 2027");
   await expect(list).toContainText("Adhesive renewed");
   await expect(list.getByRole("button", { name: copy.putBack("Adhesive renewed") })).toBeVisible();
@@ -56,7 +58,9 @@ test("shows a kind’s checklist in its order, who set it, and what was taken of
   await page.getByLabel(copy.kind).selectOption({ label: "Replacement" });
   const replacement = page.getByRole("region", { name: "Replacement checklist" });
   await expect(
-    replacement.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).locator(".."),
+    replacement
+      .getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` })
+      .locator("xpath=ancestor::*[@data-roomed][1]"),
   ).toContainText("Old piece removed");
   await expect(replacement).toContainText(copy.committed);
 });
@@ -93,6 +97,32 @@ test("renames an item where it reads, its client's words and every code kept", a
     items: [SERVICE[0], { ...SERVICE[1], label: "Scalp cleaned and dried" }, SERVICE[2]],
   });
 });
+
+for (const width of [1440, 390]) {
+  test(`keeps Saved on its name's line and the pencil's words off it at ${String(width)} px, once an item of three lines is kept by Enter`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
+    const list = checklist(page);
+    await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).click();
+    await list.getByRole("textbox", { name: copy.item(1), exact: true }).press("Enter");
+    const saved = list.getByRole("status").filter({ hasText: EDITING.saved });
+    await expect(saved).toBeVisible();
+    const tip = page.locator('[popover="manual"]:popover-open');
+    await expect(tip).toBeVisible();
+    const [a, b] = [await saved.boundingBox(), await tip.boundingBox()];
+    if (a === null || b === null) throw new Error("both are drawn");
+    const isApart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+    expect(isApart, JSON.stringify({ saved: a, tip: b })).toBe(true);
+    // On the line its name is on, whatever its tick stands on.
+    const middleOf = async (words: string) => {
+      const at = await list.getByText(words, { exact: true }).boundingBox();
+      return at === null ? NaN : at.y + at.height / 2;
+    };
+    expect(Math.abs((await middleOf(EDITING.saved)) - (await middleOf(copy.item(1))))).toBeLessThan(1.5);
+  });
+}
 
 test("moves an item and takes one off, each sent at once", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
