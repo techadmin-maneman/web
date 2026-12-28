@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_WORDS_AT_MOST, agentOf, type AgentFile, type AgentSpec } from "../../../src/policy/call-agents.ts";
 import { newKind, type CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { CALL_RULES } from "../../../src/policy/call-rules.ts";
 
 const SHAPE: CallKindShape = {
   ...newKind("care"),
@@ -18,7 +19,7 @@ const FILES: readonly AgentFile[] = [
 ];
 
 function specOf(shape: CallKindShape = SHAPE, files: readonly AgentFile[] = FILES): AgentSpec {
-  const made = agentOf("check_after_fit", shape, files);
+  const made = agentOf("check_after_fit", shape, files, CALL_RULES);
   if (made.state !== "made") throw new Error(made.state);
   return made.spec;
 }
@@ -61,14 +62,20 @@ describe("what an agent carries", () => {
     const spare = AGENT_WORDS_AT_MOST - Array.from(textOf(specOf()).replace(/<\w+>/g, "")).length;
     const [list, ...others] = FILES;
     const longer = (by: number) =>
-      agentOf("k", SHAPE, [{ ...list, text: `${list?.text ?? ""}${"य".repeat(spare + by)}` } as AgentFile, ...others]);
+      agentOf(
+        "k",
+        SHAPE,
+        [{ ...list, text: `${list?.text ?? ""}${"य".repeat(spare + by)}` } as AgentFile, ...others],
+        CALL_RULES,
+      );
     expect(longer(0).state).toBe("made");
     expect(longer(3)).toEqual({ state: "too_long", over: 3, longest: { id: "autumn", name: "Autumn list" } });
   });
 
   it("is not made without a voice, a model, a brief or an opening line", () => {
     const without = [{ voice: null }, { model: null }, { brief: " " }, { opening_en: "" }, { opening_hi: "" }];
-    for (const part of without) expect(agentOf("k", { ...SHAPE, ...part }, [])).toEqual({ state: "unfinished" });
+    for (const part of without)
+      expect(agentOf("k", { ...SHAPE, ...part }, [], CALL_RULES)).toEqual({ state: "unfinished" });
   });
 
   it("is the same where nothing it carries changed: the team that reviews it, or what counts as low", () => {

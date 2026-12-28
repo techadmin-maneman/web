@@ -6,8 +6,8 @@ import { createCallBudget } from "../../lib/call-budget.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { Logger } from "../../log.ts";
 import { agentOf } from "../../policy/call-agents.ts";
-import type { Team } from "../../policy/call-kinds.ts";
-import { toldOfThem, withTheirName } from "../../policy/call-told.ts";
+import { ANSWERS_OUR_LINE, type Team } from "../../policy/call-kinds.ts";
+import { callerTold, toldOfThem, withTheirName } from "../../policy/call-told.ts";
 import { ringsFrom, type CallTimes } from "../../policy/calls.ts";
 import { MADE_UP } from "../../policy/made-up-person.ts";
 import type { AgentKeeper } from "../../providers/calling/agents.ts";
@@ -17,6 +17,7 @@ import { testMobileOf } from "../ops/staff-mobiles.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { stillTheirs, unready, type Unready } from "./call-kind-changes.ts";
 import { asKept, callKind, newestOf } from "./call-kinds.ts";
+import { callRules } from "./call-rules.ts";
 import { filesNow, hashOf } from "./keeping-agents.ts";
 import { saidHash } from "./kind-tries.ts";
 import { ringTry, type TryRung } from "./ringing-tries.ts";
@@ -84,7 +85,8 @@ export async function tryKind(
   const { shape, version } = newestOf(kind);
   const why = await unready(db, shape);
   if (why !== null) return { state: "unready", why };
-  const made = agentOf(kindId, shape, (await filesNow(db))(shape));
+  const [filesOf, rules] = await Promise.all([filesNow(db), callRules(db)]);
+  const made = agentOf(kindId, shape, filesOf(shape), rules);
   if (made.state !== "made") return { state: "unready", why: { outcome: "files" } };
 
   const kept = asKept(shape);
@@ -127,6 +129,7 @@ export async function tryKind(
   const firstName = staffFirstName(to);
   // Told of nobody real, as a client of the kind would be told of: only the name is theirs whom it rings.
   const told = toldOfThem(shape.told, { ...MADE_UP, first_name: firstName, full_name: firstName });
+  const known = { told, isHeld: true, isGiven: isNamed };
   const state = await ringTry(
     { db, provider, keeper, budget: createCallBudget(CALLS_AT_MOST), now, log, pause },
     {
@@ -140,7 +143,7 @@ export async function tryKind(
         ...{ firstName: isNamed ? firstName : null, mobileE164, language, asks: shape.finds },
         // A kind belongs to no flow, so no flow's words are said, on either version.
         script: "",
-        about: withTheirName(told, { isHeld: true, isGiven: isNamed }),
+        about: kindId === ANSWERS_OUR_LINE ? callerTold({ is: "known", ...known }) : withTheirName(told, known),
       },
     },
   );

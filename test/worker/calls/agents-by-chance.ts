@@ -12,6 +12,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { agentOf, type AgentSpec } from "../../../src/policy/call-agents.ts";
 import type { CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { CALL_RULES } from "../../../src/policy/call-rules.ts";
 import type { AgentVersion, CallingProvider } from "../../../src/providers/calling/index.ts";
 import { CALL_AGENT_JOBS } from "../../../src/scheduled/call-agent-jobs.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
@@ -266,7 +267,7 @@ export async function wrongIn(seed: number, steps = 24): Promise<string[]> {
     const found = await callKind(env.DB, kind);
     if (found?.retired !== null) return;
     const shape = { ...newestOf(found).shape, ...change(), library: [], brief: `Tried, ${id}.` } as CallKindShape;
-    const made = agentOf(kind, { ...shape, opening_en: "Hi", opening_hi: "Hi", voice: "asha" }, []);
+    const made = agentOf(kind, { ...shape, opening_en: "Hi", opening_hi: "Hi", voice: "asha" }, [], CALL_RULES);
     if (made.state !== "made") return;
     const now = later(clock);
     await run(

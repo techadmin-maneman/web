@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { agentOf, briefChanged, type AgentSpec } from "../../../src/policy/call-agents.ts";
 import { MODELS, newKind, VOICES, type CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { CALL_RULES } from "../../../src/policy/call-rules.ts";
 import { createBolnaAgents } from "../../../src/providers/calling/bolna-agents.ts";
 import { keyIn } from "../../../src/providers/calling/bolna-questions.ts";
 import { captureLogs } from "../basics.ts";
@@ -23,7 +24,7 @@ const SHAPE: CallKindShape = {
   ],
 };
 function specOf(changes: Partial<CallKindShape> = {}): AgentSpec {
-  const made = agentOf("service_due", { ...SHAPE, ...changes }, []);
+  const made = agentOf("service_due", { ...SHAPE, ...changes }, [], CALL_RULES);
   if (made.state !== "made") throw new Error(made.state);
   return made.spec;
 }

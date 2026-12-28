@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0472. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0473. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -345,6 +345,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0467](0467-a-change-is-tried-first.md) A change to a kind of call is tried before calls go by it
 - [0470](0470-calls-to-us.md) A call made to us is kept as those we place are
 - [0471](0471-what-a-call-to-us-comes-to.md) What was asked for on a call to us is left to somebody who sees it
+- [0472](0472-the-main-line-answered.md) The assistant answers a number ops set, and passes a caller to Care
 
 ### Referrals
 
@@ -954,7 +955,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0453](0453-kinds-of-call.md) | Ops set up the kinds of call, and approve each change | 2026-12-24 | accepted | [0465](0465-calls-reviewed.md) |
 | [0454](0454-the-call-library.md) | A private library that calls answer from | 2026-12-25 | accepted |  |
 | [0455](0455-the-photo-notice-says-what-they-are-for.md) | The photo notice says what visit photos are for | 2026-12-25 | accepted, on the owner's approval of the words on 24 December 2026 |  |
-| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted |  |
+| [0457](0457-an-agent-for-each-kind-of-call.md) | Each kind of call has an agent of its own, kept in step by our code | 2026-12-25 | accepted | [0472](0472-the-main-line-answered.md) |
 | [0459](0459-one-page-for-every-part.md) | Every shared part stands on one page, and its picture is compared | 2026-12-25 | accepted |  |
 | [0460](0460-the-main-act-in-words.md) | The main act in words, the rest one icon a verb | 2026-12-25 | accepted, on the owner's answer of 23 December 2026: "Words on the main button" |  |
 | [0461](0461-what-a-call-is-told.md) | A call is told what its kind picks of its person, and nothing else | 2026-12-25 | accepted |  |
@@ -968,3 +969,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0469](0469-a-second-tap-is-the-firsts.md) | A second tap is the first one's | 2026-12-27 | accepted |  |
 | [0470](0470-calls-to-us.md) | A call made to us is kept as those we place are | 2026-12-28 | accepted | [0471](0471-what-a-call-to-us-comes-to.md) |
 | [0471](0471-what-a-call-to-us-comes-to.md) | What was asked for on a call to us is left to somebody who sees it | 2026-12-28 | accepted |  |
+| [0472](0472-the-main-line-answered.md) | The assistant answers a number ops set, and passes a caller to Care | 2026-12-28 | accepted |  |

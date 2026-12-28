@@ -12,6 +12,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { agentOf } from "../../../src/policy/call-agents.ts";
 import type { CallKindShape } from "../../../src/policy/call-kinds.ts";
+import { CALL_RULES } from "../../../src/policy/call-rules.ts";
 import type { AgentVersion, CallingProvider, PlacedTry } from "../../../src/providers/calling/index.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { approve, madeUpAgents } from "./made-up-agents.ts";
@@ -73,7 +74,7 @@ async function rings(
   if (kind === null) throw new Error("no such kind");
   const written = { opening_en: "Hello {{1}}", opening_hi: "नमस्ते {{1}}", voice: "asha" as const, library: [] };
   const shape: CallKindShape = { ...newestOf(kind).shape, ...written, ...NEW, ...changes };
-  const made = agentOf(DEMO, shape, []);
+  const made = agentOf(DEMO, shape, [], CALL_RULES);
   if (made.state !== "made") throw new Error(made.state);
   const { shape: kept, worked } = asKept(shape);
   const now = keeping(minutes);

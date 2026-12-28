@@ -50,6 +50,25 @@ export interface AgentKeeper {
   tellNobody(id: string): Promise<Answered<null>>;
   /** Deletes it, with every call the provider keeps of it. */
   remove(id: string): Promise<Answered<null>>;
+  /** The numbers on the account, whoever answers them. */
+  numbers(): Promise<Answered<readonly LineNumber[]>>;
+  /** Whether two IDs are of one agent: the list of numbers may write them another way. */
+  isSame(one: string, other: string): boolean;
+  /** Has an agent answer a number, in place of any that did. */
+  link(id: string, number: LineNumber): Promise<Answered<null>>;
+  /** Has no agent answer a number. */
+  unlink(number: LineNumber): Promise<Answered<null>>;
+  /** Whether the account has an agent, ours or not: `gone` where it does not. */
+  isThere(id: string): Promise<Answered<null>>;
+}
+
+/** A number on the account. */
+export interface LineNumber {
+  /** The provider's own ID of it. */
+  readonly id: string;
+  readonly number: string;
+  /** The agent that answers it; null for none. */
+  readonly agent: string | null;
 }
 
 /** One thing changed at the provider: where, and what it says there now. */
