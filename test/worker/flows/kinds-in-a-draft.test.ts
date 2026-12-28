@@ -12,6 +12,7 @@ import {
 } from "../../../src/domain/flows/call-words-in-flow.ts";
 import { markOf } from "../../../src/domain/flows/draft-state.ts";
 import { discardDraft, publishDraft, saveDraft } from "../../../src/domain/flows/drafts.ts";
+import { kindsNow } from "../../../src/domain/flows/kinds-now.ts";
 import { createLogger } from "../../../src/log.ts";
 import { FlowDefinition, type CallWords } from "../../../src/policy/flows.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
@@ -161,6 +162,16 @@ describe("a call's kind in its flow", () => {
       const came = await saved(kind);
       expect(came.kind === "refused" && came.problems).toContain("ring has a kind its words were not written for");
     }
+  });
+
+  it("is never the one that answers our line, approved though it is", async () => {
+    await approveKind("calls_to_us");
+    expect(await change({ ...OTHER, call_kind: "calls_to_us" })).toMatchObject({
+      outcome: "wrong",
+      why: { at: "call_kind", why: "gone" },
+    });
+    const kinds = await kindsNow(env.DB);
+    expect([kinds.has("demo_booking"), kinds.has("calls_to_us")]).toEqual([true, false]);
   });
 
   it("has to be chosen before the flow is published, once for all it asks", async () => {
