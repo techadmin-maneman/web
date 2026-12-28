@@ -8,31 +8,22 @@ import { Field, NumberInput, Select, type FieldControl } from "@maneman/ui/Field
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { addDays } from "@maneman/web-kit/dates";
-import { paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
+import { rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { addOnItem, takesAddOns, type AddOnVisit } from "@rules/policy/add-ons.ts";
 import { usualGst } from "@rules/policy/usual-gst.ts";
 import type { PutBack } from "@maneman/ui/one-undo";
 import { useRef, useState } from "react";
-import { saveFresh, type OpsService, type Price, type ServiceCatalogue } from "../api.ts";
+import type { OpsService, Price, ServiceCatalogue } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { settings } from "../content/settings.ts";
-import {
-  BOXES,
-  priceBack,
-  PriceBoxes,
-  PricesToCome,
-  priceText,
-  type Box,
-  type KeptPrice,
-  type Typed,
-} from "./PriceRow.tsx";
+import { errors, openStep, saveBoth, type Both } from "./own-figures.ts";
+import { priceBack, PriceBoxes, PricesToCome, priceText, type Box, type KeptPrice } from "./PriceRow.tsx";
 import { pricesApi } from "./prices-api.ts";
 import styles from "./add-on-panels.module.css";
 
 const copy = settings.services.addOns;
-const errors = { ...settings.services.errors, ...packagesCopy.errors, ...copy.errors };
 
 export type AddOn = ServiceCatalogue["add_ons"][number];
 type OwnFigures = AddOn["visits"][number];
@@ -120,65 +111,7 @@ function FigureBox(props: {
   );
 }
 
-type Both = Typed & {
-  readonly minutes: string;
-  /** The service's own length as its box opened; null where it takes the add-on's. */
-  readonly own: number | null;
-};
-
 const withoutId = ({ id: _id, ...refusal }: FieldControl) => refusal;
-
-/** The price in force on one service for the add-on and its length, its own or the usual, and how its boxes opened. */
-interface Was {
-  readonly price: Price | undefined;
-  readonly minutes: number | null;
-  readonly opened?: Typed;
-  /** Sends the price, where a lost one's key is minded. */
-  readonly setPrice?: typeof pricesApi.setPrice;
-}
-
-const isNewLength = (typed: Pick<Both, "minutes">, was: Was) =>
-  typed.minutes.trim() === "" || Number(typed.minutes) !== was.minutes;
-
-/** Its boxes may open on a price to come: a new length alone never brings that one forward. */
-function isNewPrice(typed: Typed & Pick<Both, "minutes">, was: Was): boolean {
-  const { price, opened } = was;
-  const isLengthAlone =
-    isNewLength(typed, was) &&
-    typed.rupees === opened?.rupees &&
-    typed.gst === opened.gst &&
-    typed.from === opened.from;
-  return !isLengthAlone && (paiseFromRupees(typed.rupees) !== price?.amount || Number(typed.gst) !== price.gst_percent);
-}
-
-type Refused = { readonly box: Box | "minutes"; readonly words: string };
-
-/** The writes a typed price and length make on one service, each only where it changed: why one was refused, or the price kept. */
-async function saveBoth(
-  addOn: AddOn,
-  service: AddOnService,
-  typed: Typed & Pick<Both, "minutes">,
-  was: Was,
-): Promise<{ readonly refused: Refused } | { readonly refused: null; readonly kept: KeptPrice | null }> {
-  if (typed.rupees.trim() === "" || typed.gst.trim() === "") {
-    const box = typed.rupees.trim() === "" ? "amount" : "gst_percent";
-    return { refused: { box, words: errors[box] } };
-  }
-  if (isNewLength(typed, was)) {
-    const minutes = Number(typed.minutes);
-    const answer = await pricesApi.setAddOnVisitMinutes(addOn.code, service.kind, service.tier, minutes);
-    if (!answer.ok) return { refused: { box: "minutes", words: errorText(errors, answer) } };
-  }
-  if (!isNewPrice(typed, was)) return { refused: null, kept: null };
-  const price = {
-    ...{ item: addOnItem(addOn.code, service.kind), tier: service.tier, valid_from: typed.from },
-    ...{ amount: paiseFromRupees(typed.rupees), gst_percent: Number(typed.gst) },
-  };
-  const answer = await (was.setPrice ?? pricesApi.setPrice)(price);
-  if (answer.ok) return { refused: null, kept: { price, replaced: answer.body.replaced } };
-  const box = BOXES.find((each) => answer.fields.includes(each)) ?? "amount";
-  return { refused: { box, words: errorText(errors, answer) } };
-}
 
 /** Both as the box opened with them, sent together: null where neither was changed, or the price cannot be put back. */
 function bothBack(
@@ -198,20 +131,6 @@ function bothBack(
     ]);
     return why ?? (answer === undefined || answer.ok ? null : errorText(errors, answer));
   };
-}
-
-/** A price sent again word for word goes under the key it had; any other under a new one. */
-function useSetPrice() {
-  const tried = useRef("");
-  const setPrice: typeof pricesApi.setPrice = (price) => {
-    const isAgain = tried.current === JSON.stringify(price);
-    tried.current = JSON.stringify(price);
-    return isAgain ? pricesApi.setPrice(price) : saveFresh(() => pricesApi.setPrice(price));
-  };
-  const forget = () => {
-    tried.current = "";
-  };
-  return [setPrice, forget] as const;
 }
 
 interface OwnVisitProps {
@@ -235,12 +154,15 @@ export function OwnVisit(props: OwnVisitProps) {
   const firstDay = ownPrices.some((each) => each.valid_from <= usual.today) ? addDays(usual.today, 1) : usual.today;
   const [wrong, setWrong] = useState<Box | "minutes">("amount");
   const kept = useRef<KeptPrice | null>(null);
-  const [setPrice, forget] = useSetPrice();
-  const opened = {
+  const opened: Both = {
     rupees: startFrom === undefined ? "" : rupeesTyped(startFrom.amount),
     gst: String(startFrom?.gst_percent ?? usualGst(item)),
     from: firstDay,
+    minutes: minutes === null ? "" : String(minutes),
+    own: props.visit.own?.minutes ?? null,
   };
+  const begun = () => openStep({ was: opened, prices: ownPrices, price });
+  const step = useRef(begun());
   const shown = copy.both(
     price === undefined ? settings.services.unpriced : priceText(price),
     minutes === null ? copy.notSet : settings.services.minutes(minutes),
@@ -253,16 +175,12 @@ export function OwnVisit(props: OwnVisitProps) {
         mayChange={props.mayChange}
         value={shown}
         start={() => {
-          forget();
-          return {
-            ...opened,
-            minutes: minutes === null ? "" : String(minutes),
-            own: props.visit.own?.minutes ?? null,
-          };
+          step.current = begun();
+          return opened;
         }}
         save={async (typed) => {
           kept.current = null;
-          const answer = await saveBoth(addOn, service, typed, { price, minutes, opened, setPrice });
+          const answer = await saveBoth(addOn.code, service, typed, step.current);
           await props.refresh();
           if (answer.refused === null) {
             kept.current = answer.kept;
@@ -331,10 +249,10 @@ export function AddVisit(props: {
         if (chosen === undefined) return { ok: false as const, code: "invalid_request", fields: ["visit"] };
         const gst = usual.price?.gst_percent ?? usualGst(addOnItem(addOn.code, chosen.kind));
         const { refused } = await saveBoth(
-          addOn,
+          addOn.code,
           chosen,
           { rupees: typed.rupees, gst: String(gst), from: usual.today, minutes: typed.minutes },
-          { price: undefined, minutes: null },
+          openStep({ was: null, prices: [], price: undefined }),
         );
         return refused === null
           ? { ok: true as const, body: null }
