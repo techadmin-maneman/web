@@ -20,8 +20,6 @@ export const DECIDED_IN: Partial<Record<Group, { readonly page: SectionPath; rea
   leave_conflict: { page: "/dispatch", row: null },
   // A technician's ask to move a visit: the client is called, then the visit moved there.
   reschedule_request: { page: "/dispatch", row: null },
-  // One somebody was told on a call is moved, and is not.
-  told_moved: { page: "/dispatch", row: null },
   // Operations' own: a visit with no technician is given one, and one left open is closed by hand, in its drawer.
   unassigned_visit: { page: "/dispatch", row: null },
   visit_not_begun: { page: "/dispatch", row: null },

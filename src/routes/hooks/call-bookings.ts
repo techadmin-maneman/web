@@ -239,7 +239,7 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
       return notYet();
     }),
   ]);
-  if (yes && !isLate && answer.answer !== "booked" && answer.answer !== "moved")
+  if (yes && !["not_yet", "booked", "moved"].includes(answer.answer))
     kept = answeredInTime(db, yes).catch((error: unknown) => {
       log.warn("call_yes_not_taken_out", { error });
     });

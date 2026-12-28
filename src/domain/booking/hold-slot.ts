@@ -101,13 +101,8 @@ export interface HoldInput {
   addOns?: readonly AddOn[];
   /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
-  /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
-  moves?: {
-    readonly visit: Moving;
-    readonly kind: "move" | "replace";
-    /** The start the visit had as it was looked at, for one moved on a call (./move-order.ts). */
-    readonly from?: Date;
-  };
+  /** A move in place, which keeps its technician, on a call only `from` the start it was seen at; or a new visit replacing it. */
+  moves?: { readonly visit: Moving; readonly kind: "move" | "replace"; readonly from?: Date };
   /**
    * Where it is held. In the app the client's other unpaid holds are let go. The site lets none of theirs go,
    * and books its free consultation at once, so its hold is confirmed as it is made; so is the form's inside WhatsApp.
@@ -345,9 +340,8 @@ function holdRow(
  * after it (src/domain/booking/technician-rotation.ts), but for the technician at the door booking it there. Where
  * Google is on, the drives either side are checked first.
  * Holds nobody is paying for are let go first. A start only a draft's move makes room for is held with that move
- * (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo booked at once and they have one by now, or the
- * visit a call moves is not as it was looked at. The hold waits `holdSeconds` for payment, and
- * keeps its time for `graceSeconds` after, both as ops set them when it is made.
+ * (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo booked at once and they have one by now, or
+ * the visit a call moves is not as it was seen. The hold waits `holdSeconds` for payment, and keeps its time for `graceSeconds` after, both as ops set them when it is made.
  */
 export async function holdSlot({
   db,

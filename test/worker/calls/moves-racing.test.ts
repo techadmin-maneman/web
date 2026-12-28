@@ -111,7 +111,7 @@ describe("a visit changed as a call moves it", () => {
     const db = racedBy(async () => {
       await change();
       changed = await stands();
-    }, "INSERT INTO slot_holds");
+    }, "INTO slot_holds (");
     expect(await moves(reference, SATURDAY, 1, db)).toMatchObject(answer);
     expect(changed).not.toBeNull();
     expect(await stands()).toEqual(changed);
