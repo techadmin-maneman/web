@@ -69,6 +69,7 @@ function OwnRule({
       value={own}
       shown={own === null ? rules.national(figureOf(rule, cities.national[rule])) : figureOf(rule, own)}
       unit={unit}
+      rereads
       mayChange={access.mayCall("PATCH /api/cities/{name}/rules/{rule}")}
       save={async (typed) => {
         const figure = figureOrNone(typed);
@@ -142,16 +143,26 @@ function useCityWrites({ city, reread, onKept }: Props) {
     return null;
   };
   const send = (change: Partial<Fields>) => put(city.name, { ...fieldsOf(city), ...change });
-  // Off, putting it back could be a stop; with no code or state, what it was is refused.
-  const isWhole = isOn(city) && city.state_code !== null && city.state !== null;
-  const undo = isWhole && (() => () => put(named.current, fieldsOf(city)));
-  return { ...useSwitchOff<Partial<Fields>>(city, send), undo };
+  // Its one field as the box opened with it, the city's others as they stand. Off, putting it back could be a stop; with no
+  // code or state, what it was is refused.
+  const undo = (fieldOf: (typed: string) => Partial<Fields>) => (_saved: string, opened: string) => {
+    const was = { ...fieldsOf(city), ...fieldOf(opened) };
+    const isWhole = isOn(was) && was.state_code !== "" && was.state !== "";
+    return isWhole ? () => put(named.current, was) : null;
+  };
+  const { save, panel } = useSwitchOff<Partial<Fields>>(city, send);
+  const row = (id: string, fieldOf: (typed: string) => Partial<Fields>) => ({
+    id,
+    save: (typed: string) => save(fieldOf(typed), id),
+    undo: undo(fieldOf),
+  });
+  return { row, panel };
 }
 
 export function CityRecord(props: Props) {
   const { city, cities, reread } = props;
   const mayChange = useAccess().mayCall("PATCH /api/cities/{name}");
-  const { save, undo, panel } = useCityWrites(props);
+  const { row, panel } = useCityWrites(props);
   const yesNo = [
     ["yes", copy.yes],
     ["no", copy.no],
@@ -161,63 +172,51 @@ export function CityRecord(props: Props) {
       <div className={form.record}>
         <ValueRow
           kind="words"
-          id={ROWS.name}
+          {...row(ROWS.name, (typed) => ({ name: typed.trim() }))}
           label={copy.name}
           value={city.name}
           maxLength={60}
           mayChange={mayChange}
-          save={(typed) => save({ name: typed.trim() }, ROWS.name)}
-          undo={undo}
         />
         <ValueRow
           kind="words"
-          id={ROWS.stateCode}
+          {...row(ROWS.stateCode, (typed) => ({ state_code: typed.trim().toUpperCase() }))}
           label={copy.stateCode}
           value={city.state_code ?? ""}
           maxLength={2}
           mayChange={mayChange}
-          save={(typed) => save({ state_code: typed.trim().toUpperCase() }, ROWS.stateCode)}
-          undo={undo}
         />
         <ValueRow
           kind="words"
-          id={ROWS.state}
+          {...row(ROWS.state, (typed) => ({ state: typed.trim() }))}
           label={copy.state}
           value={city.state ?? ""}
           maxLength={60}
           mayChange={mayChange}
-          save={(typed) => save({ state: typed.trim() }, ROWS.state)}
-          undo={undo}
         />
         <ValueRow
           kind="choice"
-          id={ROWS.zone}
+          {...row(ROWS.zone, (zone) => ({ zone: zone === "" ? null : zone }))}
           label={copy.zone}
           value={city.zone ?? ""}
           choices={[["", copy.noZone], ...cities.zones.map((zone) => [zone, zone] as const)]}
           mayChange={mayChange}
-          save={(zone) => save({ zone: zone === "" ? null : zone }, ROWS.zone)}
-          undo={undo}
         />
         <ValueRow
           kind="choice"
-          id={ROWS.served}
+          {...row(ROWS.served, (said) => ({ served: said === "yes" }))}
           label={copy.served}
           value={city.served ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
-          save={(said) => save({ served: said === "yes" }, ROWS.served)}
-          undo={undo}
         />
         <ValueRow
           kind="choice"
-          id={ROWS.active}
+          {...row(ROWS.active, (said) => ({ active: said === "yes" }))}
           label={copy.active}
           value={city.active ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
-          save={(said) => save({ active: said === "yes" }, ROWS.active)}
-          undo={undo}
         />
       </div>
       {panel}

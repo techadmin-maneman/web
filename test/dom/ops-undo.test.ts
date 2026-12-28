@@ -244,6 +244,16 @@ describe("a city's and a zone's Undo", () => {
     expect(hasUndo()).toBe(false);
   });
 
+  it("puts back what its box opened with, though the list was read with the new value before a second save", async () => {
+    reply = () => ({ city: { ...whole, sort: 1, zone: "West" } });
+    await show(city({}));
+    await press(`${EDITING.change} ${cityWords.form.zone}`);
+    type(0, "West");
+    await show(city({ zone: "West" }));
+    await press(EDITING.save);
+    expect(await undone()).toEqual([{ path: "/api/cities/Gurgaon", body: whole }]);
+  });
+
   it("waits for an Undo before the question of a city switched off sends the city whole", async () => {
     const pincodes = [{ ...SERVICE_AREA.pincodes[0], city: "Gurgaon", served: true }];
     reply = (path) => {
