@@ -25,6 +25,7 @@ import {
   type Asked,
   CARE,
   freeTimes,
+  isOnRecord,
   notThen,
   type Offer,
   offered,
@@ -233,6 +234,7 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   const { id, start } = before.toMove.terms.visit;
   asked.visitKnown({ id, start: start.toISOString() });
   if (day && time) await held(asked, before.toMove, { day, time }, messages);
+  if (!(await isOnRecord(db, personId))) return CARE;
   const after = await standing(asked, personId, to, told);
   if ("has" in after) return after.has;
   const { terms, offer } = after.toMove;

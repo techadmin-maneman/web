@@ -5,10 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { noToMessages } from "../../../src/domain/calls/calls-heard.ts";
 import { agreedOnCall, refusedBeforeKnown } from "../../../src/domain/messages/said-on-a-call.ts";
-import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
-import { createLogger } from "../../../src/log.ts";
-import { fakeDependencies, fakeQueue } from "../basics.ts";
-import { asksWith, CARE, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
+import { asksWith, CARE, erase, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
 import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
@@ -57,16 +54,6 @@ describe("a no kept by another call from the same number", () => {
 });
 
 describe("somebody erased while they are on a call", () => {
-  const erase = (db = env.DB) => {
-    const { payments, alertOnce } = fakeDependencies();
-    const audit = {
-      ...({ surface: "ops", actor: { kind: "system", id: "test" }, action: "person.erase", requestId: null } as const),
-      subject: { kind: "person", id: PERSON } as const,
-    };
-    const options = { audit, payments, alertOnce, calling: null, requestId: "r", now: NOW, log: createLogger() };
-    return eraseAndQueue({ ...env, DB: db, CRM_QUEUE: fakeQueue() }, PERSON, options);
-  };
-
   it("has the erasure's no as their last word, though a first yes was said as it ran", async () => {
     // The yes lands after the erasure has read what they gave, and before it writes.
     const db = {
