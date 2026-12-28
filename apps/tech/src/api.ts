@@ -289,12 +289,19 @@ export const api = {
       body: { job_id: jobId, position },
       patience: PATIENCE_MS.sos,
       keepalive: true,
+      ahead: true,
     }),
   /** A closer reading of where the technician is, for their open SOS; it pages nobody. */
   sosPosition: (id: string, position: Position) =>
-    client.post("/api/tech/sos/{id}/position", { path: { id }, body: position, patience: PATIENCE_MS.write }),
+    client.post("/api/tech/sos/{id}/position", {
+      path: { id },
+      body: position,
+      patience: PATIENCE_MS.write,
+      ahead: true,
+    }),
   /** The technician says they are safe after their SOS. */
-  sosSafe: (id: string) => client.post("/api/tech/sos/{id}/safe", { path: { id }, patience: PATIENCE_MS.write }),
+  sosSafe: (id: string) =>
+    client.post("/api/tech/sos/{id}/safe", { path: { id }, patience: PATIENCE_MS.write, ahead: true }),
 
   /** The kit: what it holds, what is coming to it, and its pieces to hand back (docs/decisions/0164-the-kit-screen.md). */
   kit: () => client.get("/api/tech/kit", { patience: PATIENCE_MS.read }),

@@ -81,6 +81,8 @@ interface Sending {
   readonly patience?: number;
   /** It goes on its way though the page is closed or put away meanwhile, as an SOS must. Small calls only. */
   readonly keepalive?: true;
+  /** It waits for no Undo on its way (./putting-back.ts), as an SOS must not. */
+  readonly ahead?: true | undefined;
   /**
    * It changes nothing a screen shows, though it is not a GET: what is typed in a search, or a device's alerts given
    * again. One whose body says `confirm: false`, which asks what a write would do, is known without it.
@@ -387,6 +389,7 @@ const typedCall =
     request(method.toUpperCase(), urlOf(path, given?.path, given?.query), {
       ...(given?.body === undefined ? {} : { json: given.body }),
       ...(given?.headers === undefined ? {} : { headers: given.headers }),
+      ...(given?.ahead === undefined ? {} : { ahead: given.ahead }),
       ...(given?.patience === undefined ? {} : { patience: given.patience }),
       ...(given?.keepalive === undefined ? {} : { keepalive: given.keepalive }),
       ...(given?.looks === undefined ? {} : { looks: given.looks }),
@@ -428,7 +431,7 @@ function sharedCalls<A extends { readonly ok: boolean }>(
     const ended = begin("sending");
     try {
       const asks = () => send(method, url, init);
-      const answer = await (turns === undefined ? asks() : turns.inTurn(asks));
+      const answer = await (turns === undefined || init.ahead === true ? asks() : turns.inTurn(asks));
       reads.clear();
       if (answer.ok) onWrite?.();
       return answer;
