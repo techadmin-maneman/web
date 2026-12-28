@@ -253,6 +253,7 @@ function CameraHead(props: {
     <header className={styles.top}>
       <IconButton
         className={styles.back}
+        data-leaves=""
         d={ICONS.cross}
         label={copy.close}
         onClick={() => {

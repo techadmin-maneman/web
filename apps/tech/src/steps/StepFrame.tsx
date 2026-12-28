@@ -157,7 +157,7 @@ export function StepFrame({
   return (
     <main className={styles.screen} data-look="light">
       <header className={styles.head}>
-        <IconButton className={styles.back} d={ICONS.back} label={copy.back} onClick={onBack} />
+        <IconButton data-leaves="" className={styles.back} d={ICONS.back} label={copy.back} onClick={onBack} />
         <div className={styles.who}>
           <h1 className={typeLook("section", styles.title)} ref={heading} tabIndex={-1}>
             {title}

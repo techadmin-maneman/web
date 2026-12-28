@@ -74,6 +74,14 @@ const ACTS_ALONE: Readonly<Record<string, string>> = {
 const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "Sheet", "drawer-inside"].map(
   (part) => `packages/ui/${part}.tsx`,
 );
+/** The technician's ways to the SOS: out of the camera, a step or a card to the visit's page, and "I'm safe". */
+const LEAVES_TO_SOS = [
+  "camera/CaptureScreen",
+  "frame/CardFrame",
+  "frame/JobFailed",
+  "frame/Safety",
+  "steps/StepFrame",
+].map((part) => `apps/tech/src/${part}.tsx`);
 const ASKS_TO_LEAVE = ["apps/ops/src/lib/Unsaved.tsx", "packages/ui/leave-first.tsx"];
 
 describe("one Undo at a time", () => {
@@ -110,7 +118,7 @@ describe("one Undo at a time", () => {
   });
 
   it("never holds a way out, which is marked by the parts that draw one and nothing else", () => {
-    expect(filesWith(FRONTS, /\bdata-leaves=|"data-leaves": /)).toEqual(MARKS_LEAVING);
+    expect(filesWith(FRONTS, /\bdata-leaves=|"data-leaves": /)).toEqual([...LEAVES_TO_SOS, ...MARKS_LEAVING]);
     const asks = FRONTS.filter(({ source }) => /import \{[^}]*\bConfirmSheet\b/.test(source));
     expect(filesWith(asks, /^ +leaves(?:=\S+)?$/m)).toEqual(ASKS_TO_LEAVE);
   });
