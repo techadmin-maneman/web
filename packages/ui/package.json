@@ -102,7 +102,6 @@
     "./PickList": "./PickList.tsx",
     "./Missing": "./Missing.tsx",
     "./StarRating": "./StarRating.tsx",
-    "./SettingRow": "./SettingRow.tsx",
     "./SettingsLayout": "./SettingsLayout.tsx",
     "./Sheet": "./Sheet.tsx",
     "./sheetHistory": "./sheetHistory.ts",
