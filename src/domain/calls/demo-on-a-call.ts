@@ -47,6 +47,10 @@ export const said = (day: string, time: string, now: Date): TimeSaid => ({
   said: `${daySaid(day, now)}, ${timeOfDay(time)}`,
 });
 
+/** Whether they are still on record: somebody erased or merged since the call was looked at is Care's. */
+export const isOnRecord = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM people WHERE id = ?1 AND erased_at IS NULL").bind(personId).first()) !== null;
+
 /** What they need instead of a new demo; null where they may book one. */
 export async function insteadOfOne({ db, now }: Asked, personId: string): Promise<TimesAnswer | null> {
   const [visit, types] = await Promise.all([nextToCome(db, personId, now), bookableTypes(db, personId, now)]);

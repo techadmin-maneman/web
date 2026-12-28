@@ -39,8 +39,9 @@ export const refusedOnCall = (db: D1Database, said: SaidOnCall): D1PreparedState
   noOn(db, said, said.now.toISOString());
 
 /**
- * The no this call keeps from before we had a record of them (calls_to_us.no_messages_at), if any. It goes ahead of whatever
- * may have a message go to them: whether they are on record is read by each request when it gets there.
+ * The no this call, or another of theirs not settled yet, keeps from before we had a record of them
+ * (calls_to_us.no_messages_at), if any. It goes ahead of whatever may have a message go to them: whether they are on record
+ * is read by each request when it gets there.
  */
 export const refusedBeforeKnown = (db: D1Database, said: SaidOnCall): D1PreparedStatement[] =>
   noOn(db, said, { onCall: said.callId });

@@ -163,8 +163,14 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
   return "looked";
 }
 
-/** That somebody on no record said no, on this call, to messages about a visit: the latest time they did. */
+/**
+ * That somebody on no record said no, on this call, to messages about a visit: the latest time they did. Nothing is put back
+ * on the call of somebody erased since: it has no number, and is on nobody's record.
+ */
 export const noToMessages = (db: D1Database, callId: string, at: Date): D1PreparedStatement =>
   db
-    .prepare("UPDATE calls_to_us SET no_messages_at = MAX(COALESCE(no_messages_at, ''), ?2) WHERE id = ?1")
+    .prepare(
+      `UPDATE calls_to_us SET no_messages_at = MAX(COALESCE(no_messages_at, ''), ?2)
+       WHERE id = ?1 AND (mobile_e164 IS NOT NULL OR EXISTS (SELECT 1 FROM calls WHERE calls.id = calls_to_us.id))`,
+    )
     .bind(callId, at.toISOString());

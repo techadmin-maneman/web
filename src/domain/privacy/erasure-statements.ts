@@ -48,21 +48,22 @@ export async function personalDataStatements(
   at: string,
 ): Promise<D1PreparedStatement[]> {
   // One withdrawal row for each purpose the person had agreed to, recorded as the erasure's. Consents are append-only.
+  // It is their last word: a yes said on a call while this runs may be the first of its purpose, or dated after `at`.
   const { results: granted } = await db
     .prepare("SELECT DISTINCT purpose FROM consents WHERE person_id = ?1 AND granted = 1")
     .bind(personId)
     .all<{ purpose: NoticePurpose }>();
-  const withdrawals = granted.map(
-    ({ purpose }) =>
+  const withdrawals = [...new Set([...granted.map(({ purpose }) => purpose), "whatsapp_visits" as const])].map(
+    (purpose) =>
       recordConsent(db, {
         person: { id: personId },
         purpose,
         granted: false,
         notice: "withdrawal",
         source: "erasure",
-        rule: "always",
+        rule: "if_ever_granted",
         ipHash: null,
-        givenAt: at,
+        givenAt: { orLater: at },
       }).statement,
   );
 

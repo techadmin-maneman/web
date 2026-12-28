@@ -109,9 +109,15 @@ const TimesAsked = z.object({
   day: given(z.iso.date()),
 });
 
+const YES_OR_NO = new Map([
+  ["true", "yes"],
+  ["yes", "yes"],
+  ["false", "no"],
+  ["no", "no"],
+]);
 /** Said as true or false, or in a word; null for neither, which is no answer of theirs. */
 const yesOrNo = z.preprocess(
-  (value) => ({ true: "yes", yes: "yes", false: "no", no: "no" })[String(value).trim().toLowerCase()] ?? null,
+  (value) => YES_OR_NO.get(String(value).trim().toLowerCase()) ?? null,
   z.enum(["yes", "no"]).nullable(),
 );
 

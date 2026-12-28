@@ -15,6 +15,7 @@ import { personOfNumberSql, standingRecordSql } from "../../lib/second-numbers.t
  * - "if_undecided": only while the person has no row for the purpose, so a decision they made stands;
  * - "if_unanswered": the same, of someone on record and not erased;
  * - "if_granted": only while the person's latest row for the purpose is a yes, so a withdrawal is recorded once;
+ * - "if_ever_granted": where any row of theirs for the purpose is a yes, as an erasure takes back each they gave;
  * - "if_asked_not": only while the person has asked us not to contact them (../../lib/asked-not.ts);
  * - "if_asked_not_of_it": the same, but not where they asked on a call, which left the yes they had given to the purpose.
  */
@@ -25,6 +26,7 @@ export type ConsentRule =
   | "if_undecided"
   | "if_unanswered"
   | "if_granted"
+  | "if_ever_granted"
   | "if_asked_not"
   | "if_asked_not_of_it";
 
@@ -44,8 +46,11 @@ export interface ConsentAnswer {
   readonly source: ConsentSource | null;
   readonly rule: ConsentRule;
   readonly ipHash: string | null;
-  /** When it was given, as an ISO timestamp; or as the call to us keeps it (calls_to_us.no_messages_at), and never where it keeps none. */
-  readonly givenAt: string | { readonly onCall: string };
+  /**
+   * When it was given, as an ISO timestamp; that, or their latest word on the purpose where that is later; or as the call
+   * to us keeps it (NO_ON_CALL), and never where it keeps none.
+   */
+  readonly givenAt: string | { readonly orLater: string } | { readonly onCall: string };
   /** Typed with a number nobody had proved. */
   readonly isTyped?: boolean;
 }
@@ -67,6 +72,20 @@ function personSql(person: ConsentPerson): string {
 function personValue(person: ConsentPerson): string {
   if ("standing" in person) return person.standing;
   return "id" in person ? person.id : person.mobileE164;
+}
+
+/** The latest no kept by the call to us ?6, or by another still open from the same number: neither from one given up since. */
+const NO_ON_CALL = `(SELECT MAX(no_messages_at) FROM (
+  SELECT no_messages_at FROM calls_to_us WHERE id = ?6
+  UNION ALL SELECT other.no_messages_at FROM calls_to_us h JOIN calls_to_us other ON other.mobile_e164 = h.mobile_e164
+    WHERE h.id = ?6 AND h.let_go_by IS NULL AND other.let_go_by IS NULL AND other.settled_at IS NULL))`;
+
+/** When an answer was given, as SQL, and the value it is read from: ?6. */
+function givenAtOf(given: ConsentAnswer["givenAt"], person: string): { readonly sql: string; readonly value: string } {
+  if (typeof given === "string") return { sql: "?6", value: given };
+  if ("onCall" in given) return { sql: NO_ON_CALL, value: given.onCall };
+  const latest = `(SELECT MAX(created_at) FROM consents WHERE person_id = ${person} AND purpose = ?3)`;
+  return { sql: `MAX(?6, COALESCE(${latest}, ?6))`, value: given.orLater };
 }
 
 /** The rule as a condition on the person's earlier rows for the purpose. */
@@ -95,6 +114,9 @@ function ruleCondition(rule: ConsentRule, person: string, givenAt: string): stri
     return `WHERE (SELECT granted FROM consents WHERE person_id = ${person} AND purpose = ?3
                    ORDER BY created_at DESC, rowid DESC LIMIT 1) = 1`;
   }
+  if (rule === "if_ever_granted") {
+    return `WHERE EXISTS (SELECT 1 FROM consents WHERE person_id = ${person} AND purpose = ?3 AND granted = 1)`;
+  }
   return `WHERE NOT EXISTS (
          SELECT 1 FROM (SELECT granted, notice_version FROM consents WHERE person_id = ${person} AND purpose = ?3
                         ORDER BY created_at DESC, rowid DESC LIMIT 1)
@@ -109,12 +131,12 @@ function ruleCondition(rule: ConsentRule, person: string, givenAt: string): stri
 export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWrite {
   const id = crypto.randomUUID();
   const person = personSql(answer.person);
-  const givenAt = typeof answer.givenAt === "string" ? "?6" : "(SELECT no_messages_at FROM calls_to_us WHERE id = ?6)";
+  const givenAt = givenAtOf(answer.givenAt, person);
   const statement = db
     .prepare(
       `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at, ip_hash, source, typed)
-       SELECT ?1, ${person}, ?3, ?4, ?5, ${givenAt}, ?7, ?8, ?9
-       ${ruleCondition(answer.rule, person, givenAt)}
+       SELECT ?1, ${person}, ?3, ?4, ?5, ${givenAt.sql}, ?7, ?8, ?9
+       ${ruleCondition(answer.rule, person, givenAt.sql)}
        RETURNING created_at`,
     )
     .bind(
@@ -123,7 +145,7 @@ export function recordConsent(db: D1Database, answer: ConsentAnswer): ConsentWri
       answer.purpose,
       answer.notice,
       answer.granted ? 1 : 0,
-      typeof answer.givenAt === "string" ? answer.givenAt : answer.givenAt.onCall,
+      givenAt.value,
       answer.ipHash,
       answer.source,
       answer.isTyped === true ? 1 : 0,
