@@ -166,6 +166,8 @@ export const api = {
   verifyNumberChange: (requestId: string, number: "old" | "new", code: string) =>
     client.post("/api/number-change/verify", { body: { request_id: requestId, number, code } }),
   withdrawNumberChange: () => client.delete("/api/number-change"),
+  restoreNumberChange: (requestId: string) =>
+    client.post("/api/number-change/restore", { body: { request_id: requestId } }),
   sessions: () => client.get("/api/sessions"),
   signOutSession: (id: string) => client.delete("/api/sessions/{id}", { path: { id } }),
   signOutOthers: () => client.delete("/api/sessions/others"),

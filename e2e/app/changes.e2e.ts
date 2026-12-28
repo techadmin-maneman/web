@@ -96,9 +96,9 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   const confirm = cancel.getByRole("button", { name: appCopy.change.cancel.confirm });
   await confirm.click();
   await confirm.click({ force: true });
-  // Its title says so, and has the keyboard, so it is read out as it comes.
+  // It has the keyboard, and its title says so, so it is read out as it comes.
   const done = page.getByRole("dialog", { name: /^\w+day’s visit is cancelled\.$/ });
-  await expect(done.getByRole("heading")).toBeFocused();
+  await expect(done).toBeFocused();
   expect(held.asked()).toBe(1);
   await done.getByRole("button", { name: appCopy.change.cancel.close }).click();
   await expect(page.getByRole("dialog")).toBeHidden();

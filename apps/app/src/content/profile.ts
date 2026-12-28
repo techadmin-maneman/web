@@ -143,6 +143,9 @@ export const profile = {
     proven: "Code accepted.",
     waiting: (number: string) => keptWhole(`We’ll confirm ${number} with you first.`),
     withdraw: "Withdraw this change",
+    withdrawn: "Number change withdrawn",
+    /** Undo, where another change has been asked since, or its codes have run out. */
+    tooLate: "That change can’t be put back. Start again.",
     failed: "That didn’t go through. Try again.",
     limited: "That’s three changes today. Try again tomorrow.",
     // What ops decided about the last change, for 30 days after. The reason is ops' own words.
@@ -212,7 +215,8 @@ export const profile = {
           : `We act within ${String(law.days)} days, after settling visits and payments. Invoices are kept ${String(law.years)} years by law.`,
       ),
     request: "Request deletion",
-    confirm: "Ask us to delete your account? We’ll confirm on WhatsApp first.",
+    asks: "Ask us to delete your account?",
+    confirm: "We’ll confirm on WhatsApp first.",
     yes: "Yes, request deletion",
     no: "Keep my account",
     requested: (date: string) => keptWhole(`Deletion requested on ${date}. We’ll confirm on WhatsApp.`),

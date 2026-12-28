@@ -20,6 +20,7 @@ import { AlertsScreen } from "../../apps/tech/src/alerts/AlertsScreen.tsx";
 import { signIn } from "../../apps/tech/src/content.ts";
 import { SignIn } from "../../apps/tech/src/login/SignIn.tsx";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -50,6 +51,7 @@ let out: { path: string; answer: (response: Response) => void }[];
 drawMessages();
 
 beforeEach(() => {
+  openDialogsAsJsdomCan();
   out = [];
   vi.stubGlobal(
     "fetch",

@@ -70,7 +70,7 @@ async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Pai
  * Paying for the step's hold: `payFor` to start, `letGo` for a hold the sheet closed on, `changed` once money moved or
  * a visit was booked, and `paying` while Checkout is up. `hasOrder`: the hold has a Razorpay order, which keeps it
  * until its grace ends, so the client can no longer leave it for another time. `dismissedOn`: the hold whose Checkout
- * was closed unpaid. When the phone sees the countdown end it lets the hold go too, but not while Checkout is open: it
+ * was closed unpaid. `losesTime`: whether closing now lets it go, which is asked first. When the phone sees the countdown end it lets the hold go too, but not while Checkout is open: it
  * waits for Checkout's answer.
  */
 export function usePay(step: Step, context: Paying) {
@@ -144,5 +144,8 @@ export function usePay(step: Step, context: Paying) {
 
   const hasOrder = (hold: Hold): boolean => ordered.current === hold.id;
 
-  return { payFor, letGo, changed, paying, hasOrder, dismissedOn };
+  /** Whether closing the sheet now lets the hold's time go: not as a payment starts, nor once it has an order or no time left. */
+  const losesTime = (hold: Hold): boolean => !isPaying() && !hasOrder(hold) && !hasRunOut(hold);
+
+  return { payFor, letGo, changed, paying, hasOrder, losesTime, dismissedOn };
 }

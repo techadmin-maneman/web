@@ -13,12 +13,17 @@ const ASKING = ["ConfirmSheet", "DeleteAction", "CheckPanel"];
 
 /** The calls of an app's client that do an act. */
 const CALLS: Readonly<Partial<Record<Act, readonly string[]>>> = {
+  "account.delete": ["requestDeletion"],
   "add-on.remove": ["removeAddOn"],
   "advance.send": ["sendAdvance"],
   "demo.to-service": ["changeToService"],
+  "fit.not-this-one": ["fitNotThisOne"],
   "fit-today.book": ["bookFitToday"],
+  "hold.let-go": ["releaseHold"],
+  "sessions.sign-out-others": ["signOutOthers"],
   "stock.hand-back": ["handBack"],
   "stock.missing": ["receiveTopUp"],
+  "visit.cancel": ["cancel"],
 };
 
 interface Screen {

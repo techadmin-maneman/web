@@ -236,7 +236,9 @@ test("says a hair system with no price today can't be paid for, and still sends 
   const back = { ...unpriced, state: "not_this_one", answered_at: new Date().toISOString() };
   const sent = await answer(page, visit, "not-this-one", back);
   await page.getByRole("button", { name: copy.notThisOne }).click();
+  expect(sent()).toBe(0);
   await answerAgain(page, { ...visit, fit_approval: back });
+  await page.getByRole("dialog", { name: "Not this one?" }).getByRole("button", { name: copy.notThisOne }).click();
   await expect(page.getByText(copy.sent("Imran"))).toBeVisible();
   expect(sent()).toBe(1);
 });
@@ -246,7 +248,7 @@ test("sends the hair system back to the technician when it is not the one, to ch
 }) => {
   const visit = await onTheDay(page, asked());
   const back = { ...ASKED, state: "not_this_one", answered_at: new Date().toISOString() };
-  // The answer is held until the buttons are looked at: only the one tapped says it is busy.
+  // The answer is held until the question is looked at: it says it is busy, and stays.
   let answerNow: (() => void) | undefined;
   const held = new Promise<void>((resolve) => {
     answerNow = resolve;
@@ -257,14 +259,17 @@ test("sends the hair system back to the technician when it is not the one, to ch
     await held;
     await route.fulfill({ json: back });
   });
-  const notThisOne = page.getByRole("button", { name: copy.notThisOne });
+  await page.getByRole("button", { name: copy.notThisOne }).click();
+  const question = page.getByRole("dialog", { name: "Not this one?" });
+  await expect(question.getByText(copy.sent("Imran"))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  // A second tap on what asked is no answer.
+  const notThisOne = question.getByRole("button", { name: copy.notThisOne });
+  await notThisOne.click({ force: true });
+  expect(sent).toBe(0);
   await notThisOne.click();
   await expect(notThisOne).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).not.toHaveAttribute("aria-busy");
-  // Drawn working, not unavailable as the other is, so the client sees which is under way; a second tap does nothing.
-  await expect(notThisOne).toBeEnabled();
-  await expect(page.getByRole("button", { name: copy.pay("Rs. 26,200") })).toBeDisabled();
-  await notThisOne.click();
+  await notThisOne.click({ force: true });
   await answerAgain(page, { ...visit, fit_approval: back });
   answerNow?.();
   await expect(page.getByRole("status").filter({ hasText: copy.sent("Imran") })).toBeVisible();

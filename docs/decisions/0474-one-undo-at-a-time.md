@@ -45,9 +45,9 @@ first, a rule's Reset.
 - Where the read after an Undo fails, the page shows the value from before it, and the next save of that record sends that, as
   after a save whose answer is lost.
 - Each tab has its own Undo, and an Undo can write over a colleague's change of the same moments, as a save can.
-- Only an app that offers an Undo loads what runs one, with its messages: the console (`apps/ops/src/frame/Said.tsx`) and the
-  technician app (`apps/tech/src/frame/Said.tsx`). In another a message has no Undo. What buttons and questions need is apart, in each
-  app's first script (`packages/ui/undo-out.ts`). The words of the console's icons now load beside its first page, which keeps
+- Only an app that offers an Undo loads what runs one, with its messages: the console (`apps/ops/src/frame/Said.tsx`), the
+  technician app (`apps/tech/src/frame/Said.tsx`) and the client app (`apps/app/src/App.tsx`). What buttons and questions need is
+  apart, in each app's first script (`packages/ui/undo-out.ts`). The words of the console's icons now load beside its first page, which keeps
   the first load within its 175 KB ([0295](0295-the-consoles-first-load.md)).
 - Tests: `test/dom/ui-one-undo.test.ts`, `test/dom/ui-undo.test.ts`, `test/dom/ui-undo-random.test.ts`,
   `test/node/front-ends/web-kit-api.test.ts`.

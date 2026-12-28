@@ -7,6 +7,7 @@ import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
+import { say, type Undo } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { mobileDigits } from "@maneman/web-kit/mobile";
@@ -51,21 +52,38 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
   );
 }
 
+/**
+ * Puts back the change taken back. One whose answer was lost is put back only where the change under way now is that same
+ * one; else it is tried again.
+ */
+const putBack =
+  (id: string): Undo =>
+  async () => {
+    const answer = await api.restoreNumberChange(id);
+    if (answer.ok) return null;
+    if (answer.status === 409 || answer.status === 404) return copy.tooLate;
+    const now = await api.profile();
+    return now.ok && now.body.number_change?.request_id === id ? null : { words: copy.failed, undo: putBack(id) };
+  };
+
 /** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
 function Withdrawal(props: {
+  id: string;
   busy: boolean;
   /** The codes are on their way, and this waits for them. */
   checking: boolean;
   once: (work: () => Promise<void>) => Promise<void>;
   onChanged: () => void;
 }) {
-  const { busy, checking, once, onChanged } = props;
+  const { id, busy, checking, once, onChanged } = props;
   const [problem, setProblem] = useState<string | null>(null);
   const withdraw = () =>
     once(async () => {
       const answer = await api.withdrawNumberChange();
       setProblem(answer.ok ? null : copy.failed);
-      if (answer.ok) onChanged();
+      if (!answer.ok) return;
+      onChanged();
+      say({ words: copy.withdrawn, undo: putBack(id) });
     });
   return (
     <>
@@ -279,7 +297,9 @@ export function NumberChangeCard({
       onChanged();
     });
 
-  const withdrawal = <Withdrawal busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />;
+  const withdrawal = change !== null && (
+    <Withdrawal id={change.request_id} busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />
+  );
 
   return (
     <section className={styles.card} aria-labelledby="change">

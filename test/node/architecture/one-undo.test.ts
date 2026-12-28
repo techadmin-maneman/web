@@ -1,4 +1,4 @@
-// Nothing of the console or the technician app goes round the one gate an Undo stands behind (packages/ui/one-undo.ts,
+// Nothing of the console or the two apps goes round the one gate an Undo stands behind (packages/ui/one-undo.ts,
 // docs/decisions/0474-one-undo-at-a-time.md). It hears presses, so what acts with none is named here with what it does;
 // what a screen sends goes through its app's one client, where it waits; and what the console shows is read by the two
 // hooks that are asked again after an Undo. Read from the source alone: no screen is opened.
@@ -16,7 +16,8 @@ const listed = (...paths: string[]) =>
 
 const CONSOLE = listed("apps/ops/src/*.ts", "apps/ops/src/*.tsx");
 const TECH = listed("apps/tech/src/*.ts", "apps/tech/src/*.tsx");
-const FRONTS = [...CONSOLE, ...TECH, ...listed("apps/app/src/*.tsx", "packages/ui/*.ts", "packages/ui/*.tsx")];
+const APP = listed("apps/app/src/*.ts", "apps/app/src/*.tsx");
+const FRONTS = [...APP, ...CONSOLE, ...TECH, ...listed("packages/ui/*.ts", "packages/ui/*.tsx")];
 const filesWith = (among: typeof CONSOLE, found: RegExp) =>
   among.filter(({ source }) => found.test(source)).map(({ file }) => file);
 
@@ -91,6 +92,15 @@ const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/tech/src/store/db.ts": "stops waiting for a store being wiped",
   "apps/tech/src/store/next-round.ts": "sends what the phone holds",
 };
+/** And of the client app: the one that sends lets a time go as it runs out, through its client, where it waits. */
+const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
+  "apps/app/src/App.tsx": "waits before it reads again",
+  "apps/app/src/booking/checkout.ts": "gives up on Checkout, or closes it as the time held runs out",
+  "apps/app/src/booking/hold-clocks.ts": "lets a time go as it runs out, and reads whether one is paid",
+  "apps/app/src/home/FitApprovalPanel.tsx": "reads Home as a payment lands",
+  "apps/app/src/home/LiveCard.tsx": "reads Home while a visit is live",
+  "apps/app/src/photos/PhotoCompare.tsx": "takes away a photograph that has faded",
+};
 
 /** What only closes, marked where it is drawn, and the two that ask before typed words are lost. */
 const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "Sheet", "drawer-inside"].map(
@@ -112,6 +122,7 @@ describe("one Undo at a time", () => {
     // What runs an Undo offers it again where its answer was lost. What a toast adds to its words is Try again or a
     // button of its own: it takes no Undo.
     expect(offers).toEqual([
+      "apps/app/src/profile/NumberChangeCard.tsx",
       "apps/tech/src/camera/remove-frame.ts",
       "apps/tech/src/kit/Requested.tsx",
       "packages/ui/Toast.tsx",
@@ -125,6 +136,8 @@ describe("one Undo at a time", () => {
   it("is passed by nothing that acts with no press, but for those named", () => {
     expect(filesWith(CONSOLE, NO_PRESS).sort()).toEqual(Object.keys(ACTS_ALONE).sort());
     expect(filesWith(TECH, NO_PRESS).sort()).toEqual(Object.keys(TECH_ACTS_ALONE).sort());
+    expect(filesWith(APP, NO_PRESS).sort()).toEqual(Object.keys(APP_ACTS_ALONE).sort());
+    expect(filesWith(APP, /@maneman\/ui\/(?:HoldButton|ScanField)"/)).toEqual([]);
     // Two shared parts do: one held down acts as it is let go, and Enter in a box for a label only looks it up or adds it
     // to its form's own list.
     expect(filesWith(CONSOLE, /@maneman\/ui\/HoldButton"/)).toEqual([]);
@@ -153,8 +166,19 @@ describe("one Undo at a time", () => {
     expect(filesWith(TECH, /<UndoOut value=\{useUndoOut\(\)\}>/)).toEqual(["apps/tech/src/main.tsx"]);
   });
 
-  it("is followed by what the console shows, none of it read by a hook that is not asked again", () => {
-    expect(filesWith(CONSOLE, /@maneman\/ui\/useAsync"/)).toEqual([]);
+  it("holds what the client app sends the same way, which fetches two pictures beside it", () => {
+    expect(filesWith(APP, /\bcreateClient\b/)).toEqual(["apps/app/src/api.ts"]);
+    expect(filesWith(APP, /\bfetch\(|\bsendBeacon\(|\bXMLHttpRequest\b/)).toEqual([
+      "apps/app/src/photos/PhotoSheet.tsx",
+      "apps/app/src/refer/share-flow.ts",
+    ]);
+    expect(filesWith(APP, /\bputtingBack\(\)/)).toEqual(["apps/app/src/api.ts"]);
+    expect(filesWith(APP, /<Messages undoes=\{undoes\} \/>/)).toEqual(["apps/app/src/App.tsx"]);
+    expect(filesWith(APP, /<UndoOut value=\{useUndoOut\(\)\}>/)).toEqual(["apps/app/src/main.tsx"]);
+  });
+
+  it("is followed by what the console and the client app show, none of it read by a hook that is not asked again", () => {
+    expect(filesWith([...APP, ...CONSOLE], /@maneman\/ui\/useAsync"/)).toEqual([]);
   });
 
   it("never holds a way out, which is marked by the parts that draw one and nothing else", () => {
