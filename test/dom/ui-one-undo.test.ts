@@ -169,6 +169,18 @@ describe("an Undo on its way", () => {
     // The next test's own `end` is made anew; this one's is called once more after it.
     end = () => undefined;
   });
+
+  it("holds nothing in the app drawn after a session's end", () => {
+    draw(BEGIN[0]?.[1]);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    draw(BEGIN[0]?.[1]);
+    expect(at("#it").hasAttribute("aria-disabled")).toBe(false);
+    act(click);
+    expect(heard).toHaveBeenCalledOnce();
+  });
 });
 
 describe("the page after an Undo", () => {
