@@ -1,0 +1,131 @@
+// The free times for a demo as a call offers them (docs/decisions/0473-free-times-on-a-call.md): the client's own offer,
+// at the place the visit goes to, a few at a time, since they are heard and not read.
+
+import type { BookingWindow } from "../../config/scheduling.ts";
+import { indiaDate, indiaTime } from "../../lib/india-time.ts";
+import { timeOfDay } from "../../lib/time-range.ts";
+import { windowAt } from "../../policy/slot-times.ts";
+import { availability, bookableTypes, nextToCome } from "../booking/availability.ts";
+import { siteVisit } from "../booking/site-visit.ts";
+import { loadSlotSchedule } from "../booking/slot-times.ts";
+import { bookableRange } from "../booking/visit-booking.ts";
+import { clientPincodeOf } from "../clients/places.ts";
+import { currentAddress } from "../clients/profile.ts";
+import { pincodeOf, takesNewClientsOn } from "../clients/service-area.ts";
+import { readOpsInputs } from "../platform/ops-settings.ts";
+import { daySaid } from "./day-said.ts";
+import type { LiveCall } from "./whose-call.ts";
+
+/** How many days are looked through, and the most of one day's times that are said. */
+const DAYS_LOOKED = 14;
+const MOST_OF_A_DAY = 8;
+
+/** A time as the assistant says it, "Wed 30 Dec, 11:30 am", so that it works out no weekday itself. */
+interface TimeSaid {
+  readonly day: string;
+  readonly time: string;
+  readonly said: string;
+}
+
+/** `call_care`: nothing the call may do for them, so they are passed to Care. */
+export type TimesAnswer =
+  | { readonly answer: "times" | "not_free"; readonly times: TimeSaid[] }
+  | { readonly answer: "no_times" | "need_pincode" | "call_care" }
+  | { readonly answer: "not_served"; readonly area: string | null }
+  | { readonly answer: "has_visit"; readonly visit: TimeSaid };
+
+const CARE: TimesAnswer = { answer: "call_care" };
+
+interface Asked {
+  readonly db: D1Database;
+  readonly now: Date;
+  readonly call: LiveCall;
+}
+
+const said = (day: string, time: string, now: Date): TimeSaid => ({
+  ...{ day, time },
+  said: `${daySaid(day, now)}, ${timeOfDay(time)}`,
+});
+
+/** What they need instead of a new demo; null where they may book one. */
+async function insteadOfOne({ db, now }: Asked, personId: string): Promise<TimesAnswer | null> {
+  const [visit, types] = await Promise.all([nextToCome(db, personId, now), bookableTypes(db, personId, now)]);
+  if (visit !== null) return { answer: "has_visit", visit: said(indiaDate(visit), indiaTime(visit), now) };
+  return types.includes("consultation") ? null : CARE;
+}
+
+/** Where the visit goes: their address, whatever pincode is said; with none, the one said, else the one on record. */
+async function placeOf(db: D1Database, personId: string | null, pincodeSaid: string | null): Promise<string | null> {
+  if (personId === null) return pincodeSaid;
+  const [address, onRecord] = await Promise.all([
+    currentAddress(db, personId),
+    db
+      .prepare(`SELECT COALESCE(${clientPincodeOf("p")}, p.pincode) AS pincode FROM people p WHERE p.id = ?1`)
+      .bind(personId)
+      .first<string | null>("pincode"),
+  ]);
+  return address?.pincode ?? pincodeSaid ?? onRecord;
+}
+
+interface Free extends Pick<TimeSaid, "day" | "time"> {
+  readonly window: BookingWindow;
+}
+
+/** Every time free at a place in the days looked through; null where a demo is not free of charge then. */
+async function freeTimes({ db, now, call }: Asked, pincode: string, day: string | null): Promise<Free[] | null> {
+  const { opens, last } = bookableRange(now, await readOpsInputs(db, now));
+  const from = day !== null && day > opens ? day : opens;
+  if (from > last) return [];
+  const [demo, schedule] = await Promise.all([
+    siteVisit(db, { plan: "consultation", date: from, pincode }),
+    loadSlotSchedule(db),
+  ]);
+  if (demo === null) return null;
+  const days = await availability({
+    ...{ db, placing: { personId: call.personId, pincode }, from, days: DAYS_LOOKED, now },
+    visit: { minutes: demo.service.minutes, type: "consultation" },
+  });
+  return days
+    .filter(({ date }) => date <= last)
+    .flatMap(({ date, starts }) =>
+      starts.map(({ time }) => ({ day: date, time, window: windowAt(time, schedule.on(date)) })),
+    );
+}
+
+/** At most so many of a day's times, the first and the last among them. */
+const spread = (all: readonly Free[]): readonly Free[] =>
+  all.length <= MOST_OF_A_DAY
+    ? all
+    : Array.from({ length: MOST_OF_A_DAY }, (_, nth) =>
+        all.at(Math.round((nth * (all.length - 1)) / (MOST_OF_A_DAY - 1))),
+      ).flatMap((each) => each ?? []);
+
+/** The next two, in different parts of a day where there are such, so that they have a real choice. */
+function nextTwo(all: readonly Free[]): readonly Free[] {
+  const [first, ...others] = all;
+  if (first === undefined) return [];
+  const second = others.find(({ window }) => window !== first.window) ?? others[0];
+  return second === undefined ? [first] : [first, second];
+}
+
+/** The free times to offer on a call for a demo, of the day they ask for or the next there are. */
+export async function timesOnCall(
+  asked: Asked,
+  { pincode: pincodeSaid, day }: { readonly pincode: string | null; readonly day: string | null },
+): Promise<TimesAnswer> {
+  const { db, now, call } = asked;
+  if (call.books !== "demo") return CARE;
+  const instead = call.personId === null ? null : await insteadOfOne(asked, call.personId);
+  if (instead !== null) return instead;
+  const pincode = await placeOf(db, call.personId, pincodeSaid);
+  if (pincode === null) return { answer: "need_pincode" };
+  const held = await pincodeOf(db, pincode);
+  if (!takesNewClientsOn(held, indiaDate(now))) return { answer: "not_served", area: held?.area ?? null };
+  const free = await freeTimes(asked, pincode, day);
+  if (free === null) return CARE;
+  if (free.length === 0) return { answer: "no_times" };
+  const ofTheDay = day === null ? [] : free.filter((each) => each.day === day);
+  const offered = ofTheDay.length > 0 ? spread(ofTheDay) : nextTwo(free);
+  const isAsAsked = day === null || ofTheDay.length > 0;
+  return { answer: isAsAsked ? "times" : "not_free", times: offered.map((each) => said(each.day, each.time, now)) };
+}

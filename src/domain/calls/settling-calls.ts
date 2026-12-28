@@ -102,7 +102,7 @@ const wasTheirsBy = async (
     .first()) !== null;
 
 /** Whether the number is a technician's or a member of staff's, of whom nothing is kept. */
-const isStaffs = async (db: D1Database, mobileE164: string): Promise<boolean> =>
+export const isStaffs = async (db: D1Database, mobileE164: string): Promise<boolean> =>
   (await db
     .prepare(
       `SELECT 1 WHERE EXISTS (SELECT 1 FROM technicians WHERE mobile_e164 = ?1 AND active = 1)

@@ -267,7 +267,17 @@ const lineOf = ({ ask, tell }: ReturnType<typeof askerOf>) => ({
   // https://www.bolna.ai/docs/api-reference/inbound/unlink.md
   unlink: (number: LineNumber) =>
     tell("number_unlink", ["POST", "/inbound/unlink", { phone_number_id: withDashes(number.id) }]),
-  isThere: (id: string) => tell("agent_there", ["GET", `/v2/agent/${at(id)}`]),
+  // By the list, as Bolna names no answer for one agent it does not have. No list is no word of the agent.
+  isThere: async (id: string): Promise<Answered<null>> => {
+    const listed = await ask(
+      "agent_there",
+      ["GET", "/v2/agent/all"],
+      parsed(Listed, (all) => all),
+    );
+    if (listed.state === "gone") return { state: "refused", code: "404" };
+    if (listed.state !== "done") return listed;
+    return listed.value.some((agent) => isSameId(agent.id, id)) ? { state: "done", value: null } : { state: "gone" };
+  },
 });
 
 /** `environment` is in each agent's name, so that staging and production may share an account and never touch each other's. */

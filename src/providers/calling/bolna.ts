@@ -13,6 +13,7 @@ import { CARE_AWAY, CARE_THERE } from "../../policy/words-to-us.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import { callerAskedIn, callsHeardIn, callsToUsAt, HeardFields, heardFrom, isItsAddress } from "./bolna-heard.ts";
 import { isStopHeard } from "./bolna-held.ts";
+import { isSameId } from "./bolna-line.ts";
 import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY, TO_US_KEYS } from "./bolna-questions.ts";
 import type {
   AgentsInUse,
@@ -294,10 +295,12 @@ const namedAs = (firstName: string | null) => ({
  */
 const CALLERS: CallerLookup = {
   isItsAddress,
+  isSame: isSameId,
   read: callerAskedIn,
-  answer: ({ firstName, about, isCareThere }) => ({
+  answer: ({ firstName, about, isCareThere, reference }) => ({
     ...namedAs(firstName),
     about,
+    reference: reference ?? "",
     care: isCareThere ? CARE_THERE : CARE_AWAY,
   }),
 };

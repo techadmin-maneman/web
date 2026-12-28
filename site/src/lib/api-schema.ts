@@ -4665,6 +4665,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hooks/calls/times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The calling provider asks for free times for a demo, during a call
+         * @description The token as "Authorization: Bearer <token>". The body is { reference, pincode?, day? }: the reference the call was given, and what the person said. One that is empty or cannot be read is as one left out.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (the visit they have to come) say why there are none. not_yet: too late to say. call_care: pass them to Care */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            answer: "times" | "not_free" | "no_times" | "need_pincode" | "not_served" | "has_visit" | "not_yet" | "call_care";
+                            times?: {
+                                /** Format: date */
+                                day: string;
+                                time: string;
+                                said: string;
+                            }[];
+                            visit?: {
+                                /** Format: date */
+                                day: string;
+                                time: string;
+                                said: string;
+                            };
+                            area?: string | null;
+                        };
+                    };
+                };
+                /** @description unauthorized: the token is wrong, or it came from another address */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unauthorized";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

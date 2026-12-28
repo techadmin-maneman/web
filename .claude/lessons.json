@@ -9397,6 +9397,20 @@
    "added": "2026-12-28",
    "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M787",
+   "class": "logic",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a client's next visit read out to them: one left open from a day gone by, alone and beside a later one, and one whose move waits to be booked, earlier and later",
+   "source": "PR #1212 round 1, logic FAIL",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/free-times-on-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }
