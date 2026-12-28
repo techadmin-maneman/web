@@ -211,7 +211,7 @@ describe("the Undo of a figure that holds from a day", () => {
   const gradeIs = createElement(GradeFromRow, gradeFrom as never);
 
   it.each([
-    ["a price is withdrawn", priceIs, "2200", null, ["/api/prices/withdraw", { ...day, holds }]],
+    ["a price typed with a comma is withdrawn", priceIs, "2,200", null, ["/api/prices/withdraw", { ...day, holds }]],
     ["a price it wrote over is set again", priceIs, "2200", colleagues, ["/api/prices/correct", back]],
     ["a price that wrote over itself has none", priceIs, "2200", holds, null],
     [

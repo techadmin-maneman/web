@@ -199,6 +199,7 @@ export function PriceBoxes(props: {
           <NumberInput
             {...amount}
             {...said("amount")}
+            type="text"
             aria-label={copy.amount}
             width="amount"
             inputMode="numeric"
