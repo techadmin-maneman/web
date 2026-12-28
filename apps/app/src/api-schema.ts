@@ -1884,16 +1884,11 @@ export interface paths {
             };
             responses: {
                 /** @description Under way again */
-                200: {
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                        };
-                    };
+                    content?: never;
                 };
                 /** @description invalid_request */
                 400: {

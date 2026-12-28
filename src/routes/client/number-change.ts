@@ -69,7 +69,7 @@ const numberChangeRestoreRoute = clientRoute({
     },
   },
   responses: {
-    200: { description: "Under way again", ...json(z.object({ ok: z.literal(true) }).strict()) },
+    204: { description: "Under way again" },
     404: errorResponse("not_found: no change of theirs that they withdrew"),
     409: errorResponse("not_changeable: another was begun since, or its codes have run out"),
     ...signedIn,
@@ -121,7 +121,7 @@ function registerWithdrawing(app: App): void {
       audit: clientAudit(personId, c.var.requestId, { action: "number_change.restore" }),
       now: c.var.deps.now(),
     });
-    return restored === "restored" ? c.json({ ok: true } as const, 200) : refuse(c, restored);
+    return restored === "restored" ? c.body(null, 204) : refuse(c, restored);
   });
 }
 

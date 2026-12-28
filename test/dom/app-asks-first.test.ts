@@ -346,7 +346,7 @@ describe("a change of number withdrawn", () => {
 
   it("is put back by Undo", async () => {
     await withdraw();
-    answers = [Response.json({ ok: true })];
+    answers = [new Response(null, { status: 204 })];
     await press(SAID.undo);
     expect(sent).toEqual(["DELETE /api/number-change", RESTORE]);
     await goes(copy.withdrawn);

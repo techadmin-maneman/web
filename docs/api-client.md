@@ -2460,25 +2460,7 @@ Request body:
 }
 ```
 
-**200**: Under way again
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "ok": {
-      "type": "boolean",
-      "enum": [
-        true
-      ]
-    }
-  },
-  "required": [
-    "ok"
-  ],
-  "additionalProperties": false
-}
-```
+**204**: Under way again
 
 **400**: invalid_request
 

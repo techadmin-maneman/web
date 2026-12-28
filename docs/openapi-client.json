@@ -10375,27 +10375,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Under way again",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ok": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    }
-                  },
-                  "required": [
-                    "ok"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
+          "204": {
+            "description": "Under way again"
           },
           "400": {
             "description": "invalid_request",

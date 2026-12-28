@@ -281,20 +281,19 @@ describe("a number change", () => {
       send(client, "POST", "/api/number-change/restore", { request_id: requestId });
     const withdraw = () => send(client, "DELETE", "/api/number-change");
     const later = (ms: number) => {
-      deps.now = () => new Date(NOW.getTime() + ms);
+      client = appFor("local", { ...deps, now: () => new Date(NOW.getTime() + ms) }, {}, "client");
     };
 
     it("goes on where it was: its codes still to enter, or waiting for ops, once", async () => {
       const { body } = await start();
       await withdraw();
-      const back = await restore(body.request_id);
-      expect([back.status, await back.json()]).toEqual([200, { ok: true }]);
+      expect((await restore(body.request_id)).status).toBe(204);
       expect((await verify(body.request_id, "old", codeTo(OLD))).status).toBe(200);
       await verify(body.request_id, "new", codeTo(NEW));
       await withdraw();
       // Both numbers proven, the codes' time no longer matters.
       later(24 * 3_600_000);
-      expect((await restore(body.request_id)).status).toBe(200);
+      expect((await restore(body.request_id)).status).toBe(204);
       const waiting = await (await send(ops, "GET", "/api/number-changes")).json<{ changes: unknown[] }>();
       expect(waiting.changes).toHaveLength(1);
       expect((await restore(body.request_id)).status).toBe(404);
