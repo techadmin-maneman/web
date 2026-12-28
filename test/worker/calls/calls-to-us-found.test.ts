@@ -67,11 +67,11 @@ describe("the place a look got to", () => {
     ["the minute has one ask left", 1],
   ])("stays where %s, and the next look has all of it", async (_, asks) => {
     line.listed = lists(80, -DAY + 1, 0);
-    const { heard } = line.provider;
-    line.provider.heard = (asked) => (asks > 1 && asked.page === 2 ? Promise.resolve(null) : heard(asked));
+    const provider = { ...line.provider };
+    line.provider.heard = (asked) => (asks > 1 && asked.page === 2 ? Promise.resolve(null) : provider.heard(asked));
     expect(await line.looks(0, asks)).toBe("later");
     expect([await place(), await found()]).toEqual([null, 50]);
-    line.provider.heard = heard;
+    line.provider.heard = (asked) => provider.heard(asked);
     expect(await line.looks(15)).toBe("looked");
     expect([await place(), await found()]).toEqual([after(15).toISOString(), 80]);
   });
@@ -98,10 +98,10 @@ it("keeps the place a later look got to while an earlier one was still reading",
 });
 
 it("says nothing of how far the list of another agent was gone through", async () => {
-  const { heard } = line.provider;
+  const provider = { ...line.provider };
   line.provider.heard = async (asked) => {
     await run("UPDATE call_agents SET agent_id = 'agent-2' WHERE agent_id = 'agent-1'");
-    return heard(asked);
+    return provider.heard(asked);
   };
   await line.looks(0);
   expect(await all("SELECT agent_id, heard_to FROM call_agents")).toEqual([{ agent_id: "agent-2", heard_to: null }]);
