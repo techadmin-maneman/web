@@ -3,7 +3,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { keepLateYes, type KnownOfIt } from "../../../src/domain/calls/late-yeses.ts";
+import { letGoOfCalls } from "../../../src/domain/calls/calls-heard.ts";
+import { callNotKept, keepLateYes, type KnownOfIt } from "../../../src/domain/calls/late-yeses.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import { fakeDependencies, fakeQueue } from "../basics.ts";
@@ -159,4 +160,32 @@ describe("keeping it", () => {
     await kept;
     expect(await rows()).toEqual([]);
   });
+});
+
+it("is let go of once its call is settled on nobody and Care were told, and not before", async () => {
+  const told = NOW.toISOString();
+  await run(
+    `INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at, settled_at) VALUES ('open', 'bolna', 'a', ?1, NULL),
+       ('untold', 'bolna', 'b', ?1, ?1), ('told', 'bolna', 'c', ?1, ?1)`,
+    told,
+  );
+  await run(
+    `INSERT INTO late_yeses (call_id, what, starts_at, asked_at) SELECT id, 'demo', ?1, ?2 FROM calls_to_us`,
+    ...[FRIDAY_AT, told],
+  );
+  for (const [id, at] of [
+    ["open", told],
+    ["untold", null],
+    ["told", told],
+  ] as const) {
+    await run(
+      `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at, told_at) VALUES (?1, ?2, 'Call them.', 1, ?3, ?3, ?4)`,
+      ...[id, callNotKept(id), told, at],
+    );
+  }
+  await letGoOfCalls(env.DB, at(60));
+  const { results } = await env.DB.prepare("SELECT call_id AS id FROM late_yeses ORDER BY call_id").all<{
+    id: string;
+  }>();
+  expect(results.map(({ id }) => id)).toEqual(["open", "untold"]);
 });

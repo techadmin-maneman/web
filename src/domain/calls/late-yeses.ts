@@ -59,6 +59,17 @@ export const answeredInTime = (
     .bind(callId, startsAt, askedAt)
     .run();
 
+/** Whether Care were told of the call `call` by an alert, open or resolved. */
+const toldOf = (call: string): string =>
+  `EXISTS (SELECT 1 FROM alerts WHERE key = '${callNotKept("")}' || ${call} AND told_at IS NOT NULL)`;
+
+/** Lets go of those of calls to us that are settled on nobody, once Care were told: no task can be made of one. */
+export const letGoOfTold = (db: D1Database): D1PreparedStatement =>
+  db.prepare(
+    `DELETE FROM late_yeses WHERE EXISTS (SELECT 1 FROM calls_to_us h WHERE h.id = call_id AND h.settled_at IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = call_id) AND ${toldOf("call_id")}`,
+  );
+
 interface Keeping {
   readonly db: D1Database;
   readonly alertOnce: AlertOnce;
