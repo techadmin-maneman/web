@@ -1,4 +1,4 @@
-/* A person's initials (./Initials.tsx): a square on the shade, or the app's own look (./base.css). */
+/* A person's initials (./Initials.tsx): a circle on the shade, or the app's own look (./base.css). */
 
 @layer base, ui;
 
@@ -21,5 +21,17 @@
     width: var(--initials-small-size);
     height: var(--initials-small-size);
     font-size: var(--initials-small-type);
+  }
+
+  /* What is no person: a square, as wide as the initials a page is headed by. */
+  .lead {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--initials-size);
+    height: var(--initials-size);
+    border-radius: var(--radius-card);
+    background: var(--ui-tint);
+    color: var(--ui-text);
   }
 }

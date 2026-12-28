@@ -96,10 +96,10 @@
        Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
     --initials-text: initial;
-    --initials-size: calc(var(--fs-16) * 3);
-    --initials-type: var(--fs-24);
-    --initials-small-size: calc(var(--fs-16) * 2.25);
-    --initials-small-type: var(--fs-14);
+    --initials-size: calc(var(--fs-16) * 2.75);
+    --initials-type: var(--fs-16);
+    --initials-small-size: calc(var(--fs-16) * 1.75);
+    --initials-small-type: calc(var(--fs-16) * 0.625);
     /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, unless the app's look
        draws its own. Unset where they read another role. */
     --progress-done: initial;
