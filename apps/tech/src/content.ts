@@ -583,6 +583,7 @@ export const capture = localised({
   before: "Before photos",
   after: "After photos",
   retake: "Retake",
+  removed: "Photo removed",
   /** Not drawn: what a screen reader calls a tile, a tap on which takes that angle again. */
   retakeAngle: (angle: string) => `Take ${angle} again`,
   take: "Take photo",
@@ -636,6 +637,7 @@ export const capture = localised({
 /** The six in-job steps (board B), and the hair profile no board draws, in the order the API runs them. */
 export const steps = localised({
   back: "Back",
+  cancel: "Cancel",
   of: (done: number, total: number) => `${String(done)} of ${String(total)}`,
   place: (at: number, total: number) => `Step ${String(at)} of ${String(total)}`,
   // Each step named as the plan names it (../visit/engine.ts), as the prototype heads them.
@@ -911,6 +913,7 @@ export const steps = localised({
     photosSent: (count: number) => `${String(count)} sent`,
     /** A one visit closed as done texts the client the payment link. */
     sendLinkAndClose: "Send link and close",
+    sureLink: "Send link and close?",
     // The board draws Done chosen already; nothing is chosen for the technician here. What the dim Next waits on, as
     // the prototype words it.
     choose: "Pick a result",
@@ -1665,7 +1668,7 @@ export const kit = localised({
     today: (time: string) => `Today, ${time}`,
     withOps: "With ops",
     cancel: "Cancel request",
-    cancelled: "Request cancelled.",
+    cancelled: "Request cancelled",
   },
   /** What ops sent: the kit, or items. */
   arriving: {
@@ -1703,6 +1706,7 @@ export const kit = localised({
     /** "Sent 9 Nov" */
     sent: (date: string) => `Sent ${date}`,
     reportMissing: "Report missing",
+    sureMissing: (count: number) => `Report ${String(count)} missing?`,
     /** Part of a hair system's pieces in hand, the rest still on the way. */
     restToCome: (count: number) => `Receive ${String(count)} scanned · the rest to come`,
     scanned: (count: number, of: number) => `${String(count)} of ${String(of)} scanned`,
@@ -1750,7 +1754,15 @@ export const kit = localised({
     line: (date: string) => `Old hair patch, removed ${date}`,
     handBack: (count: number) => `Hand back ${String(count)} ${count === 1 ? "hair patch" : "hair patches"}`,
   },
-  expired: { handBack: "Hand back expired stock", word: "Expired", recalledWord: "Recalled" },
+  expired: {
+    handBack: "Hand back expired stock",
+    /** "Hand back 3 bottles of Solvent?" */
+    sure: (amount: string, item: string) => `Hand back ${amount} of ${item}?`,
+    /** More than one item, by how many. */
+    sureItems: (count: number) => `Hand back ${String(count)} items?`,
+    word: "Expired",
+    recalledWord: "Recalled",
+  },
   handedBack: "Handed back.",
 } as const);
 

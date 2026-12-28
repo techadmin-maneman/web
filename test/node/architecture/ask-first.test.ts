@@ -16,6 +16,9 @@ const CALLS: Readonly<Partial<Record<Act, readonly string[]>>> = {
   "add-on.remove": ["removeAddOn"],
   "advance.send": ["sendAdvance"],
   "demo.to-service": ["changeToService"],
+  "fit-today.book": ["bookFitToday"],
+  "stock.hand-back": ["handBack"],
+  "stock.missing": ["receiveTopUp"],
 };
 
 interface Screen {

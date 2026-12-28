@@ -316,3 +316,25 @@ export const recordsAsked = (page: Page): Promise<number> =>
 
 /** What one press asks of a store that never answers: the ask, and the same once more on a fresh connection. */
 export const ASKED_AGAIN = 2;
+
+/** The visit closed on the phone, as another screen's close leaves it. */
+export function closedOnPhone(page: Page): Promise<void> {
+  return page.evaluate(
+    (jobId) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("mm-tech");
+        request.onerror = () => {
+          reject(new Error("no store"));
+        };
+        request.onsuccess = () => {
+          const writing = request.result.transaction("closures", "readwrite");
+          writing.objectStore("closures").put({ job_id: jobId, at: Date.now(), outcome: null, v: 1 });
+          writing.oncomplete = () => {
+            request.result.close();
+            resolve();
+          };
+        };
+      }),
+    JOB_ID,
+  );
+}

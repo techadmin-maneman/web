@@ -1,9 +1,10 @@
 // "Can't be serviced" (docs/decisions/0406-service-your-own-patch.md): a client's own patch too worn to work on. A button
 // beneath the first task, and beneath the wait for the client to accept, then a light sheet that asks for a photograph of
-// the patch; the visit closes from it, and what the client paid for it goes back. The photograph goes up as the visit's
+// the patch; the visit closes from it, and what the client paid for it goes back, which is asked first. The photograph goes up as the visit's
 // after photograph of the hair patch. A close the API refused opens the sheet again, saying what stopped it.
 
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { Sheet } from "@maneman/ui/Sheet";
 import { StepMark } from "@maneman/ui/StepMark";
@@ -59,17 +60,29 @@ function CannotServiceSheet(props: {
   readonly onCancel: () => void;
 }) {
   const [busy, keep] = useSheetKeeps(props.onCancel);
+  const [asking, setAsking] = useState(false);
   const { job, taken, problem } = props;
+  const back = givenBack(job.badge);
+  const close = () => keep(props.onClose);
   // Only a demo changed into the service has a link, sent as its client agreed.
   const linkCloses = job.badge === "at_visit" && job.payment_link !== null;
-  const line = linkCloses ? copy.linkCloses : givenBack(job.badge);
+  const line = linkCloses ? copy.linkCloses : back;
   return (
     <Sheet
       title={copy.title}
       closeLabel={copy.dismiss}
       held={busy}
       foot={
-        <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
+        <Button
+          variant="primary"
+          size="action"
+          disabled={!taken}
+          busy={busy}
+          onClick={() => {
+            if (back === null) void close();
+            else setAsking(true);
+          }}
+        >
           {copy.close[job.badge]}
         </Button>
       }
@@ -94,6 +107,19 @@ function CannotServiceSheet(props: {
         {line !== null && <p className={typeLook("secondary", styles.body)}>{line}</p>}
         {!taken && <p className={typeLook("secondary", styles.missing)}>{copy.photoFirst}</p>}
       </div>
+      {asking && (
+        <ConfirmSheet
+          act="visit.cannot-service"
+          title={copy.title}
+          body={back}
+          yes={copy.close[job.badge]}
+          no={steps.cancel}
+          onYes={close}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
+      )}
     </Sheet>
   );
 }

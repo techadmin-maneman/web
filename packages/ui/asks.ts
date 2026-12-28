@@ -11,9 +11,14 @@ export const ASKS = {
   "add-on.remove": { surface: "tech", why: "permanent" },
   "advance.send": { surface: "tech", why: "message" },
   "demo.to-service": { surface: "tech", why: "permanent" },
+  "fit-today.book": { surface: "tech", why: "money" },
   "no-show.close": { surface: "tech", why: "permanent" },
   "sign-out": { surface: "tech", why: "permanent" },
+  "stock.hand-back": { surface: "tech", why: "stock" },
+  "stock.missing": { surface: "tech", why: "stock" },
   "unsent.delete": { surface: "tech", why: "permanent" },
+  "visit.cannot-service": { surface: "tech", why: "money" },
+  "visit.send-link": { surface: "tech", why: "message" },
 } as const satisfies Readonly<Record<string, Asks>>;
 
 /** An act that asks first. */

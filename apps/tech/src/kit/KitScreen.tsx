@@ -6,10 +6,9 @@
 import { inSkus, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { fullDate, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed } from "@maneman/ui/usePressed";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
 import { api, type Kit } from "../api.ts";
@@ -23,14 +22,14 @@ import { useSession } from "../session.ts";
 import { Arriving } from "./Arriving.tsx";
 import { DeliverySection } from "./Deliveries.tsx";
 import { Forecast } from "./Forecast.tsx";
-import { Done, NotDone, type Problem } from "./NotDone.tsx";
+import { Done, inQuestion, type Problem } from "./NotDone.tsx";
 import { Requested } from "./Requested.tsx";
 import { Tools } from "./Tools.tsx";
 import { ItemName } from "./ItemName.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
-import { sayKnown, sayNow } from "../lang/index.ts";
+import { sayKnown, sayNow, theirs } from "../lang/index.ts";
 
 type Held = Kit["held"][number];
 
@@ -128,29 +127,78 @@ const expiredLots = (kit: Kit) =>
       .map((lot) => ({ item, lot, on: fullDate(lot.expires_on ?? kit.today) })),
   );
 
-/** The pieces that came off clients, and the kit's expired stock, handed back together or apart. */
+/** One lot to hand back: how much of what, and since when. */
+const Expired = ({ item, lot, on }: ReturnType<typeof expiredLots>[number]) => (
+  <li className={styles.row}>
+    <div>
+      <p className={typeLook("secondary", classes(strong, styles.name))}>
+        {sayKnown(item.name)} {lot.lot_code} · {sayNow(inSkus(lot.quantity, item))}
+      </p>
+      <p className={typeLook("secondary", styles.note)}>{lot.recalled ? copy.held.recalled : copy.held.expired(on)}</p>
+    </div>
+    <p className={typeLook("secondary", classes(strong, styles.out))}>
+      {lot.recalled ? copy.expired.recalledWord : copy.expired.word}
+    </p>
+  </li>
+);
+
+/** The question before expired stock is handed back: its one item and how much of it, or how many items. */
+function sureOf(expired: ReturnType<typeof expiredLots>): string {
+  const items = new Set(expired.map(({ item }) => item));
+  const [only] = items;
+  if (only === undefined || items.size > 1) return copy.expired.sureItems(items.size);
+  const amount = expired.reduce((sum, { lot }) => sum + lot.quantity, 0);
+  return copy.expired.sure(inSkus(amount, only), theirs(sayKnown(only.name)));
+}
+
+/** The question before stock is handed back: the pieces that came off clients, or, with none given, the expired stock. */
+function SureReturn(props: {
+  readonly pieces: readonly string[] | null;
+  readonly expired: ReturnType<typeof expiredLots>;
+  readonly onKit: (kit: Kit) => void;
+  readonly onNo: () => void;
+}) {
+  const { pieces } = props;
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const hand = async () => {
+    setProblem(null);
+    const answer = await api.handBack({ pieces: [...(pieces ?? [])], expired: pieces === null });
+    if (answer.ok) {
+      props.onKit(answer.body);
+      return;
+    }
+    // The pieces may have gone back by one whose answer was lost: the kit then holds none of them.
+    const kit = pieces !== null && answer.status === 400 ? await api.kit() : null;
+    if (kit?.ok === true && !kit.body.returned.some((piece) => pieces?.includes(piece.piece_code)))
+      props.onKit(kit.body);
+    else setProblem({ words: copy.notDone, requestId: answer.requestId });
+  };
+  return (
+    <ConfirmSheet
+      act="stock.hand-back"
+      title={pieces === null ? sureOf(props.expired) : undefined}
+      yes={pieces === null ? copy.expired.handBack : copy.returned.handBack(pieces.length)}
+      no={copy.tools.cancel}
+      onYes={hand}
+      onNo={props.onNo}
+      {...inQuestion(problem)}
+    />
+  );
+}
+
+/** The pieces that came off clients, and the kit's expired stock, handed back apart, each asked first. */
 function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; readonly onKit: (kit: Kit) => void }) {
   const { kit, offline } = props;
   const [done, setDone] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [busy, once] = useOneAtATime();
-  const pressed = usePressed(busy);
+  const [asking, setAsking] = useState<"pieces" | "expired" | null>(null);
   const expired = expiredLots(kit);
   const pieces = kit.returned.map((piece) => piece.piece_code);
-  if (kit.returned.length === 0 && expired.length === 0) {
+  if (pieces.length === 0 && expired.length === 0) {
     return done ? <p className={typeLook("secondary", styles.status)}>{copy.handedBack}</p> : null;
   }
-  const hand = (body: { pieces: string[]; expired: boolean }) =>
-    once(async () => {
-      const answer = await api.handBack(body);
-      if (!answer.ok) {
-        setProblem({ words: copy.notDone, requestId: answer.requestId });
-        return;
-      }
-      setProblem(null);
-      setDone(true);
-      props.onKit(answer.body);
-    });
+  const ask = (what: typeof asking) => () => {
+    setAsking(what);
+  };
   return (
     <section className={styles.section} aria-labelledby="kit-returned">
       <SectionHead id="kit-returned" size="list" title={copy.returned.title} />
@@ -166,22 +214,9 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
           </li>
         ))}
         {expired.map(({ item, lot, on }) => (
-          <li key={`${item.code}/${lot.lot_code}`} className={styles.row}>
-            <div>
-              <p className={typeLook("secondary", classes(strong, styles.name))}>
-                {sayKnown(item.name)} {lot.lot_code} · {sayNow(inSkus(lot.quantity, item))}
-              </p>
-              <p className={typeLook("secondary", styles.note)}>
-                {lot.recalled ? copy.held.recalled : copy.held.expired(on)}
-              </p>
-            </div>
-            <p className={typeLook("secondary", classes(strong, styles.out))}>
-              {lot.recalled ? copy.expired.recalledWord : copy.expired.word}
-            </p>
-          </li>
+          <Expired key={`${item.code}/${lot.lot_code}`} item={item} lot={lot} on={on} />
         ))}
       </ul>
-      <NotDone problem={problem} />
       <div className={styles.buttons}>
         {kit.returned.length > 0 && (
           <Button
@@ -189,7 +224,8 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
             size="action"
             className={styles.pair}
             inPair
-            {...pressed("pieces", () => hand({ pieces, expired: false }), offline)}
+            disabled={offline}
+            onClick={ask("pieces")}
           >
             {offline ? copy.needsSignal : copy.returned.handBack(kit.returned.length)}
           </Button>
@@ -200,12 +236,25 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
             size="action"
             className={styles.pair}
             inPair
-            {...pressed("expired", () => hand({ pieces: [], expired: true }), offline)}
+            disabled={offline}
+            onClick={ask("expired")}
           >
             {offline ? copy.needsSignal : copy.expired.handBack}
           </Button>
         )}
       </div>
+      {asking !== null && (
+        <SureReturn
+          pieces={asking === "pieces" ? pieces : null}
+          expired={expired}
+          onKit={(fresh) => {
+            setAsking(null);
+            setDone(true);
+            props.onKit(fresh);
+          }}
+          onNo={ask(null)}
+        />
+      )}
     </section>
   );
 }
@@ -214,7 +263,7 @@ export function KitScreen() {
   const { offline } = useSession();
   const heading = useScreen(copy.title);
   const [loaded, retry, setAfter] = useLoad(api.kit);
-  // What became of what left the list of what is on its way, or of the request: said where they were, each time anew.
+  // What became of what left the list of what is on its way: said where they were, each time anew.
   const [said, setSaid] = useState<{ readonly words: string; readonly times: number } | null>(null);
   // A kit write that went through: the kit as it now stands.
   const written = (fresh: Kit, words: string | null = null) => {
@@ -251,14 +300,7 @@ export function KitScreen() {
         <>
           <Forecast kit={kit} />
           {kit.asked !== null && (
-            <Requested
-              asked={kit.asked}
-              today={kit.today}
-              offline={offline}
-              onCancelled={(fresh) => {
-                written(fresh, copy.requested.cancelled);
-              }}
-            />
+            <Requested asked={kit.asked} today={kit.today} offline={offline} onCancelled={written} />
           )}
           {kit.deliveries.map((delivery) => (
             <DeliverySection

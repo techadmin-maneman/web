@@ -92,6 +92,36 @@ describe("Undo", () => {
     expect(ways).toEqual(["before", "undo"]);
   });
 
+  it("is offered again as Try again where it may not have landed, until anything else is begun", async () => {
+    let again = 0;
+    const undo = () => {
+      again += 1;
+      return Promise.resolve(null);
+    };
+    act(() => {
+      say({ words: "Request cancelled", undo: () => Promise.resolve({ words: "Not sent.", undo }) });
+    });
+    const press = () =>
+      act(async () => {
+        button()?.click();
+        await new Promise((settled) => {
+          setTimeout(settled, 0);
+        });
+      });
+    await press();
+    expect([saidNow()?.words, button()?.textContent]).toEqual(["Not sent.", "Try again"]);
+    await press();
+    expect([saidNow(), again]).toEqual([null, 1]);
+
+    act(() => {
+      say({ words: "Not sent.", tone: "failed", undo });
+    });
+    act(() => {
+      writeSent()();
+    });
+    expect(saidNow()).toBeNull();
+  });
+
   it("reads the page again and says so in its app's words where that fails, but not for what this browser alone keeps", async () => {
     let reads = 0;
     const lost = () => {

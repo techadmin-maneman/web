@@ -5,12 +5,20 @@
 //   say({ words: SAID.removed, undo: putBack });
 //   say({ words: `${name}: ${refusal}`, tone: "failed", again: send });
 
+export type Undo = () => Promise<string | Unsettled | null>;
+
+/** An Undo whose write may not have landed: what to say, with Try again, which is an Undo too. */
+export interface Unsettled {
+  readonly words: string;
+  readonly undo: Undo;
+}
+
 export interface Saying {
   readonly words: string;
   /** What failed is an alert, stays longer, and has a warning's icon. */
   readonly tone?: "done" | "failed" | undefined;
   /** Puts it back, once: null when it has, or why it could not. It never rejects. */
-  readonly undo?: (() => Promise<string | null>) | undefined;
+  readonly undo?: Undo | undefined;
   /** What its Undo puts back is kept in this browser, and shown by what hears of it: nothing is read again after. */
   readonly here?: boolean | undefined;
   /** Try again, for what failed. */

@@ -319,6 +319,9 @@ export const api = {
   /** Takes the technician's request back. */
   cancelRequest: (id: string) =>
     client.post("/api/tech/kit/requests/{id}/cancel", { path: { id }, patience: PATIENCE_MS.write }),
+  /** Puts back the request taken back, where none has been asked since. */
+  restoreRequest: (id: string) =>
+    client.post("/api/tech/kit/requests/{id}/restore", { path: { id }, patience: PATIENCE_MS.write }),
   /** A kit or items received, all but what is named as not received. */
   receiveDelivery: (id: string, notReceived: Schema["TechnicianDeliveryReceipt"]["not_received"]) =>
     client.post("/api/tech/kit/deliveries/{id}/receive", {

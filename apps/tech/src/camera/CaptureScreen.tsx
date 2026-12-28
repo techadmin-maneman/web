@@ -26,9 +26,10 @@ import { useScreen } from "../lib/useScreen.ts";
 import { go } from "../route.ts";
 import { useStep } from "../steps/index.ts";
 import { isStorageFull, onStorageFull } from "../store/db.ts";
-import { dropFrame, events as queuedEvents, frames as keptFrames, keepFrame } from "../store/outbox.ts";
+import { events as queuedEvents, frames as keptFrames, keepFrame, onChange } from "../store/outbox.ts";
 import { BlankFrame, captureFrame, openCamera } from "./capture.ts";
 import { FramingGuide } from "./FramingGuide.tsx";
+import { removeFrame } from "./remove-frame.ts";
 import { Torch } from "./Torch.tsx";
 import { useThumbnails } from "./useThumbnails.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -74,24 +75,34 @@ function FullBar() {
   return full && <CameraStorageFull className={typeLook("secondary", styles.alertBar)} />;
 }
 
-/** The frames already taken: a capture interrupted resumes, and a refused set keeps what reached us. */
+/**
+ * The frames already taken: a capture interrupted resumes, and a refused set keeps what reached us. Read again as the
+ * phone's store changes, since one removed is put back by a message; the angles refused are as they were on opening.
+ */
 function useTaken(id: string, phase: Phase) {
   const [taken, setTaken] = useState<readonly TakenAngle[]>([]);
   const [refusedAngles, setRefusedAngles] = useState<readonly Angle[]>([]);
   useEffect(() => {
-    let current = true;
-    Promise.all([keptFrames(), queuedEvents()]).then(
-      ([held, queued]) => {
-        if (!current) return;
-        setTaken(anglesTaken(held, queued, id, phase));
-        setRefusedAngles(anglesRefused(held, id, phase));
-      },
-      () => {
-        // A store that will not open holds nothing taken: the capture starts at the first angle.
-      },
-    );
+    let reads = 0;
+    const read = () => {
+      reads += 1;
+      const mine = reads;
+      Promise.all([keptFrames(), queuedEvents()]).then(
+        ([held, queued]) => {
+          if (reads < 0) return;
+          if (mine === 1) setRefusedAngles(anglesRefused(held, id, phase));
+          if (mine === reads) setTaken(anglesTaken(held, queued, id, phase));
+        },
+        () => {
+          // A store that will not open holds nothing taken: the capture starts at the first angle.
+        },
+      );
+    };
+    read();
+    const stop = onChange(read);
     return () => {
-      current = false;
+      reads = -1;
+      stop();
     };
   }, [id, phase]);
   return { taken, setTaken, refusedAngles };
@@ -367,7 +378,7 @@ export function CaptureScreen({ id, phase }: { id: string; phase: Phase }) {
   const retake = (frameId: string | null) =>
     once(async () => {
       if (frameId === null) return;
-      await dropFrame(frameId);
+      await removeFrame(frameId);
       setTaken((already) => already.filter((one) => one.frameId !== frameId));
     });
 

@@ -205,7 +205,7 @@ function Act({
         busy={busy}
         onClick={once(() => void putBack(undoes))}
       >
-        {words.undo}
+        {said.tone === "failed" ? words.again : words.undo}
       </Button>
     );
   }

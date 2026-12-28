@@ -10,7 +10,7 @@ import { queuedOnPhone } from "./on-phone.ts";
 import { startedThrough, stepAction, wearsNone, writesTo, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
-const { visit, steps } = techCopy;
+const { oneVisit, visit, steps } = techCopy;
 
 /** A step of the visit: what was sent before it, and what its action says. */
 type Stop = readonly [step: Step, sentBefore: readonly Step[], action: string];
@@ -96,8 +96,22 @@ test("the action passes over a step already sent", async ({ page }) => {
   await expect(stepAction(page)).toHaveText(visit.next(visit.screens.after_photos));
 });
 
+/** Signed off already, so the close goes. */
+const signedOff = (now = new Date().toISOString()) =>
+  ({
+    state: "signed",
+    checks: null,
+    flag_text: null,
+    declined_reason: null,
+    asked_at: now,
+    asks: 1,
+    signed_at: now,
+    guarantee_days: null,
+  }) as const;
+
 test("a one visit closed as done says it sends the link", async ({ page }) => {
   const fake = await fakeTech(page);
+  fake.signOff = signedOff();
   fake.type = "consultation";
   fake.oneVisit = true;
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE, "profile", "piece");
@@ -106,6 +120,19 @@ test("a one visit closed as done says it sends the link", async ({ page }) => {
   await expect(stepAction(page)).toHaveText(steps.outcome.sendLinkAndClose);
   await page.getByRole("radio", { name: steps.outcome.partial, exact: true }).click();
   await expect(stepAction(page)).toHaveText(visit.close);
+
+  // The link goes to the client, so it is asked first.
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  const question = page.getByRole("dialog", { name: steps.outcome.sureLink });
+  await stepAction(page).click();
+  await expect(question).toContainText(oneVisit.closeNote);
+  await question.getByRole("button", { name: steps.cancel, exact: true }).click();
+  await expect(question).toHaveCount(0);
+  expect(writesTo(fake, "outcome")).toEqual([]);
+  await stepAction(page).click();
+  await question.getByRole("button", { name: steps.outcome.sendLinkAndClose }).click();
+  await expect(page).toHaveURL(/\/done$/);
+  await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
 });
 
 // Paid for in the client's app before the fit (ADR 0358): closing sends nothing, and the code was the client's.
@@ -124,18 +151,7 @@ test("a one visit paid for in the app closes with no link and no code to enter",
     paid_at: "2026-11-12T07:02:00.000Z",
     refunded: false,
   };
-  // Signed off already, so the close goes.
-  const now = new Date().toISOString();
-  fake.signOff = {
-    state: "signed",
-    checks: null,
-    flag_text: null,
-    declined_reason: null,
-    asked_at: now,
-    asks: 1,
-    signed_at: now,
-    guarantee_days: null,
-  };
+  fake.signOff = signedOff();
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE, "profile", "piece");
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();

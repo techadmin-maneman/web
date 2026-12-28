@@ -4,7 +4,7 @@
 // ask. A write no press began waits in the app's client (packages/web-kit/putting-back.ts).
 
 import { onWriteSent } from "./hold-open.ts";
-import { hush, saidNow, say, type Said } from "./say.ts";
+import { hush, saidNow, say, type Said, type Saying } from "./say.ts";
 import { forgetUndos, isUndoOut, onQuestion, undoBegun } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
@@ -33,7 +33,7 @@ function takeDown(isQuestion: boolean): void {
   const said = saidNow();
   // Why an Undo was refused is still to be read, but for a question it would cover.
   if (said === null || (said.passing !== true && said.undo === undefined)) return;
-  if (isQuestion || said.tone !== "failed") hush(said);
+  if (isQuestion || said.tone !== "failed" || said.undo !== undefined) hush(said);
 }
 
 function begins(event: Event): boolean {
@@ -105,20 +105,23 @@ async function putBack(said: Said, sends: Sends, unread: () => string): Promise<
     .then(async (why) => [why, said.here === true || (await readNow())] as const)
     .finally(ended);
   // Said even where another message has taken its place: what they asked for was not done.
-  if (refused !== null) say({ words: refused, tone: "failed", key: said.key, passing: true });
-  else {
+  if (refused !== null) {
+    const why = typeof refused === "string" ? { words: refused } : refused;
+    say({ ...why, tone: "failed", key: said.key, passing: true });
+  } else {
     hush(said);
     if (!isRead) sayUnread(unread());
   }
 }
 
-type Sends = (undo: () => Promise<string | null>) => Promise<string | null>;
+type Undone = ReturnType<NonNullable<Saying["undo"]>>;
+type Sends = (undo: () => Undone) => Undone;
 
 /**
  * An app's Undo, made once and given to `Messages`: only an app that offers one loads this. `unread` is what it says where
  * what is on screen could not be read again.
  */
-export const oneUndo = (sends: Sends, unread = () => states.failed) => ({
+export const oneUndo = (sends: Sends, unread = (): string => states.failed) => ({
   hears: hearActs,
   puts: (said: Said) => putBack(said, sends, unread),
 });

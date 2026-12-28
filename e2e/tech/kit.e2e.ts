@@ -146,6 +146,12 @@ test("reports the pieces not scanned missing, with the ones that came", async ({
   await coming.getByLabel(copy.scan.label).fill("MM-ESS-0000008-J");
   await coming.getByLabel(copy.scan.label).press("Enter");
   await coming.getByRole("button", { name: copy.coming.reportMissing }).click();
+  const question = page.getByRole("dialog", { name: copy.coming.sureMissing(1) });
+  await question.getByRole("button", { name: copy.tools.cancel }).click();
+  await expect(question).toHaveCount(0);
+  expect(writesTo(fake, "transfers/tr-1/receive")).toEqual([]);
+  await coming.getByRole("button", { name: copy.coming.reportMissing }).click();
+  await question.getByRole("button", { name: copy.coming.reportMissing }).click();
   await expect.poll(() => writesTo(fake, "transfers/tr-1/receive").length).toBe(1);
   expect(writesTo(fake, "transfers/tr-1/receive")[0]?.body).toEqual({ units: ["MM-ESS-0000008-J"], rest: "missing" });
 });
@@ -159,7 +165,7 @@ test("keeps scanning and reporting missing side by side, while the report is on 
   await coming.getByRole("button", { name: copy.scan.type }).click();
   await coming.getByLabel(copy.scan.label).fill("MM-ESS-0000008-J");
   await coming.getByLabel(copy.scan.label).press("Enter");
-  const missing = coming.getByRole("button", { name: copy.coming.reportMissing });
+  const missing = coming.getByRole("button", { name: copy.coming.reportMissing }).first();
   /** Each one's column and size, and how far below the other the second stands: a press may scroll the page. */
   const places = async () => {
     const scan = await coming.getByRole("button", { name: copy.scan.stop }).boundingBox();
@@ -174,8 +180,10 @@ test("keeps scanning and reporting missing side by side, while the report is on 
   const stood = await places();
   expect(stood.below, "on one line").toBe(0);
   await missing.click();
-  await expect(missing).toHaveAttribute("aria-busy", "true");
-  await expect(missing.locator("[class*='spinner']")).toBeVisible();
+  const report = page.getByRole("dialog").getByRole("button", { name: copy.coming.reportMissing });
+  await report.click();
+  await expect(report).toHaveAttribute("aria-busy", "true");
+  await expect(report.locator("[class*='spinner']")).toBeVisible();
   expect(await places(), "where they stood").toEqual(stood);
 });
 
@@ -333,8 +341,18 @@ test("hands back the pieces that came off, and the expired stock", async ({ page
   await page.goto("/kit");
   const back = page.getByRole("region", { name: copy.returned.title });
   await expect(back.getByRole("listitem").first()).toContainText("MM-STD-4417-B" + copy.returned.line("1 Jul"));
-  await back.getByRole("button", { name: copy.returned.handBack(1) }).click();
+  const pieces = copy.returned.handBack(1);
+  await back.getByRole("button", { name: pieces }).click();
+  const question = page.getByRole("dialog", { name: `${pieces}?` });
+  expect(await axeViolations(page)).toEqual([]);
+  await question.getByRole("button", { name: copy.tools.cancel }).click();
+  await expect(question).toHaveCount(0);
+  expect(writesTo(fake, "hand-back")).toEqual([]);
+  await back.getByRole("button", { name: pieces }).click();
+  await question.getByRole("button", { name: pieces }).click();
+  await expect(question).toHaveCount(0);
   await back.getByRole("button", { name: copy.expired.handBack }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.expired.handBack }).click();
   await expect.poll(() => writesTo(fake, "hand-back").length).toBe(2);
   expect(writesTo(fake, "hand-back").map((write) => write.body)).toEqual([
     { pieces: ["MM-STD-4417-B"], expired: false },
@@ -358,14 +376,43 @@ test("hands back once for two taps, and says it did not go through with the refe
   });
   await page.goto("/kit");
   const back = page.getByRole("region", { name: copy.returned.title });
-  const hand = back.getByRole("button", { name: copy.returned.handBack(1) });
+  await back.getByRole("button", { name: copy.returned.handBack(1) }).click();
+  const question = page.getByRole("dialog");
+  const hand = question.getByRole("button", { name: copy.returned.handBack(1) });
   await hand.click();
   // Forced, because the tap this guards against is one the technician makes whether the button takes it or not.
   await hand.click({ force: true });
-  await expect(back.getByRole("alert")).toContainText(copy.notDone);
-  await expect(back.getByRole("alert")).toContainText("kit-ref-");
+  await expect(question.getByRole("alert")).toContainText(copy.notDone);
+  await expect(question).toContainText("kit-ref-");
   expect(asked).toBe(1);
   await expect(hand).toBeVisible();
+
+  // Refused because an earlier one, whose answer was lost, took them back: the kit holds none, so it is done.
+  fake.kit = { ...fake.kit, returned: [] };
+  await hand.click();
+  await expect(question).toHaveCount(0);
+  await expect(back.getByText("MM-STD-4417-B")).toHaveCount(0);
+  expect(asked).toBe(2);
+});
+
+test("asks of expired stock by its item and how much, or by how many items", async ({ page }) => {
+  const fake = await fakeTech(page);
+  withAKit(fake);
+  const lot = { lot_code: "S-1", quantity: 200, expires_on: "2026-01-31", recalled: false, use_first: false };
+  const held = (code: string, name: string, lots: (typeof lot)[]) => ({
+    ...{ code, name, unit: "ml", sku: "bottle", sku_size: 100, quantity: 300, usable: 0, low: false, ops_told: false },
+    ...{ hair_system: false, units: [], lots },
+  });
+  const solvent = held("solvent", "Solvent", [lot, { ...lot, lot_code: "S-2", quantity: 100 }]);
+  const ask = async (title: string) => {
+    await page.goto("/kit");
+    await page.getByRole("button", { name: copy.expired.handBack }).click();
+    await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+  };
+  fake.kit = { ...fake.kit, held: [solvent] };
+  await ask("Hand back 3 bottles of Solvent?");
+  fake.kit = { ...fake.kit, held: [solvent, held("glue", "Bonding glue", [lot])] };
+  await ask(copy.expired.sureItems(2));
 });
 
 test("says its writes need signal, with none", async ({ page, context }) => {

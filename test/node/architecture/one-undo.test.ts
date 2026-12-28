@@ -107,10 +107,16 @@ const LEAVES_TO_SOS = [
 const ASKS_TO_LEAVE = ["apps/ops/src/lib/Unsaved.tsx", "packages/ui/leave-first.tsx"];
 
 describe("one Undo at a time", () => {
-  it("is offered by nothing yet: what offers one is named here", () => {
+  it("is offered by what is named here", () => {
     const offers = FRONTS.filter(({ source }) => offersUndo(source)).map(({ file }) => file);
-    // What a toast adds to its words is Try again or a button of its own: it takes no Undo.
-    expect(offers).toEqual(["packages/ui/Toast.tsx"]);
+    // What runs an Undo offers it again where its answer was lost. What a toast adds to its words is Try again or a
+    // button of its own: it takes no Undo.
+    expect(offers).toEqual([
+      "apps/tech/src/camera/remove-frame.ts",
+      "apps/tech/src/kit/Requested.tsx",
+      "packages/ui/Toast.tsx",
+      "packages/ui/one-undo.ts",
+    ]);
     const saying = (said: string) => `import { say } from "@maneman/ui/say";\nsay(${said});`;
     const offered = ['{ words: "Saved", undo: putBack }', "said", "{ ...said }", '{ words: "Saved" }'].map(saying);
     expect(offered.map(offersUndo)).toEqual([true, true, true, false]);
