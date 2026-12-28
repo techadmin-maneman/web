@@ -110,7 +110,7 @@ test("adds a person with their first role, at a place", async ({ page }) => {
   await form.getByLabel(copy.form.place).selectOption("city:Delhi");
 
   const request = posted(page, "/api/staff");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({
     email: "delhi.care@maneman.in",
     active: true,
@@ -148,7 +148,7 @@ test("reads the roles again after an add, the list and the record saying so wher
   await page.getByRole("button", { name: copy.add }).click();
   const form = page.getByRole("group", { name: copy.form.addTitle });
   await form.getByLabel(copy.form.email).fill("delhi.care@maneman.in");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
 
   // The read after the add failed: no row says its person holds nothing, and the record says the same.
   const failed = page.getByText(rolesCopy.person.failed);
@@ -187,7 +187,7 @@ test("sends someone already listed to their record, rather than adding them twic
   const email = form.getByLabel(copy.form.email);
   await email.fill("Owner@ManeMan.in");
   await expect(email).toHaveAccessibleDescription(copy.errors.already_listed);
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   expect(sent).toBe(false);
 });
 

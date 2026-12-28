@@ -515,7 +515,7 @@ test("adds a grade, and gives a technician one", async ({ page }) => {
   await page.getByRole("button", { name: copy.rates.addGrade }).click();
   const add = page.getByRole("group", { name: copy.form.addTitle });
   await add.getByRole("textbox", { name: copy.form.name, exact: true }).fill("Lead");
-  await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(copy.done.saved);
 
   await page.getByRole("button", { name: copy.technicians.open("Test technician Two") }).click();

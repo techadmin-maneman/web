@@ -213,7 +213,7 @@ test("gives a role at the kind of place it is held, saying what it adds", async 
     copy.sight.entries.money,
   );
   const request = sent(page, "POST", "/api/staff/roles");
-  await form.getByRole("button", { name: copy.person.give, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.person.give, exact: true }).click();
   expect((await request).postDataJSON()).toEqual({
     email: "gurgaon.lead@maneman.in",
     role: "city_manager",
@@ -347,7 +347,7 @@ test("says why a role was not given or taken back", async ({ page }) => {
   const record = await staffRecord(page, "owner@maneman.in");
   await record.getByRole("button", { name: copy.person.give }).click();
   const form = record.getByRole("group", { name: copy.person.give });
-  await form.getByRole("button", { name: copy.person.give, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.person.give, exact: true }).click();
   await expect(form.getByText(copy.person.errors.not_permitted)).toBeVisible();
 
   const admin = copy.person.held(BUILT_IN_ROLES.admin.name, settingsCopy.staff.national);
