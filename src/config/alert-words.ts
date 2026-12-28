@@ -306,9 +306,21 @@ export const ALERT_WORDS = {
   call_from_our_number: () =>
     'Look at how the main line is forwarded (runbook, "Calls made to us"): a call to the assistant showed a number of ' +
     "our own.",
+  call_line: (a: { readonly why: "missing" | "taken" | "refused" }) =>
+    'Look at the number set for the assistant (runbook, "Calls made to us"): the assistant does not answer it. ' +
+    {
+      missing: "The call provider's account has no such number.",
+      taken: "Another agent on the call provider's account answers it.",
+      refused: "The call provider would not link it.",
+    }[a.why],
+  call_line_held: () =>
+    'Unlink our agent at the call provider (runbook, "Calls made to us"): it still answers a number it should not.',
   calls_to_us_not_listed: () =>
-    'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour its list of the calls made to us ' +
-    "could not be gone through, so the newest are not known yet.",
+    'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour we have not been able to go ' +
+    "through its list of the calls made to us, so the newest calls are not on the console yet.",
+  call_lookup_address: () =>
+    'Look at who sent our token (runbook, "Calls made to us"): a question about a call to us came with it from an ' +
+    "address the call provider does not name, and was refused.",
   call_agent_found: (a: { readonly kind: string; readonly found: "edited" | "gone" | "twice" }) =>
     ({
       edited: `Ask who changed the kind of call “${a.kind}” at the call provider: it is being put back. Change it in Settings.`,

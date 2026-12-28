@@ -2,7 +2,7 @@
 // and what came of passing them to Care (https://www.bolna.ai/docs/post-call/execution-payload.md).
 
 import { z } from "zod";
-import type { CallsAsked, CallsHeard, HeardFrom } from "./index.ts";
+import type { CallerAsked, CallsAsked, CallsHeard, HeardFrom } from "./index.ts";
 
 /** "Always store and compare numbers in E.164 format": https://www.bolna.ai/docs/customizations/block-incoming-callers.md */
 const NUMBER = /^\+[1-9]\d{6,14}$/;
@@ -38,6 +38,30 @@ export function heardFrom({
   const from = phone?.from_number?.trim() ?? "";
   const took = (passed?.duration ?? 0) > 0 ? "taken" : "missed";
   return { mobileE164: NUMBER.test(from) ? from : null, passed: passed ? took : null, at: at ?? null };
+}
+
+/**
+ * "Bolna calls your endpoint from a fixed set of source IPs": https://www.bolna.ai/docs/tool-calling/custom-function-calls.md
+ * It says so of tools and webhooks, and nothing of the question it asks as a call comes in.
+ */
+const ITS_ADDRESSES: ReadonlySet<string> = new Set(["13.203.39.153", "13.126.9.249", "13.202.133.53"]);
+export const isItsAddress = (address: string | null): boolean => address !== null && ITS_ADDRESSES.has(address);
+
+/** "contact_number", "agent_id" and "execution_id": https://www.bolna.ai/docs/customizations/identify-incoming-callers.md */
+const Asked = z.object({
+  contact_number: z.string().nullish(),
+  agent_id: z.string().min(1).max(100),
+  execution_id: z.string().min(1).max(100),
+});
+
+/** The call it asks us about before its agent speaks; null for what is no such question. */
+export function callerAskedIn(query: Readonly<Record<string, string | undefined>>): CallerAsked | null {
+  const asked = Asked.safeParse(query);
+  if (!asked.success) return null;
+  const { contact_number: number, agent_id: agent, execution_id: id } = asked.data;
+  // A "+" left as it is in an address is read as a space.
+  const from = (number ?? "").replace(/^ /, "+").trim();
+  return { id, agent, mobileE164: NUMBER.test(from) ? from : null };
 }
 
 /** Where they are listed (https://www.bolna.ai/docs/api-reference/agent/v2/get_all_agent_executions.md). */

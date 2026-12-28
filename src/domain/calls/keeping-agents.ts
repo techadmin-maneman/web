@@ -13,6 +13,7 @@ import type { AgentKeeper, Answered, ResultChange } from "../../providers/callin
 import { ourWordsBack } from "./agent-edits.ts";
 import { versionsInCalls } from "./call-agents.ts";
 import { listCallKinds, type CallKind } from "./call-kinds.ts";
+import { callRules } from "./call-rules.ts";
 
 const TRY_AGAIN_MS = 15 * MINUTE_MS;
 /** How long a job may have a kind before another may take it: longer than any run. */
@@ -72,12 +73,11 @@ export async function filesNow(db: D1Database): Promise<(shape: CallKindShape) =
 
 /** Every kind in use that is approved, with the agent it comes to now. */
 export async function wantedAgents(db: D1Database): Promise<readonly Wanted[]> {
-  const kinds = await listCallKinds(db);
-  const filesOf = await filesNow(db);
+  const [kinds, filesOf, rules] = await Promise.all([listCallKinds(db), filesNow(db), callRules(db)]);
   return kinds.flatMap((kind) => {
     if (kind.retired !== null || kind.live === null) return [];
     const { shape, version } = kind.live;
-    return [{ kind, version, made: agentOf(kind.id, shape, filesOf(shape)) }];
+    return [{ kind, version, made: agentOf(kind.id, shape, filesOf(shape), rules) }];
   });
 }
 
@@ -129,6 +129,7 @@ const NOT_MADE = {
   next_version: null,
   asks_old: 0,
   not_heard_since: null,
+  rules_sent: null,
 } as const;
 
 /** `step_gone` is of what a step names, a version saved before for one: the agent itself is there. */
@@ -263,8 +264,11 @@ async function bringInStep(
   const live = next;
   const changes = await askOf(keeping, agent, () => keeper.resultChanges(agent, spec));
   for (const each of changes.filter(({ after }) => !after)) await change(keeping, agent, each);
+  // Which rules it goes by is not known until the answer to this is.
+  if (spec.toUs !== undefined) await keep({ rules_sent: null });
   await askOf(keeping, agent, () => keeper.goLive(agent, live));
   await keep({
+    rules_sent: spec.toUs === undefined ? null : JSON.stringify(spec.toUs),
     ...{ live_version: live, live_hash: hash, kind_version: version, synced_at: now.toISOString() },
     ...{ next_hash: null, next_version: null, not_heard_since: null, ...WELL },
   });

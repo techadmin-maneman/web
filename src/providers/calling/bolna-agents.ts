@@ -7,8 +7,20 @@ import { z } from "zod";
 import { CALL_HOURS } from "../../policy/calls.ts";
 import type { AgentSpec, AgentWords } from "../../policy/call-agents.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import type { AgentKeeper, Answered, Edited } from "./agents.ts";
+import type { AgentKeeper, Answered, Edited, LineNumber } from "./agents.ts";
 import { at, changesFrom, differences, HeldResults, isObject, withoutValues } from "./bolna-held.ts";
+import {
+  asksUsOf,
+  foundAt,
+  HeldNumbers,
+  isOfTheLine,
+  isSameId,
+  lineChanged,
+  OF_THE_LINE,
+  toolsOf,
+  withDashes,
+  type AsksUs,
+} from "./bolna-line.ts";
 import { questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "./bolna-questions.ts";
 
 const API = "https://api.bolna.ai";
@@ -45,7 +57,16 @@ const blocksOf = (words: readonly AgentWords[]): Block[] =>
     "text" in part ? { type: "text", text: part.text } : { type: "variable", scope: "execution", name: part.slot },
   );
 
-function configOf(name: string, { opening, model, voice }: AgentSpec) {
+/** What of an agent its kind does not say. */
+interface Ours {
+  readonly name: string;
+  readonly asks: AsksUs | null;
+}
+
+function configOf({ name, asks }: Ours, spec: AgentSpec) {
+  const { opening, model, voice } = spec;
+  // Whoever calls us is no voicemail, and may call at any hour.
+  const isOfOurLine = spec.toUs !== undefined;
   const synthesizer = (language: (typeof LANGUAGES)[number]) => ({
     provider: "sarvam",
     provider_config: { ...VOICES[voice], model: "bulbul:v3", language },
@@ -55,7 +76,9 @@ function configOf(name: string, { opening, model, voice }: AgentSpec) {
     agent_name: name,
     agent_welcome_message: openingOf(opening.hi),
     call_summary_enabled: true,
-    calling_guardrails: { call_start_hour: CALL_HOURS.from, call_end_hour: CALL_HOURS.to },
+    ...(isOfOurLine
+      ? asksUsOf(spec, asks)
+      : { calling_guardrails: { call_start_hour: CALL_HOURS.from, call_end_hour: CALL_HOURS.to } }),
     single_prompt_ui: false,
     tasks: [
       {
@@ -71,6 +94,7 @@ function configOf(name: string, { opening, model, voice }: AgentSpec) {
           synthesizer: { ...synthesizer("hi"), stream: true },
           input: phone,
           output: phone,
+          ...toolsOf(spec),
           multilingual_config: {
             enabled: true,
             active_language: "hi",
@@ -86,21 +110,21 @@ function configOf(name: string, { opening, model, voice }: AgentSpec) {
             ),
           },
         },
-        task_config: { call_terminate: 600, hangup_after_silence: 15, voicemail: true, auto_reschedule: false },
+        task_config: { call_terminate: 600, hangup_after_silence: 15, voicemail: !isOfOurLine, auto_reschedule: false },
       },
     ],
   };
 }
 
 /** The whole agent, its words the same in both languages: they are told which to speak. */
-function bodyOf(name: string, spec: AgentSpec) {
+function bodyOf(ours: Ours, spec: AgentSpec) {
   const spoken = { en: "Speak English.", hi: "Speak Hindi, with the English words people use." };
   const prompt = (language: (typeof LANGUAGES)[number]): Block[] => [
     { type: "text", text: `${spoken[language]}\n\n` },
     ...blocksOf(spec.words),
   ];
   return {
-    agent_config: configOf(name, spec),
+    agent_config: configOf(ours, spec),
     composition_by_language: { en: prompt("en"), hi: prompt("hi") },
   };
 }
@@ -123,18 +147,14 @@ const versionOf = (body: Body) => ({
 const LANGUAGES_AT = "tasks.0.tools_config.multilingual_config.languages";
 /**
  * What an agent of ours never has, by which it would send a talk elsewhere or say other words: one that does was given
- * it there. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
+ * it there, but for what the one that answers our line is sent. The names are the schema's (https://www.bolna.ai/docs/api-reference/agent/v2/create.md).
  */
 export const NEVER_OURS = [
   "webhook_url",
-  "ingest_source_config",
-  ...[
-    "api_tools",
-    "s2s",
-    "llm_agent.llm_config.base_url",
-    "llm_agent.llm_config.fallbacks",
-    "llm_agent.routes.routes",
-  ].map((name) => `tasks.0.tools_config.${name}`),
+  ...OF_THE_LINE,
+  ...["s2s", "llm_agent.llm_config.base_url", "llm_agent.llm_config.fallbacks", "llm_agent.routes.routes"].map(
+    (name) => `tasks.0.tools_config.${name}`,
+  ),
   // The one listener and voice, and those of each language.
   ...["tasks.0.tools_config", ...LANGUAGES.map((language) => `${LANGUAGES_AT}.${language}`)].flatMap((path) =>
     [
@@ -147,8 +167,6 @@ export const NEVER_OURS = [
 ];
 /** "base_url ... default: https://api.openai.com/v1": what an agent of ours may be given back with. */
 const ITS_DEFAULTS: readonly unknown[] = ["https://api.openai.com/v1"];
-const foundAt = (held: unknown, path: string): unknown =>
-  path.split(".").reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), held);
 /** Whether a setting that is there says nothing, as one may be given back with each of its own empty. */
 const isEmpty = (value: unknown): boolean =>
   isObject(value)
@@ -156,7 +174,7 @@ const isEmpty = (value: unknown): boolean =>
     : value === undefined || value === null || value === "" || ITS_DEFAULTS.includes(value);
 
 /** What an agent has that we never send: a tool, another way to talk, somewhere told of its calls, or a third language. */
-function addedTo(held: Readonly<Record<string, unknown>>): Edited[] {
+function addedTo(held: Readonly<Record<string, unknown>>, sent: unknown): Edited[] {
   const languages = [LANGUAGES_AT, "composition_by_language"].flatMap((path) => {
     const there = foundAt(held, path);
     const names: readonly string[] = LANGUAGES;
@@ -165,7 +183,7 @@ function addedTo(held: Readonly<Record<string, unknown>>): Edited[] {
       : [];
   });
   return [...NEVER_OURS, ...languages]
-    .filter((path) => !isEmpty(foundAt(held, path)))
+    .filter((path) => foundAt(sent, path) === undefined && !isEmpty(foundAt(held, path)))
     .map((part) => ({ part, now: withoutValues(foundAt(held, part)) }));
 }
 
@@ -235,15 +253,33 @@ function askerOf(apiKey: string, deps: VendorFetchDependencies) {
   }
   return { ask, tell };
 }
+/** The numbers on the account, and the agent that answers each. */
+const lineOf = ({ ask, tell }: ReturnType<typeof askerOf>) => ({
+  numbers: () =>
+    ask(
+      "numbers",
+      ["GET", "/phone-numbers/all"],
+      parsed(HeldNumbers, (all) => all),
+    ),
+  isSame: isSameId,
+  link: (id: string, number: LineNumber) =>
+    tell("number_link", ["POST", "/inbound/setup", { agent_id: id, phone_number_id: withDashes(number.id) }]),
+  // https://www.bolna.ai/docs/api-reference/inbound/unlink.md
+  unlink: (number: LineNumber) =>
+    tell("number_unlink", ["POST", "/inbound/unlink", { phone_number_id: withDashes(number.id) }]),
+  isThere: (id: string) => tell("agent_there", ["GET", `/v2/agent/${at(id)}`]),
+});
+
 /** `environment` is in each agent's name, so that staging and production may share an account and never touch each other's. */
 export function createBolnaAgents(
-  settings: { readonly apiKey: string; readonly environment: string },
+  settings: { readonly apiKey: string; readonly environment: string; readonly asks?: AsksUs | null },
   deps: VendorFetchDependencies,
 ): AgentKeeper {
   const ours = `maneman/${settings.environment}/`;
-  const nameOf = ({ kind }: AgentSpec) => `${ours}${kind}`;
+  const oursOf = ({ kind }: AgentSpec): Ours => ({ name: `${ours}${kind}`, asks: settings.asks ?? null });
 
-  const { ask, tell } = askerOf(settings.apiKey, deps);
+  const asker = askerOf(settings.apiKey, deps);
+  const { ask, tell } = asker;
   const logNotGiven = (of: { readonly kind: string } | { readonly agent: string }, settings: readonly string[]) => {
     if (settings.length > 0) deps.log.warn("call_agent_settings_not_given", { ...of, settings });
   };
@@ -251,7 +287,7 @@ export function createBolnaAgents(
   return {
     name: "bolna",
     carries: (spec) =>
-      JSON.stringify([bodyOf(nameOf(spec), spec), questionsOf(spec), READS_WITH, READ_AFTER_EVERY_CALL]),
+      JSON.stringify([bodyOf(oursOf(spec), spec), questionsOf(spec), READS_WITH, READ_AFTER_EVERY_CALL]),
     asks: (version) => questionsOf(version).map(({ category, name }) => `${category}/${name}`),
     list: () =>
       ask(
@@ -266,31 +302,35 @@ export function createBolnaAgents(
     make: (spec) =>
       ask(
         "agent_make",
-        ["POST", "/v3/agent", bodyOf(nameOf(spec), spec)],
+        ["POST", "/v3/agent", bodyOf(oursOf(spec), spec)],
         parsed(z.object({ agent_id: z.string().min(1) }), ({ agent_id }) => agent_id),
       ),
     save: (id, spec) =>
       ask(
         "agent_save",
-        ["POST", `/v2/agent/${at(id)}/versions`, versionOf(bodyOf(nameOf(spec), spec))],
+        ["POST", `/v2/agent/${at(id)}/versions`, versionOf(bodyOf(oursOf(spec), spec))],
         parsed(z.object({ version_id: z.string().min(1) }), ({ version_id }) => version_id),
       ),
     goLive: (id, version) => tell("agent_live", ["POST", `/v2/agent/${at(id)}/versions/${at(version)}/set_current`]),
     remove: (id) => tell("agent_remove", ["DELETE", `/v2/agent/${at(id)}`]),
+    ...lineOf(asker),
     // "Pass `null` to remove it", and only what is given is changed. No reading of an agent is said to give it back:
     // https://www.bolna.ai/docs/api-reference/agent/v3/patch_update.md
     tellNobody: (id) => tell("agent_quiet", ["PATCH", `/v3/agent/${at(id)}`, { agent_config: { webhook_url: null } }]),
     edited: (id, spec) =>
       ask("agent_read", ["GET", `/v3/agent/${at(id)}`], (given) => {
         if (!isObject(given)) return null;
-        const { agent_config, composition_by_language } = bodyOf(nameOf(spec), spec);
+        const { agent_config, composition_by_language } = bodyOf(oursOf(spec), spec);
         const notGiven: string[] = [];
-        const settings = differences(agent_config, given, "", notGiven).map(withOurs);
-        logNotGiven({ kind: spec.kind }, notGiven);
+        const settings = differences(agent_config, given, "", notGiven).filter(({ part }) => !isOfTheLine(part));
+        const known = notGiven.filter((part) => !isOfTheLine(part));
+        const line = lineChanged(agent_config, given, known);
+        logNotGiven({ kind: spec.kind }, known);
         return [
-          ...settings,
+          ...settings.map(withOurs),
+          ...line,
           ...promptsChanged(composition_by_language, given.composition_by_language),
-          ...addedTo(given),
+          ...addedTo(given, agent_config),
         ];
       }),
     resultChanges: async (id, version) => {

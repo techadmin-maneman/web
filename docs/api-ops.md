@@ -29579,6 +29579,183 @@ Request body:
 }
 ```
 
+### GET /api/call-rules
+
+What is set for the calls made to us
+
+**200**: The rules as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallRules"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/call-rules/{rule}
+
+Set one rule for the calls made to us, or empty a number
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CallRuleSet"
+}
+```
+
+**200**: The rules as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/CallRules"
+}
+```
+
+**400**: invalid_request: fields has why: value.number, no whole number; value.our_number, one that leads back to the assistant or that we answer already; or value with what is wrong with the words, as value.empty
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: not_permitted: another team has the calls made to us
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: superseded: it was set since it was read
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "superseded"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/call-weeks
 
 What each kind of AI call came to in a week, Monday to Sunday in India, beside the week before
@@ -93155,6 +93332,114 @@ Request body:
 }
 ```
 
+### CallRules
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "object",
+      "properties": {
+        "care_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until it is set: nobody is passed to Care."
+        },
+        "line_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until it is set: the assistant answers no call."
+        },
+        "away_en": {
+          "type": "string"
+        },
+        "away_hi": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "care_number",
+        "line_number",
+        "away_en",
+        "away_hi"
+      ],
+      "additionalProperties": false
+    },
+    "care_hours": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "integer"
+        },
+        "closes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false,
+      "description": "When Care are on, in minutes past midnight in India. They are set with the Care rules."
+    },
+    "mine": {
+      "type": "boolean",
+      "description": "Whether the caller may set them."
+    }
+  },
+  "required": [
+    "rules",
+    "care_hours",
+    "mine"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallRuleSet
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "value": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "A number whole, or empty for none; or the words said."
+    },
+    "was": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What it was as the change was made."
+    }
+  },
+  "required": [
+    "value",
+    "was"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CallWeek
 
 ```json
@@ -94050,6 +94335,7 @@ Request body:
         "call_kind.restore",
         "call_kind.try_again",
         "call_kind.test",
+        "call_rule.set",
         "call.review",
         "call.note",
         "call.keep_caller",

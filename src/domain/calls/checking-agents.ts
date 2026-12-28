@@ -41,6 +41,7 @@ async function forget({ db, keeper, now }: Keeping, row: AgentRow): Promise<bool
   const { meta } = await db
     .prepare(
       `UPDATE call_agents SET agent_id = NULL, live_version = NULL, live_hash = NULL, synced_at = NULL, asks_old = 0, not_heard_since = NULL,
+         rules_sent = NULL,
          next_hash = NULL, next_version = NULL, fault = NULL, fault_detail = NULL, fault_since = NULL, try_at = NULL
        WHERE kind_id = ?1 AND provider = ?2 AND agent_id IS ?3 AND (held_until IS NULL OR held_until <= ?4)
          AND live_hash IS ?5 AND next_hash IS ?6`,
