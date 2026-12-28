@@ -1,15 +1,15 @@
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
 import { answerTheWorker } from "@maneman/web-kit/mid-act";
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, Suspense, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { applyTheme, keptTheme } from "./lib/theme.ts";
 import { AppBoundary } from "./frame/ErrorBoundary.tsx";
-import { ActionTips } from "@maneman/ui/ActionTips";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { IconActions, UndoOut } from "@maneman/ui/icon-actions";
-import { useUndoOut } from "@maneman/ui/one-undo";
+import { useUndoOut } from "@maneman/ui/undo-out";
 import "./styles/global.css";
 
 reportUncaughtErrors();
@@ -19,6 +19,9 @@ refuseSecondTaps();
 if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.
 applyTheme(keptTheme());
+
+/** Beside the first page, which is drawn without waiting for the words of its icons. */
+const ActionTips = lazyScreen(() => import("@maneman/ui/ActionTips").then((module) => module.ActionTips));
 
 /** Every button of the console waits while an Undo is on its way. */
 function WaitsForUndo({ children }: { readonly children: ReactNode }) {
@@ -36,8 +39,10 @@ createRoot(root).render(
         <WaitsForUndo>
           <App />
         </WaitsForUndo>
+        <Suspense fallback={null}>
+          <ActionTips />
+        </Suspense>
       </AppBoundary>
-      <ActionTips />
     </IconActions.Provider>
   </StrictMode>,
 );

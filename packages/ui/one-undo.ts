@@ -3,9 +3,9 @@
 // nothing else begins. Every press of the app passes here, before what was pressed hears it, so no form or list has to
 // ask. A write no press began waits in the app's client (`anew`, packages/web-kit/api.ts).
 
-import { useSyncExternalStore } from "react";
 import { onWriteSent } from "./hold-open.ts";
 import { hush, saidNow } from "./say.ts";
+import { forgetUndos, isUndoOut, onQuestion } from "./undo-out.ts";
 import { onTopmost } from "./useModal.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
@@ -21,14 +21,8 @@ const CHOOSES: Readonly<Record<string, string>> = {
   " ": "[role=listbox], [role=option]",
 };
 
-const undos = new Set<symbol>();
-const listeners = new Set<() => void>();
-const tell = () => {
-  for (const listener of listeners) listener();
-};
-
 /** Something is begun: what a row said goes, its Undo with it, and never lies over a question. */
-export function actBegun(isQuestion = false): void {
+function actBegun(isQuestion = false): void {
   if (isUndoOut() && !isQuestion) return;
   takeDown(isQuestion);
 }
@@ -39,26 +33,6 @@ function takeDown(isQuestion: boolean): void {
   if (said === null || (said.passing !== true && said.undo === undefined)) return;
   if (isQuestion || said.tone !== "failed") hush(said);
 }
-
-/** An Undo as it is pressed; what it gives back is called once the page has read again. */
-export function undoBegun(): () => void {
-  const mine = Symbol("undo");
-  undos.add(mine);
-  tell();
-  return () => {
-    if (undos.delete(mine)) tell();
-  };
-}
-
-const isUndoOut = () => undos.size > 0;
-const join = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-/** Whether an Undo is on its way, for the buttons that then wait (`UndoOut`, ./icon-actions.ts). */
-export const useUndoOut = () => useSyncExternalStore(join, isUndoOut, isUndoOut);
 
 function begins(event: Event): boolean {
   const { target, type } = event;
@@ -99,12 +73,15 @@ export function hearActs(): () => void {
   const stopWriting = onWriteSent(() => {
     if (!isUndoOut()) takeDown(false);
   });
+  const stopAsking = onQuestion(() => {
+    actBegun(true);
+  });
   return () => {
     for (const type of types) window.removeEventListener(type, heard, true);
     stopOpening();
     stopWriting();
+    stopAsking();
     // The app has gone, a session's end say: what it left on its way holds nothing in the next.
-    undos.clear();
-    tell();
+    forgetUndos();
   };
 }

@@ -40,5 +40,9 @@ first, a rule's Reset.
 - Where the read after an Undo fails, the page shows the value from before it, and the next save of that record sends that, as
   after a save whose answer is lost.
 - Each tab has its own Undo, and an Undo can write over a colleague's change of the same moments, as a save can.
+- What hears the presses loads with the messages (`packages/ui/one-undo.ts`), as no Undo is offered before them; what buttons
+  and questions need is apart, in each app's first script (`packages/ui/undo-out.ts`). The words of the
+  console's icons now load beside its first page, which keeps the first load within its 175 KB
+  ([0295](0295-the-consoles-first-load.md)).
 - Tests: `test/dom/ui-one-undo.test.ts`, `test/dom/ui-undo.test.ts`, `test/dom/ui-undo-random.test.ts`,
   `test/node/front-ends/web-kit-api.test.ts`.

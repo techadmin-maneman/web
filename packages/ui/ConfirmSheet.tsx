@@ -25,10 +25,10 @@ import {
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
-import { actBegun } from "./one-undo.ts";
 import { QuestionPlace, type PlacedQuestion } from "./question-place.ts";
 import { Refusal } from "./Refusal.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
+import { questionPlaced } from "./undo-out.ts";
 import { strong, typeLook } from "./type.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -223,9 +223,7 @@ export function ConfirmSheet({
   const place = useContext(QuestionPlace);
   const Place = place ?? InSheet;
   const [nth] = useState(nextAsked);
-  useLayoutEffect(() => {
-    actBegun(true);
-  }, []);
+  useLayoutEffect(questionPlaced, []);
   const leaving = leaves ? { "data-leaves": "" } : {};
   const safe = useRef<HTMLButtonElement>(null);
   const [isGoing, once] = useOneAtATime();
