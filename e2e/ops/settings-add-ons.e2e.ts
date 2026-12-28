@@ -213,7 +213,7 @@ test.describe("add-ons in Settings", () => {
       },
       "POST /api/prices": (route) => {
         sent.push("price");
-        return json({ prices: PRICE_ROWS })(route);
+        return json({ prices: PRICE_ROWS, replaced: null })(route);
       },
     });
     const panel = panelOf(page, "Dye");
@@ -259,7 +259,7 @@ test.describe("add-ons in Settings", () => {
     await open(page, "/settings/services", {
       "GET /api/services": json(SET),
       "POST /api/add-ons/dye/services/replacement/standard/minutes": json(SET),
-      "POST /api/prices": json({ prices: PRICE_ROWS }),
+      "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }),
     });
     // Named by its own panel's add-on, as each panel has one.
     await panelOf(page, "Dye")
@@ -324,7 +324,7 @@ test.describe("add-ons in Settings", () => {
     await open(page, "/settings/services", {
       "GET /api/services": adding.read,
       "POST /api/add-ons/dye/services/replacement/standard/minutes": adding.write,
-      "POST /api/prices": json({ prices: PRICE_ROWS }),
+      "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }),
     });
     const panel = panelOf(page, "Dye");
     await panel.getByRole("button", { name: copy.addVisit }).click();
