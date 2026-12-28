@@ -269,7 +269,11 @@ const lineOf = ({ ask, tell }: ReturnType<typeof askerOf>) => ({
     tell("number_unlink", ["POST", "/inbound/unlink", { phone_number_id: withDashes(number.id) }]),
   // By the list, as Bolna names no answer for one agent it does not have. No list is no word of the agent.
   isThere: async (id: string): Promise<Answered<null>> => {
-    const listed = await ask("agent_there", ["GET", "/v2/agent/all"], parsed(Listed, (all) => all));
+    const listed = await ask(
+      "agent_there",
+      ["GET", "/v2/agent/all"],
+      parsed(Listed, (all) => all),
+    );
     if (listed.state === "gone") return { state: "refused", code: "404" };
     if (listed.state !== "done") return listed;
     return listed.value.some((agent) => isSameId(agent.id, id)) ? { state: "done", value: null } : { state: "gone" };
