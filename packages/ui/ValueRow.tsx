@@ -3,7 +3,7 @@
 //
 //   <ValueRow kind="money" label={copy.cost} paise={tool.cost_paise} mayChange={mayChange} save={saveCost} />
 
-import { rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { rupees, rupeesTyped, withoutCommas } from "@maneman/web-kit/money";
 import { useContext, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { InDrawer } from "./Drawer.tsx";
@@ -129,7 +129,7 @@ export function ValueRow(props: ValueRowProps) {
       value={shown}
       unit={props.kind === "figure" ? props.unit : undefined}
       start={() => typed}
-      save={isAmount ? (given) => save(given.replaceAll(",", "")) : save}
+      save={isAmount ? (given) => save(withoutCommas(given)) : save}
       isNew={props.isNew ?? false}
       undo={props.undo}
       rereads={props.rereads}
