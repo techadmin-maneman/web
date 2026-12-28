@@ -24,7 +24,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { firstPriceDay } from "../../policy/prices.ts";
 import { ADD_ON_VISITS, type AddOnItem, type AddOnVisit } from "../../policy/add-ons.ts";
 import { isOffered } from "../../policy/services.ts";
-import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
+import { auditStatementWhen, type AuditActor, type AuditEntry } from "../platform/audit.ts";
 import { serviceOf } from "../booking/services.ts";
 import { amountOf, priceFrom, priceInForce, type Price } from "./price-lookup.ts";
 
@@ -288,7 +288,13 @@ async function toTakeBack(
   return row.valid_from <= today ? "not_to_come" : held;
 }
 
-/** Taking a row back: its audit entry, holding what it would have been, then the delete. */
+/** Holds where the statement before it in the batch changed its one row, so each hangs on the first. */
+const LANDED = { sql: "changes() = 1", binds: [] } as const;
+
+/**
+ * Taking a row back: the delete, of the row as it was read alone, then its audit entry, holding what it would have been.
+ * A price somebody else set between the read and the write stays, and the batch then writes nothing.
+ */
 function takingBack(db: D1Database, row: PriceRowKey, held: HeldPrice, write: PriceWrite): D1PreparedStatement[] {
   const entry: AuditEntry = {
     surface: "ops",
@@ -303,19 +309,27 @@ function takingBack(db: D1Database, row: PriceRowKey, held: HeldPrice, write: Pr
     },
   };
   return [
-    auditStatement(db, entry, write.now),
     db
-      .prepare("DELETE FROM price_book WHERE item = ?1 AND tier = ?2 AND valid_from = ?3")
-      .bind(row.item, row.tier, row.valid_from),
+      .prepare(
+        `DELETE FROM price_book WHERE item = ?1 AND tier = ?2 AND valid_from = ?3
+         AND amount_ex_gst = ?4 AND gst_percent = ?5 AND amount_paise IS ?6`,
+      )
+      .bind(row.item, row.tier, row.valid_from, held.amount_ex_gst, held.gst_percent, held.amount),
+    auditStatementWhen(db, entry, write.now, LANDED),
   ];
 }
 
 /**
  * Setting a price: its audit entry, from what the item costs today, then the row. A second write for the same day
  * corrects that day's figure rather than adding a row beside it. Exported for a batch that does more: an add-on added
- * with its first price.
+ * with its first price. `when` holds it to what stands before it in the batch.
  */
-export async function setting(db: D1Database, price: PriceChange, write: PriceWrite): Promise<D1PreparedStatement[]> {
+export async function setting(
+  db: D1Database,
+  price: PriceChange,
+  write: PriceWrite,
+  when: Parameters<typeof auditStatementWhen>[3] = { sql: "true", binds: [] },
+): Promise<D1PreparedStatement[]> {
   const was = await priceOf(db, price.item, { on: indiaDate(write.now), tier: price.tier });
   const entry: AuditEntry = {
     surface: "ops",
@@ -331,11 +345,11 @@ export async function setting(db: D1Database, price: PriceChange, write: PriceWr
     },
   };
   return [
-    auditStatement(db, entry, write.now),
+    auditStatementWhen(db, entry, write.now, when),
     db
       .prepare(
         `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, amount_paise, valid_from)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() = 1
          ON CONFLICT (item, tier, valid_from) DO UPDATE SET
            amount_ex_gst = excluded.amount_ex_gst, gst_percent = excluded.gst_percent, amount_paise = excluded.amount_paise`,
       )
@@ -362,8 +376,8 @@ export async function withdrawPrice(
 ): Promise<"withdrawn" | "not_found" | "not_to_come"> {
   const held = await toTakeBack(db, input.row, indiaDate(input.now));
   if (typeof held === "string") return held;
-  await db.batch(takingBack(db, input.row, held, input));
-  return "withdrawn";
+  const [gone] = await db.batch(takingBack(db, input.row, held, input));
+  return gone?.meta.changes === 1 ? "withdrawn" : "not_found";
 }
 
 /**
@@ -394,6 +408,7 @@ export async function correctPrice(
 ): Promise<"corrected" | "not_found" | "not_to_come"> {
   const held = await toTakeBack(db, input.was, indiaDate(input.now));
   if (typeof held === "string") return held;
-  await db.batch([...takingBack(db, input.was, held, input), ...(await setting(db, input.price, input))]);
-  return "corrected";
+  const replacing = await setting(db, input.price, input, LANDED);
+  const [gone] = await db.batch([...takingBack(db, input.was, held, input), ...replacing]);
+  return gone?.meta.changes === 1 ? "corrected" : "not_found";
 }

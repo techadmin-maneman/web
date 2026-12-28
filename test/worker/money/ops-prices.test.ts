@@ -12,7 +12,7 @@ import { aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { lateFeeOn, priceOf } from "../../../src/domain/money/price-book.ts";
+import { correctPrice, lateFeeOn, priceOf, withdrawPrice } from "../../../src/domain/money/price-book.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { POST, auditFor } from "../ops/ops-settings-fixtures.ts";
 
@@ -317,4 +317,38 @@ describe("withdrawing a price still to come", () => {
     expect((await act()).status).toBe(200);
     expect(await october()).not.toBe(250_000);
   });
+
+  it.each([
+    ["withdrawn", withdrawPrice],
+    ["corrected", correctPrice],
+  ] as const)(
+    "is not %s where another's price lands between the look and the write, and nothing is logged",
+    async (_name, act) => {
+      const theirs = () => post("/api/prices", { ...OCTOBER, amount: 270_000 });
+      const db = {
+        prepare: (sql: string) => env.DB.prepare(sql),
+        batch: async (writes: D1PreparedStatement[]) => {
+          await theirs();
+          return env.DB.batch(writes);
+        },
+      } as unknown as D1Database;
+      await post("/api/prices", OCTOBER);
+      const row = { ...DAY, holds: HELD };
+      const price = { ...OCTOBER, amount: 240_000 };
+      const actor = { kind: "staff", id: "ops@maneman.test" } as never;
+      const logged = async () =>
+        (await env.DB.prepare("SELECT count(*) AS n FROM audit_log WHERE action LIKE 'price.%'").first<{ n: number }>())
+          ?.n;
+      const before = (await logged()) ?? 0;
+      const now = { actor, requestId: "r", now: new Date("2026-09-16T06:30:00.000Z") };
+      expect(await act(db, { ...now, row, was: row, price } as never)).toBe("not_found");
+      expect(await logged()).toBe(before + 1);
+      const held = await env.DB.prepare(
+        "SELECT amount_paise FROM price_book WHERE item = 'service' AND valid_from = ?1",
+      )
+        .bind(DAY.valid_from)
+        .all<{ amount_paise: number }>();
+      expect(held.results).toEqual([{ amount_paise: 270_000 }]);
+    },
+  );
 });
