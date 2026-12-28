@@ -20,7 +20,7 @@ import {
 } from "./fixtures/cohorts.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { answer, CLIENT, fails, json, type Answer, type Answers, type OpsReply } from "./fixtures.ts";
-import { clientRoutes, openClient } from "./clients-fixtures.ts";
+import { clientRoutes, offItsWords, openClient } from "./clients-fixtures.ts";
 import { chooseDays } from "./period.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
@@ -546,6 +546,7 @@ for (const size of [
     const named = `${siteUse.recording}${siteUse.recordingOf("Entered a pincode", "")}`.trimEnd();
     const recording = page.getByRole("link", { name: named });
     await expect(recording).toHaveAttribute("href", RECORDING);
+    expect(await offItsWords(recording)).toBeLessThanOrEqual(1);
     await expect(recording).toHaveAttribute("target", "_blank");
     await expect(page.getByRole("link", { name: siteUse.posthog, exact: true })).toHaveAttribute("href", PERSON);
     // Last on the tab, after Lead and Invite: it waits on PostHog, so nothing above it moves when it lands.

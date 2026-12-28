@@ -33,20 +33,6 @@
     gap: var(--sp-8);
   }
 
-  /* Its finger square reaches past the value's line into the row's own room. */
-  .change {
-    --change-height: var(--small-height);
-
-    margin-block: calc((var(--sp-20) - var(--change-height)) / 2);
-  }
-
-  /* An icon's square under a finger, on a wide screen too (./button.module.css). */
-  @media (pointer: coarse) {
-    .change {
-      --change-height: var(--tap);
-    }
-  }
-
   .row {
     display: grid;
     grid-template-columns: var(--setting-label-width) minmax(0, 1fr);

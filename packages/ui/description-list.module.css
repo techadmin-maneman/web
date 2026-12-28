@@ -64,9 +64,11 @@
     color: var(--status-error);
   }
 
+  /* A finger's square reaches past the words' line into the row's own room, so the line is no higher for it. */
   .action {
     grid-column: 3;
     align-self: center;
+    margin-block: calc(-1 * var(--sp-12));
   }
 
   /* A side column's. */

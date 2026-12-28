@@ -221,7 +221,6 @@ function ReadingRow(props: {
       ref={props.changeButton}
       variant="secondary"
       size="small"
-      className={styles.change}
       icon={VERBS.change}
       aria-label={`${props.words.change} ${props.label}`}
       aria-describedby={valueId}
