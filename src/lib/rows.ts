@@ -241,6 +241,7 @@ export interface Rows {
     readonly held_until: string | null;
     readonly heard_to: string | null;
     readonly not_listed_since: string | null;
+    readonly rules_sent: string | null;
   };
   readonly call_asks: {
     readonly id: string;

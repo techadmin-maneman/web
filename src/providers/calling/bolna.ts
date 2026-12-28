@@ -9,13 +9,15 @@ import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
 import { SAID_RESULTS, SPOKE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
+import { CARE_AWAY, CARE_THERE } from "../../policy/words-to-us.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import { callsHeardIn, callsToUsAt, HeardFields, heardFrom } from "./bolna-heard.ts";
+import { callerAskedIn, callsHeardIn, callsToUsAt, HeardFields, heardFrom, isItsAddress } from "./bolna-heard.ts";
 import { isStopHeard } from "./bolna-held.ts";
 import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY, TO_US_KEYS } from "./bolna-questions.ts";
 import type {
   AgentsInUse,
   AgentVersion,
+  CallerLookup,
   CallingProvider,
   CallNow,
   CallToPlace,
@@ -286,6 +288,20 @@ const namedAs = (firstName: string | null) => ({
   comma_name: firstName === null ? "" : `, ${firstName}`,
 });
 
+/**
+ * "Each top-level key" of what we answer is a variable of the agent's words:
+ * https://www.bolna.ai/docs/customizations/identify-incoming-callers.md
+ */
+const CALLERS: CallerLookup = {
+  isItsAddress,
+  read: callerAskedIn,
+  answer: ({ firstName, about, isCareThere }) => ({
+    ...namedAs(firstName),
+    about,
+    care: isCareThere ? CARE_THERE : CARE_AWAY,
+  }),
+};
+
 type AskBolna = (step: string, path: string, body?: unknown) => ReturnType<typeof vendorFetch>;
 const read = async (response: Response): Promise<unknown> => response.json().catch(() => null);
 
@@ -337,6 +353,7 @@ export function createBolnaCalling(
 
   return {
     name: "bolna",
+    callers: CALLERS,
     kindsReady: async () => (await deps.agents()).map(({ kind }) => kind),
     hearsStop: async (kind) => {
       const agent = (await deps.agents()).find((each) => each.kind === kind);

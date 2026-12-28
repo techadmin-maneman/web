@@ -725,7 +725,7 @@ Indexes:
 
 The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 
-Made by `0334_call_agents.sql`; changed by `0338_calls_to_us.sql`.
+Made by `0334_call_agents.sql`; changed by `0338_calls_to_us.sql`, `0340_the_rules_an_agent_has.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -750,6 +750,7 @@ Made by `0334_call_agents.sql`; changed by `0338_calls_to_us.sql`.
 | `held_until` | TEXT | yes |  |  |  |
 | `heard_to` | TEXT | yes |  |  | Up to when the provider's own list of the calls made to this agent was gone through; NULL until it first is. |
 | `not_listed_since` | TEXT | yes |  |  | Since when that list could not be gone through; NULL while it can. |
+| `rules_sent` | TEXT | yes |  |  | In JSON, for that kind alone; NULL while a change of them is going live, or where a release that did not keep them sent it. |
 
 ## call_asks
 

@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { AGENT_WORDS_AT_MOST, type AgentSpec, type ReadFor } from "../../../src/policy/call-agents.ts";
-import type { AgentKeeper, Answered } from "../../../src/providers/calling/agents.ts";
+import type { AgentKeeper, Answered, LineNumber } from "../../../src/providers/calling/agents.ts";
 import { NOW } from "../basics.ts";
 
 const WRITTEN = {
@@ -55,7 +55,8 @@ export interface HeldAgent {
   readonly results: Map<string, string>;
 }
 
-const textOf = (spec: AgentSpec): string => JSON.stringify([spec.words, spec.opening, spec.model, spec.voice]);
+const textOf = ({ words, opening, model, voice, toUs }: AgentSpec): string =>
+  JSON.stringify([words, opening, model, voice, ...(toUs === undefined ? [] : [toUs.care_number])]);
 /** By name, as each question has one of its own for each way it is asked. */
 const resultsOf = ({ finds }: ReadFor) => new Map(finds.map((find) => [JSON.stringify(find), find.key]));
 export const heldAs = (spec: AgentSpec) => ({ words: textOf(spec), results: resultsOf(spec) });
@@ -64,7 +65,16 @@ export function madeUpAgents() {
   const agents = new Map<string, HeldAgent>();
   const asked: string[] = [];
   let made = 0;
-  const line = { agents, asked, fails: (_step: string): Fails | null => null };
+  /** The numbers on the account, by their own IDs, and the agents on it that are not ours. */
+  const numbers = new Map<string, LineNumber>();
+  const others = new Set<string>();
+  const answeredBy = (id: string, agent: string | null): true | null => {
+    const held = numbers.get(id);
+    if (held === undefined) return null;
+    numbers.set(id, { ...held, agent });
+    return true;
+  };
+  const line = { agents, numbers, others, asked, fails: (_step: string): Fails | null => null };
   /** `lost` does what was asked, and its answer never comes. */
   const answer = <Value>(step: string, act: () => Value | null): Promise<Answered<Value>> => {
     asked.push(step);
@@ -147,6 +157,11 @@ export function madeUpAgents() {
       }),
     tellNobody: (id) => tell("quiet", () => (agents.has(id) ? true : null)),
     remove: (id) => tell("remove", () => (agents.delete(id) ? true : null)),
+    numbers: () => answer("numbers", () => [...numbers.values()]),
+    isSame: (one, other) => one === other,
+    link: (agent, { id }) => tell("link", () => answeredBy(id, agent)),
+    unlink: ({ id }) => tell("unlink", () => answeredBy(id, null)),
+    isThere: (id) => tell("there", () => (agents.has(id) || others.has(id) ? true : null)),
   };
   return Object.assign(line, { keeper });
 }

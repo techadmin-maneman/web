@@ -10,6 +10,7 @@ import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AgentKeeper } from "./agents.ts";
 import { createBolnaAgents } from "./bolna-agents.ts";
+import type { AsksUs } from "./bolna-line.ts";
 import { createBolnaCalling } from "./bolna.ts";
 import { createStubCalling } from "./stub.ts";
 
@@ -86,6 +87,33 @@ export interface ToldUs {
   readonly time: string | null;
   /** A number to reach them on, as it was heard. */
   readonly number: string | null;
+}
+
+/** A call to us just taken, that the provider asks us about: its ID of the call and the agent, and the number shown. */
+export interface CallerAsked {
+  readonly id: string;
+  readonly agent: string;
+  /** Null where none is shown, or it is not whole. */
+  readonly mobileE164: string | null;
+}
+
+/** What the agent is told of whoever calls, before it speaks. */
+export interface CallerTold {
+  /** Null where we have none, or the kind is not told it. */
+  readonly firstName: string | null;
+  /** What it may know of them (src/policy/call-told.ts). */
+  readonly about: string;
+  /** Whether they can be passed to Care now. */
+  readonly isCareThere: boolean;
+}
+
+/** How a provider asks us what its agent is told of a call to us. */
+export interface CallerLookup {
+  /** Whether it asks from this address; one it never asks from is somebody with our token. */
+  isItsAddress(address: string | null): boolean;
+  /** Which call it asks about; null for what is no such question. */
+  read(query: Readonly<Record<string, string | undefined>>): CallerAsked | null;
+  answer(told: CallerTold): Readonly<Record<string, string>>;
 }
 
 /** A stretch of the calls made to one agent of ours, a page at a time from 1. */
@@ -189,6 +217,8 @@ export interface CallingProvider {
   read(id: string, asked: ReadFor | null): Promise<CallNow>;
   /** What the provider posts to us; null for a body that names no call. */
   newsOf(body: unknown): CallNews | null;
+  /** Missing where it asks us nothing as a call comes in. */
+  readonly callers?: CallerLookup;
 }
 
 /** The agent new calls of a kind go by, as we keep it (src/domain/calls/call-agents.ts). */
@@ -212,6 +242,6 @@ export function createCallingProvider(
 /** Whoever CALL_AGENTS_PROVIDER names, to keep our agents at; null for "none". It places no call. */
 export const createAgentKeeper = (
   provider: string,
-  settings: (Pick<CallingSettings, "apiKey"> & { readonly environment: string }) | null,
+  settings: (Pick<CallingSettings, "apiKey"> & { readonly environment: string; readonly asks: AsksUs | null }) | null,
   deps: VendorFetchDependencies,
 ): AgentKeeper | null => (provider === "bolna" && settings !== null ? createBolnaAgents(settings, deps) : null);
