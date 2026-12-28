@@ -14,10 +14,10 @@ let line: ReturnType<typeof madeUpAgents>;
 const alertOnce = vi.fn(() => Promise.resolve());
 const resolveAlert = vi.fn(() => Promise.resolve());
 
-/** One run with calls off, so many minutes on. */
-const run = (minutes: number, callAgents: unknown = line.keeper) => {
+/** One run so many minutes on, with calls off where nobody is given to place them. */
+const run = (minutes: number, callAgents: unknown = line.keeper, calling: unknown = null) => {
   const now = () => new Date(NOW.getTime() + minutes * 60_000);
-  const deps = { calling: null, callAgents, now, alertOnce, resolveAlert };
+  const deps = { calling, callAgents, now, alertOnce, resolveAlert };
   return keep?.run({ env, deps, log: createLogger(), budget: createCallBudget(40) } as unknown as CronContext);
 };
 
@@ -55,4 +55,29 @@ it("tells of a provider that can't be reached only after an hour, and closes it 
     "call_agents_unreachable",
     "call_agents_key",
   );
+});
+
+it("has the number ops set answered while calls are on, and by nobody once they are off, whatever else fails", async () => {
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, kind_version)
+       VALUES ('calls_to_us', 'sparrow', 'our-agent', 'live', 1)`,
+    ),
+    env.DB.prepare(
+      "INSERT INTO call_rules (key, value, set_by, set_at) VALUES ('line_number', '+919810000082', 'neha', ?1)",
+    ).bind(NOW.toISOString()),
+  ]);
+  line.numbers.set("n-1", { id: "n-1", number: "+919810000082", agent: null });
+  const answeredBy = () => line.numbers.get("n-1")?.agent;
+  await run(0);
+  expect(answeredBy()).toBeNull();
+  line.fails = (step) => (step === "list" ? "unreachable" : null);
+  await run(5, line.keeper, {});
+  expect(answeredBy()).toBe("our-agent");
+  await run(10);
+  expect(answeredBy()).toBeNull();
+  expect(alertOnce).not.toHaveBeenCalled();
+  line.numbers.clear();
+  await run(15, line.keeper, {});
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "call_line" }));
 });

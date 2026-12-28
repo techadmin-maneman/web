@@ -2,9 +2,11 @@
 // minutes one is brought in step, and once a day all are looked at. Both run while calls are off, and place none.
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
+import { callRules } from "../domain/calls/call-rules.ts";
 import { checkAgents } from "../domain/calls/checking-agents.ts";
 import { followTries } from "../domain/calls/ending-tries.ts";
 import { keepAgents, TOLD_AFTER_MS, type Keeping } from "../domain/calls/keeping-agents.ts";
+import { keepLine } from "../domain/calls/our-line.ts";
 import { createCallBudget, type CallBudget } from "../lib/call-budget.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 import { STILL_RUNNING } from "./schedule.ts";
@@ -38,11 +40,31 @@ const tellOfKey = ({ deps }: CronContext) =>
 const tellOfNoAnswer = ({ deps }: CronContext) =>
   deps.alertOnce({ key: "call_agents_unreachable", message: ALERT_WORDS.call_agents_unreachable() });
 
-/** Told by the kind's ID: its name is what staff typed, and an alert goes outside. */
+/** Has the number ops set answered while calls are on, and by nobody while they are off. Told without the number. */
+async function keepOurLine({ deps, log }: CronContext, { db, keeper, budget }: Keeping): Promise<void> {
+  const wanted = deps.calling === null ? null : (await callRules(db)).line_number;
+  const kept = await keepLine({ db, keeper, budget, wanted });
+  if (kept === "answers" || kept === "nobody") await deps.resolveAlert("call_line");
+  if (kept === "later") log.warn("call_line_not_kept");
+  if (kept === "missing" || kept === "taken" || kept === "refused")
+    await deps.alertOnce({ key: "call_line", message: ALERT_WORDS.call_line({ why: kept }) });
+}
+
+/** One agent brought in step, and then the number of the one that answers our line, whatever became of the first. */
 async function callAgentsJob(context: CronContext): Promise<void> {
   const keeping = keepingOf(context);
-  const kept = keeping === null ? null : await keepAgents(keeping);
-  if (keeping === null || kept === null) return;
+  if (keeping === null) return;
+  try {
+    await keepOne(context, keeping);
+  } finally {
+    await keepOurLine(context, keeping);
+  }
+}
+
+/** Told by the kind's ID: its name is what staff typed, and an alert goes outside. */
+async function keepOne(context: CronContext, keeping: Keeping): Promise<void> {
+  const kept = await keepAgents(keeping);
+  if (kept === null) return;
   const { deps } = context;
   const { kind, state, since, isAnswered, waits } = kept;
   const key = `call_agent_not_updated:${kind}`;
