@@ -972,3 +972,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0471](0471-what-a-call-to-us-comes-to.md) | What was asked for on a call to us is left to somebody who sees it | 2026-12-28 | accepted |  |
 | [0472](0472-the-main-line-answered.md) | The assistant answers a number ops set, and passes a caller to Care | 2026-12-28 | accepted | [0473](0473-free-times-on-a-call.md) |
 | [0473](0473-free-times-on-a-call.md) | A call can be offered the free times for a demo | 2026-12-28 | accepted |  |
+| [](0474-a-demo-booked-on-a-call.md) |  |  |  |  |
