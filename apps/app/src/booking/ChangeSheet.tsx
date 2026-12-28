@@ -114,14 +114,14 @@ function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead
 function CancelCost(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"] }) {
   const { terms } = props;
   return (
-    <>
+    <div className={styles.sheet}>
       {props.changed && (
         <p className={typeLook("secondary", styles.problem)} role="alert">
           {change.termsChanged}
         </p>
       )}
       <p className={termsClass(terms.kept > 0 || terms.credit === "lost")}>{cancelLine(terms, props.credits)}</p>
-    </>
+    </div>
   );
 }
 

@@ -261,12 +261,12 @@ test("sends the hair system back to the technician when it is not the one, to ch
   });
   await page.getByRole("button", { name: copy.notThisOne }).click();
   const question = page.getByRole("dialog", { name: "Not this one?" });
-  await expect(question.getByText(copy.sent("Imran"))).toBeVisible();
-  expect(await axeViolations(page)).toEqual([]);
   // A second tap on what asked is no answer.
   const notThisOne = question.getByRole("button", { name: copy.notThisOne });
   await notThisOne.click({ force: true });
   expect(sent).toBe(0);
+  await expect(question.getByText(copy.sent("Imran"))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
   await notThisOne.click();
   await expect(notThisOne).toHaveAttribute("aria-busy", "true");
   await notThisOne.click({ force: true });
