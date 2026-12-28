@@ -9605,6 +9605,20 @@
    "added": "2026-12-28",
    "ref": "e2e/ops/technicians-changes.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M802",
+   "class": "form",
+   "triggers": [
+    "form",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rupee box a comma cannot be typed in: an amount's box is a text box with a decimal keypad, never type=number, which drops \"2,300\" as it is typed though the save would take it",
+   "source": "73e, found by its pictures",
+   "added": "2026-12-28",
+   "ref": "test/dom/ops-undo.test.ts",
+   "automate": "test"
   }
  ]
 }
