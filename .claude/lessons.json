@@ -9355,6 +9355,21 @@
    "added": "2026-12-28",
    "ref": "e2e/ops/alignment.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M784",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "alert-words",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a job that asks a vendor for several things: a refusal at each step in turn, and whether what is told of it is true of that step (an unlink refused told of as a link refused)",
+   "source": "#1210 round 1 (logic, UI)",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/our-line.test.ts",
+   "automate": "test"
   }
  ]
 }

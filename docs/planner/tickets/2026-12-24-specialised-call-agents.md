@@ -180,7 +180,12 @@ Each with a suggestion, all on 24 December 2026.
 
 ## Open
 
-- Built: all but "Calls made to us", "Booking on the call" and a caller written by hand, for which this ticket stays open.
+- Built: all but "Booking on the call" and a caller written by hand, for which this ticket stays open. "Calls made to us" is built as
+  `docs/decisions/0470-calls-to-us.md`, `docs/decisions/0471-what-a-call-to-us-comes-to.md` and `docs/decisions/0472-the-main-line-answered.md` say.
+- Left of "Calls made to us": the page Call rules in Settings, Calls, built as approved, which comes with "Booking on the call" (until then its rules are set
+  through the API alone, as the runbook says, and calls are off); the chat's words for a call that asked us to stop, with it; and the hour a caller asks to be
+  rung at, on Care's task and on the board, drawn and approved first. That hour has to be there before a number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
+  `docs/runbook/calls.md`, "Having it answer the main line". The rules for booking and moving a visit join Call rules with "Booking on the call".
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
 - No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
@@ -192,7 +197,6 @@ Each with a suggestion, all on 24 December 2026.
   (`site/src/content/site/privacy-policy.ts`).
 - The library's files are read into text by our code (Word and PDF); a file that cannot be read is refused on upload with the reason.
 - Each change to the step's shape needs a new engine number for flow versions, so the release before reads them as ADR 0441 point 1 says.
-- `calls` needs its flow, step and version to be optional for a call made to us: a table rebuild, with the rollback rules of `docs/runbook/calls.md` read first.
 - New console screens need the owner's approved drawing first (`.claude/rules/designs.md`).
 - A version can be pinned per call (its documentation, read 24 December 2026). Not settled there, to prove on staging before production: the practical size of a call's
   details (50 chat messages and a hair profile may be long), whether its webhook and custom headers come on every delivery and for calls made to us, how long a

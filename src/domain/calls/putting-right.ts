@@ -8,6 +8,7 @@ import { OWN_ITEM } from "../../policy/library.ts";
 import type { Answered, Edited, ResultChange } from "../../providers/calling/agents.ts";
 import { asEdits, keepEdits, ourWordsBack } from "./agent-edits.ts";
 import { versionShapes } from "./call-kinds.ts";
+import { rulesSent } from "./call-rules.ts";
 import {
   askOf,
   change,
@@ -56,7 +57,7 @@ async function carriedBy(
   if (made.state === "made" && live === (await hashOf(keeper, made.spec))) return { shape, sent: made.spec };
   const files = await filesAt(db, at, shape.library);
   const picked = shape.library.flatMap((id) => files.filter((file) => file.id === id));
-  const then = agentOf(kind, shape, [...files.filter(({ own }) => own === 1), ...picked]);
+  const then = agentOf(kind, shape, [...files.filter(({ own }) => own === 1), ...picked], rulesSent(row.rules_sent));
   const isAsItWas = then.state === "made" && live === (await hashOf(keeper, then.spec));
   return { shape, sent: isAsItWas ? then.spec : null };
 }

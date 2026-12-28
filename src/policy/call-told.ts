@@ -99,6 +99,25 @@ const LEAVE_OUT = `Where your words have ${NO_NAME}, leave the name out.`;
 export const withTheirName = (told: string, { isHeld, isGiven }: { isHeld: boolean; isGiven: boolean }): string =>
   [told, ...(isHeld ? [] : [ASK_NAME]), ...(isGiven ? [] : [LEAVE_OUT])].filter((part) => part !== "").join("\n");
 
+/** Whom the agent is told is calling, before anything else it may know of them (docs/decisions/0472-the-main-line-answered.md). */
+const CALLER = {
+  known: "We know who is calling: greet them, and go straight to what they called about.",
+  isNew: "They are new to us.",
+  hidden:
+    "Their number is hidden. If there is anything for us to do after this call, ask for a number to reach them on, and say it back to them.",
+  /** Not found out in time. */
+  late: "We could not look up who is calling. Never say whether we know them, and do not ask who they are.",
+} as const;
+type Caller =
+  | { readonly is: "known"; readonly told: string; readonly isHeld: boolean; readonly isGiven: boolean }
+  | { readonly is: "isNew" | "hidden" | "late" };
+
+export function callerTold(caller: Caller): string {
+  if (caller.is === "known") return [CALLER.known, withTheirName(caller.told, caller)].filter(Boolean).join("\n");
+  const nameless = withTheirName("", { isHeld: caller.is === "late", isGiven: false });
+  return `${CALLER[caller.is]}\n${nameless}`;
+}
+
 /** What each call is told of its person, by the details its kind `told` picks. Oldest first in each list given. */
 export function toldOfThem(
   told: readonly Detail[],

@@ -12,9 +12,10 @@ export async function agentsInUse(db: D1Database, provider: string): Promise<rea
     .prepare(
       `SELECT a.kind_id AS kind, a.agent_id AS id, a.live_version AS version, a.kind_version AS kindVersion
        FROM call_agents a JOIN call_kinds k ON k.id = a.kind_id
-       WHERE a.provider = ?1 AND a.agent_id IS NOT NULL AND a.live_version IS NOT NULL AND k.retired_at IS NULL`,
+       WHERE a.provider = ?1 AND a.agent_id IS NOT NULL AND a.live_version IS NOT NULL AND k.retired_at IS NULL
+         AND k.id <> ?2`,
     )
-    .bind(provider)
+    .bind(provider, ANSWERS_OUR_LINE)
     .all<AgentInUse>();
   return results;
 }

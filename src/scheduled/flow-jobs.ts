@@ -8,7 +8,7 @@ import { ALERT_WORDS } from "../config/alert-words.ts";
 import type { CrmSyncMessage, MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
 import { callRules } from "../domain/calls/call-rules.ts";
-import { letGoOfCalls, lookForCalls } from "../domain/calls/calls-heard.ts";
+import { letGoOfCalls, lookForCalls, notLooked } from "../domain/calls/calls-heard.ts";
 import { ourNumbers } from "../domain/calls/our-numbers.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
 import { settleCalls } from "../domain/calls/settling-calls.ts";
@@ -146,9 +146,9 @@ async function takeCallsToUs({ env, deps, config, log, budget, inputs }: CronCon
   const { careHours } = await inputs();
   const common = { db: env.DB, budget, now, log, isOurs: ourNumbers(config.settings, await callRules(env.DB)) };
   const look = async () => {
-    if (provider === null) return;
-    const looked = await lookForCalls({ ...common, provider });
-    if (looked === "looked") await deps.resolveAlert("calls_to_us_not_listed");
+    const looked = provider === null ? null : await lookForCalls({ ...common, provider });
+    if (looked === null) await notLooked(env.DB);
+    if (looked === "looked" || looked === null) await deps.resolveAlert("calls_to_us_not_listed");
     if (looked === "failing")
       await deps.alertOnce({ key: "calls_to_us_not_listed", message: ALERT_WORDS.calls_to_us_not_listed() });
   };

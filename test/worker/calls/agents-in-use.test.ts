@@ -96,8 +96,9 @@ it("has a call wait until its kind has an agent, then keeps the version it went 
   });
 });
 
-it("has as ready only an agent brought live, of a kind not retired, at the provider asked", async () => {
+it("has as ready only an agent brought live, of a kind not retired, at the provider asked, and never our line's", async () => {
   await agent(KIND, "version-1");
+  await agent("calls_to_us", "version-3");
   await agent("demo_booking", null);
   await agent("visit_reminder", "version-2");
   await run(
