@@ -13,8 +13,8 @@ import { states } from "./words.ts";
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
   "button, summary, [role=option], [role=gridcell], [data-turns], input:is([type=checkbox], [type=radio], [type=button], [type=submit], [type=file])";
-/** What only goes somewhere or closes what is open, and the message itself. */
-const HARMLESS = "a, [data-leaves], [data-messages]";
+/** What only goes somewhere or closes what is open, the message itself, and the way to the SOS, which waits for nothing. */
+const HARMLESS = "a, [data-leaves], [data-messages], [data-at-once]";
 /** Pressed again as it works, or before it can act, nothing is begun. */
 const IDLE = "[aria-busy=true], [aria-disabled=true]";
 /** A list of choices takes Enter and Space with no click; the box that searches one takes Enter alone. */

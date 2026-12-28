@@ -4,7 +4,7 @@
 import { act, createElement, useCallback, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button } from "../../packages/ui/Button.tsx";
+import { Button, type ButtonProps } from "../../packages/ui/Button.tsx";
 import { CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
@@ -180,6 +180,15 @@ describe("an Undo on its way", () => {
     draw(element);
     act(() => void does());
     if (name !== "words typed") expect(heard).toHaveBeenCalled();
+  });
+
+  it("never holds the way to the SOS, which does not say that it waits", () => {
+    draw(
+      createElement(Button, { id: "it", variant: "primary", "data-at-once": "", onClick: heard } as ButtonProps, "SOS"),
+    );
+    expect(at("#it").hasAttribute("aria-disabled")).toBe(false);
+    act(click);
+    expect(heard).toHaveBeenCalledOnce();
   });
 
   it("has a button say that it waits, and act once it has ended", () => {
