@@ -20,6 +20,31 @@ import form from "./forms.module.css";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
 
+function Actions(props: {
+  readonly form: string;
+  readonly busy: boolean;
+  readonly add: string;
+  readonly onCancel: (() => void) | null;
+  readonly ask: (go: () => void) => void;
+}) {
+  const { onCancel, ask } = props;
+  return (
+    <>
+      {onCancel !== null && (
+        <CancelButton
+          disabled={props.busy}
+          onClick={() => {
+            ask(onCancel);
+          }}
+        />
+      )}
+      <Button variant="primary" type="submit" form={props.form} busy={props.busy} icon={VERBS.add}>
+        {props.add}
+      </Button>
+    </>
+  );
+}
+
 export function AddForm<Body>(props: {
   /** What it adds: "Add a consumable". */
   readonly title: string;
@@ -73,21 +98,7 @@ export function AddForm<Body>(props: {
       await Promise.resolve();
       await props.onAdded(answer.body);
     });
-  const actions = (
-    <>
-      {onCancel !== null && (
-        <CancelButton
-          disabled={busy}
-          onClick={() => {
-            first.ask(onCancel);
-          }}
-        />
-      )}
-      <Button variant="primary" type="submit" form={id} busy={busy} icon={VERBS.add}>
-        {props.words.add}
-      </Button>
-    </>
-  );
+  const actions = <Actions form={id} busy={busy} add={props.words.add} onCancel={onCancel} ask={first.ask} />;
   return (
     <>
       <form
