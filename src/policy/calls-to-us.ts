@@ -28,9 +28,8 @@ interface Ended {
 export function resultToUs({ result, seconds, transcript, passed }: Ended): ResultToUs {
   const isSilent = !transcript.some(({ who }) => who === "person");
   if (passed === null && isSilent && (transcript.length > 0 || seconds === 0)) return HUNG_UP;
-  if (result === "failed") return "failed";
-  if (passed === "missed" && result !== "asked_not_to_be_called") return "asked_for_person";
-  return isUnanswered({ result, seconds }) ? "failed" : result;
+  if (isUnanswered({ result, seconds }) || result === "failed") return "failed";
+  return passed === "missed" && result !== "asked_not_to_be_called" ? "asked_for_person" : result;
 }
 
 /** A whole number in the form every number is kept in, India's or another country's; null for any other. */
