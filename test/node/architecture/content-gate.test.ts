@@ -90,6 +90,7 @@ describe("the production gate on the apps' copy", () => {
         "apps/ops/src/content/call-weeks.ts",
         "apps/ops/src/content/calls.ts",
         "apps/ops/src/content/campaign-links.ts",
+        "apps/ops/src/content/care-first.ts",
         "apps/ops/src/content/care.ts",
         "apps/ops/src/content/cities.ts",
         "apps/ops/src/content/client-city.ts",
