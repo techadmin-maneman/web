@@ -347,7 +347,7 @@ export function createBolnaCalling(
       // 403 is of an agent it does not have, as 404 is.
       if (response.status === 403 || response.status === 404) return { state: "no", agent };
       const notGiven: string[] = [];
-      const isHeard = response.ok ? isStopHeard(await read(response), notGiven) : null;
+      const isHeard = response.ok ? isStopHeard(kind, await read(response), notGiven) : null;
       if (notGiven.length > 0) deps.log.warn("call_agent_settings_not_given", { kind, settings: notGiven });
       if (isHeard === null) return { state: "not_known" };
       return isHeard ? { state: "yes" } : { state: "no", agent };

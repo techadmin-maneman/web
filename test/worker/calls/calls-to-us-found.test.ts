@@ -7,6 +7,7 @@ import { versionsInCalls } from "../../../src/domain/calls/call-agents.ts";
 import { CALLS_NOT_KNOWN } from "../../../src/domain/calls/call-tasks.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import { toldToStop } from "../../../src/domain/messages/stop-messages.ts";
+import { callsToUsLines } from "../../../src/domain/timeline/call-lines.ts";
 import { captureLogs, markDatabase } from "../basics.ts";
 import { aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
@@ -67,6 +68,17 @@ describe("the place a look got to", () => {
     expect(await line.looks(12)).toBe("later");
     expect(await place()).toBe(after(0).toISOString());
   });
+});
+
+it("has a call on its person's Timeline once, however often it is listed", async () => {
+  await insertPerson(PERSON, MOBILE, "Karan Bhatia");
+  line.listed = [{ id: "theirs", mobileE164: MOBILE, at: after(-5) }];
+  line.calls.set("theirs", over({ from: MOBILE, at: after(-5) }));
+  for (const at of [0, 5, 10]) {
+    await line.looks(at);
+    await line.settles(at + 1);
+  }
+  expect(await callsToUsLines(env.DB, PERSON)).toMatchObject([{ kind: "call_to_us", at: after(-5).toISOString() }]);
 });
 
 it("dates a call found days late by the list, though its first reads fail and it is never read", async () => {

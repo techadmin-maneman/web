@@ -3,7 +3,8 @@
 import { expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
 import { createBolnaCalling } from "../../../src/providers/calling/bolna.ts";
-import { questionsOf } from "../../../src/providers/calling/bolna-questions.ts";
+import { isStopHeard } from "../../../src/providers/calling/bolna-held.ts";
+import { questionsOf, READ_AFTER_EVERY_CALL, READS_WITH } from "../../../src/providers/calling/bolna-questions.ts";
 
 const readBack = (record: Readonly<Record<string, unknown>>) => {
   const provider = createBolnaCalling(
@@ -136,6 +137,19 @@ it("takes a visit to book, move or cancel for a person asked for, on a call to u
       .find(({ value }) => value === "asked_for_person")?.condition;
   expect(means("calls_to_us")).toBe("They asked to speak to a person, or to book, move or cancel a visit");
   expect(means("demo_booking")).toBe("They asked to speak to a person");
+});
+
+it("hears a wish not to be called by the question its kind is asked", () => {
+  const isHeard = (asked: string, kind: string) => {
+    const dispositions = questions(asked).flatMap((each) => (each.name === "result" ? [{ ...each, id: "d" }] : []));
+    const held = {
+      categories: [{ id: "c", name: "result", model: READS_WITH, ...READ_AFTER_EVERY_CALL, dispositions }],
+    };
+    return isStopHeard(kind, held, []);
+  };
+  expect(isHeard("calls_to_us", "calls_to_us")).toBe(true);
+  expect(isHeard("demo_booking", "demo_booking")).toBe(true);
+  expect(isHeard("demo_booking", "calls_to_us")).toBe(false);
 });
 
 const given = (subjective: string | null) => ({ objective: null, subjective, status: "completed" });
