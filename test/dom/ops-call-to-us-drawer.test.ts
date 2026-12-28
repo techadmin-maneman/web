@@ -86,6 +86,7 @@ it("says first of one who asked us to stop that they did, and as nothing to see 
 it("says that calls have stopped only where they have, not of a stop left to Care", () => {
   const stop = { result: "asked_not_to_be_called", text: "Wants no more calls." } as const;
   expect(show(stop)).toContain(timeline.call.stopped);
+  expect(show({ ...stop, led_to: [{ group: "told_booked", open: true }] })).toContain(timeline.call.stopped);
   const left = show({ ...stop, led_to: [{ group: "asked_for_person", open: true }] });
   expect(left).toContain("Wants no more calls.");
   expect(left).not.toContain(timeline.call.stopped);

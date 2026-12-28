@@ -154,9 +154,14 @@ function paymentSaid(line: Of<"payment">): Said {
 export const noteOf = ({ result, text }: Of<"call">): string | null =>
   result === "asked_not_to_be_called" ? copy.call.stopped : text;
 
-/** The same of a call they made to us. One that left Care a task has stopped nothing: that is theirs to ask about. */
+/** What they were told is so and is not: a task a stop does not clear, as they wait for what they were told. */
+const TOLD: ReadonlySet<string> = new Set(["told_booked", "told_moved"]);
+
+/** The same of a call they made to us. One that left Care any other task has stopped nothing: that is theirs to ask about. */
 export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): string =>
-  result === "asked_not_to_be_called" && led_to.length === 0 ? copy.call.stopped : copy.callToUs.note(text, passed);
+  result === "asked_not_to_be_called" && led_to.every(({ group }) => TOLD.has(group))
+    ? copy.call.stopped
+    : copy.callToUs.note(text, passed);
 
 /** Given; withdrawn, where they had given it before; or never given. */
 function consentState(
