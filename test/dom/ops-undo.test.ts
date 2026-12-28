@@ -11,6 +11,7 @@ import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
 import { HairProfile } from "../../apps/ops/src/clients/HairProfile.tsx";
 import { cities as cityWords } from "../../apps/ops/src/content/cities.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { targets as targetWords } from "../../apps/ops/src/content/targets.ts";
@@ -88,7 +89,8 @@ beforeEach(() => {
       if ((init.method ?? "GET") !== "GET") {
         sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
       }
-      return Response.json(reply(url));
+      const answer = reply(url);
+      return answer instanceof Response ? answer : Response.json(answer);
     }),
   );
   page = document.body.appendChild(document.createElement("div"));
@@ -152,8 +154,10 @@ async function change(
   await press(save);
   expect(document.querySelector("[data-messages]")?.textContent).toContain(EDITING.saved);
 }
+const refused = (code: string, fields: readonly string[] = []) =>
+  Response.json({ error: { code, request_id: "r", fields } }, { status: code === "not_found" ? 404 : 400 });
 /** What Undo sends: the writes after it is pressed, which begin in the press's own turn or would keep an older key. */
-async function undone(): Promise<typeof sent> {
+async function undone(together = 1): Promise<typeof sent> {
   const before = sent.length;
   let atOnce = 0;
   await act(async () => {
@@ -161,7 +165,7 @@ async function undone(): Promise<typeof sent> {
     atOnce = sent.length - before;
     await answered();
   });
-  expect(atOnce).toBe(1);
+  expect(atOnce).toBe(together);
   return sent.slice(before);
 }
 /** An act that sends its record whole: nothing goes until an Undo has ended, then once. */
@@ -253,6 +257,67 @@ describe("the Undo of a figure that holds from a day", () => {
     expect(sent).toHaveLength(1);
     expect(hasUndo()).toBe(undoes !== null);
     if (undoes !== null) expect(await undone()).toEqual([{ path: undoes[0], body: undoes[1] }]);
+  });
+
+  it.each([
+    ["set again or withdrawn by a colleague since", null, "not_found", [], packagesCopy.price.changed],
+    ["in force since midnight", null, "invalid_request", ["valid_from"], packagesCopy.price.notWithdrawn.valid_from],
+    [
+      "that wrote over a colleague's, in force since midnight",
+      colleagues,
+      "invalid_request",
+      ["was_valid_from"],
+      packagesCopy.price.notWithdrawn.valid_from,
+    ],
+  ])("says by its name why a price %s stands", async (_name, replaced, code, fields, why) => {
+    reply = (path) => (path === "/api/prices" ? { prices: PRICE_ROWS, replaced } : refused(code, fields));
+    await show(priceIs);
+    await change("Service visit", { 0: "2200" });
+    await undone();
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(`Service visit: ${why}`);
+  });
+
+  describe("on an add-on's own visit", () => {
+    const minutes = "/api/add-ons/beard/services/service/standard/minutes";
+    const item = "add_on:beard:service";
+    const own = { ...price, item, in_force: true };
+    const toCome = { ...own, amount: 230_000, valid_from: LATER, in_force: false };
+    const withdrawn = { item, tier: "standard", valid_from: "2027-09-17", holds };
+    const setTo = async (prices: readonly object[] | null, typed: Readonly<Record<number, string>>) => {
+      const visit = { service: SERVICE, own: prices === null ? undefined : { prices, minutes: 20 } };
+      await show(createElement(OwnVisit, { ...ownVisit, visit } as never));
+      const label = page.querySelector(`button[aria-label^="${EDITING.change} "]`)?.getAttribute("aria-label") ?? "";
+      await change(label.slice(EDITING.change.length + 1), typed);
+    };
+
+    it.each([
+      ["none of its own", null, null],
+      ["its own, a price to come left as it is", [toCome, own], 20],
+    ])("a length alone goes back to %s", async (_name, prices, was) => {
+      await setTo(prices, { 3: "25" });
+      expect(sent).toEqual([{ path: minutes, body: { minutes: 25 } }]);
+      expect(await undone()).toEqual([{ path: minutes, body: { minutes: was } }]);
+    });
+
+    it("both go back at once, and why the price stands is said though the length is back", async () => {
+      reply = (path) => {
+        if (path === "/api/prices") return { prices: PRICE_ROWS, replaced: null };
+        return path === "/api/prices/withdraw" ? refused("not_found") : SERVICES;
+      };
+      await setTo([own], { 0: "2200", 3: "25" });
+      expect(sent).toHaveLength(2);
+      expect(await undone(2)).toEqual([
+        { path: "/api/prices/withdraw", body: withdrawn },
+        { path: minutes, body: { minutes: 20 } },
+      ]);
+      expect(document.querySelector("[data-messages]")?.textContent).toContain(packagesCopy.price.changed);
+    });
+
+    it("has none where its price, in force since today, cannot be taken back", async () => {
+      reply = (path) => (path === "/api/prices" ? { prices: PRICE_ROWS, replaced: null } : SERVICES);
+      await setTo(null, { 0: "700", 3: "25" });
+      expect([sent.length, hasUndo()]).toEqual([2, false]);
+    });
   });
 });
 

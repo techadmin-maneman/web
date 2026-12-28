@@ -81,6 +81,11 @@ beforeEach(() => {
       const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : null;
       sent.push({ method: init?.method ?? "GET", url, body });
       // The radius answers with what was set, as the route does; the week with its days.
+      if (url.endsWith("/home")) return Promise.resolve(Response.json({ home: { label: "Sunrise Greens" } }));
+      if (url.endsWith("/suggestions")) {
+        const place = { place_id: "made-up-place", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram" };
+        return Promise.resolve(Response.json({ suggestions: [place], attribution: "Google Maps" }));
+      }
       if (url.endsWith("/reach")) return Promise.resolve(Response.json(body));
       return Promise.resolve(Response.json({ days: [] }));
     }),
@@ -249,5 +254,48 @@ describe("where the day starts", () => {
     show({ ...IMRAN, home: { label: "Sunrise Greens, Sector 65, Gurugram" } });
     expect(page.textContent).toContain("Sunrise Greens, Sector 65, Gurugram");
     expect(page.querySelector(`button[aria-label="${EDITING.change} ${copy.home}"]`)).not.toBeNull();
+  });
+
+  it("is searched for by name, and sent on Save alone, never what was typed after a place was chosen", async () => {
+    vi.useFakeTimers();
+    show(IMRAN);
+    act(() => {
+      page.querySelector<HTMLButtonElement>(`button[aria-label="${EDITING.change} ${copy.home}"]`)?.click();
+    });
+    const box = document.querySelector<HTMLInputElement>('input[role="combobox"]');
+    if (box === null) throw new Error("no search");
+    const type = (text: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, text);
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+    const choose = () => {
+      act(() => {
+        document
+          .querySelector('[role="option"]')
+          ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      });
+    };
+    const save = () =>
+      act(async () => {
+        button(EDITING.save)?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    const homes = () => sent.filter(({ url }) => url.endsWith("/home"));
+    await type("Sunrise");
+    choose();
+    expect([box.value, homes()]).toEqual(["Sunrise Greens", []]);
+    await type("Sunrise Gr");
+    // Typed and not chosen: the box is marked, and asks for a place.
+    await save();
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(copy.search.label);
+    expect(homes()).toEqual([]);
+    choose();
+    await save();
+    expect(homes()).toMatchObject([{ body: { place_id: "made-up-place" } }]);
+    expect(changed).toBe(1);
+    vi.useRealTimers();
   });
 });

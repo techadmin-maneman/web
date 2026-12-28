@@ -5,7 +5,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
@@ -13,7 +13,7 @@ import { Messages } from "../../packages/ui/Messages.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
-import { changed, CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
+import { changed, CLOSE, DISMISS, EDITING, states } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const WHY = "Between 30 minutes and the length of a day.";
@@ -26,6 +26,9 @@ interface Shown {
   readonly opened?: boolean;
   readonly undo?: Undo<string>;
   readonly isGone?: boolean;
+  readonly rereads?: boolean;
+  /** What the row reads as and its box opens with. */
+  readonly holds?: string;
 }
 
 let page: HTMLDivElement;
@@ -36,16 +39,17 @@ let answer: string | null | typeof HANDED_ON;
 let held: Promise<string | null> | null;
 let closed: number;
 
-const row = ({ mayChange = true, isNew = false, opened = false, undo }: Shown) =>
+const row = ({ mayChange = true, isNew = false, opened = false, undo, rereads, holds = "90" }: Shown) =>
   createElement(EditableRow<string>, {
     label: "Length",
-    value: "90 min",
+    value: holds === "" ? "" : `${holds} min`,
     words: EDITING,
     mayChange,
     isNew,
     opened,
     undo,
-    start: () => "90",
+    rereads,
+    start: () => holds,
     save: (typed: string) => {
       sent.push(typed);
       return held ?? Promise.resolve(answer);
@@ -60,7 +64,15 @@ const row = ({ mayChange = true, isNew = false, opened = false, undo }: Shown) =
       }),
   });
 
-const undoes = oneUndo((undo) => undo());
+/** Heard as a save goes under a new key. */
+const fresh = vi.fn();
+const undoes = oneUndo(
+  (undo) => undo(),
+  (save) => {
+    fresh();
+    return save();
+  },
+);
 
 /** The row, in a drawer unless said to stand on a page. */
 function show(given: Shown = {}) {
@@ -138,6 +150,7 @@ beforeEach(() => {
   answer = null;
   held = null;
   closed = 0;
+  fresh.mockClear();
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -376,6 +389,33 @@ describe("a value and its Change", () => {
     expect([sent, box(), refusal(), saidNow()]).toEqual([["75"], null, null, null]);
   });
 
+  it("saves under a new key, but for the same draft sent again after a refusal", async () => {
+    const keyed: number[] = [];
+    const send = async (typed: string) => {
+      type(typed);
+      await submit();
+      keyed.push(fresh.mock.calls.length);
+    };
+    answer = WHY;
+    open();
+    await send("75");
+    await send("75");
+    await send("80");
+    answer = null;
+    await send("75");
+    open();
+    await send("75");
+    expect(keyed).toEqual([1, 1, 2, 3, 4]);
+  });
+
+  it("reads as the dash where it holds nothing, at rest and in the step's Now", () => {
+    show({ holds: "", onPage: true });
+    expect(page.textContent).toContain(states.none);
+    act(() => change()?.click());
+    const now = document.getElementById(box()?.getAttribute("aria-describedby") ?? "");
+    expect(now?.textContent).toContain(states.none);
+  });
+
   it("is plain words with nothing to press for a person who may only look", () => {
     show({ mayChange: false, onPage: true });
     expect(page.textContent).toContain("Length");
@@ -446,6 +486,36 @@ describe("its Undo", () => {
     });
     await undoIt();
     expect([put, sent]).toEqual([["75"], ["75", "75", "75"]]);
+  });
+});
+
+describe("a row whose value comes only by the read after its save", () => {
+  const save = async (typed: string | null) => {
+    act(() => change()?.click());
+    if (typed !== null) type(typed);
+    await submit();
+  };
+  const hasUndo = () => saidNow()?.undo !== undefined;
+
+  it("sends its box untouched, with no Undo, where that read has failed", async () => {
+    show({ rereads: true });
+    await save("75");
+    expect(hasUndo()).toBe(true);
+    await save(null);
+    expect([sent, saidNow()?.words, hasUndo()]).toEqual([["75", "90"], EDITING.saved, false]);
+  });
+
+  it("is a row like any other once it is read, or its Undo is kept", async () => {
+    show({ rereads: true });
+    await save("75");
+    show({ rereads: true, holds: "75" });
+    await save("80");
+    expect(hasUndo()).toBe(true);
+    show({ rereads: true, holds: "80" });
+    await save("85");
+    await undoIt();
+    await save(null);
+    expect(sent).toEqual(["75", "80", "85", "80"]);
   });
 });
 
