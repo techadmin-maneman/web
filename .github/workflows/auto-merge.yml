@@ -13,11 +13,9 @@ name: auto-merge
 
 on:
   workflow_run:
-    workflows: [ci]
+    workflows: [ci, label-heard]
     types: [completed]
   status:
-  pull_request_target:
-    types: [labeled]
 
 # statuses: the review is read from the head's own status.
 permissions:
@@ -37,16 +35,13 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository) ||
       (github.event_name == 'status' &&
       github.event.context == 'claude-review' &&
-      github.event.state == 'success') ||
-      (github.event_name == 'pull_request_target' &&
-      github.event.label.name == 'reviewed' &&
-      github.event.pull_request.head.repo.full_name == github.repository)
+      github.event.state == 'success')
     # One queue for each commit, so the second of two that come at once finds it merged. GitHub keeps one waiting in a
     # queue and drops the rest: here that is only ever an earlier event of the same commit, which the later one reads
     # again, and never another pull request's. It is the job's, not the workflow's, so an event the `if` turns away
     # never joins it.
     concurrency:
-      group: auto-merge-${{ github.event.workflow_run.head_sha || github.event.sha || github.event.pull_request.head.sha }}
+      group: auto-merge-${{ github.event.workflow_run.head_sha || github.event.sha }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -61,6 +56,7 @@ jobs:
       - name: Merge the pull request if it should merge itself, and deploy the merge to staging
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          COMMIT: ${{ github.event.sha || github.event.pull_request.head.sha }}
+          # Only a run of ci is what was checked: at the label's, the commit's newest run of ci is.
+          RUN_ID: ${{ github.event.workflow_run.name == 'ci' && github.event.workflow_run.id || '' }}
+          COMMIT: ${{ github.event.sha || github.event.workflow_run.head_sha }}
         run: node scripts/ci/auto-merge.ts --repository "$GITHUB_REPOSITORY" --run "$RUN_ID" --commit "$COMMIT"

@@ -13,6 +13,7 @@ import { jobOf, stepOf, workflow } from "./workflows.ts";
 
 const REPOSITORY = "o/r";
 const JOB = jobOf(workflow("auto-merge.yml"), "merge");
+const HEARD = jobOf(workflow("label-heard.yml"), "heard");
 const STEP = stepOf(JOB, "Merge the pull request if it should merge itself, and deploy the merge to staging");
 
 interface Run {
@@ -145,22 +146,28 @@ function valueOf(term: string, github: Payload): string {
   for (const key of text.split(".")) value = (value as Payload | undefined)?.[key];
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
-/** The first of `a || b` that is something, in each `${{ }}` of a text. */
+const isSame = (test: string, github: Payload): boolean => {
+  const [left = "", right = ""] = test.split("==");
+  return valueOf(left, github) === valueOf(right, github);
+};
+/** The first of `a || b == c && d` that is something, in each `${{ }}` of a text. */
 const filled = (text: string, github: Payload) =>
   text.replace(/\$\{\{(.+?)\}\}/g, (_, inner: string) => {
-    return inner.split("||").reduce((had, term) => (had === "" ? valueOf(term, github) : had), "");
+    const each = inner.split("||").map((term) => {
+      const tests = term.split("&&");
+      const value = tests.pop() ?? "";
+      return tests.every((test) => isSame(test, github)) ? valueOf(value, github) : "";
+    });
+    return each.find((value) => value !== "") ?? "";
   });
 
 /** Whether the job starts for the event: its condition is `(a == b && …) || (…)`. */
-const starts = (github: Payload) =>
-  (JOB.if ?? "").split("||").some((group) =>
+const starts = (github: Payload, job = JOB) =>
+  (job.if ?? "").split("||").some((group) =>
     group
       .replace(/[()]/g, "")
       .split("&&")
-      .every((test) => {
-        const [left = "", right = ""] = test.split("==");
-        return valueOf(left, github) === valueOf(right, github);
-      }),
+      .every((test) => isSame(test, github)),
   );
 
 /** Sends the workflow an event: what its job said, or null where it never started. */
@@ -192,6 +199,7 @@ function ends(run: Run, conclusion = "success"): Promise<string | null> {
   return send("workflow_run", {
     workflow_run: {
       id: run.id,
+      name: "ci",
       event: "pull_request",
       conclusion,
       head_sha: run.sha,
@@ -205,9 +213,16 @@ function status(state = "success", context = "claude-review", sha = hub.head): P
 }
 function label(name = "reviewed"): Promise<string | null> {
   hub.labels.push(name);
-  return send("pull_request_target", {
-    label: { name },
-    pull_request: { head: { sha: hub.head, repo: { full_name: hub.headRepository } } },
+  const event = { label: { name }, pull_request: { head: { sha: hub.head, repo: { full_name: hub.headRepository } } } };
+  // GitHub ends a run whose only job never started as skipped.
+  const conclusion = starts({ event_name: "pull_request", repository: REPOSITORY, event }, HEARD)
+    ? "success"
+    : "skipped";
+  return send("workflow_run", {
+    workflow_run: {
+      ...{ id: 900, name: "label-heard", event: "pull_request", conclusion },
+      ...{ head_sha: hub.head, head_repository: { full_name: hub.headRepository } },
+    },
   });
 }
 
@@ -280,7 +295,7 @@ describe("the last of the checks, the review and the label", () => {
 describe("two that come at once", () => {
   it("wait in one queue for each commit, whichever they are, and an event that starts nothing never joins it", () => {
     const { group = "", "cancel-in-progress": cancels } = JOB.concurrency ?? {};
-    const events = [{ workflow_run: { head_sha: "a" } }, { sha: "a" }, { pull_request: { head: { sha: "a" } } }];
+    const events = [{ workflow_run: { head_sha: "a" } }, { sha: "a" }];
     for (const event of events) expect(filled(group, { event })).toBe("auto-merge-a");
     expect(filled(group, { event: { sha: "b" } })).toBe("auto-merge-b");
     expect(cancels).toBe(false);

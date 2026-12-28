@@ -33,6 +33,7 @@ export interface Job {
 }
 
 export interface Workflow {
+  readonly name?: string;
   readonly on: unknown;
   readonly permissions?: string | Readonly<Record<string, string>>;
   readonly jobs: Readonly<Record<string, Job>>;
