@@ -26,6 +26,9 @@ function sourcesUnder(dir: string): { path: string; text: string }[] {
   });
 }
 
+/** A `key` that is no alert's: the calling provider's own name for its transfer tool (src/providers/calling/bolna-line.ts). */
+const NOT_ALERTS: ReadonlySet<string> = new Set(["transfer_call"]);
+
 /**
  * Every key an alert is raised under: a literal or template given as `key:`, or a constant or helper given there
  * whose own definition starts with the key, as `lowStockKey` does, or a `key` of the file's own given by its name alone.
@@ -46,7 +49,7 @@ export function raisedKeys(srcDir = "src"): string[] {
     if (/\balertOnce\(\{\s*key,/.test(text))
       for (const [, own] of text.matchAll(/\bconst key = ["`]([a-z][a-z0-9_]*)/g)) keys.add(prefixOf(own ?? ""));
   }
-  return [...keys].sort();
+  return [...keys].filter((key) => !NOT_ALERTS.has(key)).sort();
 }
 
 /** Every key the runbook's table of alerts names, by its fixed start. */

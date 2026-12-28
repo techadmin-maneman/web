@@ -178,6 +178,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/call-kinds/{kind}/restore": "brought back a kind of call",
   "POST /api/call-kinds/{kind}/try-again": "tried a kind of call again",
   "POST /api/call-kinds/{kind}/tries": "sent a test of a kind of call",
+  "PATCH /api/call-rules/{rule}": "changed a rule for calls to us",
   "POST /api/calls/{id}/review": "reviewed a call of our assistant’s",
   "POST /api/calls/{id}/note": "added a note to a call of our assistant’s",
   "POST /api/calls/{id}/keep-caller": "kept a test caller from a call",
