@@ -244,6 +244,7 @@ export function AddDrawer(
   return (
     <Drawer title={title} sub={kind.name} onClose={close}>
       <AddForm
+        asks={false}
         title={title}
         words={{ add: title }}
         errors={{

@@ -131,6 +131,13 @@ describe.each([
     expect(ratio(hexOf(theme, words), hexOf(theme, ground))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // A page is headed by one, straight on its ground: of that ground's colour it is not seen (packages/ui/initials.module.css).
+  it.each(["initials", "lead"])("a page's mark, .%s, is not the page's own colour", (mark) => {
+    const css = readFileSync("packages/ui/initials.module.css", "utf8");
+    const [, ground = ""] = new RegExp(`\\.${mark} \\{[^}]*background: var\\((--[\\w-]+)`).exec(css) ?? [];
+    expect(hexOf(theme, ground)).not.toBe(hexOf(theme, "--ui-ground"));
+  });
+
   // A box's edge is what shows it is there (WCAG 1.4.11).
   it.each(EDGES.flatMap((edge) => GROUNDS.map((ground) => [edge, ground] as const)))(
     "%s, a control's edge, on %s clears 3:1",

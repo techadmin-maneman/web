@@ -89,7 +89,7 @@ test.describe("the checks on a hair system that arrives", () => {
     const form = page.getByRole("group", { name: copy.add });
     await form.getByLabel(copy.name).fill("Hairline shape ");
     const sent = posted(page, "/api/qc-points");
-    await form.getByRole("button", { name: copy.addButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.addButton, exact: true }).click();
     expect((await sent).postDataJSON()).toEqual({ name: "Hairline shape" });
     await expect(page.getByRole("status").filter({ hasText: copy.added })).toBeVisible();
   });

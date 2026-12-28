@@ -10,6 +10,7 @@ import { DescriptionList } from "../DescriptionList.tsx";
 import { Dialog } from "../Dialog.tsx";
 import { Drawer } from "../Drawer.tsx";
 import { DrawerButton } from "../DrawerButton.tsx";
+import { DrawerStep } from "../DrawerStep.tsx";
 import { FormActions } from "../FormActions.tsx";
 import { FormDrawer } from "../FormDrawer.tsx";
 import {
@@ -27,6 +28,7 @@ import { SearchMenu } from "../SearchMenu.tsx";
 import { Sheet, SheetPanel } from "../Sheet.tsx";
 import { ToggleButton } from "../ToggleButton.tsx";
 import { typeLook } from "../type.ts";
+import { adding } from "./facts.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
 import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
@@ -156,6 +158,15 @@ const drawer = (props: Partial<Parameters<typeof Drawer>[0]> = {}) => (
   </Drawer>
 );
 
+const stepIn = (title: string) =>
+  drawer({
+    children: (
+      <DrawerStep title={title} onBack={nothing}>
+        {adding(false)}
+      </DrawerStep>
+    ),
+  });
+
 const longBody = Array.from({ length: 24 }, (_, at) => <p key={at}>{LONG_LINE}</p>);
 
 /** The same with the keyboard on the body that holds them, as Tab brings it there. */
@@ -273,6 +284,8 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     drawer({ children: <LongBodyReached /> }),
   ),
   opening("Drawer", "Tall", "drawer-tall", () => drawer({ tall: true, foot: undefined })),
+  opening("DrawerStep", STATES.open, "step", () => stepIn(FACTS.service)),
+  opening("DrawerStep", "Long title", "step-title", () => stepIn(LONG_LINE)),
   opening("FormDrawer", STATES.open, "form-drawer", () => (
     <FormDrawer
       title={FACTS.service}

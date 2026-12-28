@@ -116,6 +116,7 @@ function ChangeForm(props: { times: SlotTimes; onSet: () => void; onCancel: () =
   const whole = draft.from !== "" && draft.starts.every((start) => start !== "") && draft.end !== "";
   return (
     <AddForm
+      asks="changing"
       title={copy.formTitle}
       words={copy}
       errors={copy.errors}

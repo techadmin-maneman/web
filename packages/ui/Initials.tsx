@@ -1,6 +1,6 @@
-// A person's initials in a square, before their name where a page is theirs, or small before it in a list: "RM" for
+// A person's initials in a circle, before their name where a page is theirs, or small before it in a list: "RM" for
 // Rohit Malhotra; "#" where a number stands in a name's place. It says nothing the name beside it does not, so a screen
-// reader passes over it. What is no person has its icon there instead: a flow of messages.
+// reader passes over it. What is no person has its icon there instead, in a square: a flow of messages.
 
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
@@ -21,11 +21,11 @@ export function Initials({ name, small = false }: { readonly name: string; reado
   );
 }
 
-/** The same square with an icon in it, from @maneman/brand/action-icons. */
-export function IconMark({ d }: { readonly d: string }) {
+/** The icon is from @maneman/brand/action-icons. */
+export function LeadMark({ icon }: { readonly icon: string }) {
   return (
-    <span className={styles.initials} aria-hidden="true">
-      <Icon d={d} size="md" />
+    <span className={styles.lead} aria-hidden="true">
+      <Icon d={icon} size="md" />
     </span>
   );
 }

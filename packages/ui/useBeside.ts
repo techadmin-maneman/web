@@ -5,6 +5,7 @@
 // popover="manual" and only while open.
 
 import { useLayoutEffect, type RefObject } from "react";
+import { partOf } from "./drawer-part.ts";
 
 /** The room kept between the panel and the window's edge, and the gap between it and what opened it, in pixels. */
 const EDGE = 8;
@@ -24,9 +25,9 @@ function sidesOf(at: HTMLElement, wide: number): { readonly left: number; readon
   return { left: Math.max(0, dialog.left), right: Math.min(right, dialog.right) };
 }
 
-/** Where the actions at the foot of the drawer it is opened from start; a foot with none in it is not drawn. */
+/** Where the actions at the foot of the drawer, or of the step in one, it is opened from start; a foot with none in it is not drawn. */
 function actionsOf(at: HTMLElement): number {
-  const foot = at.closest("dialog")?.querySelector("[data-panel-foot]")?.getBoundingClientRect();
+  const foot = partOf(at)?.querySelector("[data-panel-foot]")?.getBoundingClientRect();
   return foot === undefined || foot.height === 0 ? Infinity : foot.top;
 }
 

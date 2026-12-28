@@ -37,6 +37,7 @@
     "./Disclosure": "./Disclosure.tsx",
     "./DocumentLink": "./DocumentLink.tsx",
     "./Drawer": "./Drawer.tsx",
+    "./DrawerStep": "./DrawerStep.tsx",
     "./EditableRow": "./EditableRow.tsx",
     "./EmptyState": "./EmptyState.tsx",
     "./NumberedSteps": "./NumberedSteps.tsx",

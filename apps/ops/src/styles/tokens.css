@@ -153,13 +153,9 @@
   --week-fit-ground: var(--ink);
   --week-fit-text: var(--white);
   --week-fit-soft: var(--ink-soft);
-  /* A person's initials: a circle on the pressed grey, 30 px in a list and 52 px heading a page. */
+  /* A person's initials: a circle on the pressed grey. */
   --initials-ground: var(--ui-pressed);
   --initials-text: var(--ui-title);
-  --initials-size: calc(var(--fs-16) * 3.25);
-  --initials-type: var(--fs-17);
-  --initials-small-size: calc(var(--fs-16) * 1.875);
-  --initials-small-type: var(--fs-12);
   /* A client's way from lead to active: steps 4 px high with round ends, each reached in the brass, their names in
      12 px. */
   --progress-line: var(--sp-4);

@@ -23,6 +23,7 @@ import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { chooseDays } from "./pickers.ts";
 import { drawMessages } from "./draw-messages.ts";
+import { DISMISS, LEAVING } from "../../packages/ui/words.ts";
 
 drawMessages();
 
@@ -239,8 +240,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const settle = () => answered();
-
 /** What an element says, its kept spaces as any other. */
 const plain = (element: Element | null | undefined): string => element?.textContent.replaceAll("\u00a0", " ") ?? "";
 
@@ -265,7 +264,7 @@ async function show() {
   act(() => {
     root.render(createElement(MessagesScreen));
   });
-  await settle();
+  await answered();
 }
 
 /** Care's three Settings pages, drawn together in the console's frame: the team, the remedies and the quick replies. */
@@ -284,7 +283,7 @@ async function showSettings() {
       }),
     );
   });
-  await settle();
+  await answered();
 }
 
 /** The Care person among the facts beside the chat open. */
@@ -473,12 +472,13 @@ describe("the Messages page", () => {
     });
   });
 
-  it("keeps a quick reply a name was put in, for a press beside its drawer", async () => {
+  it("keeps a quick reply a name was put in, for a press beside its drawer and for Cancel, which asks", async () => {
     await showSettings();
-    pressNamed(copy.quick.change(LATE.title));
-    pressNamed(copy.quick.insertName);
+    for (const name of [copy.quick.change(LATE.title), copy.quick.insertName]) pressNamed(name);
     pressBeside();
-    expect(document.body.querySelector("textarea")?.value.split("{name}")).toHaveLength(3);
+    pressNamed(DISMISS.cancel);
+    const names = document.body.querySelector("textarea")?.value.split("{name}").length;
+    expect([document.body.textContent.includes(LEAVING.asks.changing), names]).toEqual([true, 3]);
   });
 
   it("gives free visits from the chat, with why", async () => {

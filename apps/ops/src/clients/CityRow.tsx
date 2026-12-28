@@ -14,6 +14,8 @@ import type { ClientRecord } from "../api.ts";
 import { clientCity as copy } from "../content/client-city.ts";
 import { EDITING } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
+import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
 import styles from "./city-row.module.css";
 import { clientsApi } from "./clients-api.ts";
 import type { CityDraft } from "./FindCity.tsx";
@@ -26,21 +28,21 @@ const NOT_CHOSEN: CityDraft = { text: "", chosen: null };
 
 /** Beneath the city: that their address gives it, or that they wait for it and whether they will hear. */
 function Beneath({ city }: { readonly city: City }) {
-  if (city.by_address) return <span className={styles.beneath}>{copy.byAddress}</span>;
+  if (city.by_address) return <span className={typeLook("secondary", styles.beneath)}>{copy.byAddress}</span>;
   if (!city.on_waitlist) {
     const byPincode = city.name !== null && city.waits_by_pincode_in.includes(city.name);
-    return byPincode ? <span className={styles.beneath}>{copy.waits}</span> : null;
+    return byPincode ? <span className={typeLook("secondary", styles.beneath)}>{copy.waits}</span> : null;
   }
   if (city.hears_of_launches)
     return (
-      <span className={`${styles.beneath} ${styles.hears}`}>
+      <span className={typeLook("secondary", classes(styles.beneath, styles.hears))}>
         {copy.waits}
         <span className={styles.dot}>{" · "}</span>
         <span>{copy.optedIn}</span>
       </span>
     );
   return (
-    <span className={styles.beneath}>
+    <span className={typeLook("secondary", styles.beneath)}>
       {copy.waits} <Badge tone="attention">{copy.noConsent}</Badge>
     </span>
   );

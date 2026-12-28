@@ -189,6 +189,7 @@ function CloseDays(props: {
   };
   return (
     <AddForm
+      asks="changing"
       title={copy.formTitle}
       words={copy}
       errors={copy.errors}

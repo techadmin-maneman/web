@@ -55,6 +55,8 @@ const ONLY_WAITS: Readonly<Record<string, readonly string[]>> = {
     '() => { acts.ask({ what: "test" }); }',
     '() => { acts.ask({ what: "approve" }); }',
   ],
+  "apps/ops/src/care/CareTeam.tsx": ["() => { setAdding(true); }"],
+  "apps/ops/src/staff/StaffRoles.tsx": ["() => { setGiving(true); }"],
   "apps/ops/src/clients/BookSteps.tsx": [
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, -STRIP_DAYS)); }",
     "() => { onFrom(firstDay === undefined ? undefined : addDays(firstDay, STRIP_DAYS)); }",

@@ -226,7 +226,7 @@ test("closes a linked claim's drawer when it has moved on, the page saying so", 
   await page.goto("/purchasing#claim-cl-1");
   const drawer = claimDrawer(page, 1);
   await drawer.getByRole("button", { name: copy.claims.send }).click();
-  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
+  await expect(page.locator("#content").getByText(copy.errors.claim_state)).toBeVisible();
   await expect(drawer).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.states.sent);
 });

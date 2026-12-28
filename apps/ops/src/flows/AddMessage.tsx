@@ -278,6 +278,7 @@ export function AddMessage({ to, place: first, onDone, onCancel, reread }: Props
   };
   return (
     <AddForm
+      asks={false}
       title={words.add.message}
       titledByPanel
       words={{ add: words.add.message }}

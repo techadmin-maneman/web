@@ -85,14 +85,35 @@ interface Reply {
   readonly text: string;
 }
 
+/** Within the form, which is told that something was put in: left then, it asks first. */
+function Holes({ onInsert }: { readonly onInsert: (hole: string) => void }) {
+  const changed = useContext(DrawerChanged);
+  return (
+    <div className={form.recordFoot}>
+      {HOLES.map(([hole, label]) => (
+        <Button
+          key={hole}
+          variant="secondary"
+          words
+          size="small"
+          onClick={() => {
+            changed();
+            onInsert(hole);
+          }}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** A quick reply's form: a new one's, or, given one, its own to change. */
 function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () => void; onCancel: () => void }) {
   const [title, setTitle] = useState(reply?.title ?? "");
   const [text, setText] = useState(reply?.text ?? "");
   const box = useRef<HTMLTextAreaElement>(null);
-  const changed = useContext(DrawerChanged);
   const insert = (hole: string) => {
-    changed();
     const at = box.current?.selectionStart ?? text.length;
     const end = box.current?.selectionEnd ?? at;
     setText(text.slice(0, at) + hole + text.slice(end));
@@ -107,6 +128,7 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
       words={reply === undefined ? copy : { add: copy.save }}
       errors={copy.errors}
       boxes={["title", "text"]}
+      asks={reply === undefined ? "adding" : "changing"}
       send={() =>
         reply === undefined
           ? careApi.addQuickReply(title.trim(), text.trim())
@@ -142,21 +164,7 @@ function ReplyForm({ reply, onAdded, onCancel }: { reply?: Reply; onAdded: () =>
           )}
         </Field>
       </div>
-      <div className={form.recordFoot}>
-        {HOLES.map(([hole, label]) => (
-          <Button
-            key={hole}
-            variant="secondary"
-            words
-            size="small"
-            onClick={() => {
-              insert(hole);
-            }}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <Holes onInsert={insert} />
     </AddForm>
   );
 }

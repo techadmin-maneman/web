@@ -5,7 +5,9 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Field, Select } from "@maneman/ui/Field";
+import { Held } from "@maneman/ui/hold-open";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
@@ -15,7 +17,7 @@ import { typeLook } from "@maneman/ui/type";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { Place, ZoneOfCity } from "@rules/policy/access.ts";
 import { ROLE_PLACES, type HeldRole } from "@rules/policy/roles.ts";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { RolesBook, StaffList, StaffPerson } from "../api.ts";
 import { roles } from "../content/roles.ts";
 import { settingsGroupNames, settingsPageNames } from "../content/settings-shell.ts";
@@ -276,8 +278,12 @@ export function StaffRoles(props: {
 }) {
   const { book, staff, person, mayGive } = props;
   const [giving, setGiving] = useState(false);
+  const held = useContext(Held);
   const zoneOf = zonesOfCities(staff.zones);
   const mine = heldBy(book, person.email);
+  const close = () => {
+    setGiving(false);
+  };
   return (
     <>
       <section className={styles.roles} aria-labelledby="staff-roles">
@@ -306,24 +312,25 @@ export function StaffRoles(props: {
           </ul>
         )}
         {mayGive && giving && (
-          <GiveRole
-            book={book}
-            staff={staff}
-            person={person}
-            zoneOf={zoneOf}
-            onGiven={(next) => {
-              props.onChanged(next);
-              setGiving(false);
-              say({ words: SAID.added });
-            }}
-            onCancel={() => {
-              setGiving(false);
-            }}
-          />
+          <DrawerStep title={copy.give} onBack={close}>
+            <GiveRole
+              book={book}
+              staff={staff}
+              person={person}
+              zoneOf={zoneOf}
+              onGiven={(next) => {
+                props.onChanged(next);
+                close();
+                say({ words: SAID.added });
+              }}
+              onCancel={close}
+            />
+          </DrawerStep>
         )}
-        {mayGive && !giving && (
+        {mayGive && (
           <div className={form.recordFoot}>
             <Button
+              disabled={held}
               variant="secondary"
               size="small"
               icon={VERBS.add}

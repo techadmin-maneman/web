@@ -59,7 +59,8 @@ const price = (opened: boolean) =>
     </EditableRow>,
   );
 
-const adding = (wrong: boolean) => (
+/** A form that adds: its buttons stand under it on a page, and at the foot in a drawer. */
+export const adding = (wrong: boolean) => (
   <Kept<string> start={DAYS.service}>
     {(name, keep) => (
       <AddForm
