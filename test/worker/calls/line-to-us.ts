@@ -77,8 +77,8 @@ export function lineToUs() {
       return Promise.resolve(world.isListDown ? null : { calls, unread: 0, hasMore: all.length > page * 50 });
     },
   };
-  const common = (at: number) => ({
-    ...{ db: env.DB, provider, now: after(at), budget: createCallBudget(40), log: createLogger() },
+  const common = (at: number, asks = 40) => ({
+    ...{ db: env.DB, provider, now: after(at), budget: createCallBudget(asks), log: createLogger() },
     isOurs: (number: string) => number === OURS,
   });
   return Object.assign(world, {
@@ -89,7 +89,8 @@ export function lineToUs() {
         ...{ provider: "bolna", id, mobileE164 },
         ...{ at: after(at), heardAt: after(at), askAt: after(at) },
       }).run(),
-    looks: (at: number) => lookForCalls(common(at)),
+    /** `asks`: how many of the minute's are left. */
+    looks: (at: number, asks?: number) => lookForCalls(common(at, asks)),
     settles: (at: number, asked: CallingProvider | null = provider, db = env.DB) =>
       settleCalls({
         ...{ ...common(at), db, provider: asked, requestId: "to-us", opens: 570 },

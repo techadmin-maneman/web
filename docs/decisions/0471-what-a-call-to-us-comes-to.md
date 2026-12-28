@@ -35,4 +35,5 @@ back, or made anything of what was said on it.
   `test/worker/calls/calls-to-us-found.test.ts`, `test/worker/calls/calls-made-to-us.test.ts`,
   `test/worker/calls/calls-left-to-whom.test.ts`, `test/worker/calls/who-has-a-call.test.ts`,
   `test/worker/calls/calls-to-us-by-chance.test.ts`, `test/worker/calls/while-they-call-us.test.ts`,
+  `test/worker/calls/what-stands-since.test.ts`,
   `test/worker/jobs/calls-to-us-job.test.ts`.

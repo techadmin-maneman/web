@@ -74,7 +74,7 @@ export async function versionsInCalls(
       `SELECT kind_id AS kind, kind_version AS version FROM calls
        WHERE state IN ('placing', 'placed') AND provider = ?1 AND placed_at > ?2 AND kind_version IS NOT NULL
        UNION SELECT ?3, kind_version FROM calls_to_us
-       WHERE ask_at IS NOT NULL AND provider = ?1 AND heard_at > ?2 AND kind_version IS NOT NULL`,
+       WHERE ask_at IS NOT NULL AND provider = ?1 AND kind_version IS NOT NULL`,
     )
     .bind(provider, since, ANSWERS_OUR_LINE)
     .all<{ readonly kind: string; readonly version: number }>();

@@ -40,7 +40,7 @@ export const heardOf = (db: D1Database, { provider, id, mobileE164, at, heardAt,
          ${letGoSinceSql("?8")})
        ON CONFLICT (provider, provider_call_id) DO UPDATE SET mobile_e164 = COALESCE(mobile_e164, excluded.mobile_e164),
          maybe_erased = IIF(mobile_e164 IS NULL, MAX(maybe_erased, excluded.maybe_erased), maybe_erased),
-         heard_at = MIN(heard_at, excluded.heard_at), ask_at = MIN(COALESCE(ask_at, excluded.ask_at), excluded.ask_at)
+         ask_at = MIN(COALESCE(ask_at, excluded.ask_at), excluded.ask_at)
        WHERE settled_at IS NULL`,
     )
     .bind(

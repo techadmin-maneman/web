@@ -40,8 +40,9 @@ const followUpStatement = (
 /**
  * When a lead asked, on a call of theirs that ended `said`, to be contacted next, for a batch of the caller's. A call may be
  * read long after it, so it is written only where nothing since has settled it: no follow-up set, by another call or by
- * staff, nobody who reached them, no stop of theirs, and nobody who marked them lost. Of two calls that ended together the
- * stop stands, or the sooner of the two times, whichever is read first.
+ * staff, nobody who reached them, and no stop of theirs. One marked lost since is given none by the caller
+ * (followUpSeenSql, ./lead-tasks.ts). Of two calls that ended together the stop stands, or the sooner of the two times,
+ * whichever is read first.
  */
 export const followUpAsked = (
   db: D1Database,
@@ -53,8 +54,6 @@ export const followUpAsked = (
        SELECT p.id, ?2, 'contact', 'system', ?3 FROM people p WHERE p.id = ?1 AND p.erased_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM lead_contacts l WHERE l.person_id = ?1 AND l.at > ?3 AND l.outcome IN (${reachedThem}))
          AND NOT EXISTS (SELECT 1 FROM call_stops s WHERE s.person_id = ?1 AND s.at >= ?3)
-         AND NOT EXISTS (SELECT 1 FROM person_attribution a WHERE a.person_id = ?1 AND a.lost_reason IS NOT NULL
-           AND a.lost_at > ?3)
        ${IN_PLACE_OF_THE_LAST} WHERE lead_follow_ups.set_at < excluded.set_at
          OR (lead_follow_ups.set_at = excluded.set_at AND lead_follow_ups.at > excluded.at)`,
     )

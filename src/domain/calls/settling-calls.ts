@@ -259,10 +259,7 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
 async function readLater({ db, now }: Settling, call: HeardRow): Promise<void> {
   const age = now.getTime() - Date.parse(call.heard_at);
   const next = new Date(now.getTime() + (age < READ_OFTEN_MS ? AGAIN_MS : READ_OFTEN_MS)).toISOString();
-  await db
-    .prepare("UPDATE calls_to_us SET ask_at = ?2 WHERE id = ?1 AND settled_at IS NULL AND ask_at IS ?3")
-    .bind(call.id, next, call.ask_at)
-    .run();
+  await db.prepare("UPDATE calls_to_us SET ask_at = ?2 WHERE id = ?1 AND settled_at IS NULL").bind(call.id, next).run();
 }
 
 /** Reads one back and settles it where it is over; one that is not is read again later. */

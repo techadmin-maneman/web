@@ -636,6 +636,18 @@ describe("however we hear of it", () => {
     expect(await calls()).toHaveLength(1);
   });
 
+  it("reads one again as soon as it is found again, and not only in its turn", async () => {
+    line.calls.set("theirs", { state: "under_way" });
+    await line.rings("theirs", MOBILE);
+    await line.settles(1);
+    line.calls.set("theirs", over({ from: MOBILE }));
+    await line.settles(2);
+    expect(await calls()).toEqual([]);
+    await line.rings("theirs", MOBILE, 2);
+    await line.settles(2);
+    expect(await calls()).toHaveLength(1);
+  });
+
   it("leaves Care one nobody could read for a day, and does not lose who rang", async () => {
     await line.rings("theirs", NEW);
     await line.settles(3);

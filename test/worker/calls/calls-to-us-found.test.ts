@@ -62,6 +62,20 @@ describe("the place a look got to", () => {
     expect(await line.looks(60)).toBe("failing");
   });
 
+  it.each([
+    ["its second page cannot be read", 100],
+    ["the minute has one ask left", 1],
+  ])("stays where %s, and the next look has all of it", async (_, asks) => {
+    line.listed = lists(80, -DAY + 1, 0);
+    const { heard } = line.provider;
+    line.provider.heard = (asked) => (asks > 1 && asked.page === 2 ? Promise.resolve(null) : heard(asked));
+    expect(await line.looks(0, asks)).toBe("later");
+    expect([await place(), await found()]).toEqual([null, 50]);
+    line.provider.heard = heard;
+    expect(await line.looks(15)).toBe("looked");
+    expect([await place(), await found()]).toEqual([after(15).toISOString(), 80]);
+  });
+
   it("never goes back, where half a stretch ends before it", async () => {
     await run("UPDATE call_agents SET heard_to = ?1 WHERE agent_id = 'agent-1'", after(0).toISOString());
     line.listed = lists(300, -10, 10);
@@ -81,6 +95,31 @@ it("keeps the place a later look got to while an earlier one was still reading",
   };
   await line.looks(0);
   expect(await place()).toBe(after(15).toISOString());
+});
+
+it("says nothing of how far the list of another agent was gone through", async () => {
+  const { heard } = line.provider;
+  line.provider.heard = async (asked) => {
+    await run("UPDATE call_agents SET agent_id = 'agent-2' WHERE agent_id = 'agent-1'");
+    return heard(asked);
+  };
+  await line.looks(0);
+  expect(await all("SELECT agent_id, heard_to FROM call_agents")).toEqual([{ agent_id: "agent-2", heard_to: null }]);
+});
+
+it.each([
+  ["them", '{"needed":"A new patch"}'],
+  ["somebody_else", null],
+] as const)("keeps their answers as their own only where they spoke for themselves: %s", async (spoke, answers) => {
+  await insertPerson(PERSON, MOBILE, "Karan Bhatia");
+  await approve("calls_to_us", { finds: [{ key: "needed", name: "What they needed", type: "words" }] });
+  await run(
+    "UPDATE call_agents SET kind_version = (SELECT MAX(version) FROM call_kind_versions WHERE kind_id = 'calls_to_us') WHERE agent_id = 'agent-1'",
+  );
+  line.calls.set("theirs", over({ from: MOBILE, spoke, answers: { needed: "A new patch" } }));
+  await line.rings("theirs", MOBILE);
+  await line.settles(1);
+  expect(await all("SELECT answers FROM calls")).toEqual([{ answers }]);
 });
 
 it("has a call on its person's Timeline once, however often it is listed", async () => {

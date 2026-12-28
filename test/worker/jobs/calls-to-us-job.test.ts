@@ -141,6 +141,11 @@ it("lets go of a settled call's row after two weeks, and holds no number, with c
   expect(await all("SELECT id FROM calls WHERE result = 'asked_for_person'")).toHaveLength(1);
   await runs(15 * DAY, false);
   expect(await all("SELECT id FROM calls_to_us")).toHaveLength(1);
+  // One left to Care is what their task is of, and stays with it.
+  await run("UPDATE calls_to_us SET maybe_erased = 1");
+  await runs(16 * DAY, false);
+  expect(await all("SELECT id FROM calls_to_us")).toHaveLength(1);
+  await run("UPDATE calls_to_us SET maybe_erased = 0");
   await runs(16 * DAY, false);
   expect(await all("SELECT id FROM calls_to_us")).toEqual([]);
   expect(asked).toEqual([]);
