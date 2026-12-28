@@ -456,6 +456,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "call_kind.restore": "brought back the kind of call {name}",
   "call_kind.try_again": "tried the kind of call {name} again",
   "call_kind.test": "sent a test of the kind of call {name}",
+  "call_rule.set": "changed a rule for calls to us",
   "call.review": "reviewed our assistant’s call with {name}",
   "call.note": "added a note to our assistant’s call with {name}",
   "call.keep_caller": "kept a test caller for the kind of call {name}",
