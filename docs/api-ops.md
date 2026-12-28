@@ -65469,6 +65469,10 @@ Request body:
             "whatsapp_launches"
           ]
         },
+        "granted": {
+          "type": "boolean",
+          "description": "For a page loaded before state was answered, which reads it."
+        },
         "state": {
           "type": "string",
           "enum": [
@@ -65512,6 +65516,7 @@ Request body:
         "by",
         "kind",
         "purpose",
+        "granted",
         "state",
         "source"
       ],

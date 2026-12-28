@@ -39,7 +39,7 @@ interface ConsentRow {
 export async function consentLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
   const rows = await rowsOf<ConsentRow>(db, CONSENTS, personId);
   return rows.map(({ granted, takes_back: takesBack, ...row }) => ({
-    ...{ ...row, by: CLIENT, kind: "consent" as const },
+    ...{ ...row, by: CLIENT, kind: "consent" as const, granted: granted === 1 },
     state: consentStateOf({ granted: granted === 1, takesBack: takesBack === 1 }),
   }));
 }

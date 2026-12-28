@@ -220,6 +220,7 @@ const TimelineLineSchema = z
         ...line,
         kind: z.literal("consent"),
         purpose: z.enum(CONSENT_PURPOSES),
+        granted: z.boolean().openapi({ description: "For a page loaded before state was answered, which reads it." }),
         state: z.enum(CONSENT_STATES).openapi({ description: "withdrawn takes back a yes; a first no is not_given." }),
         source: z.union([z.enum(CONSENT_SOURCES), z.null()]),
       })

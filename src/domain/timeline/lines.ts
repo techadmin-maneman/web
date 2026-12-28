@@ -146,6 +146,8 @@ export type TimelineLine =
   | (Line & {
       readonly kind: "consent";
       readonly purpose: ConsentPurpose;
+      /** Read by a console page loaded before `state` was answered. */
+      readonly granted: boolean;
       readonly state: (typeof CONSENT_STATES)[number];
       readonly source: ConsentSource | null;
     })

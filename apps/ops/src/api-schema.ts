@@ -44471,6 +44471,8 @@ export interface components {
             kind: "consent";
             /** @enum {string} */
             purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
+            /** @description For a page loaded before state was answered, which reads it. */
+            granted: boolean;
             /**
              * @description withdrawn takes back a yes; a first no is not_given.
              * @enum {string}

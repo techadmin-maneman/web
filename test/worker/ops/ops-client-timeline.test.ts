@@ -538,7 +538,10 @@ describe("GET /api/clients/{id}/timeline", () => {
     await aConsent(PERSON, { purpose: "photos_marketing", granted: 1, created_at: "2026-09-01T05:00:00.000Z" });
     await aConsent(PERSON, { purpose: "photos_marketing", granted: 0, created_at: "2026-09-02T05:00:00.000Z" });
     await aNote("Old.", "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
-    expect((await of("consent")).map(({ state }) => state)).toEqual(["withdrawn", "given"]);
+    expect((await of("consent")).map(({ granted, state }) => [granted, state])).toEqual([
+      [false, "withdrawn"],
+      [true, "given"],
+    ]);
     expect(await of("note")).toEqual([]);
   });
 
