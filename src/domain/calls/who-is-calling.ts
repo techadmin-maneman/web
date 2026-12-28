@@ -11,6 +11,7 @@ import type { CallerAsked, CallerTold } from "../../providers/calling/index.ts";
 import { versionInUse } from "./call-agents.ts";
 import { heardOf } from "./calls-heard.ts";
 import { whatItIsTold } from "./what-is-known.ts";
+import { referenceToUs } from "./whose-call.ts";
 
 /** How soon what came of a call is first read: most are not over sooner. */
 const ASK_AFTER_MS = 2 * MINUTE_MS;
@@ -23,23 +24,27 @@ export interface Asking {
   readonly log: Logger;
   /** As CALLING_PROVIDER names it. */
   readonly provider: string;
+  /** Whether two of its IDs are of one agent. */
+  readonly isSame: (one: string, other: string) => boolean;
   readonly isOurs: () => Promise<(mobileE164: string) => boolean>;
   /** Whether a caller can be passed to Care now. */
   readonly isCareThere: () => Promise<boolean>;
 }
 
 /** Told of a caller where nothing could be found out, or not in time. */
-export const NOT_KNOWN: CallerTold = { firstName: null, about: callerTold({ is: "late" }), isCareThere: false };
+export const NOT_KNOWN: CallerTold = {
+  ...{ firstName: null, about: callerTold({ is: "late" }) },
+  ...{ isCareThere: false, reference: null },
+};
 
 /** Whether the agent asked of is the one that answers our line. */
-const answersUs = async (
-  { db, provider }: { readonly db: D1Database; readonly provider: string },
-  agent: string,
-): Promise<boolean> =>
-  (await db
-    .prepare("SELECT 1 FROM call_agents WHERE provider = ?1 AND kind_id = ?2 AND agent_id = ?3")
-    .bind(provider, ANSWERS_OUR_LINE, agent)
-    .first()) !== null;
+async function answersUs({ db, provider, isSame }: Asking, agent: string): Promise<boolean> {
+  const ours = await db
+    .prepare("SELECT agent_id FROM call_agents WHERE provider = ?1 AND kind_id = ?2")
+    .bind(provider, ANSWERS_OUR_LINE)
+    .first<string | null>("agent_id");
+  return ours !== null && isSame(ours, agent);
+}
 
 type Found = Pick<CallerTold, "firstName" | "about">;
 
@@ -100,7 +105,11 @@ export function whoIsCalling(asking: Asking, asked: CallerAsked, late: Promise<v
     const number = asked.mobileE164 !== null && ours(asked.mobileE164) ? null : asked.mobileE164;
     const [at, askAt] = [-RANG_BEFORE_MS, ASK_AFTER_MS].map((ms) => new Date(now.getTime() + ms)) as [Date, Date];
     const all = await Promise.allSettled([
-      heardOf(db, { provider, id, mobileE164: number, at, heardAt: now, askAt }).run(),
+      heardOf(db, { provider, id, mobileE164: number, at, heardAt: now, askAt })
+        .first<string>("id")
+        .then((ours) => {
+          so = { ...so, reference: ours === null ? null : referenceToUs(ours) };
+        }),
       find(asking, asked, number, (found) => {
         so = { ...so, ...found };
       }),

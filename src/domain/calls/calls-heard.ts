@@ -31,7 +31,10 @@ export const letGoSinceSql = (from: string): string =>
   `(EXISTS (SELECT 1 FROM people gone WHERE gone.erased_at >= ${from} AND gone.merged_into IS NULL)
      OR EXISTS (SELECT 1 FROM audit_log l WHERE l.at >= ${from} AND l.action IN ('client.number_remove', 'number_change.decide')))`;
 
-/** Writes a call down once. Heard of again while it is open, it has the number if it had none, and is read the sooner. */
+/**
+ * Writes a call down once, and gives our ID of it. Heard of again while it is open, it has the number if it had none, and is
+ * read the sooner; once it is settled nothing is written or given.
+ */
 export const heardOf = (db: D1Database, { provider, id, mobileE164, at, heardAt, askAt }: Heard): D1PreparedStatement =>
   db
     .prepare(
@@ -41,7 +44,7 @@ export const heardOf = (db: D1Database, { provider, id, mobileE164, at, heardAt,
        ON CONFLICT (provider, provider_call_id) DO UPDATE SET mobile_e164 = COALESCE(mobile_e164, excluded.mobile_e164),
          maybe_erased = IIF(mobile_e164 IS NULL, MAX(maybe_erased, excluded.maybe_erased), maybe_erased),
          ask_at = MIN(COALESCE(ask_at, excluded.ask_at), excluded.ask_at)
-       WHERE settled_at IS NULL`,
+       WHERE settled_at IS NULL RETURNING id`,
     )
     .bind(
       ...[crypto.randomUUID(), provider, id, mobileE164, ANSWERS_OUR_LINE],

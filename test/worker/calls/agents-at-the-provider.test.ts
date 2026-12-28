@@ -95,6 +95,17 @@ it("lists only the agents in our name for this environment", async () => {
   expect(await agents.list()).toEqual({ state: "done", value: [{ id: "a-0", kind: "service_due" }] });
 });
 
+it("says an agent is gone only by a list it is not in, however its ID is written", async () => {
+  answers["GET /v2/agent/all"] = () => Response.json([{ id: "0a1b2c3d-0000-4000-8000-00000000000f", agent_name: "A" }]);
+  expect(await agents.isThere("0A1B2C3D00004000800000000000000F")).toEqual({ state: "done", value: null });
+  expect(await agents.isThere("another")).toEqual({ state: "gone" });
+  const states = { 403: "refused", 404: "refused", 429: "busy", 500: "unreachable" };
+  for (const [status, state] of Object.entries(states)) {
+    answers["GET /v2/agent/all"] = () => Response.json({}, { status: Number(status) });
+    expect(await agents.isThere("another")).toMatchObject({ state });
+  }
+});
+
 it("tells a refusal from a wait, an agent that is gone and an answer that cannot be read", async () => {
   const path = "POST /v2/agent/agent-1/versions";
   // 409: "Another save of this agent is in progress".
