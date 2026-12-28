@@ -353,7 +353,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               onCode={(...code) => {
                 setRecord((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
               }}
-              onChanged={() => void reread()}
+              onChanged={reread}
             />
           ) : (
             <OfALead value={record.is_lead}>
