@@ -4,7 +4,7 @@
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { putBack } from "../../apps/ops/src/api.ts";
+import { putBack, saveFresh } from "../../apps/ops/src/api.ts";
 import { CitiesScreen } from "../../apps/ops/src/cities/CitiesScreen.tsx";
 import { CityRecord } from "../../apps/ops/src/cities/CityRecord.tsx";
 import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
@@ -43,7 +43,7 @@ import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
-drawMessages(oneUndo(putBack));
+drawMessages(oneUndo(putBack, saveFresh));
 
 const TODAY = "2027-09-16";
 const LATER = "2027-10-01";
@@ -537,6 +537,30 @@ describe("why a client is not going ahead", () => {
     expect([sent, closed.mock.calls]).toEqual([[{ path, body: { lost_reason: "price" } }], [[true]]]);
     expect(await undone()).toEqual([{ path, body: { lost_reason: null } }]);
     expect(undoneTo).toHaveBeenCalledOnce();
+  });
+
+  it("goes under a new key for another reason, and under its own for the same one again", async () => {
+    const real = globalThis.fetch;
+    const keys: (string | null)[] = [];
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get("Idempotency-Key"));
+      return Promise.reject(new TypeError("lost"));
+    });
+    await show(
+      createElement(LostReason, {
+        visit,
+        reasons: [...reasons, { code: "far", label: "Too far" }],
+        onUndone: done,
+        onClose: closed,
+      } as never),
+    );
+    for (const reason of ["price", "price", "far", "price"]) {
+      type(0, reason);
+      await press(EDITING.save);
+    }
+    vi.stubGlobal("fetch", real);
+    const [first, again, , last] = keys;
+    expect([keys.length, again === first, last === first]).toEqual([4, true, false]);
   });
 
   it("closes on Save with nothing chosen, and says by its name why an Undo was refused", async () => {
