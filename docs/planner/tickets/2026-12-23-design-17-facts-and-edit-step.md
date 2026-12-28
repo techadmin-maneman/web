@@ -16,7 +16,7 @@ A fact reads the same everywhere: its name at the left, its value at the right. 
 - **One pencil, three openings.** `packages/ui/EditableRow.tsx` opens a centred `Dialog` on a page (`ChangeDialog`, `:289`) and boxes in the row inside a drawer (`InlineEditing`, `:245`). `change-in-dialog.ts` says which; `Drawer.tsx:119` turns it off. The two put Save and Cancel in opposite orders.
 - **Counts.** 28 rows open in the centre, 63 in place in a drawer, two through `OpenRow` (`counts/CountClasses.tsx:120`, `technicians/TechnicianHours.tsx:303`), and one in the page's own list (`clients/StaffNotes.tsx:176`). Paths here and below without a root are under `apps/ops/src/`.
 - **Wrappers.** `RecordRows.tsx` has `TextRow`, `LinesRow`, `FigureRow`, `MoneyRow`, `ChoiceRow` and `ReadRow`, in 36 files. `ReadRow` is a fact and nothing else.
-- **Facts.** `DescriptionList.tsx` has three layouts. The customer app has five of its own: `apps/app/src/booking/steps/Fact.tsx:6`, `booking/steps/OutcomeSteps.tsx:75`, `visits/VisitScreen.tsx:37`, `visits/VisitsScreen.tsx:186`, `payments/EntryScreen.tsx:94`.
+- **Facts.** `DescriptionList.tsx` has three layouts. The customer app has five of its own, under `apps/app/src/`: `booking/steps/Fact.tsx:6`, `booking/steps/OutcomeSteps.tsx:75`, `visits/VisitScreen.tsx:37`, `visits/VisitsScreen.tsx:186`, `payments/EntryScreen.tsx:94`.
 - **Adding.** `AddForm.tsx:75-81`: a small plus, Cancel after it, the refusal beneath both. 29 uses.
 - **Saved on the pick.** `clients/LostReason.tsx:95`, `technicians/TechnicianHours.tsx:280`, `tasks/BulkActions.tsx:176`.
 - **Kit page only.** `SettingRow.tsx`, and `SubNav` and `ChangeBar` in `SettingsLayout.tsx`.
