@@ -63869,6 +63869,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -63888,7 +63889,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -63956,6 +63957,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -63975,7 +63977,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64109,6 +64111,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64128,7 +64131,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64244,7 +64247,9 @@ Request body:
                 "enum": [
                   "told_problem",
                   "asked_for_person",
-                  "call_not_known"
+                  "call_not_known",
+                  "told_booked",
+                  "told_moved"
                 ]
               },
               "open": {
@@ -64258,6 +64263,49 @@ Request body:
             "additionalProperties": false
           },
           "description": "The tasks it left Care, each open while what the call asked for is still to be done."
+        },
+        "visit": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "did": {
+                  "type": "string",
+                  "enum": [
+                    "booked",
+                    "moved"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "consultation",
+                    "first_fit",
+                    "service",
+                    "replacement"
+                  ]
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancelled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "did",
+                "type",
+                "starts_at",
+                "cancelled"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The visit it booked, else the one it moved, as it stands now; null for neither."
         }
       },
       "required": [
@@ -64272,7 +64320,8 @@ Request body:
         "told_problem",
         "new_lead",
         "found",
-        "led_to"
+        "led_to",
+        "visit"
       ],
       "additionalProperties": false
     },
@@ -64296,6 +64345,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64315,7 +64365,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64373,6 +64423,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64392,7 +64443,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64463,6 +64514,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64482,7 +64534,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64532,6 +64584,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64551,7 +64604,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64684,6 +64737,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64703,7 +64757,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64764,6 +64818,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64783,7 +64838,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -64947,6 +65002,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -64966,7 +65022,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -65060,6 +65116,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -65079,7 +65136,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -65213,6 +65270,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -65232,7 +65290,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -65293,6 +65351,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -65312,7 +65371,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -65372,6 +65431,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -65391,7 +65451,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",
@@ -65471,6 +65531,7 @@ Request body:
                 "client",
                 "staff",
                 "technician",
+                "assistant",
                 "nobody"
               ]
             },
@@ -65490,7 +65551,7 @@ Request body:
             "name"
           ],
           "additionalProperties": false,
-          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name."
         },
         "kind": {
           "type": "string",

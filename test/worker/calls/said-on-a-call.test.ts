@@ -248,7 +248,7 @@ describe("somebody erased or merged between the look and the write", () => {
 
 describe("the Timeline", () => {
   const told = async () =>
-    (await timelineOf(env.DB, PERSON, []))
+    (await timelineOf(env.DB, PERSON, { taskGroups: [], now: NOW, lapseDays: 30 }))
       .filter((line) => line.kind === "consent")
       .map((line) => [line.granted, (Date.parse(line.at) - NOW.getTime()) / 1000]);
   const word = (granted: boolean, seconds: number) => {

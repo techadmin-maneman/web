@@ -44150,10 +44150,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44168,10 +44168,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44200,10 +44200,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44230,18 +44230,28 @@ export interface components {
             /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
             led_to: {
                 /** @enum {string} */
-                group: "told_problem" | "asked_for_person" | "call_not_known";
+                group: "told_problem" | "asked_for_person" | "call_not_known" | "told_booked" | "told_moved";
                 open: boolean;
             }[];
+            /** @description The visit it booked, else the one it moved, as it stands now; null for neither. */
+            visit: {
+                /** @enum {string} */
+                did: "booked" | "moved";
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
+                /** Format: date-time */
+                starts_at: string;
+                cancelled: boolean;
+            } | null;
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44260,10 +44270,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44281,10 +44291,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44296,10 +44306,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44319,10 +44329,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44337,10 +44347,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44365,10 +44375,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44389,10 +44399,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44416,10 +44426,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44435,10 +44445,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44451,10 +44461,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */
@@ -44468,10 +44478,10 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name. */
+            /** @description Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name. */
             by: {
                 /** @enum {string} */
-                side: "client" | "staff" | "technician" | "nobody";
+                side: "client" | "staff" | "technician" | "assistant" | "nobody";
                 name: string | null;
             };
             /** @enum {string} */

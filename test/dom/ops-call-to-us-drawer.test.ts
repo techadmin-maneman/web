@@ -20,7 +20,7 @@ type LedTo = Call["led_to"][number];
 const AT = "2027-09-22T05:10:00.000Z";
 const CALL: Call = {
   ...{ kind: "call_to_us", id: "us-1", at: AT, by: { side: "client", name: null }, result: "done", seconds: 40 },
-  ...{ text: null, found: [], passed: null, told_problem: false, new_lead: false, led_to: [] },
+  ...{ text: null, found: [], passed: null, told_problem: false, new_lead: false, led_to: [], visit: null },
 };
 
 let page: HTMLDivElement;
