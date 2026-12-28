@@ -2,7 +2,7 @@
 // Instagram, which gives none, their account (docs/decisions/0414-instagram-in-the-inbox.md).
 
 import { hasName } from "@rules/lib/person-name.ts";
-import { care } from "../content/care.ts";
+import { careFirst } from "../content/care-first.ts";
 import { calledOf } from "./called.ts";
 
 /** What names a chat, as the API answers it. */
@@ -14,7 +14,7 @@ interface Named {
 }
 
 /** Their account's name on Instagram, or that it is one there. */
-export const accountOf = (name: string): string => (name === "" ? care.instagram.unnamed : name);
+export const accountOf = (name: string): string => (name === "" ? careFirst.unnamed : name);
 
 /** Whether the chat is named by its account: nobody's, or a client's who has given no name. */
 export const isByAccount = ({ person, instagram }: Named): boolean =>

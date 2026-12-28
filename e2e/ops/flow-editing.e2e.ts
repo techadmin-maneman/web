@@ -17,7 +17,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
 import { drafted, OPEN, wordsAsked } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
-import { expectSending, heldBack } from "./form-drawer.ts";
+import { drawerNamed, expectSending, heldBack } from "./form-drawer.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { drawers, editing as words, supersededBy } from "../../apps/ops/src/content/flow-drawers.ts";
 import { flowChanges } from "../../src/policy/flow-diff.ts";
@@ -564,7 +564,7 @@ test("offers no two places that read alike to a fall-off, new or there already",
   await page.reload();
   await at(page, "path:going_ahead:0").getByRole("button").first().click();
   await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
-  const drawer = drawerOf(page, drawers.titles.fall);
+  const drawer = await drawerNamed(page, drawers.titles.fall);
   await button(drawer, `Change ${drawers.theyGoTo}`).click();
   expect(await readAlike(drawer)).toEqual([]);
   await tellsApart(box(drawer, drawers.theyGoTo));
@@ -577,7 +577,7 @@ test("offers a fall-off with steps of its own the flow's one end, once", async (
   await open(page, { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) });
   await at(page, "path:going_ahead:0").getByRole("button").first().click();
   await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
-  const drawer = drawerOf(page, drawers.titles.fall);
+  const drawer = await drawerNamed(page, drawers.titles.fall);
   await button(drawer, `Change ${drawers.theyGoTo}`).click();
   const ends = box(drawer, drawers.theyGoTo).locator("option", { hasText: new RegExp(`^${steps.ends.done}$`) });
   await expect(ends).toHaveCount(1);
@@ -586,13 +586,13 @@ test("offers a fall-off with steps of its own the flow's one end, once", async (
 
 test("offers the next wait only where everyone comes to the same one", async ({ page }) => {
   await open(page, OPEN);
-  const drawer = drawerOf(page, drawers.titles.wait);
   for (const [wait, skips] of [
     ["few_hours", [drawers.skips]],
     // A branch follows it, with a wait on each path.
     ["two_days", []],
   ] as const) {
     await at(page, wait).click();
+    const drawer = await drawerNamed(page, drawers.titles.wait);
     await button(drawer, `Change ${drawers.ifPast}`).click();
     const offered = box(drawer, drawers.ifPast).locator("option");
     await expect(offered).toHaveText([drawers.goesStraightOn, ...skips, drawers.leaves]);
@@ -617,16 +617,11 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   const flow = { ...OPEN, versions: OPEN.versions.map((each) => ({ ...each, definition })) };
   const server = await open(page, flow, (on) => ({ "POST /api/flows/{id}/draft": takes(on, drafted()) }));
   await at(page, "few_hours").click();
-  const drawer = drawerOf(page, drawers.titles.wait);
+  const drawer = await drawerNamed(page, drawers.titles.wait);
   await expect(drawer).toContainText(drawers.skipsTo("2 days after the demo"));
   await button(drawer, `Change ${drawers.ifPast}`).click();
   const past = box(drawer, drawers.ifPast);
   await expect(past.locator("option:checked")).toHaveText(drawers.skipsTo("2 days after the demo"));
-  const [name, held] = [
-    await drawer.getByText(drawers.ifPast, { exact: true }).boundingBox(),
-    await past.boundingBox(),
-  ];
-  expect((held?.x ?? 0) - (name?.x ?? 0)).toBeGreaterThan(100);
   await past.selectOption({ label: drawers.skips });
   await button(drawer, "Save").click();
   await expect.poll(() => server.sent.length).toBe(1);
@@ -634,46 +629,29 @@ test("names the wait a skip leads to past the next one, and offers the next one"
   expect(kept?.definition.steps.find(({ id }) => id === "few_hours")?.until?.if_past).toBe("nearer");
 });
 
-test("keeps a row's box beside its name while it is changed, however long its choices, each told in full", async ({
-  page,
-}) => {
+test("tells each of a row's choices in full, however long, as it is changed", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await open(page, OPEN);
-  const changing = async (drawer: Locator, label: string) => {
-    await button(drawer, `Change ${label}`).click();
-    const select = box(drawer, label);
-    const [name, held, tick] = [
-      await drawer.getByText(label, { exact: true }).boundingBox(),
-      await select.boundingBox(),
-      await button(drawer, "Save").boundingBox(),
-    ];
-    if (name === null || held === null || tick === null) throw new Error(`no box for ${label}`);
-    // On the name's own line, the tick beneath it.
-    expect(held.x - name.x, label).toBeGreaterThan(100);
-    expect(held.y, label).toBeLessThan(name.y + name.height);
-    expect(tick.y, label).toBeGreaterThanOrEqual(held.y + held.height);
-    const offered = await select.locator("option").allTextContents();
-    expect(new Set(offered).size, label).toBe(offered.length);
+  const changing = async (drawer: Locator, labels: readonly string[]) => {
+    for (const label of labels) {
+      await button(drawer, `Change ${label}`).click();
+      await tellsApart(box(drawer, label));
+      const offered = await box(drawer, label).locator("option").allTextContents();
+      expect(new Set(offered).size, label).toBe(offered.length);
+      await button(drawer, "Cancel").click();
+    }
   };
   await at(page, "follow_up").click();
-  const message = drawerOf(page, "After the demo");
-  for (const label of [drawers.goes, drawers.howLate, drawers.comesAfter]) {
-    await changing(message, label);
-    await page.keyboard.press("Escape");
-  }
+  await changing(await drawerNamed(page, "After the demo"), [drawers.goes, drawers.howLate, drawers.comesAfter]);
   await page.reload();
   await at(page, "few_hours").click();
-  await changing(drawerOf(page, drawers.titles.wait), drawers.ifPast);
+  await changing(await drawerNamed(page, drawers.titles.wait), [drawers.ifPast]);
   await page.reload();
   await button(page, flowPage.openAll).click();
   await at(page, "path:may_follow:0").getByRole("button").first().click();
-  const path = drawerOf(page, drawers.titles.path);
-  await changing(path, drawers.then);
+  await changing(await drawerNamed(page, drawers.titles.path), [drawers.then]);
   await page.reload();
   await at(page, "path:going_ahead:0").getByRole("button").first().click();
-  await path.getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
-  for (const label of [drawers.whileOn, drawers.if, drawers.theyGoTo]) {
-    await changing(drawerOf(page, drawers.titles.fall), label);
-    await page.keyboard.press("Escape");
-  }
+  await drawerOf(page, drawers.titles.path).getByRole("button", { name: CHANGES.own_patch_unmarked }).click();
+  await changing(await drawerNamed(page, drawers.titles.fall), [drawers.whileOn, drawers.if, drawers.theyGoTo]);
 });

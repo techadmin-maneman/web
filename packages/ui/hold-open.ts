@@ -45,10 +45,11 @@ function join(listener: () => void): () => void {
   };
 }
 
-const isWriteOut = () => out > 0;
+/** Whether any write of the app's is on its way, as asked now. */
+export const writesOut = (): boolean => out > 0;
 
 /** Whether any write of the app's is on its way. */
-const useWriteOut = () => useSyncExternalStore(join, isWriteOut, isWriteOut);
+const useWriteOut = () => useSyncExternalStore(join, writesOut, writesOut);
 
 /** Holds the drawer it is called in; what it gives back lets go. Null outside a drawer. */
 export const HoldOpen = createContext<(() => () => void) | null>(null);

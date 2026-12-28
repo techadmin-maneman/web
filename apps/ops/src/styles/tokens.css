@@ -84,7 +84,6 @@
   --ops-compare: 320px; /* the narrowest a try-on's before and after go beside another's, or one test call beside another */
   --ops-tile-phone: calc(var(--fs-16) * 8.75); /* a figure's tile on a phone, two to a row */
   --ops-tile-strip: calc(var(--ops-column) * 2); /* a strip's figure above a phone: a lakh fits, five a row */
-  --ops-settings-menu: 216px; /* Settings' own menu */
   --ops-setting-label: 280px; /* a setting's label beside its box, and a list's search */
   /* The phone's tab bar as drawn (packages/ui/tab-bar.module.css), less the home indicator's room: its rule, a tab's
      padding, the md icon's 22 px (@maneman/brand/icons), the gap and the name's line. A toast stands above it, held

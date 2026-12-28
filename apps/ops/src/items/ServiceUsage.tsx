@@ -13,11 +13,11 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { classes } from "@maneman/ui/classes";
 import { columnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { amountOf, pluralOf } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Consumables, type ServiceUse } from "../api.ts";
-import { figureOrNone, FigureRow } from "@maneman/ui/RecordRows";
 import { dispatch } from "../content.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -185,7 +185,8 @@ function UsageEditor({
           {listed.map((each) => {
             const quantity = expected.get(each.code) ?? null;
             return (
-              <FigureRow
+              <ValueRow
+                kind="figure"
                 key={`${chosen}/${each.code}`}
                 label={keptWhole(each.name)}
                 value={quantity}

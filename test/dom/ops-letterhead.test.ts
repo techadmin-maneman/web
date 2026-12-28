@@ -40,7 +40,7 @@ let page: HTMLDivElement;
 let root: Root;
 let posted: unknown[];
 let answer: () => Response;
-let saved: { orders: Orders; said: string }[];
+let saved: { orders: Orders; said: string | null }[];
 
 // The form opens in a drawer, drawn over the page rather than inside the letterhead's line: looked for in the document.
 const button = (text: string) =>
@@ -78,7 +78,7 @@ beforeEach(() => {
     root.render(
       createElement(Letterhead, {
         orders: BOOK,
-        onSaved: (orders: Orders, said: string) => {
+        onSaved: (orders: Orders, said: string | null) => {
           saved.push({ orders, said });
         },
       }),

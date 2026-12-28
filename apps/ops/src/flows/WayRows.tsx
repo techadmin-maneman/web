@@ -1,6 +1,7 @@
 // The drawers of a path and of a fall-off (./StepDrawer.tsx), each row changed where it reads by whoever may.
 
-import { ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { ReadRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { TextButton } from "@maneman/ui/TextLink";
 import form from "@maneman/ui/forms.module.css";
 import { LONGEST_NAME } from "@rules/policy/flow-edits.ts";
@@ -63,7 +64,9 @@ function NameRow({ page: { editing, flow }, path }: { page: FlowPage; path: Path
   if (editing?.allows(named(path.label === copy.name ? copy.then : copy.name)) !== true)
     return <ReadRow label={copy.name} value={path.label} />;
   return (
-    <TextRow
+    <ValueRow
+      kind="words"
+      undo={false}
       label={copy.name}
       mayChange
       value={path.label}

@@ -2,7 +2,7 @@
 // or length differ (docs/decisions/0431-add-ons.md). Its prices go to the price book as every price does; the rest to its
 // own routes (src/routes/ops/services.add-ons.ts). Until it has a price and a length, no visit can differ from it.
 
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, fails, json, PRICE_ROWS, SERVICES } from "./fixtures.ts";
@@ -10,6 +10,7 @@ import { open, posted } from "./settings-fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { saveIn } from "./form-drawer.ts";
 
 const copy = settingsCopy.services.addOns;
 const rows = settingsCopy.services.rows;
@@ -149,11 +150,14 @@ test.describe("add-ons in Settings", () => {
   });
 
   test("sets its length, the visits it goes with, what it uses and whether it's offered", async ({ page }) => {
-    const after = { ...SET, add_ons: [{ ...DYE, minutes: 40, goes_with: ["service" as const], offered: false }] };
-    const setting = changedBy(SET, after);
+    let dye = DYE;
+    const read = (route: Route) => json({ ...SET, add_ons: [dye] })(route);
     await open(page, "/settings/services", {
-      "GET /api/services": setting.read,
-      "PATCH /api/add-ons/dye": setting.write,
+      "GET /api/services": read,
+      "PATCH /api/add-ons/dye": (route) => {
+        dye = { ...dye, ...(route.request().postDataJSON() as Partial<typeof DYE>) };
+        return read(route);
+      },
     });
     const panel = panelOf(page, "Dye");
     await change(panel, rows.length).click();
@@ -165,22 +169,22 @@ test.describe("add-ons in Settings", () => {
     await expect(shown(panel, rows.length)).toContainText("40 min");
 
     await change(panel, copy.rows.goesWith).click();
-    await panel.getByLabel(copy.kindsOf.first_fit).uncheck();
-    await panel.getByLabel(copy.kindsOf.replacement).uncheck();
+    await dialog(page).getByLabel(copy.kindsOf.first_fit).uncheck();
+    await dialog(page).getByLabel(copy.kindsOf.replacement).uncheck();
     request = patched(page, "/api/add-ons/dye");
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({ goes_with: ["service"] });
 
     await change(panel, copy.rows.kit).click();
     await dialog(page).getByRole("combobox").selectOption({ label: copy.nothing });
     request = patched(page, "/api/add-ons/dye");
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({ consumable: null });
 
     await change(panel, copy.rows.offered).click();
     await dialog(page).getByRole("combobox").selectOption({ label: copy.off });
     request = patched(page, "/api/add-ons/dye");
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({ offered: false });
     await expect(shown(panel, copy.rows.offered)).toContainText(copy.off);
   });
@@ -220,7 +224,7 @@ test.describe("add-ons in Settings", () => {
     await expect(dialogBox(page, copy.minutes)).toHaveValue("45");
     await dialogBox(page, copy.minutes).fill("50");
     const minutes = posted(page, minutesPath);
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await minutes).postDataJSON()).toEqual({ minutes: 50 });
     await expect(dialog(page)).toHaveCount(0);
     expect(sent).toEqual(["minutes"]);
@@ -228,7 +232,7 @@ test.describe("add-ons in Settings", () => {
     await change(panel, FIRST_FIT).click();
     await dialogBox(page, packagesCopy.price.amount).fill("1300");
     const priced = posted(page, "/api/prices");
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await priced).postDataJSON()).toEqual({
       item: "add_on:dye:first_fit",
       tier: "standard",
@@ -246,7 +250,7 @@ test.describe("add-ons in Settings", () => {
     const panel = panelOf(page, "Dye");
     await change(panel, FIRST_FIT).click();
     await dialogBox(page, copy.minutes).fill("300");
-    await panel.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     await expect(dialogBox(page, copy.minutes)).toHaveAttribute("aria-invalid", "true");
     await expect(dialogBox(page, packagesCopy.price.amount)).not.toHaveAttribute("aria-invalid");
   });

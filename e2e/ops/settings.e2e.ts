@@ -18,6 +18,7 @@ import { dispatch, referrals, settingsGroupNames, settingsPageNames, shell } fro
 import { cities } from "../../apps/ops/src/content/cities.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { saidSaved, saveIn } from "./form-drawer.ts";
 
 const PANELS = [
   "/settings/field",
@@ -141,8 +142,8 @@ test.describe("the rules", () => {
     await expect(wait).not.toContainText("first_fit");
   });
 
-  // docs/decisions/0212-editing-in-place.md: one click to start, Enter to keep it, "Saved" beside it.
-  test("opens a figure in place on a click, keeps it on Enter, and says it saved beside it", async ({ page }) => {
+  // docs/decisions/0212-editing-in-place.md: one click to start, Enter to keep it.
+  test("opens a figure in place on a click, keeps it on Enter, and says it saved", async ({ page }) => {
     const saved = {
       ...ruleNamed("checkin_radius_m"),
       value: 150,
@@ -159,12 +160,16 @@ test.describe("the rules", () => {
     const box = boxIn(page, cities.rules.names.checkin_radius_m);
     await expect(box).toBeFocused();
     await expect(box).toHaveValue("200");
+    // As wide as the step, its unit in it.
+    const frame = await box.locator("../..").boundingBox();
+    const now = await page.getByRole("dialog").getByText(EDITING.now).boundingBox();
+    expect(frame?.width).toBe(now?.width);
 
     const request = posted(page, "/api/settings/checkin_radius_m");
     await box.fill("150");
     await box.press("Enter");
     expect((await request).postDataJSON()).toEqual({ value: 150 });
-    await expect(radius.getByRole("status")).toHaveText(EDITING.saved);
+    await expect(saidSaved(page)).toBeVisible();
     await expect(shown(radius, cities.rules.names.checkin_radius_m)).toContainText(
       `150 ${cities.rules.units.checkin_radius_m}`,
     );
@@ -269,9 +274,9 @@ test.describe("the rules", () => {
     const box = boxIn(page, cities.rules.names.checkin_radius_m);
     for (const typed of ["1440", ""]) {
       await box.fill(typed);
-      await radius.getByRole("button", { name: EDITING.save }).click();
+      await saveIn(page).click();
       await expect(box).toHaveAttribute("aria-invalid", "true");
-      await expect(box).toHaveAccessibleDescription("Enter 50–1,000 metres.");
+      await expect(box).toHaveAccessibleDescription(/^Enter 50–1,000\smetres\. /);
     }
     expect(sent).toBe(0);
   });
@@ -284,8 +289,8 @@ test.describe("the rules", () => {
     const wait = page.getByRole("group", { name: "No-show wait" });
     await change(wait, settingsCopy.discountCodes.coverShort.first_fit).click();
     await boxIn(page, settingsCopy.discountCodes.coverShort.first_fit).fill("90");
-    await wait.getByRole("button", { name: EDITING.save }).click();
-    await expect(wait.getByRole("alert")).toHaveText(/^First fit: Enter \d+–\d+\sminutes\.$/);
+    await saveIn(page).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(/^First fit: Enter \d+–\d+\sminutes\.$/);
   });
 
   // A package's service visits due every 60 days cannot be booked 45 days ahead.
@@ -299,8 +304,10 @@ test.describe("the rules", () => {
     const days = page.getByRole("group", { name: "Booking and next visits" });
     await change(days, "Bookable ahead").click();
     await boxIn(page, "Bookable ahead").fill("20");
-    await days.getByRole("button", { name: EDITING.save }).click();
-    await expect(days.getByRole("alert")).toHaveText("“Bookable ahead” must be at least “A package’s service visits”.");
+    await saveIn(page).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
+      "“Bookable ahead” must be at least “A package’s service visits”.",
+    );
   });
 
   // A rule held against another on another page says so in a sentence of its own.
@@ -436,7 +443,7 @@ test.describe("the rules", () => {
         replacement_order_lead: 30,
       },
     });
-    await expect(days.getByRole("status")).toHaveText(EDITING.saved);
+    await expect(saidSaved(page)).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -456,11 +463,11 @@ test.describe("the rules", () => {
     await change(reward, "Friend").click();
     await boxIn(page, "Friend").fill("0");
     const request = posted(page, "/api/settings/referral_reward");
-    await reward.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({
       value: { referrer_visits: 3, friend_visits: 0, valid_days: 365 },
     });
-    await expect(reward.getByRole("status")).toHaveText(EDITING.saved);
+    await expect(saidSaved(page)).toBeVisible();
   });
 
   // Every figure a rule of the code held is ops' now (docs/decisions/0088-every-policy-in-the-console.md).
@@ -489,11 +496,11 @@ test.describe("the rules", () => {
     await expect(service.locator("option")).toHaveText([nothing ?? "", visit ?? ""]);
     await service.selectOption("nothing");
     const request = posted(page, "/api/settings/late_change_charge");
-    await charges.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({
       value: { consultation: "nothing", first_fit: "late_fee", service: "nothing", replacement: "late_fee" },
     });
-    await expect(charges.getByRole("status")).toHaveText(EDITING.saved);
+    await expect(saidSaved(page)).toBeVisible();
   });
 
   test("shows a person who may only look each value as it reads, with nothing to press", async ({ page }) => {

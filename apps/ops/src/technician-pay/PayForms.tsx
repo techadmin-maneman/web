@@ -12,7 +12,7 @@ import { useState } from "react";
 import { type PayKind, type TechnicianPay } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
@@ -103,12 +103,14 @@ function RateRow(props: {
         props.onSaved(answer.body);
         return null;
       }}
+      undo={false}
     >
       {(control, draft, edit) => (
         <>
           <NumberInput
             {...control}
             type="text"
+            before="Rs."
             width="amount"
             inputMode="numeric"
             value={draft.amount}
@@ -144,7 +146,8 @@ export function GradeRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={formWords.name}
           value={grade.name}
           maxLength={40}

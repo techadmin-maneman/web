@@ -174,8 +174,10 @@ test("asks before Back or Escape loses what is typed, and leaves by Back once to
   await expect(asks).toHaveCount(0);
   await expect(words).toHaveValue("Hi {first name}, half a sentence");
   await page.keyboard.press("Escape");
+  // Escape leaves the drawer, as the cross does.
   await button(asks, said.unsaved.yes).click();
-  await expect(change).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await at(page, "follow_up").click();
   await change.click();
   await words.fill("Hi {first name}, half a sentence");
   await page.goBack();

@@ -13,14 +13,13 @@ import { PageHeader } from "../PageHeader.tsx";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
-import { ChangeBar, SettingsLayout, SubNav } from "../SettingsLayout.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
 import { StatTile } from "../StatTile.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TabButton, Tabs } from "../Tabs.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { ICONS_OF, nav, navItems } from "./menu.tsx";
-import { FACTS, FRAME, LISTS } from "./page-words.ts";
+import { FRAME, LISTS } from "./page-words.ts";
 import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
@@ -71,31 +70,6 @@ const book = (
 
 const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
-);
-
-const settingsMenu = (
-  <SubNav
-    label={FRAME.settings}
-    groups={FRAME.settingsGroups.map((group, at) => ({
-      name: group.name,
-      items: group.items.map((name, nth) => ({
-        name,
-        to: `${here}-${String(at)}-${String(nth)}`,
-        current: at + nth === 0,
-      })),
-    }))}
-  />
-);
-
-const changes = (
-  <ChangeBar count={FACTS.changes}>
-    <Button variant="secondary" size="small">
-      {ACTS.cancel}
-    </Button>
-    <Button variant="primary" size="small">
-      {ACTS.save}
-    </Button>
-  </ChangeBar>
 );
 
 const apart = (id: string) => (
@@ -308,25 +282,6 @@ export const page: readonly Sample[] = [
     )),
     ON_INK,
   ),
-  ...shown("SettingsLayout", [
-    [
-      STATES.rest,
-      () => (
-        <SettingsLayout menu={settingsMenu}>
-          <Panel titleId="library-settings" title={FRAME.settingsGroups[0].items[0]}>
-            <p className={styles.roomed}>{FRAME.settingsLine}</p>
-          </Panel>
-        </SettingsLayout>
-      ),
-    ],
-  ]),
-  ...shown("SubNav", [
-    [STATES.chosen, () => settingsMenu],
-    over(() => settingsMenu, 2),
-    reached(() => settingsMenu, 2),
-    ...named("A group’s name", [over(() => settingsMenu), reached(() => settingsMenu)]),
-  ]),
-  ...shown("ChangeBar", [[STATES.rest, () => changes]]),
   ...shown("Disclosure", [
     ...touched(() => <Disclosure summary={FRAME.hair}>{FRAME.hairLine}</Disclosure>),
     [

@@ -24,6 +24,7 @@ import { states } from "../../packages/ui/words.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf, signedInLocally } from "./fixtures/whoami.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const words = opsCopy.technicians.payGrade;
 const add = opsCopy.technicians.add;
@@ -148,12 +149,12 @@ test("changes a technician's grade on their details", async ({ page }) => {
   });
   await pageOf(page, "Imran Qureshi");
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
-  const main = page.getByRole("dialog", { name: "Imran Qureshi" });
+  const main = await drawerNamed(page, "Imran Qureshi");
   const change = main.getByRole("button", { name: `${EDITING.change} ${words.label}` });
   const row = change.locator("xpath=ancestor::*[@data-roomed][1]");
   await expect(row).toContainText(words.none);
   await change.click();
-  await main.getByLabel(words.label).selectOption({ label: "Senior" });
+  await main.getByLabel(words.label, { exact: true }).selectOption({ label: "Senior" });
   const graded = page.waitForRequest((request) => request.url().includes(`/api/technician-pay/technicians/${IMRAN}`));
   await main.getByRole("button", { name: EDITING.save }).click();
   expect((await graded).postDataJSON()).toEqual({ grade_id: SENIOR, from: PAY.today });

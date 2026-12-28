@@ -35,6 +35,7 @@ import { stockToSend } from "../../apps/ops/src/content/stock-to-send.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
 import { EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const WAREHOUSE = "National warehouse";
 
@@ -506,7 +507,7 @@ async function roomRecord(page: Page) {
   await showView(page, stock.views.names.places);
   const places = page.getByRole("region", { name: stockPlaces.title });
   await places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") }).click();
-  return page.getByRole("dialog", { name: "Gurgaon stockroom" });
+  return drawerNamed(page, "Gurgaon stockroom");
 }
 
 test("gives a stockroom the address its orders are delivered to, a line at a time", async ({ page }) => {

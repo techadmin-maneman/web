@@ -7,6 +7,7 @@ import { expect, test } from "../support.ts";
 import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { drawerNamed, saveIn } from "./form-drawer.ts";
 
 const GURGAON_ROOM = "e2e00000-0000-4000-8000-0000000000aa";
 const NOIDA_ROOM = "e2e00000-0000-4000-8000-0000000000ab";
@@ -108,7 +109,7 @@ const posted = (page: Page, path: string) =>
 
 async function newOrder(page: Page) {
   await page.getByRole("button", { name: copy.draft.title }).click();
-  return page.getByRole("dialog", { name: copy.draft.title });
+  return drawerNamed(page, copy.draft.title);
 }
 
 async function openedOrder(page: Page) {
@@ -153,9 +154,9 @@ test("changes where an opened order is delivered, the change kept once read agai
   const panel = await openedOrder(page);
   await expect(panel).toContainText("National warehouse");
   await panel.getByRole("button", { name: `${EDITING.change} ${copy.draft.deliveredTo}` }).click();
-  await panel.getByRole("combobox", { name: copy.draft.deliveredTo }).selectOption(GURGAON_ROOM);
+  await page.getByRole("dialog").getByRole("combobox", { name: copy.draft.deliveredTo }).selectOption(GURGAON_ROOM);
   const sent = posted(page, "/api/purchase-orders/po-1/place");
-  await panel.getByRole("button", { name: EDITING.save, exact: true }).click();
+  await saveIn(page).click();
   expect((await sent).postDataJSON()).toEqual({ delivery_place_id: GURGAON_ROOM });
   await expect(panel).toContainText("Gurgaon stockroom");
 });
@@ -173,9 +174,9 @@ test("says only an Operations manager may move an order once it is approved", as
   });
   const panel = await openedOrder(page);
   await panel.getByRole("button", { name: `${EDITING.change} ${copy.draft.deliveredTo}` }).click();
-  await panel.getByRole("combobox", { name: copy.draft.deliveredTo }).selectOption(GURGAON_ROOM);
-  await panel.getByRole("button", { name: EDITING.save, exact: true }).click();
-  await expect(panel).toContainText(copy.draft.approvedOnly);
+  await page.getByRole("dialog").getByRole("combobox", { name: copy.draft.deliveredTo }).selectOption(GURGAON_ROOM);
+  await saveIn(page).click();
+  await expect(page.getByRole("dialog")).toContainText(copy.draft.approvedOnly);
 });
 
 test("prints the supplier's codes and packs for a city login, sent no price list", async ({ page }) => {

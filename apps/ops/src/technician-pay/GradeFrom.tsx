@@ -77,6 +77,7 @@ export function GradeFromRow(props: {
         props.onSaved(answer.body);
         return null;
       }}
+      undo={false}
     >
       {(control, draft, edit) => (
         <>

@@ -8,7 +8,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { errorText } from "@maneman/web-kit/refusal";
 import { AREAS } from "@rules/policy/areas.ts";
 import type { RoleSave, RolesBook } from "../api.ts";
@@ -79,7 +79,8 @@ export function RoleRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.name}
           value={role.name}
           maxLength={40}
@@ -87,7 +88,8 @@ export function RoleRecord(props: {
           save={(typed) => save({ name: typed.trim(), levels: role.levels })}
         />
         {AREAS.map((area) => (
-          <ChoiceRow
+          <ValueRow
+            kind="choice"
             key={area}
             label={copy.areas[area]}
             value={role.levels[area] ?? "none"}

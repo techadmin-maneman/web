@@ -2,13 +2,13 @@
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput, type FieldControl } from "@maneman/ui/Field";
-import { ChoiceRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { MOST_TRIES } from "@rules/policy/calls.ts";
 import type { FlowStep, Length } from "@rules/policy/flows.ts";
 import { useState } from "react";
 import { callSaid as copy } from "../content/call-said.ts";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { LATES, MOST_APART, saysLate, within, type TriesTyped } from "./finds.ts";
 import { useTyped } from "../lib/Unsaved.tsx";
 import styles from "./step-drawer.module.css";
@@ -78,7 +78,7 @@ export function TriesRow({ step, keep }: { step: Tries; keep: Keep<Tries> | null
   return (
     <EditableRow<TriesTyped>
       label={copy.tries.label}
-      words={EDITING}
+      {...DRAFT_ROW}
       mayChange={keep !== null}
       value={copy.tries.value(step.tries, step.hours_apart)}
       start={() => ({ most: String(step.tries), apart: String(step.hours_apart) })}
@@ -94,7 +94,9 @@ export function LateRow({ longest, keep }: { longest: Length; keep: Keep<Pick<Ca
   const now = saysLate(longest);
   const offered = LATES.has(now) ? [...LATES.keys()] : [now, ...LATES.keys()];
   return (
-    <ChoiceRow
+    <ValueRow
+      kind="choice"
+      undo={false}
       label={copy.late.label}
       mayChange={keep !== null}
       value={now}

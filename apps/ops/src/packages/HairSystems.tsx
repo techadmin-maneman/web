@@ -16,7 +16,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { PriceRow, priceText } from "../prices/index.ts";
-import { MoneyRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
@@ -37,7 +37,8 @@ const specOf = (piece: PackageHairSystem) => copy.spec(piece);
 function Cost(props: { readonly piece: PackageHairSystem; readonly refresh: () => Promise<void> }) {
   const { piece } = props;
   return (
-    <MoneyRow
+    <ValueRow
+      kind="money"
       label={copy.columns.cost}
       paise={piece.unit_cost}
       mayChange={useAccess().mayCall("POST /api/consumables/{code}")}

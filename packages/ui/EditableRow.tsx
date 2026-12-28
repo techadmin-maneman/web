@@ -1,34 +1,38 @@
 // One value of a record or a setting on a line of its own (docs/decisions/0314-change-everywhere-and-forms-in-a-grid.md):
-// its name, its value as words, and Change. On a page Change opens the value's box in a small dialog of its own; in a
-// drawer, where no dialog opens over it, the box opens in the row's place. Either way the box is focused as it opens,
-// Enter or Save keeps the change, Escape or Cancel puts it back (./ask-first.ts), and focus returns to Change. One value saves at a
-// time: "Saved" shows beside it, and a refusal shows under the box in its own words, the box still open. For a person
-// who may only look, the row reads without Change.
+// its name, its value as words, and Change, which opens a step (./DrawerStep.tsx): in the drawer the row stands in, or a
+// drawer over its page. The step holds the value's box, focused, what the value is now, and Cancel and Save at its foot.
+// Enter or Save keeps the change, "Saved" is said at the foot of the window with Undo (./Messages.tsx), and the keyboard
+// goes back to Change. A refusal is said under the box, the step still open. For a person who may only look, the row
+// reads without Change.
 //
 //   <EditableRow label={copy.length} value={`${minutes} min`} words={EDITING} start={() => String(minutes)}
 //     save={(typed) => saveLength(typed)}>
-//     {(control, typed, type) => <NumberInput {...control} width="figure" value={typed} onChange={…} />}
+//     {(control, typed, type) => <NumberInput {...control} width="area" value={typed} onChange={…} />}
 //   </EditableRow>
 //
 // `save` answers null once the change is kept, the words of why it was not, or HANDED_ON where a question of its own
-// asks first: the box closes then, saying nothing.
+// asks first: the step closes then, saying nothing. Undo calls it again with what the box opened with, unless `undo`
+// says how else, or that there is none. Both send before they wait for anything (`anew`, packages/web-kit/api.ts).
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { StackedRows } from "./stacked-rows.ts";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { isFocusFree } from "./arrival.ts";
 import { AskFirst } from "./ask-first.ts";
-import { ChangeInDialog } from "./change-in-dialog.ts";
-import { Dialog } from "./Dialog.tsx";
-import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
-import { InlineMessage } from "./InlineMessage.tsx";
-import { goToUnread } from "./marked.ts";
-import { classes } from "./classes.ts";
 import { Fact } from "./DescriptionList.tsx";
+import { FormFoot } from "./drawer-inside.tsx";
+import { DrawerStep } from "./DrawerStep.tsx";
+import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
-import { useOneAtATime } from "./useOneAtATime.ts";
+import { CloseDrawer, Held } from "./hold-open.ts";
+import { goToMarked, goToUnread } from "./marked.ts";
+import { nothingElse } from "./one-undo.ts";
+import { useRereadOnChange } from "./Refusal.tsx";
+import { say } from "./say.ts";
 import { typeLook } from "./type.ts";
+import { useOneAtATime } from "./useOneAtATime.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import styles from "./editable-row.module.css";
 
 /** The words a row says, in each app's own. */
@@ -36,23 +40,27 @@ export interface EditingWords {
   /** The button that opens a value, read with its name: "Change". */
   readonly change: string;
   readonly save: string;
-  readonly cancel: string;
   readonly saved: string;
-  /** Before the value as it stands, in a setting's dialog: "Now". */
-  readonly now?: string;
+  /** Before the value as it stands, under its box: "Now". */
+  readonly now: string;
 }
 
-/** What `save` answers when a question of its own asks before anything is kept: the box closes, saying nothing. */
+/** What `save` answers when a question of its own asks before anything is kept: the step closes, saying nothing. */
 export const HANDED_ON = Symbol("handed on");
 
-/** How long "Saved" stays by the name, in milliseconds. */
-const SAVED_FOR = 4000;
+type Saves<Draft> = (draft: Draft) => Promise<string | null | typeof HANDED_ON>;
+
+/** Puts a value back: null once it has, or why it could not. */
+export type PutBack = () => Promise<string | null>;
+
+/** How what was saved is put back, where `save` with the old value would not: null, or false, for no Undo. */
+export type Undo<Draft> = false | ((saved: Draft) => PutBack | null) | undefined;
 
 interface EditableRowProps<Draft> {
   readonly label: string;
   /** The value as it reads: "90 minutes", "Rs. 2,200 from 1 Nov". */
   readonly value: ReactNode;
-  /** The value as the dialog's Now says it, where the row says more beside it, as what it was before. */
+  /** The value as the step's Now says it, where the row says more beside it, as what it was before. */
   readonly now?: ReactNode;
   /** A line beneath its name as it reads, as how far a target has come. */
   readonly note?: ReactNode;
@@ -62,156 +70,154 @@ interface EditableRowProps<Draft> {
   /** What the box holds as it opens: the value as it stands. */
   readonly start: () => Draft;
   /** Keeps the change: null once kept, the words of why not, or HANDED_ON where a question of its own asks first. */
-  readonly save: (draft: Draft) => Promise<string | null | typeof HANDED_ON>;
+  readonly save: Saves<Draft>;
+  /** What the box opens with is not kept yet, so Save sends it as it is: a price with another to come. */
+  readonly isNew?: boolean;
+  readonly undo?: Undo<Draft>;
   /** The box, or boxes, given the control's ids, the draft and the way to change it. */
   readonly children: (control: FieldControl, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
-  /** What the figure counts, after the box: "minutes". */
+  /** What the figure counts, in its box: "minutes". */
   readonly unit?: string | undefined;
   /** The row's id, which a link to it names. */
   readonly id?: string | undefined;
   /** Opened already, its box holding `start`: as a line opens on an earlier wording chosen from its history. */
   readonly opened?: boolean;
   readonly className?: string | undefined;
-  /** Its name above its value, as rows two to a row stand; inside SettingPairs it is, unless told otherwise. */
-  readonly stacked?: boolean;
-  /** An item of a list, as a checklist's, on a page too: its name above its words, and Change at the row's end. */
-  readonly item?: boolean;
+  /** An item of a list, as a checklist's: its name above its words, and Change at the row's end. */
+  readonly item?: boolean | undefined;
   /** A way on from a value that only reads, at the row's end where Change would stand: a link to see more. */
   readonly action?: ReactNode;
 }
 
-const focusBox = (form: HTMLFormElement | null) => form?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+const boxesOf = (form: HTMLFormElement | null) => [
+  ...(form?.querySelectorAll<HTMLElement>("input, select, textarea") ?? []),
+];
 
-/** Gives an open box the keyboard as Save goes from beside it, but never from another row's box. */
-function useKeyboardKept(form: RefObject<HTMLFormElement | null>, editing: boolean, mayChange: boolean) {
-  // Followed, as a button that goes loses the keyboard to the page, which does not say whose it was.
-  const wasHere = useRef(false);
-  useEffect(() => {
-    if (!editing) return;
-    const follow = ({ target }: FocusEvent) => {
-      wasHere.current = target instanceof Node && form.current?.contains(target) === true;
-    };
-    document.addEventListener("focusin", follow);
-    return () => {
-      document.removeEventListener("focusin", follow);
-    };
-  }, [form, editing]);
-  useEffect(() => {
-    if (wasHere.current) focusBox(form.current);
-  }, [form, mayChange]);
+/** The first box takes the keyboard, what is typed in it and the place in it as they were. */
+function focusBox(form: HTMLFormElement | null): void {
+  boxesOf(form)[0]?.focus();
 }
 
-/** A row's state: the draft while its box is open, what was refused, whether it just saved, and the focus between. */
-function useEditing<Draft>(
-  start: () => Draft,
-  save: (draft: Draft) => Promise<string | null | typeof HANDED_ON>,
-  opened: boolean,
-  mayChange: boolean,
-) {
-  const [draft, setDraft] = useState<Draft | null>(() => (opened && mayChange ? start() : null));
+/** As a step opens: the words of a box that stands alone are selected too, to type over. */
+function openBox(form: HTMLFormElement | null): void {
+  focusBox(form);
+  const [box, ...others] = boxesOf(form);
+  if (others.length === 0 && (box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement)) box.select();
+}
+
+/** The box a refusal marks takes the keyboard from Save, and why is brought into view: a step's foot may hide it. */
+function goToRefusal(form: HTMLFormElement | null, line: HTMLElement | null): void {
+  const marked = form?.querySelector('[aria-invalid="true"]') ?? null;
+  if (form !== null && marked !== null && !form.contains(document.activeElement)) goToMarked(form);
+  line?.scrollIntoView({ block: "nearest" });
+}
+
+/** What puts a value back, worked out as it is saved: a row drawn again for another record keeps nothing of this one's. */
+function putsBack<Draft>(save: Saves<Draft>, undo: Undo<Draft>, was: Draft, saved: Draft): PutBack | null {
+  if (undo === false) return null;
+  if (undo !== undefined) return undo(saved);
+  return async () => {
+    const why = await save(was);
+    return why === HANDED_ON ? null : why;
+  };
+}
+
+const isUnchanged = (was: unknown, draft: unknown) => JSON.stringify(was) === JSON.stringify(draft);
+
+interface Step<Draft> {
+  /** What its box opened with. */
+  readonly was: Draft;
+  readonly draft: Draft;
+  readonly isNew: boolean;
+}
+
+/** A row's state: its step while it is open, what was refused, and the focus as it goes. */
+function useEditing<Draft>(props: EditableRowProps<Draft>) {
+  const { label, words, start, save, undo, mayChange = true, opened = false } = props;
+  const begun = (isNew: boolean): Step<Draft> => {
+    const was = start();
+    return { was, draft: was, isNew };
+  };
+  const [step, setStep] = useState(() => (opened && mayChange ? begun(true) : null));
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [busy, once] = useOneAtATime();
   const changeButton = useRef<HTMLButtonElement>(null);
   const reading = useRef<HTMLDivElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const returning = useRef(false);
-  const askFirst = useContext(AskFirst);
-  const editing = draft !== null;
+  const isOpen = step !== null;
 
   const close = () => {
     returning.current = true;
     setRefusal(null);
-    setDraft(null);
+    setStep(null);
   };
-  useKeyboardKept(form, editing, mayChange);
-  // Opened, the box takes the keyboard; closed, Change takes the keyboard back, or the row where its value may no longer
-  // be changed.
+  // Change takes the keyboard back, or the row where its value may no longer be changed.
   useEffect(() => {
-    if (editing) {
-      focusBox(form.current);
-      return;
-    }
-    if (returning.current) (changeButton.current ?? reading.current)?.focus();
+    if (!isOpen && returning.current) (changeButton.current ?? reading.current)?.focus();
     returning.current = false;
-  }, [editing]);
-  // Escape puts the value back, but not while a save is on its way: what it answers is never lost.
-  useEffect(() => {
-    const editor = form.current;
-    if (!editing || editor === null) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      if (!busy) askFirst(editor, close);
-    };
-    editor.addEventListener("keydown", escape);
-    return () => {
-      editor.removeEventListener("keydown", escape);
-    };
-  }, [editing, busy, askFirst]);
-  useEffect(() => {
-    if (!saved) return;
-    const timer = setTimeout(() => {
-      setSaved(false);
-    }, SAVED_FOR);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [saved]);
+  }, [isOpen]);
 
-  const open = () => {
-    setRefusal(null);
-    setSaved(false);
-    setDraft(start());
-  };
   const keep = () =>
     once(async () => {
       // Enter in a box sends its form with no Save there to press.
-      if (draft === null || !mayChange) return;
-      // What was refused is put right, or is refused again.
-      setRefusal(null);
-      const why = await save(draft);
-      if (why === HANDED_ON) {
+      if (step === null || !mayChange) return;
+      const { was, draft, isNew } = step;
+      // What was refused may have been kept, its answer lost: the old value typed again is then sent.
+      if (!isNew && refusal === null && isUnchanged(was, draft)) {
         close();
         return;
       }
-      if (why !== null) {
+      setRefusal(null);
+      const back = putsBack(save, undo, was, draft);
+      const mayUndo = nothingElse();
+      const why = await save(draft);
+      if (why !== null && why !== HANDED_ON) {
         setRefusal(why);
         return;
       }
-      setSaved(true);
       close();
+      if (why === HANDED_ON) return;
+      const putBack = async () => {
+        const refused = (await back?.()) ?? null;
+        return refused === null ? null : `${label}: ${refused}`;
+      };
+      say({ words: words.saved, undo: back !== null && mayUndo() ? putBack : undefined, passing: true });
     });
-  /** Cancel, Escape or the dialog dismissed: the value put back, once any save on its way has answered. */
-  const dismiss = () => {
-    if (!busy) close();
+  return {
+    step,
+    refusal,
+    busy,
+    mayChange,
+    changeButton,
+    reading,
+    open: () => {
+      setRefusal(null);
+      setStep(begun(props.isNew === true));
+    },
+    /** Nothing while it sends, as what is typed then would go with the step. */
+    type: (draft: Draft) => {
+      if (!busy) setStep((now) => now && { ...now, draft });
+    },
+    close,
+    keep,
   };
-  return { draft, setDraft, refusal, saved, busy, changeButton, reading, form, open, dismiss, keep, mayChange };
 }
 
-/** A row's name is as large as its value; an item's stands small above its words. */
-const nameLook = (item = false) => typeLook(item ? "secondary" : "body", styles.label);
-
-/**
- * The row as it reads: a fact (./DescriptionList.tsx) with Change at its end for a person who may change it, "Saved"
- * by its name once a change is kept. `children` is Change's dialog, where it has one.
- */
+/** The row as it reads: a fact (./DescriptionList.tsx) with Change at its end for a person who may change it. */
 function ReadingRow(props: {
   readonly label: string;
-  readonly item?: boolean;
+  readonly item?: boolean | undefined;
   readonly note?: ReactNode;
   readonly value: ReactNode;
   readonly words: EditingWords;
   /** What Change does; null for a person who may only look. */
   readonly onOpen: (() => void) | null;
-  readonly saved: boolean;
   readonly changeButton?: RefObject<HTMLButtonElement | null>;
   /** The row itself, which takes the keyboard where it has no Change to give it back to. */
   readonly place?: RefObject<HTMLDivElement | null>;
   readonly id?: string | undefined;
   readonly className?: string | undefined;
   readonly action?: ReactNode;
-  readonly children?: ReactNode;
 }) {
   // What its drawer has on its way may change the value its box would open with.
   const isHeld = useContext(Held);
@@ -230,7 +236,7 @@ function ReadingRow(props: {
       {props.words.change}
     </Button>
   );
-  const isPlain = props.action === undefined && props.onOpen === null && !isDrawn(props.children);
+  const isPlain = props.action === undefined && props.onOpen === null;
   return (
     <Fact
       ref={props.place}
@@ -240,14 +246,7 @@ function ReadingRow(props: {
       over={props.item}
       term={
         <span className={styles.naming}>
-          <span className={classes(styles.name, props.item && styles.over)}>
-            <span>{props.label}</span>
-            {props.saved && (
-              <InlineMessage tone="saved" className={styles.saved}>
-                {props.words.saved}
-              </InlineMessage>
-            )}
-          </span>
+          <span>{props.label}</span>
           {props.note !== undefined && <span className={typeLook("secondary")}>{props.note}</span>}
         </span>
       }
@@ -257,7 +256,6 @@ function ReadingRow(props: {
           <span className={styles.acts}>
             {props.action}
             {change}
-            {props.children}
           </span>
         )
       }
@@ -265,183 +263,141 @@ function ReadingRow(props: {
   );
 }
 
-const isDrawn = (part: ReactNode) => part !== undefined && part !== null && part !== false;
-
-type Editing<Draft> = ReturnType<typeof useEditing<Draft>>;
-
-interface OpenProps<Draft> {
-  readonly label: string;
-  readonly value: ReactNode;
-  readonly words: EditingWords;
-  readonly unit: string | undefined;
-  readonly row: Editing<Draft>;
-  readonly children: EditableRowProps<Draft>["children"];
-}
-
-/** The box's ids, and its refusal's, for the control a row's children are given. */
-function useControl(refused: boolean): { readonly control: FieldControl; readonly errorId: string } {
-  const boxId = useId();
-  const errorId = useId();
+/** What the step does as it is left: in a drawer that asks before typed words are lost, it asks, in the step's foot. */
+function useWaysOut(form: RefObject<HTMLFormElement | null>, close: () => void) {
+  const asks = useContext(AskFirst);
+  const closeDrawer = useContext(CloseDrawer);
+  const closes = useRef(close);
+  useLayoutEffect(() => {
+    closes.current = close;
+  });
+  const stands = asks?.stands;
+  useLayoutEffect(
+    () =>
+      stands?.({
+        close: () => {
+          closes.current();
+        },
+        resume: () => {
+          requestAnimationFrame(() => {
+            focusBox(form.current);
+          });
+        },
+      }),
+    [stands, form],
+  );
+  if (asks === null || closeDrawer === null) return { question: null, onBack: close, onClose: undefined };
   return {
-    errorId,
-    control: {
-      id: boxId,
-      "aria-describedby": refused ? errorId : undefined,
-      "aria-invalid": refused ? true : undefined,
+    question: asks.question,
+    onBack: () => {
+      asks.leave(close);
     },
+    onClose: closeDrawer,
   };
 }
 
-/** Save; gone where the value may no longer be changed, its place kept, or a second press would land on Cancel. */
-const Save = <Draft,>({ row, words }: { row: Editing<Draft>; words: EditingWords }) => (
-  <Button
-    variant="primary"
-    size="small"
-    type="submit"
-    busy={row.busy}
-    disabled={!row.mayChange}
-    className={row.mayChange ? undefined : styles.gone}
-  >
-    {words.save}
-  </Button>
-);
-
-/** The row opened in place: its box beside its name, Cancel and Save, and why a change was refused beneath. */
-function InlineEditing<Draft>(
-  props: OpenProps<Draft> & { readonly id?: string; readonly className?: string; readonly item: boolean },
+/** The step: the value's box, why a change was refused, the value now, and Cancel and Save at its foot. */
+function EditStep<Draft>(
+  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "children"> & {
+    readonly now: ReactNode;
+    readonly draft: Draft;
+    readonly row: ReturnType<typeof useEditing<Draft>>;
+  },
 ) {
-  const { row, words, unit } = props;
-  const { control, errorId } = useControl(row.refusal !== null);
-  if (row.draft === null) return null;
+  const { label, words, row } = props;
+  const { mayChange, busy, refusal } = row;
+  const id = useId();
+  const ids = { form: `${id}-form`, box: `${id}-box`, error: `${id}-error`, now: `${id}-now` };
+  const form = useRef<HTMLFormElement>(null);
+  const ways = useWaysOut(form, row.close);
+  useRereadOnChange(refusal);
+  useEffect(() => {
+    openBox(form.current);
+  }, []);
+  useEffect(() => {
+    if (refusal !== null) goToRefusal(form.current, document.getElementById(ids.error));
+  }, [refusal, ids.error]);
+  // As Save goes, its value no longer theirs to change, the box takes the keyboard it had.
+  useEffect(() => {
+    if (mayChange) return;
+    if (isFocusFree() || document.activeElement?.getAttribute("form") === ids.form) focusBox(form.current);
+  }, [mayChange, ids.form]);
+  const control: FieldControl = {
+    id: ids.box,
+    "aria-describedby": describedBy(refusal === null ? null : ids.error, ids.now),
+    "aria-invalid": refusal === null ? undefined : true,
+  };
   return (
-    <form
-      ref={row.form}
-      className={classes(styles.row, styles.editing, props.className)}
-      data-roomed=""
-      id={props.id}
-      // The row says what will not hold in its own words, under the box, rather than the browser in a bubble.
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!goToUnread(event.currentTarget)) void row.keep();
-      }}
-    >
-      <label className={nameLook(props.item)} htmlFor={control.id}>
-        {props.label}
-      </label>
-      <span className={styles.edit}>
-        <span className={styles.boxes}>
-          <BoxUnit value={unit}>{props.children(control, row.draft, row.setDraft)}</BoxUnit>
-        </span>
-        <span className={styles.actions}>
-          <CancelButton size="small" disabled={row.busy} onClick={row.dismiss} />
-          <Save row={row} words={words} />
-        </span>
-        {row.refusal !== null && (
-          <InlineMessage tone="error" id={errorId} className={styles.refusal}>
-            {row.refusal}
-          </InlineMessage>
-        )}
-      </span>
-    </form>
-  );
-}
-
-/** Change's dialog: the setting's box under its name, why a change was refused, the value now, Cancel and Save. */
-function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenProps<Draft>) {
-  const titleId = useId();
-  const { control, errorId } = useControl(row.refusal !== null);
-  if (row.draft === null) return null;
-  return (
-    <Dialog labelledBy={titleId} className={styles.dialog} canClose={!row.busy} onDismiss={row.dismiss}>
+    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy}>
       <form
-        ref={row.form}
+        id={ids.form}
+        ref={form}
+        // The step says what will not hold in its own words, under the box, rather than the browser in a bubble.
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (!goToUnread(event.currentTarget)) void row.keep();
         }}
       >
-        <h2 id={titleId} className={typeLook("section", styles.dialogTitle)}>
-          <label htmlFor={control.id}>{label}</label>
-        </h2>
-        <span className={styles.boxes}>
-          <BoxUnit value={unit}>{children(control, row.draft, row.setDraft)}</BoxUnit>
-        </span>
-        {row.refusal !== null && (
-          <InlineMessage tone="error" id={errorId} className={styles.refusal}>
-            {row.refusal}
-          </InlineMessage>
-        )}
-        {words.now !== undefined && (
-          <p className={typeLook("secondary", styles.now)}>
-            {words.now}: {value}
+        <VisuallyHidden>
+          <label htmlFor={ids.box}>{label}</label>
+        </VisuallyHidden>
+        <div className={styles.boxes}>
+          <BoxUnit value={props.unit}>{props.children(control, props.draft, row.type)}</BoxUnit>
+        </div>
+        {refusal !== null && (
+          <p className={errorLook} id={ids.error} role="alert">
+            {refusal}
           </p>
         )}
-        <span className={styles.dialogActions}>
-          <CancelButton size="small" disabled={row.busy} onClick={row.dismiss} />
-          <Save row={row} words={words} />
-        </span>
+        <div className={typeLook("secondary", styles.now)} id={ids.now}>
+          {words.now} {props.now}
+        </div>
+        <FormFoot form={ids.form}>
+          <CancelButton disabled={busy} onClick={row.close} />
+          <Button
+            variant="primary"
+            type="submit"
+            form={ids.form}
+            busy={busy}
+            disabled={!mayChange}
+            // Gone, its place is kept, or a second press would land on Cancel.
+            className={mayChange ? undefined : styles.gone}
+          >
+            {words.save}
+          </Button>
+        </FormFoot>
       </form>
-    </Dialog>
+      {ways.question}
+    </DrawerStep>
   );
 }
 
-export function EditableRow<Draft>({
-  label,
-  value,
-  now,
-  note,
-  words,
-  mayChange = true,
-  start,
-  save,
-  children,
-  unit,
-  id,
-  className,
-  opened = false,
-  stacked: asked,
-  item = false,
-  action,
-}: EditableRowProps<Draft>) {
-  const inPairs = useContext(StackedRows);
-  const onPage = useContext(ChangeInDialog);
-  // Its box beneath its name only in a drawer's pairs, or for a list's item: as it reads, its own width says.
-  const open = classes((asked ?? inPairs) && styles.stacked, item && styles.item, className);
-  const row = useEditing(start, save, opened, mayChange);
-
-  // A box already open keeps what is typed in it, and why it was refused, though the value may no longer be changed: it
-  // then has Cancel alone.
-  if (onPage || row.draft === null) {
-    return (
+export function EditableRow<Draft>(props: EditableRowProps<Draft>) {
+  const { label, value, now = value, words } = props;
+  const row = useEditing(props);
+  return (
+    <>
       <ReadingRow
         label={label}
-        item={item}
-        note={note}
+        item={props.item}
+        note={props.note}
         value={value}
         words={words}
-        onOpen={mayChange ? row.open : null}
-        saved={row.saved}
+        onOpen={row.mayChange ? row.open : null}
         changeButton={row.changeButton}
         place={row.reading}
-        id={id}
-        className={className}
-        action={action}
-      >
-        {onPage && (mayChange || row.draft !== null) && (
-          <ChangeDialog label={label} value={now ?? value} words={words} unit={unit} row={row}>
-            {children}
-          </ChangeDialog>
-        )}
-      </ReadingRow>
-    );
-  }
-
-  return (
-    <InlineEditing label={label} value={value} words={words} unit={unit} row={row} id={id} className={open} item={item}>
-      {children}
-    </InlineEditing>
+        id={props.id}
+        className={props.className}
+        action={props.action}
+      />
+      {/* One already open keeps what is typed in it though the value may no longer be changed: it then has Cancel alone. */}
+      {row.step !== null && (
+        <EditStep label={label} words={words} unit={props.unit} now={now} draft={row.step.draft} row={row}>
+          {props.children}
+        </EditStep>
+      )}
+    </>
   );
 }
 
@@ -464,7 +420,6 @@ export function OpenRow(props: {
       value={props.value}
       words={props.words}
       onOpen={props.mayChange ? props.onOpen : null}
-      saved={false}
       id={props.id}
     />
   );

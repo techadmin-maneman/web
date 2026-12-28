@@ -125,7 +125,7 @@ export function PurchasingScreen() {
   const turn = (next: View) => {
     if (next !== view) turnTo(next === "claims" ? "claims" : null);
   };
-  const changed = (next: Orders, words: string) => {
+  const changed = (next: Orders, words: string | null) => {
     setOrders(next);
     say(words);
   };

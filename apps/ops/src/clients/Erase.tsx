@@ -116,7 +116,7 @@ export function Erased() {
  * The page of a client erased since: their visits and money, as records, under the day they were erased. A visit the
  * erasure could not cancel may be cancelled or closed by hand, and a payment Razorpay would not refund refunded.
  */
-export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode; onChanged: () => void }) {
+export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode; onChanged: () => Promise<void> }) {
   const { record } = props;
   return (
     <div className={shared.client}>

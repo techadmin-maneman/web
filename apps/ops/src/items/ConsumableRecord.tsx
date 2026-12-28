@@ -8,7 +8,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { type Consumable, type ConsumableChange, type Consumables } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { figureOrNone, FigureRow, MoneyRow, TextRow } from "@maneman/ui/RecordRows";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { settings } from "../content/settings.ts";
@@ -68,14 +68,16 @@ const levelShown = (level: number | null, unit: string) => (level === null ? <No
 function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { mayChange: boolean; save: Save }) {
   return (
     <>
-      <TextRow
+      <ValueRow
+        kind="words"
         label={rows.sku}
         value={consumable.sku}
         maxLength={20}
         mayChange={mayChange}
         save={(typed) => save.send({ sku: typed.trim() })}
       />
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={rows.size}
         value={consumable.sku_size}
         shown={amountOf(consumable.sku_size, consumable.unit)}
@@ -83,12 +85,15 @@ function SkuRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & { 
         mayChange={mayChange}
         save={save.size}
       />
-      <TextRow
+      <ValueRow
+        kind="words"
         label={rows.unit}
         value={consumable.unit}
         maxLength={20}
         mayChange={mayChange}
         save={(typed) => save.send({ unit: typed.trim() })}
+        // The SKU's own word follows its unit.
+        undo={() => () => save.send({ unit: consumable.unit, sku: consumable.sku })}
       />
     </>
   );
@@ -104,7 +109,8 @@ function StockRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & 
   return (
     <>
       {levels.map(([field, label]) => (
-        <FigureRow
+        <ValueRow
+          kind="figure"
           key={field}
           label={label}
           value={consumable[field]}
@@ -114,7 +120,8 @@ function StockRows({ consumable, mayChange, save }: Pick<Props, "consumable"> & 
           save={save.figure(field)}
         />
       ))}
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={rows.shelf}
         value={consumable.shelf_life_days}
         shown={copy.shelfLife(consumable.shelf_life_days)}
@@ -135,7 +142,8 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={rows.name}
           value={consumable.name}
           maxLength={60}
@@ -145,7 +153,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
         {consumable.hair_system === null && !consumable.tool && (
           <SkuRows consumable={consumable} mayChange={mayChange} save={save} />
         )}
-        <MoneyRow label={rows.cost} paise={consumable.sku_cost} mayChange={mayChange} save={save.cost} />
+        <ValueRow kind="money" label={rows.cost} paise={consumable.sku_cost} mayChange={mayChange} save={save.cost} />
         {!consumable.tool && <StockRows consumable={consumable} mayChange={mayChange} save={save} />}
         <Fact term={rows.status} details={stateWords(consumable)} />
       </div>

@@ -752,7 +752,7 @@ test("changes a line of the letterhead where it reads, the rest sent as they sta
   const set = { ...BOOK, letterhead: LETTERHEAD };
   await open(page, { "GET /api/purchase-orders": json(set), "POST /api/purchase-orders/letterhead": json(set) });
   await page.getByRole("button", { name: copy.letterhead.title }).click();
-  const letterhead = page.getByRole("dialog", { name: copy.letterhead.title });
+  const letterhead = page.getByRole("dialog");
   await letterhead.getByRole("button", { name: `${EDITING.change} ${copy.letterhead.gstin}` }).click();
   const gstin = letterhead.getByRole("textbox", { name: copy.letterhead.gstin });
   await gstin.fill("07aabcm1234a1z5");

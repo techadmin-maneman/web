@@ -11,6 +11,7 @@ import { askedIn, DISMISS, review } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const GURGAON = {
   name: "Gurgaon",
@@ -78,7 +79,9 @@ const cityRow = (page: Page, name: string) =>
 
 async function recordOf(page: Page, name: string) {
   await page.getByRole("button", { name: copy.list.open(name) }).click();
-  return page.getByRole("dialog", { name });
+  await expect(page.getByRole("dialog", { name })).toBeVisible();
+  // Named for the value being changed while its step is open.
+  return page.getByRole("dialog");
 }
 
 const patched = (page: Page, path: string) =>
@@ -361,7 +364,7 @@ test("renames a zone from its record, and deletes one no city is in, but not one
   await page.keyboard.press("Escape");
 
   await zones.getByRole("button", { name: "Deccan", exact: true }).click();
-  const deccan = page.getByRole("dialog", { name: "Deccan" });
+  const deccan = await drawerNamed(page, "Deccan");
   await deccan.getByRole("button", { name: `${EDITING.change} ${copy.zones.name}` }).click();
   await deccan.getByRole("textbox", { name: copy.zones.name }).fill("Western");
   const renamed = page.waitForRequest((request) => request.method() === "PATCH");

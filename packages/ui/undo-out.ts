@@ -43,3 +43,13 @@ export const questionPlaced = () => {
   tell(questions);
 };
 export const onQuestion = joins(questions);
+
+let running = 0;
+/** Work of one or more steps, from its press; what it gives back is called as it ends (./useOneAtATime.ts). */
+export function workBegun(): () => void {
+  running += 1;
+  return () => {
+    running -= 1;
+  };
+}
+export const worksRunning = () => running;

@@ -13,7 +13,7 @@ import { mobileDigits } from "@maneman/web-kit/mobile";
 import { useState, type ReactNode } from "react";
 import { type ReturnedVisit, type TechnicianChange, type TechnicianSummary } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { technicians } from "../content.ts";
 import { GIVING_NO_CITY, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -231,6 +231,31 @@ export function AddTechnician({
   );
 }
 
+/** Their mobile, which one given may only be changed. */
+function MobileRow(props: {
+  readonly mobile: string | null;
+  readonly mayChange: boolean;
+  readonly save: (mobile: string) => Promise<string | null>;
+}) {
+  const shown = props.mobile === null ? null : phoneWords(props.mobile);
+  return (
+    <ValueRow
+      kind="words"
+      label={technicians.details.mobile}
+      type="tel"
+      value={shown ?? ""}
+      shown={shown ?? <NoValue />}
+      maxLength={20}
+      mayChange={props.mayChange}
+      save={(typed) => {
+        const mobile = mobileDigits(typed);
+        return mobile === null ? Promise.resolve(technicians.errors.unreadable_mobile) : props.save(mobile);
+      }}
+      undo={props.mobile === null ? false : undefined}
+    />
+  );
+}
+
 /** Their details, each changed where it reads: a change is sent alone, and the roster read again. */
 function DetailRows({
   technician,
@@ -258,26 +283,17 @@ function DetailRows({
   ];
   return (
     <div className={styles.rows}>
-      <TextRow
+      <ValueRow
+        kind="words"
         label={fields.name}
         value={technician.name}
         maxLength={80}
         mayChange={mayChange}
         save={(name) => save({ name: name.trim() })}
       />
-      <TextRow
-        label={copy.mobile}
-        type="tel"
-        value={technician.mobile === null ? "" : phoneWords(technician.mobile)}
-        shown={technician.mobile === null ? <NoValue /> : phoneWords(technician.mobile)}
-        maxLength={20}
-        mayChange={mayChange}
-        save={(typed) => {
-          const mobile = mobileDigits(typed);
-          return mobile === null ? Promise.resolve(technicians.errors.unreadable_mobile) : save({ mobile });
-        }}
-      />
-      <TextRow
+      <MobileRow mobile={technician.mobile} mayChange={mayChange} save={(mobile) => save({ mobile })} />
+      <ValueRow
+        kind="words"
         label={copy.zone}
         value={technician.zone ?? ""}
         shown={technician.zone ?? copy.notSet}
@@ -285,14 +301,17 @@ function DetailRows({
         mayChange={mayChange}
         save={(zone) => save({ zone: zoneOf(zone) })}
       />
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
         label={copy.city}
         value={technician.city ?? ""}
+        undo={technician.city === null ? false : undefined}
         choices={cityChoices}
         mayChange={mayChange}
         save={(city) => save({ city: cityOf(city) })}
       />
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
         label={copy.fitting}
         value={technician.fits_trained ? "trained" : "not_trained"}
         choices={[

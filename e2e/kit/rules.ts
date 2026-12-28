@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 
 /**
- * Each rule for such a state that reaches a control in a sample at rest, and none in that state: "SubNav: .item:hover".
+ * Each rule for such a state that reaches a control in a sample at rest, and none in that state: "Breadcrumbs: .link:hover".
  * The page holds every sample, each marked with the state it shows (packages/ui/shown/sample.tsx, Force).
  */
 export function undrawn(page: Page): Promise<string[]> {

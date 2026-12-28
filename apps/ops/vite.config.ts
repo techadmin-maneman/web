@@ -18,6 +18,7 @@ import { OPS_APP } from "./pwa.ts";
 const firstLoad = [
   "today",
   "ledger",
+  "care-first",
   ...Array.from(
     readFileSync(`${import.meta.dirname}/src/content.ts`, "utf8").matchAll(/from "\.\/content\/([a-z-]+)\.ts"/g),
     (match) => match[1],
@@ -39,7 +40,6 @@ const firstParts = [
   "ToggleButton",
   "VisuallyHidden",
   "WholeWords",
-  "change-in-dialog",
   "hold-open",
   "media",
   "overlay-leave",

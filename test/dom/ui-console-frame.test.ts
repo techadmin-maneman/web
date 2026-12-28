@@ -11,14 +11,12 @@ import { Breadcrumbs } from "../../packages/ui/Breadcrumbs.tsx";
 import { EmptyState } from "../../packages/ui/EmptyState.tsx";
 import { FigureGrid } from "../../packages/ui/FigureGrid.tsx";
 import { Apart } from "../../packages/ui/Apart.tsx";
-import { NumberInput } from "../../packages/ui/Field.tsx";
 import { Initials, initialsOf } from "../../packages/ui/Initials.tsx";
 import { PageHeader } from "../../packages/ui/PageHeader.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
 import { Popover, PopoverItem } from "../../packages/ui/Popover.tsx";
-import { SettingRow, SettingValue } from "../../packages/ui/SettingRow.tsx";
-import { ChangeBar, SettingPairs, SubNav } from "../../packages/ui/SettingsLayout.tsx";
-import { ChangeInDialog } from "../../packages/ui/change-in-dialog.ts";
+import { InDrawer } from "../../packages/ui/Drawer.tsx";
+import { SettingPairs } from "../../packages/ui/SettingsLayout.tsx";
 import { NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { Segmented } from "../../packages/ui/Segmented.tsx";
 import { StatTile } from "../../packages/ui/StatTile.tsx";
@@ -150,64 +148,6 @@ describe("the navigation", () => {
     expect(nav(true)).toContain('data-folded="true"');
     expect(nav(true)).toContain('title="Dispatch"');
     expect(nav(true)).toContain(">Dispatch</span>");
-  });
-});
-
-describe("Settings' own menu", () => {
-  const markup = renderToStaticMarkup(
-    createElement(SubNav, {
-      label: "Settings",
-      groups: [
-        { name: "Visits", items: [{ name: "Field", to: "/settings/field", current: true }] },
-        { name: "Team", items: [{ name: "Staff", to: "/settings/staff", current: false }] },
-        { name: "Prices", items: [] },
-      ],
-    }),
-  );
-
-  it("leaves out a group with no page the person may open", () => {
-    expect(markup).toContain("Visits</button>");
-    expect(markup).not.toContain("Prices");
-  });
-
-  it("marks the page open", () => {
-    expect(markup).toMatch(/href="\/settings\/field"[^>]*aria-current="page"/);
-  });
-
-  it("opens the open page's group and folds the rest, each group's name the button that says which", () => {
-    expect(markup).toMatch(/aria-expanded="true"[^>]*>.*Visits<\/button><ul[^>]*>/);
-    expect(markup).toMatch(/aria-expanded="false"[^>]*>.*Team<\/button><ul[^>]*hidden=""/);
-  });
-});
-
-describe("a setting", () => {
-  it("names its one box by its label, with the unit in it and what is wrong described", () => {
-    const markup = renderToStaticMarkup(
-      createElement(SettingRow, {
-        label: "Check-in radius",
-        unit: "metres",
-        error: "Enter 50–500.",
-        children: (control) => createElement(NumberInput, { ...control, defaultValue: 20 }),
-      }),
-    );
-    const id = /<input[^>]* id="([^"]+)"/.exec(markup)?.[1];
-    expect(markup).toContain(`<label class="`);
-    expect(markup).toContain(`for="${String(id)}"`);
-    // The unit is a label of the box too, so it is heard with the name.
-    expect(markup).toMatch(new RegExp(`<label[^>]* for="${String(id)}"[^>]*>metres</label>`));
-    expect(markup).toMatch(/aria-invalid="true"/);
-    expect([...markup.matchAll(/<input/g)]).toHaveLength(1);
-  });
-
-  it("is its value alone, with no box, for a person who may only look", () => {
-    const markup = renderToStaticMarkup(createElement(SettingValue, { label: "Check-in radius", value: "200 metres" }));
-    expect(markup).toContain(">200 metres</span>");
-    expect(markup).not.toMatch(/<(input|select|textarea)/);
-  });
-
-  it("says how many changes wait, as they change", () => {
-    const markup = renderToStaticMarkup(createElement(ChangeBar, { count: "2 changes", children: null }));
-    expect(markup).toMatch(/<span[^>]*aria-live="polite"[^>]*>2 changes<\/span>/);
   });
 });
 
@@ -363,8 +303,8 @@ describe("a rule's figures, two to a row in a drawer", () => {
   const pairs = (inDrawer: boolean) =>
     renderToStaticMarkup(
       createElement(
-        ChangeInDialog.Provider,
-        { value: !inDrawer },
+        InDrawer.Provider,
+        { value: inDrawer },
         createElement(SettingPairs, {
           label: "No-show charge",
           children: [createElement("div", { key: "a" }, "Demo"), createElement("div", { key: "b" }, "First fit")],
@@ -379,7 +319,7 @@ describe("a rule's figures, two to a row in a drawer", () => {
     expect(renderToStaticMarkup(createElement(SettingPairs, { children: "x" }))).not.toContain("role=");
   });
 
-  it("stands one to a line on a page, where each changes in its own dialog", () => {
-    expect(pairs(false)).toMatch(/^<div class="[^"]*lines[^"]*" role="group" aria-label="No-show charge">/);
+  it("stands one to a line on a page, where each changes in a drawer", () => {
+    expect(pairs(false)).toMatch(/^<div class="[^"]*toALine[^"]*" role="group" aria-label="No-show charge">/);
   });
 });

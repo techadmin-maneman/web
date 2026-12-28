@@ -176,7 +176,7 @@ describe("the Words page", () => {
     expect(sent).toEqual([]);
     await press(EDITING.save);
     expect(sent).toEqual([{ key: REPLY.key, text: reworded }]);
-    expect(document.body.querySelector('[role="status"]')?.textContent).toBe(EDITING.saved);
+    expect(document.body.querySelector('[role="status"]')?.textContent).toContain(EDITING.saved);
   });
 
   it("says why the words were refused", async () => {

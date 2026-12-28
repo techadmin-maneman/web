@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useAsync, type Settled } from "./useAsync.ts";
 
 /** A call's answer, as packages/web-kit/api.ts gives it, cut to what a page needs. */
@@ -104,11 +113,16 @@ export function dataChanged(): void {
   readOnceSettled();
 }
 
-/** Whether what waits is `readNow`'s alone, for pages it could not read: what fails again then leaves its page as it is. */
-let isQuiet = false;
+/** Every page reads again, and draws what fails as it does on opening. */
+function pagesRead(): void {
+  changes += 1;
+  for (const hear of [...showing]) hear();
+}
+/** What is done once writes settle: `pagesRead`, or `readNow`'s own, which a write's takes the place of. */
+let onceSettled = pagesRead;
 
-function readOnceSettled(quietly = false): void {
-  isQuiet = quietly && (settling === null || isQuiet);
+function readOnceSettled(reads = pagesRead): void {
+  if (settling === null || reads === pagesRead) onceSettled = reads;
   settling ??= setTimeout(tellOnceSettled, SETTLE_MS);
 }
 
@@ -118,42 +132,49 @@ function tellOnceSettled(): void {
     return;
   }
   settling = null;
-  if (isQuiet) {
-    for (const reads of onScreen) void reads().catch(() => false);
-    return;
-  }
-  changes += 1;
-  for (const hear of [...showing]) hear();
+  onceSettled();
 }
 
-/** Reads what one page shows again, keeping it until the answer comes: whether one came, a refusal being one. */
-type ReadsAgain = () => Promise<boolean>;
-/** Every page's, for as long as it is drawn. */
-const onScreen = new Set<ReadsAgain>();
+/** Reads what one page shows again, keeping it until the answer comes: whether one came, or that it was refused. */
+type ReadsAgain = () => Promise<boolean | "refused">;
+/** Every page's, for as long as it is drawn: whether it was answered, a refusal being an answer. */
+const onScreen = new Set<() => Promise<boolean>>();
+/** All of them at once: whether every one was answered. */
+const allRead = async () =>
+  (await Promise.all([...onScreen].map((reads) => reads().catch(() => false)))).every(Boolean);
 /** The longest the console is held for them: one that fails or hangs is no reason to stop the rest. */
 const READ_WITHIN_MS = 10_000;
 
-/** `reads`, for `readNow`, while the page is drawn. One that says already that it failed has no more to say. */
-function useOnScreen(reads: ReadsAgain, state: Loaded<unknown>["state"]): void {
+/**
+ * `reads`, for `readNow`, while the page is drawn; gives back what it shows. One that says already that it failed has no
+ * more to say. What a page shows and may no longer read goes by the read after a write, once any drawer over it closes.
+ */
+function useOnScreen(reads: ReadsAgain, state: Loaded<unknown>["state"]): RefObject<Loaded<unknown>["state"]> {
   const shown = useRef(state);
   useEffect(() => {
     shown.current = state;
   }, [state]);
   useEffect(() => {
-    const readsAgain = async () => (await reads()) || shown.current === "failed";
+    const readsAgain = async () => {
+      const read = await reads();
+      if (read === "refused" && shown.current === "loaded") readOnceSettled();
+      return read !== false || shown.current === "failed";
+    };
     onScreen.add(readsAgain);
     return () => {
       onScreen.delete(readsAgain);
     };
   }, [reads]);
+  return shown;
 }
 
 /**
  * Everything on screen read again at once, over an open drawer too, as an Undo has ended, kept or lost: whether all of it
  * was answered in time. What had no answer stays as it was. Nothing read before is kept. The read a write has waiting
  * is made here, and waits on where not all was answered: what the page beneath a drawer shows is from before that write.
+ * It is tried once more as the drawer closes, and `unread` called where it fails again with no write taken since.
  */
-export async function readNow(): Promise<boolean> {
+export async function readNow(unread: () => void): Promise<boolean> {
   writes += 1;
   forgetKept();
   const waited = settling !== null;
@@ -163,10 +184,16 @@ export async function readNow(): Promise<boolean> {
   const limit = new Promise<boolean>((end) => {
     late = setTimeout(end, READ_WITHIN_MS, false);
   });
-  const all = Promise.all([...onScreen].map((reads) => reads().catch(() => false)));
-  const isRead = await Promise.race([all.then((each) => each.every(Boolean)), limit]);
+  const isRead = await Promise.race([allRead(), limit]);
   clearTimeout(late);
-  if (waited && !isRead) readOnceSettled(true);
+  if (waited && !isRead) {
+    readOnceSettled(() => {
+      const begun = writes;
+      void allRead().then((isAll) => {
+        if (!isAll && begun === writes) unread();
+      });
+    });
+  }
   return isRead;
 }
 
@@ -311,10 +338,12 @@ export function useLoad<T>(
       }),
     [holding, read, answered],
   );
-  const readsAgain = useCallback(async (): Promise<boolean> => {
+  const readsAgain = useCallback(async (): ReturnType<ReadsAgain> => {
     const begun = writes;
     const { answer } = await read();
-    if (!answer.ok) return isRefused(answer.status);
+    // Under another key by now, whose own read is the newer.
+    if (shown.current !== read) return true;
+    if (!answer.ok) return isRefused(answer.status) && "refused";
     if (begun !== writes) return readsAgain();
     answered(answer.body);
     return true;
@@ -331,8 +360,8 @@ interface LiveLoad<T> {
   readonly reread: () => Promise<void>;
   /** Reads again from loading, as "Try again" does. */
   readonly retry: () => void;
-  /** Takes the page as a write answered with it, as useLoad's third does: over any read sent before, until the next. */
-  readonly answered: (value: T) => void;
+  /** Takes the page as a write answered with it, whole or as a change to what is shown: over any read sent before. */
+  readonly answered: (next: Change<T>) => void;
 }
 
 const NOT_ANSWERED = { state: "failed", notFound: false, requestId: null } as const;
@@ -411,15 +440,19 @@ export function useLiveLoad<T>(load: () => Promise<Answered<T>>, everyMs: number
     // Overtaken: by a read of the same list, or by the list under another key, whose own read is the newer.
     return shown.current === read ? readsAgain() : true;
   }, [read]);
-  useOnScreen(readsAgain, loaded.state);
+  const now = useOnScreen(readsAgain, loaded.state);
   const answered = useCallback(
-    (value: T) => {
-      keep(load, key, { ok: true, body: value });
-      if (shown.current !== read) return;
+    (next: Change<T>) => {
+      const isChange = typeof next === "function";
+      if (!isChange) keep(load, key, { ok: true, body: next });
+      if (shown.current !== read || (isChange && now.current !== "loaded")) return;
       reads.current += 1;
-      setLoaded({ state: "loaded", value });
+      setLoaded((was) => {
+        if (!isChange) return { state: "loaded", value: next };
+        return was.state === "loaded" ? { state: "loaded", value: (next as (now: T) => T)(was.value) } : was;
+      });
     },
-    [load, key, read],
+    [load, key, read, now],
   );
   return { loaded, refresh, reread, retry, answered };
 }

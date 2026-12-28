@@ -10,7 +10,7 @@ import { Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
-import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
+import { InDrawer } from "@maneman/ui/Drawer";
 import { classes } from "@maneman/ui/classes";
 import { useContext, useState } from "react";
 import { addDays } from "@maneman/web-kit/dates";
@@ -128,6 +128,8 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
         from: firstDay,
       })}
       save={save}
+      isNew={inForce === undefined || toCome.length > 0}
+      undo={false}
     >
       {(control, typed, type) => (
         <PriceBoxes control={control} wrong={wrong} typed={typed} type={type} firstDay={firstDay} />
@@ -222,7 +224,7 @@ export function PricesToCome(props: {
   const pressed = usePressed(busy);
   const [refused, setRefused] = useState<{ readonly price: Price; readonly failure: Failure } | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
-  const onPage = useContext(ChangeInDialog);
+  const onPage = !useContext(InDrawer);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
   if (toCome.length === 0 && refused === null) return null;
   const nameOf = (price: Price) => copy.upcoming(priceText(price), plainDay(price.valid_from));

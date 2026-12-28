@@ -10,10 +10,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Button } from "../../packages/ui/Button.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
-import { CancelButton } from "../../packages/ui/CancelButton.tsx";
+import { EditableRow } from "../../packages/ui/EditableRow.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
-import { say, saidNow } from "../../packages/ui/say.ts";
+import { saidNow } from "../../packages/ui/say.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { dataChanged, forgetKept, readNow, useLoad } from "../../packages/ui/useLoad.ts";
 import { DISMISS, EDITING } from "../../packages/ui/words.ts";
@@ -97,51 +97,6 @@ function api(url: string, init: RequestInit): Promise<Response> {
 let client: ReturnType<typeof createClient<paths>>;
 const load = () => Promise.resolve({ ok: true as const, body: held });
 
-/** A value changed behind its pencil, whose Save says "Saved" with an Undo that sends what its box opened with. */
-function Row(props: { field: Field; value: string; save: (typed: string) => Promise<string | null> }) {
-  const { field, value, save } = props;
-  const [open, setOpen] = useState<{ readonly was: string; readonly typed: string; readonly isSent: boolean } | null>(
-    null,
-  );
-  const [busy, once] = useOneAtATime();
-  if (open === null) {
-    const pencil = () => {
-      setOpen({ was: value, typed: value, isSent: false });
-    };
-    const name = `${EDITING.change} ${field}`;
-    return [value, createElement(Button, { key: "b", variant: "secondary", children: name, onClick: pencil })];
-  }
-  const keep = () =>
-    void once(async () => {
-      if (open.isSent || open.typed !== open.was) {
-        const refused = await save(open.typed);
-        if (refused !== null) {
-          setOpen((now) => now && { ...now, isSent: true });
-          return;
-        }
-        say({ words: EDITING.saved, undo: () => save(open.was), passing: true });
-      }
-      setOpen(null);
-    });
-  return [
-    value,
-    createElement("input", {
-      key: "i",
-      value: open.typed,
-      onChange: (event: { target: { value: string } }) => {
-        if (!busy) setOpen({ ...open, typed: event.target.value });
-      },
-    }),
-    createElement(CancelButton, {
-      key: "c",
-      onClick: () => {
-        setOpen(null);
-      },
-    }),
-    createElement(Button, { key: "s", variant: "primary", busy, children: EDITING.save, onClick: keep }),
-  ];
-}
-
 function Record() {
   const [loaded, , , reread] = useLoad(load);
   const [, once] = useOneAtATime();
@@ -163,7 +118,22 @@ function Record() {
   };
   return [
     ...FIELDS.map((field) =>
-      createElement(Row, { key: field, field, value: city[field], save: (typed) => send({ [field]: typed }) }),
+      createElement(EditableRow<string>, {
+        key: field,
+        label: field,
+        value: city[field],
+        words: EDITING,
+        start: () => city[field],
+        save: (typed) => send({ [field]: typed }),
+        children: (control, typed, type) =>
+          createElement("input", {
+            ...control,
+            value: typed,
+            onChange: (event: { target: { value: string } }) => {
+              type(event.target.value);
+            },
+          }),
+      }),
     ),
     press("Move", () => send({ served: !city.served })),
     press("Count", async () => {
@@ -252,7 +222,7 @@ const answered = (fate: Fate) =>
 /** A lost Save leaves the page as it was, as on main: here the person looks before going on. */
 const lostThenRead = async () => {
   await answered("lost");
-  await act(readNow);
+  await act(() => readNow(() => undefined));
 };
 const link = () =>
   act(async () => {
