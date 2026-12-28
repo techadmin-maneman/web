@@ -58,7 +58,8 @@
   border-top: 0;
 }
 
-/* Under a document's row, it stands off the row's rule. */
+/* Under a rule, the facts' or a document's row's, it stands off it. */
+dl + .documents > :is(.late, .invoiceLine):first-child,
 .documents > * + :is(.late, .invoiceLine) {
   margin-top: var(--sp-16);
 }

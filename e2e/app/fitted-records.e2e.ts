@@ -36,7 +36,15 @@ test("a past visit carries its own invoice, or says why there is none", async ({
 
   // The consultation was free, so no invoice will ever exist.
   await page.goto(`/visits/${client.consultation.id}`);
-  await expect(page.getByText(appCopy.visits.detail.invoice.free)).toBeVisible();
+  const free = page.getByText(appCopy.visits.detail.invoice.free);
+  await expect(free).toBeVisible();
+  // Its words stand clear of the rule between them and the facts.
+  const clear = await free.evaluate((line) => {
+    const holder = line.parentElement;
+    if (holder === null) throw new Error("the line stands in nothing");
+    return line.getBoundingClientRect().top - holder.getBoundingClientRect().top - holder.clientTop;
+  });
+  expect(clear).toBeGreaterThanOrEqual(16);
 });
 
 test("a visit to come offers itself to the client’s calendar, at its time; one done does not", async ({ page }) => {
