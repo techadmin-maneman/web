@@ -30,12 +30,8 @@ export const roundRupees = (paise: number): string => rupees(toRupee(paise));
 /** A change in such a value: "+Rs. 2,640", "−Rs. 20", and "Rs. 0" for under half a rupee either way. */
 export const roundRupeesChange = (paise: number): string => rupeesChange(toRupee(paise));
 
-/** An amount as typed without its commas, where they group it, "9,000" or "1,20,000"; any other, as "1,50", is left to be refused. */
-export const withoutCommas = (typed: string): string =>
-  /^\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/.test(typed.trim()) ? typed.replaceAll(",", "") : typed;
-
 /** "499.50", as a form takes rupees, → 49950: the paise the API counts in, to the nearest paisa. */
-export const paiseFromRupees = (typed: string): number => Math.round(Number(withoutCommas(typed)) * 100);
+export const paiseFromRupees = (typed: string): number => Math.round(Number(typed.replaceAll(",", "")) * 100);
 
 /** An exchange rate as typed in rupees to one unit of a currency, "0.56" or "83.25", in micro-rupees. */
 export const microRupeesFromRupees = (typed: string): number => Math.round(Number(typed) * 1_000_000);
