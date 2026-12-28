@@ -12,6 +12,7 @@ import { Button } from "../../packages/ui/Button.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { hearActs } from "../../packages/ui/one-undo.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { dataChanged, forgetKept, readNow, useLoad } from "../../packages/ui/useLoad.ts";
@@ -201,7 +202,7 @@ beforeEach(async () => {
   root = createRoot(page);
   await act(async () => {
     root.render([
-      createElement(Messages, { key: "messages", runsUndo: (undo) => client.anew(undo) }),
+      createElement(Messages, { key: "messages", hears: hearActs, runsUndo: (undo) => client.anew(undo) }),
       createElement(Pages, { key: "pages" }),
     ]);
     await turns();

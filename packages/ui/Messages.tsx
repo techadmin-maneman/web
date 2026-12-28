@@ -26,7 +26,6 @@ import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
-import { hearActs } from "./one-undo.ts";
 import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { undoBegun } from "./undo-out.ts";
@@ -374,13 +373,16 @@ const OWN_WORDS: MessagesWords = { undo: SAID.undo, again: SAID.again };
 export function Messages({
   words = OWN_WORDS,
   runsUndo = (undo) => undo(),
+  hears,
 }: {
   readonly words?: MessagesWords;
   readonly runsUndo?: RunsUndo;
+  /** `hearActs` (./one-undo.ts), from an app that offers an Undo: another has no need to load it. */
+  readonly hears?: () => () => void;
 }) {
   const said = useSyncExternalStore(onSaid, saidNow, saidNow);
   const { host, moved, covered } = useHost();
-  useEffect(hearActs, []);
+  useEffect(() => hears?.(), [hears]);
   const now = useDrawable(said, covered);
   // What was said last, seen going once nothing is.
   const [shown, setShown] = useState(now);

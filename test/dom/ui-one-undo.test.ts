@@ -10,6 +10,7 @@ import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { UndoOut } from "../../packages/ui/icon-actions.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { hearActs } from "../../packages/ui/one-undo.ts";
 import { undoBegun, useUndoOut } from "../../packages/ui/undo-out.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { Switch } from "../../packages/ui/Switch.tsx";
@@ -31,7 +32,10 @@ function Waits({ children }: { children?: ReactNode }) {
 }
 const draw = (...parts: ReactNode[]) => {
   act(() => {
-    root.render([createElement(Messages, { key: "messages" }), createElement(Waits, { key: "page" }, ...parts)]);
+    root.render([
+      createElement(Messages, { key: "messages", hears: hearActs }),
+      createElement(Waits, { key: "page" }, ...parts),
+    ]);
   });
 };
 const at = (selector: string) => {

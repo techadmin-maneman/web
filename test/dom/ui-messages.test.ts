@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { hearActs } from "../../packages/ui/one-undo.ts";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { UNREAD_MS } from "../../packages/ui/standing.ts";
@@ -31,7 +32,7 @@ const tell = (does: () => void) => {
 };
 const draw = (children: ReactNode) => {
   act(() => {
-    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages" })));
+    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages", hears: hearActs })));
   });
 };
 const point = (type: string, init: MouseEventInit & { pointerId?: number } = {}) => {

@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { hearActs } from "../../packages/ui/one-undo.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 
 let page: HTMLElement;
@@ -18,7 +19,7 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(Messages));
+    root.render(createElement(Messages, { hears: hearActs }));
   });
 });
 afterEach(() => {
@@ -67,6 +68,7 @@ describe("Undo", () => {
     act(() => {
       root.render(
         createElement(Messages, {
+          hears: hearActs,
           runsUndo: async (undo) => {
             ways.push("before");
             return undo();
