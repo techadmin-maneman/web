@@ -30,6 +30,11 @@
     margin-top: 0;
   }
 
+  /* One that stands alone, its unit in it, is as wide as the step. */
+  .boxes > :only-child:has(> span > input) {
+    width: 100%;
+  }
+
   /* A box with words of its own over it is as far beneath them as anywhere. */
   .boxes label:not(:has(input), span > *) {
     margin-bottom: var(--sp-8);

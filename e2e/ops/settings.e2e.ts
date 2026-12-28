@@ -160,6 +160,10 @@ test.describe("the rules", () => {
     const box = boxIn(page, cities.rules.names.checkin_radius_m);
     await expect(box).toBeFocused();
     await expect(box).toHaveValue("200");
+    // As wide as the step, its unit in it.
+    const frame = await box.locator("../..").boundingBox();
+    const now = await page.getByRole("dialog").getByText(EDITING.now).boundingBox();
+    expect(frame?.width).toBe(now?.width);
 
     const request = posted(page, "/api/settings/checkin_radius_m");
     await box.fill("150");

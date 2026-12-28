@@ -10,8 +10,9 @@ import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { saidNow } from "../../packages/ui/say.ts";
-import { CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
+import { changed, CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 const WHY = "Between 30 minutes and the length of a day.";
@@ -231,6 +232,9 @@ describe("a value and its Change", () => {
     await submit();
     await submit();
     expect(sent).toEqual(["75"]);
+    // Typed now, it would go with the step.
+    type("80");
+    expect(box()?.value).toBe("75");
     expect([buttonNamed(DISMISS.cancel)?.disabled, buttonNamed(CLOSE)]).toEqual([true, undefined]);
     await act(async () => {
       answerIt(WHY);
@@ -262,6 +266,21 @@ describe("a value and its Change", () => {
   });
 
   // Its answer may have been lost, and the new value kept.
+  it("has the page read again where what it changes had changed or gone, as any refusal does", async () => {
+    const notes: (string | null)[] = [];
+    act(() => {
+      root.render(createElement(PageRefresh, { value: (note) => notes.push(note) }, row({})));
+    });
+    act(() => change()?.click());
+    type("75");
+    answer = WHY;
+    await submit();
+    expect(notes).toEqual([]);
+    answer = changed("That’s gone.");
+    await submit();
+    expect(notes).toEqual(["That’s gone."]);
+  });
+
   it("sends the old value typed again after a refusal", async () => {
     answer = WHY;
     open();

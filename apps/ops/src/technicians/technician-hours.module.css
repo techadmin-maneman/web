@@ -34,3 +34,9 @@
 .off [role="combobox"] {
   background: var(--ui-box-off);
 }
+
+/* Its box as wide as the step. */
+.search,
+.search input {
+  width: 100%;
+}

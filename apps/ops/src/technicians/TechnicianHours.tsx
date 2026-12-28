@@ -286,9 +286,11 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
       }}
       // The old one is kept by its words alone, with no place to send.
       undo={false}
+      tall
     >
       {(control, draft, setDraft) => (
         <AddressSearch
+          className={styles.search}
           value={draft.typed}
           search={async (query) => {
             const answer = await techniciansApi.homeSuggestions(technician.id, query, draft.session);

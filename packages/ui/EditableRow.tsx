@@ -27,6 +27,7 @@ import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { CloseDrawer, Held } from "./hold-open.ts";
 import { goToUnread } from "./marked.ts";
+import { useRereadOnChange } from "./Refusal.tsx";
 import { say } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
@@ -76,6 +77,8 @@ interface EditableRowProps<Draft> {
   readonly children: (control: FieldControl, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
   /** What the figure counts, in its box: "minutes". */
   readonly unit?: string | undefined;
+  /** Its box is a search, whose step has room on a phone for what it finds. */
+  readonly tall?: boolean;
   /** The row's id, which a link to it names. */
   readonly id?: string | undefined;
   /** Opened already, its box holding `start`: as a line opens on an earlier wording chosen from its history. */
@@ -176,8 +179,9 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
       setRefusal(null);
       setStep(begun(props.isNew === true));
     },
+    /** Nothing while it sends, as what is typed then would go with the step. */
     type: (draft: Draft) => {
-      setStep((now) => now && { ...now, draft });
+      if (!busy) setStep((now) => now && { ...now, draft });
     },
     close,
     keep,
@@ -279,7 +283,7 @@ function useWaysOut(form: RefObject<HTMLFormElement | null>, close: () => void) 
 
 /** The step: the value's box, why a change was refused, the value now, and Cancel and Save at its foot. */
 function EditStep<Draft>(
-  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "children"> & {
+  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "tall" | "children"> & {
     readonly now: ReactNode;
     readonly draft: Draft;
     readonly row: ReturnType<typeof useEditing<Draft>>;
@@ -291,6 +295,7 @@ function EditStep<Draft>(
   const ids = { form: `${id}-form`, box: `${id}-box`, error: `${id}-error`, now: `${id}-now` };
   const form = useRef<HTMLFormElement>(null);
   const ways = useWaysOut(form, row.close);
+  useRereadOnChange(refusal);
   useEffect(() => {
     focusBox(form.current);
   }, []);
@@ -305,7 +310,7 @@ function EditStep<Draft>(
     "aria-invalid": refusal === null ? undefined : true,
   };
   return (
-    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy}>
+    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy} tall={props.tall}>
       <form
         id={ids.form}
         ref={form}
@@ -370,7 +375,15 @@ export function EditableRow<Draft>(props: EditableRowProps<Draft>) {
       />
       {/* One already open keeps what is typed in it though the value may no longer be changed: it then has Cancel alone. */}
       {row.step !== null && (
-        <EditStep label={label} words={words} unit={props.unit} now={now} draft={row.step.draft} row={row}>
+        <EditStep
+          label={label}
+          words={words}
+          unit={props.unit}
+          tall={props.tall}
+          now={now}
+          draft={row.step.draft}
+          row={row}
+        >
           {props.children}
         </EditStep>
       )}
