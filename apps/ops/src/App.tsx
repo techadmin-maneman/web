@@ -11,6 +11,7 @@ import { ClosedScreen } from "./frame/ClosedScreen.tsx";
 import { MoreScreen } from "./frame/More.tsx";
 import { Shell } from "./frame/Shell.tsx";
 import { useAccessSettled, useMayCall } from "./lib/access.ts";
+import { putBack } from "./api.ts";
 import { useIsPhone } from "./lib/media.ts";
 import { MessageAlertsRead } from "./lib/message-alerts.tsx";
 import { PageRefresh } from "@maneman/ui/refresh";
@@ -249,7 +250,7 @@ export function App() {
         </Shell>
       </QuestionPlace>
       <Suspense fallback={null}>
-        <Messages />
+        <Messages runsUndo={putBack} />
       </Suspense>
     </MessageAlertsRead>
   );

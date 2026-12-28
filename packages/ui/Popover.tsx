@@ -31,6 +31,7 @@ import {
 } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { useWaits } from "./icon-actions.ts";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { typeLook } from "./type.ts";
@@ -181,6 +182,7 @@ export function Popover({
   readonly className?: string | undefined;
   readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
+  const waits = useWaits({}) || settling;
   const [open, setOpen] = useState(false);
   const byKey = useRef(false);
   const id = useId();
@@ -198,8 +200,8 @@ export function Popover({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-busy={busy ? true : undefined}
-        {...(settling ? { "aria-disabled": true, "data-settling": true } : {})}
-        {...openers(id, busy || settling, byKey, setOpen)}
+        {...(waits ? { "aria-disabled": true, "data-settling": true } : {})}
+        {...openers(id, busy || waits, byKey, setOpen)}
       >
         <Shown look={look} icon={icon} count={count}>
           {button}

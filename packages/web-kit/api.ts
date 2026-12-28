@@ -205,6 +205,41 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 /** A write's body as its key compares it: the JSON sent, or nothing for a body of another kind. */
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
+/**
+ * What puts a value back, as `anew` sends it: `keys` are those kept, its own let go. Whatever else is sent while its write
+ * is out goes once that is answered (`inTurn`), or a record read before it would be sent over it.
+ */
+function puttingBack(unanswered: Map<string, string>) {
+  let isSending = false;
+  let out: Promise<unknown> | null = null;
+  const inTurn = <A>(send: () => Promise<A>): Promise<A> => {
+    if (!isSending) return out === null ? send() : out.then(() => inTurn(send));
+    const sent = send();
+    const ended: Promise<unknown> = sent
+      .catch(() => null)
+      .finally(() => {
+        if (out === ended) out = null;
+      });
+    out = ended;
+    return sent;
+  };
+  return {
+    inTurn,
+    keys: (sent: string | null) => {
+      if (isSending && sent !== null) unanswered.delete(sent);
+      return unanswered;
+    },
+    anew: <T>(work: () => Promise<T>): Promise<T> => {
+      isSending = true;
+      try {
+        return work();
+      } finally {
+        isSending = false;
+      }
+    },
+  };
+}
+
 /** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
 function keyFor(unanswered: Map<string, string>, sent: string | null, headers: Record<string, string>): string | null {
   if (sent === null) return null;
@@ -341,6 +376,12 @@ export interface Client<Paths, Code extends string> {
    * read since, so one asked for again word for word is a new write, not the first's answer.
    */
   letGo(url: string): void;
+  /**
+   * Does what puts a value back, its write under a new key: one sent before word for word, whose answer never came,
+   * would else be answered for again, and nothing written. Only what it sends before it waits for anything is its own:
+   * whatever else goes while it is out keeps its key, or a lost one sent again would be done twice.
+   */
+  anew<T>(work: () => Promise<T>): Promise<T>;
 }
 
 /** Listeners, told each value in turn; `join` adds one until the answer it gives is called. */
@@ -417,6 +458,7 @@ function sharedAs(method: string, url: string, init: Asking, keyWrites: boolean 
 function sharedCalls<A extends { readonly ok: boolean }>(
   send: (method: string, url: string, init?: Asking) => Promise<A>,
   { keyWrites, onSending, onWrite }: ClientOptions,
+  inTurn: ReturnType<typeof puttingBack>["inTurn"],
 ) {
   const reads = new Map<string, Promise<A>>();
   const lastWrite = new Map<string, Promise<A>>();
@@ -424,7 +466,7 @@ function sharedCalls<A extends { readonly ok: boolean }>(
     const answered = onSending?.();
     const ended = begin("sending");
     try {
-      const answer = await send(method, url, init);
+      const answer = await inTurn(() => send(method, url, init));
       reads.clear();
       if (answer.ok) onWrite?.();
       return answer;
@@ -457,6 +499,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   const patience = options.patience ?? DEFAULT_PATIENCE;
   /** Each keyed write sent and never answered, by what it sent, with the key it went with. */
   const unanswered = new Map<string, string>();
+  const back = puttingBack(unanswered);
   const ended = listeners<string>();
 
   function answered(response: Response): void {
@@ -496,7 +539,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
-    const key = keyFor(unanswered, sent, headers);
+    const key = keyFor(back.keys(sent), sent, headers);
     const reached = await reach(
       url,
       {
@@ -521,7 +564,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     return read<T>(reached.response, init).finally(reached.finished);
   }
 
-  const request = sharedCalls(send, options);
+  const request = sharedCalls(send, options, back.inTurn);
   const call = typedCall(request);
   return {
     get: call("get"),
@@ -531,8 +574,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     delete: call("delete"),
     request,
     onSessionEnded: ended.join,
-    letGo: (url) => {
-      letGoOf(unanswered, url);
-    },
+    letGo: letGoOf.bind(null, unanswered),
+    anew: back.anew,
   } as Client<Paths, Code>;
 }

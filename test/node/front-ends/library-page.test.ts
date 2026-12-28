@@ -48,6 +48,7 @@ const DRAWS_NOTHING = [
   "media",
   "motion",
   "page-address",
+  "one-undo",
   "period-words",
   "question-place",
   "refresh",

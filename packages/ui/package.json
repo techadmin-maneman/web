@@ -53,6 +53,7 @@
     "./FigureGrid": "./FigureGrid.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
     "./hold-open": "./hold-open.ts",
+    "./one-undo": "./one-undo.ts",
     "./HoldButton": "./HoldButton.tsx",
     "./Icon": "./Icon.tsx",
     "./Initials": "./Initials.tsx",

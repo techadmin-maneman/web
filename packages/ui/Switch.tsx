@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { classes } from "./classes.ts";
+import { useWaits } from "./icon-actions.ts";
 import { Spinner } from "./Spinner.tsx";
 import styles from "./switch.module.css";
 
@@ -24,6 +25,7 @@ export function Switch({
   readonly disabled?: boolean;
   readonly className?: string | undefined;
 }) {
+  const waits = useWaits({});
   const [put, setPut] = useState(checked);
   const on = busy ? put : checked;
   const toggle = () => {
@@ -62,6 +64,7 @@ export function Switch({
       aria-labelledby={labelledBy}
       aria-busy={busy ? true : undefined}
       disabled={disabled}
+      aria-disabled={waits ? true : undefined}
       onClick={toggle}
     >
       <span className={styles.knob}>{busy && <Spinner size="sm" />}</span>

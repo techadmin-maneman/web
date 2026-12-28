@@ -9439,6 +9439,48 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/said-on-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M790",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a way back offered outside what it changes (Undo in a message): every other act, by press, key, choice, question or the address, takes the offer down; with it on its way nothing else begins; and what is on screen is read again before anything can be pressed",
+   "source": "#1213 rounds 1 to 3 (logic, security)",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-undo-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M791",
+   "class": "logic",
+   "triggers": [
+    "api",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a mode of the shared client set for one piece of work (new keys for an Undo): an unrelated write sent in the same moments, its earlier answer lost, keeps its own key and is done once",
+   "source": "#1213 round 1 (security, logic)",
+   "added": "2026-12-28",
+   "ref": "test/node/front-ends/web-kit-api.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M792",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a wait that each sender has to ask for: hold it in the one place all of them pass, with a guard that fails for a way round it; a list of senders found by search was short three reviews running (a list's moves, a rule's Reset, a switch that counts first)",
+   "source": "#1213 rounds 1 to 3 (logic, security)",
+   "added": "2026-12-28",
+   "ref": "test/node/architecture/one-undo.test.ts",
+   "automate": "test"
   }
  ]
 }

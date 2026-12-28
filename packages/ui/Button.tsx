@@ -18,7 +18,7 @@ import {
 } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
-import { IconActions, textOf } from "./icon-actions.ts";
+import { IconActions, textOf, useWaits } from "./icon-actions.ts";
 import { followLink } from "./router.tsx";
 import { Spinner } from "./Spinner.tsx";
 import { useLate } from "./useLate.ts";
@@ -169,7 +169,7 @@ export function Button({
   busy,
   busyLabel,
   inPair = false,
-  settling = false,
+  settling: beside = false,
   words,
   type = "button",
   icon,
@@ -180,6 +180,7 @@ export function Button({
 }: ButtonProps) {
   const drawn = useDrawn(variant, icon, words);
   const late = useLate(busy === true);
+  const settling = useWaits(rest) || beside;
   // In the console one that cannot act yet stays where the pointer and the keyboard reach it, so its name, and what it
   // waits for, can be read: unavailable to a screen reader, and doing nothing on a tap.
   const waiting = drawn.inConsole && rest.disabled === true;

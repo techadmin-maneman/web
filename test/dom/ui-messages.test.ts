@@ -498,7 +498,7 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
-  it("gives way as a panel's own button is pressed, but for one with Undo, and not to what that press says", () => {
+  it("gives way as a panel's own button is pressed, one with Undo too, and not to what that press says", () => {
     const press = () => {
       say({ words: "Not added", tone: "failed" });
     };
@@ -526,7 +526,7 @@ describe("where it stands", () => {
       say({ words: "Removed", undo: () => Promise.resolve(null) });
     });
     pressed();
-    expect(saidNow()?.words).toBe("Removed");
+    expect(saidNow()).toBeNull();
     draw(panel(foot));
     pressed();
     expect(saidNow()?.words).toBe("Not added");
@@ -556,7 +556,7 @@ describe("where it stands", () => {
   // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
   it("lets a panel open and close while the keyboard is on its button", () => {
     tell(() => {
-      say({ words: "Removed", undo: () => Promise.resolve(null) });
+      say({ words: "Removed", again: () => undefined });
     });
     act(() => {
       button()?.focus();
