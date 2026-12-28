@@ -21,7 +21,7 @@ function Form({ time }: { readonly time: boolean }) {
     "div",
     null,
     time
-      ? createElement(TimePicker, { label: "At", value, quarters: true, onTime: setValue })
+      ? createElement(TimePicker, { label: "At", value, onTime: setValue })
       : createElement(DatePicker, { label: "Ends", value, onDay: setValue }),
     createElement("button", { type: "button", "data-save": "", onClick: press }, "Save"),
   );
@@ -69,7 +69,7 @@ it.each(Object.keys(TOOLS).flatMap((tool) => [[tool, "day"] as const, [tool, "ti
     box.focus();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       box,
-      time ? "10:43 am" : "21 Oct 2026",
+      time ? "10:45 am" : "21 Oct 2026",
     );
     box.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((drawn) => setTimeout(drawn));

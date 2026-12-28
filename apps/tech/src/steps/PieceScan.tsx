@@ -54,6 +54,10 @@ function productKey(job: Job): string {
   return job.badge === "at_visit" ? jobCopy.piece.rows.bookedAs : jobCopy.piece.rows.paidFor;
 }
 
+function Row({ name, children }: { name: string; children: ReactNode }) {
+  return <Fact term={name} details={children} />;
+}
+
 /**
  * What is expected: the product, the spec it is made to, and on a replacement the piece it replaces, with why it came
  * off where that was before it was due. Headed to scan the piece, or to pick it where it has no label; the heading
@@ -84,13 +88,12 @@ export function Expected(props: {
         {noLabel ? copy.pickTitle : copy.scanTitle}
       </h2>
       <DescriptionList>
-        {product !== null && <Fact term={productKey(job)} details={sayKnown(product)} />}
-        {spec !== "" && <Fact term={copy.expected.spec} details={spec} />}
+        {product !== null && <Row name={productKey(job)}>{sayKnown(product)}</Row>}
+        {spec !== "" && <Row name={copy.expected.spec}>{spec}</Row>}
         {old !== null && (
-          <Fact
-            term={copy.expected.replacing}
-            details={copy.listed(old.piece_code, old.fitted_at === null ? null : fullDate(old.fitted_at))}
-          />
+          <Row name={copy.expected.replacing}>
+            {copy.listed(old.piece_code, old.fitted_at === null ? null : fullDate(old.fitted_at))}
+          </Row>
         )}
       </DescriptionList>
       {cameOffEarly(job) && <CameOffEarly reasons={job.failure_reasons} picked={failure} onPick={props.onFailure} />}
@@ -322,18 +325,15 @@ export function Confirmed(props: {
       </div>
       <DescriptionList className={styles.rows}>
         {props.matches !== null && (
-          <Fact
-            term={copy.confirmed.profile}
-            details={
-              props.matches ? (
-                <span className={styles.match}>{copy.confirmed.match}</span>
-              ) : (
-                <span className={styles.mismatch}>{copy.otherThanFitted}</span>
-              )
-            }
-          />
+          <Row name={copy.confirmed.profile}>
+            {props.matches ? (
+              <span className={styles.match}>{copy.confirmed.match}</span>
+            ) : (
+              <span className={styles.mismatch}>{copy.otherThanFitted}</span>
+            )}
+          </Row>
         )}
-        {props.left !== null && <Fact term={copy.confirmed.kit} details={copy.confirmed.left(props.left)} />}
+        {props.left !== null && <Row name={copy.confirmed.kit}>{copy.confirmed.left(props.left)}</Row>}
       </DescriptionList>
       <div className={styles.rescan}>
         <Button variant="secondary" size="small" inRow onClick={props.onRescan}>

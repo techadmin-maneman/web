@@ -267,7 +267,7 @@ for (const width of [1440, 390]) {
       .click();
     await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
     await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
-    const address = "House 4417, Tower C, Second Lane, Sector 65, Landmark: Next to the bank, Gurgaon, 122018";
+    const address = "Unit 14, Second Floor, Meridian Trade Centre, Sector 48, Gurgaon 122018";
     const rows = [
       { wide: 350, name: "Price", value: "Rs. 2,000" },
       { wide: 350, name: "Delivery address", value: address },
