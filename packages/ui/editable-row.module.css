@@ -45,6 +45,11 @@
     color: var(--ui-text-muted);
   }
 
+  /* A value that takes lines of its own, as a message in its bubble, stands clear of the word. */
+  .now > div {
+    margin-top: var(--sp-8);
+  }
+
   .gone {
     visibility: hidden;
   }
