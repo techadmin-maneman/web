@@ -1,7 +1,7 @@
 // Operations · Counts (docs/decisions/0185-cycle-counts.md): a task opened and counted blind, a hair system held under
 // labels counted by scanning them, one waiting for a sign-off signed off with why, and a count started now.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { expectNoPanel } from "./panel-leaving.ts";
@@ -495,6 +495,9 @@ test("changes an item's count class in its drawer, the keyboard back on its row 
   await expect(page.getByRole("group", { name: copy.classGroup(copy.classes.quarterly, 1) })).toContainText("Solvent");
   await classRow(page).click();
   const drawer = page.getByRole("dialog", { name: "Solvent" });
+  const widthOf = async (part: Locator) => (await part.boundingBox())?.width;
+  const [box, now] = [drawer.getByLabel(copy.countClass), drawer.getByText(EDITING.now)];
+  expect(await widthOf(box), "as wide as the step").toBe(await widthOf(now));
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   const request = posted(page, "/api/consumables/solvent/count-class");
   // A busy machine paints a frame before the row is drawn anew.

@@ -241,7 +241,7 @@
   }
 
   /* A choice still to make: each of its boxes or dots not chosen is marked. */
-  fieldset[aria-invalid="true"] .tick:has(.tickInput:not(:checked)),
+  [aria-invalid="true"] .tick:has(.tickInput:not(:checked)),
   fieldset[aria-invalid="true"] .tickInput:not(:checked) + .radioDot {
     border-color: var(--ui-error);
   }

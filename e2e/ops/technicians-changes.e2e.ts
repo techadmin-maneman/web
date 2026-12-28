@@ -459,6 +459,10 @@ for (const size of [
     const why = step.getByRole("alert");
     await expect(why).toHaveText(hours.errors.no_days);
     await expect(why).toBeInViewport({ ratio: 1 });
+    // The mark as it is drawn: a rule that marks another kind of group leaves the days plain.
+    const red = await why.evaluate((each) => getComputedStyle(each).color);
+    const day = step.getByRole("group", { name: hours.worksOn }).getByRole("checkbox").first().locator("..");
+    await expect(day).toHaveCSS("border-color", red);
   });
 }
 
