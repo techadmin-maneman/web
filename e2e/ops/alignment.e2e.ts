@@ -82,7 +82,7 @@ test("a setting's name is as large as its value", async ({ page }) => {
   const main = page.getByRole("main");
   const words = main.getByText("Demo to first fit", { exact: true }).or(main.getByText("0 days", { exact: true }));
   await expect(words).toHaveCount(2);
-  expect(await sizesOf(words)).toEqual(["14px"]);
+  expect(await sizesOf(words)).toEqual(["15px"]);
 });
 
 test("a form's boxes end at its columns", async ({ page }) => {

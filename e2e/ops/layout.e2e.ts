@@ -174,7 +174,7 @@ test("draws a row's Change at the middle of its value, inside its card", async (
     const row = button.closest("[data-roomed]")?.getBoundingClientRect();
     const own = button.getBoundingClientRect();
     return {
-      off: Math.abs(middle(own) - middle(button.previousElementSibling?.getBoundingClientRect())),
+      off: Math.abs(middle(own) - middle(button.closest("[data-roomed]")?.children[1]?.getBoundingClientRect())),
       past: own.bottom - (row?.bottom ?? 0),
     };
   });
