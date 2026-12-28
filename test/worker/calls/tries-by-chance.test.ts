@@ -9,7 +9,7 @@ beforeEach(async () => {
   await markDatabase();
 });
 
-it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))(
+it.each(Array.from({ length: 24 }, (_, seed) => seed + 1))(
   "holds in the world of seed %i",
   { timeout: 60_000 },
   async (seed) => {
