@@ -240,7 +240,12 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
       expect(alarms, order).toBe(now.alarms);
       expect(out !== null, order).toBe(now.sending !== null);
       expect(saidNow()?.undo !== undefined, order).toBe(now.isOffered || now.sending === "undo");
-      expect(button(copy.requested.cancel) !== undefined, order).toBe(now.shown !== null);
+      // The page reads itself again a while after a write: it may already show what the API holds by now.
+      const isShown = button(copy.requested.cancel) !== undefined;
+      if (isShown !== (now.shown !== null)) {
+        expect(isShown, order).toBe(open !== null);
+        now = { ...now, shown: open };
+      }
       if (name.startsWith("put back")) {
         expect(open, order).toBe(isOvertaken ? NEWER : MINE);
         expect(saidNow()?.words === copy.request.changed, order).toBe(isOvertaken);
