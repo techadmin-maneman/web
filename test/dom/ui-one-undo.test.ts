@@ -267,7 +267,7 @@ describe("the page after an Undo", () => {
     act(dataChanged);
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(shown()).toEqual(["new, a reply", "new"]);
-    expect([saidNow()?.words, saidNow()?.again !== undefined]).toEqual([states.failed, true]);
+    expect([saidNow()?.words, saidNow()?.again !== undefined, saidNow()?.passing]).toEqual([states.failed, true, true]);
     draw(BEGIN[0]?.[1]);
     act(click);
     expect(heard).toHaveBeenCalledOnce();
