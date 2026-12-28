@@ -9,6 +9,7 @@ import { AddForm } from "../../packages/ui/AddForm.tsx";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { DrawerStep } from "../../packages/ui/DrawerStep.tsx";
+import { writeSent } from "../../packages/ui/hold-open.ts";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { afterSheets, atSheetEntry } from "../../packages/ui/sheetHistory.ts";
@@ -147,6 +148,21 @@ describe("a form that adds, in a drawer", () => {
     expect(seen(ADD)?.closest("form")).toBeNull();
     expect(seen(ADD)?.closest("[data-panel-foot]")).not.toBeNull();
     expect([seen(DISMISS.cancel) !== undefined, seen("Remove")]).toEqual([true, undefined]);
+    await send();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("sends nothing while something else is on its way, as an Undo", async () => {
+    draw(createElement(Adding));
+    let end: () => void = () => undefined;
+    act(() => {
+      end = writeSent();
+    });
+    await send();
+    expect(closed).not.toHaveBeenCalled();
+    act(() => {
+      end();
+    });
     await send();
     expect(closed).toHaveBeenCalledOnce();
   });

@@ -205,9 +205,34 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 /** A write's body as its key compares it: the JSON sent, or nothing for a body of another kind. */
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
-/** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
-function keyFor(unanswered: Map<string, string>, sent: string | null, headers: Record<string, string>): string | null {
+/** Whether anything is being put back now, and what puts it back (`anew`). Two may overlap. */
+function puttingBack() {
+  let out = 0;
+  return {
+    isOut: () => out > 0,
+    anew: async <T>(work: () => Promise<T>): Promise<T> => {
+      out += 1;
+      try {
+        return await work();
+      } finally {
+        out -= 1;
+      }
+    },
+  };
+}
+
+/**
+ * The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one; and a
+ * new one always where it is `anew`.
+ */
+function keyFor(
+  unanswered: Map<string, string>,
+  sent: string | null,
+  headers: Record<string, string>,
+  isAnew: boolean,
+): string | null {
   if (sent === null) return null;
+  if (isAnew) unanswered.delete(sent);
   const key = headers["Idempotency-Key"] ?? unanswered.get(sent) ?? crypto.randomUUID();
   headers["Idempotency-Key"] = key;
   return key;
@@ -341,6 +366,11 @@ export interface Client<Paths, Code extends string> {
    * read since, so one asked for again word for word is a new write, not the first's answer.
    */
   letGo(url: string): void;
+  /**
+   * Does what puts a value back, its writes each under a new key: one sent before word for word, whose answer never
+   * came, would else be answered for again, and nothing written.
+   */
+  anew<T>(work: () => Promise<T>): Promise<T>;
 }
 
 /** Listeners, told each value in turn; `join` adds one until the answer it gives is called. */
@@ -457,6 +487,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   const patience = options.patience ?? DEFAULT_PATIENCE;
   /** Each keyed write sent and never answered, by what it sent, with the key it went with. */
   const unanswered = new Map<string, string>();
+  const back = puttingBack();
   const ended = listeners<string>();
 
   function answered(response: Response): void {
@@ -496,7 +527,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
-    const key = keyFor(unanswered, sent, headers);
+    const key = keyFor(unanswered, sent, headers, back.isOut());
     const reached = await reach(
       url,
       {
@@ -531,8 +562,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     delete: call("delete"),
     request,
     onSessionEnded: ended.join,
-    letGo: (url) => {
-      letGoOf(unanswered, url);
-    },
+    letGo: letGoOf.bind(null, unanswered),
+    anew: back.anew,
   } as Client<Paths, Code>;
 }

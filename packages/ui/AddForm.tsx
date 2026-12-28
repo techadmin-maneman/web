@@ -13,7 +13,7 @@ import { useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
 import { InDrawer } from "./Drawer.tsx";
 import { FormFoot } from "./drawer-inside.tsx";
-import { DrawerChanged } from "./hold-open.ts";
+import { DrawerChanged, Held } from "./hold-open.ts";
 import { useAsksFirst } from "./leave-first.tsx";
 import { Refused } from "./Refusal.tsx";
 import form from "./forms.module.css";
@@ -28,6 +28,8 @@ function Actions(props: {
   readonly ask: (go: () => void) => void;
 }) {
   const { onCancel, ask } = props;
+  // Sent while something else is on its way, a new thing whose answer was lost could be made twice (web-kit's `anew`).
+  const held = useContext(Held);
   return (
     <>
       {onCancel !== null && (
@@ -38,7 +40,14 @@ function Actions(props: {
           }}
         />
       )}
-      <Button variant="primary" type="submit" form={props.form} busy={props.busy} icon={VERBS.add}>
+      <Button
+        variant="primary"
+        type="submit"
+        form={props.form}
+        busy={props.busy}
+        settling={held && !props.busy}
+        icon={VERBS.add}
+      >
         {props.add}
       </Button>
     </>

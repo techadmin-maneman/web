@@ -253,6 +253,9 @@ export const client = createClient<paths, ErrorCode | "signed_out">({
     if (response.ok) heardFromApi(response.headers.get("Date"));
   },
 });
+/** Runs an Undo: each write in it is a new one, never answered for by an earlier one that was the same. */
+export const putBack = <T>(undo: () => Promise<T>): Promise<T> => client.anew(undo);
+
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.
 client.onSessionEnded(forgetKept);
 

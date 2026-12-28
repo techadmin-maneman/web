@@ -254,6 +254,34 @@ describe("a keyed write", () => {
     }
   });
 
+  it("goes as a new one from all that puts a value back, while any of it is on its way, and from nothing after", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return Promise.reject(new TypeError("lost"));
+    });
+    const api = createClient<Paths, Code>({ keyWrites: true });
+    const isNew = async () => {
+      const before = keyOf(sent.at(-1));
+      await api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+      return keyOf(sent.at(-1)) !== before;
+    };
+    await isNew();
+    let end: () => void = () => undefined;
+    const slower = api.anew(
+      () =>
+        new Promise<void>((resolve) => {
+          end = resolve;
+        }),
+    );
+    expect(await api.anew(async () => [await isNew(), await isNew()])).toEqual([true, true]);
+    // Another Undo is still out.
+    expect(await isNew()).toBe(true);
+    end();
+    await slower;
+    expect(await isNew()).toBe(false);
+  });
+
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
     const sent = answering(() => json(202, { challenge_id: "c" }));
     const api = createClient<Paths, Code>({ keyWrites: true });

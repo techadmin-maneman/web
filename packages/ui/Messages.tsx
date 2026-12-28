@@ -21,6 +21,7 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
+import { onWriteSent } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
 import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
@@ -152,6 +153,9 @@ export interface MessagesWords {
   readonly again: string;
 }
 
+/** How an app runs an Undo: its client's `anew`, where a write may be answered for by an earlier one's key. */
+type RunsUndo = (undo: () => Promise<string | null>) => Promise<string | null>;
+
 /** Its one button: Undo, which waits for its answer, or Try again, or what the message itself names. */
 function Act({
   said,
@@ -159,7 +163,9 @@ function Act({
   busy,
   setBusy,
   pressed,
+  runsUndo,
 }: {
+  readonly runsUndo: RunsUndo;
   readonly said: Said;
   readonly words: MessagesWords;
   readonly busy: boolean;
@@ -175,7 +181,7 @@ function Act({
   };
   const putBack = async (put: () => Promise<string | null>) => {
     setBusy(true);
-    const refused = await put();
+    const refused = await runsUndo(put);
     setBusy(false);
     if (refused === null) hush(said);
     // Said even where another message has taken its place: what they asked for was not done.
@@ -226,6 +232,16 @@ function useGivesWay(box: RefObject<HTMLElement | null>, said: Said): void {
   }, [box, said, gives]);
 }
 
+/** An Undo is offered until the next write goes, which it would else put back too; its own is not one. */
+function useUntilNextWrite(said: Said, pressed: RefObject<number | null>): void {
+  useEffect(() => {
+    if (said.undo === undefined) return undefined;
+    return onWriteSent(() => {
+      if (pressed.current !== said.nth) hush(said);
+    });
+  }, [said, pressed]);
+}
+
 /** Escape while the keyboard is on it sends it away, and is the message's alone: the panel it stands in stays open. */
 function useEscape(box: RefObject<HTMLElement | null>, said: Said, busy: boolean): void {
   useEffect(() => {
@@ -253,8 +269,9 @@ function Message(props: {
   readonly leaving: boolean;
   readonly moved: number;
   readonly words: MessagesWords;
+  readonly runsUndo: RunsUndo;
 }) {
-  const { said, leaving, moved } = props;
+  const { said, leaving, moved, words, runsUndo } = props;
   const box = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const pressed = useRef<number | null>(null);
@@ -280,6 +297,7 @@ function Message(props: {
   }, [said, stays, waits]);
 
   useGivesWay(box, said);
+  useUntilNextWrite(said, pressed);
   useEscape(box, said, busy);
 
   // Read out once: again where it lands only if it moved before it can have been heard.
@@ -316,11 +334,11 @@ function Message(props: {
           <Icon d={iconOf(said)} size="sm" />
         </span>
         <span className={styles.words}>
-          {said.again === undefined ? said.words : withoutRetry(said.words, props.words.again)}
+          {said.again === undefined ? said.words : withoutRetry(said.words, words.again)}
         </span>
         {/* A new button where it moves: a dialog that opened with the keyboard on it would hand the keyboard back to a
             button inside itself. */}
-        <Act key={moved} said={said} words={props.words} busy={busy} setBusy={setBusy} pressed={pressed} />
+        <Act key={moved} {...{ said, words, busy, setBusy, pressed, runsUndo }} />
       </div>
     </div>
   );
@@ -345,7 +363,13 @@ function useDrawable(said: Said | null, covered: boolean): Said | null {
 const OWN_WORDS: MessagesWords = { undo: SAID.undo, again: SAID.again };
 
 /** `words` where the app says its Undo and Try again itself, in the reader's language. */
-export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords }) {
+export function Messages({
+  words = OWN_WORDS,
+  runsUndo = (undo) => undo(),
+}: {
+  readonly words?: MessagesWords;
+  readonly runsUndo?: RunsUndo;
+}) {
   const said = useSyncExternalStore(onSaid, saidNow, saidNow);
   const { host, moved, covered } = useHost();
   const now = useDrawable(said, covered);
@@ -387,5 +411,5 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     };
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;
-  return createPortal(<Message key={shown.key} said={shown} leaving={leaving} moved={moved} words={words} />, host);
+  return createPortal(<Message key={shown.key} said={shown} {...{ leaving, moved, words, runsUndo }} />, host);
 }
