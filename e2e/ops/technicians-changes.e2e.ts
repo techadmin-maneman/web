@@ -461,3 +461,18 @@ for (const size of [
     await expect(why).toBeInViewport({ ratio: 1 });
   });
 }
+
+test("shows whole what a search for where their day starts finds on a phone, its box as wide as the step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const found = { place_id: "p1", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram, Haryana" };
+  await openWith(page, {});
+  await page.route("**/home/suggestions", json({ suggestions: [found], attribution: "Google Maps" }));
+  await page.goto(`/technicians/${IMRAN}/hours`);
+  await page.getByRole("button", { name: `${EDITING.change} ${opsCopy.technicians.hours.home}` }).click();
+  const box = page.getByRole("dialog").getByRole("combobox");
+  await box.fill("Sunrise");
+  await expect(page.getByRole("option")).toBeInViewport({ ratio: 1 });
+  expect((await box.boundingBox())?.width).toBe(350);
+});

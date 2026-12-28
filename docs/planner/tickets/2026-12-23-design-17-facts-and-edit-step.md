@@ -118,6 +118,7 @@ Exports after this ticket: `DescriptionList`, `Fact`, `DescriptionLine`, `Drawer
 
 ## Open
 
+- **Left of this ticket, for one more pull request:** step 10's tasks given together (`tasks/BulkActions.tsx`: a name picked stands on the button, "Give 4 tasks to Arjun P." sends, and Undo gives each task back to who had it, or to nobody, with none where any was refused), and step 11's labels ending ", Rs." (25 with "Cap, Rs. (optional)", the new currency's "Rate, Rs.", "Revenue, Rs. before GST" and "Acquisition cost, Rs.") with the test that finds one. Everything else of the ticket is built.
 - Anything a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and stop.
 - New words, listed in `words/new-words.md`: use them only once that list says approved. Here: "Leave without adding?", "Keep editing", "Leave".
 - `packages/ui/package.json` changes, so the pull request waits for the `reviewed` label.

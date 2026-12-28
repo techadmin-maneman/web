@@ -408,7 +408,7 @@ test.describe("the packages", () => {
     const record = await opened(page, "Mane Man Natural");
     await expect(record).toContainText(packagesCopy.hairSystems.none);
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
@@ -448,7 +448,7 @@ test.describe("the packages", () => {
     });
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
@@ -479,7 +479,7 @@ test.describe("the packages", () => {
     });
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
