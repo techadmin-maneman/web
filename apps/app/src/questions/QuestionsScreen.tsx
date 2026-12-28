@@ -7,6 +7,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { HairQuestions } from "@maneman/ui/HairQuestions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { answersSent, NO_ANSWERS, unanswered } from "@maneman/web-kit/hair-questions";
 import { useEffect, useState } from "react";
@@ -66,6 +67,8 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const patchAsked = (asked as Partial<Asked>).hair_patch ?? null;
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
+  // What is missing is said beside Send; a day typed that is none holds it too.
+  const unread = useMissing({});
   const left = unanswered(asked, answers);
   const waiting = left.stage || left.remedies ? missing.questions(left.stage, left.remedies) : null;
 
@@ -103,7 +106,7 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
             busyLabel={copy.sending}
             disabled={waiting !== null}
             aria-describedby={describedBy("questions-missing", waiting !== null)}
-            onClick={() => void send()}
+            onClick={unread.press(send)}
           >
             {copy.send}
           </Button>

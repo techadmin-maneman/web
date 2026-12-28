@@ -23,6 +23,7 @@ import { Held } from "./hold-open.ts";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { InlineMessage } from "./InlineMessage.tsx";
+import { goToUnread } from "./marked.ts";
 import { classes } from "./classes.ts";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
@@ -319,7 +320,7 @@ function InlineEditing<Draft>(
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        void row.keep();
+        if (!goToUnread(event.currentTarget)) void row.keep();
       }}
     >
       <label className={nameLook(props.item)} htmlFor={control.id}>
@@ -355,7 +356,7 @@ function ChangeDialog<Draft>({ label, value, words, unit, row, children }: OpenP
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          void row.keep();
+          if (!goToUnread(event.currentTarget)) void row.keep();
         }}
       >
         <h2 id={titleId} className={typeLook("section", styles.dialogTitle)}>

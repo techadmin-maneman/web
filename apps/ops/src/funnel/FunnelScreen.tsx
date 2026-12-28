@@ -8,7 +8,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
-import { DayInput, Field, SelectField } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, SelectField } from "@maneman/ui/Field";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -78,8 +79,9 @@ function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void 
       />
       <Field label={copy.starting} labelHidden>
         {(control) => (
-          <DayInput
+          <DatePicker
             {...control}
+            label={copy.starting}
             pill
             value={asked.starting}
             shown={
@@ -87,8 +89,8 @@ function Asking({ asked, onAsk }: { asked: Asked; onAsk: (asked: Asked) => void 
                 ? copy.weekOf(plainDate(weekStart(asked.starting)))
                 : fullMonth(asked.starting.slice(0, 7))
             }
-            onChange={(event) => {
-              if (event.target.value !== "") onAsk({ ...asked, starting: event.target.value });
+            onDay={(day) => {
+              if (day !== "") onAsk({ ...asked, starting: day });
             }}
           />
         )}

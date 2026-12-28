@@ -6,7 +6,7 @@
 //   <Button onClick={missing.press(send)}>{copy.send}</Button>
 
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { goToMarked } from "./marked.ts";
+import { goToMarked, goToUnread } from "./marked.ts";
 
 /** The words for each box not filled yet, or "" to mark it with none; null for one that is. */
 export type Needs<Box extends string> = Readonly<Record<Box, string | null>>;
@@ -31,7 +31,7 @@ export function useMissing<Box extends string>(
       const empty = pressed === null ? undefined : words.get(box);
       return empty ?? refused(box);
     },
-    /** The button's press, or its form's submit: `act` where nothing is missing. */
+    /** The button's press, or its form's submit: `act` where nothing is missing, and no day or time is left unread. */
     press: (act: () => unknown) => (event: SyntheticEvent) => {
       event.preventDefault();
       if (waits) {
@@ -39,7 +39,7 @@ export function useMissing<Box extends string>(
         return;
       }
       setPressed(null);
-      act();
+      if (!goToUnread(event.currentTarget)) act();
     },
   };
 }

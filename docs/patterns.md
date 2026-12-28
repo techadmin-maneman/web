@@ -13,7 +13,7 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 - **Sizes** come from the scale and the spaces in `packages/brand`; a size only one app draws is in that app's `src/styles/tokens.css`.
 
 - **New parts first**: a part the library lacks goes into `packages/ui`, with its samples in `packages/ui/shown/`, before any screen uses it.
-- **A period** is a `DateRange` (`DateRangeField` in a form), never two date boxes; **a time of day** is a `TimePicker`. A single day is a `DateInput`, and the booking grid keeps `DateStrip` and `TimeChoice`.
+- **A period** is a `DateRange` (`DateRangeField` in a form), never two date boxes; **a time of day** is a `TimePicker`. A single day or month is a `DatePicker`, and the booking grid keeps `DateStrip` and `TimeChoice`.
 
 ## Opening and changing
 

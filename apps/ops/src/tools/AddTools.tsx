@@ -1,7 +1,8 @@
 // Adding tools by hand: those bought before, or without an order. Each is given its own label, at the warehouse.
 
 import { AddForm } from "@maneman/ui/AddForm";
-import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { figureOrNone } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -118,14 +119,13 @@ export function AddTools(props: {
         </Field>
         <Field label={words.bought} className={form.field} box="bought_on">
           {(control) => (
-            <DateInput
+            <DatePicker
               {...control}
-              width="date"
+              label={words.bought}
+
               max={today}
               value={bought}
-              onChange={(event) => {
-                setBought(event.target.value);
-              }}
+              onDay={setBought}
             />
           )}
         </Field>

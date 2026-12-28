@@ -8,7 +8,8 @@ import { AreaSection } from "./AreaSection.tsx";
 import { Badge } from "@maneman/ui/Badge";
 import { BackButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
-import { DateInput, Field, Fieldset } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Fieldset } from "@maneman/ui/Field";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -202,16 +203,7 @@ function ScheduleForm(props: {
       {off && <CheckWarning>{copy.switchesOn(props.city)}</CheckWarning>}
       <div className={form.fields}>
         <Field label={copy.day} error={missing.at("day")}>
-          {(control) => (
-            <DateInput
-              {...control}
-              min={tomorrow()}
-              value={day}
-              onChange={(event) => {
-                setDay(event.target.value);
-              }}
-            />
-          )}
+          {(control) => <DatePicker {...control} label={copy.day} min={tomorrow()} value={day} onDay={setDay} />}
         </Field>
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
@@ -254,16 +246,7 @@ function PauseForm(props: {
     <Fieldset className={form.group} legend={words.title(props.pincodes.length)} legendLook="title">
       <div className={form.fields}>
         <Field label={words.until} error={missing.at("day")}>
-          {(control) => (
-            <DateInput
-              {...control}
-              min={tomorrow()}
-              value={day}
-              onChange={(event) => {
-                setDay(event.target.value);
-              }}
-            />
-          )}
+          {(control) => <DatePicker {...control} label={words.until} min={tomorrow()} value={day} onDay={setDay} />}
         </Field>
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}

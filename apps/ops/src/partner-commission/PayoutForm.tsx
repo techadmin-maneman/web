@@ -3,7 +3,8 @@
 // boxes before it is recorded.
 
 import { CheckWarning } from "@maneman/ui/CheckPanel";
-import { DateInput, Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type PartnerStatement, type PartnerStatements } from "../api.ts";
@@ -40,14 +41,15 @@ function PayoutFields(props: { draft: Draft; month: string; today: string; edit:
       </Field>
       <Field label={formWords.paidOn} className={form.field} box="paid_on">
         {(control) => (
-          <DateInput
+          <DatePicker
             {...control}
-            width="date"
+            label={formWords.paidOn}
+
             min={`${props.month}-01`}
             max={props.today}
             value={draft.paidOn}
-            onChange={(event) => {
-              edit({ paidOn: event.target.value });
+            onDay={(day) => {
+              edit({ paidOn: day });
             }}
           />
         )}

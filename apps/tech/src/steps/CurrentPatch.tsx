@@ -2,7 +2,8 @@
 // consultation they are not going ahead after: whether they wear one, and if so whose it is, its type, the month it was
 // fitted and its last service, where they know. It starts from what was recorded before, and goes with the close.
 
-import { ChoiceGroup, DateInput, Field, Radio, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { ChoiceGroup, Field, Radio, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { BRAND_MAX_CHARS, MONTH } from "@rules/policy/current-patch.ts";
 import { useId, useState } from "react";
@@ -12,6 +13,7 @@ import { todayInIndia } from "../lib/when.ts";
 import { patchTypes, type WornType } from "./patch-types.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
+import { sayNow } from "../lang/index.ts";
 import shared from "./steps.module.css";
 
 const copy = steps.currentPatch;
@@ -104,25 +106,31 @@ function Worn({ form, onChange }: { form: PatchForm; onChange: (form: PatchForm)
       </ul>
       <Field label={copy.fitted}>
         {(control) => (
-          <DateInput
+          <DatePicker
+            sheet
+            say={sayNow}
             month
             {...control}
+            label={copy.fitted}
             value={form.month}
             max={today.slice(0, 7)}
-            onChange={({ target }) => {
-              onChange({ ...form, month: target.value });
+            onDay={(day) => {
+              onChange({ ...form, month: day });
             }}
           />
         )}
       </Field>
       <Field label={copy.lastService}>
         {(control) => (
-          <DateInput
+          <DatePicker
+            sheet
+            say={sayNow}
             {...control}
+            label={copy.lastService}
             value={form.lastService}
             max={today}
-            onChange={({ target }) => {
-              onChange({ ...form, lastService: target.value });
+            onDay={(day) => {
+              onChange({ ...form, lastService: day });
             }}
           />
         )}

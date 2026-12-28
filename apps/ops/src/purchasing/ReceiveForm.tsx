@@ -5,6 +5,7 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
+import { DatePicker } from "@maneman/ui/DatePicker";
 import { Checkbox, ChoiceGroup, Field, Fieldset, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { microRupeesFromRupees, paiseFromRupees } from "@maneman/web-kit/money";
@@ -50,19 +51,26 @@ const RUPEES = /^\d{1,9}(?:\.\d{1,2})?$/;
 function ReceiptEntry(props: {
   label: string;
   value: string;
-  type?: string;
+  /** A day, and not words. */
+  day?: boolean;
   maxLength?: number | undefined;
   disabled?: boolean;
   onChange: (text: string) => void;
   error: string | null;
 }) {
+  if (props.day === true) {
+    return (
+      <Field label={props.label} className={form.field} error={props.error}>
+        {(control) => <DatePicker {...control} ahead label={props.label} value={props.value} onDay={props.onChange} />}
+      </Field>
+    );
+  }
   return (
     <Field label={props.label} className={form.field} error={props.error}>
       {(control) => (
         <TextInput
           {...control}
-          width={props.type === "date" ? undefined : "figure"}
-          type={props.type ?? "text"}
+          width="figure"
           maxLength={props.maxLength}
           value={props.value}
           disabled={props.disabled}
@@ -189,7 +197,7 @@ function LineFields(props: {
         <ReceiptEntry
           label={copy.receive.expires}
           value={draft.expires}
-          type="date"
+          day
           onChange={set("expires")}
           error={refused(LINE_BOXES.expires)}
         />

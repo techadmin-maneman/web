@@ -19,7 +19,7 @@ import { classes } from "./classes.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 // The field's own styles first, then the ruled list's, so a ruled list's gap of none wins over the choices' 8 px.
 import { strong, typeLook } from "./type.ts";
-import { boxLook, lineOf, type BoxWidth, type Sized } from "./box-look.ts";
+import type { BoxWidth } from "./box-look.ts";
 import { describedBy, errorLook, Field, RefusedBoxes } from "./field-frame.tsx";
 import { Select } from "./select-box.tsx";
 import { TextInput } from "./text-box.tsx";
@@ -34,64 +34,6 @@ export { TextArea } from "./text-area.tsx";
 export { TextInput } from "./text-box.tsx";
 export { Select } from "./select-box.tsx";
 export { Checkbox, Radio, RadioDot } from "./ticks.tsx";
-
-/**
- * A day to pick, the whole date shown beside the picker's button; or with `month`, a month, "2026-09", typed so where the
- * browser offers no picker, in a box that fills the room it is given.
- */
-export function DateInput({
-  className,
-  onInk,
-  width,
-  month = false,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> & Sized & { month?: boolean }) {
-  const wide = width ?? (month ? undefined : "date");
-  return (
-    <input
-      {...rest}
-      type={month ? "month" : "date"}
-      placeholder={month ? "YYYY-MM" : undefined}
-      className={classes(boxLook, lineOf({ onInk, width: wide }), styles.figure, className)}
-    />
-  );
-}
-
-/**
- * A day picked with the phone's own calendar and shown written out, as "Thu, 26 Nov": the date input lies unseen over
- * the words, so a tap opens the calendar, and the day reads as the rest of the app writes days.
- */
-export function DayInput({
-  shown,
-  className,
-  width,
-  pill = false,
-  onClick,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "width"> &
-  Sized & { readonly shown: string; readonly pill?: boolean }) {
-  return (
-    <span className={classes(boxLook, lineOf({ width: width ?? "date" }), styles.day, pill && styles.pill, className)}>
-      <span className={styles.dayShown} aria-hidden="true">
-        {shown}
-      </span>
-      <input
-        {...rest}
-        type="date"
-        className={styles.dayInput}
-        onClick={(event) => {
-          // Where the browser opens the calendar only from its own icon, a tap anywhere opens it.
-          try {
-            event.currentTarget.showPicker();
-          } catch {
-            // Not offered here; the phone opens its own on the tap.
-          }
-          onClick?.(event);
-        }}
-      />
-    </span>
-  );
-}
 
 /**
  * How a fieldset's legend reads: a field's label, a section's title, or said to a screen reader alone where the box

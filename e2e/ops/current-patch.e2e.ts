@@ -9,6 +9,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { currentPatch as copy } from "../../apps/ops/src/content/current-patch.ts";
 import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
 import { axeViolations } from "../a11y.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { ownPatchList } from "../../apps/ops/src/content/own-patch-list.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
@@ -49,8 +50,11 @@ const save = (page: Page) => drawer(page).getByRole("button", { name: copy.save,
 /** The record of a client we have not fitted, whatever they are recorded to wear. */
 const wearing = (current: Current | null) => ({ ...NEW_RECORD, current_patch: current });
 
-const openWearing = (page: Page, current: Current | null, over: Answers = {}) =>
-  openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(wearing(current)), ...over });
+/** Their page, on a day after those they are recorded to have worn it on, as none to come may be typed. */
+async function openWearing(page: Page, current: Current | null, over: Answers = {}): Promise<void> {
+  await page.clock.setFixedTime("2027-09-24T06:00:00.000Z");
+  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(wearing(current)), ...over });
+}
 
 /** Their page, where a save leaves them wearing `after`, the reads that follow it included. */
 async function openToSave(page: Page, before: Current | null, after: Current): Promise<void> {
@@ -128,12 +132,17 @@ test("is marked from its card, what is due worked out, and says when Care call",
   await drawer(page).getByLabel(copy.brand).fill(" Norvane ");
   await drawer(page).getByLabel(copy.kind).selectOption("french_lace");
   await expect(drawer(page)).toContainText(copy.welcome.goes);
-  await drawer(page).getByLabel(copy.lastService).fill("2027-09-05");
+  const serviced = drawer(page).getByRole("combobox", { name: copy.lastService });
+  await serviced.fill("2027-09-05");
+  await serviced.blur();
   await expect(drawer(page).getByText(copy.serviceAlone("5 Oct 2027"), { exact: true })).toBeVisible();
-  await drawer(page).getByLabel(copy.lastService).fill("");
-  await drawer(page).getByLabel(copy.fitted).fill("2027-09");
+  await serviced.fill("");
+  const fitted = drawer(page).getByRole("combobox", { name: copy.fitted });
+  await fitted.fill("2027-09");
+  await fitted.blur();
   await expect(drawer(page)).toContainText(copy.endsIn("Mar 2028"));
-  await drawer(page).getByLabel(copy.lastService).fill("2027-09-05");
+  await serviced.fill("2027-09-05");
+  await serviced.blur();
   await expect(drawer(page)).toContainText(copy.serviceOn("5 Oct 2027"));
   expect(await axeViolations(page)).toEqual([]);
   // Another type is worn another length.
@@ -180,7 +189,7 @@ test("keeps an end typed before, until its type or its month is changed", async 
   await expect(drawer(page)).not.toContainText(copy.ends);
 });
 
-// Safari on a Mac and Firefox have no picker for a month: what is typed there may be part of one.
+// Words for no month leave the box holding none, which would be saved as no month at all.
 test("asks for a month typed in part, and sends none of it", async ({ page }) => {
   let sent = 0;
   await openWearing(page, WORN, {
@@ -190,15 +199,17 @@ test("asks for a month typed in part, and sends none of it", async ({ page }) =>
     },
   });
   await change(page).click();
-  const fitted = drawer(page).getByLabel(copy.fitted);
-  await fitted.evaluate((box) => {
-    (box as HTMLInputElement).type = "text";
-  });
-  await fitted.fill("Sep 2027");
+  const fitted = drawer(page).getByRole("combobox", { name: copy.fitted });
+  await fitted.fill("2027-");
+  // Its calendar may stand over Save.
+  await fitted.press("Escape");
   await save(page).click();
-  await expect(fitted).toHaveAccessibleDescription(copy.errors.fitted_month);
+  await expect(fitted).toHaveAccessibleDescription(DATES.unreadMonth);
+  await expect(fitted).toBeFocused();
   expect(sent).toBe(0);
+  // One press saves a month just typed, though a line comes beneath as its box is left.
   await fitted.fill("2027-08");
+  await fitted.press("Escape");
   await save(page).click();
   await expect(drawer(page)).toHaveCount(0);
   expect(sent).toBe(1);
@@ -238,12 +249,12 @@ test("holds the ask of someone who asked us not to contact them at all, which is
 test("says beside its box what could not be saved, and keeps what was picked", async ({ page }) => {
   await openWearing(page, WORN, { [SAVE]: fails(400, "invalid_request", ["last_service_date"]) });
   await change(page).click();
-  const serviced = drawer(page).getByLabel(copy.lastService);
+  const serviced = drawer(page).getByRole("combobox", { name: copy.lastService });
   await serviced.fill("2027-09-20");
   await save(page).click();
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.errors.last_service_date);
   await expect(serviced).toHaveAccessibleDescription(copy.errors.last_service_date);
-  await expect(serviced).toHaveValue("2027-09-20");
+  await expect(serviced).toHaveValue("Mon 20 Sep");
   expect(await axeViolations(page)).toEqual([]);
 });
 

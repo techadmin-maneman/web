@@ -198,6 +198,7 @@ test.describe("add-ons in Settings", () => {
   });
 
   test("changes a visit's own price from tomorrow and its length, each sent only as changed", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-09-21T06:00:00.000Z"));
     const sent: string[] = [];
     const minutesPath = "/api/add-ons/dye/services/first_fit/standard/minutes";
     await open(page, "/settings/services", {
@@ -215,7 +216,7 @@ test.describe("add-ons in Settings", () => {
     await change(panel, FIRST_FIT).click();
     await expect(dialogBox(page, packagesCopy.price.amount)).toHaveValue("1200");
     await expect(dialogBox(page, packagesCopy.price.gst)).toHaveValue("5");
-    await expect(dialogBox(page, packagesCopy.price.from)).toHaveValue("2027-09-22");
+    await expect(dialogBox(page, packagesCopy.price.from)).toHaveValue("Wed 22 Sep");
     await expect(dialogBox(page, copy.minutes)).toHaveValue("45");
     await dialogBox(page, copy.minutes).fill("50");
     const minutes = posted(page, minutesPath);

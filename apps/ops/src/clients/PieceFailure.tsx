@@ -4,7 +4,8 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { DateInput, Field, Select } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -102,14 +103,13 @@ function MarkForm(props: {
           </Field>
           <Field label={copy.failedOn} error={missing.at("failed_on")}>
             {(control) => (
-              <DateInput
+              <DatePicker
                 {...control}
+                label={copy.failedOn}
                 value={on}
                 min={props.piece.fitted_at ?? undefined}
                 max={today}
-                onChange={(event) => {
-                  setOn(event.target.value);
-                }}
+                onDay={setOn}
               />
             )}
           </Field>

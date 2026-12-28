@@ -220,12 +220,15 @@ const box = (label: string) =>
   [...document.querySelectorAll("dialog label")].find((each) => each.textContent.trim() === label) as
     HTMLLabelElement | undefined;
 const pick = (label: string) => acted(() => (box(label)?.control ?? box(label)?.querySelector("input"))?.click());
-const fill = (label: string, value: string) =>
-  acted(() => {
+const fill = async (label: string, value: string) => {
+  await acted(() => {
     const control = box(label)?.control as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), "value")?.set?.call(control, value);
     control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
+  // Left, as a day's box takes what is typed only then.
+  await acted(() => box(label)?.control?.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+};
 const save = () => button(copy.log.save);
 
 describe("the list", () => {

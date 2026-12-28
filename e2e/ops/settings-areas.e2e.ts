@@ -285,7 +285,15 @@ test.describe("the service area", () => {
     await expect(row(page, "110017")).toContainText("Malviya Nagar South");
 
     const drawer = page.getByRole("dialog");
-    await drawer.getByLabel(served.columns[3]).fill("2026-09-02");
+    const launch = drawer.getByRole("combobox", { name: served.columns[3] });
+    // Words that name no day are not saved as no launch: Save goes to their box, and the drawer stays.
+    await launch.fill("31 Feb");
+    await launch.blur();
+    await drawer.getByRole("button", { name: served.save }).click();
+    await expect(launch).toBeFocused();
+    await expect(launch).toHaveAttribute("aria-invalid", "true");
+    await launch.fill("2026-09-02");
+    await launch.blur();
     const sent = posted(page, "/api/service-area");
     await drawer.getByRole("button", { name: served.save }).click();
     expect((await sent).postDataJSON()).toEqual({
@@ -295,6 +303,7 @@ test.describe("the service area", () => {
 
   // A launch could only be today: ops served a city's pincodes on the morning they meant to open it.
   test("schedules unserved pincodes for a later day, saying what the city still needs first", async ({ page }) => {
+    await page.clock.setFixedTime("2026-10-25T06:00:00.000Z");
     const words = areasCopy.areas;
     await open(page, "/settings/areas", {
       "GET /api/pincode-launches/readiness": json({
@@ -326,7 +335,9 @@ test.describe("the service area", () => {
     await expect(form.getByText(words.readiness.checks.stockroom(false))).toBeVisible();
     // Without a stockroom the launch waits, as the cron serves it on its day.
     await expect(form.getByText(words.readiness.blocks)).toBeVisible();
-    await form.getByLabel(words.launches.day).fill("2026-11-05");
+    const day = form.getByRole("combobox", { name: words.launches.day });
+    await day.fill("2026-11-05");
+    await day.blur();
     const sent = posted(page, "/api/pincode-launches");
     await form.getByRole("button", { name: words.launches.schedule }).click();
     expect((await sent).postDataJSON()).toEqual({ city: "Delhi", pincodes: ["110024"], go_live_on: "2026-11-05" });
@@ -337,13 +348,16 @@ test.describe("the service area", () => {
 
   // Stopping was the only way to take no new clients, which stopped everyone already booked too.
   test("pauses a served pincode till a day, and shows it paused", async ({ page }) => {
+    await page.clock.setFixedTime("2026-10-25T06:00:00.000Z");
     const words = areasCopy.areas.pause;
     const left = but("110017", { paused_until: "2026-11-05" });
     await open(page, "/settings/areas", areaAfter("POST /api/service-area/pause", json({ changed: 1 }), left));
     await page.getByRole("checkbox", { name: served.chosen.one("110017") }).check();
     await page.getByRole("button", { name: words.pause }).click();
     const form = page.getByRole("group", { name: words.title(1) });
-    await form.getByLabel(words.until).fill("2026-11-05");
+    const until = form.getByRole("combobox", { name: words.until });
+    await until.fill("2026-11-05");
+    await until.blur();
     const sent = posted(page, "/api/service-area/pause");
     await form.getByRole("button", { name: words.pause }).click();
     expect((await sent).postDataJSON()).toEqual({ pincodes: ["110017"], until: "2026-11-05" });

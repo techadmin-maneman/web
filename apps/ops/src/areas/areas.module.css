@@ -172,11 +172,6 @@
   margin-top: var(--sp-16);
 }
 
-.launchDate {
-  display: block;
-  width: var(--ops-date);
-}
-
 .actions {
   display: flex;
   gap: var(--sp-8);

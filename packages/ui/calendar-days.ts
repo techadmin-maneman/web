@@ -1,5 +1,5 @@
 // The days a calendar draws and the periods a date range offers (./Calendar.tsx, ./DateRange.tsx), as plain dates,
-// YYYY-MM-DD, and months, YYYY-MM.
+// YYYY-MM-DD, and months, YYYY-MM. Either is held to limits of its own kind.
 
 import { addDays, weekStart } from "@maneman/web-kit/dates";
 
@@ -101,6 +101,17 @@ export function nearestDay(
       .filter((day) => day !== null && within(day, limits))
       .sort((one, other) => away(one ?? today) - away(other ?? today))[0];
   return nearestOf(ahead ? [year, year - 1, year + 1] : [year, year - 1]) ?? nearestOf([year + 1]) ?? read(year);
+}
+
+/**
+ * A day typed with no year where only days to come are asked for: the next such day that may be chosen, today's own
+ * included; where none may be, the next all the same, to say why not. Four years on, 29 Feb has come round again.
+ */
+export function nextDay(read: (year: number) => string | null, today: string, limits: DayLimits): string | null {
+  const year = Number(today.slice(0, 4));
+  const toCome = [0, 1, 2, 3, 4].map((on) => read(year + on)).filter((day) => day !== null && day >= today);
+  // One typed with its year is that day in any, and may be past.
+  return toCome.find((day) => day !== null && within(day, limits)) ?? toCome[0] ?? read(year);
 }
 
 /** A day kept inside the limits. */

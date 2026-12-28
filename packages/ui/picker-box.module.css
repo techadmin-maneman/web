@@ -1,0 +1,70 @@
+/* A day's or a time's box, and the mark at its end (./PickerBox.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* The room it is given, unless its width is named (./box-look.ts). */
+  :where(.whole) {
+    width: 100%;
+  }
+
+  .whole {
+    max-width: 100%;
+  }
+
+  .box {
+    position: relative;
+    container: picker / inline-size;
+    max-width: min(100%, var(--box-text-max));
+    margin-top: var(--field-gap);
+  }
+
+  .box .input {
+    width: 100%;
+    margin-top: 0;
+    padding-right: calc(var(--field-inset) + var(--icon-sm) + var(--field-icon-gap));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .input::placeholder {
+    color: var(--ui-text-muted);
+  }
+
+  .box .input[aria-expanded="true"] {
+    border-color: var(--ui-strong);
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+  }
+
+  /* In the box's own line, whatever is said beneath it. */
+  .icon {
+    position: absolute;
+    top: 0;
+    right: var(--field-inset);
+    display: flex;
+    align-items: center;
+    height: var(--field-height);
+    color: var(--ui-text);
+    pointer-events: none;
+  }
+
+  .input:disabled ~ .icon {
+    color: var(--ui-text-muted);
+  }
+
+  /* The reader's text leaves a day and its year no room beside the mark: the words alone, nearer the edges. */
+  @container picker (width < 10rem) {
+    .box .input {
+      padding-inline: var(--sp-2);
+    }
+
+    .icon {
+      display: none;
+    }
+  }
+
+  .unread {
+    margin: 0;
+    padding-top: var(--field-gap);
+    color: var(--ui-error);
+  }
+}

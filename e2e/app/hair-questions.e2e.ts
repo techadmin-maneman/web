@@ -5,6 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, expectNoPointerOn, expectNothingPersonalSent, recordedOnward, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { dayBoxHolds, WINDOWS } from "../calendars.ts";
 import { indiaDate } from "../../packages/web-kit/dates.ts";
 import { passedThrough } from "./booking-fixtures.ts";
 import { signIn } from "./signed-in.ts";
@@ -189,12 +190,29 @@ test("with the hair patch alone left to ask, what is not known may be left empty
   await row(page).click();
   await expect(patchBox(page, copy.hairPatch.brand)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([copy.hairPatch.title]);
-  // A day still to come, which the phone's own picker does not offer, is left out.
-  await patchBox(page, copy.hairPatch.lastService).fill("2099-01-01");
+  // A day still to come is not sent as one not known: Send goes to its box, until it is emptied.
+  const serviced = patchBox(page, copy.hairPatch.lastService);
+  await serviced.fill("2099-01-01");
+  await send(page).click();
+  await expect(serviced).toBeFocused();
+  await expect(serviced).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toEqual([]);
+  await serviced.fill("");
   await send(page).click();
   await thanked(page);
   expect(sent).toMatchObject([{ hair_patch: { brand: null, fitted_month: null, last_service_date: null } }]);
 });
+
+for (const [sized, windows] of Object.entries(WINDOWS))
+  test(`the month and the day asked of it hold, and the sheet of each, ${sized}`, async ({ page }) => {
+    const hair_patch = { brand: false, fitted_month: true, last_service_date: true };
+    await asking(page, { stage: false, remedies: false, skin: false, hair_patch });
+    await signIn(page);
+    await row(page).click();
+    const { fitted, lastService } = copy.hairPatch;
+    await dayBoxHolds(page, windows, fitted, patchBox(page, fitted), "2021-05");
+    await dayBoxHolds(page, windows, lastService, patchBox(page, lastService), "2021-05-26");
+  });
 
 test("the reminder in the inbox asks them, and opens them", async ({ page }) => {
   await asking(page, { stage: true, remedies: true, skin: true });

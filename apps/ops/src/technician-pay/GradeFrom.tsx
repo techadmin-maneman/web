@@ -3,7 +3,8 @@
 // grades and rates set before it stay listed beneath.
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Select } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Select } from "@maneman/ui/Field";
 import { CellDetail, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -94,13 +95,12 @@ export function GradeFromRow(props: {
             ))}
           </Select>
           <span className={typeLook("body", styles.starts)}>{copy.from}</span>
-          <DateInput
-            width="date"
-            aria-label={copy.from}
+          <DatePicker
+            label={copy.from}
             min={pay.today}
             value={draft.from}
-            onChange={(event) => {
-              edit({ ...draft, from: event.target.value });
+            onDay={(day) => {
+              edit({ ...draft, from: day });
             }}
           />
         </>

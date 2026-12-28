@@ -9,72 +9,49 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { Suspense, useId, useLayoutEffect, useRef, type ComponentProps, type FocusEvent, type RefObject } from "react";
-import { classes } from "./classes.ts";
 import { TIMES } from "./date-words.ts";
-import { TextInput, type FieldControl } from "./Field.tsx";
-import { Icon } from "./Icon.tsx";
+import type { FieldControl } from "./Field.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
+import { PickerBox, pickerLook } from "./PickerBox.tsx";
 import { timeAt } from "./times-of-day.ts";
+import { typeLook } from "./type.ts";
+import { useAfterPress } from "./useAfterPress.ts";
 import { useEscapeCloses } from "./useEscapeCloses.ts";
 import { usePickingTime, type PickingTime, type TimeProps } from "./usePickingTime.ts";
-import { typeLook } from "./type.ts";
 import styles from "./time-picker.module.css";
 
-const TimePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimePopover));
-const TimeSheet = lazyScreen(() => import("./picker-panels.ts").then((module) => module.TimeSheet));
+const TimePopover = lazyScreen(() => import("./TimeGrid.tsx").then((module) => module.TimePopover));
+const TimeSheet = lazyScreen(() => import("./TimeGrid.tsx").then((module) => module.TimeSheet));
 
-/** Words for no time hold their form back, as the browser's own time box does. */
-function useHeldBack(input: RefObject<HTMLInputElement | null>, unread: boolean) {
-  useLayoutEffect(() => {
-    input.current?.setCustomValidity(unread ? TIMES.unread : "");
-  }, [input, unread]);
-}
-
-/** The box: the time as it is written or typed, how long it is from its start, the clock, and why it cannot be read. */
+/** The box: the time as it is written or typed, how long it is from its start, and why it cannot be read. */
 function TimeBox({
-  id,
   picking,
   long,
-  "aria-describedby": describedBy,
-  "aria-invalid": invalid,
   ...rest
-}: Omit<ComponentProps<typeof TextInput>, "id" | "value" | "onChange"> & {
-  readonly id: string;
+}: Omit<ComponentProps<typeof PickerBox>, "icon" | "words" | "onType" | "why" | "beside" | "besideId"> & {
   readonly picking: PickingTime;
   readonly long: string | null;
 }) {
-  const { saysUnread } = picking;
+  const longId = long === null ? undefined : `${rest.id}-long`;
   return (
-    <div className={styles.box}>
-      <TextInput
-        {...rest}
-        id={id}
-        type="text"
-        autoComplete="off"
-        placeholder={TIMES.choose}
-        className={styles.input}
-        aria-describedby={
-          classes(describedBy, long !== null && `${id}-long`, saysUnread && `${id}-unread`) || undefined
-        }
-        aria-invalid={invalid ?? (saysUnread ? true : undefined)}
-        value={picking.words}
-        onChange={(event) => {
-          picking.type(event.target.value);
-        }}
-      />
-      {long !== null && (
-        <span id={`${id}-long`} className={typeLook("body", styles.long)}>
-          {keptWhole(long)}
-        </span>
-      )}
-      <Icon className={styles.icon} d={GLYPHS.clock} size="sm" />
-      {saysUnread && (
-        <p id={`${id}-unread`} role="alert" className={typeLook("secondary", styles.unread)}>
-          {keptWhole(TIMES.unread)}
-        </p>
-      )}
-    </div>
+    <PickerBox
+      {...rest}
+      icon={GLYPHS.clock}
+      placeholder={TIMES.choose}
+      words={picking.words}
+      why={picking.saysUnread ? TIMES.unread : null}
+      unread={picking.unread}
+      onType={picking.type}
+      besideId={longId}
+      beside={
+        long !== null && (
+          <span id={longId} className={typeLook("body", styles.long)}>
+            {keptWhole(long)}
+          </span>
+        )
+      }
+    />
   );
 }
 
@@ -122,6 +99,22 @@ function Opened(props: {
   );
 }
 
+/** Its box: words for no time hold its form back, and Escape or a time taken closes the grid and has the keyboard back. */
+function useTimeBox({ open, unread, close }: PickingTime, phone: boolean) {
+  const whole = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // As the browser's own time box does.
+  useLayoutEffect(() => {
+    input.current?.setCustomValidity(unread ? TIMES.unread : "");
+  }, [unread]);
+  const backToBox = () => {
+    close();
+    input.current?.focus();
+  };
+  useEscapeCloses(whole, open && !phone, backToBox);
+  return { whole, input, backToBox };
+}
+
 export function TimePicker({
   label,
   value,
@@ -134,28 +127,22 @@ export function TimePicker({
   ...control
 }: TimeProps &
   Partial<FieldControl> & {
-    /** What the time is, over the sheet it opens on a phone: "Started". */
+    /** What the time is, over the sheet it opens on a phone, and the box's name where no Field gives it one: "Started". */
     readonly label: string;
     readonly required?: boolean;
     readonly disabled?: boolean;
   }) {
   const id = useId();
-  const whole = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const phone = useIsPhone();
-  const picking = usePickingTime({ value, onTime, quarters, earliest, start }, phone);
+  const picking = usePickingTime({ value, onTime, quarters, earliest, start, disabled: control.disabled }, phone);
   const { open, at, unread, settle, close } = picking;
-  useHeldBack(input, unread);
-  const backToBox = () => {
-    close();
-    input.current?.focus();
-  };
-  useEscapeCloses(whole, open && !phone, backToBox);
+  const { whole, input, backToBox } = useTimeBox(picking, phone);
+  const read = useAfterPress(whole, settle);
   const leave = (event: FocusEvent) => {
     if (event.relatedTarget instanceof Node && whole.current?.contains(event.relatedTarget) === true) return;
     // A sheet is closed by itself alone: the keyboard leaves the box as it opens.
     if (!phone) close();
-    settle();
+    read();
   };
   const choose = (time: string) => {
     picking.choose(time);
@@ -163,7 +150,7 @@ export function TimePicker({
   };
   const grid = open && !phone ? `${id}-grid` : undefined;
   return (
-    <div ref={whole} className={styles.whole} onBlur={leave}>
+    <div ref={whole} className={pickerLook("date")} onBlur={leave}>
       <TimeBox
         {...control}
         id={given ?? id}
@@ -171,6 +158,7 @@ export function TimePicker({
         picking={picking}
         long={longOf(picking)}
         role="combobox"
+        aria-label={given === undefined ? label : undefined}
         inputMode={phone ? "none" : undefined}
         aria-haspopup={phone ? "dialog" : "grid"}
         aria-expanded={open}

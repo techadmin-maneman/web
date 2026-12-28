@@ -3,13 +3,14 @@
 // serviced follow, and are said beneath. On their page (./CurrentPatch.tsx), and as a contact with a lead is logged
 // (../leads/LogContact.tsx).
 
-import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { addDays, longDate, monthInIndia, shortMonth, todayInIndia } from "@maneman/web-kit/dates";
 import { PATCH_KINDS, type PatchKind } from "@rules/config/patch-kinds.ts";
-import { BRAND_MAX_CHARS, endsMonth, MONTH, type MonthsWorn } from "@rules/policy/current-patch.ts";
+import { BRAND_MAX_CHARS, endsMonth, type MonthsWorn } from "@rules/policy/current-patch.ts";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
@@ -49,8 +50,6 @@ export function usePatchAsked(patch: Worn | null, lengths: Lengths) {
     ...{ brand, setBrand, kind, setKind, fitted, setFitted, serviced, setServiced, worn },
     ends: asItWas ? patch.ends_month : endsMonth(kind === "" ? "not_known" : kind, fitted, lengths.months),
     nextService: serviced === "" ? null : addDays(serviced, lengths.serviceDays),
-    /** The month only part typed, where the browser has no picker for one. */
-    parts: worn && fitted !== "" && !MONTH.test(fitted) ? (["fitted_month"] as const) : [],
     /** The patch to send; null until its type is picked. */
     said:
       kind === ""
@@ -132,28 +131,26 @@ export function PatchFields(props: {
         <>
           <Field label={copy.fitted} className={form.field} error={refused("fitted_month")}>
             {(control) => (
-              <DateInput
+              <DatePicker
                 month
                 {...control}
+                label={copy.fitted}
                 value={asked.fitted}
                 max={monthInIndia(apiNow())}
                 disabled={busy}
-                onChange={({ target }) => {
-                  asked.setFitted(target.value);
-                }}
+                onDay={asked.setFitted}
               />
             )}
           </Field>
           <Field label={copy.lastService} className={form.field} error={refused("last_service_date")}>
             {(control) => (
-              <DateInput
+              <DatePicker
                 {...control}
+                label={copy.lastService}
                 value={asked.serviced}
                 max={todayInIndia(apiNow())}
                 disabled={busy}
-                onChange={({ target }) => {
-                  asked.setServiced(target.value);
-                }}
+                onDay={asked.setServiced}
               />
             )}
           </Field>

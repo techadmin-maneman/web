@@ -6,7 +6,7 @@ import { typeLook } from "./type.ts";
 import styles from "./pill.module.css";
 
 /** A pill that is one button; `on` fills it, where neither aria-pressed nor aria-checked says so. */
-const pillLook = (on: boolean, className?: string): string =>
+export const pillLook = (on: boolean, className?: string): string =>
   typeLook("secondary", classes(styles.pill, on && styles.on, className));
 
 /** A choice's or a filter's: on navy, or with a second line, which makes it a box. */

@@ -218,7 +218,7 @@ test("records part of one day, letting go of a last day typed before its times",
   await until.press("Tab");
   await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
   await expect(daysButton(main)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
-  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("2027-10-12");
+  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("Tue 12 Oct");
   const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
   await main.getByRole("button", { name: leave.save }).click();
   expect((await sent).postDataJSON()).toEqual({
@@ -228,6 +228,18 @@ test("records part of one day, letting go of a last day typed before its times",
     to_time: "16:00",
     leave_type: "casual",
   });
+});
+
+test("keeps whole days chosen by the press that leaves the day of a part", async ({ page }) => {
+  await open(page);
+  const main = await pageOf(page, "Imran Qureshi", "Leave");
+  await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
+  const { leave } = opsCopy.technicians;
+  await main.getByLabel(leave.day, { exact: true }).fill("12 Oct 2027");
+  await page.keyboard.press("Escape");
+  await main.getByRole("radio", { name: leave.wholeDays }).click();
+  await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
+  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue(/^Tue 12 Oct/);
 });
 
 // Taking leave back put a technician into the booking pool at once, with no check, unlike every other change.

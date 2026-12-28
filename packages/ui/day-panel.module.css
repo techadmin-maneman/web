@@ -1,0 +1,21 @@
+/* What a day's box or pill opens (./DayPanel.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* Beside its box: as wide as a month of the period's panel, whatever the text's size. */
+  .beside {
+    width: calc(var(--sp-40) * 7);
+    padding: var(--sp-16);
+    box-sizing: content-box;
+  }
+
+  /* The box to type in, as wide as the calendar beneath it. */
+  .typed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+    max-width: calc(var(--touch) * 7);
+    margin-inline: auto;
+  }
+}

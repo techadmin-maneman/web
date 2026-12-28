@@ -3,13 +3,9 @@
 // as its box is left, on Enter, by a tap or by Done, and moves the other end along where the two would cross; one that
 // cannot be taken stays as typed, with why beneath, and Done waits for it.
 
-import { apiNow } from "@maneman/web-kit/clock";
-import { todayInIndia } from "@maneman/web-kit/dates";
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { typedDay } from "@maneman/web-kit/typed";
 import { useEffect, useRef, useState } from "react";
-import { nearestDay, same, within, type DayLimits, type DayRange } from "./calendar-days.ts";
-import { DATES } from "./date-words.ts";
+import { same, type DayLimits, type DayRange } from "./calendar-days.ts";
+import { readDay } from "./read-day.ts";
 
 export interface RangeProps extends DayLimits {
   /** What the period is, read out and over the sheet: "Payments between". */
@@ -52,16 +48,6 @@ const waiting = (start: string, over: string | null): DayRange =>
 function withEnd({ from, to }: DayRange, end: End, day: string): DayRange {
   if (end === "from") return { from: day, to: to !== "" && day > to ? day : to };
   return { from: day !== "" && day < from ? day : from, to: day };
-}
-
-/** What is typed read as a day, "" for an emptied box, or why it cannot be taken. */
-function readDay(typed: string, props: RangeProps): { readonly day: string } | { readonly why: string } {
-  if (typed.trim() === "") return { day: "" };
-  const { min, max, ahead = false, shown = plainDate, say = (text) => text } = props;
-  const day = nearestDay((year) => typedDay(typed, year), todayInIndia(apiNow()), props, ahead);
-  if (day === null) return { why: say(DATES.unread) };
-  if (within(day, props)) return { day };
-  return { why: say(min !== undefined && day < min ? DATES.earliest(shown(min)) : DATES.latest(shown(max ?? day))) };
 }
 
 /** Tells what the panel stands in which day waits for a second, and that none does once the panel is gone. */

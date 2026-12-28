@@ -14,6 +14,7 @@ export default defineConfig(
     worker: "mm-tech",
     port: 5175,
     serviceWorker: true,
+    sheets: true,
     plugins: [pwa(TECH_APP)],
   }),
 );
