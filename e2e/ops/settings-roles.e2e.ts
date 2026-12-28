@@ -11,7 +11,7 @@ import { wordsStart } from "./words-start.ts";
 import { roles as copy } from "../../apps/ops/src/content/roles.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
-import { askedIn } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS } from "../../packages/ui/words.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -204,7 +204,7 @@ test("gives a role at the kind of place it is held, saying what it adds", async 
   await openStaff(page, { "POST /api/staff/roles": json(ROLES) });
   const record = await staffRecord(page, "gurgaon.lead@maneman.in");
   await record.getByRole("button", { name: copy.person.give }).click();
-  const form = record.getByRole("group", { name: copy.person.give });
+  const form = page.getByRole("dialog").getByRole("group", { name: copy.person.give });
   await form.getByLabel(copy.person.role).selectOption({ label: BUILT_IN_ROLES.city_manager.name });
   const place = form.getByLabel(settingsCopy.staff.form.place);
   await expect(place.locator("option", { hasText: settingsCopy.staff.national })).toHaveCount(0);
@@ -317,7 +317,7 @@ test("gives a Zone manager only a zone, and Admin no place but national", async 
   await openStaff(page);
   const record = await staffRecord(page, "gurgaon.lead@maneman.in");
   await record.getByRole("button", { name: copy.person.give }).click();
-  const form = record.getByRole("group", { name: copy.person.give });
+  const form = page.getByRole("dialog").getByRole("group", { name: copy.person.give });
   await form.getByLabel(copy.person.role).selectOption({ label: BUILT_IN_ROLES.zone_manager.name });
   const place = form.getByLabel(settingsCopy.staff.form.place);
   await expect(place).toHaveValue("zone:NCR");
@@ -346,9 +346,10 @@ test("says why a role was not given or taken back", async ({ page }) => {
   });
   const record = await staffRecord(page, "owner@maneman.in");
   await record.getByRole("button", { name: copy.person.give }).click();
-  const form = record.getByRole("group", { name: copy.person.give });
+  const form = page.getByRole("dialog").getByRole("group", { name: copy.person.give });
   await page.getByRole("dialog").getByRole("button", { name: copy.person.give, exact: true }).click();
   await expect(form.getByText(copy.person.errors.not_permitted)).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: DISMISS.cancel, exact: true }).click();
 
   const admin = copy.person.held(BUILT_IN_ROLES.admin.name, settingsCopy.staff.national);
   await record.getByRole("button", { name: copy.person.take.label(admin) }).click();
