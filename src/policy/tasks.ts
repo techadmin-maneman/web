@@ -90,6 +90,8 @@ export const TASK_GROUPS = [
   "message_undelivered",
   "asked_for_person",
   "told_problem",
+  "told_booked",
+  "told_moved",
   "call_not_known",
   "call_this_number",
   "city_matter",
@@ -228,6 +230,9 @@ export const TASK_SLA_HOURS: Slas = {
   asked_for_person: 4,
   // Something wrong with the hair patch they wear, told to the assistant as they called us: called the same day.
   told_problem: 4,
+  // Somebody who waits for what they were told on a call: called the same day.
+  told_booked: 4,
+  told_moved: 4,
   // Someone its call may not have reached: called within the day.
   call_not_known: 24,
   // Whether to call a number nobody has proved: decided by the call's own time, whatever this allowance (saysWhenDue).
@@ -371,6 +376,8 @@ export const CALL_TASK_GROUPS = [
   "message_undelivered",
   "asked_for_person",
   "told_problem",
+  "told_booked",
+  "told_moved",
   "call_not_known",
   "visit_not_begun",
   "late_for_next_visit",

@@ -120,7 +120,7 @@ export async function notLooked(db: D1Database): Promise<void> {
 export async function letGoOfCalls(db: D1Database, now: Date): Promise<void> {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   await db.batch([
-    letGoOfTold(db),
+    letGoOfTold(db, now),
     db
       .prepare("DELETE FROM calls_to_us WHERE settled_at < ?1 AND (maybe_erased = 0 OR settled_at < ?2)")
       .bind(ago(KEPT_MS), ago(KEPT_FOR_CARE_MS)),

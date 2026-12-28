@@ -168,6 +168,14 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   erasure_follow_up: (facts) => copy.erasure_follow_up(facts.lead, facts.person, facts.calls),
   asked_for_person: (facts) => saidOnCall(facts) ?? (facts.to_us ? copy.call_to_us : copy.asked_for_person),
   told_problem: (facts) => saidOnCall(facts) ?? copy.call_to_us,
+  told_booked: (facts) => copy.told_booked(dayAndTime(facts.to), facts.taken, facts.no_calls),
+  told_moved: ({ kind, still, to, no_calls: noCalls }) =>
+    copy.told_moved(
+      kind === null ? null : dispatch.typeNames[kind],
+      still === null ? null : dayAndTime(still),
+      dayAndTime(to),
+      noCalls,
+    ),
   call_not_known: (facts) => (facts.to_us ? copy.call_to_us : copy.call_not_known),
   call_this_number: (facts) => dotted(callStep(facts), copy.call_this_number(channelNamed(facts.channel))),
   // Which message, and WhatsApp's code for why it refused.

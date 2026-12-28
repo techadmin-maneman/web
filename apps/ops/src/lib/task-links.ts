@@ -60,6 +60,10 @@ const DONE_ON_THEIR_PAGE: readonly Group[] = [
   "call_not_known",
 ];
 
+/** Whether the visit somebody was told is moved is one of several, so that it is found on their page. */
+export const isAmongVisits = ({ facts, visit }: Task): boolean =>
+  facts.group === "told_moved" && facts.has_visits && visit === undefined;
+
 /** The section and row a task is decided on; null for a group done from its row or on the client's page. */
 export function decidedAt(group: Group, task: Task): string | null {
   // A paid custom order is sent from its purchase order, on Purchasing.
@@ -72,6 +76,9 @@ export function decidedAt(group: Group, task: Task): string | null {
   // Written from a number they have left: answered in the chat on the one they have now.
   if ("number_left" in task.facts && task.facts.number_left === true && task.person !== null)
     return clientPath(task.person.id, "messages");
+  // Told a visit is moved: with none to move, one is booked from its row.
+  if (task.facts.group === "told_moved" && task.visit === undefined)
+    return isAmongVisits(task) && task.person !== null ? taskClientPath(group, task.person.id) : null;
   // Filled in on their hair profile, beside the stock it is then matched to; a lead's contact logged on theirs.
   if (DONE_ON_THEIR_PAGE.includes(group) && task.person !== null) return taskClientPath(group, task.person.id);
   // What a technician is missing, and a kit to issue, on their Kit tab: the task's ID is theirs.

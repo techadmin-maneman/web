@@ -87,12 +87,13 @@ export const CRON_STATEMENTS_PER_RUN = 200;
  * board's week: a board load read 484 rows, about 66 and 13.5 for each visit, and a look at Tasks 364.
  * test/worker/jobs/cron-reads.test.ts holds one load of each, and one look at the version, to the figures below. A visit
  * worked through, whose card has everything on it (two answers on each kind of message, an invite, a credit, every step
- * of the technician's), reads 17.5.
+ * of the technician's), reads 17.5. The look at Tasks was at 400 before the two queues of who was told on a call that WhatsApp
+ * will confirm (docs/decisions/0476-a-visit-moved-on-a-call.md): four each, however long the history.
  */
 export const BOARD_ROWS_READ_FIXED = 70;
 export const BOARD_ROWS_READ_PER_VISIT = 18;
 export const BOARD_VERSION_ROWS_READ = 10;
-export const TASKS_ROWS_READ_PER_LOOK = 400;
+export const TASKS_ROWS_READ_PER_LOOK = 408;
 /** And for each lead of its last week, called or not: 14 when measured (test/worker/leads/lead-reads.test.ts). */
 export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
 /**

@@ -2924,6 +2924,10 @@ Made by `0342_what_a_call_was_told_late.sql`.
 | `visit_id` | TEXT | yes |  |  | Of a move, the visit and the start it was to leave; both NULL where they could not be read. |
 | `was_start` | TEXT | yes |  |  |  |
 
+Indexes:
+
+- `late_yeses_by_time`: on (`asked_at`)
+
 ## lead_alert_pushes
 
 No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).

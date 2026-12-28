@@ -206,7 +206,7 @@ it("is told of once where nobody's record has its call: settled on nobody, or no
   const tellAt = async (seconds: number) => {
     told.length = 0;
     const alert = (text: string) => Promise.resolve(told.push(text) > 0);
-    const deps = { db: env.DB, alert, now: () => at(seconds), environment: "dev", log: createLogger() } as const;
+    const deps = { db: env.DB, alert, now: () => at(seconds), environment: "local", log: createLogger() } as const;
     await tellOfNobodys(env.DB, createAlertOnce(deps), at(seconds));
     const { results } = await env.DB.prepare("SELECT key FROM alerts ORDER BY key").all<{ key: string }>();
     return [told.length, results.map(({ key }) => key)];

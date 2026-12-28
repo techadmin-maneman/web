@@ -15,3 +15,5 @@ CREATE TABLE late_yeses (
   was_start TEXT,
   CHECK ((visit_id IS NULL) = (was_start IS NULL))
 );
+-- The job that tells Care of one nobody's record has reads those of the last days alone, each minute.
+CREATE INDEX late_yeses_by_time ON late_yeses (asked_at);

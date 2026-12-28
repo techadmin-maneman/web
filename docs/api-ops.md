@@ -64721,6 +64721,8 @@ Request body:
             "message_undelivered",
             "asked_for_person",
             "told_problem",
+            "told_booked",
+            "told_moved",
             "call_not_known",
             "call_this_number",
             "city_matter",
@@ -68846,6 +68848,8 @@ Request body:
               "message_undelivered",
               "asked_for_person",
               "told_problem",
+              "told_booked",
+              "told_moved",
               "call_not_known",
               "visit_not_begun",
               "late_for_next_visit"
@@ -97848,6 +97852,8 @@ Request body:
               "message_undelivered",
               "asked_for_person",
               "told_problem",
+              "told_booked",
+              "told_moved",
               "call_not_known",
               "call_this_number",
               "city_matter",
@@ -97978,6 +97984,8 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "told_problem",
+        "told_booked",
+        "told_moved",
         "call_not_known",
         "call_this_number",
         "city_matter",
@@ -99626,6 +99634,96 @@ Request body:
         "group": {
           "type": "string",
           "enum": [
+            "told_booked"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "description": "The start they were told WhatsApp will confirm."
+        },
+        "no_calls": {
+          "type": "boolean",
+          "description": "Whether they have asked not to be called."
+        },
+        "taken": {
+          "type": "boolean",
+          "description": "Whether the time went as they said yes."
+        }
+      },
+      "required": [
+        "group",
+        "to",
+        "no_calls",
+        "taken"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "told_moved"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "description": "The start they were told WhatsApp will confirm."
+        },
+        "no_calls": {
+          "type": "boolean",
+          "description": "Whether they have asked not to be called."
+        },
+        "visit_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The visit it was; null where that is not known, or it is gone."
+        },
+        "still": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "When that visit still is."
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            null
+          ]
+        },
+        "has_visits": {
+          "type": "boolean",
+          "description": "Whether they have a visit to come."
+        }
+      },
+      "required": [
+        "group",
+        "to",
+        "no_calls",
+        "visit_id",
+        "still",
+        "kind",
+        "has_visits"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
             "call_not_known"
           ]
         },
@@ -100335,6 +100433,8 @@ Request body:
           "message_undelivered",
           "asked_for_person",
           "told_problem",
+          "told_booked",
+          "told_moved",
           "call_not_known",
           "call_this_number",
           "city_matter",
@@ -100427,6 +100527,8 @@ Request body:
         "message_undelivered",
         "asked_for_person",
         "told_problem",
+        "told_booked",
+        "told_moved",
         "call_not_known",
         "call_this_number",
         "city_matter",

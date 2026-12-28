@@ -222,6 +222,26 @@ export type TaskFacts =
       readonly to_us: boolean;
     }
   | {
+      readonly group: "told_booked";
+      /** The start they were told WhatsApp will confirm. */
+      readonly to: string;
+      /** Whether the time went as they said yes. */
+      readonly taken: boolean;
+      /** Whether they have asked not to be called. */
+      readonly no_calls: boolean;
+    }
+  | {
+      readonly group: "told_moved";
+      readonly to: string;
+      /** The visit it was, where that is known, and its start; its kind may be known of one since gone. */
+      readonly visit_id: string | null;
+      readonly still: string | null;
+      readonly kind: VisitType | null;
+      /** Whether they have a visit to come. */
+      readonly has_visits: boolean;
+      readonly no_calls: boolean;
+    }
+  | {
       readonly group: "call_not_known";
       /** Whether they called us. */
       readonly to_us: boolean;

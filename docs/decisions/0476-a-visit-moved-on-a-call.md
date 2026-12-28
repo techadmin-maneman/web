@@ -25,8 +25,13 @@ have it moved before they hang up, by the rules the app moves one by ([ADR 0046]
 - Ops' own move is never written over by one asked for before it.
 - `moved` is said only where the visit is at that time by a move of this call's, or one to that time waits to be booked.
 - The move is in Activity as `visit.move`, by the assistant, written with the move itself.
+- Whoever was told WhatsApp will confirm, a demo or a move, and has nothing booked or moved five minutes on, is Customer Care's task:
+  "Told it's booked, and it isn't" or "Told it's moved, and it isn't". It is read from what they said yes to (`late_yeses`) held against
+  what they have, so nothing that failed has to be remembered. It goes once they have it, once anything of theirs is booked, moved or
+  called off since they said it, or once a call reaches them. A stop does not take it away: they wait at home.
 
 ## Consequences
 
+- A call to us that is not settled shows its task an hour after the yes. As a rule it is settled in minutes, and shows it then.
 - A move waiting to be booked has another time asked for passed to Care. It waits seconds, as a rule.
 - Two moves asked for in the same millisecond leave the visit where the last to land puts it.
