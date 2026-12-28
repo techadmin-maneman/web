@@ -106,6 +106,11 @@ async function lookedUpTo(looking: Looking, agent: string, from: Date): Promise<
   return null;
 }
 
+/** Forgets since when the list could not be gone through, where there is nothing to list or nobody to ask. */
+export async function notLooked(db: D1Database): Promise<void> {
+  await db.prepare("UPDATE call_agents SET not_listed_since = NULL WHERE not_listed_since IS NOT NULL").run();
+}
+
 /** Lets go of the rows of calls settled long ago. */
 export async function letGoOfCalls(db: D1Database, now: Date): Promise<void> {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();

@@ -131,6 +131,17 @@ it("tells somebody once the list could not be gone through for an hour, and clos
   expect(raised).toEqual([]);
 });
 
+it("closes what it told of the list once calls are off, and counts the hour anew when they are back", async () => {
+  await runs(0);
+  line.isListDown = true;
+  await runs(15);
+  closed = [];
+  await runs(75, false);
+  expect(closed).toContain("calls_to_us_not_listed");
+  await runs(90);
+  expect(raised).toEqual([]);
+});
+
 it("lets go of a settled call's row after two weeks, and holds no number, with calls off too", async () => {
   line.calls.set("over", over({ from: NEW, result: "asked_for_person" }));
   await line.rings("over", NEW);
