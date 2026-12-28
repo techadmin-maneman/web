@@ -12,7 +12,6 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/ops/src/clients/BookVisit.tsx": { fn: 83 },
   "apps/ops/src/dispatch/DispatchScreen.tsx": { fn: 106 },
   "apps/ops/src/tasks/TaskActions.tsx": { fn: 90 },
-  "apps/ops/src/technicians/TechnicianForms.tsx": { fn: 84 },
   "apps/tech/src/camera/CaptureScreen.tsx": { fn: 96 },
   "apps/tech/src/login/SignIn.tsx": { fn: 118 },
   "scripts/lib/wrangler-config-check.ts": { lines: 419 },
