@@ -205,11 +205,14 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 /** A write's body as its key compares it: the JSON sent, or nothing for a body of another kind. */
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
-/** Whether what is being put back is sending as this is asked, and what puts it back (`anew`). */
-function puttingBack() {
+/** Lets go the key kept of a write sent again to put a value back, as `anew` sends it; `keys` are those kept, after. */
+function puttingBack(unanswered: Map<string, string>) {
   let isSending = false;
   return {
-    isSending: () => isSending,
+    keys: (sent: string | null) => {
+      if (isSending && sent !== null) unanswered.delete(sent);
+      return unanswered;
+    },
     anew: <T>(work: () => Promise<T>): Promise<T> => {
       isSending = true;
       try {
@@ -221,18 +224,9 @@ function puttingBack() {
   };
 }
 
-/**
- * The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one; and a
- * new one always where it is `anew`.
- */
-function keyFor(
-  unanswered: Map<string, string>,
-  sent: string | null,
-  headers: Record<string, string>,
-  isAnew: boolean,
-): string | null {
+/** The key a write goes with, set on its headers: the one it went with when its answer never came, else a new one. */
+function keyFor(unanswered: Map<string, string>, sent: string | null, headers: Record<string, string>): string | null {
   if (sent === null) return null;
-  if (isAnew) unanswered.delete(sent);
   const key = headers["Idempotency-Key"] ?? unanswered.get(sent) ?? crypto.randomUUID();
   headers["Idempotency-Key"] = key;
   return key;
@@ -488,7 +482,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
   const patience = options.patience ?? DEFAULT_PATIENCE;
   /** Each keyed write sent and never answered, by what it sent, with the key it went with. */
   const unanswered = new Map<string, string>();
-  const back = puttingBack();
+  const back = puttingBack(unanswered);
   const ended = listeners<string>();
 
   function answered(response: Response): void {
@@ -528,7 +522,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
-    const key = keyFor(unanswered, sent, headers, back.isSending());
+    const key = keyFor(back.keys(sent), sent, headers);
     const reached = await reach(
       url,
       {
