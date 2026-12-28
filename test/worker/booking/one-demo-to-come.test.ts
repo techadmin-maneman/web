@@ -103,6 +103,13 @@ describe("a demo held and confirmed at once", () => {
       () => visit(ROHIT, "consultation", "scheduled", "2026-09-21T03:30:00.000Z", IMRAN),
     ],
     ["one held, whose day has gone by", () => aHold({ ...CONFIRMED, type: "consultation", date: "2026-09-10" })],
+    [
+      "a one visit booked",
+      async () => {
+        const id = await visit(ROHIT, "first_fit", "scheduled", THURSDAY_AT_NINE, SANDEEP);
+        await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(id).run();
+      },
+    ],
     ["a one visit held", () => aHold({ ...CONFIRMED, type: "first_fit", one_visit: 1 })],
     [
       "one whose move waits to be booked",
@@ -125,6 +132,7 @@ describe("a demo held and confirmed at once", () => {
     ["one called off", () => visit(ROHIT, "consultation", "cancelled", THURSDAY_AT_NINE, SANDEEP)],
     ["one nobody came to", () => visit(ROHIT, "consultation", "scheduled", "2026-09-10T03:30:00.000Z", IMRAN)],
     ["a service visit", () => visit(ROHIT, "service", "scheduled", "2026-10-24T03:30:00.000Z", SANDEEP)],
+    ["a service visit held", () => aHold({ ...CONFIRMED, type: "service" })],
     ["one held and not confirmed", () => aHold({ ...CONFIRMED, confirmed_at: null, type: "consultation" })],
   ])("is made beside %s", async (_what, lands) => {
     await lands();
@@ -177,6 +185,15 @@ describe("another landing between the look and the write", () => {
     expect(await startBooking({ db, payments: createStubPayments(), now: NOW }, id, ROHIT)).toBeNull();
     expect(await env.DB.prepare("SELECT confirmed_at FROM slot_holds").first("confirmed_at")).toBeNull();
   });
+});
+
+it.each([
+  ["a service visit", (_demo: string) => ({ type: "service" })],
+  ["a move of that demo", (demo: string) => ({ type: "consultation", moves_appointment_id: demo, move_kind: "move" })],
+])("%s is confirmed beside a demo to come", async (_what, held) => {
+  const id = crypto.randomUUID();
+  await aHold({ ...CONFIRMED, id, confirmed_at: null, ...held(await anotherLands()) });
+  expect(await confirmUnpaid(env.DB, id, NOW)).toBe(true);
 });
 
 it("one confirmed already is confirmed again, whatever has come beside it", async () => {

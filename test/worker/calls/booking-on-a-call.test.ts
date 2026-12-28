@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IMRAN, SANDEEP, technician, visit } from "../booking/client-booking-fixtures.ts";
-import { anOutcome, aPerson } from "../fixtures/index.ts";
+import { aHold, anOutcome, aPerson } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, type By, CARE, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
@@ -137,6 +137,11 @@ describe("a time that cannot be booked", () => {
     expect(await count("slot_holds")).toBe(0);
   });
 
+  it("is not free on a day too far off, though we may offer none by then", async () => {
+    await run("UPDATE services SET retired_date = '2027-01-01' WHERE kind = 'consultation'");
+    expect((await books(await rings(), { day: "2027-10-09" })).answer).toBe("not_free");
+  });
+
   it("is refused where somebody else has it, and is not offered again", async () => {
     await visit(null, "consultation", "scheduled", FRIDAY_AT, IMRAN);
     const answer = await books(await rings());
@@ -170,11 +175,30 @@ describe("asked again, or beside another", () => {
     expect(await visits()).toBe(1);
   });
 
-  it("is no longer said to be booked once the visit is moved or called off", async () => {
+  it("is no longer said to be booked once the visit is moved, and is booked anew once it is gone", async () => {
     const reference = await rings();
     await books(reference);
     await run("UPDATE appointments SET window_start = '2026-10-10T06:00:00.000Z'");
     expect((await books(reference)).answer).toBe("has_visit");
+    await run("UPDATE appointments SET window_start = ?1, deleted_at = '2026-10-05'", FRIDAY_AT);
+    expect((await books(reference)).answer).toBe("booked");
+    expect(await count("appointments WHERE deleted_at IS NULL")).toBe(1);
+  });
+
+  it("is the time it is being moved to, once that waits to be booked", async () => {
+    const reference = await rings();
+    await books(reference);
+    const [demo] = await all<{ id: string }>("SELECT id FROM appointments");
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, type: "consultation", confirmed_at: "2026-10-05T06:00:00.000Z" },
+      ...{
+        date: "2026-10-10",
+        starts_at: "2026-10-10T06:00:00.000Z",
+        moves_appointment_id: demo?.id ?? "",
+        move_kind: "move",
+      },
+    });
+    expect(await books(reference)).toMatchObject({ answer: "has_visit", visit: { day: "2026-10-10" } });
   });
 });
 
