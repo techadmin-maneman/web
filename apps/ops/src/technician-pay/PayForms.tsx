@@ -12,7 +12,7 @@ import { useState } from "react";
 import { type PayKind, type TechnicianPay } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
@@ -77,10 +77,14 @@ function RateRow(props: {
   const { pay, grade, kind, city } = props;
   const cell = { grade: grade.id, kind, city };
   const lines = rateLines(pay, cell);
-  const own = pay.rates.find(
-    (rate) =>
-      rate.grade_id === grade.id && rate.kind === kind && rate.city === city && rate.effective_from <= pay.today,
-  );
+  const rates = pay.rates.filter((rate) => rate.grade_id === grade.id && rate.kind === kind && rate.city === city);
+  const own = rates.find((rate) => rate.effective_from <= pay.today);
+  const send = async (amount: number | null, from: string) => {
+    const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from });
+    if (!answer.ok) return errorText(errors, answer);
+    props.onSaved(answer.body);
+    return null;
+  };
   return (
     <EditableRow<RateDraft>
       label={technicianPay.kinds[kind]}
@@ -98,10 +102,13 @@ function RateRow(props: {
           return technicianPay.amountUpTo(rupees(pay.max_amount));
         }
         if (draft.from < pay.today) return errors.from;
-        const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from: draft.from });
-        if (!answer.ok) return errorText(errors, answer);
-        props.onSaved(answer.body);
-        return null;
+        return send(amount, draft.from);
+      }}
+      // One set for a later day that had none cannot be taken away again.
+      undo={({ from }) => {
+        if (from === pay.today) return () => send(own?.amount ?? null, from);
+        const set = rates.find((rate) => rate.effective_from === from);
+        return set === undefined ? null : () => send(set.amount, from);
       }}
     >
       {(control, draft, edit) => (
@@ -109,6 +116,7 @@ function RateRow(props: {
           <NumberInput
             {...control}
             type="text"
+            before="Rs."
             width="amount"
             inputMode="numeric"
             value={draft.amount}
@@ -144,7 +152,8 @@ export function GradeRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={formWords.name}
           value={grade.name}
           maxLength={40}

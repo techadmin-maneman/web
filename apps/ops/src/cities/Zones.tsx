@@ -9,7 +9,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Drawer } from "@maneman/ui/Drawer";
-import { TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { errorText } from "@maneman/web-kit/refusal";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -62,24 +62,27 @@ function ZoneRecord(props: {
   readonly zone: string;
   readonly deletable: boolean;
   readonly mayChange: boolean;
-  readonly onRenamed: (name: string) => Promise<void>;
+  readonly onRenamed: (from: string, to: string) => Promise<void>;
   readonly onDeleted: () => Promise<void>;
 }) {
   const { zone, mayChange } = props;
+  const rename = async (from: string, to: string) => {
+    const answer = await citiesApi.renameZone(from, to);
+    if (!answer.ok) return errorText(copy.errors, answer);
+    await props.onRenamed(from, to);
+    return null;
+  };
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.name}
           value={zone}
           maxLength={40}
           mayChange={mayChange}
-          save={async (typed) => {
-            const answer = await citiesApi.renameZone(zone, typed.trim());
-            if (!answer.ok) return errorText(copy.errors, answer);
-            await props.onRenamed(typed.trim());
-            return null;
-          }}
+          save={(typed) => rename(zone, typed.trim())}
+          undo={(typed) => () => rename(typed.trim(), zone)}
         />
       </div>
       {mayChange && (
@@ -106,7 +109,7 @@ function OpenedZone(props: {
   readonly zone: string;
   readonly mayChange: boolean;
   readonly onClose: () => void;
-  readonly onRenamed: (name: string) => Promise<void>;
+  readonly onRenamed: (from: string, to: string) => Promise<void>;
   readonly onDeleted: () => Promise<void>;
 }) {
   const { cities, zone } = props;
@@ -217,9 +220,9 @@ export function Zones({ cities, reread }: { cities: Cities; reread: () => Promis
           onClose={() => {
             setOpened(null);
           }}
-          onRenamed={async (name) => {
+          onRenamed={async (from, to) => {
             await reread();
-            setOpened(name);
+            setOpened((now) => (now === from ? to : now));
           }}
           onDeleted={async () => {
             setOpened(null);

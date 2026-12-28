@@ -7,7 +7,7 @@ import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import { type Consumables } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
-import { figureOrNone } from "@maneman/ui/RecordRows";
+import { figureOrNone } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";

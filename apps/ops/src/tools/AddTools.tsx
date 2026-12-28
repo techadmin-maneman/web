@@ -3,7 +3,7 @@
 import { AddForm } from "@maneman/ui/AddForm";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
-import { figureOrNone } from "@maneman/ui/RecordRows";
+import { figureOrNone } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { useState } from "react";

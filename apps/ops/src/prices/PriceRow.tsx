@@ -7,10 +7,10 @@ import { RefusedPress } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
-import { EditableRow } from "@maneman/ui/EditableRow";
+import { EditableRow, type PutBack } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
-import { ChangeInDialog } from "@maneman/ui/change-in-dialog";
+import { InDrawer } from "@maneman/ui/Drawer";
 import { classes } from "@maneman/ui/classes";
 import { useContext, useState } from "react";
 import { addDays } from "@maneman/web-kit/dates";
@@ -51,6 +51,28 @@ interface PriceRowProps {
   /** Reads the page again once a price is set or withdrawn. */
   readonly onSaved: () => Promise<void>;
   readonly unpriced: string;
+}
+
+/**
+ * How a price just set from `from` is taken back: withdrawn, or the one it replaced on that day set again. Null for one in
+ * force since today, which no route takes back.
+ */
+export function priceBack(
+  row: Pick<PriceRowProps, "item" | "tier" | "prices" | "today" | "onSaved">,
+  from: string,
+): PutBack | null {
+  if (from <= row.today) return null;
+  const replaced = row.prices.find((price) => price.valid_from === from);
+  const day = { item: row.item, tier: row.tier, valid_from: from };
+  return async () => {
+    const answer =
+      replaced === undefined
+        ? await pricesApi.withdrawPrice(day)
+        : await pricesApi.setPrice({ ...day, amount: replaced.amount, gst_percent: replaced.gst_percent });
+    if (!answer.ok) return errorText(withdrawErrors, answer);
+    await row.onSaved();
+    return null;
+  };
 }
 
 export function PriceRow(props: PriceRowProps) {
@@ -128,6 +150,8 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
         from: firstDay,
       })}
       save={save}
+      isNew={inForce === undefined || toCome.length > 0}
+      undo={(typed) => priceBack(props, typed.from)}
     >
       {(control, typed, type) => (
         <PriceBoxes control={control} wrong={wrong} typed={typed} type={type} firstDay={firstDay} />
@@ -222,7 +246,7 @@ export function PricesToCome(props: {
   const pressed = usePressed(busy);
   const [refused, setRefused] = useState<{ readonly price: Price; readonly failure: Failure } | null>(null);
   // On a page the price reads at its row's end, as a setting does; those to come stand beneath it there.
-  const onPage = useContext(ChangeInDialog);
+  const onPage = !useContext(InDrawer);
   const toCome = props.prices.filter((price) => price.valid_from > props.today).reverse();
   if (toCome.length === 0 && refused === null) return null;
   const nameOf = (price: Price) => copy.upcoming(priceText(price), plainDay(price.valid_from));

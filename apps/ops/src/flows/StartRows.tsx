@@ -20,7 +20,7 @@ import type { StartEvent } from "@rules/policy/flow-starts.ts";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import { useEffect, useRef, useState } from "react";
 import { campaignLinksApi } from "../campaign-links/index.ts";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { drawers, editing as words } from "../content/flow-drawers.ts";
 import { startRows as copy } from "../content/flow-making.ts";
 import { flowPage } from "../content/flows.ts";
@@ -120,7 +120,7 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
       item
       className={list.row}
       label={at === 0 ? copy.when : copy.orWhen}
-      words={EDITING}
+      {...DRAFT_ROW}
       mayChange={editing !== null}
       value={
         <>
@@ -375,7 +375,7 @@ function OnlyRow({ page: { flow, editing } }: { page: FlowPage }) {
     <EditableRow<readonly string[]>
       item
       label={copy.onlyFor}
-      words={EDITING}
+      {...DRAFT_ROW}
       mayChange={editing !== null}
       value={
         only.length === 0

@@ -213,9 +213,9 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
               city={opened}
               cities={cities}
               reread={reread}
-              onRenamed={(name) => {
-                setWas(opened.name);
-                setOpen(name);
+              onRenamed={(from, to) => {
+                setWas(from);
+                setOpen((now) => (now === from ? to : now));
               }}
               onDeleted={() => {
                 setOpen(null);

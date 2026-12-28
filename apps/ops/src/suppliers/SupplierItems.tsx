@@ -26,7 +26,7 @@ import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useMemo, useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { settings } from "../content/settings.ts";
@@ -54,10 +54,8 @@ const rateChoices = (suppliers: Suppliers) =>
 /** A figure not yet filled in, said where the figure would read. */
 const Blank = ({ children }: { children: string }) => <Badge tone="warning">{children}</Badge>;
 
-/** One item's figures, each with its Change, a blank one reading "Not set"; Remove, asked first, at the foot. */
-function ItemRecord(props: Props & { readonly item: Item; readonly name: string; readonly sku: string }) {
-  const { suppliers, supplier, item, name, sku, onSaved } = props;
-  const mayChange = useAccess().mayCall("POST /api/suppliers/{id}/items");
+/** What one item's rows do: each sends the item whole, its one value changed. */
+function useItemWrites({ supplier, item, onSaved }: Omit<Props, "suppliers"> & { readonly item: Item }) {
   const save = async (change: Partial<SupplierItem>) => {
     const answer = await suppliersApi.setSupplierItem(supplier.id, { ...item, ...change });
     if (!answer.ok) return errorText(copy.errors, answer);
@@ -70,22 +68,35 @@ function ItemRecord(props: Props & { readonly item: Item; readonly name: string;
       ? Promise.resolve(copy.errors[field])
       : save({ [field]: figure });
   };
+  // As it was, whole: a price or a lead time not set then is not set again.
+  return { save, whole, undo: () => () => save({}) };
+}
+
+/** One item's figures, each with its Change, a blank one reading "Not set"; Remove, asked first, at the foot. */
+function ItemRecord(props: Props & { readonly item: Item; readonly name: string; readonly sku: string }) {
+  const { suppliers, supplier, item, name, sku, onSaved } = props;
+  const mayChange = useAccess().mayCall("POST /api/suppliers/{id}/items");
+  const { save, whole, undo } = useItemWrites(props);
   return (
     <div className={form.record} role="group" aria-label={name}>
-      <TextRow
+      <ValueRow
+        kind="words"
         label={words.rows.theirCode}
         value={item.their_code ?? ""}
         shown={item.their_code ?? copy.rows.none}
         maxLength={40}
         mayChange={mayChange}
+        undo={undo}
         save={(typed) => save({ their_code: typed.trim() === "" ? null : typed.trim() })}
       />
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={words.rows.price(sku, chargesGst(supplier))}
         value={item.unit_price === null ? null : rupeesTyped(item.unit_price)}
         shown={item.unit_price === null ? words.notSet : inCurrency(item.unit_price, supplier.currency)}
-        unit={supplier.currency}
+        before={supplier.currency}
         mayChange={mayChange}
+        undo={undo}
         save={(typed) =>
           AMOUNT.test(typed.trim())
             ? save({ unit_price: paiseFromRupees(typed) })
@@ -93,36 +104,44 @@ function ItemRecord(props: Props & { readonly item: Item; readonly name: string;
         }
       />
       {chargesGst(supplier) && (
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           label={words.gst}
           value={String(item.gst_percent)}
           choices={rateChoices(suppliers)}
           mayChange={mayChange}
+          undo={undo}
           save={(rate) => save({ gst_percent: Number(rate) })}
         />
       )}
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={words.rows.pack}
         value={item.pack_size}
         shown={words.amount(item.pack_size, sku)}
         unit={pluralOf(sku)}
         mayChange={mayChange}
+        undo={undo}
         save={whole("pack_size", 1)}
       />
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={words.minimum}
         value={item.minimum_order}
         shown={words.amount(item.minimum_order, sku)}
         unit={pluralOf(sku)}
         mayChange={mayChange}
+        undo={undo}
         save={whole("minimum_order", 1)}
       />
-      <FigureRow
+      <ValueRow
+        kind="figure"
         label={words.rows.lead}
         value={item.lead_time_days}
         shown={item.lead_time_days === null ? words.notSet : words.days(item.lead_time_days)}
         unit={copy.rows.days}
         mayChange={mayChange}
+        undo={undo}
         save={whole("lead_time_days", 0)}
       />
       {mayChange && <RemoveItem supplier={supplier} code={item.consumable_code} name={name} onSaved={onSaved} />}

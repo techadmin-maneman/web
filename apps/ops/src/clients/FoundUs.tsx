@@ -7,8 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
@@ -93,7 +92,7 @@ function Rows(props: {
   clientId: string;
   name: string;
   found: ClientAttribution;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
   onTag: () => void;
 }) {
   const { found, clientId } = props;
@@ -108,7 +107,7 @@ function Rows(props: {
       ...(other === null ? {} : { heard_from_other: other }),
     });
     if (!answer.ok) return errorText(copy.errors, answer);
-    props.onChanged();
+    await props.onChanged();
     return null;
   };
   return (
@@ -121,24 +120,24 @@ function Rows(props: {
         />
         <FirstTouchRow found={found} mayTag={access.mayCall("POST /api/clients/{id}/link-tag")} onTag={props.onTag} />
         <Fact term={copy.rows.touches} details={String(found.touches)} />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           label={copy.rows.heardFrom}
           mayChange={mayTell}
           value={toldUs(found) ?? ""}
           choices={heardChoices(found)}
-          save={(chosen) =>
-            // What they said on the call, left as it is: told already, and kept.
-            chosen === "" && saidOnCall(found) !== null
-              ? Promise.resolve(null)
-              : save(chosen, chosen === "other" ? found.heard_from_other : null)
-          }
+          save={(chosen) => save(chosen, chosen === "other" ? found.heard_from_other : null)}
+          // An answer is changed, never taken back.
+          undo={found.heard_from === null ? false : undefined}
         />
         {found.heard_from === "other" && (
-          <TextRow
+          <ValueRow
+            kind="words"
             label={copy.other}
             maxLength={80}
             mayChange={mayTell}
             value={found.heard_from_other ?? ""}
+            undo={found.heard_from_other === null ? false : undefined}
             save={(typed) =>
               typed.trim() === "" ? Promise.resolve(copy.errors.heard_from_other) : save("other", typed.trim())
             }
@@ -157,7 +156,7 @@ function Rows(props: {
             words={copy.stopping}
             send={() => clientsApi.stopSharing(clientId)}
             refusal={(code) => errorText(copy.errors, { code })}
-            onDeleted={props.onChanged}
+            onDeleted={() => void props.onChanged()}
           />
         </div>
       )}
@@ -181,7 +180,7 @@ export function FoundUs(props: { clientId: string; name: string }) {
           clientId={props.clientId}
           name={props.name}
           found={loaded.value}
-          onChanged={retry}
+          onChanged={reread}
           onTag={() => {
             say(null);
             setTagging(true);

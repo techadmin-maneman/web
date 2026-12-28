@@ -9,7 +9,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
@@ -106,7 +106,8 @@ export function SupplierRecord(props: Props) {
     most: number,
     type: "text" | "tel" | "email" = "text",
   ) => (
-    <TextRow
+    <ValueRow
+      kind="words"
       item
       label={label}
       value={supplier[field] ?? ""}
@@ -130,7 +131,8 @@ export function SupplierRecord(props: Props) {
         {words(rows.contactName, "contact_name", 80)}
         {words(rows.contactPhone, "contact_phone", 16, "tel")}
         {words(rows.contactEmail, "contact_email", 120, "email")}
-        <FigureRow
+        <ValueRow
+          kind="figure"
           item
           label={rows.terms}
           value={supplier.payment_terms_days}
@@ -139,7 +141,8 @@ export function SupplierRecord(props: Props) {
           mayChange={mayChange}
           save={days("payment_terms_days")}
         />
-        <FigureRow
+        <ValueRow
+          kind="figure"
           item
           label={rows.warranty}
           value={supplier.warranty_days}

@@ -12,7 +12,7 @@ import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { isOwnMessage } from "@rules/policy/own-messages.ts";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { drawers } from "../content/flow-drawers.ts";
 import { said as copy } from "../content/said.ts";
 import { Approval } from "./Approval.tsx";
@@ -92,7 +92,7 @@ function ButtonRows(props: {
       <EditableRow<string>
         key={key}
         label={drawers.button}
-        words={EDITING}
+        {...DRAFT_ROW}
         mayChange={mayChange}
         value={<span lang={language}>{button.label}</span>}
         start={() => button.label}

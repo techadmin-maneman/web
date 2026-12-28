@@ -13,7 +13,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { purchasing } from "../content/purchasing.ts";
 import { AddForm } from "@maneman/ui/AddForm";
-import { LinesRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import type { Orders } from "./types.ts";
@@ -88,7 +88,7 @@ const given = (text: string) => (text.trim() === "" ? null : text);
 type Letter = NonNullable<Orders["letterhead"]>;
 
 /** The letterhead's first setting, every line at once. */
-function SetLetterhead({ onSaved }: { onSaved: (next: Orders, said: string) => void }) {
+function SetLetterhead({ onSaved }: { onSaved: (next: Orders, said: string | null) => void }) {
   const [draft, setDraft] = useState<Draft>({
     legal_name: "",
     registered_office: "",
@@ -136,7 +136,7 @@ function SetLetterhead({ onSaved }: { onSaved: (next: Orders, said: string) => v
 }
 
 /** The letterhead as set: each line changed where it reads. */
-function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: Orders, said: string) => void }) {
+function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: Orders, said: string | null) => void }) {
   const mayChange = useAccess().mayCall("POST /api/purchase-orders/letterhead");
   const save =
     (field: keyof Draft, capitals = false) =>
@@ -147,14 +147,15 @@ function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: O
         [field]: field === "legal_name" || field === "deliver_to" ? text : given(text),
       });
       if (!answer.ok) return errorText(copy.errors, answer);
-      onSaved(answer.body, copy.saved);
+      onSaved(answer.body, null);
       return null;
     };
   return (
     <div className={form.record}>
       {ENTRIES.map(({ field, label, maxLength, lines, capitals }) =>
         lines === undefined ? (
-          <TextRow
+          <ValueRow
+            kind="words"
             key={field}
             label={label}
             value={letter[field] ?? ""}
@@ -164,13 +165,13 @@ function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: O
             save={save(field, capitals)}
           />
         ) : (
-          <LinesRow
+          <ValueRow
+            kind="lines"
             key={field}
             label={label}
             value={letter[field] ?? ""}
             shown={letter[field] ?? copy.none}
             maxLength={maxLength}
-            lines={lines}
             mayChange={mayChange}
             save={save(field)}
           />
@@ -184,7 +185,13 @@ function LetterheadRows({ letter, onSaved }: { letter: Letter; onSaved: (next: O
  * The letterhead as the redesign draws it: unset, a notice above the orders and Set it, which opens its form in a
  * drawer; set, the page's Letterhead, its lines changed where they read.
  */
-export function Letterhead({ orders, onSaved }: { orders: Orders; onSaved: (next: Orders, said: string) => void }) {
+export function Letterhead({
+  orders,
+  onSaved,
+}: {
+  orders: Orders;
+  onSaved: (next: Orders, said: string | null) => void;
+}) {
   const letter = orders.letterhead;
   if (letter !== null) {
     return (

@@ -159,6 +159,7 @@
     "./MessagePreview": "./MessagePreview.tsx",
     "./Messages": "./Messages.tsx",
     "./RecordRows": "./RecordRows.tsx",
+    "./ValueRow": "./ValueRow.tsx",
     "./Refusal": "./Refusal.tsx",
     "./RowGroupTitle": "./RowGroupTitle.tsx",
     "./TableTools": "./TableTools.tsx",

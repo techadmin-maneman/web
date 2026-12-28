@@ -3,12 +3,13 @@
 // for itself, each the national rule's until it sets its own, and the national rule's again once emptied. One that
 // nothing but those names is deleted, with them (docs/decisions/0283-changed-and-deleted-while-unused.md).
 
+import { useRef } from "react";
 import type { Sent } from "@maneman/web-kit/api";
 import { clockAt } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { paths } from "../api-schema.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { cities as words } from "../content/cities.ts";
@@ -16,7 +17,7 @@ import { useAccess } from "../lib/access.ts";
 import { citiesApi } from "./cities-api.ts";
 import type { Cities, City, CityRuleName } from "./types.ts";
 import styles from "./cities.module.css";
-import { useSwitchOff } from "./SwitchOff.tsx";
+import { isOn, useSwitchOff } from "./SwitchOff.tsx";
 
 const copy = words.form;
 const rules = words.rules;
@@ -38,7 +39,7 @@ interface Props {
   readonly cities: Cities;
   /** Reads the page again, so a value kept shows as it now stands. */
   readonly reread: () => Promise<void>;
-  readonly onRenamed: (name: string) => void;
+  readonly onRenamed: (from: string, to: string) => void;
   readonly onDeleted: () => void;
 }
 
@@ -60,7 +61,8 @@ function OwnRule({
   const own = typeof set === "number" ? set : null;
   const unit = rules.units[rule];
   return (
-    <FigureRow
+    <ValueRow
+      kind="figure"
       label={rules.names[rule]}
       value={own}
       shown={own === null ? rules.national(figureOf(rule, cities.national[rule])) : figureOf(rule, own)}
@@ -69,7 +71,6 @@ function OwnRule({
       save={async (typed) => {
         const figure = figureOrNone(typed);
         if (figure === undefined) return rules.errors.value;
-        if (figure === null && own === null) return null;
         const answer =
           figure === null
             ? await citiesApi.removeRule(city.name, rule)
@@ -127,17 +128,28 @@ const ROWS = {
   active: "city-offered",
 } as const;
 
-export function CityRecord(props: Props) {
-  const { city, cities, reread } = props;
-  const mayChange = useAccess().mayCall("PATCH /api/cities/{name}");
-  const send = async (change: Partial<Fields>) => {
-    const answer = await citiesApi.changeCity(city.name, { ...fieldsOf(city), ...change });
+/** What a row's Save sends, how each is put back, and the question asked before a city is switched off. */
+function useCityWrites({ city, reread, onRenamed }: Props) {
+  const named = useRef(city.name);
+  const put = async (name: string, fields: Fields) => {
+    const answer = await citiesApi.changeCity(name, fields);
     if (!answer.ok) return errorText(copy.errors, answer);
-    if (answer.body.city.name !== city.name) props.onRenamed(answer.body.city.name);
+    named.current = answer.body.city.name;
+    if (named.current !== name) onRenamed(name, named.current);
     await reread();
     return null;
   };
-  const { save, panel } = useSwitchOff(city, send);
+  const send = (change: Partial<Fields>) => put(city.name, { ...fieldsOf(city), ...change });
+  // Off, putting it back could be a stop; with no code or state, what it was is refused.
+  const isWhole = isOn(city) && city.state_code !== null && city.state !== null;
+  const undo = isWhole && (() => () => put(named.current, fieldsOf(city)));
+  return { ...useSwitchOff<Partial<Fields>>(city, send), undo };
+}
+
+export function CityRecord(props: Props) {
+  const { city, cities, reread } = props;
+  const mayChange = useAccess().mayCall("PATCH /api/cities/{name}");
+  const { save, undo, panel } = useCityWrites(props);
   const yesNo = [
     ["yes", copy.yes],
     ["no", copy.no],
@@ -145,53 +157,65 @@ export function CityRecord(props: Props) {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           id={ROWS.name}
           label={copy.name}
           value={city.name}
           maxLength={60}
           mayChange={mayChange}
           save={(typed) => save({ name: typed.trim() }, ROWS.name)}
+          undo={undo}
         />
-        <TextRow
+        <ValueRow
+          kind="words"
           id={ROWS.stateCode}
           label={copy.stateCode}
           value={city.state_code ?? ""}
           maxLength={2}
           mayChange={mayChange}
           save={(typed) => save({ state_code: typed.trim().toUpperCase() }, ROWS.stateCode)}
+          undo={undo}
         />
-        <TextRow
+        <ValueRow
+          kind="words"
           id={ROWS.state}
           label={copy.state}
           value={city.state ?? ""}
           maxLength={60}
           mayChange={mayChange}
           save={(typed) => save({ state: typed.trim() }, ROWS.state)}
+          undo={undo}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           id={ROWS.zone}
           label={copy.zone}
           value={city.zone ?? ""}
           choices={[["", copy.noZone], ...cities.zones.map((zone) => [zone, zone] as const)]}
           mayChange={mayChange}
           save={(zone) => save({ zone: zone === "" ? null : zone }, ROWS.zone)}
+          undo={undo}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           id={ROWS.served}
           label={copy.served}
           value={city.served ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
           save={(said) => save({ served: said === "yes" }, ROWS.served)}
+          undo={undo}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           id={ROWS.active}
           label={copy.active}
           value={city.active ? "yes" : "no"}
           choices={yesNo}
           mayChange={mayChange}
           save={(said) => save({ active: said === "yes" }, ROWS.active)}
+          undo={undo}
         />
       </div>
       {panel}

@@ -23,7 +23,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useContext, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { EDITING } from "../content/common.ts";
 import { care } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -67,6 +67,8 @@ function DaysOff({
       mayChange={mayChange}
       value={days === "" ? copy.noDaysOff : days}
       start={() => member.weekly_off}
+      // With no day off before, payroll keeps the new one, and putting it back raises a task.
+      undo={member.weekly_off.length === 0 ? false : undefined}
       save={async (picked) => {
         const answer = await careApi.setDaysOff(member.email, picked);
         if (!answer.ok) return errorText(copy.errors, answer);
@@ -257,10 +259,12 @@ function MemberRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.columns.name}
           value={member.name ?? ""}
           shown={member.name ?? copy.noName}
+          undo={member.name === null ? false : undefined}
           maxLength={40}
           mayChange={mayChange}
           save={async (typed) => {

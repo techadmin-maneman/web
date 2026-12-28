@@ -16,7 +16,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import type { FlowDefinition, FlowStep } from "@rules/policy/flows.ts";
 import { useEffect, useRef, useState } from "react";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { Moves } from "../lib/Moves.tsx";
@@ -109,7 +109,7 @@ function ConditionRow({ page: { flow, tree, editing }, step, at }: RowProps) {
       item
       className={list.row}
       label={byStart ? copy.when : ([copy.if, copy.orIf][Math.min(at, 1)] ?? "")}
-      words={EDITING}
+      {...DRAFT_ROW}
       mayChange={!byStart && editing !== null && others.some((each) => editing.allows(asked(each)))}
       value={
         <>

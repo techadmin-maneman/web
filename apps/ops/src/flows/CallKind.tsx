@@ -4,7 +4,8 @@
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -64,7 +65,9 @@ export function CallKindRow({
   };
   return (
     <div className={classes(form.record, styles.kind)} hidden={hidden}>
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
+        undo={false}
         label={copy.kind.label}
         mayChange={keep !== null && kinds.length > 0}
         value={kind?.id ?? ""}

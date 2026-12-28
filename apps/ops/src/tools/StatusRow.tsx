@@ -1,6 +1,6 @@
 // A tool's status on its record, changed in place between in repair, with what is wrong, and back.
 
-import { EditableRow } from "@maneman/ui/EditableRow";
+import { EditableRow, HANDED_ON } from "@maneman/ui/EditableRow";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EDITING } from "@maneman/ui/words";
 import { tools as copy } from "../content/tools.ts";
@@ -22,7 +22,7 @@ export function StatusRow(props: {
   const { tool, save } = props;
   const working = tool.place?.kind === "kit" ? "in_use" : "spare";
   const keep = ({ status, wrong }: Chosen) => {
-    if (status === tool.status) return Promise.resolve(null);
+    if (status === tool.status) return Promise.resolve(HANDED_ON);
     if (status !== "in_repair") return save({ in_repair: false });
     const note = wrong.trim();
     return note === "" ? Promise.resolve(copy.errors.wrong) : save({ in_repair: true, note });
@@ -35,6 +35,8 @@ export function StatusRow(props: {
       value={statusWords(tool.status)}
       start={() => ({ status: tool.status, wrong: "" })}
       save={keep}
+      // Each change starts or ends a repair, and stays in its history.
+      undo={false}
     >
       {({ id, ...refused }, chosen, choose) => {
         const asksWrong = chosen.status === "in_repair" && tool.status !== "in_repair";

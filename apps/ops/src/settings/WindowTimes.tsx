@@ -5,7 +5,7 @@
 
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { SettingPairs } from "@maneman/ui/ValueRow";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { DatePicker } from "@maneman/ui/DatePicker";
