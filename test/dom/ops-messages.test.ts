@@ -23,6 +23,7 @@ import { ARJUN, IMRAN, STRANGER } from "./ops-messages-fixtures.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { chooseDays } from "./pickers.ts";
 import { drawMessages } from "./draw-messages.ts";
+import { DISMISS, LEAVING } from "../../packages/ui/words.ts";
 
 drawMessages();
 
@@ -473,11 +474,13 @@ describe("the Messages page", () => {
     });
   });
 
-  it("keeps a quick reply a name was put in, for a press beside its drawer", async () => {
+  it("keeps a quick reply a name was put in, for a press beside its drawer and for Cancel, which asks", async () => {
     await showSettings();
     pressNamed(copy.quick.change(LATE.title));
     pressNamed(copy.quick.insertName);
     pressBeside();
+    pressNamed(DISMISS.cancel);
+    expect(document.body.textContent).toContain(LEAVING.asks.changing);
     expect(document.body.querySelector("textarea")?.value.split("{name}")).toHaveLength(3);
   });
 
