@@ -103,9 +103,13 @@ function hearActs(): () => void {
 
 const UNREAD = "unread";
 
-/** What is on screen may be from before the Undo: said until the same reads, asked again, are answered. */
+/**
+ * What is on screen may be from before the Undo: said until the same reads, asked again, are answered. Never in place of
+ * an Undo still to be tried again, which reads them too.
+ */
 function sayUnread(words: string): void {
-  if (saidNow()?.key === UNREAD) return;
+  const now = saidNow();
+  if (now?.key === UNREAD || now?.undo !== undefined) return;
   const sayAgain = () => {
     sayUnread(words);
   };
