@@ -8,7 +8,9 @@ import type { Context } from "hono";
 import { type BookingAnswer, bookOnCall } from "../../domain/calls/booking-on-a-call.ts";
 import { CARE, timesOnCall } from "../../domain/calls/demo-on-a-call.ts";
 import { moveOnCall, timesToMove } from "../../domain/calls/moving-on-a-call.ts";
-import { type LiveCall, liveCall } from "../../domain/calls/whose-call.ts";
+import { answeredInTime, keepLateYes, type KnownOfIt, type LateYes } from "../../domain/calls/late-yeses.ts";
+import { callNamed, type LiveCall, liveCall } from "../../domain/calls/whose-call.ts";
+import { indiaInstant } from "../../lib/india-time.ts";
 import { afterResponse } from "../../http/after-response.ts";
 import { askedByProvider } from "../../http/calling-provider.ts";
 import { bookHold } from "../../http/book-hold.ts";
@@ -170,14 +172,30 @@ interface OnCall<Asked> {
   readonly asked: Asked;
 }
 
+/** A request that says yes to a time, and what is known of it as the work goes on (../../domain/calls/late-yeses.ts). */
+interface SaysYes {
+  readonly what: LateYes["what"];
+  readonly known: KnownOfIt;
+}
+
+/** The time said yes to; null where none could be read, or where nothing is asked for but times. */
+function yesOf(asked: { reference: string; day?: unknown; time?: unknown }, now: Date, yes?: SaysYes): LateYes | null {
+  const call = callNamed(asked.reference);
+  if (yes === undefined || call === null || typeof asked.day !== "string" || typeof asked.time !== "string")
+    return null;
+  const startsAt = indiaInstant(asked.day, asked.time).toISOString();
+  return { callId: call.id, what: yes.what, startsAt, askedAt: now.toISOString() };
+}
+
 /** Answers in time what is asked on a live call; `notYet` is what is said where the work goes on after the answer. */
 async function answered<Shape extends z.ZodType<{ readonly reference: string }>>(
   c: Context<AppEnv>,
-  { log: named, shape, notYet }: { readonly log: string; readonly shape: Shape; readonly notYet: () => AnswerOnCall },
+  as: { readonly log: string; readonly shape: Shape; readonly notYet: () => AnswerOnCall; readonly yes?: SaysYes },
   work: (on: OnCall<z.infer<Shape>>) => Promise<AnswerOnCall>,
 ): Promise<AnswerOnCall | "not_found" | "unauthorized"> {
   const asks = await askedByProvider(c);
   if (typeof asks === "string") return asks;
+  const { log: named, shape, notYet } = as;
   const { calling, now, late, isWithin, taken } = asks;
   const { log } = c.var;
   const asked = read(shape, await cappedBody(c.req.raw, MAX_BODY_BYTES));
@@ -188,11 +206,17 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
   if (!(await isWithin("call_booking"))) return CARE;
   const doIt = async (): Promise<AnswerOnCall> => {
     const call = await liveCall(c.env.DB, { reference: asked.reference, provider: calling.name, now });
-    if (call !== null) return work({ now, call, asked });
+    if (call !== null) {
+      if (as.yes && call.personId !== null) as.yes.known.personId = call.personId;
+      return work({ now, call, asked });
+    }
     log.warn(`${named}_of_no_call`);
     return CARE;
   };
+  const [db, yes] = [c.env.DB, yesOf(asked, now, as.yes)];
   let isLate = false;
+  let isInTime = false;
+  let kept: Promise<unknown> = Promise.resolve();
   const found = doIt()
     .catch((error: unknown): AnswerOnCall => {
       log.error(`${named}_failed`, { error });
@@ -200,16 +224,26 @@ async function answered<Shape extends z.ZodType<{ readonly reference: string }>>
     })
     .then((answer) => {
       if (isLate) log.warn(`${named}_late`, { came_to: answer.answer });
+      else isInTime = true;
+      if (as.yes && (answer.answer === "not_free" || answer.answer === "no_times")) as.yes.known.isTaken = true;
       return answer;
     });
   const answer = await Promise.race([
     found,
     late.then(() => {
+      // The time runs out all the same once they are answered.
+      if (isInTime) return notYet();
       isLate = true;
+      const { alertOnce } = c.var.deps;
+      if (yes && as.yes) kept = keepLateYes(yes, { db, alertOnce, log, known: as.yes.known, worked: found });
       return notYet();
     }),
   ]);
-  await afterResponse(c, Promise.all([found, taken()]));
+  if (yes && !isLate && answer.answer !== "booked" && answer.answer !== "moved")
+    kept = answeredInTime(db, yes).catch((error: unknown) => {
+      log.warn("call_yes_not_taken_out", { error });
+    });
+  await afterResponse(c, Promise.all([found, taken(), kept]));
   return answer;
 }
 
@@ -240,7 +274,8 @@ export function registerCallBookingsHook(app: App): void {
   app.openapi(demoRoute, async (c) => {
     const { log, requestId, config } = c.var;
     let messages: Messages = "no";
-    const as = { log: "call_booking", shape: DemoAsked, notYet: () => ({ answer: "not_yet", messages }) as const };
+    const yes = { what: "demo", known: {} } as const;
+    const as = { log: "call_booking", shape: DemoAsked, notYet: () => ({ answer: "not_yet", messages }) as const, yes };
     const answer = await answered(c, as, ({ asked, ...on }): Promise<BookingAnswer> => {
       const booking = {
         ...{ db: c.env.DB, ...on },
@@ -261,12 +296,17 @@ export function registerCallBookingsHook(app: App): void {
 
   app.openapi(moveRoute, async (c) => {
     let messages: Messages = "no";
-    const as = { log: "call_move", shape: MoveAsked, notYet: () => ({ answer: "not_yet", messages }) as const };
+    const known: KnownOfIt = {};
+    const yes = { what: "move", known } as const;
+    const as = { log: "call_move", shape: MoveAsked, notYet: () => ({ answer: "not_yet", messages }) as const, yes };
     const answer = await answered(c, as, ({ asked, ...on }): Promise<AnswerOnCall> => {
       const using = booksWith(c, (known) => {
         messages = known;
       });
-      return moveOnCall({ db: c.env.DB, ...on, ...using, servesItself: serving(c) }, asked);
+      const visitKnown = (visit: { readonly id: string; readonly start: string }) => {
+        known.visit = visit;
+      };
+      return moveOnCall({ db: c.env.DB, ...on, ...using, servesItself: serving(c), visitKnown }, asked);
     });
     if (typeof answer === "string") return refuse(c, answer);
     return c.json(answer, 200);

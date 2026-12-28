@@ -55,7 +55,11 @@ export interface MoveAsked {
   readonly messages: Messages | null;
 }
 
-export type Moving = MovingAsked & Pick<Booking, "requestId" | "drives" | "bookHold" | "clearing" | "messagesKnown">;
+export type Moving = MovingAsked &
+  Pick<Booking, "requestId" | "drives" | "bookHold" | "clearing" | "messagesKnown"> & {
+    /** Told which visit it is and the start it is to leave, as soon as that is known, for an answer that cannot wait. */
+    readonly visitKnown: (visit: { readonly id: string; readonly start: string }) => void;
+  };
 
 interface Theirs {
   readonly id: string | null;
@@ -226,6 +230,8 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   const told = (at: string) => moved(asked, personId, timeOf(new Date(at), now), messages);
   const before = await standing(asked, personId, to, told);
   if ("has" in before) return before.has;
+  const { id, start } = before.toMove.terms.visit;
+  asked.visitKnown({ id, start: start.toISOString() });
   if (day && time) await held(asked, before.toMove, { day, time }, messages);
   const after = await standing(asked, personId, to, told);
   if ("has" in after) return after.has;

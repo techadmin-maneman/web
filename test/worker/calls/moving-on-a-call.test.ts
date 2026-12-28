@@ -101,7 +101,7 @@ describe("a visit moved", () => {
   });
 
   it("is never another's, whatever is sent with it, and nothing logged says whose it is", async () => {
-    const another = (await aPerson({ name: "Kabir Sood" })).id;
+    const another = String((await aPerson({ name: "Kabir Sood" })).id);
     const id = await visit(another, "service", "scheduled", FRIDAY_AT, IMRAN);
     const reference = await rings();
     const sent = { person_id: another, visit: id, appointment_id: id, pincode: SERVED, name: "Kabir Sood" };

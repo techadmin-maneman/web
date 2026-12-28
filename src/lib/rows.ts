@@ -1327,6 +1327,15 @@ export interface Rows {
     readonly visit_start: string | null;
     readonly consulted_start: string | null;
   };
+  readonly late_yeses: {
+    readonly call_id: string;
+    readonly what: string;
+    readonly starts_at: string;
+    readonly asked_at: string;
+    readonly why: string | null;
+    readonly visit_id: string | null;
+    readonly was_start: string | null;
+  };
   readonly lead_alert_pushes: {
     readonly lead: string;
     readonly pushed_at: string;

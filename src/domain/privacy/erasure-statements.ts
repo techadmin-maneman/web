@@ -191,6 +191,14 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     letGoOfRuns(db, personId),
     // The calls go with what was said on them and of them; the weeks keep their count, with nobody behind it.
     db.prepare("DELETE FROM call_reviews WHERE person_id = ?1").bind(personId),
+    // With what they were told on them, found by the calls while they are still here and still have their numbers.
+    db
+      .prepare(
+        `DELETE FROM late_yeses WHERE call_id IN (SELECT id FROM calls WHERE person_id = ?1
+           UNION ALL SELECT id FROM calls_to_us WHERE ${FROM_ONE_GIVEN_UP}
+           UNION ALL SELECT id FROM calls_to_us WHERE ${FROM_ONE_OF_THEIRS})`,
+      )
+      .bind(personId),
     db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
     // One they are making to us now is taken as read, so that nothing of it is kept once it is over.
     db

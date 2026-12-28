@@ -70,6 +70,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The kinds of call ops set up | `call_kinds`, `call_kind_versions`, `call_callers`, `call_tries`, `call_tallies` | A kind added since is gone, as is each test call since, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since | Setting it up again on the console and approving it |
 | The rules for calls to us | `call_rules` | A number or words changed since are as they were | Setting them again on the console |
 | The calls being made to us | `calls_to_us` | A call heard of since is not known, and one settled since waits to be read again: both are found in the provider's own list, one of somebody erased since among them | The rows since `<T>`, before the switch is turned off |
+| What a call was told WhatsApp will confirm | `late_yeses` | Somebody told so since, with nothing booked, is on nobody's list | The rows since `<T>`, before the switch is turned off |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 | The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
@@ -186,6 +187,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [kit_template_lines](#kit_template_lines): Each tool and consumable a kit template holds, in SKUs (ADR 0378).
 - [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0378).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
+- [late_yeses](#late_yeses): The time somebody last said yes to on a call and was told WhatsApp will confirm, as our answer could wait no longer: Care's task where nothing came of it (ADR 0476).
 - [lead_alert_pushes](#lead_alert_pushes): No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).
 - [lead_contacts](#lead_contacts): Each contact with a lead staff logged: how, what came of it, their note, who and when (ADR 0413).
 - [lead_follow_ups](#lead_follow_ups): When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).
@@ -2905,6 +2907,22 @@ Indexes:
 - `last_visits_unfitted`: on (`consulted_start`), where `visit_start IS NULL OR visit_start < consulted_start`
 
 Triggers: `last_visits_fitted_added`, `last_visits_fitted_changed`.
+
+## late_yeses
+
+The time somebody last said yes to on a call and was told WhatsApp will confirm, as our answer could wait no longer: Care's task where nothing came of it (ADR 0476).
+
+Made by `0342_what_a_call_was_told_late.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `call_id` | TEXT | no |  | primary key | The call, one we placed or one made to us, which is no row of `calls` until it is settled. |
+| `what` | TEXT | no |  |  |  |
+| `starts_at` | TEXT | no |  |  | The start they said yes to, and when the request came in. |
+| `asked_at` | TEXT | no |  |  |  |
+| `why` | TEXT | yes |  |  | 'taken' where the time turned out not to be free; NULL while that is not known. |
+| `visit_id` | TEXT | yes |  |  | Of a move, the visit and the start it was to leave; both NULL where they could not be read. |
+| `was_start` | TEXT | yes |  |  |  |
 
 ## lead_alert_pushes
 
