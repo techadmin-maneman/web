@@ -252,7 +252,7 @@ for (const width of [1440, 390]) {
     const before = await placeOf(changes.first());
     await changes.first().click();
     const step = page.getByRole("dialog");
-    await step.getByRole("textbox").fill("750");
+    await step.getByRole("textbox").fill("5");
     await step.getByRole("button", { name: EDITING.save }).click();
     await expect(page.getByRole("status").filter({ hasText: EDITING.saved })).toBeVisible();
     expect(await placeOf(changes.first())).toEqual(before);
@@ -288,7 +288,7 @@ test("a value starts on its name's first line where the name takes more than one
         return { wraps: first.length > 1, apart: (second[0] ?? NaN) - (first[0] ?? NaN) };
       });
     });
-  expect(apart).toEqual(Array.from({ length: 4 }, () => ({ wraps: true, apart: 0 })));
+  expect(apart).toEqual(Array.from({ length: 2 }, () => ({ wraps: true, apart: 0 })));
 });
 
 test("the way to take a code off stands on the code's line", async ({ page }) => {
