@@ -11,14 +11,14 @@ import type { ConsentSource } from "../../policy/consents.ts";
 import { addDays, indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { siteDays } from "./open-windows.ts";
-import { answerKnownNumber } from "./known-number.ts";
+import { answerKnownNumber, takenOrTheirSecond, whoIsKnown } from "./known-number.ts";
 import { heldFor, ownPatchAsked, payLinkFor } from "./own-patch-from-form.ts";
 import { bookedByRequest, tooSoon } from "./site-today.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { type NotBookedFromSite, typedAddress } from "../../policy/site-booking.ts";
 import { keepNumberProved } from "../clients/number-checked.ts";
-import { type Address, currentAddress, firstAddressStatement } from "../clients/profile.ts";
+import { type Address, firstAddressStatement } from "../clients/profile.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { pincodeOf, takesNewClientsOn, type Pincode } from "../clients/service-area.ts";
 import { siteNotice } from "./site-notices.ts";
@@ -418,13 +418,6 @@ function consultationLead(
   });
 }
 
-/** The address on the account of a number we know, its pincode, and whether we do not come there; none for a new number. */
-async function savedPlaceOf(db: D1Database, knownId: string | null) {
-  const saved = knownId === null ? null : await currentAddress(db, knownId);
-  const savedPincode = saved === null ? null : await pincodeOf(db, saved.pincode);
-  return { saved, savedPincode, outside: saved !== null && savedPincode?.served !== 1 };
-}
-
 /**
  * Books the free consultation, the consultation and fit in one visit, or a service of their own patch, once its link is
  * paid: the slot, the lead, and the invite's credits where they apply.
@@ -450,10 +443,9 @@ export async function bookConsultation(
   const visitAt = (where: string) =>
     form.selfServeBooking ? siteVisit(db, { ...request, pincode: where }) : Promise.resolve(null);
   const [knownId, visitTyped] = await Promise.all([holderOf(form, request, checked.mobile), visitAt(request.pincode)]);
-  const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
+  const { saved, savedPincode, known } = await whoIsKnown(db, knownId, placeOf(asked.pincode));
   let earlier: string | null = null;
-  if (knownId !== null) {
-    const known = { personId: knownId, saved, addressOutsideArea: outside, area: placeOf(asked.pincode) };
+  if (known !== null) {
     const answered = await answerKnownNumber(form, request, known);
     if (!answered.ok || answered.state !== "may_book") return answered;
     ({ earlier } = answered);
@@ -480,7 +472,7 @@ export async function bookConsultation(
     alongside,
     code,
   });
-  if (!placed.ok) return placed;
+  if (!placed.ok) return known === null ? placed : takenOrTheirSecond(form, request, known, placed);
   const holdId = placed.hold?.id ?? null;
   // The code's use is written with the hold only while the code still has a use left for it, which another booking
   // may have taken a moment before.

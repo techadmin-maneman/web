@@ -11,7 +11,14 @@
 import type { DeclaredChannel } from "../../policy/channels.ts";
 import { isLead } from "../clients/leads.ts";
 import { isHeldSql, notAClientSql } from "../clients/not-a-client.ts";
-import { knownSince, knownSinceCall, nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
+import {
+  knownSince,
+  knownSinceCall,
+  madeByCallSql,
+  nameTyped,
+  personByMobile,
+  pincodeTold,
+} from "../clients/people.ts";
 import { saidCityStatements } from "../clients/said-city.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { recordLeadConversionStatement } from "../attribution/conversions.ts";
@@ -125,10 +132,11 @@ async function callLogged(db: D1Database, call: CallLead, personId: string): Pro
 }
 
 /** The assistant that took the call. */
-const ASSISTANT: AuditActor = { kind: "system", id: "calls" };
+export const ASSISTANT: AuditActor = { kind: "system", id: "calls" };
 
-/** The lead a call to us made of person ?1 that ended after ?2. */
-const BY_A_LATER_CALL = `SELECT l.id FROM leads l JOIN calls c ON c.id = l.id WHERE l.person_id = ?1 AND l.created_at > ?2`;
+/** The lead a call to us made of person ?1, as it ended or while it went on, dated after ?2. */
+const BY_A_LATER_CALL = `SELECT l.id FROM leads l WHERE l.person_id = ?1 AND l.created_at > ?2
+  AND ${madeByCallSql("l")}`;
 
 /**
  * What the lead of person `personId` is owed by a call of theirs that ended `at` and is read only now: `theirs` where a

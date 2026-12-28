@@ -15,7 +15,7 @@ import {
 import { NAMING_LINE, oneLine, type OneLine, wasShown } from "./notice-sections.ts";
 import { PHOTOS_ROWS_V3 } from "./notice-sections-before.ts";
 import { TRY_ON_ROWS_V7, TRY_ON_ROWS_V8 } from "./try-on-notice-before.ts";
-import { BOOKING_LINE_HINDI, PHOTO_LINE_HINDI, WHATSAPP_WAITLIST } from "./notices-whatsapp-lines.ts";
+import { BOOKING_LINE_HINDI, ON_CALL_LINE, PHOTO_LINE_HINDI, WHATSAPP_WAITLIST } from "./notices-whatsapp-lines.ts";
 
 export { NOTICE_SECTIONS, type NoticeSection } from "./notice-sections.ts";
 
@@ -370,6 +370,7 @@ export const NOTICES = [
   // A city page's hero form: the line is the agreement, so the booking it hands to /book records it too.
   { version: LANDING_LINE.version, purpose: "whatsapp_visits", text: [LANDING_LINE_SAYS] },
   { version: "booking-line-hi-v1", purpose: "whatsapp_visits", text: [BOOKING_LINE_HINDI] },
+  { version: ON_CALL_LINE.version, purpose: "whatsapp_visits", text: [ON_CALL_LINE.says], line: ON_CALL_LINE.line },
   { version: "whatsapp-waitlist-v1", purpose: "contact", text: WHATSAPP_WAITLIST.en },
   { version: "whatsapp-waitlist-hi-v1", purpose: "contact", text: WHATSAPP_WAITLIST.hi },
   { version: "whatsapp-waitlist-alert-v1", purpose: "whatsapp_launches", text: WHATSAPP_WAITLIST.en },

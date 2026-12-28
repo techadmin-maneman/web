@@ -1,19 +1,27 @@
-// What the calling provider asks us for the person it is on a call with (docs/decisions/0473-free-times-on-a-call.md): the
-// free times for a demo. No request can name a person, a number or a visit: whose call it is, our own record of it says.
+// What the calling provider asks us for the person it is on a call with: the free times for a demo, and one booked
+// (docs/decisions/0473-free-times-on-a-call.md, docs/decisions/0475-a-demo-booked-on-a-call.md). No request can name a person, a number or a visit: whose call it is, our own record of it says.
 // Whatever goes wrong there is an answer in time that the assistant can act on.
 
 import { createRoute, z } from "@hono/zod-openapi";
-import { type TimesAnswer, timesOnCall } from "../../domain/calls/demo-on-a-call.ts";
-import { liveCall } from "../../domain/calls/whose-call.ts";
+import type { Context } from "hono";
+import { type BookingAnswer, bookOnCall } from "../../domain/calls/booking-on-a-call.ts";
+import { CARE, timesOnCall } from "../../domain/calls/demo-on-a-call.ts";
+import { type LiveCall, liveCall } from "../../domain/calls/whose-call.ts";
 import { afterResponse } from "../../http/after-response.ts";
 import { askedByProvider } from "../../http/calling-provider.ts";
-import type { App } from "../../http/context.ts";
+import { bookHold } from "../../http/book-hold.ts";
+import type { App, AppEnv } from "../../http/context.ts";
+import { driveCheckOf } from "../../http/drive-check.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { json } from "../../http/openapi.ts";
 import { cappedBody } from "../../lib/capped-body.ts";
+import type { Messages } from "../../domain/messages/said-on-a-call.ts";
+import { enqueue } from "../../domain/platform/enqueue.ts";
 import { PINCODE } from "../../policy/booking-form.ts";
+import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 
-const TimeSaid = z.object({ day: z.iso.date(), time: z.string(), said: z.string() });
+const TimeSaid = z.object({ day: z.iso.date(), time: z.string(), said: z.string() }).openapi("TimeSaidOnCall");
 
 const ANSWERS = [
   "times",
@@ -24,7 +32,20 @@ const ANSWERS = [
   "has_visit",
   "not_yet",
   "call_care",
+  "booked",
+  "need_name",
 ] as const;
+
+const Answer = z
+  .object({
+    answer: z.enum(ANSWERS),
+    times: z.array(TimeSaid).optional(),
+    visit: TimeSaid.optional(),
+    area: z.string().nullable().optional(),
+    messages: z.enum(["yes", "no"]).optional(),
+  })
+  .openapi("AnswerOnCall");
+type AnswerOnCall = z.infer<typeof Answer>;
 
 const timesRoute = createRoute({
   method: "post",
@@ -37,16 +58,28 @@ const timesRoute = createRoute({
     200: {
       description:
         "times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none " +
-        "in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (the " +
-        "visit they have to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
-      ...json(
-        z.object({
-          answer: z.enum(ANSWERS),
-          times: z.array(TimeSaid).optional(),
-          visit: TimeSaid.optional(),
-          area: z.string().nullable().optional(),
-        }),
-      ),
+        "in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their " +
+        "visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
+      ...json(Answer),
+    },
+    401: errorResponse("unauthorized: the token is wrong, or it came from another address"),
+    404: errorResponse("not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN"),
+  },
+});
+
+const demoRoute = createRoute({
+  method: "post",
+  path: "/api/hooks/calls/demo",
+  summary: "The calling provider asks for a demo to be booked, during a call",
+  description:
+    "As for the free times. The body is { reference, day, time, pincode?, name?, messages? }: the start they said yes to, " +
+    "and messages true or false only where they answered whether we may message them. Asked again it books no second.",
+  responses: {
+    200: {
+      description:
+        "booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. " +
+        "need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since",
+      ...json(Answer),
     },
     401: errorResponse("unauthorized: the token is wrong, or it came from another address"),
     404: errorResponse("not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN"),
@@ -76,6 +109,18 @@ const TimesAsked = z.object({
   day: given(z.iso.date()),
 });
 
+/** Said as true or false, or in a word; null for neither, which is no answer of theirs. */
+const yesOrNo = z.preprocess(
+  (value) => ({ true: "yes", yes: "yes", false: "no", no: "no" })[String(value).trim().toLowerCase()] ?? null,
+  z.enum(["yes", "no"]).nullable(),
+);
+
+const DemoAsked = TimesAsked.extend({
+  time: given(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)),
+  name: given(z.string().min(1).max(100)),
+  messages: yesOrNo,
+});
+
 function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): z.infer<Shape> | null {
   try {
     return bytes === null ? null : (shape.safeParse(JSON.parse(new TextDecoder().decode(bytes))).data ?? null);
@@ -84,35 +129,85 @@ function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): 
   }
 }
 
-const CARE = { answer: "call_care" } as const;
-const NOT_YET = { answer: "not_yet" } as const;
+interface OnCall<Asked> {
+  readonly now: Date;
+  readonly call: LiveCall;
+  readonly asked: Asked;
+}
+
+/** Answers in time what is asked on a live call; `notYet` is what is said where the work goes on after the answer. */
+async function answered<Shape extends typeof TimesAsked>(
+  c: Context<AppEnv>,
+  { log: named, shape, notYet }: { readonly log: string; readonly shape: Shape; readonly notYet: () => AnswerOnCall },
+  work: (on: OnCall<z.infer<Shape>>) => Promise<AnswerOnCall>,
+): Promise<AnswerOnCall | "not_found" | "unauthorized"> {
+  const asks = await askedByProvider(c);
+  if (typeof asks === "string") return asks;
+  const { calling, now, late, isWithin, taken } = asks;
+  const { log } = c.var;
+  const asked = read(shape, await cappedBody(c.req.raw, MAX_BODY_BYTES));
+  if (asked === null) {
+    log.warn(`${named}_unreadable`);
+    return CARE;
+  }
+  if (!(await isWithin("call_booking"))) return CARE;
+  const doIt = async (): Promise<AnswerOnCall> => {
+    const call = await liveCall(c.env.DB, { reference: asked.reference, provider: calling.name, now });
+    if (call !== null) return work({ now, call, asked });
+    log.warn(`${named}_of_no_call`);
+    return CARE;
+  };
+  let isLate = false;
+  const found = doIt()
+    .catch((error: unknown): AnswerOnCall => {
+      log.error(`${named}_failed`, { error });
+      return CARE;
+    })
+    .then((answer) => {
+      if (isLate) log.warn(`${named}_late`, { came_to: answer.answer });
+      return answer;
+    });
+  const answer = await Promise.race([
+    found,
+    late.then(() => {
+      isLate = true;
+      return notYet();
+    }),
+  ]);
+  await afterResponse(c, Promise.all([found, taken()]));
+  return answer;
+}
 
 export function registerCallBookingsHook(app: App): void {
   app.openapi(timesRoute, async (c) => {
-    const asks = await askedByProvider(c);
-    if (typeof asks === "string") return refuse(c, asks);
-    const { calling, now, late, isWithin, taken } = asks;
-    const { log } = c.var;
-    const db = c.env.DB;
-    const asked = read(TimesAsked, await cappedBody(c.req.raw, MAX_BODY_BYTES));
-    if (asked === null) {
-      log.warn("call_times_unreadable");
-      return c.json(CARE, 200);
-    }
-    if (!(await isWithin("call_booking"))) return c.json(CARE, 200);
-    const work = async (): Promise<TimesAnswer> => {
-      const call = await liveCall(db, { reference: asked.reference, provider: calling.name, now });
-      if (call !== null) return timesOnCall({ db, now, call }, asked);
-      log.warn("call_times_of_no_call");
-      return CARE;
-    };
-    const found = work().catch((error: unknown): TimesAnswer => {
-      log.error("call_times_failed", { error });
-      return CARE;
+    const as = { log: "call_times", shape: TimesAsked, notYet: () => ({ answer: "not_yet" }) as const };
+    const answer = await answered(c, as, ({ asked, ...on }) => timesOnCall({ db: c.env.DB, ...on }, asked));
+    if (typeof answer === "string") return refuse(c, answer);
+    return c.json(answer, 200);
+  });
+
+  app.openapi(demoRoute, async (c) => {
+    const { log, requestId, config } = c.var;
+    let messages: Messages = "no";
+    const as = { log: "call_booking", shape: DemoAsked, notYet: () => ({ answer: "not_yet", messages }) as const };
+    const answer = await answered(c, as, ({ asked, ...on }): Promise<BookingAnswer> => {
+      const booking = {
+        ...{ db: c.env.DB, ...on, requestId, drives: driveCheckOf(c) },
+        isTest: (name: string) => testRecordAtCreation(config.environment, name),
+        newLead: (id: string) =>
+          enqueue(c.env.CRM_QUEUE, { lead_id: id, request_id: requestId }, { log, ifLost: "sweeper" }).then(
+            () => undefined,
+          ),
+        bookHold: (holdId: string) => bookHold(c, holdId),
+        clearing: <T>(person: string, work: () => Promise<T>) =>
+          clearingTasks(c, { person, how: "visit_booked", by: null }, work),
+        messagesKnown: (known: Messages) => {
+          messages = known;
+        },
+      };
+      return bookOnCall(booking, asked);
     });
-    const answer = await Promise.race([found, late.then(() => NOT_YET)]);
-    if (answer === NOT_YET) log.warn("call_times_late");
-    await afterResponse(c, Promise.all([found, taken()]));
+    if (typeof answer === "string") return refuse(c, answer);
     return c.json(answer, 200);
   });
 }

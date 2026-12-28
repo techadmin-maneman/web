@@ -16,3 +16,11 @@ export const PHOTO_LINE_HINDI = {
   link: "ट्राई-ऑन नोटिस",
   section: "try-on",
 } as const;
+
+const ASKED_ON_CALL = "Shall we message you on WhatsApp about this visit?";
+/** What the assistant asks on a call that books a visit, and the version a yes to it is kept under. */
+export const ON_CALL_LINE = {
+  version: "whatsapp-visits-call-v1",
+  says: ASKED_ON_CALL,
+  line: { says: ASKED_ON_CALL, link: null, section: "whatsapp" },
+} as const;
