@@ -9439,6 +9439,20 @@
    "added": "2026-12-28",
    "ref": "test/node/front-ends/web-kit-api.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M790",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "one sender of a whole record mended (it waits for an Undo): every other control that sends the same record whole, found by a search for what builds it from the page: a list's moves, remove and put back, a new key of a rule, a question's Confirm",
+   "source": "#1213 round 2 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/ops-undo.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -8,6 +8,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { Button } from "@maneman/ui/Button";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, TextInput } from "@maneman/ui/Field";
+import { useUndoOut } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
@@ -274,7 +275,7 @@ function useListSaves(props: Props) {
       if (answer.ok) say(copy.saved);
       else setRefused(errorText(errors, answer));
     });
-  return { said, refused, busy, errors, send, press };
+  return { said, refused, busy: useUndoOut() || busy, errors, send, press };
 }
 
 /** In the list's head, as the redesign draws it: another item, written at the list's foot, while the list has room. */

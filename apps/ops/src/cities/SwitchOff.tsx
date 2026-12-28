@@ -6,6 +6,7 @@
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";
 import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { Toast } from "@maneman/ui/Toast";
+import { useUndoOut } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { areasApi } from "../areas/index.ts";
@@ -89,6 +90,7 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
   const [refused, setRefused] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const isUndoing = useUndoOut();
 
   const save = async (change: Change, row: string): Promise<string | null | typeof HANDED_ON> => {
     const after = { served: change.served ?? city.served, active: change.active ?? city.active };
@@ -118,6 +120,7 @@ export function useSwitchOff<Change extends Switches>(city: City, send: (change:
         question={`${question}${asking.leaves}`}
         busy={busy}
         refused={refused}
+        ready={!isUndoing}
         onSend={() =>
           void once(async () => {
             const answer = await send(asking.change);

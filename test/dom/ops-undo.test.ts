@@ -16,13 +16,17 @@ import { words } from "../../apps/ops/src/content/words.ts";
 import { ConsumableRecord } from "../../apps/ops/src/items/ConsumableRecord.tsx";
 import { OwnVisit } from "../../apps/ops/src/prices/AddOnVisits.tsx";
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
+import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
+import { RuleRows } from "../../apps/ops/src/settings/RuleFields.tsx";
+import { settingsApi } from "../../apps/ops/src/settings/settings-api.ts";
 import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
 import { TargetsScreen } from "../../apps/ops/src/targets/TargetsScreen.tsx";
 import { GradeFromRow } from "../../apps/ops/src/technician-pay/GradeFrom.tsx";
 import { GradeRecord } from "../../apps/ops/src/technician-pay/PayForms.tsx";
 import { Hours } from "../../apps/ops/src/technicians/TechnicianHours.tsx";
 import { WordRecord } from "../../apps/ops/src/words/WordForm.tsx";
-import { EDITING } from "../../packages/ui/words.ts";
+import { undoBegun } from "../../packages/ui/hold-open.ts";
+import { EDITING, review } from "../../packages/ui/words.ts";
 import { HAIR_PROFILE } from "../../e2e/ops/fixtures/clients.ts";
 import { PRICE_ROWS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
@@ -155,6 +159,20 @@ async function undone(): Promise<typeof sent> {
   expect(atOnce).toBe(1);
   return sent.slice(before);
 }
+/** An act that sends its record whole: nothing goes until an Undo has ended, then once. */
+async function waitsForUndo(act_: string): Promise<void> {
+  let end = nothing;
+  act(() => {
+    end = undoBegun();
+  });
+  await press(act_);
+  expect(sent).toEqual([]);
+  act(() => {
+    end();
+  });
+  await press(act_);
+  expect(sent).toHaveLength(1);
+}
 const hasUndo = () => button("Undo") !== undefined;
 
 describe("a figure that holds from a day has no Undo", () => {
@@ -218,6 +236,20 @@ describe("a city's and a zone's Undo", () => {
     await show(city(over));
     await change(cityWords.form.zone, { 0: "West" });
     expect(hasUndo()).toBe(false);
+  });
+
+  it("waits for an Undo before the question of a city switched off sends the city whole", async () => {
+    const pincodes = [{ ...SERVICE_AREA.pincodes[0], city: "Gurgaon", served: true }];
+    reply = (path) => {
+      if (path.includes("stop-impact")) return { visits: 0, clients: 0 };
+      if (path.includes("launches")) return { launches: [] };
+      return path.includes("service-area") ? { ...SERVICE_AREA, pincodes } : { city: { ...whole, sort: 1 } };
+    };
+    await show(city({}));
+    await press(`${EDITING.change} ${cityWords.form.active}`);
+    type(0, "no");
+    await press(EDITING.save);
+    await waitsForUndo(review.send);
   });
 
   it("gives a zone its name back, and leaves another one open as it is", async () => {
@@ -298,6 +330,44 @@ describe("a record sent whole is put back whole", () => {
     await press(EDITING.save);
     expect(sent.at(-1)?.body).toEqual({ days: [] });
     expect(await undone()).toEqual([{ path: "/api/technicians/t1/hours", body: { days: hours } }]);
+  });
+});
+
+describe("an act of a list or a rule that sends it whole waits for an Undo", () => {
+  const JOB = settings.jobSheet;
+  it.each([JOB.down("Glue"), JOB.up("Tape"), JOB.remove("Glue"), JOB.putBack("Clips")])("%s", async (name) => {
+    const items = ["Glue", "Tape"].map((label) => ({ code: label, label }));
+    const list = { items, retired: [{ code: "Clips", label: "Clips" }], set_by: null, set_at: null };
+    const send = (next: unknown) => {
+      sent.push({ path: "list", body: next });
+      return Promise.resolve({ ok: true, body: {} });
+    };
+    const given = {
+      id: "reasons",
+      title: "Reasons",
+      addLabel: "Add",
+      itemLabel: String,
+      list,
+      most: 12,
+      longest: 80,
+      send,
+    };
+    await show(createElement(ListEditor, { ...given, onSaved: nothing } as never));
+    await waitsForUndo(name);
+  });
+
+  it("another key of a rule", async () => {
+    const bounds = { min: 1, max: 1000, unit: "rupees", bounds: {} };
+    const rule = { name: "po_rupees_to_one", kind: "number", keys: "open", value: { USD: 84 }, default: {}, ...bounds };
+    vi.spyOn(settingsApi, "setSetting").mockImplementation((path, body) => {
+      sent.push({ path, body });
+      return Promise.resolve({ ok: true, body: rule } as never);
+    });
+    await show(createElement(RuleRows, { rule, mayChange: true, onSaved: nothing } as never));
+    type(0, "EUR");
+    type(1, "90");
+    await waitsForUndo(settings.rules.add);
+    expect(sent).toEqual([{ path: rule.name, body: { USD: 84, EUR: 90 } }]);
   });
 });
 

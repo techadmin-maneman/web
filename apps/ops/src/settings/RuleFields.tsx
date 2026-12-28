@@ -9,6 +9,7 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { NumberInput, TextInput } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
+import { useUndoOut } from "@maneman/ui/hold-open";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import type { ChoiceRule, NumberRule, OpsSetting, SettingValue } from "../api.ts";
@@ -192,7 +193,7 @@ function AddKey({ rule, onSaved }: { readonly rule: NumberRule; readonly onSaved
           setText(event.target.value);
         }}
       />
-      <Button type="submit" variant="secondary" size="control" icon={VERBS.add} busy={busy}>
+      <Button type="submit" variant="secondary" size="control" icon={VERBS.add} busy={busy} settling={useUndoOut()}>
         {copy.add}
       </Button>
     </form>
