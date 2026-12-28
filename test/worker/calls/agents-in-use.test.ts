@@ -26,7 +26,7 @@ import { LINES, nested } from "./two-providers.ts";
 const KIND = "service_due";
 const [[, ours]] = LINES;
 /** What our agents are asked of a wish not to be called, as the provider gives it back. */
-const [STOP] = questionsOf({ finds: [], scorecard: [], never: [] });
+const [STOP] = questionsOf({ kind: KIND, finds: [], scorecard: [], never: [] });
 const HEARS = {
   id: "category-1",
   name: "result",

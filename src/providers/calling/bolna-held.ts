@@ -2,7 +2,7 @@
 // (./bolna-questions.ts).
 
 import { z } from "zod";
-import type { ReadFor } from "../../policy/call-agents.ts";
+import type { ReadByKind } from "../../policy/call-agents.ts";
 import type { Answered, Edited, ResultChange } from "./agents.ts";
 import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH, RESULT_KEY } from "./bolna-questions.ts";
 
@@ -61,7 +61,7 @@ const HOW = { model: READS_WITH, ...READ_AFTER_EVERY_CALL };
 export function changesFrom(
   held: z.infer<typeof HeldResults>["categories"],
   id: string,
-  version: ReadFor,
+  version: ReadByKind,
   { tell, notGiven }: { readonly tell: Tell; readonly notGiven: string[] },
 ): ResultChange[] {
   // The call summary is Bolna's own, in a category of its own: only ours are looked at.

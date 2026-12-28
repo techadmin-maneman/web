@@ -9,6 +9,7 @@ export const createStubCalling = (): CallingProvider => ({
   place: ({ reference }) => Promise.resolve({ state: "placed", id: `stub-${reference}`, kindVersion: null }),
   placeTry: ({ reference }) => Promise.resolve({ state: "placed", id: `stub-${reference}` }),
   find: () => Promise.resolve([]),
+  heard: () => Promise.resolve({ calls: [], unread: 0, hasMore: false }),
   stop: () => Promise.resolve(false),
   read: (id) =>
     Promise.resolve({

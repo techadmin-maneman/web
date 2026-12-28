@@ -180,7 +180,7 @@ export const change = (keeping: Keeping, agent: string, { run }: ResultChange): 
 /** What the calls and the tries of a kind that are open are to be read for, by the versions they went on. */
 async function askedInCalls({ db, keeper, now }: Keeping, kind: string): Promise<ReadonlySet<string>> {
   const open = (await versionsInCalls(db, keeper.name, now)).get(kind) ?? [];
-  return new Set(open.flatMap((version) => keeper.asks(version)));
+  return new Set(open.flatMap((version) => keeper.asks({ ...version, kind })));
 }
 
 /** Takes out what the words before had calls read for, but for what a call still open went on: 1 where any is left. */

@@ -145,6 +145,7 @@ export async function aKindToTry() {
       rung.push(call);
       return Promise.resolve(world.answers());
     },
+    heard: () => Promise.resolve({ calls: [], unread: 0, hasMore: false }),
     find: ({ reference }) => {
       world.looked.push(`find ${reference}`);
       return Promise.resolve(world.found());

@@ -24,10 +24,13 @@ export type AgentWords = { readonly text: string } | { readonly slot: CallSlot }
 
 /** What a version of a kind has its calls read for. */
 export type ReadFor = Pick<CallKindShape, "finds" | "scorecard" | "never">;
+/** The same with the kind it is of: calls made to us are read for more than a version says. */
+export interface ReadByKind extends ReadFor {
+  readonly kind: string;
+}
 
 /** One agent, whoever places its calls. */
-export interface AgentSpec extends ReadFor {
-  readonly kind: string;
+export interface AgentSpec extends ReadByKind {
   /** "{{1}}" is where the person's first name goes, as in every message. */
   readonly opening: { readonly en: string; readonly hi: string };
   readonly words: readonly AgentWords[];
