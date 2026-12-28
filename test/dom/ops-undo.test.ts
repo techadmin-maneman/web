@@ -161,7 +161,7 @@ async function undone(): Promise<typeof sent> {
 }
 /** An act that sends its record whole: nothing goes until an Undo has ended, then once. */
 async function waitsForUndo(act_: string): Promise<void> {
-  let end = nothing;
+  let end: () => void = nothing;
   act(() => {
     end = undoBegun();
   });
