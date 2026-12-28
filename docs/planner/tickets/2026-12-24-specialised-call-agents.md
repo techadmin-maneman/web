@@ -188,7 +188,8 @@ Each with a suggestion, all on 24 December 2026.
   `docs/runbook/calls.md`, "Having it answer the main line". The rules for booking and moving a visit join Call rules with "Booking on the call".
 - Of "Booking on the call", the free times, the demo and moving a visit are built, as `docs/decisions/0473-free-times-on-a-call.md`,
   `docs/decisions/0475-a-demo-booked-on-a-call.md` and `docs/decisions/0476-a-visit-moved-on-a-call.md` say, with Care's two tasks for whoever was told of a
-  visit they do not have. Left of it: the marks of a call on the console (Dispatch, Visits, the Timeline and Activity), and the assistant's tools with their words.
+  visit they do not have. The marks of a call are on the console: Dispatch, Visits, the Timeline, the call's drawer and Activity. Left of it: the assistant's
+  tools with their words, and with them what a chat and a call's review say of a visit booked or moved on it.
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
 - No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.

@@ -31,7 +31,7 @@ let root: Root;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
-  vi.spyOn(clientsApi, "timeline").mockResolvedValue({ ok: true, body: { lines: LINES } });
+  vi.spyOn(clientsApi, "timeline").mockResolvedValue({ ok: true, status: 200, cached: false, body: { lines: LINES } });
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
 });

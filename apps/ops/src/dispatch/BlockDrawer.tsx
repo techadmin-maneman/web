@@ -15,6 +15,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./dispatch.module.css";
+import { callRowsOf } from "../lib/on-a-call.tsx";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { isMovable, movesIfCheckInCleared, nameOf, type BlockJob, type VisitChange, windowWord } from "./job.ts";
@@ -57,7 +58,10 @@ function warningOf(job: BlockJob): string | null {
 /** When the visit starts: "10:30 am". */
 const timeOf = ({ block }: BlockJob) => clockOf(block.starts_at);
 
-/** The visit's facts, a line each: its kind and length, service, where, the drive, how it stands, who referred, note. */
+/**
+ * The visit's facts, a line each: its kind and length, service, where, the drive, how it stands, the calls it was booked
+ * and moved on, who referred, note.
+ */
 function rowsOf(block: BlockJob["block"]) {
   const copy = dispatch.drawer;
   const referredBy = block.person === null ? null : block.person.referred_by;
@@ -69,6 +73,7 @@ function rowsOf(block: BlockJob["block"]) {
     { key: copy.rows.area, value: block.sector === null ? <NoValue /> : copy.area(block.sector, block.pincode) },
     ...(block.drive_minutes === null ? [] : [{ key: copy.rows.drive, value: copy.drive(block.drive_minutes) }]),
     { key: copy.rows.state, value: stateOf(block) },
+    ...callRowsOf(block.on_a_call, block.person?.id ?? null),
     ...(referredBy === null ? [] : [{ key: copy.rows.referred, value: referredBy }]),
     ...(block.client_note === null ? [] : [{ key: copy.rows.note, value: block.client_note }]),
   ];
@@ -184,7 +189,7 @@ export function BlockDrawer(props: Props) {
       foot={<Foot {...props} />}
     >
       {person !== null && <Contacts person={person} />}
-      <DescriptionList items={rows.map((row) => ({ term: row.key, details: row.value }))} />
+      <DescriptionList items={rows.map(({ key, value, ...row }) => ({ ...row, term: key, details: value }))} />
       <VisitStory visitId={block.appointment_id} clientId={person?.id ?? null} />
       {block.untold !== null && person !== null && (
         <div className={styles.untold}>

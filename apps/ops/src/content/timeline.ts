@@ -33,6 +33,29 @@ export interface CameToUs {
   readonly passed: Passed | null;
   readonly told_problem: boolean;
   readonly new_lead: boolean;
+  /** The tasks it left Care; not given where only the call itself is read, as in a chat or a review. */
+  readonly led_to?: readonly { readonly group: string }[];
+  /** The visit it booked or moved; not given in the same places. */
+  readonly visit?: { readonly did: "booked" | "moved" } | null;
+}
+
+/** What came of a visit asked for on a call: on the call's line, and in its drawer. */
+const OF_VISIT = {
+  told_booked: { line: "told a demo is booked, and it isn’t", badge: "Demo not booked" },
+  told_moved: { line: "told a visit is moved, and it isn’t", badge: "Visit not moved" },
+  booked: { line: "booked a demo", badge: "Booked a demo" },
+  moved: { line: "moved a visit", badge: "Moved a visit" },
+};
+
+/**
+ * Which of them a call's words say: what they were told is so and is not, over all but a stop; then a problem they told
+ * us of, which has words of its own; then what was booked or moved. Null for none.
+ */
+function ofVisit({ result, told_problem, led_to = [], visit = null }: CameToUs): keyof typeof OF_VISIT | null {
+  if (result === "asked_not_to_be_called") return null;
+  for (const told of ["told_booked", "told_moved"] as const)
+    if (led_to.some(({ group }) => group === told)) return told;
+  return told_problem ? null : (visit?.did ?? null);
 }
 
 /** What a call to us was about; null where they only talked, or are new and to be called back, as every new lead is. */
@@ -102,13 +125,19 @@ export const timeline = {
   /** A call they made to us, and the drawer it opens. */
   callToUs: {
     what: (call: CameToUs) => {
+      const came = ofVisit(call);
+      if (came !== null) return `Called us, ${OF_VISIT[came].line}`;
       const about = toUs(call);
       return about === null ? "Called us" : `Called us, ${inLine(about)}`;
     },
     newLead: "New lead",
     title: "Call to us",
-    cameTo: (call: CameToUs) =>
-      isWithCare(call) ? "Passed to Care" : (toUs(call) ?? (call.new_lead ? "New lead" : RESULTS.done)),
+    ofVisit,
+    cameTo: (call: CameToUs) => {
+      const came = ofVisit(call);
+      if (came !== null) return OF_VISIT[came].badge;
+      return isWithCare(call) ? "Passed to Care" : (toUs(call) ?? (call.new_lead ? "New lead" : RESULTS.done));
+    },
     /** The call in a line or two, and that Care took it. */
     note: (text: string | null, passed: Passed | null) => {
       const said = (text ?? "").trim();
@@ -118,6 +147,7 @@ export const timeline = {
     },
     ledTo: "Led to",
     task: (name: string) => `Task, ${name}`,
+    visit: (type: string, when: string) => `${type}, ${when}`,
   },
   /** What came of a call to a number nobody had proved. */
   callAsk: {

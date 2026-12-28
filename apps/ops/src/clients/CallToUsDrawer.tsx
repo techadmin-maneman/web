@@ -1,5 +1,5 @@
 // A call they made to us (docs/decisions/0470-calls-to-us.md), read only, in the drawer its line on the Timeline opens
-// (./Timeline.tsx): what it came to, the tasks it led to, what it found out, and what was said, as ./CallDrawer.tsx has
+// (./Timeline.tsx): what it came to, the tasks and the visit it led to, what it found out, and what was said, as ./CallDrawer.tsx has
 // them for a call the assistant made.
 
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
@@ -8,10 +8,11 @@ import form from "@maneman/ui/forms.module.css";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { TextLink } from "@maneman/ui/TextLink";
 import { HUNG_UP } from "@rules/policy/calls.ts";
-import { tasks } from "../content.ts";
+import { clients, tasks } from "../content.ts";
 import { timeline } from "../content/timeline.ts";
 import { useAccess } from "../lib/access.ts";
 import { kindPath } from "../lib/task-links.ts";
+import { clientPath } from "../route.ts";
 import { FoundOut, Transcript } from "./CallDrawer.tsx";
 import { momentOf, noteToUs, type About, type Of } from "./timeline-words.ts";
 
@@ -32,7 +33,23 @@ function LedTo({ group, open }: Call["led_to"][number]) {
   );
 }
 
-function toneOf({ told_problem, new_lead, result }: Call): BadgeTone {
+/** The visit it booked or moved, as it stands, which leads to their Visits; one cancelled is not listed there. */
+function VisitLedTo({ visit, clientId }: { readonly visit: NonNullable<Call["visit"]>; readonly clientId: string }) {
+  const type = clients.visits.types[visit.type];
+  if (visit.cancelled) return timeline.visit.cancelled(type);
+  return (
+    <TextLink tight to={clientPath(clientId, "visits")}>
+      {copy.visit(type, momentOf(visit.starts_at))}
+    </TextLink>
+  );
+}
+
+const OF_VISIT = { told_booked: "error", told_moved: "error", booked: "done", moved: "done" } as const;
+
+function toneOf(call: Call): BadgeTone {
+  const { told_problem, new_lead, result } = call;
+  const came = copy.ofVisit(call);
+  if (came !== null) return OF_VISIT[came];
   if (told_problem && result !== "asked_not_to_be_called") return "attention";
   return result === "done" || (new_lead && result === "call_later") ? "done" : "neutral";
 }
@@ -48,6 +65,9 @@ export function CallToUsDrawer(props: { readonly call: Call; readonly about: Abo
         {call.led_to.map((task) => (
           <Fact key={task.group} term={copy.ledTo} details={<LedTo {...task} />} />
         ))}
+        {call.visit !== null && (
+          <Fact term={copy.ledTo} details={<VisitLedTo visit={call.visit} clientId={about.clientId} />} />
+        )}
         <Fact term={rows.when} details={momentOf(call.at)} />
         {call.seconds > 0 && <Fact term={rows.length} details={length(call.seconds)} />}
         {note !== "" && <Fact term={rows.note} details={note} />}
