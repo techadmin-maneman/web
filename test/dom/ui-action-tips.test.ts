@@ -15,6 +15,7 @@ let root: Root;
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   // jsdom has no popover: shown is an attribute here, which the label asks of itself as `:popover-open`.
   Reflect.set(HTMLElement.prototype, "showPopover", function (this: HTMLElement) {
     this.dataset.shown = "";
@@ -51,6 +52,7 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
   Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const icon = (at: 0 | 1): HTMLButtonElement => {

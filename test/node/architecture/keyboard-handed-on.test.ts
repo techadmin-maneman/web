@@ -49,6 +49,8 @@ const READS = [
   "packages/ui/CodeField.tsx",
   // What had it as a panel opened; as it closes, beside the shared question, whether it is in one closed under it.
   "packages/ui/useModal.ts",
+  // The words of the icon it is on, as they load: it is never moved.
+  "packages/ui/ActionTips.tsx",
   // A page just come to, whose heading is the one the page would give it to.
   "apps/ops/src/frame/Shell.tsx",
   // A box held while its drawer sends: the page moves nothing while it stands, and once it goes the drawer is first.

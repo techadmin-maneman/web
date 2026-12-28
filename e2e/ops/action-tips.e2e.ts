@@ -48,6 +48,32 @@ test("draws an action as its icon, its words its name", async ({ page }) => {
   await expect(tip(page)).toBeHidden();
 });
 
+test("shows the words of an action the pointer or the keyboard had reached before they came", async ({ page }) => {
+  let come: () => void = () => undefined;
+  await page.route(/\/ActionTips-[^/]*\.js$/, async (route) => {
+    await new Promise<void>((resolve) => {
+      come = resolve;
+    });
+    await route.continue();
+  });
+  await open(page);
+  await importing(page).hover();
+  await expect(tip(page)).toHaveCount(0);
+  come();
+  await expect(tip(page)).toHaveText(copy.importOne);
+
+  await page.reload();
+  await expect(importing(page)).not.toHaveAttribute("data-settling");
+  await page.mouse.move(2, 2);
+  await importing(page).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(importing(page)).toBeFocused();
+  await expect(tip(page)).toHaveCount(0);
+  come();
+  await expect(tip(page)).toHaveText(copy.importOne);
+});
+
 test("shows an action's words above it as the pointer rests, and takes them away on Escape", async ({ page }) => {
   await open(page);
   await importing(page).hover();
@@ -107,6 +133,8 @@ test.describe("under a finger", () => {
     await open(page);
     const box = await importing(page).boundingBox();
     if (box === null) throw new Error("Import is not drawn");
+    // The words load beside the page, and a press begun before them is only a press.
+    await expect(tip(page)).toBeAttached();
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const touch = await page.context().newCDPSession(page);
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });

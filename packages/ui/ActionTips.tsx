@@ -194,6 +194,16 @@ function follow(element: HTMLElement, held: boolean): () => void {
   };
   const handlers = [...pointerHandlers(label, hold, hide, held), ...otherHandlers(label, hide)];
   for (const [target, type, handler, capture] of handlers) target.addEventListener(type, handler, capture);
+  // Loaded beside the page, it may come after the pointer or the keyboard has: a finger's last tap is no pointer resting.
+  const focused = tipped(document.activeElement);
+  const pointed = matchMedia("(hover: hover)").matches
+    ? tipped([...document.querySelectorAll(":hover")].at(-1) ?? null)
+    : null;
+  if (focused?.matches(":focus-visible")) label.show(focused);
+  else if (pointed !== null)
+    hold.timer = setTimeout(() => {
+      label.show(pointed);
+    }, REST);
   return () => {
     hide();
     for (const [target, type, handler, capture] of handlers) target.removeEventListener(type, handler, capture);
