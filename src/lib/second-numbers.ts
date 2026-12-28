@@ -52,7 +52,7 @@ export const standingRecord = (db: D1Database, id: string): Promise<string | nul
     .bind(id)
     .first<string>("id");
 
-/** Whose the call to us `h` is while it is not settled: the record its number was let go by, else the one that has it. */
+/** Whose the call to us `h` is taken to be while it is not settled. */
 export const whoCalledSql = (h: string): string =>
   `IIF(${h}.let_go_by IS NULL, ${personOfNumberSql(`${h}.mobile_e164`)}, ${standingRecordSql(`${h}.let_go_by`)})`;
 

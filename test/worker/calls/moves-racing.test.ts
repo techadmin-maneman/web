@@ -45,7 +45,7 @@ beforeEach(async () => {
   theirs = await visit(PERSON, "service", "scheduled", FRIDAY_AT, IMRAN);
 });
 
-/** Somebody calls us from their number; what the provider hands back on that call. */
+/** Somebody calls us; what the provider hands back on that call. */
 async function rings(id: string): Promise<string> {
   await lineToUs().rings(id, MOBILE);
   const row = env.DB.prepare("SELECT id FROM calls_to_us WHERE provider_call_id = ?1").bind(id);

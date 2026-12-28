@@ -196,7 +196,7 @@ describe("on a call to us that is not settled", () => {
     await says("demo", SATURDAY);
   });
 
-  it("is the task of whoever has its number an hour on, and the same one once it is settled", async () => {
+  it("is a task an hour on, and the same one once it is settled", async () => {
     expect(await board(59)).toEqual([]);
     expect(await board(60)).toMatchObject([{ id: CALL, person: { id: PERSON } }]);
     await run("UPDATE calls_to_us SET settled_at = ?1, mobile_e164 = NULL, ask_at = NULL", iso(61));

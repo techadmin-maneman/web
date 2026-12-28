@@ -164,7 +164,7 @@ const RECORD_PLACES = {
   number_change: { table: "number_change_requests", city: cityOfItsClient },
   deletion_request: { table: "deletion_requests", city: cityOfItsClient },
   call: { table: "calls", city: cityOfItsClient },
-  // What was said yes to on a call, whose a call to us is by its number until it is settled.
+  // What was said yes to on a call, settled or not: its person's.
   call_yes: {
     table: `(SELECT c.id, c.person_id FROM calls c
       UNION ALL SELECT h.id, ${whoCalledSql("h")} FROM calls_to_us h WHERE h.settled_at IS NULL)`,
