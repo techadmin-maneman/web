@@ -174,6 +174,19 @@ describe("a call's kind in its flow", () => {
     expect([kinds.has("demo_booking"), kinds.has("calls_to_us")]).toEqual([true, false]);
   });
 
+  it("is not published as the one that answers our line, however the draft came by it", async () => {
+    await approveKind("calls_to_us", { finds: [WANTS] });
+    await change(OTHER);
+    await approve();
+    await env.DB.prepare(
+      `UPDATE flow_versions SET definition = json_set(definition, '$.steps[0].call_kind', 'calls_to_us')
+       WHERE flow_id = 'after' AND published_at IS NULL`,
+    ).run();
+    expect(await ring()).toMatchObject({ call_kind: "calls_to_us" });
+    expect(await faults()).toContainEqual({ check: "no_kind", step: "ring" });
+    expect(await hasDraft()).toBe(true);
+  });
+
   it("has to be chosen before the flow is published, once for all it asks", async () => {
     await env.DB.prepare(
       `UPDATE flow_versions SET definition = json_remove(definition, '$.steps[0].call_kind') WHERE flow_id = 'after'`,
