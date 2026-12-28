@@ -33,6 +33,7 @@ import { OpsButtonLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
+import { OnACallLine } from "../lib/on-a-call.tsx";
 import { whoWords } from "../lib/who.ts";
 import { dispatchPath } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -178,14 +179,15 @@ interface Listed {
 
 interface RowProps {
   readonly listed: Listed;
+  readonly personId: string;
   readonly onCode: OnCode;
   /** The reasons a closed consultation may be given; null where they are only shown. */
   readonly lost: ClientRecord["lost_reasons"] | null;
   readonly onOpen: OnOpen;
 }
 
-/** A visit's parts that act, as a desk's row and a phone's both draw them: its code, and its steps. */
-function partsOf({ listed, onCode, lost, onOpen }: RowProps) {
+/** What a desk's row and a phone's both draw of a visit: its code, its steps, and the call it was made on. */
+function partsOf({ listed, personId, onCode, lost, onOpen }: RowProps) {
   const { visit, when } = listed;
   const ahead = when !== "past";
   const opens = (step: Step) => (from: HTMLElement) => {
@@ -197,6 +199,7 @@ function partsOf({ listed, onCode, lost, onOpen }: RowProps) {
     enterCode: <EnterCodeButton visit={visit} onOpen={opens("code")} />,
     changes: ahead && <ChangeButtons visit={visit} onOpen={onOpen} />,
     code: <CodeLines visit={visit} onCode={onCode} />,
+    onACall: <OnACallLine marks={visit.on_a_call} personId={personId} className={styles.closedLine} />,
   };
 }
 
@@ -231,6 +234,7 @@ function VisitRow(props: RowProps) {
           {paidAhead(visit) && <CellDetail>{copy.prepaid}</CellDetail>}
           {isGoingAhead(visit) && <CellDetail>{copy.lostReason.goingAhead}</CellDetail>}
         </div>
+        {parts.onACall}
         <ClosedWithoutFollowUp visit={visit} />
         <ClosedEarlyLine visit={visit} />
         {!isGoingAhead(visit) && <LostReasonLine visit={visit} />}
@@ -262,6 +266,7 @@ function VisitLine(props: RowProps) {
           {visit.client_note !== null && (
             <span className={typeLook("secondary", styles.closedLine)}>{copy.clientNote(visit.client_note)}</span>
           )}
+          {parts.onACall}
           <ClosedWithoutFollowUp visit={visit} />
           <ClosedEarlyLine visit={visit} />
           <LostReasonLine visit={visit} />
@@ -326,6 +331,7 @@ export function Visits({
     <div className={styles.visits}>
       {record.visits.upcoming.length === 0 && <NothingBooked record={record} booking={booking} />}
       <VisitRecords
+        personId={record.id}
         visits={record.visits}
         name={record.name}
         onCode={onCode}
@@ -394,12 +400,14 @@ const COLUMNS: readonly Column<Listed>[] = copy.columns.map((label, at) => ({
 
 /** Every visit in one table, or a phone's list: those past their day and not closed, which ops close by hand; those to come; then done. */
 export function VisitRecords({
+  personId,
   visits,
   name,
   onCode,
   onChanged,
   lostReasons = null,
 }: {
+  personId: string;
   visits: ClientRecord["visits"];
   /** Whose visits they are, as the panels that change one name them. */
   name: string;
@@ -427,7 +435,7 @@ export function VisitRecords({
         {phone ? (
           <ListRows inPanel>
             {view.shown.map((listed) => (
-              <VisitLine key={listed.visit.id} listed={listed} {...opening} />
+              <VisitLine key={listed.visit.id} listed={listed} personId={personId} {...opening} />
             ))}
           </ListRows>
         ) : (
@@ -443,7 +451,7 @@ export function VisitRecords({
               </thead>
               <tbody>
                 {view.shown.map((listed) => (
-                  <VisitRow key={listed.visit.id} listed={listed} {...opening} />
+                  <VisitRow key={listed.visit.id} listed={listed} personId={personId} {...opening} />
                 ))}
               </tbody>
             </Table>

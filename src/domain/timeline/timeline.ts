@@ -77,14 +77,17 @@ const NOTES = `SELECT id, written_at AS at, written_by, body FROM staff_notes
 export async function timelineOf(
   db: D1Database,
   personId: string,
-  taskGroups: readonly TaskGroup[],
+  {
+    taskGroups,
+    ...asOf
+  }: { readonly taskGroups: readonly TaskGroup[]; readonly now: Date; readonly lapseDays: number },
 ): Promise<TimelineLine[]> {
   const read = <Row>(sql: string) => rowsOf<Row>(db, sql, personId);
   const kinds = await Promise.all([
     visitLines(db, personId),
     contactLines(db, personId),
     callLines(db, personId),
-    callsToUsLines(db, personId),
+    callsToUsLines(db, personId, asOf),
     askLines(db, personId),
     flowMessageLines(db, personId),
     chatLines(db, personId),

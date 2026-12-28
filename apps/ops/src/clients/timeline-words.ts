@@ -154,19 +154,14 @@ function paymentSaid(line: Of<"payment">): Said {
 export const noteOf = ({ result, text }: Of<"call">): string | null =>
   result === "asked_not_to_be_called" ? copy.call.stopped : text;
 
-/** The same of a call they made to us. One that left Care a task has stopped nothing: that is theirs to ask about. */
-export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): string =>
-  result === "asked_not_to_be_called" && led_to.length === 0 ? copy.call.stopped : copy.callToUs.note(text, passed);
+/** What they were told is so and is not: a task a stop does not clear, as they wait for what they were told. */
+const TOLD: ReadonlySet<string> = new Set(["told_booked", "told_moved"]);
 
-/** Given; withdrawn, where they had given it before; or never given. */
-function consentState(
-  { granted, purpose, at }: Of<"consent">,
-  lines: readonly Line[],
-): "given" | "withdrawn" | "not_given" {
-  if (granted) return "given";
-  const before = lines.find((each) => each.kind === "consent" && each.purpose === purpose && each.at < at);
-  return before?.kind === "consent" && before.granted ? "withdrawn" : "not_given";
-}
+/** The same of a call they made to us. One that left Care any other task has stopped nothing: that is theirs to ask about. */
+export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): string =>
+  result === "asked_not_to_be_called" && led_to.every(({ group }) => TOLD.has(group))
+    ? copy.call.stopped
+    : copy.callToUs.note(text, passed);
 
 function saidOf(line: Line, about: About): Said {
   const followUp = about.isLead ? "follow-up" : null;
@@ -225,7 +220,7 @@ function saidOf(line: Line, about: About): Said {
     case "consent":
       return {
         ...{ icon: ACTION_ICONS.fileCheck, opens: "consents" },
-        what: copy.consent[consentState(line, about.lines)](clients.consents.purposes[line.purpose]),
+        what: copy.consent[line.state](clients.consents.purposes[line.purpose]),
         text: line.source === null ? null : clients.consents.sources[line.source],
       };
     case "note":
@@ -239,9 +234,10 @@ function saidOf(line: Line, about: About): Said {
 /** What they are called where a word is enough: their first name, where we have one. */
 export const shortOf = (called: string): string => (/\p{L}/u.test(called) ? firstNameOf(called) : called);
 
-/** The client by their first name, staff and technicians by theirs; nothing for what nobody we can name did. */
+/** The client by their first name, staff and technicians by theirs, our assistant; nothing for what nobody we can name did. */
 function byOf({ side, name }: Line["by"], called: string): string | undefined {
   if (side === "client") return shortOf(called);
+  if (side === "assistant") return shell.assistant;
   if (name === null) return undefined;
   return side === "staff" ? staffName(name) : name;
 }

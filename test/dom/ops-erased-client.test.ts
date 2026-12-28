@@ -47,6 +47,7 @@ const visit = (changes: Partial<ClientVisit>): ClientVisit => ({
   going_ahead: null,
   discount_code: null,
   price_open: false,
+  on_a_call: { booked: null, moved: null },
   requested_code: null,
   pay_at_visit: null,
   proposed_move: null,

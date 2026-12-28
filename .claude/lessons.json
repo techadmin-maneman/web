@@ -9547,6 +9547,20 @@
    "added": "2026-12-28",
    "ref": "e2e/ops/action-tips.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M798",
+   "class": "logic",
+   "triggers": [
+    "data",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a record of what went wrong for somebody (told what is not so, a miss, a stop), shown after its task has gone: it is read by the same rule as the task, so once anybody has put it right, by whatever way, it is no longer said",
+   "source": "#1217 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/what-a-call-came-to.test.ts",
+   "automate": "test"
   }
  ]
 }

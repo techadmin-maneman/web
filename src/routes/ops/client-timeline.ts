@@ -4,6 +4,7 @@
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { LED_TO } from "../../domain/calls/call-tasks.ts";
+import { TOLD_LATE } from "../../domain/calls/came-of-calls.ts";
 import { callTranscript } from "../../domain/timeline/call-lines.ts";
 import { LEAD_SOURCES, ORDER_EVENTS, STAGE_EVENTS, TIMELINE_SIDES, VISIT_EVENTS } from "../../domain/timeline/lines.ts";
 import { REFUND_REASONS } from "../../domain/money/custom-order-refunds.ts";
@@ -13,11 +14,12 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { groupsSeenOf } from "../../http/task-board.ts";
 import { VOICES } from "../../policy/call-kinds.ts";
 import { ASK_OUTCOMES, TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
-import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
+import { CONSENT_PURPOSES, CONSENT_SOURCES, CONSENT_STATES } from "../../policy/consents.ts";
 import { ASK_TYPES } from "../../policy/flow-asks.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
@@ -35,7 +37,7 @@ const line = {
     .strict()
     .openapi({
       description:
-        "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name.",
+        "Whose it was: the client; a member of staff, by e-mail; a technician, by name; our assistant, on a call; or nobody we can name.",
     }),
 };
 
@@ -82,9 +84,17 @@ const TimelineLineSchema = z
         kind: z.literal("call_to_us"),
         ...toldToUsFields,
         found,
-        led_to: z.array(z.object({ group: z.enum(LED_TO), open: z.boolean() }).strict()).openapi({
+        led_to: z.array(z.object({ group: z.enum([...LED_TO, ...TOLD_LATE]), open: z.boolean() }).strict()).openapi({
           description: "The tasks it left Care, each open while what the call asked for is still to be done.",
         }),
+        visit: z
+          .union([
+            z
+              .object({ did: z.enum(["booked", "moved"]), type: visitType, starts_at: instant, cancelled: z.boolean() })
+              .strict(),
+            z.null(),
+          ])
+          .openapi({ description: "The visit it booked, else the one it moved, as it stands now; null for neither." }),
       })
       .strict(),
     z
@@ -210,7 +220,8 @@ const TimelineLineSchema = z
         ...line,
         kind: z.literal("consent"),
         purpose: z.enum(CONSENT_PURPOSES),
-        granted: z.boolean(),
+        granted: z.boolean().openapi({ description: "For a page loaded before state was answered, which reads it." }),
+        state: z.enum(CONSENT_STATES).openapi({ description: "withdrawn takes back a yes; a first no is not_given." }),
         source: z.union([z.enum(CONSENT_SOURCES), z.null()]),
       })
       .strict(),
@@ -271,6 +282,8 @@ export function registerOpsClientTimeline(app: App): void {
   app.openapi(timelineRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
-    return c.json({ lines: await timelineOf(c.env.DB, id, await groupsSeenOf(c, id)) }, 200);
+    const [taskGroups, inputs] = await Promise.all([groupsSeenOf(c, id), opsInputs(c)]);
+    const look = { taskGroups, now: c.var.deps.now(), lapseDays: inputs.taskLapseDays };
+    return c.json({ lines: await timelineOf(c.env.DB, id, look) }, 200);
   });
 }

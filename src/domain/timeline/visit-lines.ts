@@ -11,6 +11,7 @@ import {
   newest,
   NO_STAGE,
   NOBODY,
+  ON_A_CALL,
   rowsOf,
   staff,
   technician,
@@ -32,6 +33,8 @@ const VISITS = `SELECT a.id, a.type, a.status, a.window_start, COALESCE(a.first_
       WHERE b.subject_kind = 'person' AND b.subject_id IN ${recordsOfSql("?1")} AND b.action = 'visit.book'
         AND h.appointment_id = a.id ORDER BY b.at LIMIT 1) AS booked_by,
     (SELECT h.booked_from FROM slot_holds h WHERE h.appointment_id = a.id ORDER BY h.created_at LIMIT 1) AS booked_from,
+    EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.call_id IS NOT NULL
+      AND h.moves_appointment_id IS NULL AND h.state = 'booked') AS booked_on_call,
     o.ended_at, o.outcome, o.closed_by, o.close_reason,
     (SELECT t.name FROM technicians t WHERE t.id = a.technician_id) AS technician,
     EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id AND n.closed_at IS NOT NULL) AS not_home,
@@ -49,6 +52,7 @@ interface VisitRow {
   readonly booked_for: string;
   readonly booked_by: string | null;
   readonly booked_from: string | null;
+  readonly booked_on_call: number;
   readonly ended_at: string | null;
   readonly outcome: string | null;
   /** Staff who closed it by hand, and why. */
@@ -67,7 +71,8 @@ function endOf(row: VisitRow): "done" | "partial" | "not_home" | "ended" | null 
 }
 
 /** Ours with no entry of who, as a fit a technician books at the door, is by nobody we can name. */
-function bookedBy({ booked_by: by, booked_from: from }: VisitRow): TimelineBy {
+function bookedBy({ booked_by: by, booked_from: from, booked_on_call: onCall }: VisitRow): TimelineBy {
+  if (onCall === 1) return ON_A_CALL;
   if (by !== null) return staff(by);
   return from === "ops" ? NOBODY : CLIENT;
 }
@@ -97,10 +102,11 @@ function linesOfVisit(row: VisitRow): TimelineLine[] {
 
 /** The client's own moves and every cancel, and the moves ops made of the start, not of the technician alone. */
 const CHANGES = `SELECT c.id, c.created_at AS at, a.id AS visit_id, a.type, iif(c.kind = 'moved', 'moved', 'cancelled') AS event,
-    c.was_start, c.now_start, c.cancelled_by AS "by", c.cancel_reason AS text
+    c.was_start, c.now_start, c.cancelled_by AS "by", c.cancel_reason AS text,
+    EXISTS (SELECT 1 FROM slot_holds h WHERE h.id = c.hold_id AND h.call_id IS NOT NULL) AS on_call
   FROM visit_changes c JOIN appointments a ON a.id = c.appointment_id WHERE c.person_id = ?1
   UNION ALL
-  SELECT d.id, d.created_at, a.id, a.type, 'moved', d.was_start, d.now_start, d.actor, NULL
+  SELECT d.id, d.created_at, a.id, a.type, 'moved', d.was_start, d.now_start, d.actor, NULL, 0
   FROM dispatch_moves d JOIN appointments a ON a.id = d.appointment_id
   WHERE a.person_id = ?1 AND d.was_start <> d.now_start ${newest("2")}`;
 
@@ -114,7 +120,13 @@ interface ChangeRow {
   readonly now_start: string | null;
   readonly by: string | null;
   readonly text: string | null;
+  readonly on_call: number;
 }
+
+const changedBy = ({ by, on_call: onCall }: ChangeRow): TimelineBy => {
+  if (onCall === 1) return ON_A_CALL;
+  return by === null ? CLIENT : staff(by);
+};
 
 export async function visitLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
   const [visits, changes] = await Promise.all([
@@ -123,9 +135,10 @@ export async function visitLines(db: D1Database, personId: string): Promise<Time
   ]);
   return [
     ...visits.flatMap(linesOfVisit),
-    ...changes.map(({ by, was_start, now_start, ...change }) => ({
-      ...{ ...change, kind: "visit" as const, by: by === null ? CLIENT : staff(by) },
-      ...{ start: now_start ?? was_start, was_start: now_start === null ? null : was_start },
+    ...changes.map((row) => ({
+      ...{ id: row.id, at: row.at, visit_id: row.visit_id, type: row.type, event: row.event, text: row.text },
+      ...{ kind: "visit" as const, by: changedBy(row) },
+      ...{ start: row.now_start ?? row.was_start, was_start: row.now_start === null ? null : row.was_start },
     })),
   ];
 }

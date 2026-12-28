@@ -538,8 +538,27 @@ describe("GET /api/clients/{id}/timeline", () => {
     await aConsent(PERSON, { purpose: "photos_marketing", granted: 1, created_at: "2026-09-01T05:00:00.000Z" });
     await aConsent(PERSON, { purpose: "photos_marketing", granted: 0, created_at: "2026-09-02T05:00:00.000Z" });
     await aNote("Old.", "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
-    expect((await of("consent")).map(({ granted }) => granted)).toEqual([false, true]);
+    expect((await of("consent")).map(({ granted, state }) => [granted, state])).toEqual([
+      [false, "withdrawn"],
+      [true, "given"],
+    ]);
     expect(await of("note")).toEqual([]);
+  });
+
+  it("calls a first no not given, and one after a yes withdrawn, however far back the yes, as the Consents tab does", async () => {
+    const answer = async (granted: 0 | 1, day: string) => {
+      await aConsent(PERSON, { purpose: "whatsapp_visits", granted, created_at: `2026-09-${day}T05:00:00.000Z` });
+      const { consents } = await (
+        await request(ops, `/api/clients/${PERSON}/consents`)
+      ).json<{ consents: { purpose: string; state: string }[] }>();
+      const [line] = await of("consent");
+      return [line?.state, consents.find(({ purpose }) => purpose === "whatsapp_visits")?.state];
+    };
+    expect(await answer(0, "01")).toEqual(["not_given", "not_given"]);
+    expect(await answer(0, "02")).toEqual(["not_given", "not_given"]);
+    expect(await answer(1, "03")).toEqual(["given", "given"]);
+    expect(await answer(0, "04")).toEqual(["withdrawn", "withdrawn"]);
+    expect(await answer(0, "05")).toEqual(["withdrawn", "withdrawn"]);
   });
 
   it("calls a custom order by the name its hair patch is sold under, not its code", async () => {

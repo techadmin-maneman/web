@@ -417,6 +417,9 @@ export const REMEDY_PAST_LIMIT = "gave {name} a remedy past the limit";
 /** One discount code made, where a batch of them is several. */
 export const ONE_CODE_MADE = "made discount code {name}";
 
+/** A demo the assistant booked: it books nothing else on a call. */
+export const DEMO_BOOKED_ON_A_CALL = "booked a demo for {name} on a call";
+
 /** A client's own data, which their sentence never names after their name. */
 export const OWN_DATA_EXPORTED = "exported their data";
 
@@ -698,7 +701,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "booking.give_back": "released an unpaid booking for {name}",
   "booking.link_resend": "sent a payment link to {name} again",
   "visit.book": "booked a visit for {name}",
-  "visit.move": "moved a visit for {name}",
+  "visit.move": "moved a visit for {name} on a call",
   "visit.move_accepted": "accepted a new day for {name}",
   "visit.cancel": "cancelled a visit for {name}",
   "visit.close": "closed a visit by hand for {name}",

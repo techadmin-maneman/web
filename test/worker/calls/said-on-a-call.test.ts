@@ -248,9 +248,9 @@ describe("somebody erased or merged between the look and the write", () => {
 
 describe("the Timeline", () => {
   const told = async () =>
-    (await timelineOf(env.DB, PERSON, []))
+    (await timelineOf(env.DB, PERSON, { taskGroups: [], now: NOW, lapseDays: 30 }))
       .filter((line) => line.kind === "consent")
-      .map((line) => [line.granted, (Date.parse(line.at) - NOW.getTime()) / 1000]);
+      .map((line) => [line.state === "given", (Date.parse(line.at) - NOW.getTime()) / 1000]);
   const word = (granted: boolean, seconds: number) => {
     const said = { callId: "none", personId: PERSON, requestId: "r", now: at(seconds) };
     return env.DB.batch((granted ? agreedOnCall : refusedOnCall)(env.DB, said));
@@ -279,7 +279,7 @@ describe("the Timeline", () => {
 
   it("tells every one given elsewhere", async () => {
     for (const seconds of [1, 2]) {
-      await aConsent(PERSON, { purpose: "contact", granted: 1, created_at: at(seconds).toISOString() });
+      await aConsent(PERSON, { purpose: "whatsapp_visits", granted: 1, created_at: at(seconds).toISOString() });
     }
     expect(await told()).toHaveLength(2);
   });

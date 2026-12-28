@@ -35,3 +35,7 @@ have it moved before they hang up, by the rules the app moves one by ([ADR 0046]
 - A call to us that is not settled shows its task an hour after the yes. As a rule it is settled in minutes, and shows it then.
 - A move waiting to be booked has another time asked for passed to Care. It waits seconds, as a rule.
 - Two moves asked for in the same millisecond leave the visit where the last to land puts it.
+- The console says which call booked a visit, whatever was changed since, and which moved it to where it is, until anybody moves it
+  again. Both lead to the call on the client's Timeline, and the call to the visit or to Care's task. The client's app is told of neither.
+- A consent refused is withdrawn only where it took back a yes, however old, or the yes news of launches read as; a first no said on
+  a call or anywhere else is not given.

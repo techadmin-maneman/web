@@ -25,6 +25,7 @@ import { boardCities } from "../cities/cities.ts";
 import { boardDrives, driveFacts } from "./board-drives.ts";
 import type { JobRules } from "./day-drives.ts";
 import { leaveBetween } from "./leave.ts";
+import { CALL_MARKS, callMarksIn, type CallMarks } from "../visits/call-marks.ts";
 import { boardProposalOf, openProposalJson, type BoardProposedMove } from "../visits/open-proposals.ts";
 import { tierOf } from "../../config/visit-types.ts";
 import { statusIn, VISIT_LIVE, VISIT_ON_THE_BOARD } from "../../config/statuses.ts";
@@ -89,6 +90,7 @@ interface Block extends Visit {
    * technician outside the caller's cities.
    */
   readonly drive_minutes: number | null;
+  readonly on_a_call: CallMarks;
 }
 
 interface BoardDay {
@@ -203,7 +205,7 @@ const BOARD_JOBS = `
                 AND b.valid_from <= ${indiaDateSql("a.window_start")}
               ORDER BY b.valid_from DESC LIMIT 1), 0) AS free,
     ${landed("check_in")} AS checked_in, ${landed("start")} AS started, ${landed("outcome")} AS closed,
-    ${openProposalJson("a")} AS proposal
+    ${openProposalJson("a")} AS proposal, ${CALL_MARKS} AS call_marks
   FROM appointments a LEFT JOIN people p ON p.id = a.person_id
   LEFT JOIN technicians t ON t.id = a.technician_id
   LEFT JOIN addresses d ON d.person_id = a.person_id AND d.replaced_at IS NULL
@@ -397,6 +399,7 @@ interface BoardJobRow {
   closed: number;
   /** The open move proposal, as openProposalJson writes it; null for none. */
   proposal: string | null;
+  call_marks: string;
   technician_draft: number;
 }
 
@@ -459,6 +462,7 @@ function blockOf(job: BoardJobRow, about: AboutTheVisit, noticeInForce: number, 
     proposal: about.proposal,
     draft: job.technician_draft === 1,
     drive_minutes: about.drive,
+    on_a_call: callMarksIn(job.call_marks),
   };
 }
 

@@ -2,6 +2,7 @@
 // they switch in the app stand. Consents are written in src/domain/privacy/consents.ts.
 
 import { waitsAgreedAt } from "../booking/city-waitlist.ts";
+import { takesBackSql } from "./consent-taken-back.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { CONSENT_PURPOSES, type ConsentPurpose, type ConsentSource } from "../../policy/consents.ts";
 import { STREET_MAX, zohoText } from "../../lib/zoho-text.ts";
@@ -272,6 +273,8 @@ interface ConsentRecord extends ConsentState {
    * (docs/decisions/0094-where-a-consent-was-given.md).
    */
   readonly source: ConsentSource | null;
+  /** Whether that switch took back a yes: a first no takes back none. */
+  readonly takesBack: boolean;
 }
 
 /**
@@ -284,8 +287,8 @@ export async function consentRecordsOf(db: D1Database, personId: string): Promis
   const placeholders = CONSENT_PURPOSES.map((_, index) => `?${String(index + 2)}`).join(", ");
   const rows = await db
     .prepare(
-      `SELECT purpose, granted, notice_version, created_at, source FROM consents
-       WHERE person_id = ?1 AND purpose IN (${placeholders}) ORDER BY created_at, rowid`,
+      `SELECT purpose, granted, notice_version, created_at, source, granted = 0 AND ${takesBackSql("c")} AS takes_back
+       FROM consents c WHERE person_id = ?1 AND purpose IN (${placeholders}) ORDER BY created_at, rowid`,
     )
     .bind(personId, ...CONSENT_PURPOSES)
     .all<{
@@ -294,6 +297,7 @@ export async function consentRecordsOf(db: D1Database, personId: string): Promis
       notice_version: string;
       created_at: string;
       source: ConsentSource | null;
+      takes_back: number;
     }>();
   const latest = new Map(rows.results.map((row) => [row.purpose, row]));
   return CONSENT_PURPOSES.map((purpose) => {
@@ -304,6 +308,7 @@ export async function consentRecordsOf(db: D1Database, personId: string): Promis
       since: row?.created_at ?? null,
       noticeVersion: row?.notice_version ?? null,
       source: row?.source ?? null,
+      takesBack: row?.takes_back === 1,
     };
   });
 }

@@ -4,12 +4,12 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { usageChoiceOf } from "../../domain/analytics/usage-choice.ts";
-import { standingConsentsOf, type ConsentState } from "../../domain/clients/profile.ts";
+import { standingConsentsOf } from "../../domain/clients/profile.ts";
 import type { App } from "../../http/context.ts";
 import { refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
+import { CONSENT_PURPOSES, CONSENT_SOURCES, CONSENT_STATES, consentStateOf } from "../../policy/consents.ts";
 import { clientId, unknownClient } from "../schemas/clients.ts";
 
 const ClientConsentsSchema = z
@@ -18,9 +18,9 @@ const ClientConsentsSchema = z
       z
         .object({
           purpose: z.enum(CONSENT_PURPOSES),
-          state: z.enum(["given", "withdrawn", "not_given"]).openapi({
+          state: z.enum(CONSENT_STATES).openapi({
             description:
-              "not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for.",
+              "not_given until the client first switches it on, a first no included; withdrawn once they take a yes back. News of launches is given too while an earlier consent would tell them of one in the city they wait for.",
           }),
           notice_version: z
             .union([z.string(), z.null()])
@@ -57,12 +57,6 @@ const ClientConsentsSchema = z
   })
   .strict()
   .openapi("ClientConsents");
-
-/** A purpose as the console shows it: given, never given, or given and then withdrawn. */
-function consentStateOf(consent: ConsentState): "given" | "not_given" | "withdrawn" {
-  if (consent.granted) return "given";
-  return consent.since === null ? "not_given" : "withdrawn";
-}
 
 const consentsRoute = opsRoute({
   method: "get",

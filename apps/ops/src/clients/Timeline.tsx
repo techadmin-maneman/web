@@ -14,6 +14,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeline as copy } from "../content/timeline.ts";
+import { callAsked, forgetCall } from "./call-asked.ts";
 import { CallDrawer } from "./CallDrawer.tsx";
 import { CallToUsDrawer } from "./CallToUsDrawer.tsx";
 import { clientsApi } from "./clients-api.ts";
@@ -31,6 +32,7 @@ function kindOf({ kind }: Line): Kind {
 }
 
 type Call = Of<"call"> | Of<"call_to_us">;
+const isCall = (line: Line): line is Call => line.kind === "call" || line.kind === "call_to_us";
 
 function daysOf(shown: readonly Line[], about: About, onCall: (call: Call) => void): TimelineDay[] {
   const days = Map.groupBy(shown, (line) => indiaDate(line.at));
@@ -38,7 +40,7 @@ function daysOf(shown: readonly Line[], about: About, onCall: (call: Call) => vo
     ...{ key: day, heading: headingOf(day, about.today) },
     lines: lines.map((line) => {
       const drawn = drawnOf(line, about);
-      if (line.kind !== "call" && line.kind !== "call_to_us") return drawn;
+      if (!isCall(line)) return drawn;
       return {
         ...drawn,
         onOpen: () => {
@@ -53,10 +55,14 @@ function Story({ about }: { readonly about: About }) {
   const { lines } = about;
   const [kind, setKind] = useState<Kind>("all");
   const [parts, setParts] = useState(1);
-  const [call, setCall] = useState<Call | null>(null);
+  const [call, setCall] = useState<Call | null>(() => {
+    const asked = callAsked();
+    return lines.filter(isCall).find(({ id }) => id === asked) ?? null;
+  });
   const log = useRef<HTMLDivElement>(null);
   const closeCall = () => {
     setCall(null);
+    forgetCall();
   };
   const counts = KINDS.map((each) => ({
     ...{ kind: each, name: copy.kinds[each] },

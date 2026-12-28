@@ -25,6 +25,7 @@ import { BEGUN, UNTOLD_REASONS } from "../../policy/dispatch.ts";
 import { PAYMENT_BADGES } from "../../policy/job-visibility.ts";
 import { ProposedMoveSchema } from "../schemas/visits.ts";
 import { WindowHoursSchema } from "../schemas/booking.ts";
+import { CallMarksSchema } from "../schemas/call-marks.ts";
 
 /** An open proposal as the board places it: the client's own view of it, with its technician and its start. */
 const BoardProposedMoveSchema = ProposedMoveSchema.extend({
@@ -119,6 +120,7 @@ const BlockSchema = z
         "the day's first. Null for the day's first where the technician's home has no pin, or they are outside the " +
         "caller's cities.",
     }),
+    on_a_call: CallMarksSchema,
   })
   .strict()
   .openapi("DispatchBlock");
