@@ -4,13 +4,17 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { canPassToCare } from "../../../src/domain/calls/call-rules.ts";
+import { callKind, newestOf } from "../../../src/domain/calls/call-kinds.ts";
 import { checkAgents } from "../../../src/domain/calls/checking-agents.ts";
 import { agentRows, keepAgents } from "../../../src/domain/calls/keeping-agents.ts";
+import { tryKind } from "../../../src/domain/calls/placing-tries.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CALL_RULES } from "../../../src/policy/call-rules.ts";
+import { createStubCalling } from "../../../src/providers/calling/stub.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { approve, madeUpAgents } from "./made-up-agents.ts";
+import { LINES, MOBILE, NEHA, staffed } from "./trying-a-kind.ts";
 
 const TO_US = "calls_to_us";
 const CARE = "+919810000081";
@@ -81,4 +85,37 @@ it("are what the daily look holds it against, where they changed since and it wa
   if (agent === undefined) throw new Error("there is no agent");
   agent.live = "somebody else's words";
   expect((await checkAgents(keeping(24 * 60), null)).found).toEqual([{ kind: TO_US, found: "edited" }]);
+});
+
+it("are what a test call of the kind is made with, told of its person as a call to us is", async () => {
+  await staffed(NEHA, MOBILE);
+  await sets(OTHER);
+  const words = { opening_en: "Hello.", opening_hi: "नमस्ते।", brief: "Ask one thing.", voice: "asha" } as const;
+  await approve(TO_US, { ...words, scorecard: LINES, never: ["Say a price"], told: ["first_name"] });
+  // The draft it came with is behind the one approved now.
+  await env.DB.prepare("DELETE FROM call_kind_versions WHERE kind_id = ?1 AND approved_at IS NULL").bind(TO_US).run();
+  const kind = await callKind(env.DB, TO_US);
+  if (kind === null) throw new Error("no such kind");
+  const told: string[] = [];
+  const provider = {
+    ...{ ...createStubCalling(), name: "sparrow" },
+    placeTry: ({ about }: { readonly about: string }) => {
+      told.push(about);
+      return Promise.resolve({ state: "placed", id: "call-1" } as const);
+    },
+  };
+  const asked = { id: "one", kind: TO_US, team: kind.team, revision: newestOf(kind).revision };
+  const rung = await tryKind(
+    {
+      ...{ db: env.DB, provider, keeper: line.keeper, settings: { allowlist: [] }, log: createLogger() },
+      ...{ times: { opens: 0, closes: 24 * 60 }, pause: () => Promise.resolve(), clock: () => NOW },
+    },
+    { ...asked, caller: "calls_to_us_1", to: NEHA, language: "en" },
+    { actor: { kind: "staff", id: NEHA }, requestId: "made-up", now: NOW },
+  );
+  expect(rung).toEqual({ state: "calling" });
+  expect(told[0]).toMatch(/^We know who is calling/);
+  const saved = [...line.agents.values()].flatMap(({ versions }) => [...versions.values()]);
+  expect(JSON.stringify(saved)).toContain(OTHER);
+  expect(await sent()).toMatchObject({ care_number: CARE });
 });
