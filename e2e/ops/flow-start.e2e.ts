@@ -103,9 +103,10 @@ test("in a start's row, names its box by the row, says who starts then too, and 
   await change(drawer, copy.when).click();
   const box = find(drawer);
   await expect(box).toHaveAccessibleName(copy.when);
-  await expect(box).toHaveAccessibleDescription(startWords.too(["After the demo"]));
+  const now = `${EDITING.now} A demo is done, once a visit`;
+  await expect(box).toHaveAccessibleDescription(`${now} ${startWords.too(["After the demo"])}`);
   await box.fill("cancel");
-  await expect(box).toHaveAccessibleDescription("");
+  await expect(box).toHaveAccessibleDescription(now);
   await box.press("Escape");
   await expect(starts(drawer)).toHaveCount(0);
   await expect(box).toHaveValue("cancel");
@@ -145,14 +146,14 @@ test("is only for people of each kind chosen, each box offering what may be true
   await expect(drawer).toContainText(copy.wrong.who);
   // The empty one is marked, not the first.
   await expect(second).toHaveAttribute("aria-invalid", "true");
-  await expect(second).toHaveAccessibleDescription(copy.wrong.who);
-  await expect(drawer.getByLabel(copy.onlyFor)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(second).toHaveAccessibleDescription(`${copy.wrong.who} ${EDITING.now} ${startWords.cameBy(LINK.name)}`);
+  await expect(drawer.getByLabel(copy.onlyFor, { exact: true })).not.toHaveAttribute("aria-invalid", "true");
   await second.selectOption(AUDIENCE.lead);
   await button(drawer, EDITING.save).click();
   await expect(change(drawer, copy.onlyFor)).toBeFocused();
   await change(drawer, copy.onlyFor).click();
   await button(drawer, editing.removeAsk).first().click();
-  await drawer.getByLabel(copy.onlyFor).selectOption(flowPage.everyone);
+  await drawer.getByLabel(copy.onlyFor, { exact: true }).selectOption(flowPage.everyone);
   await button(drawer, EDITING.save).click();
   await expect(drawer).toContainText(flowPage.everyone);
   expect(sent.map((kept) => kept.definition.only_for)).toEqual([[{ came_by: LINK.id }, "lead"], []]);

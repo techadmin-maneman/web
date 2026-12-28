@@ -169,7 +169,7 @@ test("never saves a name typed and not chosen, nor the city they were in for it"
   await expect(dialog(page).getByRole("alert")).toHaveText(copy.errors.city);
   // The box is marked, and read out with why.
   await expect(box(page)).toHaveAttribute("aria-invalid", "true");
-  await expect(box(page)).toHaveAccessibleDescription(copy.errors.city);
+  await expect(box(page)).toHaveAccessibleDescription(`${copy.errors.city} ${EDITING.now} Mumbai`);
   await option(page, "Jaipur").click();
   // Typed in again, what was chosen is chosen no more.
   await box(page).fill("Jaipu");

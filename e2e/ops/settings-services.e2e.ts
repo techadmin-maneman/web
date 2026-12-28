@@ -18,6 +18,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { DISMISS, states, withoutRetry } from "../../packages/ui/words.ts";
+import { drawerNamed, saveIn } from "./form-drawer.ts";
 
 const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
@@ -66,7 +67,7 @@ test.describe("the consultation and the late fees", () => {
 
     await dialogBox(page, packagesCopy.price.amount).fill("4500");
     const request = posted(page, "/api/prices");
-    await fees.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await request).postDataJSON()).toEqual({
       item: "late_fee_first_fit",
       tier: "standard",
@@ -80,8 +81,9 @@ test.describe("the consultation and the late fees", () => {
     await open(page, "/settings/services", { "POST /api/prices": fails(400, "invalid_request", ["valid_from"]) });
     const consultation = panel(page, settingsCopy.services.consultation);
     await change(consultation, settingsCopy.services.rows.price).click();
-    await consultation.getByRole("button", { name: EDITING.save }).click();
-    await expect(consultation.getByRole("alert")).toHaveText(packagesCopy.errors.valid_from);
+    await dialogBox(page, packagesCopy.price.amount).fill("500");
+    await saveIn(page).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(packagesCopy.errors.valid_from);
     await expect(dialogBox(page, packagesCopy.price.amount)).toBeVisible();
   });
 
@@ -153,7 +155,7 @@ test.describe("the consultation and the late fees", () => {
     });
     const fees = panel(page, settingsCopy.services.lateFees);
     await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
-    const save = fees.getByRole("button", { name: EDITING.save });
+    const save = saveIn(page);
     const [figure, gst] = [dialogBox(page, packagesCopy.price.amount), dialogBox(page, packagesCopy.price.gst)];
     await gst.fill("");
     await save.click();
@@ -230,8 +232,9 @@ test.describe("the consultation and the late fees", () => {
     await expect(shown(ownPatch, copy.rows.length)).toContainText("1 h 15 min");
 
     await change(ownPatch, copy.rows.price).click();
+    await dialogBox(page, packagesCopy.price.amount).fill("1300");
     const price = posted(page, "/api/prices");
-    await ownPatch.getByRole("button", { name: EDITING.save }).click();
+    await saveIn(page).click();
     expect((await price).postDataJSON()).toMatchObject({ item: "service", tier: "own_patch", gst_percent: 18 });
   });
 });
@@ -244,9 +247,7 @@ test.describe("the packages", () => {
   // A package's record opens in the drawer beside the list, as every other record's does; it was a panel beneath it.
   const opened = async (page: Page, name: string) => {
     await page.getByRole("button", { name: packagesCopy.open(name), exact: true }).click();
-    const record = recordOf(page, name);
-    await expect(record).toBeVisible();
-    return record;
+    return drawerNamed(page, name);
   };
 
   // Prices were text ("From Rs. 32,000, with its service visit") that hid their parts, and nothing showed a margin. A

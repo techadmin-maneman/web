@@ -10,6 +10,7 @@ import { HELD, REFERRERS, TASKS_READ_ON } from "./fixtures.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { partners as copy } from "../../apps/ops/src/content/partners.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { drawerNamed, saidSaved } from "./form-drawer.ts";
 
 const SALON = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7d";
 
@@ -52,9 +53,7 @@ const row = (page: Page) => page.getByRole("row").filter({ has: page.getByRole("
 
 async function recordOf(page: Page) {
   await page.getByRole("button", { name: copy.open(NAME) }).click();
-  await expect(page.getByRole("dialog", { name: NAME })).toBeVisible();
-  // Named for the value being changed while its step is open.
-  return page.getByRole("dialog");
+  return drawerNamed(page, NAME);
 }
 
 /** Beside the salon: one paused, with a code and a long name; one nothing has come through. */
@@ -160,7 +159,7 @@ test("changes a partner’s commission where it reads, the other terms sent as t
   await expect(commission).toHaveValue("1500");
   await commission.fill("2000");
   await commission.press("Enter");
-  await expect(record.getByRole("status")).toHaveText(EDITING.saved);
+  await expect(saidSaved(page)).toBeVisible();
   expect(sent).toEqual({ ...TERMS, commission: 200000 });
 });
 

@@ -528,7 +528,9 @@ test("holds the class drawer while it saves, and keeps what was chosen where it 
   const box = drawer.getByLabel(copy.countClass);
   await box.selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
-  await expect(box).toBeDisabled();
+  // Chosen now, it would go with the step.
+  await box.selectOption("monthly");
+  await expect(box).toHaveValue("weekly");
   await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
   released.open();
   await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeVisible();

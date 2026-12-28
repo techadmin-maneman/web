@@ -12,6 +12,7 @@ import { chooseCity, signedInLocally } from "./fixtures/whoami.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay as copy } from "../../apps/ops/src/content/technician-pay.ts";
 import { settingsPageNames, shell } from "../../apps/ops/src/content.ts";
+import { drawerNamed, saidSaved } from "./form-drawer.ts";
 
 const SENIOR = "5f8a6c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b";
 const TRAINEE = "6a9b7d2f-3c4e-4f6a-9b0c-1d2e3f4a5b6c";
@@ -115,7 +116,7 @@ const cellsOf = (page: Page, grade: string) =>
 
 async function recordOf(page: Page, name: string) {
   await page.getByRole("button", { name: copy.rates.open(name), exact: true }).click();
-  return page.getByRole("dialog", { name });
+  return drawerNamed(page, name);
 }
 
 test("lists the grades and each one’s rates, every city’s first, then the header city’s own", async ({ page }) => {
@@ -150,7 +151,7 @@ test("sets a rate from a date, in rupees, for every city, where it reads", async
   await amount.fill("450");
   await record.getByLabel(copy.form.from).fill("2026-10-01");
   await amount.press("Enter");
-  await expect(record.getByRole("status")).toHaveText(EDITING.saved);
+  await expect(saidSaved(page)).toBeVisible();
   expect(sent).toEqual({ grade_id: TRAINEE, city: null, kind: "replacement", amount: 45000, from: "2026-10-01" });
 });
 
@@ -519,7 +520,7 @@ test("adds a grade, and gives a technician one", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText(copy.done.saved);
 
   await page.getByRole("button", { name: copy.technicians.open("Test technician Two") }).click();
-  const record = page.getByRole("dialog", { name: "Test technician Two" });
+  const record = await drawerNamed(page, "Test technician Two");
   await record.getByRole("button", { name: `${EDITING.change} ${copy.technicians.grade}` }).click();
   await record.getByRole("combobox", { name: copy.technicians.grade }).selectOption("Trainee");
   await record.getByRole("button", { name: EDITING.save }).click();
@@ -551,7 +552,7 @@ test("gives a technician a grade from a later day, listing the grades they held 
   await expect(row).toContainText(copy.grading.later("Trainee", shortDate("2026-10-01")));
 
   await page.getByRole("button", { name: copy.technicians.open("Test technician One") }).click();
-  const record = page.getByRole("dialog", { name: "Test technician One" });
+  const record = await drawerNamed(page, "Test technician One");
   const grades = record.getByRole("region", { name: copy.grading.history.title });
   await expect(grades.getByRole("row")).toHaveCount(4);
   await expect(grades).toContainText(copy.grading.always);

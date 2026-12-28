@@ -8,6 +8,7 @@ import { empty, json, QC_POINTS } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const copy = purchasing.points;
 const [DENSITY, KNOTS] = QC_POINTS.points;
@@ -47,7 +48,7 @@ test.describe("the checks on a hair system that arrives", () => {
       .getByRole("region", { name: copy.panel })
       .getByRole("button", { name: KNOTS?.name ?? "" })
       .click();
-    const record = page.getByRole("dialog", { name: KNOTS?.name ?? "" });
+    const record = await drawerNamed(page, KNOTS?.name ?? "");
     await record.getByRole("button", { name: `${EDITING.change} ${copy.checked}` }).click();
     await record.getByRole("combobox", { name: copy.checked }).selectOption(copy.yes);
     const sent = page.waitForRequest((request) => request.method() === "PATCH");

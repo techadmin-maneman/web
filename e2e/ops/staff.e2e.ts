@@ -10,6 +10,7 @@ import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { roles as rolesCopy } from "../../apps/ops/src/content/roles.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const AT = "2026-09-24T07:03:54.415Z";
 
@@ -83,7 +84,7 @@ async function recordOf(page: Page, email: string) {
   await expect(opener.or(fold).first()).toBeVisible();
   if (!(await opener.isVisible())) await fold.click();
   await opener.click();
-  return page.getByRole("dialog", { name: email });
+  return drawerNamed(page, email);
 }
 
 test("lists each person with their roles and whether they are let in", async ({ page }) => {
