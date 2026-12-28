@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AFTER_DEMO, AFTER_FIT } from "../../../src/domain/flows/after-visit.ts";
+import { CARE_HOURS } from "../../../src/policy/care-hours.ts";
 import { ENGINE } from "../../../src/policy/flows.ts";
 import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
 import type { CronContext } from "../../../src/scheduled/cron.ts";
@@ -109,6 +110,7 @@ it("tells ops of a flow whose call the calling hours leave no time for, until th
   const minuteWith = async (opens: number) => {
     const figures = {
       ...FIGURES,
+      careHours: CARE_HOURS,
       callTimes: { opens, closes: 1260 },
       personLimits: { talks: 1, unanswered: 3, promotions: 1 },
     };

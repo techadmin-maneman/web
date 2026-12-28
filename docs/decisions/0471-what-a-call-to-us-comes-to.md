@@ -31,4 +31,8 @@ back, or made anything of what was said on it.
 ## Consequences
 
 - Nothing is found until a number is linked to the assistant, which comes after this.
-- Tests: `test/node/policy/calls-to-us.test.ts`.
+- Tests: `test/node/policy/calls-to-us.test.ts`, `test/worker/calls/who-rang-us.test.ts`,
+  `test/worker/calls/calls-to-us-found.test.ts`, `test/worker/calls/calls-made-to-us.test.ts`,
+  `test/worker/calls/calls-left-to-whom.test.ts`, `test/worker/calls/who-has-a-call.test.ts`,
+  `test/worker/calls/calls-to-us-by-chance.test.ts`, `test/worker/calls/while-they-call-us.test.ts`,
+  `test/worker/jobs/calls-to-us-job.test.ts`.

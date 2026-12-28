@@ -303,6 +303,12 @@ export const ALERT_WORDS = {
   call_agents_key: () =>
     'Set a new key for the call provider (runbook, "The agents"): it no longer takes ours. No call can be placed ' +
     "until then.",
+  call_from_our_number: () =>
+    'Look at how the main line is forwarded (runbook, "Calls made to us"): a call to the assistant showed a number of ' +
+    "our own.",
+  calls_to_us_not_listed: () =>
+    'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour its list of the calls made to us ' +
+    "could not be gone through, so the newest are not known yet.",
   call_agent_found: (a: { readonly kind: string; readonly found: "edited" | "gone" | "twice" }) =>
     ({
       edited: `Ask who changed the kind of call “${a.kind}” at the call provider: it is being put back. Change it in Settings.`,
