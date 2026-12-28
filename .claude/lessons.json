@@ -9442,6 +9442,20 @@
   },
   {
    "id": "M790",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line of a list row cut short at its end at a laptop's width (1280 as well as 1440), where the end is what the reader needs: a date, a time, a wish",
+   "source": "PR #1216 round 1, UI",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/told-on-a-call.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M791",
    "class": "logic",
    "triggers": [
     "form",
@@ -9455,7 +9469,7 @@
    "automate": "test"
   },
   {
-   "id": "M791",
+   "id": "M792",
    "class": "logic",
    "triggers": [
     "api",
@@ -9469,7 +9483,7 @@
    "automate": "test"
   },
   {
-   "id": "M792",
+   "id": "M793",
    "class": "logic",
    "triggers": [
     "form",
@@ -9483,7 +9497,7 @@
    "automate": "test"
   },
   {
-   "id": "M793",
+   "id": "M794",
    "class": "logic",
    "triggers": [
     "shared"
@@ -9496,7 +9510,7 @@
    "automate": "test"
   },
   {
-   "id": "M794",
+   "id": "M795",
    "class": "logic",
    "triggers": [
     "shared"
@@ -9509,7 +9523,7 @@
    "automate": "test"
   },
   {
-   "id": "M795",
+   "id": "M796",
    "class": "perf",
    "triggers": [
     "shared"
@@ -9522,7 +9536,7 @@
    "automate": "lint"
   },
   {
-   "id": "M796",
+   "id": "M797",
    "class": "ui",
    "triggers": [
     "shared"

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0476. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0477. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -349,6 +349,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0472](0472-the-main-line-answered.md) The assistant answers a number ops set, and passes a caller to Care
 - [0473](0473-free-times-on-a-call.md) A call can be offered the free times for a demo
 - [0475](0475-a-demo-booked-on-a-call.md) A demo booked on a call
+- [0476](0476-a-visit-moved-on-a-call.md) A visit moved on a call
 
 ### Referrals
 
@@ -976,3 +977,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0473](0473-free-times-on-a-call.md) | A call can be offered the free times for a demo | 2026-12-28 | accepted |  |
 | [0474](0474-one-undo-at-a-time.md) | One Undo at a time | 2026-12-28 | accepted |  |
 | [0475](0475-a-demo-booked-on-a-call.md) | A demo booked on a call | 2026-12-28 | accepted |  |
+| [0476](0476-a-visit-moved-on-a-call.md) | A visit moved on a call | 2026-12-28 | accepted |  |

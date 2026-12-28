@@ -4,6 +4,7 @@
 
 import { CALL_TO_AGREE } from "../calls/ask-task.ts";
 import { ASKED_FOR_PERSON, askedAgainSql, CALLS_NOT_KNOWN, TOLD_PROBLEM } from "../calls/call-tasks.ts";
+import { TOLD_BOOKED, TOLD_MOVED } from "../calls/late-yes-tasks.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Slas, TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -57,6 +58,8 @@ export const CARE_QUEUES: readonly {
   { group: "message_undelivered", sql: MESSAGES_UNDELIVERED },
   { group: "asked_for_person", sql: ASKED_FOR_PERSON, binds: (at) => [at.lapsedBefore, at.sla.asked_for_person] },
   { group: "told_problem", sql: TOLD_PROBLEM, binds: (at) => [at.lapsedBefore] },
+  { group: "told_booked", sql: TOLD_BOOKED, binds: (at) => [at.now, at.lapsedBefore] },
+  { group: "told_moved", sql: TOLD_MOVED, binds: (at) => [at.now, at.lapsedBefore] },
   { group: "call_not_known", sql: CALLS_NOT_KNOWN },
   CALL_TO_AGREE,
   { group: "city_matter", sql: CITY_MATTERS_OPEN },

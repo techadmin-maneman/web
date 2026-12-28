@@ -1,5 +1,5 @@
 // A task done by booking the client a visit: a consultation asked for, a first fit to book, a replacement due, a custom
-// piece arrived, and a first fit or replacement left partly done, booked again free (src/policy/tasks.ts). The row
+// piece arrived, a visit they were told on a call they have, and a first fit or replacement left partly done, booked again free (src/policy/tasks.ts). The row
 // opens the panel the client's page books from, started from what the task holds; the task leaves the board once the
 // visit is booked, and stays while a payment link for it waits to be paid.
 
@@ -8,6 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import type { Prefill } from "../clients/index.ts";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { indiaDate } from "@maneman/web-kit/dates";
 import { Suspense, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { BookingWindow, Task } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -43,6 +44,10 @@ function prefillOf(task: Task): Prefill | null {
     return { choice: "first_fit", ...(isWindow(facts.fit_window) ? { window: facts.fit_window } : {}) };
   }
   if (facts.group === "replacement_order" || facts.group === "recall_call") return { choice: "replacement" };
+  // Told on a call it is booked, or moved with none to move: that kind, on the day they said yes to.
+  if (facts.group === "told_booked") return { choice: "consultation", date: indiaDate(facts.to) };
+  if (facts.group === "told_moved" && !facts.has_visits)
+    return { choice: facts.kind ?? "service", date: indiaDate(facts.to) };
   // A custom piece arrived: the fit it is fitted at.
   if (facts.group === "custom_piece_to_fit") return { choice: facts.fit };
   // A first fit or replacement left partly done is made good, free.

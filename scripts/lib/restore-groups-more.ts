@@ -145,6 +145,12 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "The rows since `<T>`, before the switch is turned off",
   },
   {
+    what: "What a call was told WhatsApp will confirm",
+    tables: ["late_yeses"],
+    leftAtT: "Somebody told so since, with nothing booked, is on nobody's list",
+    putBackBy: "The rows since `<T>`, before the switch is turned off",
+  },
+  {
     what: "The call library",
     tables: ["library_items", "library_versions", "library_files"],
     leftAtT:

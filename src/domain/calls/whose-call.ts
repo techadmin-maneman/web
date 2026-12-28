@@ -61,20 +61,27 @@ async function foundToUs(db: D1Database, values: readonly string[]): Promise<Row
   return row.maybe_erased === 1 || (await isStaffs(db, row.mobile_e164)) ? null : row;
 }
 
+/** Our ID of the call a reference names, and which try of it; null where it is no reference of ours. */
+export function callNamed(reference: string): { readonly id: string; readonly tried: number } | null {
+  const [, id, tried] = /^([\w-]{1,64})\.(\d{1,3})$/.exec(reference) ?? [];
+  return id === undefined ? null : { id, tried: Number(tried) };
+}
+
 /** The live call a reference is of; null for one of no call, or of one that is over. */
 export async function liveCall(
   db: D1Database,
   { reference, provider, now }: { readonly reference: string; readonly provider: string; readonly now: Date },
 ): Promise<LiveCall | null> {
-  const [, id, tried] = /^([\w-]{1,64})\.(\d{1,3})$/.exec(reference) ?? [];
-  if (id === undefined) return null;
+  const named = callNamed(reference);
+  if (named === null) return null;
+  const { id, tried } = named;
   const values = [id, provider, new Date(now.getTime() - LIVE_FOR_MS).toISOString()];
   const row =
-    Number(tried) === TO_US
+    tried === TO_US
       ? await foundToUs(db, values)
       : await db
           .prepare(PLACED)
-          .bind(...values, Number(tried))
+          .bind(...values, tried)
           .first<Row>();
   if (row === null) return null;
   const { kind, version, began, mobile_e164: mobileE164 } = row;

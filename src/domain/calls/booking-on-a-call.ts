@@ -27,7 +27,9 @@ import { noToMessages } from "./calls-heard.ts";
 import {
   type Asked,
   CARE,
+  demoAt,
   insteadOfOne,
+  isOnRecord,
   notThen,
   said,
   servedPlace,
@@ -84,13 +86,17 @@ const ownDemo = (db: D1Database, callId: string, startsAt: string): Promise<{ re
 async function already(booking: Booking, personId: string, asked: DemoAsked): Promise<BookingAnswer | null> {
   const { db, now, call, requestId } = booking;
   const { day, time, messages } = asked;
-  const own = day && time ? await ownDemo(db, call.id, indiaInstant(day, time).toISOString()) : null;
-  if (own === null || !day || !time) {
+  const startsAt = day && time ? indiaInstant(day, time).toISOString() : null;
+  const found = startsAt === null ? null : await ownDemo(db, call.id, startsAt);
+  if (found === null || startsAt === null || !day || !time) {
     const instead = await insteadOfOne(booking, personId);
     return instead?.answer === "times" ? null : instead;
   }
-  if (messages === "yes") await db.batch(agreedOnCall(db, { callId: call.id, personId, requestId, now }));
-  const canGo = own.unsaid === 0 && (await visitMessagesAgreed(db, personId));
+  const isYes = messages === "yes";
+  if (isYes) await db.batch(agreedOnCall(db, { callId: call.id, personId, requestId, now }));
+  // Read again after the yes: its confirmation may have been skipped just before it.
+  const own = isYes ? await ownDemo(db, call.id, startsAt) : found;
+  const canGo = own?.unsaid === 0 && (await visitMessagesAgreed(db, personId));
   return { answer: "booked", visit: said(day, time, now), messages: canGo ? "yes" : "no" };
 }
 
@@ -177,7 +183,10 @@ async function held(
 }
 
 /** Keeps a no to messages as soon as it is heard, whatever comes of the time; a yes is kept with the visit it is for. */
-async function keepNo({ db, now, requestId, call }: Booking, { messages }: DemoAsked): Promise<void> {
+export async function keepNo(
+  { db, now, requestId, call }: Pick<Booking, "db" | "now" | "requestId" | "call">,
+  messages: Messages | null,
+): Promise<void> {
   if (messages !== "no") return;
   const said = { callId: call.id, requestId, now };
   if (call.personId !== null) {
@@ -194,7 +203,7 @@ async function keepNo({ db, now, requestId, call }: Booking, { messages }: DemoA
 export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<BookingAnswer> {
   const { db, call, messagesKnown } = booking;
   if (call.books !== "demo") return CARE;
-  await keepNo(booking, asked);
+  await keepNo(booking, asked.messages);
   if (call.personId !== null) {
     const [has, agrees] = await Promise.all([
       already(booking, call.personId, asked),
@@ -214,7 +223,8 @@ export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<Bo
   if (day && time && (await held(booking, personId, { day, time, pincode, messages })) === "care") return CARE;
   const now = await already(booking, personId, asked);
   if (now !== null) return now;
+  if (!(await isOnRecord(db, personId))) return CARE;
   const theirs = { ...booking, call: { ...call, personId } };
-  const instead = await notThen(theirs, pincode, { ...(day && { day }), ...(time && { time }) });
-  return instead.answer === "times" ? CARE : instead;
+  const demo = await demoAt(theirs, pincode, day);
+  return demo === null ? CARE : notThen(theirs, demo, { ...(day && { day }), ...(time && { time }) });
 }

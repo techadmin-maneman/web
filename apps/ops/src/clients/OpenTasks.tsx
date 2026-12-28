@@ -79,6 +79,9 @@ function Steps({ open, name, acting, onRefused }: StepsProps) {
   );
 }
 
+/** What they were told and when, all of which is read before they are called. */
+const isTold = (group: Group): boolean => group === "told_booked" || group === "told_moved";
+
 interface TaskProps extends Omit<StepsProps, "onRefused"> {
   readonly now: Date;
   readonly to: string | undefined;
@@ -98,6 +101,7 @@ function OpenTask({ open, name, acting, now, to }: TaskProps) {
       <ListRow
         title={taskCopy.groups[group]}
         meta={subOf(task, now)}
+        metaWraps={isTold(group)}
         end={<Left due={task.due} now={now} />}
         endTone="plain"
         endFigure={false}

@@ -367,6 +367,7 @@ export const AUDIT_ACTIONS = [
   // A visit ops booked for a client from the console: its slot held, and booked at once or sent a payment link. One
   // they cancelled for the client, and one they closed by hand whose technician's phone was lost.
   "visit.book",
+  "visit.move",
   "visit.cancel",
   "visit.close",
   "visit.checkin_waive",

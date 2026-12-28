@@ -10,6 +10,8 @@ import { ANSWERS_OUR_LINE } from "../../policy/call-kinds.ts";
 import { TASK_LAPSE_DAYS } from "../../policy/tasks.ts";
 import type { CallingProvider, CallsAsked } from "../../providers/calling/index.ts";
 
+import { letGoOfTold } from "./late-yeses.ts";
+
 export type HeardRow = Rows["calls_to_us"];
 
 interface Heard {
@@ -117,10 +119,12 @@ export async function notLooked(db: D1Database): Promise<void> {
 /** Lets go of the rows of calls settled long ago. */
 export async function letGoOfCalls(db: D1Database, now: Date): Promise<void> {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
-  await db
-    .prepare("DELETE FROM calls_to_us WHERE settled_at < ?1 AND (maybe_erased = 0 OR settled_at < ?2)")
-    .bind(ago(KEPT_MS), ago(KEPT_FOR_CARE_MS))
-    .run();
+  await db.batch([
+    letGoOfTold(db, now),
+    db
+      .prepare("DELETE FROM calls_to_us WHERE settled_at < ?1 AND (maybe_erased = 0 OR settled_at < ?2)")
+      .bind(ago(KEPT_MS), ago(KEPT_FOR_CARE_MS)),
+  ]);
 }
 
 /**
@@ -163,8 +167,14 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
   return "looked";
 }
 
-/** That somebody on no record said no, on this call, to messages about a visit: the latest time they did. */
+/**
+ * That somebody on no record said no, on this call, to messages about a visit: the latest time they did. Nothing is put back
+ * on the call of somebody erased since: it has no number, and is on nobody's record.
+ */
 export const noToMessages = (db: D1Database, callId: string, at: Date): D1PreparedStatement =>
   db
-    .prepare("UPDATE calls_to_us SET no_messages_at = MAX(COALESCE(no_messages_at, ''), ?2) WHERE id = ?1")
+    .prepare(
+      `UPDATE calls_to_us SET no_messages_at = MAX(COALESCE(no_messages_at, ''), ?2)
+       WHERE id = ?1 AND (mobile_e164 IS NOT NULL OR EXISTS (SELECT 1 FROM calls WHERE calls.id = calls_to_us.id))`,
+    )
     .bind(callId, at.toISOString());

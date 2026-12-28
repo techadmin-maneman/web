@@ -288,6 +288,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "booking.give_back": "Unpaid booking released",
   "booking.link_resend": "Payment link sent again",
   "visit.book": "Visit booked",
+  "visit.move": "Visit moved",
   "visit.move_accepted": "New day accepted by client",
   "visit.cancel": "Visit cancelled",
   "visit.close": "Visit closed by hand",

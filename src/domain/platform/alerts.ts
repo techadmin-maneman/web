@@ -18,6 +18,7 @@
 // A message carries IDs, never a name, number or address. The chat post also
 // scrubs numbers and e-mail addresses, as a last defence (src/providers/alerts.ts).
 
+import { within } from "../../lib/within.ts";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { OPS_ORIGIN, type EnvironmentName } from "../../config/environments.ts";
 import { HOUR_MS, MINUTE_MS } from "../../lib/durations.ts";
@@ -104,6 +105,9 @@ export async function tryOnStopped(db: D1Database): Promise<boolean> {
   return bridgeDown || paused !== null;
 }
 
+/** How long each write of an alert is waited for: a database that does not answer is told of like one that refuses. */
+const STORED_MS = 2_000;
+
 export function createAlertOnce(deps: {
   db: D1Database;
   alert: Alert;
@@ -127,9 +131,9 @@ export function createAlertOnce(deps: {
     const at = now();
     let sighting: Sighting;
     try {
-      sighting = await countSighting(db, { key, message, link: link ?? null, unanswered }, at);
+      sighting = await within(STORED_MS, countSighting(db, { key, message, link: link ?? null, unanswered }, at));
       if (!isTellingDue(sighting, after, retellAfterMs(key), at)) return;
-      if (!(await markTold(db, sighting, at))) return;
+      if (!(await within(STORED_MS, markTold(db, sighting, at)))) return;
     } catch (error) {
       // With nothing kept there is no knowing whether ops were told already, so they are told, once in a while; but a
       // count that cannot be kept cannot reach `after`, so an alert that waits for several sightings is not told.

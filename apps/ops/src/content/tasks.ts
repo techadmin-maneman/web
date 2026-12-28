@@ -13,6 +13,8 @@ import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 
+const NOT_TO_BE_CALLED = "asked not to be called";
+
 /** Why a payment is to be refunded, beside its amount. */
 const REFUND_WHY: Readonly<Record<string, string>> = {
   refund_failed: "refund failed",
@@ -44,6 +46,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   asked_for_person: "Open their timeline",
   told_problem: "Open their timeline",
   call_not_known: "Open their timeline",
+  told_moved: "Move in Dispatch",
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
   visit_not_begun: "Open in Dispatch",
@@ -149,6 +152,8 @@ export const tasks = {
     message_undelivered: "Message not delivered",
     asked_for_person: "Asked for a person",
     told_problem: "Problem with their patch",
+    told_booked: "Told it’s booked, and it isn’t",
+    told_moved: "Told it’s moved, and it isn’t",
     call_not_known: "Call not confirmed",
     call_this_number: "Call this number?",
     erasure_follow_up: "Erased: finish by hand",
@@ -316,6 +321,7 @@ export const tasks = {
   /** The client's page, which the board draws no way to. */
   open: (name: string) => keptWhole(`Open ${name}`),
   decide: DECIDE,
+  openVisits: "Open their visits",
   /** A group longer than the board lists: its count is all of them. */
   shown: (shown: number, count: number) =>
     keptWhole(`Showing the ${quantity(shown)} waiting longest, of ${quantity(count)}.`),
@@ -532,6 +538,20 @@ export const tasks = {
       ].join(" "),
     asked_for_person: "On a call from our assistant",
     call_to_us: "On a call to us",
+    /** "Demo, Sun 27 Dec, 11:00 am · the time went as they said yes" */
+    told_booked: (when: string, isTaken: boolean, noCalls: boolean) =>
+      dotted(
+        keptWhole(`Demo, ${when}`),
+        noCalls ? NOT_TO_BE_CALLED : null,
+        isTaken ? "the time went as they said yes" : null,
+      ),
+    /** "Service visit, still Sat 26 Dec, 11:00 am · said yes to Sun 27 Dec, 11:00 am" */
+    told_moved: (kind: string | null, still: string | null, to: string, noCalls: boolean) => {
+      // The stop goes second: a long line is cut at its end on their page.
+      const stop = noCalls ? NOT_TO_BE_CALLED : null;
+      if (kind === null) return dotted(keptWhole(`Said yes to ${to}`), stop);
+      return dotted(keptWhole(still === null ? kind : `${kind}, still ${still}`), stop, keptWhole(`said yes to ${to}`));
+    },
     call_not_known: "We don’t know how our assistant’s call went",
     /** After its flow and step: "New lead, First call · Not proved · Meta Ads". */
     call_this_number: (channel: string) => `Not\u00a0proved · ${channel}`,

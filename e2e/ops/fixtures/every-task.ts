@@ -32,6 +32,8 @@ const FACTS: OfEach = {
   message_undelivered: { kind: "visit_cancelled", code: "131049" },
   asked_for_person: { note: "Wants to talk about a replacement before the wedding.", to_us: false },
   told_problem: { note: "The front edge lifts since the gym.", to_us: true },
+  told_booked: { to: AT, taken: true, no_calls: true },
+  told_moved: { to: AT, visit_id: null, still: null, kind: "replacement", has_visits: true, no_calls: true },
   call_not_known: { to_us: false },
   call_this_number: { flow: "new_lead", flow_name: "New lead", step: "second_call", nth: 2, channel: "google_ads" },
   erasure_follow_up: {

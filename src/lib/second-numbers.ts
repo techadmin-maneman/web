@@ -52,6 +52,10 @@ export const standingRecord = (db: D1Database, id: string): Promise<string | nul
     .bind(id)
     .first<string>("id");
 
+/** Whose the call to us `h` is taken to be while it is not settled. */
+export const whoCalledSql = (h: string): string =>
+  `IIF(${h}.let_go_by IS NULL, ${personOfNumberSql(`${h}.mobile_e164`)}, ${standingRecordSql(`${h}.let_go_by`)})`;
+
 /** Every number of the person `person`, as a list to look in: theirs to sign in with, and their second ones. */
 export const numbersOfSql = (person: string): string =>
   `(SELECT own.mobile_e164 FROM people own WHERE own.id = ${person}
