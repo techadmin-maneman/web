@@ -220,10 +220,12 @@ export async function aKind() {
 
   /** The names of all the version its calls go by has them read for; none before one is live. */
   const asksNow = async (): Promise<ReadonlySet<string>> => {
-    const shape = await env.DB.prepare(
-      `SELECT v.shape FROM call_agents a JOIN call_kind_versions v ON v.kind_id = a.kind_id AND v.version = a.kind_version`,
-    ).first<string>("shape");
-    return new Set(shape === null ? [] : world.keeper.asks(JSON.parse(shape) as ReadFor));
+    const live = await env.DB.prepare(
+      `SELECT v.kind_id AS kind, v.shape FROM call_agents a
+       JOIN call_kind_versions v ON v.kind_id = a.kind_id AND v.version = a.kind_version`,
+    ).first<{ kind: string; shape: string }>();
+    if (live === null) return new Set();
+    return new Set(world.keeper.asks({ ...(JSON.parse(live.shape) as ReadFor), kind: live.kind }));
   };
   /** The words of the version a call placed now would name; null where it would wait. */
   const saidNow = async (): Promise<string | null> => {

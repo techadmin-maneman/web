@@ -8,7 +8,7 @@ import { LEAVE_ON_THE_DAY } from "../dispatch/leave.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { NextVisitDays } from "../../policy/next-visit.ts";
-import type { TaskGroup } from "../../policy/tasks.ts";
+import type { Slas, TaskGroup } from "../../policy/tasks.ts";
 import { CARE_QUEUES } from "../care/chat-tasks.ts";
 import { askedNotAsClientSql, askedNotFact, askedNotSql } from "../../lib/asked-not.ts";
 import { LEAD_QUEUES, lostSql } from "../leads/lead-tasks.ts";
@@ -87,6 +87,8 @@ export interface ReadAt {
   readonly tomorrowStarts: string;
   /** The arrival window's minutes after a visit's start (src/policy/start-times.ts). */
   readonly arrival: number;
+  /** Each group's allowance, in hours, for one whose tasks work out when they are due. */
+  readonly sla: Slas;
 }
 
 /**

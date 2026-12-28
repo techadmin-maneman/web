@@ -8,6 +8,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
+import { lostSinceSql } from "../attribution/lost-again.ts";
 import { chatAnsweredOn, owedAnAnswer } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
@@ -19,6 +20,20 @@ export const lostSql = (person: string): string => `EXISTS (SELECT 1 FROM person
 
 const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v WHERE v.person_id = ${person}
   AND v.deleted_at IS NULL AND ${statusIn("v.status", VISIT_LIVE)})`;
+
+/**
+ * That a follow-up the lead `person` asked for on a call that ended `said` would be on the board: no visit is to come, and
+ * since the call nobody marked them lost or set a follow-up, but by a call of theirs, which the later of the two settles.
+ */
+export const followUpSeenSql = (person: string, said: string): string => `(NOT ${BOOKED(person)}
+  AND NOT ${lostSinceSql(person, said)}
+  AND NOT EXISTS (SELECT 1 FROM lead_follow_ups other WHERE other.person_id = ${person} AND other.set_at >= ${said}
+    AND NOT (other.set_by = 'system' AND other.why = 'contact')))`;
+export const isFollowUpSeen = async (db: D1Database, personId: string, said: Date): Promise<boolean> =>
+  (await db
+    .prepare(`SELECT ${followUpSeenSql("?1", "?2")} AS so`)
+    .bind(personId, said.toISOString())
+    .first("so")) === 1;
 
 /**
  * Those who left their details or first wrote to us from ?1 on and are owed a call, with no visit to come; each time they come back is its own

@@ -104,6 +104,38 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
     ]);
   });
 
+  it("names to Care a call still to be read from a number they gave up, on this record or on one merged into it", async () => {
+    const { provider } = make();
+    const at = NOW.toISOString();
+    const MERGED = "66666666-6666-4666-8666-6666666666d1";
+    await insertPerson(MERGED, "+919810000074", "Rohan Mehta");
+    await env.DB.prepare("UPDATE people SET merged_into = ?2, erased_at = ?3 WHERE id = ?1")
+      .bind(MERGED, PERSON, at)
+      .run();
+    for (const [id, letGoBy] of [
+      ["given-up", PERSON],
+      ["of-merged", MERGED],
+    ] as const)
+      await env.DB.prepare(
+        `INSERT INTO calls_to_us (id, provider, provider_call_id, mobile_e164, let_go_by, heard_at, ask_at)
+         VALUES (?1, ?2, ?1, '+919810000075', ?3, ?4, ?4)`,
+      )
+        .bind(id, provider.name, letGoBy, at)
+        .run();
+    expect(await erase(provider)).not.toBeNull();
+    const left = await env.DB.prepare("SELECT calls FROM erasure_follow_ups WHERE person_id = ?1")
+      .bind(PERSON)
+      .first("calls");
+    expect((JSON.parse(String(left)) as string[]).sort()).toEqual([
+      `${provider.name} given-up`,
+      `${provider.name} of-merged`,
+    ]);
+    const { results } = await env.DB.prepare(
+      "SELECT id FROM calls_to_us WHERE settled_at IS NULL OR let_go_by IS NOT NULL",
+    ).all();
+    expect(results).toEqual([]);
+  });
+
   it("leaves Care every call the provider was asked for, to have its own copy deleted", async () => {
     const { provider } = make();
     const last = (made: number) => Array.from({ length: made }, (_, at) => `${provider.name} most.${String(at + 1)}`);

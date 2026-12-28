@@ -1053,7 +1053,7 @@ Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_ca
 
 Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
 
-Made by `0338_calls_to_us.sql`.
+Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1067,6 +1067,7 @@ Made by `0338_calls_to_us.sql`.
 | `ask_at` | TEXT | yes |  |  | When the provider is next asked what became of it; NULL once it is settled. |
 | `settled_at` | TEXT | yes |  |  |  |
 | `maybe_erased` | INTEGER | no | `0` |  | 1 where somebody was erased while no number was known for it, so that it may be theirs: it makes nobody new. Once it is settled, 1 only where it was left to Care, with nothing of what was said: for that, or as nobody could read it and no number was known, or it could not be written for days. |
+| `began_at` | TEXT | yes |  |  | As the provider lists it; NULL for one found by a release that did not keep it, which goes by heard_at. |
 
 Indexes:
 

@@ -102,7 +102,7 @@ async function readBack(
 ): Promise<{ readonly found: Found } | { readonly why: Failed }> {
   const ask = async <Value>(call: () => Promise<Answered<Value>>): Promise<Answered<Value> | { state: "later" }> =>
     budget.spend(1) ? call() : { state: "later" };
-  const results = await ask(() => keeper.resultChanges(agent, shape));
+  const results = await ask(() => keeper.resultChanges(agent, { ...shape, kind: row.kind_id }));
   if (results.state !== "done") return { why: results };
   // Those beside may be of the words before or the next, until a change is done and the calls on the old are over.
   const changed = results.value.filter(({ after }) => !(after && row.asks_old === 1));

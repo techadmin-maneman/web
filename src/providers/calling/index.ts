@@ -4,6 +4,7 @@
 import type { CallingSettings } from "../../config/calling-settings.ts";
 import type { ReadFor } from "../../policy/call-agents.ts";
 import type { LineAnswer } from "../../policy/call-scores.ts";
+import type { Passed } from "../../policy/calls-to-us.ts";
 import type { CallResult, Spoke } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -66,8 +67,53 @@ export interface Turn {
   readonly said: string;
 }
 
+/** Who made a call to us. */
+export interface HeardFrom {
+  /** Null where the number was hidden, or is not whole. */
+  readonly mobileE164: string | null;
+  /** Whether Care took it once it was passed to them; null where it was not passed. */
+  readonly passed: Passed | null;
+  /** When it began; null where that is not told. */
+  readonly at: Date | null;
+}
+
+/** What they told us on it that is none of its kind's own answers, as the provider gave it, not checked yet. */
+export interface ToldUs {
+  /** Of something wrong with the patch they wear. */
+  readonly problem: boolean;
+  /** When they asked to be called back, "2026-10-05" and "16:30". */
+  readonly day: string | null;
+  readonly time: string | null;
+  /** A number to reach them on, as it was heard. */
+  readonly number: string | null;
+}
+
+/** A stretch of the calls made to one agent of ours, a page at a time from 1. */
+export interface CallsAsked {
+  /** The provider's ID of the agent. */
+  readonly agent: string;
+  readonly from: Date;
+  readonly to: Date;
+  readonly page: number;
+}
+/** One of them, over or not; what became of it is read by its ID. */
+export interface CallHeard {
+  readonly id: string;
+  readonly mobileE164: string | null;
+  readonly at: Date;
+}
+export interface CallsHeard {
+  readonly calls: readonly CallHeard[];
+  /** How many of those listed could not be read. */
+  readonly unread: number;
+  readonly hasMore: boolean;
+}
+
 export interface EndedCall {
   readonly state: "ended";
+  /** Both null or missing for a call we placed. */
+  readonly heardFrom?: HeardFrom | null;
+  readonly toldUs?: ToldUs | null;
   /** The reference the provider holds; null where it gives none back. */
   readonly reference: string | null;
   readonly result: CallResult;
@@ -135,6 +181,8 @@ export interface CallingProvider {
    * reference, or by the number and the time where it gives none back. Null where it did not say.
    */
   find(call: LostCall): Promise<readonly string[] | null>;
+  /** The calls made to us in a stretch of time; null where it did not say. */
+  heard(asked: CallsAsked): Promise<CallsHeard | null>;
   /** Stops one the provider has not dialled yet; whether it did. */
   stop(id: string): Promise<boolean>;
   /** What became of it, its answers and score by what its version `asked`; null where that is not known. */

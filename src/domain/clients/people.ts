@@ -2,7 +2,7 @@
 // renamed if somebody does, since anyone can type a number into a form. Only a name that came with no proof the number
 // was theirs, WhatsApp's or a form's, makes way for one that does (docs/decisions/0396-whoever-writes-is-a-lead.md).
 
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { agreedSinceSql, askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql, signInNumberSql } from "../../lib/second-numbers.ts";
 import { graceEnds } from "../booking/hold-stages.ts";
@@ -78,9 +78,27 @@ export function pincodeTold(db: D1Database, personId: string, pincode: string | 
     .bind(personId, pincode ?? null);
 }
 
-/** They asked us not to contact them again, for a batch of the caller's: they are on no list to call. */
-export const notContactable = (db: D1Database, personId: string): D1PreparedStatement =>
-  db.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(personId);
+/**
+ * They asked us not to contact them again, `at`, for a batch of the caller's: they are on no list to call, unless they have
+ * agreed to it since.
+ */
+export const notContactable = (db: D1Database, personId: string, at: Date): D1PreparedStatement =>
+  db
+    .prepare(`UPDATE people SET contactable = 0 WHERE id = ?1 AND NOT ${agreedSinceSql("?1", "?2")}`)
+    .bind(personId, at.toISOString());
+
+/** Somebody known to us since `at`, where a call of theirs read only now says they were here by then. */
+export const knownSince = (db: D1Database, personId: string, at: Date): D1PreparedStatement =>
+  db.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1 AND created_at > ?2").bind(personId, at.toISOString());
+
+/** The same, for a batch that makes their lead by that call: refused with it where another call of theirs has made one. */
+export const knownSinceCall = (db: D1Database, personId: string, at: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE people SET created_at = IIF(EXISTS (SELECT 1 FROM leads l JOIN calls c ON c.id = l.id WHERE l.person_id = ?1),
+         NULL, MIN(created_at, ?2)) WHERE id = ?1`,
+    )
+    .bind(personId, at.toISOString());
 
 /** One who asked so and now asks us for something themselves, signed in or their number proved, has asked it no more. */
 export const contactableAgain = (db: D1Database, personId: string): D1PreparedStatement =>

@@ -23,6 +23,7 @@ makes a lead or a task of them comes after it, and the assistant answers the mai
 3. **Care have one open task for each person and matter:** "Asked for a person", where nobody took the call, and "Problem with
    their patch", both due the same day, or by the time they asked to be called back at. A second call brings the newer note, and
    ends a snooze set before it was read. Closing the task covers only the calls kept by then. This holds for the calls we place too.
+   An ask from before the lapse days stands apart: a new one is a task of its own, and does not lapse with it.
 4. **A stop comes first.** One who asked not to be called has no task, whatever else they said. Somebody who asked it before
    they rang us may be called about that call.
 5. **It shows where their other calls do:** on the Timeline, in their chat, as the last contact of a lead, and to the team that

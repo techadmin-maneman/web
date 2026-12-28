@@ -10,8 +10,9 @@ import type { LineAnswer } from "../../policy/call-scores.ts";
 import { SAID_RESULTS, SPOKE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
+import { callsHeardIn, callsToUsAt, HeardFields, heardFrom } from "./bolna-heard.ts";
 import { isStopHeard } from "./bolna-held.ts";
-import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY } from "./bolna-questions.ts";
+import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY, TO_US_KEYS } from "./bolna-questions.ts";
 import type {
   AgentsInUse,
   AgentVersion,
@@ -21,6 +22,7 @@ import type {
   LostCall,
   PlacedTry,
   Scored,
+  ToldUs,
   Turn,
 } from "./index.ts";
 
@@ -64,6 +66,7 @@ const Execution = z.object({
   // "Reported in cents": https://www.bolna.ai/docs/post-call/execution-payload. Its rates are in US dollars, "including
   // for accounts that pay in INR": https://www.bolna.ai/docs/pricing/call-pricing.md
   total_cost: z.number().nonnegative().nullish().catch(null),
+  ...HeardFields,
   context_details: z.object({ recipient_data: z.object({ reference: z.string().nullish() }).nullish() }).nullish(),
 });
 type Execution = z.infer<typeof Execution>;
@@ -239,6 +242,13 @@ function secondsOf({ conversation_duration: given }: Execution, turns: readonly 
   return Math.max(isTalk ? 1 : 0, Math.round(given ?? 0));
 }
 
+const toldUsOf = (given: Given): ToldUs => ({
+  problem: given[TO_US_KEYS.problem] === "true",
+  day: given[TO_US_KEYS.day] ?? null,
+  time: given[TO_US_KEYS.time] ?? null,
+  number: given[TO_US_KEYS.number] ?? null,
+});
+
 function callNow(call: Execution, asked: ReadFor | null): CallNow {
   if (UNDER_WAY.has(call.status)) return { state: "under_way" };
   const found = Extracted.parse(call.extracted_data);
@@ -248,6 +258,7 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
   const seconds = secondsOf(call, transcript, named !== null);
   const isNotKnown = named !== null && result === null && hasSpoken(transcript);
   const note = call.summary?.trim() ?? "";
+  const heard = heardFrom(call);
   return {
     state: "ended",
     reference: referenceOf(call),
@@ -263,6 +274,8 @@ function callNow(call: Execution, asked: ReadFor | null): CallNow {
         ? { lines: {}, broken: [] }
         : scoredOf(found.score ?? {}, Reasons.parse(call.extracted_data).score ?? {}, asked),
     costCents: call.total_cost ?? null,
+    heardFrom: heard,
+    toldUs: heard === null ? null : toldUsOf(found.answers ?? {}),
   };
 }
 
@@ -334,7 +347,7 @@ export function createBolnaCalling(
       // 403 is of an agent it does not have, as 404 is.
       if (response.status === 403 || response.status === 404) return { state: "no", agent };
       const notGiven: string[] = [];
-      const isHeard = response.ok ? isStopHeard(await read(response), notGiven) : null;
+      const isHeard = response.ok ? isStopHeard(kind, await read(response), notGiven) : null;
       if (notGiven.length > 0) deps.log.warn("call_agent_settings_not_given", { kind, settings: notGiven });
       if (isHeard === null) return { state: "not_known" };
       return isHeard ? { state: "yes" } : { state: "no", agent };
@@ -350,6 +363,10 @@ export function createBolnaCalling(
     find: async (lost) => {
       const response = await ask("find", callsNear(lost));
       return response instanceof VendorUnreachable || !response.ok ? null : whichMayBe(await read(response), lost);
+    },
+    heard: async (asked) => {
+      const response = await ask("heard", callsToUsAt(asked, PAGE));
+      return response instanceof VendorUnreachable || !response.ok ? null : callsHeardIn(await read(response));
     },
     stop: async (id) => {
       const response = await ask("stop", `/call/${encodeURIComponent(id)}/stop`, {});

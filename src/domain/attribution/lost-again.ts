@@ -31,13 +31,18 @@ export const lostWhoWroteInChat = (db: D1Database, key: string, at: string): D1P
     )
     .bind(key, at);
 
-/** Whoever called us. */
+/** That staff have marked `person` lost since `at`: one marked so again keeps the day they first were. */
+export const lostSinceSql = (person: string, at: string): string => `EXISTS (SELECT 1 FROM person_attribution gone
+  WHERE gone.person_id = ${person} AND gone.lost_reason IS NOT NULL AND (gone.lost_at > ${at} OR EXISTS (SELECT 1
+    FROM audit_log l WHERE l.at > ${at} AND l.action = 'client.lost' AND l.subject_id = ${person})))`;
+
+/** Whoever called us, unless they were marked lost again since. */
 export const lostWhoCalled = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
   db
     .prepare(
       `UPDATE person_attribution SET lost_reason = NULL, lost_objection = NULL, lost_at = NULL, lost_try_on = NULL,
          updated_at = ?2
-       WHERE person_id = ?1 AND lost_reason IS NOT NULL AND lost_at < ?2`,
+       WHERE person_id = ?1 AND lost_reason IS NOT NULL AND lost_at < ?2 AND NOT ${lostSinceSql("?1", "?2")}`,
     )
     .bind(personId, at);
 

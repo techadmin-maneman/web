@@ -1,7 +1,7 @@
 // The agent each kind of call has at the calling provider, as our own rows have it
 // (docs/decisions/0457-an-agent-for-each-kind-of-call.md). What brings one in step is in ./keeping-agents.ts.
 
-import type { CallKindShape } from "../../policy/call-kinds.ts";
+import { ANSWERS_OUR_LINE, type CallKindShape } from "../../policy/call-kinds.ts";
 import type { AgentInUse } from "../../providers/calling/index.ts";
 import { shapeOf, versionShapes, type KeptShape } from "./call-kinds.ts";
 import { ASKED_FOR_MS } from "./calls.ts";
@@ -71,10 +71,12 @@ export async function versionsInCalls(
   const since = new Date(now.getTime() - ASKED_FOR_MS).toISOString();
   const { results: calls } = await db
     .prepare(
-      `SELECT DISTINCT kind_id AS kind, kind_version AS version FROM calls
-       WHERE state IN ('placing', 'placed') AND provider = ?1 AND placed_at > ?2 AND kind_version IS NOT NULL`,
+      `SELECT kind_id AS kind, kind_version AS version FROM calls
+       WHERE state IN ('placing', 'placed') AND provider = ?1 AND placed_at > ?2 AND kind_version IS NOT NULL
+       UNION SELECT ?3, kind_version FROM calls_to_us
+       WHERE ask_at IS NOT NULL AND provider = ?1 AND kind_version IS NOT NULL`,
     )
-    .bind(provider, since)
+    .bind(provider, since, ANSWERS_OUR_LINE)
     .all<{ readonly kind: string; readonly version: number }>();
   const { results: tries } = await db
     .prepare(

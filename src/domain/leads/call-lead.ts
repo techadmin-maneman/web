@@ -10,8 +10,8 @@
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
 import { isLead } from "../clients/leads.ts";
-import { notAClientSql } from "../clients/not-a-client.ts";
-import { nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
+import { isHeldSql, notAClientSql } from "../clients/not-a-client.ts";
+import { knownSince, knownSinceCall, nameTyped, personByMobile, pincodeTold } from "../clients/people.ts";
 import { saidCityStatements } from "../clients/said-city.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { recordLeadConversionStatement } from "../attribution/conversions.ts";
@@ -69,7 +69,7 @@ async function callTouch(db: D1Database, call: CallLead, personId: string, leadI
 /** The lead a call made, and its event. */
 const leadStatements = (
   db: D1Database,
-  call: CallLead,
+  call: Pick<CallLead, "now" | "requestId">,
   lead: { readonly id: string; readonly personId: string },
 ): D1PreparedStatement[] => {
   const at = call.now.toISOString();
@@ -122,6 +122,113 @@ async function callLogged(db: D1Database, call: CallLead, personId: string): Pro
       lostWhoCalled(db, personId, now.toISOString()),
     ]),
   );
+}
+
+/** The assistant that took the call. */
+const ASSISTANT: AuditActor = { kind: "system", id: "calls" };
+
+/** The lead a call to us made of person ?1 that ended after ?2. */
+const BY_A_LATER_CALL = `SELECT l.id FROM leads l JOIN calls c ON c.id = l.id WHERE l.person_id = ?1 AND l.created_at > ?2`;
+
+/**
+ * What the lead of person `personId` is owed by a call of theirs that ended `at` and is read only now: `theirs` where a
+ * later call made it, which this one came before; `new` where they were on no record of ours as they called, and have come
+ * to be on one since by some other way. Null for whoever we knew by then, or who is marked not a client since.
+ */
+export async function leadOwedByCall(
+  db: D1Database,
+  { personId, at }: { readonly personId: string; readonly at: Date },
+): Promise<"theirs" | "new" | null> {
+  const found = await db
+    .prepare(
+      `SELECT EXISTS (${BY_A_LATER_CALL}) AS theirs FROM people p
+       WHERE p.id = ?1 AND p.created_at > ?2 AND ${isHeldSql("p")}`,
+    )
+    .bind(personId, at.toISOString())
+    .first<{ theirs: number }>();
+  if (found === null) return null;
+  return found.theirs === 1 ? "theirs" : "new";
+}
+
+/** Dates the lead a later call made by this one, which came first, for a batch of the caller's. */
+export function leadSinceCall(
+  db: D1Database,
+  { personId, at }: { readonly personId: string; readonly at: Date },
+): D1PreparedStatement[] {
+  const [of, ended] = [personId, at.toISOString()];
+  return [
+    db
+      .prepare(
+        `UPDATE touches SET at = ?2 WHERE id IN (SELECT made.touch_id FROM leads made WHERE made.id IN (${BY_A_LATER_CALL}))`,
+      )
+      .bind(of, ended),
+    db
+      .prepare(`UPDATE events SET created_at = ?2 WHERE name = 'lead_created' AND subject_id IN (${BY_A_LATER_CALL})`)
+      .bind(of, ended),
+    db
+      .prepare(
+        `UPDATE conversions SET occurred_at = ?2 WHERE event = 'lead_submit' AND subject_id IN (${BY_A_LATER_CALL})`,
+      )
+      .bind(of, ended),
+    db.prepare(`UPDATE leads SET created_at = ?2 WHERE id IN (${BY_A_LATER_CALL})`).bind(of, ended),
+    knownSince(db, personId, at),
+  ];
+}
+
+/**
+ * Somebody new who called us, and their lead (docs/decisions/0471-what-a-call-to-us-comes-to.md), for a batch of the
+ * caller's, from when their call ended. Refused where the number became somebody's meanwhile. Where they are on record since
+ * by another way, it is their lead too, and how they first reached us; refused where another call of theirs made one
+ * meanwhile.
+ */
+export function leadByCalling(
+  db: D1Database,
+  caller: Pick<CallLead, "mobileE164" | "testRecord" | "requestId" | "now"> & {
+    /** The call's own ID, which the lead has too, so that no call makes two. */
+    readonly id: string;
+    readonly personId: string;
+    readonly name: string | null;
+    /** When their call ended. */
+    readonly at: Date;
+    readonly isOnRecord: boolean;
+  },
+): { readonly id: string; readonly statements: D1PreparedStatement[] } {
+  const { id, personId, mobileE164: mobile, name, testRecord, requestId, now, isOnRecord } = caller;
+  const at = caller.at.toISOString();
+  const { statement, recorded } = touchStatement(db, {
+    ...{ at: caller.at, via: "call", visitorId: null, personId, mobileE164: null, carried: NOTHING_CARRIED },
+    ...{ resolved: { inviteCode: null, codeKind: null, linkId: null, linkTags: null }, declared: null },
+    ...{ adConsent: null, userAgent: null, clientIp: null },
+  });
+  const made = {
+    id: personId,
+    mobile,
+    name: name ?? "",
+    nameProved: false,
+    testRecord,
+    contactable: "as_before",
+    at,
+  } as const;
+  const entry = {
+    ...({ surface: "ops", actor: ASSISTANT, action: "lead.call", requestId } as const),
+    ...{ subject: { kind: "person", id: personId } as const, detail: { channel: recorded.channel, known: false } },
+  };
+  const isFirst = db
+    .prepare(
+      `UPDATE person_attribution SET first_touch_id = ?2 WHERE person_id = ?1
+         AND (SELECT t.at FROM touches t WHERE t.id = first_touch_id) > ?3`,
+    )
+    .bind(personId, recorded.id, at);
+  const statements = [
+    isOnRecord ? knownSinceCall(db, personId, caller.at) : personByMobile(db, made),
+    ...leadStatements(db, { requestId, now: caller.at }, { id, personId }),
+    statement,
+    ...numberClaimStatements(db, personId),
+    db.prepare("UPDATE leads SET touch_id = ?2 WHERE id = ?1").bind(id, recorded.id),
+    ...(isOnRecord ? [isFirst] : []),
+    auditStatement(db, entry, now),
+  ];
+  return { id, statements };
 }
 
 /** Takes the call: the person it is, and the lead it made, which the CRM is to hear of; none for one we know. */

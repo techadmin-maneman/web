@@ -6,6 +6,7 @@
 // (docs/decisions/0461-what-a-call-is-told.md). Audited.
 
 import { hasName } from "../../lib/person-name.ts";
+import { NAME_SAID } from "../../policy/said-names.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { oweContactUpdateWhen } from "./contact-updates.ts";
 
@@ -53,18 +54,37 @@ export async function nameForBooking(
   };
 }
 
+/** The name given on the call `c`, NULL for none. */
+const saidOn = (c: string): string => `json_extract(${c}.answers, '$."${NAME_SAID}"')`;
+
 /**
- * The first name somebody gave on a call, theirs where they have none, and nothing where they have or are erased: one we
- * hold is never written over. None for no name. Nobody proved it, so a booking's takes its place.
+ * The first name somebody gave on a call that ended `at`, theirs where they have none, and nothing where they have or are
+ * erased: one we hold is never written over, but for one a later call gave that was read before this. Of two calls that
+ * ended together, the first is the one with the lower ID. None for no name. Nobody proved it, so a booking's takes its place.
  */
 export function nameSaidOnCall(
   db: D1Database,
-  said: { readonly personId: string; readonly name: string | null; readonly callId: string; readonly now: Date },
+  said: {
+    readonly personId: string;
+    readonly name: string | null;
+    readonly callId: string;
+    readonly at?: Date;
+    readonly now: Date;
+  },
 ): D1PreparedStatement[] {
-  const { personId, name, callId, now } = said;
+  const { personId, name, callId, now, at = now } = said;
   if (name === null) return [];
-  const hasNone = (person: number): string =>
-    `EXISTS (SELECT 1 FROM people p WHERE p.id = ?${String(person)} AND p.erased_at IS NULL AND trim(p.name) = '')`;
+  // Whether it is theirs, with the person bound at `person`, and when the call ended and its ID after them.
+  const isTheirs = (person: number, call: number): string => {
+    const thisCall = `(?${String(call)}, ?${String(call + 1)})`;
+    return `EXISTS (SELECT 1 FROM people p WHERE p.id = ?${String(person)} AND p.erased_at IS NULL AND (trim(p.name) = ''
+       OR (p.name_unproved = 1
+         AND EXISTS (SELECT 1 FROM calls c WHERE c.person_id = p.id AND (c.ended_at, c.id) > ${thisCall}
+           AND ${saidOn("c")} = p.name)
+         AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.person_id = p.id AND (c.ended_at, c.id) < ${thisCall}
+           AND ${saidOn("c")} IS NOT NULL))))`;
+  };
+  const call = [at.toISOString(), callId];
   const entry = {
     ...({
       surface: "ops",
@@ -75,9 +95,11 @@ export function nameSaidOnCall(
     ...{ subject: { kind: "person", id: personId }, detail: { call: callId } },
   };
   return [
-    auditStatementWhen(db, entry, now, { sql: hasNone(10), binds: [personId] }),
-    oweContactUpdateWhen(db, personId, now, hasNone(1)),
-    db.prepare(`UPDATE people SET name = ?2, name_unproved = 1 WHERE id = ?1 AND ${hasNone(1)}`).bind(personId, name),
+    auditStatementWhen(db, entry, now, { sql: isTheirs(10, 11), binds: [personId, ...call] }),
+    oweContactUpdateWhen(db, personId, now, { sql: isTheirs(1, 3), binds: call }),
+    db
+      .prepare(`UPDATE people SET name = ?2, name_unproved = 1 WHERE id = ?1 AND ${isTheirs(1, 3)}`)
+      .bind(personId, name, ...call),
   ];
 }
 
