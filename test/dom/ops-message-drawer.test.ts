@@ -226,17 +226,13 @@ describe("a message's words changed in its drawer", () => {
     expect(text()).toContain(copy.stands.passed[0]);
   });
 
-  it("stay in their box as the other language and the old words are read", async () => {
+  it("are changed with the languages and the old words out of sight", async () => {
     await open(draft);
     await change(0);
-    type("Hi {first name}, half a sentence");
-    await press("Hindi");
-    expect(document.querySelector("textarea")?.closest("[hidden]")).not.toBeNull();
-    await press(copy.versions.now);
-    await press(copy.versions.new);
-    await press("English");
-    expect(document.querySelector("textarea")?.value).toBe("Hi {first name}, half a sentence");
     expect(document.querySelector("textarea")?.closest("[hidden]")).toBeNull();
+    for (const name of ["Hindi", copy.versions.now]) {
+      expect(buttonsOf(name)[0]?.closest("[hidden]")).not.toBeNull();
+    }
   });
 
   it("are asked about once before the drawer is left for the approval", async () => {
@@ -267,8 +263,7 @@ describe("a message's words changed in its drawer", () => {
 
   const escape = () =>
     act(async () => {
-      const typing = document.querySelector("textarea, input");
-      typing?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      document.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
       await answered();
     });
   /** Back, as the browser's own, which lands a moment later. */
@@ -282,36 +277,21 @@ describe("a message's words changed in its drawer", () => {
       await answered();
     });
 
-  it("are asked about before Escape puts them back, which it does at once with nothing typed", async () => {
+  it("are asked about before Escape closes the drawer, which it does at once with nothing typed", async () => {
     await open(draft);
     await change(0);
     await escape();
-    expect(document.querySelector("textarea")).toBeNull();
-    await change(0);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(null);
+    choose.mockClear();
     type("Hi {first name}, half a sentence");
     await escape();
+    expect(choose).not.toHaveBeenCalled();
     expect(text()).toContain("The English you typed isn’t saved.");
     await press(copy.unsaved.no);
     expect(document.querySelector("textarea")?.value).toContain("half a sentence");
     await escape();
     await press(copy.unsaved.yes);
-    expect(document.querySelector("textarea")).toBeNull();
-    expect(choose).not.toHaveBeenCalled();
-  });
-
-  it("are not asked about by Escape in another box, where nothing is typed", async () => {
-    await open(draft);
-    await change(1);
-    await change(0);
-    const [words, label] = document.querySelectorAll<HTMLElement>("textarea, input");
-    type("Hi {first name}, half a sentence");
-    await act(async () => {
-      label?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-      await answered();
-    });
-    expect(text()).not.toContain(copy.unsaved.asks);
-    expect(label?.isConnected).toBe(false);
-    expect(words?.isConnected).toBe(true);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it("are asked about before Back leaves the page, but not while they are on their way", async () => {
@@ -387,6 +367,7 @@ describe("a message's words changed in its drawer", () => {
     await open(draft);
     await change(1);
     const box = document.querySelector("input");
+    type("Book now");
     kept = { ...draft, standing: "with_whatsapp" };
     write = () => refused("superseded", 409);
     await press(EDITING.save);

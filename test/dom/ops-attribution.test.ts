@@ -539,12 +539,12 @@ describe("How they found us", () => {
     );
   });
 
-  it("says to pick an answer where Save is pressed on the one their channel gives, and sends nothing", async () => {
+  it("closes where Save is pressed on the one their channel gives, and sends nothing", async () => {
     await heardRow({ attributed_channel: "meta_ads" });
     await click(`Change ${copy.rows.heardFrom}`);
     const before = sent.length;
     await click("Save");
-    expect(page.textContent).toContain(copy.errors.heard_from);
+    expect(document.querySelector("dialog[open]")).toBeNull();
     expect(sent).toHaveLength(before);
   });
 

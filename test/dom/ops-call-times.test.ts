@@ -20,7 +20,7 @@ const show = (element: ReactElement) =>
     return Promise.resolve();
   });
 const button = (label: string): HTMLButtonElement => {
-  const found = [...page.querySelectorAll("button")].find(
+  const found = [...document.querySelectorAll("button")].find(
     (each) => each.getAttribute("aria-label") === label || each.textContent.trim() === label,
   );
   if (found === undefined) throw new Error(`no button ${label}`);
@@ -33,7 +33,7 @@ const press = (label: string) =>
   });
 const type = (at: number, value: string) =>
   act(() => {
-    const box = page.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")[at];
+    const box = document.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")[at];
     if (box === undefined) throw new Error(`no box ${String(at)}`);
     const proto = box instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(box, value);
@@ -43,9 +43,9 @@ const type = (at: number, value: string) =>
 
 /** What each box is refused for, as a screen reader is told it; null where it is not. */
 const marked = () =>
-  [...page.querySelectorAll("input, select")].map((box) =>
+  [...document.querySelectorAll("input, select")].map((box) =>
     box.getAttribute("aria-invalid") === "true"
-      ? (document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent ?? "")
+      ? (document.getElementById(box.getAttribute("aria-describedby")?.split(" ")[0] ?? "")?.textContent ?? "")
       : null,
   );
 beforeEach(() => {
@@ -73,7 +73,7 @@ describe("how late a call may go", () => {
       page.querySelector("button")?.click();
       await Promise.resolve();
     });
-    expect([...page.querySelectorAll("option")].map(({ textContent }) => textContent)).toEqual([
+    expect([...document.querySelectorAll("option")].map(({ textContent }) => textContent)).toEqual([
       "Up to 4 hours later",
       "Up to a day later",
       "Up to 2 days later",
@@ -117,7 +117,7 @@ describe("how often a call is tried", () => {
     });
     await type(0, "11");
     await press(EDITING.save);
-    expect(page.textContent).toContain(copy.tries.notTries(10));
+    expect(document.body.textContent).toContain(copy.tries.notTries(10));
     await type(0, "4");
     expect(marked()).toEqual([copy.tries.notTries(10), null]);
     await type(1, "0");
