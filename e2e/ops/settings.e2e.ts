@@ -87,7 +87,7 @@ test("says what photos and referral cards hold, and the database, under The cons
   const meter = (store: string) =>
     theConsole
       .getByText(store, { exact: true })
-      .locator("xpath=ancestor::*[@data-roomed][1]")
+      .locator("..")
       .filter({ has: page.locator("progress") });
   await expect(meter(settingsCopy.stores.photos)).toContainText("1.2 GB of 4 GB");
   await expect(meter(settingsCopy.stores.photos).locator("progress")).toHaveAttribute("value", "0.31");
