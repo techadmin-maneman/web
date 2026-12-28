@@ -181,7 +181,7 @@ async function waitsForUndo(act_: string): Promise<void> {
 }
 const hasUndo = () => button("Undo") !== undefined;
 
-describe("a figure that holds from a day has no Undo", () => {
+describe("the Undo of a figure that holds from a day", () => {
   const price = { item: "service", tier: "standard", gst_percent: 5, valid_from: "2027-01-01", amount: 200_000 };
   const priceRow = {
     ...{ label: "Service visit", item: "service", tier: "standard", today: TODAY, mayChange: true, unpriced: "None" },
@@ -195,19 +195,64 @@ describe("a figure that holds from a day has no Undo", () => {
   const grade = { pay: PAY, grade: PAY.grades[0], city: null, onSaved: nothing, onDeleted: nothing };
   const gradeFrom = { label: "Pay grade", pay: PAY, technicianId: "t1", mayChange: true, onSaved: nothing };
 
+  const SENIOR = "6f1c2a34-0b7d-4c1e-9a55-3f2b8d7e6a10";
+  const day = { item: "service", tier: "standard", valid_from: "2027-09-17" };
+  const holds = { amount: 220_000, gst_percent: 5 };
+  const rate = { grade_id: "g1", city: null, kind: "service", from: TODAY };
+  const colleagues = { amount: 210_000, gst_percent: 5 };
+  const back = { ...day, ...colleagues, was_valid_from: day.valid_from, was_holds: holds };
+  const priceIs = createElement(PriceRow, priceRow as never);
+  const rateIs = createElement(GradeRecord, grade as never);
+  const gradeIs = createElement(GradeFromRow, gradeFrom as never);
+
   it.each([
-    ["a price", createElement(PriceRow, priceRow as never), { 0: "2200" }],
-    ["an add-on's own visit", createElement(OwnVisit, ownVisit as never), { 0: "700" }],
-    ["a technician's rate", createElement(GradeRecord, grade as never), { 0: "500" }],
-    ["a technician's grade", createElement(GradeFromRow, gradeFrom as never), { 0: "g2" }],
-  ])("%s", async (_name, element, typed) => {
+    ["a price is withdrawn", priceIs, "2200", null, ["/api/prices/withdraw", { ...day, holds }]],
+    ["a price it wrote over is set again", priceIs, "2200", colleagues, ["/api/prices/correct", back]],
+    ["a price that wrote over itself has none", priceIs, "2200", holds, null],
+    [
+      "a rate goes back",
+      rateIs,
+      "500",
+      { was: 41_000, on_day: true },
+      ["/api/technician-pay/rates", { ...rate, amount: 41_000 }],
+    ],
+    [
+      "a rate goes back to none",
+      rateIs,
+      "500",
+      { was: null, on_day: false },
+      ["/api/technician-pay/rates", { ...rate, amount: null }],
+    ],
+    ["a rate that wrote over itself has none", rateIs, "500", { was: 50_000, on_day: true }, null],
+    [
+      "a grade goes back",
+      gradeIs,
+      "g2",
+      { was: SENIOR, on_day: false },
+      ["/api/technician-pay/technicians/t1", { grade_id: SENIOR, from: TODAY }],
+    ],
+    [
+      "a first price of a service's own, from today, has none",
+      createElement(OwnVisit, ownVisit as never),
+      "700",
+      null,
+      null,
+    ],
+  ] as const)("%s", async (_name, element, typed, replaced, undoes) => {
+    const plain = reply;
+    reply = (path) => {
+      const isDated = path === "/api/prices" || path.startsWith("/api/technician-pay/");
+      if (path.startsWith("/api/prices/")) return { prices: PRICE_ROWS };
+      return isDated ? { ...(plain(path) as object), replaced } : plain(path);
+    };
     await show(element);
     // A grade's own name stands above its rates.
     const pencils = [...page.querySelectorAll(`button[aria-label^="${EDITING.change} "]`)];
     const label = pencils.at(-1)?.getAttribute("aria-label") ?? "";
-    await change(label.slice(EDITING.change.length + 1), typed);
+    await change(label.slice(EDITING.change.length + 1), { 0: typed });
     expect(sent).toHaveLength(1);
-    expect(hasUndo()).toBe(false);
+    expect(hasUndo()).toBe(undoes !== null);
+    if (undoes !== null) expect(await undone()).toEqual([{ path: undoes[0], body: undoes[1] }]);
   });
 });
 
@@ -287,7 +332,7 @@ describe("a city's and a zone's Undo", () => {
 });
 
 describe("a record sent whole is put back whole", () => {
-  it("a supplier's item, and none for a figure that was not set", async () => {
+  it("a supplier's item, a figure that was not set included", async () => {
     const item = {
       ...{ consumable_code: "tape", their_code: "T-1", unit_price: null, gst_percent: 18 },
       ...{ pack_size: 1, minimum_order: 5, lead_time_days: null },
@@ -299,7 +344,7 @@ describe("a record sent whole is put back whole", () => {
     const opener = [...page.querySelectorAll("tbody button")][0]?.textContent ?? "";
     await press(opener);
     await change(settings.suppliers.item.rows.lead, { 0: "7" });
-    expect(hasUndo()).toBe(false);
+    expect(await undone()).toEqual([{ path: "/api/suppliers/s1/items", body: item }]);
     await change(settings.suppliers.item.rows.pack, { 0: "12" });
     expect(await undone()).toEqual([{ path: "/api/suppliers/s1/items", body: item }]);
   });
