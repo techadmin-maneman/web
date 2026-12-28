@@ -29,8 +29,10 @@ const log = (id: string, outcome: string) =>
     .run();
 /** A queue's tasks, read as the board reads it: one that waits longer than 60 days has lapsed. */
 const tasksOf = async (sql: string) => {
-  const read = env.DB.prepare(sql);
-  const { results } = await (sql.includes("?1") ? read.bind(ago(60 * 24)) : read).all<{ id: string; facts: string }>();
+  const binds = [ago(60 * 24), 4].filter((_, index) => sql.includes(`?${String(index + 1)}`));
+  const { results } = await env.DB.prepare(sql)
+    .bind(...binds)
+    .all<{ id: string; facts: string }>();
   return results.map(({ id, facts }) => [id, facts]);
 };
 
@@ -206,6 +208,15 @@ describe("someone who called us and asked for a person", () => {
       ["first", `{"note":"Asks about a bill.","to_us":${toUs}}`],
       ["second", `{"note":"Asks again.","to_us":${toUs}}`],
     ]);
+  });
+
+  it("says who rang by the newest call, as its note is, though that one has no note", async () => {
+    await calledUs("first", 5, "Asks about a bill.");
+    await env.DB.prepare(
+      "UPDATE calls SET made_to_us = 0, flow_id = 'credits', flow_step = 'first', flow_version = 1",
+    ).run();
+    await calledUs("second", 4, null);
+    expect(await tasksOf(ASKED_FOR_PERSON)).toEqual([["first", '{"note":"Asks about a bill.","to_us":true}']]);
   });
 
   it("is no task where Care took the call, and is one for a call they missed after it", async () => {

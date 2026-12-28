@@ -315,12 +315,14 @@ function readAt(
     arrival,
     lapseDays,
     patchCallDays,
+    sla,
   }: {
     lostAfter: number;
     patchCallDays: number;
     every: { readonly least: number; readonly most: number };
     arrival: number;
     lapseDays: number;
+    sla: Slas;
   },
 ): ReadAt {
   const today = indiaDate(now);
@@ -343,6 +345,7 @@ function readAt(
     newLeadsFrom: new Date(now.getTime() - NEW_LEAD_TASK_DAYS * DAY_MS).toISOString(),
     tomorrowStarts: after(today),
     arrival,
+    sla,
   };
 }
 
@@ -362,7 +365,7 @@ export async function outstandingTasks(
     scope.times ?? boardTimes(db),
     scope.awake === true ? snoozedNow(db, now) : null,
   ]);
-  const at = readAt(now, days, { lostAfter, every, arrival, lapseDays, patchCallDays });
+  const at = readAt(now, days, { lostAfter, every, arrival, lapseDays, patchCallDays, sla });
   const answers = await db.batch<Row>(QUEUES.map((queue) => statementOf(db, queue, { at, scope, read: withOwners })));
   const truncated = answers.some((answer) => answer.results.length >= READ_CAP);
   // Each queue sorted its own rows; the board wants one list, so they are merged on the same column.
@@ -388,7 +391,7 @@ export async function outstandingTasks(
 
 /**
  * The group's allowance from when it started waiting, or the visit it is about, whichever comes first; a task written
- * by hand when its writer said, and a call to decide on by the call's own time.
+ * by hand when its writer said, a call to decide on by the call's own time, and someone who asked for a person by theirs.
  */
 function dueOf(row: Row, since: string, sla: Slas): Date {
   if (saysWhenDue(row.group) && row.due_by !== null) return new Date(row.due_by);

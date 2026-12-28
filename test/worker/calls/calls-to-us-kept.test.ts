@@ -143,6 +143,25 @@ describe("what it leaves Care", () => {
     expect(JSON.stringify(tasks)).toContain(back);
   });
 
+  const DAY = 24 * 60;
+  it.each([
+    ["one time, days ahead", [[3 * DAY]], 3 * DAY],
+    ["no time", [[null]], 1 + 4 * 60],
+    ["two times, the later asked for first", [[3 * DAY], [2 * DAY]], 2 * DAY],
+    ["no time, then one days ahead", [[null], [3 * DAY]], 1 + 4 * 60],
+    ["a time days ahead, then none a day later", [[3 * DAY], [null, DAY]], DAY + 1 + 4 * 60],
+  ] as const)("has Care call one who asked for a person by when they asked: %s", async (_, calls, due) => {
+    for (const [index, [back, at = index * 10]] of calls.entries())
+      await keptToUs([FIRST, AGAIN][index] ?? "", {
+        ...{ result: "asked_for_person", at },
+        ...{ call_back_at: back === null ? after(at + 1).toISOString() : after(back).toISOString() },
+      });
+    const { tasks } = await outstandingTasks(env.DB, after(DAY + 30), TASK_SLA_HOURS);
+    expect(tasks.map(({ id, due: by, since }) => [id, by, since])).toEqual([
+      [FIRST, after(due).toISOString(), after(1).toISOString()],
+    ]);
+  });
+
   it("is on the board where they call again after the task of the first has lapsed", async () => {
     const days = 70 * 24 * 60;
     await keptToUs(FIRST, { told_problem: 1 });

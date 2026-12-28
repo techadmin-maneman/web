@@ -159,8 +159,12 @@ export const keepsItsClient = (group: TaskGroup): boolean => CLIENT_KEPT_GROUPS.
 /** Whether a group is a department's tasks written by hand. */
 export const isWrittenTask = (group: string): boolean => group.startsWith("staff_task_");
 
-/** Whether a group's task is due when its own row says, whatever its allowance: a call to decide on, by the call's time. */
-export const saysWhenDue = (group: TaskGroup): boolean => isWrittenTask(group) || group === "call_this_number";
+/**
+ * Whether a group's task is due when its own row says, whatever its allowance: a call to decide on, by the call's time, and
+ * someone who asked for a person, by the time they gave.
+ */
+export const saysWhenDue = (group: TaskGroup): boolean =>
+  isWrittenTask(group) || group === "call_this_number" || group === "asked_for_person";
 
 /** When a task snoozed now comes back: the next morning at ten, in India (docs/decisions/0303-snoozing-a-task.md). */
 export const SNOOZE_UNTIL = "10:00";
