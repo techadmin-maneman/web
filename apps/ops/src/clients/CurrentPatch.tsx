@@ -100,12 +100,8 @@ function PatchForm(props: {
   );
   const save = () =>
     once(async () => {
-      const { said, parts } = asked;
+      const { said } = asked;
       if (said === null) return;
-      if (parts.length > 0) {
-        setFailed({ code: "invalid_request", fields: [...parts] });
-        return;
-      }
       setFailed(null);
       const answer = await clientsApi.setCurrentPatch(props.clientId, { ...said, calls_stopped: stopped });
       if (answer.ok) props.onSaved(answer.body);

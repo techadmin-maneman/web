@@ -5,7 +5,8 @@
 
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
-import { DateInput, Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, NumberInput, type FieldControl } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
@@ -187,13 +188,14 @@ export function PriceBoxes(props: {
       </Field>
       <Field label={copy.from}>
         {(from) => (
-          <DateInput
+          <DatePicker
+            label={copy.from}
             {...from}
             {...said("valid_from")}
             min={props.firstDay}
             value={typed.from}
-            onChange={(event) => {
-              type({ ...typed, from: event.target.value });
+            onDay={(day) => {
+              type({ ...typed, from: day });
             }}
           />
         )}

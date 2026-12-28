@@ -21,6 +21,8 @@ interface AppBuild {
   readonly port: number;
   /** Whether it has a service worker, at sw/sw.ts. */
   readonly serviceWorker: boolean;
+  /** A phone app, whose every picker opens in a sheet: what would stand beside a box is left out of its build. */
+  readonly sheets?: true;
   /** Its React plugin, which each app installs for itself. */
   readonly react: PluginOption;
   readonly plugins?: readonly PluginOption[];
@@ -102,7 +104,10 @@ export function appViteConfig(app: AppBuild): UserConfig {
     ],
     // packages/ui imports React too, as a peer: one copy of it in each bundle, the app's.
     resolve: { dedupe: ["react", "react-dom"], alias: RULES_ALIAS },
-    define: { "import.meta.env.MM_ENV": JSON.stringify(environment) },
+    define: {
+      "import.meta.env.MM_ENV": JSON.stringify(environment),
+      "import.meta.env.MM_SHEETS": JSON.stringify(app.sheets === true && !library),
+    },
     css: { modules: { generateScopedName: scopedName } },
     build: {
       outDir: `dist/${environment}`,

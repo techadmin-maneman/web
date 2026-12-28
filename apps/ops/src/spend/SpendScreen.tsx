@@ -8,7 +8,8 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { FormActions } from "@maneman/ui/FormActions";
-import { DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { say } from "@maneman/ui/say";
@@ -58,13 +59,14 @@ function SpendFields(props: {
     <div className={form.fields}>
       <Field label={copy.day} className={form.field} error={refused("day")}>
         {(control) => (
-          <DateInput
+          <DatePicker
             {...control}
+            label={copy.day}
             min={list.first_day}
             max={list.today}
             value={draft.day}
-            onChange={(event) => {
-              onDraft({ day: event.target.value });
+            onDay={(day) => {
+              onDraft({ day });
             }}
           />
         )}

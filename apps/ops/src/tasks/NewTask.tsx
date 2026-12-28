@@ -5,7 +5,8 @@
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
-import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -44,13 +45,15 @@ function DueChoice(props: { due: Due; busy: boolean; failure: Failure | null; on
     <>
       <Field label={copy.day} error={boxError(copy.errors, props.failure, "due")}>
         {(control) => (
-          <DateInput
+          <DatePicker
+            ahead
             {...control}
+            label={copy.day}
             required
             value={due.day}
             disabled={busy}
-            onChange={(event) => {
-              props.onDue({ ...due, day: event.target.value });
+            onDay={(day) => {
+              props.onDue({ ...due, day });
             }}
           />
         )}

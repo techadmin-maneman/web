@@ -5,7 +5,9 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field } from "@maneman/ui/Field";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -69,6 +71,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
   const [from, setFrom] = useState(today);
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
+  const missing = useMissing({ from: from === "" ? "" : null });
   const question = consumable.tool ? words.toolQuestion : words.question;
   const retire = () =>
     once(async () => {
@@ -101,23 +104,10 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       noValidate
       className={styles.asking}
       aria-label={copy.retireLabel(consumable.name)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void retire();
-      }}
+      onSubmit={missing.press(retire)}
     >
-      <Field label={words.from}>
-        {(control) => (
-          <DateInput
-            {...control}
-            width="date"
-            min={today}
-            value={from}
-            onChange={(event) => {
-              setFrom(event.target.value);
-            }}
-          />
-        )}
+      <Field label={words.from} error={missing.at("from")}>
+        {(control) => <DatePicker {...control} label={words.from} min={today} value={from} onDay={setFrom} />}
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       {refused !== null && <Refusal said={refused} />}

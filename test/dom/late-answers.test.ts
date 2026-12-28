@@ -102,6 +102,13 @@ const button = (words: string) =>
   [...page.querySelectorAll("button")].find((each) => each.textContent.trim().startsWith(words));
 const switchOf = (label: string) => page.querySelector<HTMLElement>(`[role="switch"][aria-labelledby="${label}"]`);
 
+/** Left, as a day's box takes what is typed only then. */
+const leave = (box: Element) => {
+  act(() => {
+    box.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  });
+};
+
 function type(box: HTMLInputElement | HTMLSelectElement | null | undefined, value: string) {
   if (box === null || box === undefined) throw new Error("no box to type in");
   const kind = box instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
@@ -109,6 +116,7 @@ function type(box: HTMLInputElement | HTMLSelectElement | null | undefined, valu
     Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(box, value);
     box.dispatchEvent(new Event(box instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
+  leave(box);
 }
 
 it("leaves the referral cards' question open as another consent is recorded", async () => {
@@ -211,14 +219,14 @@ it("leaves a launch being scheduled open as the pause before it is made", async 
     }),
   );
   await press(button(areas.pause.pause));
-  type(page.querySelector<HTMLInputElement>("input[type=date]"), "2099-01-01");
+  type(page.querySelector<HTMLInputElement>("input[role=combobox]"), "2099-01-01");
   await press(button(areas.pause.pause));
   await press(button("Cancel") ?? button("Back"));
   await press(button(areas.launches.schedule));
-  const day = page.querySelector("input[type=date]");
+  const day = page.querySelector("input[role=combobox]");
   expect(day).not.toBeNull();
   await answer("pause", Response.json({ changed: 1 }));
-  expect(page.querySelector("input[type=date]") === day).toBe(true);
+  expect(page.querySelector("input[role=combobox]") === day).toBe(true);
 });
 
 it("leaves the pincodes of a district shown since as those before them are added", async () => {

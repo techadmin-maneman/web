@@ -47,7 +47,7 @@
   --ops-split-side: 21.25rem; /* a column beside a page's main part, as the Waitlist's pincodes to open next */
   --ops-area: 200px; /* an area's name, and a tier's, as ops type them */
   --ops-field: var(--ops-area); /* a form's short field at its narrowest: two to a drawer's row, three to a panel's */
-  --ops-date: var(--skeleton-card); /* a date box that shows the whole year beside the picker's button */
+  --ops-date: calc(var(--fs-14) * 12.5); /* a day's box: "Sat 26 Dec 2027" and its calendar, whatever the text's size */
   --ops-scroll-max-h: 70dvh; /* the dispatch board, which scrolls under its head past it */
   --ops-chats-above: 7rem; /* what stands above Messages' box: the page's head, and a row of tabs or the phone's bar */
   --ops-chat-min-h: 28rem; /* a chat at its shortest, with room to read it over its reply box */
@@ -111,7 +111,7 @@
   --box-date: var(--ops-date);
   --box-area: var(--ops-area);
   --box-text-max: var(--measure-form);
-  --field-cell: var(--ops-field);
+  --field-cell: max(var(--ops-field), calc(var(--fs-16) * 10)); /* a day and its year whole, at large text too */
   --fields-max: calc(var(--ops-field) * 3 + var(--sp-16) * 2);
   --box-note-max: var(--measure-column);
   /*

@@ -6,7 +6,8 @@
 import { NextToOpen } from "./Demand.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { TextButton } from "@maneman/ui/TextLink";
-import { Field, DateInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { classes } from "@maneman/ui/classes";
@@ -138,15 +139,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       {!area.served && (
         <Field label={waitlist.date} className={shared.field} error={missing.at("date")}>
           {(control) => (
-            <DateInput
-              {...control}
-              className={shared.launchDate}
-              max={today}
-              value={launchOn}
-              onChange={(event) => {
-                onLaunchOn(event.target.value);
-              }}
-            />
+            <DatePicker {...control} label={waitlist.date} max={today} value={launchOn} onDay={onLaunchOn} />
           )}
         </Field>
       )}

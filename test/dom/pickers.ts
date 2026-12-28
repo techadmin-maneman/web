@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { DATES } from "../../packages/ui/date-words.ts";
 // What both open is fetched at its first opening: here with the tests, so that no test spends its time on the file.
 import "../../packages/ui/picker-panels.ts";
+import "../../packages/ui/TimeGrid.tsx";
 
 /** A range's or a time's button pressed, and what it opens drawn: it waits on the panel's import, never on the clock. */
 export async function openPanel(opener: HTMLElement | null): Promise<void> {

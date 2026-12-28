@@ -31,7 +31,11 @@ test("shows another day’s money when asked, and names the day it is for", asyn
       return json(date === "2027-09-20" ? monday : DAY_MONEY)(route);
     },
   });
-  await page.getByLabel(opsCopy.noShows.money.pick, { exact: true }).fill("2027-09-20");
+  const { pick } = opsCopy.noShows.money;
+  await page.getByRole("button", { name: new RegExp(`^${pick}: `) }).click();
+  const box = page.getByRole("dialog", { name: pick }).getByRole("textbox", { name: pick });
+  await box.fill("2027-09-20");
+  await box.press("Enter");
 
   const money = page.getByRole("region", { name: "Mon 20 Sep" });
   await expect(money.getByRole("heading", { level: 2 })).toHaveText("Mon 20 Sep");

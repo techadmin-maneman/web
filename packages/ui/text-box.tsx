@@ -37,12 +37,11 @@ export function TextInput({
   const room = useRef<HTMLDivElement>(null);
   const locked = rest.readOnly === true;
   const held = icon !== undefined || clearable !== undefined || locked;
-  const wide = width ?? (rest.type === "date" ? "date" : undefined);
   const input = (
     <input
       {...rest}
       ref={ref}
-      className={classes(boxLook, lineOf({ onInk, width: held ? undefined : wide }), className)}
+      className={classes(boxLook, lineOf({ onInk, width: held ? undefined : width }), className)}
     />
   );
   if (!held) return input;
@@ -52,7 +51,7 @@ export function TextInput({
       ref={room}
       className={classes(
         styles.withIcon,
-        widthOf(wide),
+        widthOf(width),
         icon !== undefined && styles.iconFirst,
         locked && styles.iconLast,
         clearable !== undefined && styles.clearLast,

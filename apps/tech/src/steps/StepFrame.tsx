@@ -13,6 +13,7 @@ import { IconButton } from "@maneman/ui/IconButton";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { StepProgress, type StepState } from "@maneman/ui/Progress";
 import { Link } from "@maneman/ui/router";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { ReactNode } from "react";
@@ -92,6 +93,8 @@ function StepAction(props: {
   readonly children: string;
 }) {
   const [busy, once] = useOneAtATime();
+  // Nothing is missing here that `ready` does not say; a day typed that is none holds the step.
+  const unread = useMissing({});
   const act = () =>
     void once(async () => {
       await props.onAction();
@@ -105,7 +108,7 @@ function StepAction(props: {
           disabled={!props.ready}
           busy={busy}
           aria-describedby={helperId}
-          onClick={act}
+          onClick={unread.press(act)}
         >
           {props.children}
         </Button>

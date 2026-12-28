@@ -146,7 +146,7 @@ test("sets a rate from a date, in rupees, for every city, where it reads", async
   await expect(record).toContainText(copy.form.ratesIn(null));
   await record.getByRole("button", { name: `${EDITING.change} ${copy.kinds.replacement}` }).click();
   const amount = record.getByRole("textbox", { name: copy.kinds.replacement });
-  await expect(record.getByLabel(copy.form.from)).toHaveValue("2026-09-21");
+  await expect(record.getByLabel(copy.form.from)).toHaveValue("Mon 21 Sep");
   await amount.fill("450");
   await record.getByLabel(copy.form.from).fill("2026-10-01");
   await amount.press("Enter");

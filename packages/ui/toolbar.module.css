@@ -23,10 +23,8 @@
     max-width: var(--search-width);
   }
 
-  /* Its boxes' labels are read, not shown, so nothing above them needs room: a day on a pill included, whose box is the
-     date input's own frame. The boxes in a panel one of them opens keep theirs. */
-  .toolbar :is(input, select):not([popover]:not([data-leaving]) *, .toolbar dialog *),
-  .toolbar :has(> input[type="date"]) {
+  /* Its boxes' labels are read, not shown, so nothing above them needs room. The boxes in a panel one of them opens keep theirs. */
+  .toolbar :is(input, select):not([popover]:not([data-leaving]) *, .toolbar dialog *) {
     margin-top: 0;
   }
 

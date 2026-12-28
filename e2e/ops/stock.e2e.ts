@@ -245,7 +245,21 @@ test("takes a delivery in SKUs, with its supplier lot and its expiry", async ({ 
   // A delivery is whole bottles.
   await expect(form.getByLabel(stock.record.inUnit(stock.record.loose, "ml"))).toHaveCount(0);
   await form.getByLabel(stock.record.lot).fill("SV-2611");
-  await form.getByLabel(stock.record.expires).fill("2027-11-30");
+  // The check up over an expiry left empty, and words typed in it that name no day: it goes back to them, unsent.
+  const expires = form.getByRole("combobox", { name: stock.record.expires });
+  let isSent = false;
+  page.on("request", (request) => {
+    isSent ||= request.url().endsWith("/api/stock/deliveries");
+  });
+  await form.getByRole("button", { name: stock.record.check }).click();
+  await expires.fill("31 Feb");
+  await expires.press("Tab");
+  await form.getByRole("button", { name: review.send }).click();
+  await expect(form.getByRole("button", { name: stock.record.check })).toBeVisible();
+  await expect(expires).toBeFocused();
+  expect(isSent).toBe(false);
+  await expires.fill("2027-11-30");
+  await expires.press("Tab");
   await form.getByRole("button", { name: stock.record.check }).click();
   const sent = posted(page, "/api/stock/deliveries");
   await form.getByRole("button", { name: review.send }).click();

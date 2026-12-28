@@ -11,7 +11,8 @@ import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { askedIn, DISMISS, SAID } from "@maneman/ui/words";
-import { Field, DayInput, TextArea } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, TextArea } from "@maneman/ui/Field";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
@@ -51,14 +52,15 @@ function DayPick({ shown, onDay }: { shown: string; onDay: (date: string) => voi
   return (
     <Field label={noShows.money.pick} labelHidden>
       {(control) => (
-        <DayInput
+        <DatePicker
           {...control}
+          label={noShows.money.pick}
           pill
           max={indiaToday()}
           value={shown}
           shown={plainDay(shown)}
-          onChange={(event) => {
-            if (event.target.value !== "") onDay(event.target.value);
+          onDay={(day) => {
+            if (day !== "") onDay(day);
           }}
         />
       )}

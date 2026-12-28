@@ -4,6 +4,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
+import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -270,16 +271,7 @@ function WhenAndNote(props: {
   return (
     <div className={form.fields}>
       <Field label={copy.draft.expected} className={form.field} error={props.refused("expected_on")}>
-        {(control) => (
-          <TextInput
-            {...control}
-            type="date"
-            value={expected}
-            onChange={(event) => {
-              onExpected(event.target.value);
-            }}
-          />
-        )}
+        {(control) => <DatePicker {...control} ahead label={copy.draft.expected} value={expected} onDay={onExpected} />}
       </Field>
       <Field label={copy.draft.note} className={classes(form.field, form.wide)} error={props.refused("note")}>
         {(control) => (

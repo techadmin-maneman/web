@@ -185,10 +185,13 @@ describe("the chosen bar", () => {
   it("pauses nothing with no day, and marks its box", async () => {
     bar([row("110001", true)]);
     await press(button(areas.pause.pause));
-    const day = page.querySelector<HTMLInputElement>("input[type=date]");
+    const day = page.querySelector<HTMLInputElement>("input[role=combobox]");
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(day, "");
       day?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      day?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     });
     await press(button(areas.pause.pause));
     expect(sent).toEqual([]);

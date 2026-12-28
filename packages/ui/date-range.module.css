@@ -13,14 +13,14 @@
     box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
   }
 
-  /* In a form the popover takes the cell its box fills. */
-  /* Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
+  /* In a form its button takes the cell its box fills. Twice the class, so it outranks the popover's own display, whichever file the build sets first. */
   .whole.whole {
     display: flex;
   }
 
   /* One line high, and what has no room on it wraps out of sight: the count before the mark, the days never. */
   .line {
+    composes: held from "./pressed.module.css";
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
@@ -32,7 +32,7 @@
     padding: 0 var(--field-inset);
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--radius-inner);
+    border-radius: var(--radius-control);
     background: var(--ui-box);
     color: var(--ui-text);
     text-align: left;
@@ -42,7 +42,7 @@
 
   .line > svg {
     flex: none;
-    width: var(--sp-16);
+    width: var(--icon-sm);
     height: 100%;
   }
 
@@ -87,6 +87,10 @@
 
     outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
+  }
+
+  .line:enabled:active {
+    background: var(--ui-pressed);
   }
 
   @media (hover: hover) {

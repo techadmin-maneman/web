@@ -14,7 +14,8 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NONE } from "@maneman/ui/calendar-days";
 import { DateRangeField } from "@maneman/ui/DateRange";
-import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { ChoiceGroup, Field, TextInput } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
@@ -215,11 +216,13 @@ function LeaveWhen({
         <div className={form.fields}>
           <Field className={form.field} label={copy.day} error={errorAt("day")}>
             {(control) => (
-              <DateInput
+              <DatePicker
+                ahead="nearest"
                 {...control}
+                label={copy.day}
                 value={entry.from}
-                onChange={(event) => {
-                  partOfDay({ from: event.target.value });
+                onDay={(day) => {
+                  partOfDay({ from: day });
                 }}
               />
             )}

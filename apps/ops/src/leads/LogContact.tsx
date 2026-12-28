@@ -3,7 +3,8 @@
 // and why they are lost, for one not interested, a wrong number, or one who has not answered as often as ops set.
 
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { ChoiceGroup, DateInput, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { ChoiceGroup, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
@@ -38,8 +39,8 @@ const NEVER_ANSWERED = "never_answered";
 /** The form's boxes, each by the last of its name as a refusal has it: "lost.try_on" is the try_on box's. */
 const BOXES = ["note", "follow_up_at", "day", "time", ...PATCH_BOXES, "reason", "objection", "try_on"];
 
-/** What is missing of the patch they say they wear: its type, or the rest of a month. */
-const halfSaid = ({ said, parts }: PatchAsked): readonly string[] => (said === null ? ["kind"] : parts);
+/** What is missing of the patch they say they wear: its type. */
+const halfSaid = ({ said }: PatchAsked): readonly string[] => (said === null ? ["kind"] : []);
 
 /** The contact being logged: what the boxes hold, and what of it to send; null until it can go. */
 function useContact(lead: Lead, choices: LeadChoices) {
@@ -129,14 +130,13 @@ function FollowUp(props: { contact: Contact; busy: boolean; refused: (box: strin
     <>
       <Field label={copy.followUp} error={refused("follow_up_at") ?? refused("day")}>
         {(control) => (
-          <DateInput
+          <DatePicker
             {...control}
+            label={copy.followUp}
             min={todayInIndia(apiNow())}
             value={contact.day}
             disabled={busy}
-            onChange={(event) => {
-              contact.setDay(event.target.value);
-            }}
+            onDay={contact.setDay}
           />
         )}
       </Field>

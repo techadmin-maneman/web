@@ -8,7 +8,8 @@ import { ReadRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
-import { DateInput, Field } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -127,12 +128,13 @@ function ChangeForm(props: { times: SlotTimes; onSet: () => void; onCancel: () =
     >
       <Field label={copy.appliesFrom} className={form.field} box="applies_from">
         {(control) => (
-          <DateInput
+          <DatePicker
             {...control}
+            label={copy.appliesFrom}
             min={times.earliest}
             value={draft.from}
-            onChange={(event) => {
-              setDraft({ ...draft, from: event.target.value });
+            onDay={(day) => {
+              setDraft({ ...draft, from: day });
             }}
           />
         )}

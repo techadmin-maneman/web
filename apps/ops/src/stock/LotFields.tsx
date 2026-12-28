@@ -3,6 +3,7 @@
 // than was held, as at an opening count (0160); and the lot a transfer or a loss is of, as one that expired, or by
 // default the lots that expire soonest.
 
+import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import type { Stock } from "../api.ts";
@@ -39,13 +40,12 @@ export function LotFields({
         </Field>
         <Field label={copy.record.expires} className={form.field} error={refused("expires_on")}>
           {(control) => (
-            <TextInput
+            <DatePicker
               {...control}
-              type="date"
+              ahead
+              label={copy.record.expires}
               value={draft.expiresOn}
-              onChange={(event) => {
-                onEdit("expiresOn")(event.target.value);
-              }}
+              onDay={onEdit("expiresOn")}
             />
           )}
         </Field>

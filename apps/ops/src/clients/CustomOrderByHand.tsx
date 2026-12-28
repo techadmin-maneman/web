@@ -6,7 +6,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
-import { DateInput, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
@@ -121,15 +122,14 @@ export function DayEntry(props: {
   return (
     <Field label={props.label} className={form.field} box={props.box} error={props.error}>
       {(control) => (
-        <DateInput
+        <DatePicker
           {...control}
-          width="date"
+          label={props.label}
+
           min={props.min}
           max={props.max}
           value={props.value}
-          onChange={(event) => {
-            props.onChange(event.target.value);
-          }}
+          onDay={props.onChange}
         />
       )}
     </Field>

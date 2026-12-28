@@ -1,7 +1,8 @@
 // Why a lead is lost, as staff say it: the reason, their own words, and a day to try them again, or that they asked us
 // not to contact them. As a contact is logged (./LogContact.tsx), and on its own (./MarkLost.tsx).
 
-import { Checkbox, DateInput, Field, SelectField, TextField } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Checkbox, Field, SelectField, TextField } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { addDays, todayInIndia } from "@maneman/web-kit/dates";
@@ -72,14 +73,13 @@ export function LostFields(props: {
       {beside !== "nothing" && (
         <Field label={copy.again} className={form.wide} error={refused("try_on")}>
           {(control) => (
-            <DateInput
+            <DatePicker
               {...control}
+              label={copy.again}
               min={addDays(todayInIndia(apiNow()), 1)}
               value={asked.never ? "" : asked.tryOn}
               disabled={busy || asked.never}
-              onChange={(event) => {
-                asked.setTryOn(event.target.value);
-              }}
+              onDay={asked.setTryOn}
             />
           )}
         </Field>

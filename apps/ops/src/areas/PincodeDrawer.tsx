@@ -3,7 +3,8 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { Field, Checkbox, DateInput, TextInput, TextArea } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, Checkbox, TextInput, TextArea } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
@@ -16,6 +17,7 @@ import { areasApi } from "./areas-api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
+import { useMissing } from "@maneman/ui/useMissing";
 
 const copy = areas.served;
 
@@ -56,12 +58,13 @@ function PincodeBoxes({ next, onChange }: { next: Row; onChange: (next: Row) => 
       />
       <Field label={copy.columns[3]}>
         {(control) => (
-          <DateInput
+          <DatePicker
+            ahead
             {...control}
-            width="date"
+            label={copy.columns[3]}
             value={next.launch_on ?? ""}
-            onChange={(event) => {
-              onChange({ ...next, launch_on: event.target.value === "" ? null : event.target.value });
+            onDay={(day) => {
+              onChange({ ...next, launch_on: day === "" ? null : day });
             }}
           />
         )}
@@ -90,6 +93,7 @@ export function PincodeDrawer({
   const mayDelete = useAccess().mayCall("DELETE /api/pincodes/{pin}");
   const [next, setNext] = useState(row);
   const [refused, setRefused] = useState<string | null>(null);
+  const missing = useMissing({});
   return (
     <Drawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
@@ -98,9 +102,9 @@ export function PincodeDrawer({
         <CancelButton onClick={onClose} />
         <Button
           variant="primary"
-          onClick={() => {
+          onClick={missing.press(() => {
             setRefused(onSave(next, opened));
-          }}
+          })}
         >
           {copy.save}
         </Button>

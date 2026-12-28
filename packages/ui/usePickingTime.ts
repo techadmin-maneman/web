@@ -6,6 +6,7 @@ import { clockAt, indiaTimeOf } from "@maneman/web-kit/dates";
 import { typedTime } from "@maneman/web-kit/typed";
 import { useContext, useRef, useState, type KeyboardEvent } from "react";
 import { DrawerChanged } from "./hold-open.ts";
+import { useTypedWords } from "./useTypedWords.ts";
 import { earlyOrLate, LAST_QUARTER, minutesOf, QUARTER, quarterNear, timeAt } from "./times-of-day.ts";
 
 export interface TimeProps {
@@ -20,6 +21,7 @@ export interface TimeProps {
   readonly earliest?: string;
   /** For the end of a stretch of time, its start: the box says how long it is, and the grid offers what comes after. */
   readonly start?: string;
+  readonly disabled?: boolean | undefined;
 }
 
 export const timeNow = (): string => indiaTimeOf(new Date(apiNow()).toISOString());
@@ -33,17 +35,16 @@ const MOVES: Readonly<Record<string, number>> = {
 };
 
 export function usePickingTime(props: TimeProps, phone: boolean) {
-  const { value, onTime, quarters = false, earliest = "00:00", start = "" } = props;
+  const { value, onTime, quarters = false, earliest = "00:00", start = "", disabled = false } = props;
   const changed = useContext(DrawerChanged);
   const [open, setOpen] = useState(false);
-  // What is typed, until the box is left with a time in it.
-  const [typed, setTyped] = useState<string | null>(null);
-  const [settled, setSettled] = useState(false);
+  const { typed, setTyped, settled, setSettled, pass } = useTypedWords(value, onTime, disabled);
   const [at, setAt] = useState<number | null>(null);
   // The whole day's hours asked for or turned away; before either, shown only where the time is outside the working day.
   const [whole, setWhole] = useState<boolean | null>(null);
   // A time tapped as its sheet closes: the box typed in is left with it, its words already dealt with.
   const tapped = useRef(false);
+  if (disabled && open) setOpen(false);
   const read = typed === null ? null : typedTime(typed);
   const unread = typed !== null && typed.trim() !== "" && read === null;
   const first = Math.max(minutesOf(earliest), start === "" ? 0 : minutesOf(start) + 1);
@@ -58,7 +59,7 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
   /** The words as they stand taken: written as the app does, or left with why; `quarters` takes its time only here. */
   const settle = () => {
     if (tapped.current) return;
-    if (quarters && read !== null) onTime(kept(read));
+    if (quarters && read !== null) pass(kept(read));
     if (quarters || !unread) setTyped(null);
     setSettled(true);
   };
@@ -83,7 +84,7 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
       tapped.current = true;
       changed();
       setTyped(null);
-      onTime(kept(time));
+      pass(kept(time));
     },
     show: () => {
       setOpen(true);
@@ -101,7 +102,7 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
       // On a phone the sheet opens by a tap, and a keyboard typing in the form is left to it.
       if (!phone) setOpen(true);
       if (time !== null) look(minutesOf(time));
-      if (!quarters) onTime(time ?? "");
+      if (!quarters) pass(time ?? "");
     },
     /** An arrow key in the box: the first goes to the time nearest, and Left and Right are the box's own until then. */
     move: (event: KeyboardEvent) => {

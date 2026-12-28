@@ -4,7 +4,8 @@
 // deleted at the foot.
 
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { DateInput, Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { DatePicker } from "@maneman/ui/DatePicker";
+import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -115,13 +116,12 @@ function RateRow(props: {
               edit({ ...draft, amount: event.target.value });
             }}
           />
-          <DateInput
-            width="date"
-            aria-label={formWords.from}
+          <DatePicker
+            label={formWords.from}
             min={pay.today}
             value={draft.from}
-            onChange={(event) => {
-              edit({ ...draft, from: event.target.value });
+            onDay={(day) => {
+              edit({ ...draft, from: day });
             }}
           />
         </>

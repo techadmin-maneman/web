@@ -85,6 +85,22 @@ test("marks them lost without a contact, the page then says why, and reopens the
   await expect(act(page, copy.log.open)).toBeVisible();
 });
 
+// The press that leaves a day's box is the one that ticks: read after the tick had turned, the day put it back unheard.
+for (const day of ["5 Jan", "31 Feb"])
+  test(`keeps a tick pressed straight from the day to try again, "${day}" typed in it`, async ({ page }) => {
+    await openLead(page, { [`POST ${RECORD_PATH}/lost`]: empty() });
+    await act(page, copy.lost.open).click();
+    const form = page.getByRole("dialog", { name: copy.lost.title(CLIENT.name) });
+    await form.getByLabel(copy.lost.reason).selectOption("price");
+    await form.getByLabel(copy.lost.again).pressSequentially(day);
+    await page.keyboard.press("Escape");
+    await form.getByRole("checkbox", { name: copy.lost.never }).click();
+    await expect(form.getByRole("checkbox", { name: copy.lost.never })).toBeChecked();
+    const sent = page.waitForRequest((request) => request.url().endsWith("/lost"));
+    await form.getByRole("button", { name: copy.lost.save, exact: true }).click();
+    expect((await sent).postDataJSON()).toEqual({ lost_reason: "price", no_contact: true });
+  });
+
 test("gives the keyboard back to the button whose form was closed", async ({ page }) => {
   await openLead(page);
   for (const name of [copy.lost.open, copy.log.open]) {

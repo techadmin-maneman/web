@@ -30,6 +30,7 @@
     "./QuestionDrawer": "./QuestionDrawer.tsx",
     "./question-place": "./question-place.ts",
     "./cssToken": "./cssToken.ts",
+    "./DatePicker": "./DatePicker.tsx",
     "./DateStrip": "./DateStrip.tsx",
     "./DescriptionList": "./DescriptionList.tsx",
     "./Dialog": "./Dialog.tsx",

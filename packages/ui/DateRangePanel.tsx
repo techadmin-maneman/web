@@ -220,6 +220,7 @@ export function RangePopover({
   const panel = useRef<HTMLDivElement>(null);
   useTypedKept(panel);
   const { words, body, acts } = useRangePanel({ ...props, months: 2 });
+  if (import.meta.env.MM_SHEETS === true) return null;
   return (
     <BesidePanel at={beside} label={props.label} inside={panel}>
       {body}

@@ -2,8 +2,8 @@
 // a site island that draws its own <button> or <input> draws a look of its own beside the shared one, so neither
 // stays the house's. An Astro page renders no component of the shared package's, so its raw element takes the shared
 // look instead: buttonLook(), textLinkLook(), iconButtonLook(), skipLinkLook(), tableLook(), panelDisclosureLook() or the
-// ruled disclosure's classes. Nor does one use the browser's own box for a time, or two of its day boxes for a period:
-// those are the shared TimePicker and DateRange.
+// ruled disclosure's classes. Nor does one use the browser's own box for a day, a month or a time, or two day
+// boxes for a period: those are the shared DatePicker, TimePicker and DateRange.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -57,14 +57,17 @@ function rawControls(): string[] {
   });
 }
 
-/** A day box of the browser's own, by its component or its type, and a time box. */
-const DAY_BOX = /<(?:DateInput|DayInput)\b|type="date"/g;
-const TIME_BOX = 'type="time"';
+const DAY_BOX = /<DatePicker\b/g;
+/** The browser's own box for a day, a month or a time, by its type. */
+const OWN_BOX = /type=(?:\{\s*)?"(?:date|month|time|datetime-local|week)"/;
 /** The names a period's two ends go by. */
 const ENDS = /label=\{[^}]*\.(?:from|to|until|startsOn|endsOn|firstDay|lastDay)\}/g;
 
+/** Each day box says its Field's name again, which is not a second end. */
+const withoutPickers = (text: string): string => text.replace(/<DatePicker\b[\s\S]*?\/>/g, "");
+
 const periodOfTwoBoxes = (text: string): boolean =>
-  (text.match(DAY_BOX)?.length ?? 0) > 1 && (text.match(ENDS)?.length ?? 0) > 1;
+  (text.match(DAY_BOX)?.length ?? 0) > 1 && (withoutPickers(text).match(ENDS)?.length ?? 0) > 1;
 
 describe("the controls the apps and the site draw", () => {
   it("are the shared package's, or on an Astro page take its look", () => {
@@ -81,16 +84,26 @@ describe("the controls the apps and the site draw", () => {
     expect(styled.map(({ tag }) => SHARED_LOOK.test(tag))).toEqual([true, false]);
   });
 
-  it("choose a period in the date range and a time in the time picker", () => {
+  it("choose a day, a period and a time in the shared pickers", () => {
     const files = ["apps/ops/src", "apps/app/src", "apps/tech/src"]
       .flatMap(filesUnder)
       .map((file) => ({ file, text: withoutComments(readFileSync(file, "utf8")) }));
-    expect(files.filter(({ text }) => text.includes(TIME_BOX)).map(({ file }) => file)).toEqual([]);
+    expect(files.filter(({ text }) => OWN_BOX.test(text)).map(({ file }) => file)).toEqual([]);
     expect(files.filter(({ text }) => periodOfTwoBoxes(text)).map(({ file }) => file)).toEqual([]);
   });
 
+  it("would catch the browser's own box", () => {
+    const own = [
+      '<TextInput type="date" />',
+      '<Entry type={"month"} />',
+      '<input type="time" />',
+      '<TextInput type="text" />',
+    ];
+    expect(own.map((each) => OWN_BOX.test(each))).toEqual([true, true, true, false]);
+  });
+
   it("would catch a period of two day boxes", () => {
-    const end = (name: string) => `<Field label={copy.${name}}>{(control) => <DateInput {...control} />}</Field>`;
+    const end = (name: string) => `<Field label={copy.${name}}>{(control) => <DatePicker {...control} />}</Field>`;
     expect(periodOfTwoBoxes(end("from") + end("to"))).toBe(true);
     expect(periodOfTwoBoxes(end("received") + end("expires"))).toBe(false);
   });
