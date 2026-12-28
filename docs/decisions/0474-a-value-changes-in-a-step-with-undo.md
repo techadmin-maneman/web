@@ -18,9 +18,11 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
 2. **`ValueRow` is the row one box holds** (`packages/ui/ValueRow.tsx`): words, lines, a figure, money or a choice.
 3. **What is saved is said once, with Undo,** which sends what the box opened with through the same save. A row whose old value
    cannot truly come back says so with `undo={false}`, or says how else it is put back.
-4. **Undo is offered only until the next write,** so it never sends a record over a later change of the same person's.
-5. **An Undo goes under new keys** (`anew` in `packages/web-kit/api.ts`): a write whose answer was lost keeps its key, and an Undo
-   back to that value would be answered from before with nothing written.
+4. **Undo is offered only until the next write,** so it never sends a record over a later change of the same person's. Until it has
+   ended, its page read again, Save and Add wait (`FormSend`), so a record sent whole never goes over it.
+5. **An Undo goes under a new key** (`anew` in `packages/web-kit/api.ts`): a write whose answer was lost keeps its key, and an Undo
+   back to that value would be answered from before with nothing written. Only what it sends as it is pressed is its own, so a
+   row sends before it waits for anything; any other lost write sent again meanwhile keeps its key, and is done once.
 6. **Enter counts at once from a person who has typed in the step** (`packages/ui/useRead.ts`), within the half second in which a sheet takes no
    other press ([0469](0469-a-second-tap-is-the-firsts.md), 5): nobody types in what they have not read.
 

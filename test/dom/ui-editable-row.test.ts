@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
+import { writeSent } from "../../packages/ui/hold-open.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
-import { saidNow } from "../../packages/ui/say.ts";
+import { say, saidNow } from "../../packages/ui/say.ts";
 import { changed, CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -242,6 +243,38 @@ describe("a value and its Change", () => {
     });
     expect(refusal()?.textContent).toBe(WHY);
   });
+
+  it.each([false, true])(
+    "sends nothing until an Undo has ended, its page read again (on a page: %s)",
+    async (onPage) => {
+      let end: () => void = () => undefined;
+      open({ onPage });
+      type("75");
+      act(() => {
+        say({
+          words: "Saved",
+          undo: () => {
+            // Its write is answered at once, and its page is still being read.
+            writeSent()();
+            return new Promise((resolve) => {
+              end = () => {
+                resolve(null);
+              };
+            });
+          },
+        });
+      });
+      await undoIt();
+      press(EDITING.save);
+      expect([sent, box()?.value]).toEqual([[], "75"]);
+      await act(async () => {
+        end();
+        await new Promise((done) => setTimeout(done, 0));
+      });
+      press(EDITING.save);
+      expect(sent).toEqual(["75"]);
+    },
+  );
 
   it("opens no step while its drawer sends something", () => {
     open({ busy: true });

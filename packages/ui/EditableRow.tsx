@@ -12,7 +12,7 @@
 //
 // `save` answers null once the change is kept, the words of why it was not, or HANDED_ON where a question of its own
 // asks first: the step closes then, saying nothing. Undo calls it again with what the box opened with, unless `undo`
-// says how else, or that there is none.
+// says how else, or that there is none. Both send before they wait for anything (`anew`, packages/web-kit/api.ts).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -21,7 +21,7 @@ import { AskFirst } from "./ask-first.ts";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { Fact } from "./DescriptionList.tsx";
-import { FormFoot } from "./drawer-inside.tsx";
+import { FormFoot, FormSend } from "./drawer-inside.tsx";
 import { DrawerStep } from "./DrawerStep.tsx";
 import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
@@ -337,9 +337,7 @@ function EditStep<Draft>(
         </div>
         <FormFoot form={ids.form}>
           <CancelButton disabled={busy} onClick={row.close} />
-          <Button
-            variant="primary"
-            type="submit"
+          <FormSend
             form={ids.form}
             busy={busy}
             disabled={!mayChange}
@@ -347,7 +345,7 @@ function EditStep<Draft>(
             className={mayChange ? undefined : styles.gone}
           >
             {words.save}
-          </Button>
+          </FormSend>
         </FormFoot>
       </form>
       {ways.question}

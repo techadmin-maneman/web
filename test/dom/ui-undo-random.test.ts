@@ -1,7 +1,8 @@
 // A value changed in a step and put back (packages/ui/EditableRow.tsx, packages/ui/Messages.tsx, `anew` in
 // packages/web-kit/api.ts) in random orders of what a person may do and of what the API may answer: Undo is there only
 // until the next write, and once it is answered the API holds what the step opened with, however many answers were lost
-// before. The API here keeps each write's key and answers it again from there, as ours does.
+// before. Another act whose answer is lost each time is done once, however often and whenever it is sent again. The API
+// here keeps each write's key and answers it again from there, as ours does.
 
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -41,13 +42,20 @@ let held: string;
 let keys: Set<string>;
 let out: { readonly value: string; readonly key: string; readonly end: (fate: Fate) => void } | null;
 let writes: number;
+/** How often the other act was done, whose every answer is lost. */
+let given: number;
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
-function api(_url: string, init: RequestInit): Promise<Response> {
+function api(url: string, init: RequestInit): Promise<Response> {
+  const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
+  if (url.includes("/t2/")) {
+    if (!keys.has(key)) given += 1;
+    keys.add(key);
+    return Promise.reject(new TypeError("lost"));
+  }
   writes += 1;
   const sent = JSON.parse(typeof init.body === "string" ? init.body : "") as { radius_km: number };
   const value = String(sent.radius_km);
-  const key = new Headers(init.headers).get("Idempotency-Key") ?? "";
   return new Promise((give, lose) => {
     const end = (fate: Fate) => {
       out = null;
@@ -105,6 +113,7 @@ beforeEach(() => {
   keys = new Set();
   out = null;
   writes = 0;
+  given = 0;
   client = createClient<paths>({ keyWrites: true, onSending: writeSent });
   page = document.createElement("div");
   document.body.append(page);
@@ -166,6 +175,15 @@ type Choice = readonly [name: string, act: () => Promise<unknown>, after: () => 
 
 function choices(now: World, value: string): Choice[] {
   const { step, sending } = now;
+  const other: Choice = [
+    "another act",
+    () =>
+      act(async () => {
+        await client.post("/api/technicians/{id}/reach", { path: { id: "t2" }, body: { radius_km: 5 } });
+        await turns();
+      }),
+    () => (sending === "undo" ? now : { ...now, undo: null }),
+  ];
   if (sending === "save" && step !== null)
     return [
       ["kept", () => answered("kept"), () => ({ step: null, sending: null, undo: step.was, reads: held })],
@@ -178,17 +196,10 @@ function choices(now: World, value: string): Choice[] {
       ["put back", () => answered("kept"), () => ({ ...now, sending: null, undo: null, reads: held })],
       ["not put back", () => answered("refused"), () => ({ ...now, sending: null, undo: null })],
       ["put back, its answer lost", () => answered("lost"), () => ({ ...now, sending: null, undo: null })],
+      other,
+      ...(step === null ? [] : [["save too soon", () => press(EDITING.save), () => now] as const]),
     ];
   const undo: Choice[] = now.undo === null ? [] : [["undo", () => press(UNDO), () => ({ ...now, sending: "undo" })]];
-  const other: Choice = [
-    "another write",
-    () =>
-      act(async () => {
-        writeSent()();
-        await turns();
-      }),
-    () => ({ ...now, undo: null }),
-  ];
   if (step === null)
     return [
       [
@@ -247,6 +258,7 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
       expect(saidNow()?.undo !== undefined, order).toBe(now.undo !== null);
       expect(out !== null, order).toBe(now.sending !== null);
       expect(writes - before.writes, order).toBe(name === "undo" || (name === "save" && now.sending !== null) ? 1 : 0);
+      expect(given, order).toBe(done.includes("another act") ? 1 : 0);
       if (name.startsWith("put back")) expect(held, order).toBe(before.back);
     }
   },
