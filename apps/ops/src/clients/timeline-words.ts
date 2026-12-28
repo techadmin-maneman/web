@@ -239,9 +239,10 @@ function saidOf(line: Line, about: About): Said {
 /** What they are called where a word is enough: their first name, where we have one. */
 export const shortOf = (called: string): string => (/\p{L}/u.test(called) ? firstNameOf(called) : called);
 
-/** The client by their first name, staff and technicians by theirs; nothing for what nobody we can name did. */
+/** The client by their first name, staff and technicians by theirs, our assistant; nothing for what nobody we can name did. */
 function byOf({ side, name }: Line["by"], called: string): string | undefined {
   if (side === "client") return shortOf(called);
+  if (side === "assistant") return shell.assistant;
   if (name === null) return undefined;
   return side === "staff" ? staffName(name) : name;
 }
