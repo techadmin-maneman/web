@@ -92,14 +92,12 @@
     --visit-aside: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
-    /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own sizes and colours.
+    /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
        Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;
     --initials-text: initial;
-    --initials-size: calc(var(--fs-16) * 2.75);
-    --initials-type: var(--fs-16);
-    --initials-small-size: calc(var(--fs-16) * 1.75);
-    --initials-small-type: calc(var(--fs-16) * 0.625);
+    --initials-small-size: initial;
+    --initials-small-type: initial;
     /* A line of steps (./Progress.tsx): those done in the strong ink and those to come on the tint, unless the app's look
        draws its own. Unset where they read another role. */
     --progress-done: initial;
