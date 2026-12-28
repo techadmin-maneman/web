@@ -139,6 +139,7 @@ function AdvanceAsk(props: {
     />
   ) : (
     <ConfirmSheet
+      act="advance.send"
       title={copy.sure.title(props.who, rupees(offer.amount))}
       yes={copy.sheet.send}
       sending={closeOut.payment.sending}

@@ -55,7 +55,8 @@ And four that hold everywhere:
 
 ## What each action does
 
-The same action gives the same result on every screen. Nothing you edit opens in the centre.
+The same action gives the same result on every screen. Nothing you edit opens in the centre. What asks first is listed in
+[`packages/ui/asks.ts`](../packages/ui/asks.ts).
 
 | Action                                     | Console                                                                                   | Both apps                                 |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
