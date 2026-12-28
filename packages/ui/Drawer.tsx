@@ -30,6 +30,7 @@ import { useIsPhone } from "./media.ts";
 import { markScrolled, PANEL, PanelHead, useStep } from "./PanelHead.tsx";
 import { typeLook } from "./type.ts";
 import { useDragShut, type DragHandlers } from "./useDragShut.ts";
+import { useReadWithin } from "./useRead.ts";
 import { useScrollStop } from "./useScrollStop.ts";
 import { CLOSE, DISMISS } from "./words.ts";
 import styles from "./drawer.module.css";
@@ -140,6 +141,8 @@ export const StepPlace = createContext<{
   readonly open: (id: string, ways: RefObject<StepWays>) => () => void;
   /** The step in view, by the id of its title; null for the drawer's own part. */
   readonly shown: string | null;
+  /** Whether another step stands over this one. One just drawn is over all, so it can take the keyboard as it comes. */
+  readonly isUnder: (id: string) => boolean;
   /** The button last pressed in the drawer. Safari gives one pressed no focus, so it is not asked of the page. */
   readonly pressed: RefObject<HTMLElement | null>;
   readonly close: () => void;
@@ -158,14 +161,23 @@ function useSteps(
   }, [dialog]);
   const pressed = useRef<HTMLElement>(null);
   const [steps, setSteps] = useState<readonly { readonly id: string; readonly ways: RefObject<StepWays> }[]>([]);
+  const [hasStepped, setHasStepped] = useState(false);
   const open = useCallback((id: string, ways: RefObject<StepWays>) => {
+    setHasStepped(true);
     setSteps((now) => [...now, { id, ways }]);
     return () => {
       setSteps((now) => now.filter((each) => each.id !== id));
     };
   }, []);
   const top = steps.at(-1)?.ways;
-  return { top, place: { ...drawer, element, open, shown: steps.at(-1)?.id ?? null, pressed } };
+  const isUnder = (id: string) => steps.slice(0, -1).some((each) => each.id === id);
+  return { top, hasStepped, place: { ...drawer, element, open, shown: steps.at(-1)?.id ?? null, isUnder, pressed } };
+}
+
+/** A press meant for what a step took the place of, or for the step itself as it goes, answers nothing (./useRead.ts). */
+function StepRead({ dialog, shown }: { dialog: RefObject<HTMLDialogElement | null>; shown: string | null }) {
+  useReadWithin(dialog, shown ?? "");
+  return null;
 }
 
 /** A part's place down its body, which a browser may lose while it is hidden, put back as it is in view again. */
@@ -232,7 +244,7 @@ function Panel(props: DrawerProps) {
     if (untouched()) onClose();
   };
   const drag = useDragShut(dialog, isPhone && !held ? dragged : null);
-  const { top, place } = useSteps(dialog, { close: onClose, held, drag });
+  const { top, hasStepped, place } = useSteps(dialog, { close: onClose, held, drag });
   useKeptScroll(body, top === undefined);
   useStep(body, titleId, typeof props.title === "string" ? props.title : titleId, onBack !== undefined);
   useScrollStop(body, titleId);
@@ -265,6 +277,7 @@ function Panel(props: DrawerProps) {
       outside={untouched}
     >
       <HoldOpen value={hold}>
+        {hasStepped && <StepRead dialog={dialog} shown={place.shown} />}
         <div
           className={styles.part}
           data-drawer-part=""

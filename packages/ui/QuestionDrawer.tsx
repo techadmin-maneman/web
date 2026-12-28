@@ -4,7 +4,7 @@
 
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Drawer, DrawerFoot } from "./Drawer.tsx";
+import { Drawer, DrawerFoot, StepPlace } from "./Drawer.tsx";
 import { partOf } from "./drawer-part.ts";
 import { DrawerChanged } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
@@ -172,6 +172,11 @@ function InOpenDrawer({
       giveBack(was, element.closest("dialog"));
     };
   }, [element, stand, safe, now]);
+  // A step further in has come over it: nobody sees it, and its ways out would be heard for the step's.
+  const shown = useContext(StepPlace)?.shown;
+  useLayoutEffect(() => {
+    if (element.closest("[hidden]") !== null) sayNo(now);
+  }, [element, now, shown]);
   // What its act was refused makes it longer, beneath the foot.
   useEffect(() => {
     if (!held) block.current?.scrollIntoView({ block: "nearest" });

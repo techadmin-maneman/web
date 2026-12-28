@@ -51,7 +51,7 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
   const { open, pressed, held, close } = place;
-  const isShown = place.shown === id;
+  const isShown = !place.isUnder(id);
   const dismiss =
     props.onClose ??
     (() => {
@@ -67,6 +67,7 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
   useLayoutEffect(() => {
     const opener = pressed.current;
     const leave = open(id, ways);
+    if (body.current !== null) body.current.dataset.step = "in";
     const title = document.getElementById(id);
     if (title !== null && body.current?.contains(document.activeElement) !== true) {
       title.tabIndex = -1;
@@ -81,7 +82,7 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
     <div
       className={styles.part}
       data-drawer-part=""
-      hidden={place.shown !== null && !isShown}
+      hidden={!isShown}
       // React hands a form's submit on to the drawer the step is written in, whose own form it is not.
       onSubmit={(event) => {
         event.stopPropagation();
