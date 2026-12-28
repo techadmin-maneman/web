@@ -240,25 +240,19 @@ function ReadingRow(props: {
       id={props.id}
       over={props.item}
       term={
-        props.note === undefined ? (
-          props.label
-        ) : (
-          <span className={styles.naming}>
-            {props.label}
-            <span className={typeLook("secondary")}>{props.note}</span>
+        <span className={styles.naming}>
+          <span className={styles.name}>
+            <span>{props.label}</span>
+            {props.saved && (
+              <InlineMessage tone="saved" className={styles.saved}>
+                {props.words.saved}
+              </InlineMessage>
+            )}
           </span>
-        )
-      }
-      details={
-        <span className={classes(styles.reading, props.item && styles.over)}>
-          <span id={valueId}>{props.value}</span>
-          {props.saved && (
-            <InlineMessage tone="saved" className={styles.saved}>
-              {props.words.saved}
-            </InlineMessage>
-          )}
+          {props.note !== undefined && <span className={typeLook("secondary")}>{props.note}</span>}
         </span>
       }
+      details={<span id={valueId}>{props.value}</span>}
       action={
         isPlain ? undefined : (
           <span className={styles.acts}>

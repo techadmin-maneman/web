@@ -257,6 +257,49 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`a row is as high with Saved as without it at ${String(width)} px, however long its value`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const panel = await openReward(page, "ops@maneman.in");
+    await panel
+      .getByRole("button", { name: new RegExp(`^${EDITING.change} `) })
+      .first()
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
+    await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
+    const address = "Unit 14, Second Floor, Meridian Trade Centre, Sector 48, Gurgaon 122018";
+    const rows = [
+      { wide: 350, name: "Price", value: "Rs. 2,000" },
+      { wide: 350, name: "Delivery address", value: address },
+      { wide: 444, name: "Delivery address", value: address },
+      { wide: 202, name: "Price", value: "Rs. 2,200 from 1 Nov" },
+      { wide: 202, name: "Lasts", value: "30 days" },
+    ];
+    const grown = await panel.getByRole("status").evaluate((said, all) => {
+      const row = said.closest<HTMLElement>("[data-roomed]");
+      const [name, value] = [row?.children[0], row?.children[1]];
+      if (!row || !name || !value) throw new Error("Saved stands in no row");
+      const write = (cell: Element, words: string) => {
+        const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+        if (text !== null) text.nodeValue = words;
+      };
+      return all.map((each) => {
+        row.style.width = `${String(each.wide)}px`;
+        write(name, each.name);
+        write(value, each.value);
+        const withIt = row.getBoundingClientRect().height;
+        const by = value.getBoundingClientRect();
+        (said as HTMLElement).style.display = "none";
+        const without = row.getBoundingClientRect().height;
+        const moved = value.getBoundingClientRect().top - by.top;
+        (said as HTMLElement).style.display = "";
+        return [each.name, each.wide, Math.round(withIt - without), Math.round(moved)];
+      });
+    }, rows);
+    expect(grown).toEqual(rows.map((each) => [each.name, each.wide, 0, 0]));
+  });
+}
+
 test("the way to take a code off stands on the code's line", async ({ page }) => {
   const [coming] = RECORD.visits.upcoming;
   if (coming === undefined) throw new Error("the record has no visit to come");
