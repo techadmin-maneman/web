@@ -268,7 +268,7 @@ test.describe("the discount codes", () => {
     await view(page, copy.views.all).click();
     const record = await recordOf(page, "TYPO10");
     await record.getByRole("button", { name: copy.change, exact: true }).click();
-    const form = record.getByRole("group", { name: copy.changeTitle("TYPO10") });
+    const form = page.getByRole("dialog").getByRole("group", { name: copy.changeTitle("TYPO10") });
     await expect(form.getByLabel(copy.value)).toHaveValue("10");
     await expect(form.getByLabel(copy.code, { exact: true })).toHaveCount(0);
     await form.getByLabel(copy.value).fill("15");
