@@ -1,7 +1,7 @@
 // One Undo at a time (packages/ui/one-undo.ts): what takes a row's Undo down, what waits while one is on its way, and
 // the page read again after it (`readNow`, packages/ui/useLoad.ts).
 
-import { act, createElement, useState, type ReactNode } from "react";
+import { act, createElement, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../../packages/ui/Button.tsx";
@@ -14,6 +14,7 @@ import { undoBegun, useUndoOut } from "../../packages/ui/undo-out.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { dataChanged, readNow, useLiveLoad, useLoad, type Answered } from "../../packages/ui/useLoad.ts";
+import { useModal } from "../../packages/ui/useModal.ts";
 import { EDITING, states } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -129,6 +130,25 @@ describe("an Undo offered", () => {
     expect(saidNow()?.words).toBe("Zone: refused");
     draw(createElement(ConfirmSheet, { title: "Delete it?", yes: "Delete", onYes: heard, onNo: heard }));
     expect(saidNow()).toBeNull();
+  });
+});
+
+describe("an Undo offered as dialogs open and close", () => {
+  function Dialog() {
+    const dialog = useRef<HTMLDialogElement>(null);
+    useModal(dialog);
+    return createElement("dialog", { ref: dialog });
+  }
+  it("goes as one opens with no press, and not as one closes and that beneath comes back to the top", () => {
+    const first = createElement(Dialog, { key: 1 });
+    draw();
+    saved();
+    draw(first);
+    expect(saidNow()).toBeNull();
+    draw(first, createElement(Dialog, { key: 2 }));
+    saved();
+    draw(first);
+    expect(saidNow()?.undo).toBeDefined();
   });
 });
 
