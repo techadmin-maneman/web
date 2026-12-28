@@ -11,11 +11,13 @@ import { indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
+import { useRef } from "react";
 import type { TechnicianPay } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { Address } from "../lib/Address.tsx";
 import { typeLook } from "@maneman/ui/type";
+import { datedBack, type Replaced } from "./pay-rates.ts";
 import styles from "./pay-rates.module.css";
 import { technicianPayApi } from "./technician-pay-api.ts";
 
@@ -56,6 +58,16 @@ export function GradeFromRow(props: {
   readonly onSaved: (pay: TechnicianPay) => void;
 }) {
   const { pay, technicianId } = props;
+  const kept = useRef<Replaced<string> | undefined>(undefined);
+  const send = async (grade: string | null, from: string) => {
+    kept.current = undefined;
+    const answer = await technicianPayApi.setPayGradeOf(technicianId, grade, from);
+    if (!answer.ok) return errorText(technicianPay.errors, answer);
+    const { replaced, ...now } = answer.body;
+    kept.current = replaced;
+    props.onSaved(now);
+    return null;
+  };
   return (
     <EditableRow<Draft>
       label={props.label ?? copy.grade}
@@ -66,18 +78,19 @@ export function GradeFromRow(props: {
         grade: pay.technicians.find((each) => each.id === technicianId)?.grade_id ?? "",
         from: pay.today,
       })}
-      save={async (draft) => {
-        if (draft.from < pay.today) return copy.fromToday;
-        const answer = await technicianPayApi.setPayGradeOf(
-          technicianId,
-          draft.grade === "" ? null : draft.grade,
-          draft.from,
-        );
-        if (!answer.ok) return errorText(technicianPay.errors, answer);
-        props.onSaved(answer.body);
-        return null;
-      }}
-      undo={false}
+      save={(draft) =>
+        draft.from < pay.today
+          ? Promise.resolve(copy.fromToday)
+          : send(draft.grade === "" ? null : draft.grade, draft.from)
+      }
+      undo={(saved) =>
+        datedBack(kept.current, {
+          today: pay.today,
+          from: saved.from,
+          sent: saved.grade === "" ? null : saved.grade,
+          send,
+        })
+      }
     >
       {(control, draft, edit) => (
         <>

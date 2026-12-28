@@ -28301,13 +28301,90 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The pay as it now stands */
+                /** @description The pay as it now stands, and what was written over */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TechnicianPay"];
+                        "application/json": {
+                            /**
+                             * Format: date
+                             * @description India's date, the first a rate may start from.
+                             */
+                            today: string;
+                            kinds: ("consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show")[];
+                            /** @description The cities a rate may be set for alone, within reach. */
+                            cities: string[];
+                            /** @description The most one visit may pay, in paise. */
+                            max_amount: number;
+                            grades: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @description Active technicians on it. */
+                                technicians: number;
+                            }[];
+                            technicians: {
+                                id: string;
+                                name: string;
+                                city: string | null;
+                                grade_id: string | null;
+                            }[];
+                            /** @description The rates in force today, and every one set to start later. */
+                            rates: {
+                                /** Format: uuid */
+                                grade_id: string;
+                                /** @description One city's rate; null for every city. */
+                                city: string | null;
+                                /**
+                                 * @description consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show.
+                                 * @enum {string}
+                                 */
+                                kind: "consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show";
+                                /** @description Paise; null from that date for no rate of its own. */
+                                amount: number | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            /** @description Every rate set, the latest start first. */
+                            rate_history: {
+                                /** Format: uuid */
+                                grade_id: string;
+                                /** @description One city's rate; null for every city. */
+                                city: string | null;
+                                /**
+                                 * @description consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show.
+                                 * @enum {string}
+                                 */
+                                kind: "consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show";
+                                /** @description Paise; null from that date for no rate of its own. */
+                                amount: number | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            /** @description Each technician's grades by the day each applies from, the latest first. */
+                            grade_history: {
+                                technician_id: string;
+                                /** @description Null takes the grade away from that day. */
+                                grade_id: string | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            replaced: {
+                                was: number | null;
+                                on_day: boolean;
+                            };
+                        };
                     };
                 };
                 /** @description invalid_request: fields names from when it is before today, and city when it is not ours */
@@ -28397,13 +28474,90 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The pay as it now stands */
+                /** @description The pay as it now stands, and what was written over */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TechnicianPay"];
+                        "application/json": {
+                            /**
+                             * Format: date
+                             * @description India's date, the first a rate may start from.
+                             */
+                            today: string;
+                            kinds: ("consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show")[];
+                            /** @description The cities a rate may be set for alone, within reach. */
+                            cities: string[];
+                            /** @description The most one visit may pay, in paise. */
+                            max_amount: number;
+                            grades: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @description Active technicians on it. */
+                                technicians: number;
+                            }[];
+                            technicians: {
+                                id: string;
+                                name: string;
+                                city: string | null;
+                                grade_id: string | null;
+                            }[];
+                            /** @description The rates in force today, and every one set to start later. */
+                            rates: {
+                                /** Format: uuid */
+                                grade_id: string;
+                                /** @description One city's rate; null for every city. */
+                                city: string | null;
+                                /**
+                                 * @description consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show.
+                                 * @enum {string}
+                                 */
+                                kind: "consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show";
+                                /** @description Paise; null from that date for no rate of its own. */
+                                amount: number | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            /** @description Every rate set, the latest start first. */
+                            rate_history: {
+                                /** Format: uuid */
+                                grade_id: string;
+                                /** @description One city's rate; null for every city. */
+                                city: string | null;
+                                /**
+                                 * @description consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show.
+                                 * @enum {string}
+                                 */
+                                kind: "consultation" | "one_visit" | "first_fit" | "service" | "replacement" | "no_show";
+                                /** @description Paise; null from that date for no rate of its own. */
+                                amount: number | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            /** @description Each technician's grades by the day each applies from, the latest first. */
+                            grade_history: {
+                                technician_id: string;
+                                /** @description Null takes the grade away from that day. */
+                                grade_id: string | null;
+                                /** Format: date */
+                                effective_from: string;
+                                set_by: string;
+                                /** Format: date-time */
+                                set_at: string;
+                            }[];
+                            replaced: {
+                                was: string | null;
+                                on_day: boolean;
+                            };
+                        };
                     };
                 };
                 /** @description invalid_request: a start before today */
@@ -28801,7 +28955,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The book as it now stands */
+                /** @description The book as it now stands, and what was written over */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -28809,6 +28963,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             prices: components["schemas"]["Price"][];
+                            /** @description That very day's price before; null for none. */
+                            replaced: {
+                                /** @description In paise, GST included: what the client pays. */
+                                amount: number;
+                                gst_percent: number;
+                            } | null;
                         };
                     };
                 };
@@ -52227,6 +52387,12 @@ export interface components {
              * @description The day the price still to come applies from.
              */
             was_valid_from: string;
+            /** @description Corrected only while it holds these; else not_found. */
+            was_holds?: {
+                /** @description In paise, GST included: what the client pays. */
+                amount: number;
+                gst_percent: number;
+            };
         };
         PriceWithdrawal: {
             /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
@@ -52234,6 +52400,12 @@ export interface components {
             tier: string;
             /** Format: date */
             valid_from: string;
+            /** @description Taken back only while it holds these; else not_found. */
+            holds?: {
+                /** @description In paise, GST included: what the client pays. */
+                amount: number;
+                gst_percent: number;
+            };
         };
         ServiceAreaChange: {
             changes: {

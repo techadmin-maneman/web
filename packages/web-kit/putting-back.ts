@@ -12,15 +12,15 @@ export interface Turns {
 /** One for each client. */
 export function puttingBack() {
   let isSending = false;
+  let isFresh = false;
   let out: Promise<unknown> | null = null;
   const inTurn = <A>(send: () => Promise<A>): Promise<A> => {
     if (!isSending) return out === null ? send() : out.then(() => inTurn(send));
     const sent = send();
-    const ended: Promise<unknown> = sent
-      .catch(() => null)
-      .finally(() => {
-        if (out === ended) out = null;
-      });
+    // One Undo may send several at once: what comes later waits for them all.
+    const ended: Promise<unknown> = Promise.allSettled([out, sent]).finally(() => {
+      if (out === ended) out = null;
+    });
     out = ended;
     return sent;
   };
@@ -28,9 +28,21 @@ export function puttingBack() {
     inTurn,
     // Its own key is not kept either: a later save of the same value would be answered from it, and nothing written.
     keysFor: (unanswered: Map<string, string>, sent: string | null) => {
-      if (!isSending) return unanswered;
-      if (sent !== null) unanswered.delete(sent);
-      return new Map<string, string>();
+      if (sent !== null && (isSending || isFresh)) unanswered.delete(sent);
+      return isSending ? new Map<string, string>() : unanswered;
+    },
+    /**
+     * Does what saves a value, its write under a new key: one sent before word for word, whose answer never came, would
+     * else be answered for again though another value has been saved since. Its own key is kept, for the same sent again.
+     * Only what it sends before it waits for anything, and never what adds a thing, which would be added twice.
+     */
+    fresh: <T>(work: () => Promise<T>): Promise<T> => {
+      isFresh = true;
+      try {
+        return work();
+      } finally {
+        isFresh = false;
+      }
     },
     /**
      * Does what puts a value back, its write under a new key: one sent before word for word, whose answer never came,
@@ -45,5 +57,5 @@ export function puttingBack() {
         isSending = false;
       }
     },
-  } satisfies Turns & { anew: unknown };
+  } satisfies Turns & { anew: unknown; fresh: unknown };
 }

@@ -13,6 +13,9 @@ export const pricesApi = {
   setPrice: (price: PriceChange) => client.post("/api/prices", { body: price }),
   /** A price still to come, taken back. The route refuses the one in force and every spent one. */
   withdrawPrice: (row: PriceWithdrawal) => client.post("/api/prices/withdraw", { body: row }),
+  /** A price still to come set to another figure, from the day it had or another, at once. */
+  correctPrice: (price: Sent<paths["/api/prices/correct"]["post"]>) =>
+    client.post("/api/prices/correct", { body: price }),
   /** Every service, offered or retired, with every price it has had and is to have, and the two late fees. */
   services: () => client.get("/api/services"),
   /** Its code stays, and with it every price it has and every visit sold under them. */

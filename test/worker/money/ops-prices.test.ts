@@ -243,7 +243,9 @@ describe("withdrawing a price still to come", () => {
     gst_percent: 18,
     valid_from: "2026-10-01",
   };
-  const withdraw = (row: { item: string; tier: string; valid_from: string }) => post("/api/prices/withdraw", row);
+  const DAY = { item: OCTOBER.item, tier: OCTOBER.tier, valid_from: OCTOBER.valid_from };
+  const HELD = { amount: OCTOBER.amount, gst_percent: OCTOBER.gst_percent };
+  const withdraw = (row: typeof DAY & { holds?: typeof HELD }) => post("/api/prices/withdraw", row);
   const serviceRows = async () =>
     (
       await (await request(ops, "/api/prices")).json<{ prices: { item: string; tier: string; valid_from: string }[] }>()
@@ -284,5 +286,35 @@ describe("withdrawing a price still to come", () => {
 
   it("answers not_found for a row the book does not hold", async () => {
     expect((await withdraw({ item: "service", tier: "standard", valid_from: "2026-12-01" })).status).toBe(404);
+  });
+
+  it("answers the price of that very day a new one wrote over, somebody else's or its own, and none where it had none", async () => {
+    const replacedBy = async (amount: number) =>
+      (await (await post("/api/prices", { ...OCTOBER, amount })).json<{ replaced: unknown }>()).replaced;
+    expect(await replacedBy(250_000)).toBeNull();
+    expect(await replacedBy(260_000)).toEqual(HELD);
+    expect(await replacedBy(260_000)).toEqual({ ...HELD, amount: 260_000 });
+  });
+
+  it.each([
+    ["withdrawn", () => withdraw({ ...DAY, holds: HELD })],
+    [
+      "corrected",
+      () =>
+        post("/api/prices/correct", { ...OCTOBER, amount: 240_000, was_valid_from: DAY.valid_from, was_holds: HELD }),
+    ],
+  ])("is %s only while it holds what was asked, or another's price set since would go", async (_name, act) => {
+    const october = async () =>
+      (await (await request(ops, "/api/prices")).json<{ prices: (typeof OCTOBER)[] }>()).prices.find(
+        (price) => price.item === "service" && price.tier === "standard" && price.valid_from === DAY.valid_from,
+      )?.amount;
+    await post("/api/prices", { ...OCTOBER, amount: 270_000 });
+    expect((await act()).status).toBe(404);
+    expect(await october()).toBe(270_000);
+    await post("/api/prices", { ...OCTOBER, gst_percent: 5 });
+    expect((await act()).status).toBe(404);
+    await post("/api/prices", OCTOBER);
+    expect((await act()).status).toBe(200);
+    expect(await october()).not.toBe(250_000);
   });
 });

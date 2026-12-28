@@ -238,6 +238,8 @@ function lapsedIn(response: Response, code: string | undefined): boolean {
 const turns = puttingBack();
 /** Runs an Undo: its write is a new one, never answered for by an earlier one that was the same. */
 export const putBack = turns.anew;
+/** Saves a value under a new key, never what adds a thing: `fresh`, packages/web-kit/putting-back.ts. */
+export const saveFresh = turns.fresh;
 
 /** The console's one client; a feature with calls of its own (./care/care-api.ts) makes them with it. */
 export const client = createClient<paths, ErrorCode | "signed_out">({

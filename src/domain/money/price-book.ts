@@ -257,19 +257,34 @@ interface HeldPrice {
   readonly amount: number | null;
 }
 
-/** A row still to come, and what it holds; "not_found" or "not_to_come" where it cannot be taken back. */
-async function toTakeBack(
-  db: D1Database,
-  row: PriceRowKey,
-  today: string,
-): Promise<HeldPrice | "not_found" | "not_to_come"> {
-  const held = await db
+/** What a client pays from a day, GST included, and the GST in it. */
+interface Figures {
+  readonly amount: number;
+  readonly gst_percent: number;
+}
+
+const heldOn = (db: D1Database, row: PriceRowKey) =>
+  db
     .prepare(
       "SELECT amount_ex_gst, gst_percent, amount_paise AS amount FROM price_book WHERE item = ?1 AND tier = ?2 AND valid_from = ?3",
     )
-    .bind(row.item, row.tier, row.valid_from)
-    .first<HeldPrice>();
+    .bind(row.item, row.tier, row.valid_from);
+
+/**
+ * A row still to come, and what it holds; "not_found" or "not_to_come" where it cannot be taken back. With `holds`, a row
+ * that holds other figures is one somebody else has set since, so the one asked for is not there.
+ */
+async function toTakeBack(
+  db: D1Database,
+  row: PriceRowKey & { readonly holds?: Figures | undefined },
+  today: string,
+): Promise<HeldPrice | "not_found" | "not_to_come"> {
+  const held = await heldOn(db, row).first<HeldPrice>();
   if (held === null) return "not_found";
+  const { holds } = row;
+  if (holds !== undefined && (amountOf(held) !== holds.amount || held.gst_percent !== holds.gst_percent)) {
+    return "not_found";
+  }
   return row.valid_from <= today ? "not_to_come" : held;
 }
 
@@ -343,7 +358,7 @@ export async function setting(db: D1Database, price: PriceChange, write: PriceWr
  */
 export async function withdrawPrice(
   db: D1Database,
-  input: PriceWrite & { readonly row: PriceRowKey },
+  input: PriceWrite & { readonly row: PriceRowKey & { readonly holds?: Figures | undefined } },
 ): Promise<"withdrawn" | "not_found" | "not_to_come"> {
   const held = await toTakeBack(db, input.row, indiaDate(input.now));
   if (typeof held === "string") return held;
@@ -353,10 +368,16 @@ export async function withdrawPrice(
 
 /**
  * Writes a price from a date, with its audit entry in the same batch: a change
- * that is not recorded does not happen (ADR 0031).
+ * that is not recorded does not happen (ADR 0031). Answers the price of that very
+ * day it wrote over, read in the batch too, or null, so an Undo can set it again.
  */
-export async function setPrice(db: D1Database, input: PriceWrite & { readonly price: PriceChange }): Promise<void> {
-  await db.batch(await setting(db, input.price, input));
+export async function setPrice(
+  db: D1Database,
+  input: PriceWrite & { readonly price: PriceChange },
+): Promise<Figures | null> {
+  const [before] = await db.batch<HeldPrice>([heldOn(db, input.price), ...(await setting(db, input.price, input))]);
+  const held = before?.results[0];
+  return held === undefined ? null : { amount: amountOf(held), gst_percent: held.gst_percent };
 }
 
 /**
@@ -366,7 +387,10 @@ export async function setPrice(db: D1Database, input: PriceWrite & { readonly pr
  */
 export async function correctPrice(
   db: D1Database,
-  input: PriceWrite & { readonly was: PriceRowKey; readonly price: PriceChange },
+  input: PriceWrite & {
+    readonly was: PriceRowKey & { readonly holds?: Figures | undefined };
+    readonly price: PriceChange;
+  },
 ): Promise<"corrected" | "not_found" | "not_to_come"> {
   const held = await toTakeBack(db, input.was, indiaDate(input.now));
   if (typeof held === "string") return held;

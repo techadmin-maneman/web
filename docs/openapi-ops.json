@@ -42305,6 +42305,28 @@
             "type": "string",
             "format": "date",
             "description": "The day the price still to come applies from."
+          },
+          "was_holds": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "In paise, GST included: what the client pays."
+              },
+              "gst_percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 28
+              }
+            },
+            "required": [
+              "amount",
+              "gst_percent"
+            ],
+            "additionalProperties": false,
+            "description": "Corrected only while it holds these; else not_found."
           }
         },
         "required": [
@@ -42348,6 +42370,28 @@
           "valid_from": {
             "type": "string",
             "format": "date"
+          },
+          "holds": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "In paise, GST included: what the client pays."
+              },
+              "gst_percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 28
+              }
+            },
+            "required": [
+              "amount",
+              "gst_percent"
+            ],
+            "additionalProperties": false,
+            "description": "Taken back only while it holds these; else not_found."
           }
         },
         "required": [
@@ -99201,11 +99245,326 @@
         },
         "responses": {
           "200": {
-            "description": "The pay as it now stands",
+            "description": "The pay as it now stands, and what was written over",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TechnicianPay"
+                  "type": "object",
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "India's date, the first a rate may start from."
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "consultation",
+                          "one_visit",
+                          "first_fit",
+                          "service",
+                          "replacement",
+                          "no_show"
+                        ],
+                        "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                      }
+                    },
+                    "cities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The cities a rate may be set for alone, within reach."
+                    },
+                    "max_amount": {
+                      "type": "integer",
+                      "description": "The most one visit may pay, in paise."
+                    },
+                    "grades": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "technicians": {
+                            "type": "integer",
+                            "description": "Active technicians on it."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "technicians"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "technicians": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "grade_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "city",
+                          "grade_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "rates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "grade_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "One city's rate; null for every city."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "consultation",
+                              "one_visit",
+                              "first_fit",
+                              "service",
+                              "replacement",
+                              "no_show"
+                            ],
+                            "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Paise; null from that date for no rate of its own."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "grade_id",
+                          "city",
+                          "kind",
+                          "amount",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The rates in force today, and every one set to start later."
+                    },
+                    "rate_history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "grade_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "One city's rate; null for every city."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "consultation",
+                              "one_visit",
+                              "first_fit",
+                              "service",
+                              "replacement",
+                              "no_show"
+                            ],
+                            "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Paise; null from that date for no rate of its own."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "grade_id",
+                          "city",
+                          "kind",
+                          "amount",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every rate set, the latest start first."
+                    },
+                    "grade_history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "technician_id": {
+                            "type": "string"
+                          },
+                          "grade_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null takes the grade away from that day."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "technician_id",
+                          "grade_id",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Each technician's grades by the day each applies from, the latest first."
+                    },
+                    "replaced": {
+                      "type": "object",
+                      "properties": {
+                        "was": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "on_day": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "was",
+                        "on_day"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "today",
+                    "kinds",
+                    "cities",
+                    "max_amount",
+                    "grades",
+                    "technicians",
+                    "rates",
+                    "rate_history",
+                    "grade_history",
+                    "replaced"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -99354,11 +99713,327 @@
         },
         "responses": {
           "200": {
-            "description": "The pay as it now stands",
+            "description": "The pay as it now stands, and what was written over",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TechnicianPay"
+                  "type": "object",
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "India's date, the first a rate may start from."
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "consultation",
+                          "one_visit",
+                          "first_fit",
+                          "service",
+                          "replacement",
+                          "no_show"
+                        ],
+                        "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                      }
+                    },
+                    "cities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The cities a rate may be set for alone, within reach."
+                    },
+                    "max_amount": {
+                      "type": "integer",
+                      "description": "The most one visit may pay, in paise."
+                    },
+                    "grades": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "technicians": {
+                            "type": "integer",
+                            "description": "Active technicians on it."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "technicians"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "technicians": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "grade_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "city",
+                          "grade_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "rates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "grade_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "One city's rate; null for every city."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "consultation",
+                              "one_visit",
+                              "first_fit",
+                              "service",
+                              "replacement",
+                              "no_show"
+                            ],
+                            "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Paise; null from that date for no rate of its own."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "grade_id",
+                          "city",
+                          "kind",
+                          "amount",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The rates in force today, and every one set to start later."
+                    },
+                    "rate_history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "grade_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "city": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "One city's rate; null for every city."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "consultation",
+                              "one_visit",
+                              "first_fit",
+                              "service",
+                              "replacement",
+                              "no_show"
+                            ],
+                            "description": "consultation, one_visit (a consultation and fit in one visit), first_fit, service, replacement, no_show."
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Paise; null from that date for no rate of its own."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "grade_id",
+                          "city",
+                          "kind",
+                          "amount",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every rate set, the latest start first."
+                    },
+                    "grade_history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "technician_id": {
+                            "type": "string"
+                          },
+                          "grade_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null takes the grade away from that day."
+                          },
+                          "effective_from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "set_by": {
+                            "type": "string"
+                          },
+                          "set_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "technician_id",
+                          "grade_id",
+                          "effective_from",
+                          "set_by",
+                          "set_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Each technician's grades by the day each applies from, the latest first."
+                    },
+                    "replaced": {
+                      "type": "object",
+                      "properties": {
+                        "was": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "on_day": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "was",
+                        "on_day"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "today",
+                    "kinds",
+                    "cities",
+                    "max_amount",
+                    "grades",
+                    "technicians",
+                    "rates",
+                    "rate_history",
+                    "grade_history",
+                    "replaced"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -100050,7 +100725,7 @@
         },
         "responses": {
           "200": {
-            "description": "The book as it now stands",
+            "description": "The book as it now stands, and what was written over",
             "content": {
               "application/json": {
                 "schema": {
@@ -100061,10 +100736,40 @@
                       "items": {
                         "$ref": "#/components/schemas/Price"
                       }
+                    },
+                    "replaced": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000,
+                              "description": "In paise, GST included: what the client pays."
+                            },
+                            "gst_percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 28
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "gst_percent"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "That very day's price before; null for none."
                     }
                   },
                   "required": [
-                    "prices"
+                    "prices",
+                    "replaced"
                   ],
                   "additionalProperties": false
                 }
