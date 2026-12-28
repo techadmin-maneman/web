@@ -235,6 +235,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "items.lost": "Missing items marked lost",
   "items.request": "Items requested",
   "items.cancel": "Item request cancelled",
+  "items.restore": "Item request brought back",
   "items.decline": "Item request declined",
   "supplier.add": "Supplier added",
   "purchase_order.letterhead_set": "Purchase order letterhead set",

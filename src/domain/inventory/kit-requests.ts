@@ -193,7 +193,7 @@ const takenBack = (
     .bind(request.id, request.technicianId, at);
 
 function entry(
-  action: "items.request" | "items.cancel" | "items.decline",
+  action: "items.request" | "items.cancel" | "items.restore" | "items.decline",
   technicianId: string,
   written: Written,
   detail: AuditEntry["detail"],
@@ -224,6 +224,42 @@ export async function cancelRequest(
       settledAs(request.id, "cancelled", at),
     ),
   ]);
+}
+
+/**
+ * Whether request `id` is one `technician` took back and has asked for nothing since: rows are kept in the order they
+ * were asked, so only later ones are read.
+ */
+const backInReach = (id: string, technician: string) =>
+  `EXISTS (SELECT 1 FROM kit_requests r WHERE r.id = ${id} AND r.technician_id = ${technician} AND r.outcome = 'cancelled'
+     AND NOT EXISTS (SELECT 1 FROM kit_requests n WHERE n.rowid > r.rowid AND n.technician_id = r.technician_id))`;
+
+/**
+ * The technician's own request, taken back, open again as it was; what their kit's count was put right by stays.
+ * Refused where they had not taken it back (not_found), or have asked for something since (not_changeable).
+ */
+export async function restoreRequest(
+  db: D1Database,
+  request: { readonly id: string; readonly technicianId: string },
+  written: Written,
+): Promise<{ readonly ok: true } | Refusal<"not_found"> | Refusal<"not_changeable">> {
+  const { id, technicianId } = request;
+  // The entry first, while the request still stands as taken back: a second try finds it open and writes neither.
+  const [, opened] = await db.batch([
+    auditStatementWhen(db, entry("items.restore", technicianId, written, { request: id }), written.now, {
+      sql: backInReach("?10", "?11"),
+      binds: [id, technicianId],
+    }),
+    db
+      .prepare(`UPDATE kit_requests SET settled_at = NULL, outcome = NULL WHERE id = ?1 AND ${backInReach("?1", "?2")}`)
+      .bind(id, technicianId),
+  ]);
+  if (opened?.meta.changes === 1) return { ok: true };
+  const theirs = await db
+    .prepare("SELECT 1 AS found FROM kit_requests WHERE id = ?1 AND technician_id = ?2 AND outcome = 'cancelled'")
+    .bind(id, technicianId)
+    .first<number>("found");
+  return refusal(theirs === null ? "not_found" : "not_changeable");
 }
 
 /** Whether a request was settled so at this moment, its placeholders from ?10. */

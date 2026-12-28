@@ -487,6 +487,59 @@ describe("a request for items", () => {
     expect(await tasksOf("kit_request")).toEqual([]);
   });
 
+  describe("taken back, then wanted after all", () => {
+    const restore = (id: string) => job.post(`/api/tech/kit/requests/${id}/restore`, undefined, crypto.randomUUID());
+    const takenBack = async () => {
+      const id = crypto.randomUUID();
+      await ask({ id, reason: "running_low", note: "For Friday", items: [{ code: "glue", quantity: 2 }] });
+      await job.post(`/api/tech/kit/requests/${id}/cancel`, undefined, crypto.randomUUID());
+      return id;
+    };
+    const restores = () =>
+      env.DB.prepare("SELECT COUNT(*) AS made FROM audit_log WHERE action = 'items.restore'").first<number>("made");
+
+    it("is open again as it was, once", async () => {
+      const id = await takenBack();
+      const answer = await restore(id);
+      expect(answer.status).toBe(200);
+      expect((await answer.json<Kit>()).asked).toMatchObject({ id, items: [{ code: "glue", quantity: 300 }] });
+      expect((await tasksOf("kit_request")).map((task) => task.id)).toEqual([id]);
+      expect((await tasksOf("kit_request"))[0]?.facts).toMatchObject({ reason: "running_low", note: "For Friday" });
+
+      const second = await restore(id);
+      expect(second.status).toBe(404);
+      expect(await second.json()).toMatchObject({ error: { code: "not_found" } });
+      expect(await restores()).toBe(1);
+    });
+
+    it("stays as it is once they have asked for something else, open or answered", async () => {
+      const id = await takenBack();
+      const newer = crypto.randomUUID();
+      await ask({ id: newer, reason: "other", items: [{ code: "glue", quantity: 1 }] });
+      const refused = await restore(id);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
+      expect((await kit()).asked).toMatchObject({ id: newer });
+
+      await send({ kind: "items", request_id: newer, lines: LINES.slice(0, 1) });
+      expect((await restore(id)).status).toBe(409);
+      expect((await kit()).asked).toBeNull();
+      expect(await restores()).toBe(0);
+    });
+
+    it("is nobody else's to bring back, nor one ops declined", async () => {
+      const id = await takenBack();
+      await env.DB.prepare("UPDATE kit_requests SET technician_id = ?1 WHERE id = ?2").bind(SAMEER, id).run();
+      expect((await restore(id)).status).toBe(404);
+
+      const declined = crypto.randomUUID();
+      await ask({ id: declined, reason: "other", items: [{ code: "glue", quantity: 1 }] });
+      await job.opsPost(`/api/technicians/${IMRAN}/kit/requests/${declined}/decline`, { reason: "Enough left" });
+      expect((await restore(declined)).status).toBe(404);
+      expect(await restores()).toBe(0);
+    });
+  });
+
   it("is refused for an item named twice, or not offered", async () => {
     for (const items of [
       [

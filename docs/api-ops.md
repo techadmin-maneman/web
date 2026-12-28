@@ -94691,6 +94691,7 @@ Request body:
         "items.lost",
         "items.request",
         "items.cancel",
+        "items.restore",
         "items.decline",
         "supplier.add",
         "supplier.change",
