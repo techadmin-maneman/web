@@ -1,7 +1,8 @@
 // The rows of a step's drawer that are changed where they read (./StepDrawer.tsx): one of a few choices, each offered
 // only where the flow would take it, and the step's place.
 
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import type { FlowDefinition } from "@rules/policy/flows.ts";
 import type { ReactNode } from "react";
 import { drawers as copy } from "../content/flow-drawers.ts";
@@ -31,7 +32,9 @@ export function PickRow(props: {
   const offered = picks.filter((pick) => pick[0] === value || others.includes(pick));
   const choices = offered.map(([key, words]) => [key, key === value ? shown : words] as const);
   return (
-    <ChoiceRow
+    <ValueRow
+      kind="choice"
+      undo={false}
       label={label}
       mayChange
       value={value}

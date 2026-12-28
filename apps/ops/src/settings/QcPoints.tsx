@@ -17,7 +17,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { columnWidth, RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
@@ -100,14 +100,16 @@ function PointRecord(props: {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.name}
           value={point.name}
           maxLength={40}
           mayChange={mayChange}
           save={(typed) => saveQcPoint(props, { name: typed.trim() })}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           label={copy.checked}
           value={point.checked ? "yes" : "no"}
           choices={[

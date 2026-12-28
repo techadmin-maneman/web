@@ -78,7 +78,7 @@ interface TabProps {
   /** What the invite's form last did, said once. */
   readonly news: InviteNews | null;
   readonly onNews: (news: InviteNews) => void;
-  readonly onChanged: () => void;
+  readonly onChanged: () => Promise<void>;
   readonly onErased: () => void;
   readonly photos: ReturnType<typeof usePhotos>;
 }
@@ -197,6 +197,7 @@ function ClientPage({
   record: read,
   onMade,
   retry,
+  reread,
   photos,
   onErased,
   onMerged,
@@ -207,6 +208,8 @@ function ClientPage({
   record: ClientRecord;
   onMade: (made: Made) => void;
   retry: () => void;
+  /** Reads the record again with the page as it is. */
+  reread: () => Promise<void>;
   photos: ReturnType<typeof usePhotos>;
   onErased: () => void;
   onMerged: (merged: Merged) => void;
@@ -257,9 +260,8 @@ function ClientPage({
         onMade={onMade}
         news={news}
         onNews={setNews}
-        onChanged={retry}
-        onErased={onErased}
-        photos={photos}
+        onChanged={reread}
+        {...{ onErased, photos }}
       />
       <PageAside>
         <ClientAside
@@ -312,7 +314,7 @@ function useMerged(clientId: string, tab: ClientTab, isRead: boolean, readAgain:
 
 export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientTab }) {
   const load = useCallback(() => api.client(clientId), [clientId]);
-  const [loaded, retry, setRecord] = useLoad(load);
+  const [loaded, retry, setRecord, reread] = useLoad(load);
   const photos = usePhotos(clientId);
   const [erasedId, setErasedId] = useState<string | null>(null);
   const isRead = loaded.state === "loaded" && !isErased(loaded.value);
@@ -351,7 +353,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               onCode={(...code) => {
                 setRecord((was) => ({ ...was, visits: withCode(was.visits, ...code) }));
               }}
-              onChanged={retry}
+              onChanged={reread}
             />
           ) : (
             <OfALead value={record.is_lead}>
@@ -364,6 +366,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
                   setRecord((was) => (isErased(was) ? was : made(was)));
                 }}
                 retry={retry}
+                reread={reread}
                 photos={photos}
                 onErased={() => {
                   // Here too: the page may be closed by the time the erasure is answered.

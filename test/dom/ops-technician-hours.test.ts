@@ -43,8 +43,10 @@ let root: Root;
 let sent: { method: string; url: string; body: unknown }[];
 let changed: number;
 
-const button = (text: string) => [...page.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
-const label = (text: string) => [...page.querySelectorAll("label")].find((each) => each.textContent.trim() === text);
+const button = (text: string) =>
+  [...document.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
+const label = (text: string) =>
+  [...document.querySelectorAll("label")].find((each) => each.textContent.trim() === text);
 const opened = () => {
   act(() => {
     page.querySelector<HTMLButtonElement>(`button[aria-label="${EDITING.change} ${copy.title}"]`)?.click();
@@ -79,6 +81,11 @@ beforeEach(() => {
       const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : null;
       sent.push({ method: init?.method ?? "GET", url, body });
       // The radius answers with what was set, as the route does; the week with its days.
+      if (url.endsWith("/home")) return Promise.resolve(Response.json({ home: { label: "Sunrise Greens" } }));
+      if (url.endsWith("/suggestions")) {
+        const place = { place_id: "made-up-place", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram" };
+        return Promise.resolve(Response.json({ suggestions: [place], attribution: "Google Maps" }));
+      }
       if (url.endsWith("/reach")) return Promise.resolve(Response.json(body));
       return Promise.resolve(Response.json({ days: [] }));
     }),
@@ -167,7 +174,7 @@ describe("a technician's week", () => {
   it("shows their own week beneath the city's hours, and makes a day changed their own week", async () => {
     show(IMRAN);
     opened();
-    const [city, own] = page.querySelectorAll<HTMLInputElement>(`input[type="radio"]`);
+    const [city, own] = document.querySelectorAll<HTMLInputElement>(`input[type="radio"]`);
     expect(city?.checked).toBe(true);
     expect(own?.checked).toBe(false);
     expect(label("Sunday")).not.toBeNull();
@@ -206,7 +213,7 @@ describe("how far they go from home", () => {
   };
   /** Types into the radius, as a person does, and saves. */
   const saveReach = async (typed: string) => {
-    const input = page.querySelector<HTMLInputElement>("input[inputmode='numeric']");
+    const input = document.querySelector<HTMLInputElement>("input[inputmode='numeric']");
     act(() => {
       if (input === null) return;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, typed);
@@ -235,7 +242,7 @@ describe("how far they go from home", () => {
     show(IMRAN);
     openReach();
     await saveReach("61");
-    expect(page.textContent).toContain(copy.errors.reach);
+    expect(document.body.textContent).toContain(copy.errors.reach);
     expect(sent).toEqual([]);
   });
 });
@@ -247,5 +254,41 @@ describe("where the day starts", () => {
     show({ ...IMRAN, home: { label: "Sunrise Greens, Sector 65, Gurugram" } });
     expect(page.textContent).toContain("Sunrise Greens, Sector 65, Gurugram");
     expect(page.querySelector(`button[aria-label="${EDITING.change} ${copy.home}"]`)).not.toBeNull();
+  });
+
+  it("is searched for by name, and sent on Save alone", async () => {
+    vi.useFakeTimers();
+    show(IMRAN);
+    act(() => {
+      page.querySelector<HTMLButtonElement>(`button[aria-label="${EDITING.change} ${copy.home}"]`)?.click();
+    });
+    const box = document.querySelector<HTMLInputElement>('input[role="combobox"]');
+    const save = () =>
+      act(async () => {
+        button(EDITING.save)?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    await act(async () => {
+      if (box === null) throw new Error("no search");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "Sunrise");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    const homes = () => sent.filter(({ url }) => url.endsWith("/home"));
+    // Typed and not chosen: the box is marked, and asks for a place.
+    await save();
+    expect(box?.getAttribute("aria-invalid")).toBe("true");
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(copy.search.label);
+    act(() => {
+      document
+        .querySelector('[role="option"]')
+        ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    });
+    expect(box?.value).toBe("Sunrise Greens");
+    expect(homes()).toEqual([]);
+    await save();
+    expect(homes()).toMatchObject([{ body: { place_id: "made-up-place" } }]);
+    expect(changed).toBe(1);
+    vi.useRealTimers();
   });
 });

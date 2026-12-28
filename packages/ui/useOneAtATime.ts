@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useHoldOpen } from "./hold-open.ts";
+import { workBegun } from "./one-undo.ts";
 
 /**
  * Runs one thing at a time, and says while it is running, so a handler that
@@ -22,11 +23,13 @@ export function useOneAtATime(): readonly [boolean, (work: () => Promise<void>) 
   async function once(work: () => Promise<void>): Promise<void> {
     if (running.current) return;
     running.current = true;
+    const ended = workBegun();
     setBusy(true);
     try {
       await work();
     } finally {
       running.current = false;
+      ended();
       setBusy(false);
     }
   }

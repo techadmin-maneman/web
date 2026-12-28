@@ -11,6 +11,7 @@ import { posted } from "./stock-fixtures.ts";
 import { tools as copy } from "../../apps/ops/src/content/tools.ts";
 import { DISMISS, EDITING, tables } from "../../packages/ui/words.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, { "GET /api/tools": json(TOOLS), "GET /api/tools/{id}": json(TOOL_RECORD), ...extra });
@@ -32,7 +33,7 @@ async function opened(page: Page, name: string): Promise<void> {
 async function recordOf(page: Page, name: string, label: string) {
   await opened(page, name);
   await page.getByRole("button", { name: copy.open(name, label), exact: true }).click();
-  const record = page.getByRole("dialog", { name });
+  const record = await drawerNamed(page, name);
   await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.columns.cost}` })).toBeVisible();
   return record;
 }
@@ -267,7 +268,7 @@ test("sends a tool to repair from its status, and finds one that was missing", a
   await clipper.getByRole("combobox", { name: copy.columns.status }).selectOption("in_repair");
   await clipper.getByRole("button", { name: EDITING.save }).click();
   const wrongBox = clipper.getByLabel(copy.repair);
-  await expect(wrongBox).toHaveAccessibleDescription(copy.errors.wrong);
+  await expect(wrongBox).toHaveAccessibleDescription(`${copy.errors.wrong} ${EDITING.now} ${copy.statuses.in_use}`);
   await expect(wrongBox).toHaveAttribute("aria-invalid", "true");
   await wrongBox.fill("Blade slipping");
   expect(await axeViolations(page)).toEqual([]);

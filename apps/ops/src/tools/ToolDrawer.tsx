@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { MoneyRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
@@ -69,7 +69,9 @@ function Rows(props: {
         <Fact term={copy.columns.status} details={<ToolStatus status={tool.status} />} />
       )}
       <Fact term={copy.columns.bought} details={props.bought} />
-      {tool.cost !== null && <MoneyRow label={copy.columns.cost} mayChange={mayChange} paise={tool.cost} save={cost} />}
+      {tool.cost !== null && (
+        <ValueRow kind="money" label={copy.columns.cost} mayChange={mayChange} paise={tool.cost} save={cost} />
+      )}
     </div>
   );
 }

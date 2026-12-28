@@ -3,15 +3,12 @@
 // (docs/decisions/0212-editing-in-place.md); retiring, selling again, its place in the order and deleting at its foot.
 // It holds only what ops set: what a first fit or a replacement comes to is the list's.
 
-import { EditableRow } from "@maneman/ui/EditableRow";
-import { NumberInput, TextInput } from "@maneman/ui/Field";
-
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
 import { PriceRow } from "../prices/index.ts";
-import { EDITING } from "../content/common.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
 import { HairSystems } from "./HairSystems.tsx";
@@ -45,27 +42,15 @@ function FigureRow(props: {
   readonly field: keyof PackageChange;
 }) {
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="figure"
       label={props.label}
-      words={EDITING}
       mayChange={props.changing.mayChange}
-      value={props.reads(props.value)}
+      value={props.value}
+      shown={props.reads(props.value)}
       unit={props.unit}
-      start={() => String(props.value)}
       save={(typed) => changed(props.changing, { [props.field]: Number(typed) })}
-    >
-      {(control, typed, type) => (
-        <NumberInput
-          {...control}
-          width="figure"
-          inputMode="numeric"
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
 }
 
@@ -79,26 +64,15 @@ function WordsRow(props: {
   readonly field: "name" | "description";
 }) {
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="words"
       label={props.label}
-      words={EDITING}
       mayChange={props.changing.mayChange}
-      value={props.shown}
-      start={() => props.value}
+      value={props.value}
+      shown={props.shown}
+      maxLength={props.maxLength}
       save={(typed) => changed(props.changing, { [props.field]: typed })}
-    >
-      {(control, typed, type) => (
-        <TextInput
-          {...control}
-          width="area"
-          maxLength={props.maxLength}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
 }
 
@@ -120,12 +94,14 @@ function CostRow(props: {
   const mayChange = useAccess().mayCall("POST /api/standard-costs");
   if (cost === undefined) return null;
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="figure"
       label={copy.rows.cost}
-      words={EDITING}
       mayChange={mayChange}
-      value={cost.cost === null ? copy.rows.notSet : rupees(cost.cost)}
-      start={() => (cost.cost === null ? "" : rupeesTyped(cost.cost))}
+      value={cost.cost === null ? null : rupeesTyped(cost.cost)}
+      shown={cost.cost === null ? copy.rows.notSet : rupees(cost.cost)}
+      before="Rs."
+      undo={cost.cost === null ? false : undefined}
       save={async (typed) => {
         const answer = await pricesApi.setStandardCost({
           item: cost.item,
@@ -136,19 +112,7 @@ function CostRow(props: {
         props.onCosts(answer.body.products);
         return null;
       }}
-    >
-      {(control, typed, type) => (
-        <NumberInput
-          {...control}
-          width="amount"
-          inputMode="decimal"
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
 }
 

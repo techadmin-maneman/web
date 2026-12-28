@@ -20,7 +20,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "./Dialog.tsx";
-import { ChangeInDialog } from "./change-in-dialog.ts";
 import { classes } from "./classes.ts";
 import { Body, Cross, StepPlace, useKeptScroll } from "./drawer-inside.tsx";
 import { CloseDrawer, DrawerChanged, Held, HoldOpen, useHolds } from "./hold-open.ts";
@@ -181,7 +180,7 @@ function Panel(props: DrawerProps) {
                 <LeaveFirst value={first.place}>
                   <DrawerChanged value={touch}>
                     <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
-                      <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
+                      {props.children}
                     </Body>
                   </DrawerChanged>
                 </LeaveFirst>

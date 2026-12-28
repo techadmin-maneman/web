@@ -14,7 +14,7 @@ import form from "@maneman/ui/forms.module.css";
 import { charactersLeft } from "@maneman/ui/words";
 import { Held } from "@maneman/ui/hold-open";
 import { useContext, useRef, useState } from "react";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { said as copy } from "../content/said.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import {
@@ -120,7 +120,7 @@ function InLanguage({ said, language, isOld }: { said: StepSaid; language: Langu
       <EditableRow<string>
         item
         label={copy.words}
-        words={EDITING}
+        {...DRAFT_ROW}
         mayChange={mayChange}
         value={
           text === null ? (

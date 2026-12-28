@@ -1,9 +1,18 @@
-// What asks before Escape puts back what is typed in an open row (./EditableRow.tsx): a drawer that asks before typed
-// words are lost gives its own question here, for its rows to ask too. It is given the row's form and what puts the
-// value back; with nothing that asks, the value is put back at once.
+// What asks before what is typed in a drawer is lost, given by a drawer that asks to the rows in it: an open row's step
+// (./EditableRow.tsx) stands over the drawer, so it asks by the same question and draws it in its own foot.
 
-import { createContext } from "react";
+import { createContext, type ReactNode } from "react";
 
-export const AskFirst = createContext<(row: HTMLElement, putBack: () => void) => void>((_row, putBack) => {
-  putBack();
-});
+/** A step open over the drawer: what Leave does by Back, and what gives its box the keyboard again on No. */
+export interface Standing {
+  readonly close: () => void;
+  readonly resume: () => void;
+}
+
+export const AskFirst = createContext<{
+  /** Does it, once asked where something typed would be lost. */
+  readonly leave: (go: () => void) => void;
+  /** Says a step stands open, until what it gives back is called: the drawer then leaves the question to it. */
+  readonly stands: (step: Standing) => () => void;
+  readonly question: ReactNode;
+} | null>(null);

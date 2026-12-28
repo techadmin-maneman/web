@@ -29,7 +29,7 @@ import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
 import { Refused } from "@maneman/ui/Refusal";
-import { ChoiceRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -250,7 +250,8 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
   };
   return (
     <div className={form.record}>
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
         label={copy.draft.deliveredTo}
         value={order.delivery_place_id}
         choices={places.map((each) => [each.id, each.name] as const)}

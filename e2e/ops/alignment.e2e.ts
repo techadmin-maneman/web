@@ -238,7 +238,7 @@ test("a rule set by hand says so on a line of its own, ruled off from its last r
 });
 
 for (const width of [1440, 390]) {
-  test(`every Change stands at its row's end at ${String(width)} px, and stays as Saved comes beside it`, async ({
+  test(`every Change stands at its row's end at ${String(width)} px, and stays as its value is saved`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -251,94 +251,44 @@ for (const width of [1440, 390]) {
 
     const before = await placeOf(changes.first());
     await changes.first().click();
-    await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
-    await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
+    const step = page.getByRole("dialog");
+    await step.getByRole("textbox").fill("5");
+    await step.getByRole("button", { name: EDITING.save }).click();
+    await expect(page.getByRole("status").filter({ hasText: EDITING.saved })).toBeVisible();
     expect(await placeOf(changes.first())).toEqual(before);
   });
 }
 
-for (const width of [1440, 390]) {
-  test(`a row is as high with Saved as without it at ${String(width)} px, however long its value`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const panel = await openReward(page, "ops@maneman.in");
-    await panel
-      .getByRole("button", { name: new RegExp(`^${EDITING.change} `) })
-      .first()
-      .click();
-    await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
-    await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
-    const address = "House 4417, Tower C, Second Lane, Sector 65, Landmark: Next to the bank, Gurgaon, 122018";
-    const rows = [
-      { wide: 350, name: "Price", value: "Rs. 2,000" },
-      { wide: 350, name: "Delivery address", value: address },
-      { wide: 444, name: "Delivery address", value: address },
-      { wide: 202, name: "Price", value: "Rs. 2,200 from 1 Nov" },
-      { wide: 202, name: "Lasts", value: "30 days" },
-    ];
-    const grown = await panel.getByRole("status").evaluate((said, all) => {
-      const row = said.closest<HTMLElement>("[data-roomed]");
-      const [name, value] = [row?.children[0], row?.children[1]];
-      if (!row || !name || !value) throw new Error("Saved stands in no row");
-      const write = (cell: Element, words: string) => {
-        const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
-        if (text !== null) text.nodeValue = words;
-      };
-      return all.map((each) => {
-        row.style.width = `${String(each.wide)}px`;
-        write(name, each.name);
-        write(value, each.value);
-        const withIt = row.getBoundingClientRect().height;
-        const by = value.getBoundingClientRect();
-        (said as HTMLElement).style.display = "none";
-        const without = row.getBoundingClientRect().height;
-        const moved = value.getBoundingClientRect().top - by.top;
-        (said as HTMLElement).style.display = "";
-        return [each.name, each.wide, Math.round(withIt - without), Math.round(moved)];
-      });
-    }, rows);
-    expect(grown).toEqual(rows.map((each) => [each.name, each.wide, 0, 0]));
-  });
-}
-
-test("a value starts on its name's first line where the name takes more than one, at rest and with Saved", async ({
-  page,
-}) => {
+test("a value starts on its name's first line where the name takes more than one", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = await openReward(page, "ops@maneman.in");
-  await panel
-    .getByRole("button", { name: new RegExp(`^${EDITING.change} `) })
+  const apart = await panel
+    .locator("[data-roomed]")
     .first()
-    .click();
-  await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
-  await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
-  const apart = await panel.getByRole("status").evaluate((said) => {
-    const row = said.closest<HTMLElement>("[data-roomed]");
-    const [name, value] = [row?.children[0], row?.children[1]];
-    if (!row || !name || !value) throw new Error("Saved stands in no row");
-    const wordsOf = (cell: Element) => {
-      const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
-      if (text === null) throw new Error("it has no words");
-      return text;
-    };
-    /** Where each line of some words starts, down the page. */
-    const linesOf = (words: Node) => {
-      const range = document.createRange();
-      range.selectNodeContents(words);
-      return [...new Set([...range.getClientRects()].map((line) => Math.round(line.top)))];
-    };
-    const [named, valued] = [wordsOf(name), wordsOf(value)];
-    row.style.width = "350px";
-    named.nodeValue = "How they first came to hear of us";
-    return ["Google", "A friend who wears one, and then the site"].flatMap((words) => {
-      valued.nodeValue = words;
-      return ["", "none"].map((display) => {
-        (said as HTMLElement).style.display = display;
+    .evaluate((row: HTMLElement) => {
+      const [name, value] = row.children;
+      if (!name || !value) throw new Error("the row has no value");
+      const wordsOf = (cell: Element) => {
+        const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+        if (text === null) throw new Error("it has no words");
+        return text;
+      };
+      /** Where each line of some words starts, down the page. */
+      const linesOf = (words: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        return [...new Set([...range.getClientRects()].map((line) => Math.round(line.top)))];
+      };
+      const [named, valued] = [wordsOf(name), wordsOf(value)];
+      row.style.width = "350px";
+      named.nodeValue = "How they first came to hear of us";
+      return ["Google", "A friend who wears one, and then the site"].map((words) => {
+        valued.nodeValue = words;
         const [first, second] = [linesOf(named), linesOf(valued)];
         return { wraps: first.length > 1, apart: (second[0] ?? NaN) - (first[0] ?? NaN) };
       });
     });
-  });
-  expect(apart).toEqual(Array.from({ length: 4 }, () => ({ wraps: true, apart: 0 })));
+  expect(apart).toEqual(Array.from({ length: 2 }, () => ({ wraps: true, apart: 0 })));
 });
 
 test("the way to take a code off stands on the code's line", async ({ page }) => {

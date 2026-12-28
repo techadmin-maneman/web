@@ -8,7 +8,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, FLOWS, OPEN } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
-import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
+import { editing } from "../../apps/ops/src/content/flow-drawers.ts";
 import { startRows as copy, startWords } from "../../apps/ops/src/content/flow-making.ts";
 import { AUDIENCE, flowPage } from "../../apps/ops/src/content/flows.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -57,7 +57,7 @@ async function open(page: Page, flow: Flow, replies: Answers = {}): Promise<{ dr
   });
   await page.goto(`/settings/flows/${flow.id}`);
   await page.locator('[data-step="start"]').click();
-  const drawer = page.getByRole("dialog", { name: drawers.titles.start });
+  const drawer = page.getByRole("dialog");
   await expect(drawer).toContainText(copy.onlyFor);
   return { drawer, sent };
 }
@@ -103,9 +103,10 @@ test("in a start's row, names its box by the row, says who starts then too, and 
   await change(drawer, copy.when).click();
   const box = find(drawer);
   await expect(box).toHaveAccessibleName(copy.when);
-  await expect(box).toHaveAccessibleDescription(startWords.too(["After the demo"]));
+  const now = `${EDITING.now} A demo is done, once a visit`;
+  await expect(box).toHaveAccessibleDescription(`${now} ${startWords.too(["After the demo"])}`);
   await box.fill("cancel");
-  await expect(box).toHaveAccessibleDescription("");
+  await expect(box).toHaveAccessibleDescription(now);
   await box.press("Escape");
   await expect(starts(drawer)).toHaveCount(0);
   await expect(box).toHaveValue("cancel");
@@ -145,14 +146,14 @@ test("is only for people of each kind chosen, each box offering what may be true
   await expect(drawer).toContainText(copy.wrong.who);
   // The empty one is marked, not the first.
   await expect(second).toHaveAttribute("aria-invalid", "true");
-  await expect(second).toHaveAccessibleDescription(copy.wrong.who);
-  await expect(drawer.getByLabel(copy.onlyFor)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(second).toHaveAccessibleDescription(`${copy.wrong.who} ${EDITING.now} ${startWords.cameBy(LINK.name)}`);
+  await expect(drawer.getByLabel(copy.onlyFor, { exact: true })).not.toHaveAttribute("aria-invalid", "true");
   await second.selectOption(AUDIENCE.lead);
   await button(drawer, EDITING.save).click();
   await expect(change(drawer, copy.onlyFor)).toBeFocused();
   await change(drawer, copy.onlyFor).click();
   await button(drawer, editing.removeAsk).first().click();
-  await drawer.getByLabel(copy.onlyFor).selectOption(flowPage.everyone);
+  await drawer.getByLabel(copy.onlyFor, { exact: true }).selectOption(flowPage.everyone);
   await button(drawer, EDITING.save).click();
   await expect(drawer).toContainText(flowPage.everyone);
   expect(sent.map((kept) => kept.definition.only_for)).toEqual([[{ came_by: LINK.id }, "lead"], []]);

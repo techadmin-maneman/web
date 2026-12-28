@@ -10,7 +10,7 @@ import type { StaffList, StaffPerson } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { phoneWords } from "../lib/phone.ts";
@@ -95,7 +95,8 @@ export function StaffRecord(props: {
     <>
       <div className={form.record}>
         <Fact term={copy.form.email} details={person.email} />
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.form.mobile}
           type="tel"
           value={mobile ?? ""}
@@ -104,7 +105,8 @@ export function StaffRecord(props: {
           mayChange={mayChange}
           save={keepMobile}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           label={copy.columns.state}
           value={person.active ? "active" : "off"}
           choices={[

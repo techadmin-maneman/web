@@ -5,8 +5,7 @@
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -40,7 +39,12 @@ function choicesFor(
   return [["", copy.notLost] as const, ...listed, ...gone];
 }
 
-function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: ClientAttribution; onChanged: () => void }) {
+function Rows(props: {
+  clientId: string;
+  reasons: readonly Reason[];
+  lead: ClientAttribution;
+  onChanged: () => Promise<void>;
+}) {
   const { lead, clientId } = props;
   const mayChange = useAccess().mayCall("POST /api/clients/{id}/lost");
   const save = async (reason: string, objection: string | null) => {
@@ -49,7 +53,7 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
       ...(reason === "" || objection === null ? {} : { lost_objection: objection }),
     });
     if (!answer.ok) return errorText(copy.errors, answer);
-    props.onChanged();
+    await props.onChanged();
     return null;
   };
   return (
@@ -62,17 +66,21 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
         term={copy.rows.fitted}
         details={lead.fitted_at === null ? copy.notYet : fullDate(indiaDate(lead.fitted_at))}
       />
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
         label={copy.rows.lost}
         mayChange={mayChange}
         value={lead.lost_reason ?? ""}
         choices={choicesFor(props.reasons, lead.lost_reason, lead.lost_reason_label)}
         save={(chosen) => save(chosen, lead.lost_objection)}
+        // Lost takes the follow-up away, and "Not lost" the day to try again: neither comes back.
+        undo={false}
       />
       {lead.lost_reason !== null && (
         <>
           <Fact term={copy.rows.lostOn} details={dayOf(lead.lost_at)} />
-          <TextRow
+          <ValueRow
+            kind="words"
             label={copy.rows.objection}
             maxLength={LOST_OBJECTION_MAX}
             mayChange={mayChange}
@@ -88,13 +96,13 @@ function Rows(props: { clientId: string; reasons: readonly Reason[]; lead: Clien
 
 export function LeadStages(props: { clientId: string; reasons: readonly Reason[] }) {
   const read = useCallback(() => clientsApi.attribution(props.clientId), [props.clientId]);
-  const [loaded, retry] = useLoad(read);
+  const [loaded, retry, , reread] = useLoad(read);
   return (
     <Panel titleId="lead-stages" title={copy.title}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && (
-        <Rows clientId={props.clientId} reasons={props.reasons} lead={loaded.value} onChanged={retry} />
+        <Rows clientId={props.clientId} reasons={props.reasons} lead={loaded.value} onChanged={reread} />
       )}
     </Panel>
   );

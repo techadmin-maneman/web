@@ -236,6 +236,7 @@ test.describe("the client’s hair profile", () => {
       [CORRECT_HAIR_PROFILE]: fails(409, "superseded"),
     });
     await change(page, words.rows.colour).click();
+    await page.getByRole("combobox", { name: words.rows.colour }).selectOption({ label: "#3" });
     await page.getByRole("button", { name: words.save }).click();
 
     await expect(section(page).getByRole("alert")).toContainText(opsCopy.clients.profile.moved);

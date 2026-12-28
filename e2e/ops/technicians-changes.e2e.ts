@@ -30,6 +30,7 @@ import {
 import { IMRAN, READ_ROSTER, READ_WORK, detailsOf, backToRoster, pageOf } from "./technicians-fixtures.ts";
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 // ---- Adding, changing and switching off a technician ---------------------------------------------------------
 
@@ -198,10 +199,10 @@ test("says in a technician's head the day they started, and changes it on their 
   await expect(page.getByText(opsCopy.technicians.head.started("3 Mar 2026"))).toBeVisible();
 
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
-  const main = page.getByRole("dialog", { name: "Imran Qureshi" });
+  const main = await drawerNamed(page, "Imran Qureshi");
   const words = opsCopy.technicians.started;
   await main.getByRole("button", { name: `${EDITING.change} ${words.label}` }).click();
-  const day = main.getByLabel(words.label);
+  const day = main.getByLabel(words.label, { exact: true });
   await expect(day).toHaveValue("Tue 3 Mar 2026");
   await day.fill("2026-04-01");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
@@ -226,6 +227,21 @@ test("says in a technician's head the day they started, and changes it on their 
   await expect(shown(main, words.label)).toContainText(words.none);
 });
 
+test("shows whole what a search for where their day starts finds on a phone, its box as wide as the step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const found = { place_id: "p1", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram, Haryana" };
+  await openWith(page, {});
+  await page.route("**/home/suggestions", json({ suggestions: [found], attribution: "Google Maps" }));
+  await page.goto(`/technicians/${IMRAN}/hours`);
+  await page.getByRole("button", { name: `${EDITING.change} ${opsCopy.technicians.hours.home}` }).click();
+  const box = page.getByRole("dialog").getByRole("combobox");
+  await box.fill("Sunrise");
+  await expect(page.getByRole("option")).toBeInViewport({ ratio: 1 });
+  expect((await box.boundingBox())?.width).toBe(350);
+});
+
 // Training ends with its day, nobody marking it done (docs/decisions/0278-a-technician-in-training-takes-no-visits.md).
 test("reads a training whose day has passed as ended, with no in-training mark", async ({ page }) => {
   const ended = {
@@ -239,7 +255,7 @@ test("reads a training whose day has passed as ended, with no in-training mark",
   await pageOf(page, "Imran Qureshi");
   await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2027-09-01")))).toHaveCount(0);
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
-  const main = page.getByRole("dialog", { name: "Imran Qureshi" });
+  const main = await drawerNamed(page, "Imran Qureshi");
   const training = opsCopy.technicians.training;
   await expect(shown(main, training.label)).toContainText(training.ended(shortDate("2027-09-01")));
 });
@@ -257,10 +273,10 @@ test("shows the day a technician's training ends, and marks it done on their det
   await expect(page.getByText(opsCopy.technicians.head.inTraining(shortDate("2027-10-20")))).toBeVisible();
 
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();
-  const main = page.getByRole("dialog", { name: "Imran Qureshi" });
+  const main = await drawerNamed(page, "Imran Qureshi");
   const training = opsCopy.technicians.training;
   await main.getByRole("button", { name: `${EDITING.change} ${training.label}` }).click();
-  const day = main.getByLabel(training.label);
+  const day = main.getByLabel(training.label, { exact: true });
   await expect(day).toHaveValue("Wed 20 Oct");
   await day.fill("");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");

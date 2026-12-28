@@ -89,7 +89,7 @@ test("renames an item where it reads, its client's words and every code kept", a
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
   const list = checklist(page);
   await list.getByRole("button", { name: `${EDITING.change} ${copy.item(2)}` }).click();
-  const label = list.getByRole("textbox", { name: copy.item(2), exact: true });
+  const label = page.getByRole("dialog").getByRole("textbox", { name: copy.item(2), exact: true });
   await label.fill("Scalp cleaned and dried");
   const sent = posted(page, "/api/job-sheet/checklists/service");
   await label.press("Enter");
@@ -97,32 +97,6 @@ test("renames an item where it reads, its client's words and every code kept", a
     items: [SERVICE[0], { ...SERVICE[1], label: "Scalp cleaned and dried" }, SERVICE[2]],
   });
 });
-
-for (const width of [1440, 390]) {
-  test(`keeps Saved on its name's line and the pencil's words off it at ${String(width)} px, once an item of three lines is kept by Enter`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
-    const list = checklist(page);
-    await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).click();
-    await list.getByRole("textbox", { name: copy.item(1), exact: true }).press("Enter");
-    const saved = list.getByRole("status").filter({ hasText: EDITING.saved });
-    await expect(saved).toBeVisible();
-    const tip = page.locator('[popover="manual"]:popover-open');
-    await expect(tip).toBeVisible();
-    const [a, b] = [await saved.boundingBox(), await tip.boundingBox()];
-    if (a === null || b === null) throw new Error("both are drawn");
-    const isApart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-    expect(isApart, JSON.stringify({ saved: a, tip: b })).toBe(true);
-    // On the line its name is on, whatever its tick stands on.
-    const middleOf = async (words: string) => {
-      const at = await list.getByText(words, { exact: true }).boundingBox();
-      return at === null ? NaN : at.y + at.height / 2;
-    };
-    expect(Math.abs((await middleOf(EDITING.saved)) - (await middleOf(copy.item(1))))).toBeLessThan(1.5);
-  });
-}
 
 test("moves an item and takes one off, each sent at once", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
@@ -239,10 +213,10 @@ test("says why an item's words were refused, its box still open", async ({ page 
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": fails(400, "invalid_request", ["items.0.label"]) });
   const list = checklist(page);
   await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).click();
-  const label = list.getByRole("textbox", { name: copy.item(1), exact: true });
+  const label = page.getByRole("dialog").getByRole("textbox", { name: copy.item(1), exact: true });
   await label.fill("Scalp cleaned");
   await label.press("Enter");
-  await expect(list.getByRole("alert")).toHaveText(copy.limits.label(JOB_SHEET.max_label));
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(copy.limits.label(JOB_SHEET.max_label));
   await expect(label).toBeVisible();
 });
 
@@ -287,6 +261,6 @@ test("meets WCAG 2.2 AA, with an item being changed as well", async ({ page }) =
   await checklist(page)
     .getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` })
     .click();
-  await expect(checklist(page).getByRole("textbox", { name: copy.item(1), exact: true })).toBeFocused();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: copy.item(1), exact: true })).toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
 });

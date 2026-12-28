@@ -84,7 +84,7 @@ const Row = () =>
   createElement(EditableRow<string>, {
     label: "Training ends",
     value: "20 Oct",
-    words: { change: "Change", cancel: "Cancel", save: "Save", saved: "Saved" },
+    words: { change: "Change", save: "Save", saved: "Saved", now: "Now" },
     mayChange: true,
     start: () => HELD,
     save: (day: string) => {
@@ -111,7 +111,7 @@ async function typeAndSave(words: string) {
     box().blur();
   });
   await act(async () => {
-    page.querySelector("form")?.requestSubmit();
+    document.querySelector("form")?.requestSubmit();
     await Promise.resolve();
   });
 }
@@ -134,7 +134,7 @@ it.each([
   expect(sent).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(box());
   expect(box().value).toBe(wrong);
-  expect(page.querySelector('[role="alert"]')).not.toBeNull();
+  expect(document.querySelector('[role="alert"]')).not.toBeNull();
   await typeAndSave(right);
   expect(sent.mock.calls).toEqual([[value]]);
 });

@@ -8,7 +8,7 @@ import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./field.module.css";
 
-/** What a row says its one figure counts in, which the figure's box draws: "days" (./EditableRow.tsx, ./SettingRow.tsx). */
+/** What a row says its one figure counts in, which the figure's box draws: "days" (./EditableRow.tsx). */
 export const BoxUnit = createContext<string | undefined>(undefined);
 
 /**

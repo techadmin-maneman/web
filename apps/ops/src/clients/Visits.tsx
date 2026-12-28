@@ -320,7 +320,7 @@ export function Visits({
   booking: Booking;
   onCode: OnCode;
   /** A visit booked, cancelled or closed: the page reads the record again. */
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   return (
     <div className={styles.visits}>
@@ -344,7 +344,7 @@ export function Visits({
 function useVisitPanel(
   name: string,
   lost: ClientRecord["lost_reasons"] | null,
-  { onCode, onChanged }: { onCode: OnCode; onChanged: () => void },
+  { onCode, onChanged }: { onCode: OnCode; onChanged: () => Promise<void> },
 ) {
   const [opened, setOpened] = useState<{ visit: ClientVisit; step: Step } | null>(null);
   const opener = useRef<HTMLElement>(null);
@@ -354,8 +354,8 @@ function useVisitPanel(
   };
   const closed = (changed: boolean) => {
     setOpened(null);
-    if (changed) onChanged();
-    else requestAnimationFrame(() => opener.current?.focus());
+    if (changed) void onChanged();
+    requestAnimationFrame(() => opener.current?.focus());
   };
   const panelOf = ({ visit, step }: NonNullable<typeof opened>) => {
     if (step === "cancel") return <CancelVisit visitId={visit.id} name={name} onClose={closed} />;
@@ -404,7 +404,7 @@ export function VisitRecords({
   /** Whose visits they are, as the panels that change one name them. */
   name: string;
   onCode: OnCode;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
   /** What a closed consultation's reason may be set to; null on a page where it is only shown. */
   lostReasons?: ClientRecord["lost_reasons"] | null;
 }) {

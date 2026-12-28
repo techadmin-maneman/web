@@ -9,8 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow } from "@maneman/ui/RecordRows";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
@@ -42,13 +41,15 @@ function OwnerRow({ record }: { record: LeadRecord }) {
   if (!mayMove) return <Fact term={copy.columns.owner} details={now} />;
   const others = lead.owner === null || !team.includes(lead.owner) ? [[lead.owner ?? "", now] as const] : [];
   return (
-    <ChoiceRow
+    <ValueRow
+      kind="choice"
       label={copy.columns.owner}
       mayChange
       value={lead.owner ?? ""}
+      undo={lead.owner === null ? false : undefined}
       choices={[...others, ...team.map((email) => [email, staffName(email)] as const)]}
       save={async (email) => {
-        if (email === "" || email === lead.owner) return null;
+        if (email === "") return errorText(words.owner.errors, { code: "invalid_request" });
         const answer = await leadsApi.moveTo(lead.id, email);
         return answer.ok ? null : errorText(words.owner.errors, answer);
       }}

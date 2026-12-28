@@ -294,6 +294,33 @@ it("takes no press begun within half a second of it opening, nor does what is un
   expect(pressed).toHaveBeenCalledTimes(3);
 });
 
+it("takes Enter at once from a person who has typed in it, and from no other", () => {
+  vi.useFakeTimers();
+  draw();
+  press("Add leave");
+  /** Enter in the box, which the browser makes a click on the form's own button. */
+  const enter = () => {
+    const box = named("From");
+    const save = document.createElement("button");
+    box.closest("form")?.append(save);
+    act(() => {
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      save.click();
+    });
+    save.remove();
+  };
+  enter();
+  expect(stepSent).not.toHaveBeenCalled();
+  // Typed in another of its boxes than the one Enter is pressed in.
+  const other = document.createElement("input");
+  named("From").closest("form")?.append(other);
+  act(() => {
+    other.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  });
+  enter();
+  expect(stepSent).toHaveBeenCalledOnce();
+});
+
 it("goes one step back at a time where a step opens another", async () => {
   const further = createElement(Opens, {
     name: "Further",

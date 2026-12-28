@@ -1,7 +1,7 @@
 // What is typed in a drawer and not saved yet: each open box tells its drawer, which asks before it is lost: as
 // the drawer is left, by its cross, by Back or for the drawer its foot opens in its place, or by Escape in the box.
 
-import { AskFirst } from "@maneman/ui/ask-first";
+import { AskFirst, type Standing } from "@maneman/ui/ask-first";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Held } from "@maneman/ui/hold-open";
 import { useIsPhone } from "@maneman/ui/media";
@@ -88,8 +88,10 @@ function Question(props: {
   readonly isHeld: RefObject<boolean>;
   readonly isUnsure: boolean;
   readonly onAnswer: () => void;
+  /** The step open over the drawer, whose box has the keyboard again on No. */
+  readonly step: RefObject<Standing | null>;
 }) {
-  const { left, isHeld, isUnsure, onAnswer } = props;
+  const { left, isHeld, isUnsure, onAnswer, step } = props;
   const held = useContext(Held);
   useLayoutEffect(() => {
     isHeld.current = held;
@@ -110,7 +112,10 @@ function Question(props: {
         onAnswer();
         left.go();
       }}
-      onNo={onAnswer}
+      onNo={() => {
+        onAnswer();
+        step.current?.resume();
+      }}
     />
   );
 }
@@ -130,7 +135,9 @@ export function useUnsaved(closes: () => void, isUnsure = false) {
   });
   const isHeld = useRef(false);
   const [left, setLeft] = useState<Left | null>(null);
-  const { tell, leave, askFirst } = useMemo(() => {
+  const step = useRef<Standing | null>(null);
+  const [inStep, setInStep] = useState(false);
+  const { tell, leave, stands } = useMemo(() => {
     const boxes = new Map<string, What>();
     let leaveHistory: (() => void) | null = null;
     const ask = (typed: Iterable<What>, go: () => void) => {
@@ -141,12 +148,16 @@ export function useUnsaved(closes: () => void, isUnsure = false) {
     const leaveAll = (go: () => void) => {
       ask(boxes.values(), go);
     };
-    // Back leaves the page, and the drawer with it; on a phone it closes the drawer alone. While something is typed it
-    // has an entry of its own to step off, so it can ask first; while something is on its way it does nothing, as the
-    // cross does.
+    // Back leaves the page, and the drawer with it; on a phone it closes the drawer alone, or the step open in it. While
+    // something is typed it has an entry of its own to step off, so it can ask first; while something is on its way it
+    // does nothing, as the cross does.
     const onBack = () => {
       if (!isHeld.current) {
         leaveAll(() => {
+          if (backClosesOnly.current && step.current !== null) {
+            step.current.close();
+            return;
+          }
           closing.current();
           if (!backClosesOnly.current) backAfterSheets();
         });
@@ -164,21 +175,17 @@ export function useUnsaved(closes: () => void, isUnsure = false) {
           leaveHistory = null;
         }
       },
-      askFirst: (row: HTMLElement, putBack: () => void) => {
-        const inRow = [...boxes].filter(([box]) => row.querySelector(`[id="${box}"]`) !== null);
-        ask(
-          inRow.map(([, what]) => what),
-          putBack,
-        );
+      stands: (standing: Standing) => {
+        step.current = standing;
+        setInStep(true);
+        return () => {
+          step.current = null;
+          setInStep(false);
+        };
       },
     };
   }, []);
-  const within = (children: ReactNode) => (
-    <Typing value={tell}>
-      <AskFirst value={askFirst}>{children}</AskFirst>
-    </Typing>
-  );
-  const question = (
+  const asked = (
     <Question
       left={left}
       isHeld={isHeld}
@@ -186,8 +193,16 @@ export function useUnsaved(closes: () => void, isUnsure = false) {
       onAnswer={() => {
         setLeft(null);
       }}
+      step={step}
     />
   );
+  const within = (children: ReactNode) => (
+    <Typing value={tell}>
+      <AskFirst value={{ leave, stands, question: asked }}>{children}</AskFirst>
+    </Typing>
+  );
+  // A step stands over the drawer, whose foot is not seen then: it draws the question in its own.
+  const question = inStep ? null : asked;
   const close = () => {
     leave(closes);
   };

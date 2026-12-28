@@ -241,26 +241,18 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(buttonsOf(copy.approve.both)).toHaveLength(1);
   });
 
-  it.each(BOXES)("is asked about before Escape puts it back: %s", async (_, at, value, asks) => {
+  it.each(BOXES)("is asked about before Escape closes the drawer: %s", async (_, at, value, asks) => {
     await open(draft);
     await type(at, value);
     await act(async () => {
-      typed()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      document.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
       await answered();
     });
     expect(text()).toContain(asks);
     expect(typed()?.value).toBe(value);
-    await press(copy.unsaved.yes);
-    expect(typed()).toBeNull();
     expect(leave).not.toHaveBeenCalled();
-  });
-
-  it("is asked about by name where there are two", async () => {
-    await open(draft);
-    await type(3, "2");
-    await type(1, "Hi {first name}, half a sentence");
-    await press(CLOSE);
-    expect(text()).toContain("The English and change to the tries you typed aren’t saved.");
+    await press(copy.unsaved.yes);
+    expect(leave).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it("is asked about before a test takes the drawer's place", async () => {
@@ -272,14 +264,11 @@ describe("what is typed in a call's drawer and not saved", () => {
     expect(text()).toContain(copy.test.to);
   });
 
-  it.each(BOXES)("stays in its box as the words heard now are read: %s", async (_, at, value) => {
+  it.each(BOXES)("is changed with the words heard now out of sight: %s", async (_, at, value) => {
     await open(draft);
     await type(at, value);
-    await press(copy.versions.now);
-    expect(typed()?.closest("[hidden]")).not.toBeNull();
-    await press(copy.versions.new);
-    expect(typed()?.value).toBe(value);
     expect(typed()?.closest("[hidden]")).toBeNull();
+    expect(buttonsOf(copy.versions.now)[0]?.closest("[hidden]")).not.toBeNull();
   });
 
   it("is kept in its box where somebody changed the words first, and saved over theirs", async () => {

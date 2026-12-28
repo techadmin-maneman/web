@@ -19,7 +19,7 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, LinesRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -205,12 +205,12 @@ function DeliveryAddress(props: { place: Place; save: (change: StockPlaceChange)
   if (place.kind === "kit") return null;
   if (place.kind === "warehouse") return <Fact term={copy.change.deliveryAddress} details={shown} />;
   return (
-    <LinesRow
+    <ValueRow
+      kind="lines"
       label={copy.change.deliveryAddress}
       value={place.delivery_address ?? ""}
       shown={shown}
       maxLength={400}
-      lines={4}
       mayChange
       save={async (typed) => {
         const address = typed.trim() === "" ? null : typed.trim();
@@ -234,7 +234,8 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
     <>
       <div className={form.record}>
         {place.kind !== "kit" && (
-          <TextRow
+          <ValueRow
+            kind="words"
             label={copy.change.name}
             value={place.name}
             maxLength={60}
@@ -243,7 +244,8 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
           />
         )}
         {place.kind !== "warehouse" && (
-          <ChoiceRow
+          <ValueRow
+            kind="choice"
             label={copy.change.under}
             value={place.parent_id ?? ""}
             choices={parentsFor(stock, place.kind, place.id)}

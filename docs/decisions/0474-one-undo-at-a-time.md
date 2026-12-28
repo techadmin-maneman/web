@@ -16,8 +16,8 @@ first, a rule's Reset.
 1. **An Undo is offered until anything else is begun.** It goes at the press, before what was pressed hears it, and as a question
    or a drawer opens, so it never lies over one. A press on a link, on what only closes, on the message itself, and words typed
    begin nothing.
-2. **While an Undo is on its way nothing else begins.** A press does nothing, and what is pressed says that it waits. What only
-   closes, and a link, still answer.
+2. **While an Undo is on its way nothing else begins.** A press does nothing, and a button, an icon's button, a menu's button and a
+   switch say that they wait. What only closes, a question's No and a link still answer.
 3. **After it, kept, refused or lost, what is on screen is read again once** before anything can be pressed, for ten seconds at
    most (`readNow`, `packages/ui/useLoad.ts`). What had no answer stays as it stands, with "Couldn’t load this." and Try again.
 4. **Two places hold this and nothing else is asked to.** The window hears every press (`packages/ui/one-undo.ts`, given to
@@ -26,7 +26,8 @@ first, a rule's Reset.
    the page falling apart.
 5. **An Undo's write goes under a new key.** A write whose answer was lost keeps its key, and an Undo back to that value would be
    answered from before with nothing written. Only what it sends as it is pressed is its own, so it sends before it waits for
-   anything; another lost write sent again meanwhile keeps its key, and is done once.
+   anything; another lost write sent again meanwhile keeps its key, and is done once. An Undo's own key is not kept where its
+   answer is lost, or a later save of that value would be answered from it.
 
 ## Alternatives
 

@@ -1,10 +1,9 @@
 // What we know of the person themselves, beside their tabs, each set where it reads: the city they are in, and the year
 // they were born with the age it makes them (docs/decisions/0422-one-profile-one-timeline.md).
 
-import { EditableRow } from "@maneman/ui/EditableRow";
-import { NumberInput } from "@maneman/ui/Field";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { apiNow } from "@maneman/web-kit/clock";
 import { yearInIndia } from "@maneman/web-kit/dates";
 import { wholeOf } from "@maneman/web-kit/hair-profile";
@@ -12,7 +11,6 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { FIRST_BIRTH_YEAR, lastBirthYear } from "@rules/policy/birth-year.ts";
 import type { ClientRecord } from "../api.ts";
 import { birthYear as copy } from "../content/birth-year.ts";
-import { EDITING } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { CityRow } from "./CityRow.tsx";
 import { clientsApi } from "./clients-api.ts";
@@ -38,38 +36,23 @@ export function AboutThem(props: {
             onSaved({ city: saved });
           }}
         />
-        <EditableRow<string>
+        <ValueRow
+          kind="figure"
           item
           label={copy.label}
-          words={EDITING}
           mayChange={mayChange}
-          value={birthYear === null ? <NoValue /> : copy.withAge(birthYear, thisYear - birthYear)}
-          start={() => (birthYear === null ? "" : String(birthYear))}
+          value={birthYear}
+          shown={birthYear === null ? <NoValue /> : copy.withAge(birthYear, thisYear - birthYear)}
           save={async (typed) => {
             const year = wholeOf(typed, years);
             const range = copy.range(years.min, years.max);
             if (year === "invalid") return range;
-            if (year === birthYear) return null;
             const answer = await clientsApi.setBirthYear(clientId, year);
             if (!answer.ok) return errorText({ ...copy.errors, birth_year: range }, answer);
             onSaved({ birth_year: answer.body.birth_year });
             return null;
           }}
-        >
-          {(control, typed, type) => (
-            <NumberInput
-              {...control}
-              type="text"
-              width="figure"
-              inputMode="numeric"
-              maxLength={4}
-              value={typed}
-              onChange={(event) => {
-                type(event.target.value);
-              }}
-            />
-          )}
-        </EditableRow>
+        />
       </div>
     </Panel>
   );

@@ -12,7 +12,7 @@ import { useState } from "react";
 import { type Partner, type Partners, type PartnerTerms } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { figureOrNone, FigureRow, MoneyRow, TextRow } from "@maneman/ui/RecordRows";
+import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { partners as copy } from "../content/partners.ts";
@@ -113,21 +113,24 @@ export function PartnerRecord(props: Props) {
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={rows.name}
           value={partner.name}
           maxLength={60}
           mayChange={mayChange}
           save={(typed) => save({ name: typed.trim() })}
         />
-        <FigureRow
+        <ValueRow
+          kind="figure"
           label={rows.friendVisits}
           value={partner.friend_visits}
           shown={partner.friend_visits}
           mayChange={mayChange}
           save={whole("friend_visits")}
         />
-        <FigureRow
+        <ValueRow
+          kind="figure"
           label={rows.validDays}
           value={partner.valid_days}
           shown={rows.days(partner.valid_days)}
@@ -135,13 +138,15 @@ export function PartnerRecord(props: Props) {
           mayChange={mayChange}
           save={whole("valid_days")}
         />
-        <MoneyRow
+        <ValueRow
+          kind="money"
           label={rows.commission}
           paise={partner.commission}
           mayChange={mayChange}
           save={(typed) => save({ commission: paiseFromRupees(typed.trim() === "" ? "0" : typed) })}
         />
-        <TextRow
+        <ValueRow
+          kind="words"
           label={rows.discountCode}
           value={partner.discount_code ?? ""}
           shown={partner.discount_code ?? rows.none}
