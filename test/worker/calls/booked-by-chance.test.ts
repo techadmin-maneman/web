@@ -101,7 +101,8 @@ it.each(Array.from({ length: 16 }, (_, seed) => seed + 1))(
       else expect(own, `${answer} on ${asked.reference}`).toHaveLength(answer === "booked" ? 1 : 0);
       if (answer !== "booked") expect(now).toEqual(before);
       if (asked.messages === false && settled.length === 0) {
-        const number = from[heard.find(({ id }) => id === call)?.theirs as keyof typeof from] ?? MOBILE;
+        const toUs = heard.find(({ id }) => id === call);
+        const number = toUs === undefined ? MOBILE : from[toUs.theirs as keyof typeof from];
         const [last] = await all<{ granted: number }>(
           `SELECT granted FROM consents WHERE person_id = (SELECT id FROM people WHERE mobile_e164 = ?1)
              AND purpose = 'whatsapp_visits' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
