@@ -19,6 +19,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "consent.switch": "Consent changed",
   "number_change.request": "Number change asked for",
   "number_change.withdraw": "Number change withdrawn",
+  "number_change.restore": "Number change brought back",
   "number_change.decide": "Number change decided",
   "deletion.request": "Deletion asked for",
   "deletion.decide": "Deletion decided",

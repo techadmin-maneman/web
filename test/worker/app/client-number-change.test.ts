@@ -276,6 +276,53 @@ describe("a number change", () => {
     expect(await auditActions()).toEqual(["number_change.request", "number_change.withdraw"]);
   });
 
+  describe("put back once withdrawn", () => {
+    const restore = (requestId: string) =>
+      send(client, "POST", "/api/number-change/restore", { request_id: requestId });
+    const withdraw = () => send(client, "DELETE", "/api/number-change");
+    const later = (ms: number) => {
+      deps.now = () => new Date(NOW.getTime() + ms);
+    };
+
+    it("goes on where it was: its codes still to enter, or waiting for ops, once", async () => {
+      const { body } = await start();
+      await withdraw();
+      const back = await restore(body.request_id);
+      expect([back.status, await back.json()]).toEqual([200, { ok: true }]);
+      expect((await verify(body.request_id, "old", codeTo(OLD))).status).toBe(200);
+      await verify(body.request_id, "new", codeTo(NEW));
+      await withdraw();
+      // Both numbers proven, the codes' time no longer matters.
+      later(24 * 3_600_000);
+      expect((await restore(body.request_id)).status).toBe(200);
+      const waiting = await (await send(ops, "GET", "/api/number-changes")).json<{ changes: unknown[] }>();
+      expect(waiting.changes).toHaveLength(1);
+      expect((await restore(body.request_id)).status).toBe(404);
+      expect((await auditActions()).filter((action) => action === "number_change.restore")).toHaveLength(2);
+    });
+
+    it("is refused once its codes ran out, or another was begun, withdrawn or not", async () => {
+      const { body } = await start();
+      await withdraw();
+      later(3_600_000);
+      expect((await restore(body.request_id)).status).toBe(409);
+      later(0);
+      await start();
+      expect((await restore(body.request_id)).status).toBe(409);
+      await withdraw();
+      expect((await restore(body.request_id)).status).toBe(409);
+      expect(await auditActions()).not.toContain("number_change.restore");
+    });
+
+    it("is only the client's own", async () => {
+      await aPerson({ id: "p2", mobile_e164: "+919810000004", name: "Someone", contactable: 1 });
+      const { body } = await start();
+      await withdraw();
+      cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p2", deviceLabel: null, now: NOW })}`;
+      expect((await restore(body.request_id)).status).toBe(404);
+    });
+  });
+
   it("withdraws a change started earlier, whose codes then no longer count", async () => {
     const first = await start();
     const firstCode = codeTo(NEW);

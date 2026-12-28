@@ -1,10 +1,11 @@
 // A number change (./profile.ts): a code to each number, one number's code checked, and the change withdrawn before
-// ops decide. Each step is audited as it is made; the change itself comes with ops' decision
+// ops decide, or put back after. Each step is audited as it is made; the change itself comes with ops' decision
 // (src/routes/ops/profile.ts).
 
 import { z } from "@hono/zod-openapi";
 import {
   openNumberChange,
+  restoreNumberChange,
   startNumberChange,
   verifyNumberChange,
   withdrawNumberChange,
@@ -57,6 +58,24 @@ const numberChangeWithdrawRoute = clientRoute({
   responses: { 204: { description: "Withdrawn, or there was none" }, ...signedIn },
 });
 
+const numberChangeRestoreRoute = clientRoute({
+  method: "post",
+  path: "/api/number-change/restore",
+  summary: "Put back the number change withdrawn, where it was",
+  request: {
+    body: {
+      required: true,
+      ...json(z.object({ request_id: z.uuid() }).strict().openapi("NumberChangeRestore")),
+    },
+  },
+  responses: {
+    200: { description: "Under way again", ...json(z.object({ ok: z.literal(true) }).strict()) },
+    404: errorResponse("not_found: no change of theirs that they withdrew"),
+    409: errorResponse("not_changeable: another was begun since, or its codes have run out"),
+    ...signedIn,
+  },
+});
+
 const numberChangeVerifyRoute = clientRoute({
   method: "post",
   path: "/api/number-change/verify",
@@ -81,6 +100,30 @@ const numberChangeVerifyRoute = clientRoute({
     ...signedIn,
   },
 });
+
+/** Withdrawing the change under way, and putting it back. */
+function registerWithdrawing(app: App): void {
+  app.openapi(numberChangeWithdrawRoute, async (c) => {
+    const personId = clientOf(c).subjectId;
+    await withdrawNumberChange(c.env.DB, {
+      personId,
+      audit: clientAudit(personId, c.var.requestId, { action: "number_change.withdraw" }),
+      now: c.var.deps.now(),
+    });
+    return c.body(null, 204);
+  });
+
+  app.openapi(numberChangeRestoreRoute, async (c) => {
+    const personId = clientOf(c).subjectId;
+    const restored = await restoreNumberChange(c.env.DB, {
+      id: c.req.valid("json").request_id,
+      personId,
+      audit: clientAudit(personId, c.var.requestId, { action: "number_change.restore" }),
+      now: c.var.deps.now(),
+    });
+    return restored === "restored" ? c.json({ ok: true } as const, 200) : refuse(c, restored);
+  });
+}
 
 export function registerClientNumberChange(app: App): void {
   app.openapi(numberChangeRoute, async (c) => {
@@ -131,15 +174,7 @@ export function registerClientNumberChange(app: App): void {
     return c.json({ request_id: started.change.id, expires_in_s: expiresIn }, 202);
   });
 
-  app.openapi(numberChangeWithdrawRoute, async (c) => {
-    const personId = clientOf(c).subjectId;
-    await withdrawNumberChange(c.env.DB, {
-      personId,
-      audit: clientAudit(personId, c.var.requestId, { action: "number_change.withdraw" }),
-      now: c.var.deps.now(),
-    });
-    return c.body(null, 204);
-  });
+  registerWithdrawing(app);
 
   app.openapi(numberChangeVerifyRoute, async (c) => {
     const { deps, config } = c.var;

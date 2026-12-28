@@ -94475,6 +94475,7 @@ Request body:
         "consent.switch",
         "number_change.request",
         "number_change.withdraw",
+        "number_change.restore",
         "number_change.decide",
         "deletion.request",
         "deletion.decide",

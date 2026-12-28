@@ -3,8 +3,8 @@
 
 import type { PlacesReached } from "../../policy/access.ts";
 import { DECISION_SHOWN_DAYS } from "../../policy/decision-reasons.ts";
-import { newLoginCode } from "../../policy/one-time-code.ts";
-import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { CODE_TTL_MS, newLoginCode } from "../../policy/one-time-code.ts";
+import { auditStatement, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
 import { oweContactUpdate } from "./contact-updates.ts";
@@ -188,6 +188,47 @@ export async function withdrawNumberChange(
       )
       .bind(open.id, options.now.toISOString()),
   ]);
+}
+
+/**
+ * Whether change `id` is one `person` withdrew, with none asked for since, that can go on: both numbers proven, or its
+ * codes still good, those of a change begun after `since`. Rows are kept in the order they were asked.
+ */
+const backInReach = (id: string, person: string, since: string) =>
+  `EXISTS (SELECT 1 FROM number_change_requests r WHERE r.id = ${id} AND r.person_id = ${person} AND r.state = 'withdrawn'
+     AND ((r.old_verified_at IS NOT NULL AND r.new_verified_at IS NOT NULL) OR r.created_at > ${since})
+     AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = r.person_id AND n.rowid > r.rowid))`;
+
+/**
+ * The client's own change, withdrawn, under way again where it was. Refused where they had not withdrawn it (not_found),
+ * or have begun another since or its codes have run out (not_changeable).
+ */
+export async function restoreNumberChange(
+  db: D1Database,
+  options: { id: string; personId: string; audit: AuditEntry; now: Date },
+): Promise<"restored" | "not_found" | "not_changeable"> {
+  const { id, personId, now } = options;
+  const since = new Date(now.getTime() - CODE_TTL_MS).toISOString();
+  // The entry first, while the change still stands withdrawn: a second try finds it under way and writes neither.
+  const [, restored] = await db.batch([
+    auditStatementWhen(db, { ...options.audit, subject: { kind: "number_change", id } }, now, {
+      sql: backInReach("?10", "?11", "?12"),
+      binds: [id, personId, since],
+    }),
+    db
+      .prepare(
+        `UPDATE number_change_requests SET decided_at = NULL, state =
+           CASE WHEN old_verified_at IS NOT NULL AND new_verified_at IS NOT NULL THEN 'awaiting_ops' ELSE 'verifying' END
+         WHERE id = ?1 AND ${backInReach("?1", "?2", "?3")}`,
+      )
+      .bind(id, personId, since),
+  ]);
+  if (restored?.meta.changes === 1) return "restored";
+  const theirs = await db
+    .prepare("SELECT 1 AS found FROM number_change_requests WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn'")
+    .bind(id, personId)
+    .first<number>("found");
+  return theirs === null ? "not_found" : "not_changeable";
 }
 
 /**
