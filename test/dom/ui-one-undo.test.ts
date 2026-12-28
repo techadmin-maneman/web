@@ -1,7 +1,7 @@
 // One Undo at a time (packages/ui/one-undo.ts): what takes a row's Undo down, what waits while one is on its way, and
 // the page read again after it (`readNow`, packages/ui/useLoad.ts).
 
-import { act, createElement, useRef, useState, type ReactNode } from "react";
+import { act, createElement, useCallback, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../../packages/ui/Button.tsx";
@@ -267,6 +267,58 @@ describe("the page after an Undo", () => {
     draw(BEGIN[0]?.[1]);
     act(click);
     expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a list to the search typed meanwhile, and does not ask for the one before it again", async () => {
+    const asked: string[] = [];
+    const answers: (() => void)[] = [];
+    function Searched({ words }: { words: string }) {
+      const load = useCallback(
+        () =>
+          new Promise<Answered<string>>((give) => {
+            asked.push(words);
+            answers.push(() => {
+              give({ ok: true, body: words });
+            });
+          }),
+        [words],
+      );
+      const { loaded } = useLiveLoad(load, 60_000, words);
+      return createElement("p", { id: "one" }, loaded.state === "loaded" ? loaded.value : loaded.state);
+    }
+    const answerAll = () =>
+      act(async () => {
+        for (const answer of answers.splice(0)) answer();
+        await turns();
+      });
+    draw(createElement(Searched, { words: "open" }));
+    await answerAll();
+    const reading = readNow();
+    draw(createElement(Searched, { words: "Rohan" }));
+    await answerAll();
+    await answerAll();
+    expect([await reading, asked, at("#one").textContent]).toEqual([true, ["open", "open", "Rohan"], "Rohan"]);
+  });
+
+  it("still reads the page beneath a drawer as that closes, where the read after the Undo failed", async () => {
+    let load: Read = loads;
+    held = "first";
+    await open(() => load());
+    vi.useFakeTimers();
+    const drawer = document.body.appendChild(document.createElement("dialog"));
+    drawer.setAttribute("open", "");
+    held = "saved";
+    act(dataChanged);
+    load = () => Promise.resolve(FAILED);
+    let isRead = true;
+    await act(async () => {
+      isRead = await readNow();
+    });
+    expect([isRead, ...shown()]).toEqual([false, "first, a reply", "first"]);
+    load = loads;
+    drawer.remove();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(shown()).toEqual(["saved, a reply", "saved"]);
   });
 
   it("takes a refusal, and a page that had failed already, for an answer", async () => {
