@@ -19,7 +19,7 @@ import { groupsSeenOf } from "../../http/task-board.ts";
 import { VOICES } from "../../policy/call-kinds.ts";
 import { ASK_OUTCOMES, TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
-import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
+import { CONSENT_PURPOSES, CONSENT_SOURCES, CONSENT_STATES } from "../../policy/consents.ts";
 import { ASK_TYPES } from "../../policy/flow-asks.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
@@ -220,7 +220,7 @@ const TimelineLineSchema = z
         ...line,
         kind: z.literal("consent"),
         purpose: z.enum(CONSENT_PURPOSES),
-        granted: z.boolean(),
+        state: z.enum(CONSENT_STATES).openapi({ description: "withdrawn takes back a yes; a first no is not_given." }),
         source: z.union([z.enum(CONSENT_SOURCES), z.null()]),
       })
       .strict(),

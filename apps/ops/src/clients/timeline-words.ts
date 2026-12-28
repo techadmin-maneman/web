@@ -163,16 +163,6 @@ export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): st
     ? copy.call.stopped
     : copy.callToUs.note(text, passed);
 
-/** Given; withdrawn, where they had given it before; or never given. */
-function consentState(
-  { granted, purpose, at }: Of<"consent">,
-  lines: readonly Line[],
-): "given" | "withdrawn" | "not_given" {
-  if (granted) return "given";
-  const before = lines.find((each) => each.kind === "consent" && each.purpose === purpose && each.at < at);
-  return before?.kind === "consent" && before.granted ? "withdrawn" : "not_given";
-}
-
 function saidOf(line: Line, about: About): Said {
   const followUp = about.isLead ? "follow-up" : null;
   switch (line.kind) {
@@ -230,7 +220,7 @@ function saidOf(line: Line, about: About): Said {
     case "consent":
       return {
         ...{ icon: ACTION_ICONS.fileCheck, opens: "consents" },
-        what: copy.consent[consentState(line, about.lines)](clients.consents.purposes[line.purpose]),
+        what: copy.consent[line.state](clients.consents.purposes[line.purpose]),
         text: line.source === null ? null : clients.consents.sources[line.source],
       };
     case "note":

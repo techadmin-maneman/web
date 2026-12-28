@@ -35,6 +35,10 @@ import { openRuns } from "../../../src/domain/flows/open-runs.ts";
 import { NO_PLACE, placeSet, stepOf } from "../../../src/domain/flows/run-places.ts";
 import { callWeek, kindWeeks } from "../../../src/domain/calls/call-weeks.ts";
 import { callsToReview } from "../../../src/domain/calls/reviewing-calls.ts";
+import { callsToUsLines } from "../../../src/domain/timeline/call-lines.ts";
+import { consentLines } from "../../../src/domain/timeline/consent-lines.ts";
+import { callMarksOf } from "../../../src/domain/visits/call-marks.ts";
+import { consentRecordsOf } from "../../../src/domain/clients/profile.ts";
 import { figuresOf, serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
@@ -708,6 +712,20 @@ describe("the weeks of each kind of call", () => {
     const byKind = steps.map(({ detail }) => detail).filter((detail) => detail.includes("calls_by_kind"));
     expect(byKind.length).toBeGreaterThan(0);
     expect(byKind.filter((detail) => !/kind_id=\? AND <expr>[<>]\?/.test(detail))).toEqual([]);
+  });
+});
+
+describe("what a client's page and the board read of calls and consents", () => {
+  it("reads no growing table from end to end", async () => {
+    const built: string[] = [];
+    const db = databaseThrough();
+    const read = recording(db, built);
+    await callMarksOf(read, "p-1");
+    await callsToUsLines(read, "p-1", { now: new Date("2026-12-21T03:58:00.000Z"), lapseDays: 14 });
+    await consentLines(read, "p-1");
+    await consentRecordsOf(read, "p-1");
+    expect(built.length).toBeGreaterThanOrEqual(4);
+    expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
   });
 });
 

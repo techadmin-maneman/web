@@ -223,6 +223,24 @@ describe("news of launches, for someone who waits for a city", () => {
     },
   );
 
+  it.each([
+    ["not_given", "it never read as given", []],
+    ["withdrawn", "it read as given", ["contact"]],
+    ["not_given", "they had turned our WhatsApp off", ["contact", "off"]],
+  ] as const)("calls a first no %s, on the Timeline too, where %s", async (state, _, before) => {
+    if (before.length > 0) await agreed("contact");
+    if (before.length > 1)
+      await aConsent(id, { purpose: "whatsapp_visits", granted: 0, created_at: "2026-09-02T06:30:00.000Z" });
+    await sayCity();
+    expect((await send(client, "PATCH", "/api/consents/whatsapp_launches", { granted: false })).status).toBe(200);
+    expect((await launches()).console).toMatchObject({ state, at: NOW.toISOString() });
+    const { lines } = await (
+      await send(ops, "GET", `/api/clients/${id}/timeline`)
+    ).json<{ lines: { kind: string; purpose?: string; state?: string }[] }>();
+    const line = lines.find(({ kind, purpose }) => kind === "consent" && purpose === "whatsapp_launches");
+    expect(line?.state).toBe(state);
+  });
+
   it("reads as on while a message of a launch waits its turn, so that one tap still stops it", async () => {
     await agreed("contact");
     await sayCity();

@@ -65469,8 +65469,14 @@ Request body:
             "whatsapp_launches"
           ]
         },
-        "granted": {
-          "type": "boolean"
+        "state": {
+          "type": "string",
+          "enum": [
+            "given",
+            "withdrawn",
+            "not_given"
+          ],
+          "description": "withdrawn takes back a yes; a first no is not_given."
         },
         "source": {
           "anyOf": [
@@ -65506,7 +65512,7 @@ Request body:
         "by",
         "kind",
         "purpose",
-        "granted",
+        "state",
         "source"
       ],
       "additionalProperties": false
@@ -65865,7 +65871,7 @@ Request body:
               "withdrawn",
               "not_given"
             ],
-            "description": "not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for."
+            "description": "not_given until the client first switches it on, a first no included; withdrawn once they take a yes back. News of launches is given too while an earlier consent would tell them of one in the city they wait for."
           },
           "notice_version": {
             "anyOf": [

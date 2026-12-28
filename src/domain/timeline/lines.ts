@@ -3,7 +3,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import type { Answer, AskOutcome, ToldResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
-import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
+import type { CONSENT_STATES, ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
@@ -146,7 +146,7 @@ export type TimelineLine =
   | (Line & {
       readonly kind: "consent";
       readonly purpose: ConsentPurpose;
-      readonly granted: boolean;
+      readonly state: (typeof CONSENT_STATES)[number];
       readonly source: ConsentSource | null;
     })
   | (Line & { readonly kind: "note"; readonly in_chat: boolean; readonly text: string });

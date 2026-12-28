@@ -44471,7 +44471,11 @@ export interface components {
             kind: "consent";
             /** @enum {string} */
             purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
-            granted: boolean;
+            /**
+             * @description withdrawn takes back a yes; a first no is not_given.
+             * @enum {string}
+             */
+            state: "given" | "withdrawn" | "not_given";
             source: ("site_booking" | "site_waitlist" | "referral_landing" | "whatsapp_booking" | "whatsapp_try_on" | "try_on" | "app_booking" | "app_profile" | "app_share_sheet" | "technician" | "erasure" | "message_link" | "whatsapp_stop" | "on_call" | "told_staff") | null;
         } | {
             /** @description One line's alone, within its kind. */
@@ -44559,7 +44563,7 @@ export interface components {
                 /** @enum {string} */
                 purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
                 /**
-                 * @description not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for.
+                 * @description not_given until the client first switches it on, a first no included; withdrawn once they take a yes back. News of launches is given too while an earlier consent would tell them of one in the city they wait for.
                  * @enum {string}
                  */
                 state: "given" | "withdrawn" | "not_given";
