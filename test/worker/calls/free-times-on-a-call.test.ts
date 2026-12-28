@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { visit, IMRAN, SANA, technician } from "../booking/client-booking-fixtures.ts";
 import { aHold, anOutcome } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
+import { merge } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import * as line from "./asked-on-a-call.ts";
 import { alerts, CARE, calls, FRIDAY, NEW, rings, SERVED, TOKEN, TUESDAY } from "./asked-on-a-call.ts";
@@ -101,17 +102,13 @@ describe("whose call it is", () => {
     expect(await asks(reference)).toEqual(CARE);
   });
 
-  it("is of the record that stands where a caller's was merged into another, and Care's where the call was ours", async () => {
+  it("is Care's where the record was merged into another during the call, whichever of us rang", async () => {
     const other = "55555555-5555-4555-8555-5555555555c9";
     await insertPerson(other, NEW, "Vikram Anand");
-    const [toUs, placed] = [await rings(NEW), await calls()];
-    await visit(PERSON, "service", "scheduled", "2026-10-09T06:00:00.000Z", IMRAN);
-    expect((await asks(toUs)).answer).toBe("times");
-    await run("UPDATE people SET merged_into = ?1 WHERE id = ?2", PERSON, other);
-    expect((await asks(toUs)).answer).toBe("has_visit");
-    expect((await asks(placed)).answer).toBe("has_visit");
-    await run("UPDATE calls SET person_id = ?1", other);
-    expect(await asks(placed)).toEqual(CARE);
+    const [toUs, placed] = [await rings(NEW), await calls(other)];
+    for (const reference of [toUs, placed]) expect((await asks(reference)).answer).toBe("times");
+    expect(await merge(PERSON, other, NOW)).toBe("merged");
+    for (const reference of [toUs, placed]) expect(await asks(reference)).toEqual(CARE);
   });
 });
 

@@ -55,9 +55,9 @@ export async function rings(from: string | null = MOBILE): Promise<string> {
   return `${(await env.DB.prepare("SELECT id FROM calls_to_us").first<string>("id")) ?? ""}.0`;
 }
 /** We call them, on the first try; what the provider hands back. */
-export async function calls(): Promise<string> {
+export async function calls(person = PERSON): Promise<string> {
   await approve("demo_booking", { books: "demo" });
-  await aCallTo(PERSON, { state: "placed" }, NOW);
+  await aCallTo(person, { state: "placed" }, NOW);
   await run(
     "UPDATE calls SET kind_id = 'demo_booking', kind_version = (SELECT MAX(version) FROM call_kind_versions WHERE kind_id = 'demo_booking')",
   );
