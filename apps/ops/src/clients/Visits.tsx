@@ -370,10 +370,9 @@ function useVisitPanel(
       <LostReason
         visit={visit}
         reasons={lost}
-        onSaved={() => {
+        onChanged={() => {
           closed(true);
         }}
-        onUndone={onChanged}
         onClose={shut}
       />
     );

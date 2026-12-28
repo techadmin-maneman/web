@@ -56,13 +56,6 @@ export function GradeFromRow(props: {
   readonly onSaved: (pay: TechnicianPay) => void;
 }) {
   const { pay, technicianId } = props;
-  const today = pay.technicians.find((each) => each.id === technicianId)?.grade_id ?? null;
-  const send = async (grade: string | null, from: string) => {
-    const answer = await technicianPayApi.setPayGradeOf(technicianId, grade, from);
-    if (!answer.ok) return errorText(technicianPay.errors, answer);
-    props.onSaved(answer.body);
-    return null;
-  };
   return (
     <EditableRow<Draft>
       label={props.label ?? copy.grade}
@@ -70,22 +63,21 @@ export function GradeFromRow(props: {
       mayChange={props.mayChange}
       value={gradeLine(pay, technicianId)}
       start={() => ({
-        grade: today ?? "",
+        grade: pay.technicians.find((each) => each.id === technicianId)?.grade_id ?? "",
         from: pay.today,
       })}
-      save={(draft) =>
-        draft.from < pay.today
-          ? Promise.resolve(copy.fromToday)
-          : send(draft.grade === "" ? null : draft.grade, draft.from)
-      }
-      // One set for a later day that had none cannot be taken away again.
-      undo={({ from }) => {
-        if (from === pay.today) return () => send(today, from);
-        const set = pay.grade_history.find(
-          (each) => each.technician_id === technicianId && each.effective_from === from,
+      save={async (draft) => {
+        if (draft.from < pay.today) return copy.fromToday;
+        const answer = await technicianPayApi.setPayGradeOf(
+          technicianId,
+          draft.grade === "" ? null : draft.grade,
+          draft.from,
         );
-        return set === undefined ? null : () => send(set.grade_id, from);
+        if (!answer.ok) return errorText(technicianPay.errors, answer);
+        props.onSaved(answer.body);
+        return null;
       }}
+      undo={false}
     >
       {(control, draft, edit) => (
         <>

@@ -11,7 +11,6 @@ import { cities as cityWords } from "../../apps/ops/src/content/cities.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { targets as targetWords } from "../../apps/ops/src/content/targets.ts";
-import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { words } from "../../apps/ops/src/content/words.ts";
 import { ConsumableRecord } from "../../apps/ops/src/items/ConsumableRecord.tsx";
@@ -36,7 +35,6 @@ vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall
 drawMessages();
 
 const TODAY = "2027-09-16";
-const TOMORROW = "2027-09-17";
 const LATER = "2027-10-01";
 
 const PAY = {
@@ -153,130 +151,32 @@ async function undone(): Promise<typeof sent> {
 }
 const hasUndo = () => button("Undo") !== undefined;
 
-describe("a price's Undo", () => {
-  const price = (valid_from: string, amount: number, in_force = false) => ({
-    ...{ item: "service", tier: "standard", gst_percent: 5, valid_from, amount, in_force },
-  });
-  const row = (prices: readonly object[]) =>
-    createElement(PriceRow, {
-      ...{ label: "Service visit", item: "service", tier: "standard", today: TODAY, mayChange: true, unpriced: "None" },
-      ...{ prices, onSaved: done },
-    } as never);
-  const day = { item: "service", tier: "standard", valid_from: TOMORROW };
-
-  it("withdraws one from a day that had none", async () => {
-    await show(row([price("2027-01-01", 200_000, true)]));
-    await change("Service visit", { 0: "2200" });
-    expect(await undone()).toEqual([{ path: "/api/prices/withdraw", body: day }]);
-  });
-
-  it("sets the one it replaced on that day again", async () => {
-    await show(row([price(TOMORROW, 210_000), price("2027-01-01", 200_000, true)]));
-    await change("Service visit", { 0: "2200" });
-    expect(await undone()).toEqual([{ path: "/api/prices", body: { ...day, amount: 210_000, gst_percent: 5 } }]);
-  });
-
-  it("is none for a first, in force today", async () => {
-    await show(row([]));
-    await change("Service visit", { 0: "2200" });
-    expect(sent).toMatchObject([{ body: { valid_from: TODAY } }]);
-    expect(hasUndo()).toBe(false);
-  });
-
-  it("says why it was refused, by the row's name", async () => {
-    await show(row([price("2027-01-01", 200_000, true)]));
-    await change("Service visit", { 0: "2200" });
-    vi.stubGlobal(
-      "fetch",
-      contractChecked("ops", () =>
-        Response.json({ error: { code: "not_permitted", request_id: "r" } }, { status: 403 }),
-      ),
-    );
-    await press("Undo");
-    expect(document.querySelector("[data-messages]")?.textContent).toMatch(/^Service visit: ./);
-  });
-});
-
-describe("an add-on's own visit's Undo", () => {
-  const SERVICE = { kind: "service", tier: "standard", name: "Service visit" };
-  const usual = { price: { amount: 50_000, gst_percent: 5, valid_from: "2027-01-01", in_force: true }, minutes: 15 };
-  const priceOf = (amount: number) => ({ amount, gst_percent: 5, valid_from: "2027-01-01", in_force: true });
-  const row = (own: object | undefined) =>
-    createElement(OwnVisit, {
-      ...{ addOn: { code: "beard", name: "Beard trim" }, visit: { service: SERVICE, own }, mayChange: true },
-      ...{ usual: { ...usual, today: TODAY }, refresh: done },
-    } as never);
-  const label = () => {
-    const pencil = [...document.querySelectorAll("button")].find((each) =>
-      each.getAttribute("aria-label")?.startsWith(EDITING.change),
-    );
-    return (pencil?.getAttribute("aria-label") ?? "").slice(EDITING.change.length + 1);
+describe("a figure that holds from a day has no Undo", () => {
+  const price = { item: "service", tier: "standard", gst_percent: 5, valid_from: "2027-01-01", amount: 200_000 };
+  const priceRow = {
+    ...{ label: "Service visit", item: "service", tier: "standard", today: TODAY, mayChange: true, unpriced: "None" },
+    ...{ prices: [{ ...price, in_force: true }], onSaved: done },
   };
-  const minutes = "/api/add-ons/beard/services/service/standard/minutes";
+  const SERVICE = { kind: "service", tier: "standard", name: "Service visit" };
+  const ownVisit = {
+    ...{ addOn: { code: "beard", name: "Beard trim" }, visit: { service: SERVICE, own: undefined }, mayChange: true },
+    ...{ usual: { price: { ...price, in_force: true }, minutes: 15, today: TODAY }, refresh: done },
+  };
+  const grade = { pay: PAY, grade: PAY.grades[0], city: null, onSaved: nothing, onDeleted: nothing };
+  const gradeFrom = { label: "Pay grade", pay: PAY, technicianId: "t1", mayChange: true, onSaved: nothing };
 
-  it("sends its length alone where that alone changed", async () => {
-    await show(row({ prices: [priceOf(60_000)], minutes: 20 }));
-    await change(label(), { 3: "25" });
-    expect(await undone()).toEqual([{ path: minutes, body: { minutes: 20 } }]);
-  });
-
-  it("gives back the usual length, and withdraws its price", async () => {
-    await show(row({ prices: [priceOf(60_000)], minutes: null }));
-    await change(label(), { 0: "700", 3: "25" });
-    const back = await undone();
-    expect(back).toMatchObject([
-      { path: minutes, body: { minutes: null } },
-      { path: "/api/prices/withdraw", body: { tier: "standard", valid_from: TOMORROW } },
-    ]);
-  });
-
-  it("is none where its price is in force today", async () => {
-    await show(row(undefined));
-    await change(label(), { 0: "700", 3: "25" });
-    expect(hasUndo()).toBe(false);
-  });
-});
-
-describe("technicians' pay's Undo", () => {
-  const rate = { grade_id: "g1", kind: "service", city: null };
-  const KIND = technicianPay.kinds.service;
-  const grade = () =>
-    createElement(GradeRecord, {
-      ...{ pay: PAY, grade: PAY.grades[0], city: null, onSaved: nothing, onDeleted: nothing },
-    } as never);
-  const gradeFrom = () =>
-    createElement(GradeFromRow, {
-      label: "Pay grade",
-      pay: PAY,
-      technicianId: "t1",
-      mayChange: true,
-      onSaved: nothing,
-    } as never);
-
-  it("sets a rate changed today back from today", async () => {
-    await show(grade());
-    await change(KIND, { 0: "500" });
-    expect(await undone()).toEqual([
-      { path: "/api/technician-pay/rates", body: { ...rate, amount: 40_000, from: TODAY } },
-    ]);
-  });
-
-  it("sets a rate that was to come that day again, and has none for a later day that had none", async () => {
-    await show(grade());
-    await change(KIND, { 0: "500", 1: "1 Oct 2027" });
-    expect(sent.at(-1)?.body).toEqual({ ...rate, amount: 50_000, from: LATER });
-    expect(await undone()).toMatchObject([{ body: { amount: 45_000, from: LATER } }]);
-    await change(KIND, { 0: "500", 1: "2 Oct 2027" });
-    expect(hasUndo()).toBe(false);
-  });
-
-  it("does the same for a technician's grade", async () => {
-    await show(gradeFrom());
-    await change("Pay grade", { 0: "g2" });
-    expect(await undone()).toMatchObject([{ path: "/api/technician-pay/technicians/t1", body: { grade_id: "g1" } }]);
-    await change("Pay grade", { 0: "g1", 1: "1 Oct 2027" });
-    expect(await undone()).toMatchObject([{ body: { grade_id: "g2", from: LATER } }]);
-    await change("Pay grade", { 0: "g2", 1: "2 Oct 2027" });
+  it.each([
+    ["a price", createElement(PriceRow, priceRow as never), { 0: "2200" }],
+    ["an add-on's own visit", createElement(OwnVisit, ownVisit as never), { 0: "700" }],
+    ["a technician's rate", createElement(GradeRecord, grade as never), { 0: "500" }],
+    ["a technician's grade", createElement(GradeFromRow, gradeFrom as never), { 0: "g2" }],
+  ])("%s", async (_name, element, typed) => {
+    await show(element);
+    // A grade's own name stands above its rates.
+    const pencils = [...page.querySelectorAll(`button[aria-label^="${EDITING.change} "]`)];
+    const label = pencils.at(-1)?.getAttribute("aria-label") ?? "";
+    await change(label.slice(EDITING.change.length + 1), typed);
+    expect(sent).toHaveLength(1);
     expect(hasUndo()).toBe(false);
   });
 });
@@ -333,7 +233,7 @@ describe("a city's and a zone's Undo", () => {
 });
 
 describe("a record sent whole is put back whole", () => {
-  it("a supplier's item, its price not set again", async () => {
+  it("a supplier's item, and none for a figure that was not set", async () => {
     const item = {
       ...{ consumable_code: "tape", their_code: "T-1", unit_price: null, gst_percent: 18 },
       ...{ pack_size: 1, minimum_order: 5, lead_time_days: null },
@@ -345,6 +245,8 @@ describe("a record sent whole is put back whole", () => {
     const opener = [...page.querySelectorAll("tbody button")][0]?.textContent ?? "";
     await press(opener);
     await change(settings.suppliers.item.rows.lead, { 0: "7" });
+    expect(hasUndo()).toBe(false);
+    await change(settings.suppliers.item.rows.pack, { 0: "12" });
     expect(await undone()).toEqual([{ path: "/api/suppliers/s1/items", body: item }]);
   });
 

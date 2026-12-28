@@ -20,7 +20,6 @@ import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ledger } from "../../apps/ops/src/content/ledger.ts";
-import { saveIn } from "./form-drawer.ts";
 
 const ADD_CREDITS: Call = `POST ${RECORD_PATH}/credits`;
 
@@ -153,7 +152,6 @@ test("sets why a client is not going ahead on a closed consultation, from the jo
   await page.getByRole("button", { name: opsCopy.clients.visits.lostReason.label }).click();
   const drawer = page.getByRole("dialog", { name: opsCopy.clients.visits.lostReason.label });
   await drawer.getByLabel(opsCopy.clients.visits.lostReason.label, { exact: true }).selectOption("price");
-  await saveIn(page).click();
   await expect.poll(() => sent).toEqual({ lost_reason: "price" });
 });
 

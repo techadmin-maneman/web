@@ -3,7 +3,7 @@
 // own price is the price book's `add_on:<code>:<kind>` under its tier, dated as every price is (./PriceRow.tsx).
 
 import { AddForm } from "@maneman/ui/AddForm";
-import { EditableRow, type PutBack } from "@maneman/ui/EditableRow";
+import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, NumberInput, Select, type FieldControl } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
@@ -17,7 +17,7 @@ import type { OpsService, Price, ServiceCatalogue } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { settings } from "../content/settings.ts";
-import { BOXES, priceBack, PriceBoxes, PricesToCome, priceText, type Box, type Typed } from "./PriceRow.tsx";
+import { BOXES, PriceBoxes, PricesToCome, priceText, type Box, type Typed } from "./PriceRow.tsx";
 import { pricesApi } from "./prices-api.ts";
 import styles from "./add-on-panels.module.css";
 
@@ -114,38 +114,30 @@ type Both = Typed & { readonly minutes: string };
 
 const withoutId = ({ id: _id, ...refusal }: FieldControl) => refusal;
 
-/** The price in force on one service for the add-on, and its length, its own or the usual. */
-interface Was {
-  readonly price: Price | undefined;
-  readonly minutes: number | null;
-}
-
-const isNewLength = (typed: Both, was: Was) => typed.minutes.trim() === "" || Number(typed.minutes) !== was.minutes;
-const isNewPrice = (typed: Both, was: Was) =>
-  paiseFromRupees(typed.rupees) !== was.price?.amount || Number(typed.gst) !== was.price.gst_percent;
-
 /** The writes a typed price and length make on one service: each only where it changed; null once all are kept. */
 async function saveBoth(
   addOn: AddOn,
   service: AddOnService,
   typed: Both,
-  was: Was,
+  was: { readonly price: Price | undefined; readonly minutes: number | null },
 ): Promise<{ readonly box: Box | "minutes"; readonly words: string } | null> {
   if (typed.rupees.trim() === "" || typed.gst.trim() === "") {
     const box = typed.rupees.trim() === "" ? "amount" : "gst_percent";
     return { box, words: errors[box] };
   }
-  if (isNewLength(typed, was)) {
-    const minutes = Number(typed.minutes);
+  const minutes = Number(typed.minutes);
+  if (typed.minutes.trim() === "" || minutes !== was.minutes) {
     const answer = await pricesApi.setAddOnVisitMinutes(addOn.code, service.kind, service.tier, minutes);
     if (!answer.ok) return { box: "minutes", words: errorText(errors, answer) };
   }
-  if (isNewPrice(typed, was)) {
+  const amount = paiseFromRupees(typed.rupees);
+  const gst = Number(typed.gst);
+  if (amount !== was.price?.amount || gst !== was.price.gst_percent) {
     const answer = await pricesApi.setPrice({
       item: addOnItem(addOn.code, service.kind),
       tier: service.tier,
-      amount: paiseFromRupees(typed.rupees),
-      gst_percent: Number(typed.gst),
+      amount,
+      gst_percent: gst,
       valid_from: typed.from,
     });
     if (!answer.ok) {
@@ -156,35 +148,14 @@ async function saveBoth(
   return null;
 }
 
-/** How both are put back as they were, its own length or none, each only where it was sent; null where one cannot be. */
-function bothBack({ addOn, visit, usual, refresh }: OwnVisitProps, typed: Both, was: Was): PutBack | null {
-  const { service, own } = visit;
-  const row = { item: addOnItem(addOn.code, service.kind), tier: service.tier, prices: own?.prices ?? [] };
-  const priced = isNewPrice(typed, was);
-  const price = priced ? priceBack({ ...row, today: usual.today, onSaved: refresh }, typed.from) : null;
-  if (priced && price === null) return null;
-  return async () => {
-    if (isNewLength(typed, was)) {
-      const minutes = own?.minutes ?? null;
-      const answer = await pricesApi.setAddOnVisitMinutes(addOn.code, service.kind, service.tier, minutes);
-      if (!answer.ok) return errorText(errors, answer);
-    }
-    const why = (await price?.()) ?? null;
-    await refresh();
-    return why;
-  };
-}
-
-interface OwnVisitProps {
+/** One service's own figures for the add-on: its price and length on one row, as it reads to a client booking it. */
+export function OwnVisit(props: {
   readonly addOn: AddOn;
   readonly visit: Visit;
   readonly usual: Usual;
   readonly mayChange: boolean;
   readonly refresh: () => Promise<void>;
-}
-
-/** One service's own figures for the add-on: its price and length on one row, as it reads to a client booking it. */
-export function OwnVisit(props: OwnVisitProps) {
+}) {
   const { addOn, usual } = props;
   const { service } = props.visit;
   const ownPrices = props.visit.own?.prices ?? [];
@@ -220,7 +191,7 @@ export function OwnVisit(props: OwnVisitProps) {
           return refused.words;
         }}
         isNew={startFrom === undefined || startFrom !== price}
-        undo={(typed) => bothBack(props, typed, { price, minutes })}
+        undo={false}
       >
         {(control, typed, type) => (
           <>

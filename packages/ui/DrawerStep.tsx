@@ -18,8 +18,6 @@ import { DISMISS } from "./words.ts";
 
 interface DrawerStepProps {
   readonly title: string;
-  /** A line beneath the title, as a drawer's: whose payment it is, and how much. */
-  readonly sub?: ReactNode;
   readonly onBack: () => void;
   readonly onClose?: (() => void) | undefined;
   readonly foot?: ReactNode;
@@ -93,7 +91,6 @@ function InDrawerStep({ place, element, ...props }: DrawerStepProps & { place: P
         className={styles.head}
         titleId={id}
         title={props.title}
-        sub={props.sub}
         back={{ label: DISMISS.back, held, onBack: first.onBack }}
         cross={<Cross held={held} onClose={first.dismiss} />}
         drag={place.drag}

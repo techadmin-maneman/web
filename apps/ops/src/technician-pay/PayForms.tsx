@@ -77,14 +77,10 @@ function RateRow(props: {
   const { pay, grade, kind, city } = props;
   const cell = { grade: grade.id, kind, city };
   const lines = rateLines(pay, cell);
-  const rates = pay.rates.filter((rate) => rate.grade_id === grade.id && rate.kind === kind && rate.city === city);
-  const own = rates.find((rate) => rate.effective_from <= pay.today);
-  const send = async (amount: number | null, from: string) => {
-    const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from });
-    if (!answer.ok) return errorText(errors, answer);
-    props.onSaved(answer.body);
-    return null;
-  };
+  const own = pay.rates.find(
+    (rate) =>
+      rate.grade_id === grade.id && rate.kind === kind && rate.city === city && rate.effective_from <= pay.today,
+  );
   return (
     <EditableRow<RateDraft>
       label={technicianPay.kinds[kind]}
@@ -102,14 +98,12 @@ function RateRow(props: {
           return technicianPay.amountUpTo(rupees(pay.max_amount));
         }
         if (draft.from < pay.today) return errors.from;
-        return send(amount, draft.from);
+        const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from: draft.from });
+        if (!answer.ok) return errorText(errors, answer);
+        props.onSaved(answer.body);
+        return null;
       }}
-      // One set for a later day that had none cannot be taken away again.
-      undo={({ from }) => {
-        if (from === pay.today) return () => send(own?.amount ?? null, from);
-        const set = rates.find((rate) => rate.effective_from === from);
-        return set === undefined ? null : () => send(set.amount, from);
-      }}
+      undo={false}
     >
       {(control, draft, edit) => (
         <>

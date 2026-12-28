@@ -33,5 +33,7 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
 
 - An Undo can write over a colleague's change of the same moments, as a Save can.
 - A flow's rows have no Undo: a draft is put back by "Discard changes".
+- A price, an add-on's own visit, a technician's rate and a technician's grade have none: each holds from a day, so the same save
+  with the old figure would not always put back what stood before.
 - Tests: `test/dom/ui-editable-row.test.ts`, `test/dom/ui-undo.test.ts`, `test/dom/ops-undo.test.ts`,
   `test/node/architecture/edit-step.test.ts`, `test/node/front-ends/web-kit-api.test.ts`.

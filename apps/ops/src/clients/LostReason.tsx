@@ -3,10 +3,11 @@
 // the choice opens beside the page, so no box stands in the table.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { FormActions } from "@maneman/ui/FormActions";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
-import { Button, RowButton } from "@maneman/ui/Button";
-import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
+import { RowButton } from "@maneman/ui/Button";
+import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
@@ -14,7 +15,7 @@ import { useAccess } from "../lib/access.ts";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
-import { EDITING, SAID } from "@maneman/ui/words";
+import { SAID } from "@maneman/ui/words";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./clients.module.css";
@@ -66,73 +67,41 @@ export function LostReasonButton({
   );
 }
 
-/** The panel the reason is chosen in, kept on Save. */
+/** The panel the reason is chosen in. */
 export function LostReason({
   visit,
   reasons,
-  onSaved,
-  onUndone,
+  onChanged,
   onClose,
 }: {
   visit: ClientVisit;
   reasons: readonly Reason[];
-  onSaved: () => void;
-  /** Reads the visits again, and touches no panel open by then. */
-  onUndone: () => Promise<void>;
+  onChanged: () => void;
   onClose: () => void;
 }) {
-  const kept = visit.lost_reason;
-  const was = kept?.code ?? "";
-  const [chosen, setChosen] = useState(was);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const kept = visit.lost_reason;
+
   const [busy, once] = useOneAtATime();
-  const send = (code: string) => clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
-  const undo = async () => {
-    const answer = await send(was);
-    if (!answer.ok) return `${copy.label}: ${errorText(copy.errors, answer)}`;
-    await onUndone();
-    return null;
-  };
-  const save = () =>
+
+  const set = (code: string) =>
     once(async () => {
-      if (chosen === was && failure === null) {
-        onClose();
-        return;
-      }
       setFailure(null);
-      const answer = await send(chosen);
+      const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
       if (answer.ok) {
-        onSaved();
-        say({ words: SAID.saved, undo });
-      } else setFailure(answer);
+        say({ words: SAID.saved });
+        onChanged();
+      } else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
-    <Drawer
-      title={copy.label}
-      busy={busy}
-      onClose={onClose}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-      foot={
-        <>
-          <CancelButton />
-          <Button variant="primary" type="submit" busy={busy}>
-            {EDITING.save}
-          </Button>
-        </>
-      }
-    >
+    <Drawer title={copy.label} busy={busy} onClose={onClose}>
       <Field label={copy.label} labelHidden error={boxError(copy.errors, failure, "lost_reason")}>
         {(control) => (
           <Select
             {...control}
-            width="area"
-            value={chosen}
-            onChange={(event) => {
-              setChosen(event.target.value);
-            }}
+            width="choice"
+            value={kept?.code ?? ""}
+            onChange={(event) => void set(event.target.value)}
           >
             <option value="">{visit.going_ahead === true ? copy.goingAhead : copy.notSaid}</option>
             {choicesFor(reasons, kept).map((reason) => (
@@ -144,6 +113,9 @@ export function LostReason({
         )}
       </Field>
       <Refused failed={failure} errors={copy.errors} boxes={["lost_reason"]} />
+      <FormActions>
+        <CancelButton />
+      </FormActions>
     </Drawer>
   );
 }
