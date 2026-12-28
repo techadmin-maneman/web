@@ -435,3 +435,29 @@ test("gives a phone's sheet of times its Escape, and the hours being changed the
   await page.keyboard.press("Escape");
   await expect(starts).toHaveCount(0);
 });
+
+// The foot stays in view over the step's boxes, and what refused them stands beneath the last.
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 320, height: 568 },
+]) {
+  test(`shows why hours were refused above the foot, at ${String(size.width)} by ${String(size.height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openWith(page, {});
+    const { hours } = opsCopy.technicians;
+    await page.goto(`/technicians/${IMRAN}/hours`);
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: new RegExp(hours.title) })
+      .click();
+    const step = await drawerNamed(page, hours.title);
+    await step.getByRole("radio").last().check();
+    for (const day of await step.getByRole("checkbox").all()) await day.uncheck();
+    await step.getByRole("button", { name: EDITING.save, exact: true }).click();
+    const why = step.getByRole("alert");
+    await expect(why).toHaveText(hours.errors.no_days);
+    await expect(why).toBeInViewport({ ratio: 1 });
+  });
+}

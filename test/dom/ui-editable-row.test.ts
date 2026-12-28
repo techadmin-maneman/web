@@ -302,6 +302,29 @@ describe("a value and its Change", () => {
     answerIt(null);
   });
 
+  it("takes the keyboard from Save to the box as it is refused, each time, and brings why into view", async () => {
+    const seen: (Element | null)[] = [];
+    const scrolls = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
+      seen.push(this);
+    });
+    answer = WHY;
+    open();
+    for (const typed of ["20", "25"]) {
+      type(typed);
+      seen.length = 0;
+      buttonNamed("Save")?.focus();
+      await submit();
+      expect(document.activeElement).toBe(box());
+      expect(seen.at(-1)).toBe(refusal());
+    }
+    // Refused by Enter, the place in the box is kept.
+    box()?.setSelectionRange(1, 1);
+    await submit();
+    expect([document.activeElement, box()?.selectionStart, box()?.selectionEnd]).toEqual([box(), 1, 1]);
+    if (scrolls !== undefined) Object.defineProperty(Element.prototype, "scrollIntoView", scrolls);
+  });
+
   // Its answer may have been lost, and the new value kept.
   it("has the page read again where what it changes had changed or gone, as any refusal does", async () => {
     const notes: (string | null)[] = [];
@@ -426,7 +449,7 @@ describe("its Undo", () => {
   });
 });
 
-it("in a drawer that asks first, asks by Back and the cross, draws the question itself, and drops by Cancel", () => {
+it("in a drawer that asks first, asks by Back and the cross, draws the question itself, and drops by Cancel", async () => {
   const asked: (() => void)[] = [];
   const standing: (Standing | null)[] = [];
   const asks = {
@@ -460,6 +483,12 @@ it("in a drawer that asks first, asks by Back and the cross, draws the question 
   // The drawer's own way out asks for the whole of it, so the step does not ask too.
   press(CLOSE);
   expect([asked.length, closed, box()?.value]).toEqual([1, 1, "75"]);
+  // Kept, it goes on where it was: with its words selected, the next key would take them all.
+  box()?.setSelectionRange(1, 1);
+  box()?.blur();
+  standing[0]?.resume();
+  await aFrame();
+  expect([document.activeElement, box()?.selectionStart, box()?.selectionEnd]).toEqual([box(), 1, 1]);
   act(() => {
     asked[0]?.();
   });

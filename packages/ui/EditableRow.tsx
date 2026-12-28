@@ -26,7 +26,7 @@ import { DrawerStep } from "./DrawerStep.tsx";
 import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { CloseDrawer, Held } from "./hold-open.ts";
-import { goToUnread } from "./marked.ts";
+import { goToMarked, goToUnread } from "./marked.ts";
 import { nothingElse } from "./one-undo.ts";
 import { useRereadOnChange } from "./Refusal.tsx";
 import { say } from "./say.ts";
@@ -89,12 +89,27 @@ interface EditableRowProps<Draft> {
   readonly action?: ReactNode;
 }
 
-/** The first box takes the keyboard; the words of one that stands alone are selected, to type over. */
+const boxesOf = (form: HTMLFormElement | null) => [
+  ...(form?.querySelectorAll<HTMLElement>("input, select, textarea") ?? []),
+];
+
+/** The first box takes the keyboard, what is typed in it and the place in it as they were. */
 function focusBox(form: HTMLFormElement | null): void {
-  const boxes = [...(form?.querySelectorAll<HTMLElement>("input, select, textarea") ?? [])];
-  const [box] = boxes;
-  box?.focus();
-  if (boxes.length === 1 && (box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement)) box.select();
+  boxesOf(form)[0]?.focus();
+}
+
+/** As a step opens: the words of a box that stands alone are selected too, to type over. */
+function openBox(form: HTMLFormElement | null): void {
+  focusBox(form);
+  const [box, ...others] = boxesOf(form);
+  if (others.length === 0 && (box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement)) box.select();
+}
+
+/** The box a refusal marks takes the keyboard from Save, and why is brought into view: a step's foot may hide it. */
+function goToRefusal(form: HTMLFormElement | null, line: HTMLElement | null): void {
+  const marked = form?.querySelector('[aria-invalid="true"]') ?? null;
+  if (form !== null && marked !== null && !form.contains(document.activeElement)) goToMarked(form);
+  line?.scrollIntoView({ block: "nearest" });
 }
 
 /** What puts a value back, worked out as it is saved: a row drawn again for another record keeps nothing of this one's. */
@@ -297,8 +312,11 @@ function EditStep<Draft>(
   const ways = useWaysOut(form, row.close);
   useRereadOnChange(refusal);
   useEffect(() => {
-    focusBox(form.current);
+    openBox(form.current);
   }, []);
+  useEffect(() => {
+    if (refusal !== null) goToRefusal(form.current, document.getElementById(ids.error));
+  }, [refusal, ids.error]);
   // As Save goes, its value no longer theirs to change, the box takes the keyboard it had.
   useEffect(() => {
     if (mayChange) return;

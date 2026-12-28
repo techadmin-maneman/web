@@ -9561,6 +9561,36 @@
    "added": "2026-12-28",
    "ref": "test/dom/ops-undo.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M799",
+   "class": "form",
+   "triggers": [
+    "form",
+    "focus",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a box given the keyboard again (Keep editing, a button that goes): the place in it is as it was; only a box newly opened has its words selected, or the next key typed takes them all",
+   "source": "#1218 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-editable-row.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M800",
+   "class": "form",
+   "triggers": [
+    "form",
+    "focus",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a form's own way of saying a refusal, not Refused's: pressed on Save, the box marked takes the keyboard, and why is in view above a pinned foot with several boxes, at 844 by 390 and 320 by 568",
+   "source": "#1218 round 1 (ui)",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/technicians-changes.e2e.ts",
+   "automate": "test"
   }
  ]
 }
