@@ -250,13 +250,13 @@ function ReadingRow(props: {
         )
       }
       details={
-        <span className={styles.reading}>
+        <span className={classes(styles.reading, props.item && styles.over)}>
+          <span id={valueId}>{props.value}</span>
           {props.saved && (
             <InlineMessage tone="saved" className={styles.saved}>
               {props.words.saved}
             </InlineMessage>
           )}
-          <span id={valueId}>{props.value}</span>
         </span>
       }
       action={

@@ -74,13 +74,7 @@ export function Fact({ term, details, action, over = false, lines = false, class
   return (
     <div
       {...row}
-      className={classes(
-        styles.fact,
-        !inList && styles.loose,
-        action !== undefined && styles.acting,
-        over && styles.over,
-        className,
-      )}
+      className={classes(styles.fact, !inList && styles.loose, over && styles.over, className)}
       data-roomed={inList ? undefined : ""}
     >
       <Name className={styles.term}>{term}</Name>

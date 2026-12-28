@@ -7,18 +7,30 @@
 @layer base, ui;
 
 @layer ui {
+  /* "Saved" on the side of the value the row has room on, or beneath it. */
   .reading {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-flow: row-reverse wrap;
     align-items: baseline;
-    gap: var(--sp-12);
+    column-gap: var(--sp-12);
     max-width: 100%;
   }
 
-  /* No taller than the value's words, so the row keeps its height as it comes and goes. */
-  .saved {
+  /* Its line takes what a line of the value leaves of the row, so the row keeps its height as it comes and goes. */
+  .reading .saved {
     margin: 0;
-    line-height: inherit;
+    line-height: var(--lh-100);
+  }
+
+  /* The value at the row's start (./description-list.module.css), its room after it. */
+  .reading.over {
+    flex-direction: row;
+  }
+
+  @container fact (width < 18.66em) {
+    .reading {
+      flex-direction: row;
+    }
   }
 
   /* Its name with a line beneath it, as how far a target has come. */
