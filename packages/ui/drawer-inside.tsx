@@ -102,7 +102,7 @@ export function FormFoot({ form, children }: { readonly form: string; readonly c
   const element = foot?.element ?? null;
   if (element === null) return null;
   return createPortal(
-    <div className={styles.acts} hidden={foot?.holder !== form}>
+    <div className={classes(styles.acts, styles.ofForm)} hidden={foot?.holder !== form}>
       {children}
     </div>,
     element,
