@@ -40,7 +40,7 @@ createRoot(root).render(
           <App />
         </WaitsForUndo>
         <Suspense fallback={null}>
-          <ActionTips />
+          <ActionTips late />
         </Suspense>
       </AppBoundary>
     </IconActions.Provider>

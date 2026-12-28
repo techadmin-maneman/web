@@ -185,7 +185,7 @@ function otherHandlers(label: Label, hide: () => void): Handler[] {
 }
 
 /** The label following the page's actions; the cleanup that stops it. */
-function follow(element: HTMLElement, held: boolean): () => void {
+function follow(element: HTMLElement, held: boolean, late: boolean): () => void {
   const label = labelOf(element);
   const hold: Hold = { held: null, touch: false };
   const hide = () => {
@@ -194,16 +194,18 @@ function follow(element: HTMLElement, held: boolean): () => void {
   };
   const handlers = [...pointerHandlers(label, hold, hide, held), ...otherHandlers(label, hide)];
   for (const [target, type, handler, capture] of handlers) target.addEventListener(type, handler, capture);
-  // Loaded beside the page, it may come after the pointer or the keyboard has: a finger's last tap is no pointer resting.
-  const focused = tipped(document.activeElement);
-  const pointed = matchMedia("(hover: hover)").matches
-    ? tipped([...document.querySelectorAll(":hover")].at(-1) ?? null)
-    : null;
-  if (focused?.matches(":focus-visible")) label.show(focused);
-  else if (pointed !== null)
-    hold.timer = setTimeout(() => {
-      label.show(pointed);
-    }, REST);
+  if (late) {
+    // A finger's last tap is no pointer resting.
+    const focused = tipped(document.activeElement);
+    const pointed = matchMedia("(hover: hover)").matches
+      ? tipped([...document.querySelectorAll(":hover")].at(-1) ?? null)
+      : null;
+    if (focused?.matches(":focus-visible")) label.show(focused);
+    else if (pointed !== null)
+      hold.timer = setTimeout(() => {
+        label.show(pointed);
+      }, REST);
+  }
   return () => {
     hide();
     for (const [target, type, handler, capture] of handlers) target.removeEventListener(type, handler, capture);
@@ -212,15 +214,18 @@ function follow(element: HTMLElement, held: boolean): () => void {
 
 export function ActionTips({
   held = true,
+  late = false,
 }: {
   /** Whether a finger's hold shows the words instead of acting: not in a phone's app, whose icons act however pressed. */
   readonly held?: boolean;
+  /** Loaded beside the page, so the pointer or the keyboard may be on an icon already: its words show as this comes. */
+  readonly late?: boolean;
 }) {
   const tip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = tip.current;
     if (element === null || typeof element.showPopover !== "function") return;
-    return follow(element, held);
-  }, [held]);
+    return follow(element, held, late);
+  }, [held, late]);
   return <div ref={tip} popover="manual" className={typeLook("caption", styles.tip)} aria-hidden="true" />;
 }
