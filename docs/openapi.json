@@ -2391,7 +2391,10 @@
               "not_yet",
               "call_care",
               "booked",
-              "need_name"
+              "need_name",
+              "moved",
+              "late",
+              "no_visit"
             ]
           },
           "times": {
@@ -9456,11 +9459,11 @@
     },
     "/api/hooks/calls/times": {
       "post": {
-        "summary": "The calling provider asks for free times for a demo, during a call",
+        "summary": "The calling provider asks for free times, for a demo or to move their visit, during a call",
         "description": "The token as \"Authorization: Bearer <token>\". The body is { reference, pincode?, day? }: the reference the call was given, and what the person said. One that is empty or cannot be read is as one left out.",
         "responses": {
           "200": {
-            "description": "times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
+            "description": "times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. Where the kind of call moves visits, visit is the one to be moved, and late and no_visit are as for a move. not_yet: too late to say. call_care: pass them to Care",
             "content": {
               "application/json": {
                 "schema": {
@@ -9555,6 +9558,100 @@
         "responses": {
           "200": {
             "description": "booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOnCall"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: the token is wrong, or it came from another address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "unauthorized"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hooks/calls/move": {
+      "post": {
+        "summary": "The calling provider asks for their visit to be moved, during a call",
+        "description": "As for a demo. The body is { reference, day, time, messages? }: the start they said yes to. It is moved only where that costs nothing. Asked again it is moved once, and of two moves the one asked for last stands.",
+        "responses": {
+          "200": {
+            "description": "moved: where their visit is now, and whether a WhatsApp about it can go. late: moving it has a charge, so nothing is moved, and Care do it. no_visit: they have none to come. has_visit: it is at that time already, or was moved since. not_yet: under way, so never say it is moved. The others are as for the free times",
             "content": {
               "application/json": {
                 "schema": {

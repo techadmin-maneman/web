@@ -13,6 +13,9 @@ import { giveBack, AUTO_REFUND_NOTES, autoRefundMarked, giveBackUnkept } from ".
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { failedNotNullOn } from "../../lib/d1-errors.ts";
+import { ASSISTANT } from "../leads/call-lead.ts";
+import { auditStatement } from "../platform/audit.ts";
+import { movableBy } from "./move-order.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 
 interface VisitToMove {
@@ -21,15 +24,6 @@ interface VisitToMove {
   technician_id: string | null;
   technician_draft: number;
 }
-
-/**
- * Whether visit `a` can still be moved by a move confirmed at `saidAt`: not begun, and by no move confirmed later, since the
- * last one asked for stands however they land (docs/decisions/0476-a-visit-moved-on-a-call.md).
- */
-const movableBy = (saidAt: string): string =>
-  `${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.deleted_at IS NULL AND NOT ${visitBegun("a")}
-   AND NOT EXISTS (SELECT 1 FROM slot_holds later WHERE later.appointment_id = a.id AND later.moves_appointment_id = a.id
-     AND later.state = 'booked' AND later.confirmed_at > ${saidAt})`;
 
 /** How many times a visit that changes as it is moved is looked at again, before the half-hour pass has the hold. */
 const MOVE_TRIES = 3;
@@ -41,6 +35,17 @@ export async function moveInPlace(context: BookingContext, hold: HoldRow): Promi
     if (moved !== "changed") return moved;
   }
   throw new Error("the visit kept changing as it was moved");
+}
+
+/** The assistant's entry for a move it made on a call, written with the move itself. */
+function movedOnCall({ db, now, requestId }: BookingContext, hold: HoldRow, visitId: string): D1PreparedStatement[] {
+  if (hold.call_id === null) return [];
+  const entry = {
+    ...({ surface: "ops", actor: ASSISTANT, action: "visit.move", requestId: requestId ?? null } as const),
+    ...{ subject: { kind: "person", id: hold.person_id } as const },
+    detail: { hold_id: hold.id, visit: visitId, call: hold.call_id },
+  };
+  return [auditStatement(db, entry, now)];
 }
 
 /**
@@ -115,6 +120,7 @@ async function tryMoveInPlace(context: BookingContext, hold: HoldRow): Promise<C
       )
       .bind(hold.razorpay_order_id, visit.id, at),
     message.statement,
+    ...movedOnCall(context, hold, visit.id),
     ...visitUpkeep(db, { visits: [visit.id] }, at),
   ];
   try {

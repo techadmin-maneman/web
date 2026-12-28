@@ -94,7 +94,7 @@ export const FLOW = FlowDefinition.parse({
   ],
 });
 
-export const run = (sql: string, ...values: (string | number)[]) =>
+export const run = (sql: string, ...values: (string | number | null)[]) =>
   env.DB.prepare(sql)
     .bind(...values)
     .run();

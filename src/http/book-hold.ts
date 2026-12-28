@@ -15,6 +15,7 @@ export async function bookHold(c: Context<AppEnv>, holdId: string): Promise<void
       notify: (messageId) => queueMessage(c, messageId),
       alertOnce: deps.alertOnce,
       log,
+      requestId: c.var.requestId,
     },
     holdId,
   );

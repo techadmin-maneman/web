@@ -2,10 +2,12 @@
 // at the place the visit goes to, a few at a time, since they are heard and not read.
 
 import type { BookingWindow } from "../../config/scheduling.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { timeOfDay } from "../../lib/time-range.ts";
 import { windowAt } from "../../policy/slot-times.ts";
 import { availability, bookableTypes, nextToCome } from "../booking/availability.ts";
+import type { Fitting, Moving } from "../booking/occupancy.ts";
 import { siteVisit } from "../booking/site-visit.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { bookableRange } from "../booking/visit-booking.ts";
@@ -59,7 +61,11 @@ export async function insteadOfOne({ db, now }: Asked, personId: string): Promis
 }
 
 /** Where the visit goes: their address, whatever pincode is said; with none, the one said, else the one on record. */
-async function placeOf(db: D1Database, personId: string | null, pincodeSaid: string | null): Promise<string | null> {
+export async function placeOf(
+  db: D1Database,
+  personId: string | null,
+  pincodeSaid: string | null,
+): Promise<string | null> {
   if (personId === null) return pincodeSaid;
   const [address, onRecord] = await Promise.all([
     currentAddress(db, personId),
@@ -83,24 +89,43 @@ interface Free extends Pick<TimeSaid, "day" | "time"> {
   readonly window: BookingWindow;
 }
 
-/** Every time free at a place in the days looked through; null where a demo is not free of charge then. */
-async function freeTimes({ db, now, call }: Asked, pincode: string, day: string | null): Promise<Free[] | null> {
-  const { opens, last } = bookableRange(now, await readOpsInputs(db, now));
-  const from = day !== null && day > opens && day <= last ? day : opens;
-  const [demo, schedule] = await Promise.all([
-    siteVisit(db, { plan: "consultation", date: from, pincode }),
+/** What a call offers times for: the place, the days, the visit's length, and the visit itself where one is moved. */
+export interface Offer {
+  readonly pincode: string;
+  readonly opens: string;
+  readonly last: string;
+  readonly visit: { readonly type: VisitType; readonly minutes: number; readonly fitting?: Fitting | null };
+  readonly moving?: Moving;
+  readonly isOffered: (day: string, time: string, window: BookingWindow) => boolean;
+}
+
+/** The first day looked at: the one asked for, where it may be booked. */
+const lookedFrom = ({ opens, last }: Pick<Offer, "opens" | "last">, day: string | null): string =>
+  day !== null && day > opens && day <= last ? day : opens;
+
+/** A demo at a place, as it is offered from the day asked for; null where it is not free of charge then. */
+export async function demoAt({ db, now }: Asked, pincode: string, day: string | null): Promise<Offer | null> {
+  const range = bookableRange(now, await readOpsInputs(db, now));
+  const demo = await siteVisit(db, { plan: "consultation", date: lookedFrom(range, day), pincode });
+  if (demo === null) return null;
+  const visit = { minutes: demo.service.minutes, type: "consultation" } as const;
+  return { ...range, pincode, visit, isOffered: () => true };
+}
+
+/** Every time free for a visit in the days looked through. */
+export async function freeTimes({ db, now, call }: Asked, offer: Offer, day: string | null): Promise<Free[]> {
+  const { pincode, last, visit, moving, isOffered } = offer;
+  const placing = { personId: call.personId, pincode, ...(moving && { moving }) };
+  const [days, schedule] = await Promise.all([
+    availability({ db, placing, from: lookedFrom(offer, day), days: DAYS_LOOKED, now, visit }),
     loadSlotSchedule(db),
   ]);
-  if (demo === null) return null;
-  const days = await availability({
-    ...{ db, placing: { personId: call.personId, pincode }, from, days: DAYS_LOOKED, now },
-    visit: { minutes: demo.service.minutes, type: "consultation" },
-  });
   return days
     .filter(({ date }) => date <= last)
     .flatMap(({ date, starts }) =>
       starts.map(({ time }) => ({ day: date, time, window: windowAt(time, schedule.on(date)) })),
-    );
+    )
+    .filter((each) => isOffered(each.day, each.time, each.window));
 }
 
 /** At most so many of a day's times, the first and the last among them. */
@@ -120,12 +145,20 @@ function nextTwo(all: readonly Free[]): readonly Free[] {
 }
 
 /** What is said of a time that could not be booked: the next two from its day on. */
-export async function notThen(asked: Asked, pincode: string, { day, time }: Partial<TimeSaid>): Promise<TimesAnswer> {
-  const free = await freeTimes(asked, pincode, day ?? null);
-  if (free === null) return CARE;
+export async function notThen(asked: Asked, offer: Offer, { day, time }: Partial<TimeSaid>) {
+  const free = await freeTimes(asked, offer, day ?? null);
   const others = nextTwo(free.filter((each) => each.day !== day || each.time !== time));
-  if (others.length === 0) return { answer: "no_times" };
-  return { answer: "not_free", times: others.map((each) => said(each.day, each.time, asked.now)) };
+  if (others.length === 0) return { answer: "no_times" } as const;
+  return { answer: "not_free", times: others.map((each) => said(each.day, each.time, asked.now)) } as const;
+}
+
+/** The free times said: those of the day asked for, else the next two. */
+export function offered(free: readonly Free[], day: string | null, now: Date) {
+  if (free.length === 0) return { answer: "no_times" } as const;
+  const ofTheDay = day === null ? [] : free.filter((each) => each.day === day);
+  const isAsAsked = day === null || ofTheDay.length > 0;
+  const times = (ofTheDay.length > 0 ? spread(ofTheDay) : nextTwo(free)).map((each) => said(each.day, each.time, now));
+  return { answer: isAsAsked ? "times" : "not_free", times } as const;
 }
 
 /** The free times to offer on a call for a demo, of the day they ask for or the next there are. */
@@ -139,11 +172,6 @@ export async function timesOnCall(
   if (instead !== null) return instead;
   const pincode = await servedPlace(asked, pincodeSaid);
   if (typeof pincode !== "string") return pincode;
-  const free = await freeTimes(asked, pincode, day);
-  if (free === null) return CARE;
-  if (free.length === 0) return { answer: "no_times" };
-  const ofTheDay = day === null ? [] : free.filter((each) => each.day === day);
-  const offered = ofTheDay.length > 0 ? spread(ofTheDay) : nextTwo(free);
-  const isAsAsked = day === null || ofTheDay.length > 0;
-  return { answer: isAsAsked ? "times" : "not_free", times: offered.map((each) => said(each.day, each.time, now)) };
+  const demo = await demoAt(asked, pincode, day);
+  return demo === null ? CARE : offered(await freeTimes(asked, demo, day), day, now);
 }

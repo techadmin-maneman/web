@@ -26,6 +26,7 @@ import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import type { Room } from "./make-room.ts";
 import { draftChanged, draftMove, startOf } from "./draft-moves.ts";
 import { noSecondDemo } from "./availability.ts";
+import { movedSinceRead } from "./move-order.ts";
 
 /**
  * What a hold is for: its service's kind and tier, and the length it is held and booked for, copied onto the hold as
@@ -101,7 +102,12 @@ export interface HoldInput {
   /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
   /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
-  moves?: { readonly visit: Moving; readonly kind: "move" | "replace" };
+  moves?: {
+    readonly visit: Moving;
+    readonly kind: "move" | "replace";
+    /** The start the visit had as it was looked at, for one moved on a call (./move-order.ts). */
+    readonly from?: Date;
+  };
   /**
    * Where it is held. In the app the client's other unpaid holds are let go. The site lets none of theirs go,
    * and books its free consultation at once, so its hold is confirmed as it is made; so is the form's inside WhatsApp.
@@ -339,7 +345,8 @@ function holdRow(
  * after it (src/domain/booking/technician-rotation.ts), but for the technician at the door booking it there. Where
  * Google is on, the drives either side are checked first.
  * Holds nobody is paying for are let go first. A start only a draft's move makes room for is held with that move
- * (./make-room.ts). Null when nobody is free, the day is blacked out, or it is a demo booked at once and they have one by now. The hold waits `holdSeconds` for payment, and
+ * (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo booked at once and they have one by now, or the
+ * visit a call moves is not as it was looked at. The hold waits `holdSeconds` for payment, and
  * keeps its time for `graceSeconds` after, both as ops set them when it is made.
  */
 export async function holdSlot({
@@ -391,6 +398,7 @@ export async function holdSlot({
         ...(making === null ? [] : [making.after(id)]),
         ...heldAddOns(db, id, input.addOns ?? []),
         ...(input.afterHold?.(id) ?? []),
+        ...(input.moves?.from === undefined ? [] : [movedSinceRead(db, id, input.moves.from)]),
         ...(isBookedAtOnce(input) ? [noSecondDemo(db, id, now)] : []),
       ]);
       return { id, service, date, window: held.window, technician, startUnit: start, startsAt, price, expiresAt };

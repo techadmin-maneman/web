@@ -94576,6 +94576,7 @@ Request body:
         "booking.give_back",
         "booking.link_resend",
         "visit.book",
+        "visit.move",
         "visit.cancel",
         "visit.close",
         "visit.checkin_waive",

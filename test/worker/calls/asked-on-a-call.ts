@@ -77,7 +77,7 @@ export interface By {
 export const crm = fakeQueue();
 export const alerts: string[] = [];
 export async function asksWith(
-  what: "times" | "demo",
+  what: "times" | "demo" | "move",
   body: string,
   { token = TOKEN, address = ITS_ADDRESS, isOn = true, db, now = NOW, clock = () => now }: By = {},
 ) {
