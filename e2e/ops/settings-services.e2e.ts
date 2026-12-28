@@ -157,17 +157,18 @@ test.describe("the consultation and the late fees", () => {
     await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
     const save = saveIn(page);
     const [figure, gst] = [dialogBox(page, packagesCopy.price.amount), dialogBox(page, packagesCopy.price.gst)];
+    const now = `${EDITING.now} Rs. 4,000`;
     await gst.fill("");
     await save.click();
-    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
+    await expect(gst).toHaveAccessibleDescription(`${packagesCopy.errors.gst_percent} ${now}`);
     await expect(figure).not.toHaveAttribute("aria-invalid", "true");
     // Put right, the mark stays with what was said until it is saved again: it moved to the figure.
     await gst.fill("5");
     await expect(figure).not.toHaveAttribute("aria-invalid", "true");
-    await expect(gst).toHaveAccessibleDescription(packagesCopy.errors.gst_percent);
+    await expect(gst).toHaveAccessibleDescription(`${packagesCopy.errors.gst_percent} ${now}`);
     await figure.fill("");
     await save.click();
-    await expect(figure).toHaveAccessibleDescription(packagesCopy.errors.amount);
+    await expect(figure).toHaveAccessibleDescription(`${packagesCopy.errors.amount} ${now}`);
     await expect(gst).not.toHaveAttribute("aria-invalid", "true");
     expect(sent).toBe(0);
   });
