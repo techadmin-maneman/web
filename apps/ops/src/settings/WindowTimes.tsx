@@ -4,7 +4,7 @@
 // page, each window's hours read beneath its boxes as they are typed, before it is set.
 
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -62,7 +62,7 @@ function InForce({ times }: { times: SlotTimes }) {
     <Panel titleId="window-times" title={copy.inForceSince(since)}>
       <SettingPairs>
         {WINDOWS.map((window) => (
-          <ReadRow key={window} label={copy.window[window]} value={hours(window)} />
+          <Fact key={window} term={copy.window[window]} details={hours(window)} />
         ))}
       </SettingPairs>
     </Panel>

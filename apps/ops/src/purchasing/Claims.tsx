@@ -13,7 +13,7 @@ import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { Drawer } from "@maneman/ui/Drawer";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency, inCurrencyWhole } from "@maneman/web-kit/money";
@@ -386,18 +386,18 @@ function ClaimRead(props: Omit<InDrawer, "supplierOf"> & { readonly claim: Claim
   return (
     <>
       <div className={form.record}>
-        <ReadRow label={item} value={<ItemClaimed claim={claim} />} />
-        <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
-        <ReadRow label={status} value={standingOf(claim)} />
+        <Fact term={item} details={<ItemClaimed claim={claim} />} />
+        <Fact term={reason} details={<ReasonClaimed claim={claim} />} />
+        <Fact term={status} details={standingOf(claim)} />
         {claim.books !== "none" && (
-          <ReadRow label={books} value={<BooksSaid books={claim.books} refused={claim.books_refused} />} />
+          <Fact term={books} details={<BooksSaid books={claim.books} refused={claim.books_refused} />} />
         )}
-        <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
-        {notes.map(([label, note]) => note !== null && <ReadRow key={label} label={label} value={note} />)}
+        <Fact term={value} details={inCurrency(worthOf(claim), claim.currency)} />
+        {notes.map(([label, note]) => note !== null && <Fact key={label} term={label} details={note} />)}
         {claim.photo_id !== null && mayOpenPhoto && (
-          <ReadRow
-            label={copy.photo.photo}
-            value={
+          <Fact
+            term={copy.photo.photo}
+            details={
               <TextLink href={`/api/stock-photos/${claim.photo_id}`} newTab>
                 {copy.photo.view}
               </TextLink>

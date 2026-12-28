@@ -8,7 +8,7 @@ import { TextLink } from "@maneman/ui/TextLink";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Word } from "../api.ts";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL, EDITING } from "../content/common.ts";
@@ -113,7 +113,7 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
   return (
     <>
       <div className={form.record}>
-        <ReadRow label={formWords.code} value={word.text} />
+        <Fact term={formWords.code} details={word.text} />
         <EditableRow<string>
           key={uses}
           label={formWords.wording}

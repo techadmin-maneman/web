@@ -6,7 +6,8 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
@@ -75,9 +76,9 @@ function heardChoices(found: ClientAttribution) {
 
 /** The same with, for who may tag them, the way to. */
 const FirstTouchRow = (props: { found: ClientAttribution; mayTag: boolean; onTag: () => void }) => (
-  <ReadRow
-    label={copy.rows.firstTouch}
-    value={<FirstTouch found={props.found} />}
+  <Fact
+    term={copy.rows.firstTouch}
+    details={<FirstTouch found={props.found} />}
     action={
       props.mayTag ? (
         <Button icon={VERBS.change} variant="secondary" size="small" aria-haspopup="dialog" onClick={props.onTag}>
@@ -113,13 +114,13 @@ function Rows(props: {
   return (
     <>
       <SettingPairs>
-        <ReadRow label={copy.rows.channel} value={channel === null ? copy.none : channelNamed(channel)} />
-        <ReadRow
-          label={copy.rows.lastTouch}
-          value={found.last_touch === null ? copy.none : touchWords(found.last_touch)}
+        <Fact term={copy.rows.channel} details={channel === null ? copy.none : channelNamed(channel)} />
+        <Fact
+          term={copy.rows.lastTouch}
+          details={found.last_touch === null ? copy.none : touchWords(found.last_touch)}
         />
         <FirstTouchRow found={found} mayTag={access.mayCall("POST /api/clients/{id}/link-tag")} onTag={props.onTag} />
-        <ReadRow label={copy.rows.touches} value={String(found.touches)} />
+        <Fact term={copy.rows.touches} details={String(found.touches)} />
         <ChoiceRow
           label={copy.rows.heardFrom}
           mayChange={mayTell}
@@ -143,9 +144,9 @@ function Rows(props: {
             }
           />
         )}
-        <ReadRow
-          label={copy.rows.sharing}
-          value={found.sharing_stopped_at === null ? copy.sharing : copy.stopped(dayOf(found.sharing_stopped_at))}
+        <Fact
+          term={copy.rows.sharing}
+          details={found.sharing_stopped_at === null ? copy.sharing : copy.stopped(dayOf(found.sharing_stopped_at))}
         />
       </SettingPairs>
       {found.sharing_stopped_at === null && access.mayCall("POST /api/clients/{id}/stop-sharing") && (

@@ -13,7 +13,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { Refused } from "@maneman/ui/Refusal";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -36,18 +36,18 @@ function Figures({ line }: { readonly line: Line }) {
   return (
     <div className={form.record}>
       {line.kind === "transfer" ? (
-        <ReadRow label={columns.from} value={line.from ?? <NoValue />} />
+        <Fact term={columns.from} details={line.from ?? <NoValue />} />
       ) : (
-        <ReadRow label={words.city} value={line.city ?? copy.everyCity} />
+        <Fact term={words.city} details={line.city ?? copy.everyCity} />
       )}
-      <ReadRow label={columns.visits} value={needOf(line.need, line)} />
-      <ReadRow label={columns.hand} value={needOf(line.safety, line)} />
-      <ReadRow label={columns.holds} value={holdsOf(line)} />
+      <Fact term={columns.visits} details={needOf(line.need, line)} />
+      <Fact term={columns.hand} details={needOf(line.safety, line)} />
+      <Fact term={columns.holds} details={holdsOf(line)} />
       {line.kind === "transfer" && (
-        <ReadRow label={words.short} value={needOf(Math.max(line.need + line.safety - line.usable, 0), line)} />
+        <Fact term={words.short} details={needOf(Math.max(line.need + line.safety - line.usable, 0), line)} />
       )}
-      <ReadRow label={words.proposed} value={skusOf(line.proposed, line)} />
-      {line.state !== "proposed" && <ReadRow label={words.status} value={<WholeWords text={outcomeOf(line)} />} />}
+      <Fact term={words.proposed} details={skusOf(line.proposed, line)} />
+      {line.state !== "proposed" && <Fact term={words.status} details={<WholeWords text={outcomeOf(line)} />} />}
     </div>
   );
 }

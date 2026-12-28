@@ -7,7 +7,8 @@ import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { type Consumable, type ConsumableChange, type Consumables } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { figureOrNone, FigureRow, MoneyRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { figureOrNone, FigureRow, MoneyRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { settings } from "../content/settings.ts";
@@ -146,7 +147,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
         )}
         <MoneyRow label={rows.cost} paise={consumable.sku_cost} mayChange={mayChange} save={save.cost} />
         {!consumable.tool && <StockRows consumable={consumable} mayChange={mayChange} save={save} />}
-        <ReadRow label={rows.status} value={stateWords(consumable)} />
+        <Fact term={rows.status} details={stateWords(consumable)} />
       </div>
       <div className={form.recordFoot}>
         {consumable.retired_from === null && access.mayCall("POST /api/consumables/{code}/retire") && (

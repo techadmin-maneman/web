@@ -4,7 +4,8 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
-import { MoneyRow, ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { MoneyRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toast } from "@maneman/ui/Toast";
@@ -60,14 +61,14 @@ function Rows(props: {
   };
   return (
     <div ref={props.box} className={form.record} tabIndex={-1} role="group" aria-label={tool.name}>
-      <ReadRow label={copy.columns.label} value={tool.label} />
-      <ReadRow label={copy.columns.where} value={tool.place?.name ?? ""} />
+      <Fact term={copy.columns.label} details={tool.label} />
+      <Fact term={copy.columns.where} details={tool.place?.name ?? ""} />
       {["spare", "in_use", "in_repair"].includes(tool.status) ? (
         <StatusRow tool={tool} mayChange={mayChange} save={save} />
       ) : (
-        <ReadRow label={copy.columns.status} value={<ToolStatus status={tool.status} />} />
+        <Fact term={copy.columns.status} details={<ToolStatus status={tool.status} />} />
       )}
-      <ReadRow label={copy.columns.bought} value={props.bought} />
+      <Fact term={copy.columns.bought} details={props.bought} />
       {tool.cost !== null && <MoneyRow label={copy.columns.cost} mayChange={mayChange} paise={tool.cost} save={cost} />}
     </div>
   );

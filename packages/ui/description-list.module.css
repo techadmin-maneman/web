@@ -55,6 +55,13 @@
     color: var(--ui-text);
   }
 
+  .lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    white-space: pre-line;
+  }
+
   .below {
     color: var(--status-error);
   }
@@ -80,6 +87,7 @@
 
     .details {
       grid-area: 2 / 1 / auto / span 2;
+      align-items: flex-start;
       text-align: start;
     }
 

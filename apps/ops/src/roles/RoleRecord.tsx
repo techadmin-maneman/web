@@ -7,7 +7,8 @@ import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
 import { errorText } from "@maneman/web-kit/refusal";
 import { AREAS } from "@rules/policy/areas.ts";
 import type { RoleSave, RolesBook } from "../api.ts";
@@ -36,7 +37,7 @@ function BuiltIn(props: { readonly role: RoleRow; readonly mayShape: boolean; re
       <Note>{copy.fixed}</Note>
       <div className={form.record}>
         {AREAS.map((area) => (
-          <ReadRow key={area} label={copy.areas[area]} value={copy.levels[props.role.levels[area] ?? "none"]} />
+          <Fact key={area} term={copy.areas[area]} details={copy.levels[props.role.levels[area] ?? "none"]} />
         ))}
       </div>
       {props.mayShape && (

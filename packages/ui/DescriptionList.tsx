@@ -59,6 +59,8 @@ export interface FactProps {
   readonly action?: ReactNode;
   /** The name over the value at every width, as an item of a list has it. */
   readonly over?: boolean | undefined;
+  /** Its value is several parts, or lines, one under another: a price struck out, the price, its GST. */
+  readonly lines?: boolean | undefined;
   /** For what gives the keyboard back to the row, or links to it. */
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly id?: string | undefined;
@@ -66,7 +68,7 @@ export interface FactProps {
   readonly className?: string | undefined;
 }
 
-export function Fact({ term, details, action, over = false, className, ...row }: FactProps) {
+export function Fact({ term, details, action, over = false, lines = false, className, ...row }: FactProps) {
   const inList = useContext(InList);
   const [Name, Value] = inList ? (["dt", "dd"] as const) : (["span", "span"] as const);
   return (
@@ -82,7 +84,9 @@ export function Fact({ term, details, action, over = false, className, ...row }:
       data-roomed={inList ? undefined : ""}
     >
       <Name className={styles.term}>{term}</Name>
-      <Value className={classes(styles.details, isBelowNothing(details) && styles.below)}>{details}</Value>
+      <Value className={classes(styles.details, lines && styles.lines, isBelowNothing(details) && styles.below)}>
+        {details}
+      </Value>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </div>
   );

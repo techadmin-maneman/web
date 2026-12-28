@@ -18,7 +18,8 @@ import { Apart } from "@maneman/ui/Apart";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
-import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
+import { ChoiceRow, LinesRow, TextRow } from "@maneman/ui/RecordRows";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -202,7 +203,7 @@ function DeliveryAddress(props: { place: Place; save: (change: StockPlaceChange)
   const { place } = props;
   const shown = <span className={styles.address}>{place.delivery_address ?? copy.change.notSet}</span>;
   if (place.kind === "kit") return null;
-  if (place.kind === "warehouse") return <ReadRow label={copy.change.deliveryAddress} value={shown} />;
+  if (place.kind === "warehouse") return <Fact term={copy.change.deliveryAddress} details={shown} />;
   return (
     <LinesRow
       label={copy.change.deliveryAddress}
@@ -250,8 +251,8 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
             save={(parent) => save({ parent_id: parent })}
           />
         )}
-        <ReadRow label={copy.columns[1] ?? ""} value={copy.kinds[place.kind]} />
-        <ReadRow label={copy.columns[2] ?? ""} value={areaOf(place) ?? ""} />
+        <Fact term={copy.columns[1] ?? ""} details={copy.kinds[place.kind]} />
+        <Fact term={copy.columns[2] ?? ""} details={areaOf(place) ?? ""} />
         <DeliveryAddress place={place} save={save} />
       </div>
       <PlaceFoot place={place} name={placeName(stock, place.id)} onChanged={props.onChanged} />

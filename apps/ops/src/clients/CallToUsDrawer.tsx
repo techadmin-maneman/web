@@ -5,7 +5,7 @@
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { TextLink } from "@maneman/ui/TextLink";
 import { HUNG_UP } from "@rules/policy/calls.ts";
 import { tasks } from "../content.ts";
@@ -44,13 +44,13 @@ export function CallToUsDrawer(props: { readonly call: Call; readonly about: Abo
   return (
     <Drawer title={copy.title} sub={about.name} onClose={props.onClose}>
       <div className={form.record}>
-        <ReadRow label={rows.result} value={<Badge tone={toneOf(call)}>{copy.cameTo(call)}</Badge>} />
+        <Fact term={rows.result} details={<Badge tone={toneOf(call)}>{copy.cameTo(call)}</Badge>} />
         {call.led_to.map((task) => (
-          <ReadRow key={task.group} label={copy.ledTo} value={<LedTo {...task} />} />
+          <Fact key={task.group} term={copy.ledTo} details={<LedTo {...task} />} />
         ))}
-        <ReadRow label={rows.when} value={momentOf(call.at)} />
-        {call.seconds > 0 && <ReadRow label={rows.length} value={length(call.seconds)} />}
-        {note !== "" && <ReadRow label={rows.note} value={note} />}
+        <Fact term={rows.when} details={momentOf(call.at)} />
+        {call.seconds > 0 && <Fact term={rows.length} details={length(call.seconds)} />}
+        {note !== "" && <Fact term={rows.note} details={note} />}
       </div>
       <FoundOut found={call.found} />
       {mayRead && call.result !== HUNG_UP && <Transcript call={call} about={about} />}

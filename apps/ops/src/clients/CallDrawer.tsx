@@ -5,7 +5,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { Drawer } from "@maneman/ui/Drawer";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
-import { ReadRow } from "@maneman/ui/RecordRows";
+import { Fact } from "@maneman/ui/DescriptionList";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { useCallback } from "react";
@@ -60,7 +60,7 @@ export function FoundOut({ found }: Pick<Call, "found">) {
       <h3 className={typeLook("card", form.ruleTitle)}>{copy.found}</h3>
       <div className={form.record}>
         {found.map((each) => (
-          <ReadRow key={each.name} label={each.name} value={foundWords(each)} />
+          <Fact key={each.name} term={each.name} details={foundWords(each)} />
         ))}
       </div>
     </section>
@@ -75,15 +75,15 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
   return (
     <Drawer title={copy.title} sub={about.name} onClose={props.onClose}>
       <div className={form.record}>
-        <ReadRow
-          label={copy.rows.result}
-          value={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
+        <Fact
+          term={copy.rows.result}
+          details={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
         />
-        <ReadRow label={copy.rows.flow} value={copy.step(call.flow, call.nth)} />
-        <ReadRow label={copy.rows.when} value={momentOf(call.at)} />
-        {seconds > 0 && <ReadRow label={copy.rows.length} value={copy.length(seconds)} />}
-        <ReadRow label={copy.rows.tries} value={copy.tries(call.tries, call.tries_most)} />
-        {note !== null && note !== "" && <ReadRow label={copy.rows.note} value={note} />}
+        <Fact term={copy.rows.flow} details={copy.step(call.flow, call.nth)} />
+        <Fact term={copy.rows.when} details={momentOf(call.at)} />
+        {seconds > 0 && <Fact term={copy.rows.length} details={copy.length(seconds)} />}
+        <Fact term={copy.rows.tries} details={copy.tries(call.tries, call.tries_most)} />
+        {note !== null && note !== "" && <Fact term={copy.rows.note} details={note} />}
       </div>
       <FoundOut found={call.found} />
       {mayRead && seconds > 0 && <Transcript call={call} about={about} />}
