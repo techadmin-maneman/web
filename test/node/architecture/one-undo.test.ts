@@ -81,6 +81,7 @@ const OWN_UNDO = [
   "apps/ops/src/cities/CityRecord.tsx",
   "apps/ops/src/cities/Zones.tsx",
   "apps/ops/src/clients/HairProfile.tsx",
+  "apps/ops/src/clients/LostReason.tsx",
   "apps/ops/src/clients/PieceFailure.tsx",
   "apps/ops/src/items/ConsumableRecord.tsx",
   "apps/ops/src/prices/AddOnVisits.tsx",
@@ -99,7 +100,11 @@ describe("one Undo at a time", () => {
     const offers = FRONTS.filter(({ source }) => offersUndo(source)).map(({ file }) => file);
     // What a toast adds to its words is Try again or a button of its own: it takes no Undo.
     expect(offers).toEqual(["packages/ui/Toast.tsx", "packages/ui/one-undo.ts"]);
-    expect(filesWith(FRONTS, /\bsayKept\(/)).toEqual(["packages/ui/EditableRow.tsx", "packages/ui/one-undo.ts"]);
+    expect(filesWith(FRONTS, /\bsayKept\(/)).toEqual([
+      "apps/ops/src/clients/LostReason.tsx",
+      "packages/ui/EditableRow.tsx",
+      "packages/ui/one-undo.ts",
+    ]);
     // Each sends before it waits for anything: test/dom/ops-undo.test.ts holds it to that.
     expect(
       filesWith(

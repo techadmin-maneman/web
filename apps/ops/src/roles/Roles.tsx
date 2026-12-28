@@ -4,6 +4,7 @@
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -153,6 +154,9 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
     onChanged(next);
     say(copy.saved);
   };
+  const backToRole = () => {
+    setOpen((now) => now && { ...now, copying: false });
+  };
   return (
     <>
       {mayShape && <AddRole onAdded={added} />}
@@ -167,37 +171,36 @@ function RolesPanel(props: { readonly book: RolesBook; readonly onChanged: (book
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
         {role !== null && open !== null && (
           <Drawer
-            title={open.copying ? copy.addTitle : role.name}
+            title={role.name}
             onClose={() => {
               setOpen(null);
             }}
           >
-            {open.copying ? (
-              <RoleForm
-                from={role}
-                onAdded={(next) => {
-                  added(next);
-                  setOpen(null);
-                }}
-                onCancel={() => {
-                  setOpen({ id: role.id, copying: false });
-                }}
-              />
-            ) : (
-              <RoleRecord
-                book={book}
-                role={role}
-                mayShape={mayShape}
-                onChanged={onChanged}
-                onCopy={() => {
-                  setOpen({ id: role.id, copying: true });
-                }}
-                onDeleted={() => {
-                  onChanged(without(book, role.id));
-                  setOpen(null);
-                  say(copy.deleted);
-                }}
-              />
+            <RoleRecord
+              book={book}
+              role={role}
+              mayShape={mayShape}
+              onChanged={onChanged}
+              onCopy={() => {
+                setOpen({ id: role.id, copying: true });
+              }}
+              onDeleted={() => {
+                onChanged(without(book, role.id));
+                setOpen(null);
+                say(copy.deleted);
+              }}
+            />
+            {open.copying && (
+              <DrawerStep title={copy.addTitle} onBack={backToRole}>
+                <RoleForm
+                  from={role}
+                  onAdded={(next) => {
+                    added(next);
+                    setOpen(null);
+                  }}
+                  onCancel={backToRole}
+                />
+              </DrawerStep>
             )}
           </Drawer>
         )}

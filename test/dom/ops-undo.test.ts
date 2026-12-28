@@ -9,6 +9,7 @@ import { CitiesScreen } from "../../apps/ops/src/cities/CitiesScreen.tsx";
 import { CityRecord } from "../../apps/ops/src/cities/CityRecord.tsx";
 import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
 import { HairProfile } from "../../apps/ops/src/clients/HairProfile.tsx";
+import { LostReason } from "../../apps/ops/src/clients/LostReason.tsx";
 import { cities as cityWords } from "../../apps/ops/src/content/cities.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
@@ -494,6 +495,61 @@ describe("an act of a list or a rule that sends it whole waits for an Undo", () 
     type(1, "90");
     await waitsForUndo(settings.rules.add);
     expect(sent).toEqual([{ path: rule.name, body: { USD: 84, EUR: 90 } }]);
+  });
+});
+
+it("a rule in rupees has Rs. in its box, takes a comma, and goes back whole, its other keys with it", async () => {
+  const bounds = { min: 1, max: 10_000, unit: "rupees", bounds: {} };
+  const value = { USD: 84, EUR: 90 };
+  const rule = { name: "po_rupees_to_one", kind: "number", keys: "open", value, default: {}, ...bounds };
+  vi.spyOn(settingsApi, "setSetting").mockImplementation((path, body) => {
+    sent.push({ path, body });
+    return Promise.resolve({ ok: true, body: rule } as never);
+  });
+  await show(createElement(RuleRows, { rule, mayChange: true, onSaved: nothing } as never));
+  await press(`${EDITING.change} USD`);
+  const form = boxes()[0]?.closest("form");
+  expect([form?.textContent.includes("Rs."), form?.textContent.includes("rupees")]).toEqual([true, false]);
+  type(0, "1,200");
+  await press(EDITING.save);
+  expect(sent).toEqual([{ path: rule.name, body: { ...value, USD: 1200 } }]);
+  expect(await undone()).toEqual([{ path: rule.name, body: value }]);
+});
+
+describe("why a client is not going ahead", () => {
+  const visit = { id: "v1", type: "consultation", lost_reason: null, going_ahead: null };
+  const reasons = [{ code: "price", label: "The price" }];
+  const [undoneTo, closed] = [vi.fn(done), vi.fn()];
+  const lost = createElement(LostReason, {
+    visit,
+    reasons,
+    onUndone: undoneTo,
+    onClose: closed,
+  } as never);
+  const path = "/api/visits/v1/lost-reason";
+
+  it("is sent on Save alone, and Undo gives back that none was said", async () => {
+    reply = () => ({ lost_reason: "price" });
+    await show(lost);
+    type(0, "price");
+    expect(sent).toEqual([]);
+    await press(EDITING.save);
+    expect([sent, closed.mock.calls]).toEqual([[{ path, body: { lost_reason: "price" } }], [[true]]]);
+    expect(await undone()).toEqual([{ path, body: { lost_reason: null } }]);
+    expect(undoneTo).toHaveBeenCalledOnce();
+  });
+
+  it("closes on Save with nothing chosen, and says by its name why an Undo was refused", async () => {
+    reply = () => ({ lost_reason: "price" });
+    await show(lost);
+    await press(EDITING.save);
+    expect([sent, closed.mock.calls.at(-1)]).toEqual([[], [false]]);
+    type(0, "price");
+    await press(EDITING.save);
+    reply = () => refused("not_found");
+    await undone();
+    const copy = clients.visits.lostReason;
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(`${copy.label}: ${copy.errors.not_found}`);
   });
 });
 
