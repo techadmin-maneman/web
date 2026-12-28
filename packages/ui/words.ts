@@ -180,7 +180,7 @@ export const DISMISS = { cancel: "Cancel", keep: "Keep it", back: "Back" } as co
 export const LEAVING = {
   asks: { adding: "Leave without adding?", changing: "Leave without saving?" },
   /** Beneath either, where it was sent and no answer came. */
-  unsure: "What you typed may not be saved.",
+  unsure: "The choices you made may not be saved.",
   yes: "Leave",
   no: "Keep editing",
 } as const;
