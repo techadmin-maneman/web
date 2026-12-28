@@ -313,6 +313,8 @@ export const ALERT_WORDS = {
       taken: "Another agent on the call provider's account answers it.",
       refused: "The call provider would not link it.",
     }[a.why],
+  call_line_held: () =>
+    'Unlink our agent at the call provider (runbook, "Calls made to us"): it still answers a number it should not.',
   calls_to_us_not_listed: () =>
     'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour we have not been able to go ' +
     "through its list of the calls made to us, so the newest calls are not on the console yet.",

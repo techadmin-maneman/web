@@ -44,7 +44,9 @@ const tellOfNoAnswer = ({ deps }: CronContext) =>
 async function keepOurLine({ deps, log }: CronContext, { db, keeper, budget }: Keeping): Promise<void> {
   const wanted = deps.calling === null ? null : (await callRules(db)).line_number;
   const kept = await keepLine({ db, keeper, budget, wanted });
-  if (kept === "answers" || kept === "nobody") await deps.resolveAlert("call_line");
+  if (kept === "answers" || kept === "nobody") await deps.resolveAlert("call_line", "call_line_held");
+  if (kept === "held") await deps.resolveAlert("call_line");
+  if (kept === "held") await deps.alertOnce({ key: "call_line_held", message: ALERT_WORDS.call_line_held() });
   if (kept === "later") log.warn("call_line_not_kept");
   if (kept === "missing" || kept === "taken" || kept === "refused")
     await deps.alertOnce({ key: "call_line", message: ALERT_WORDS.call_line({ why: kept }) });

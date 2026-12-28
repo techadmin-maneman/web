@@ -224,7 +224,8 @@ SELECT provider_call_id, settled_at FROM calls_to_us h WHERE maybe_erased = 1 AN
 ORDER BY settled_at;
 ```
 
-- **`call_line`:** the number set for the assistant is not answered, and the alert says why. One missing has to be on Bolna's account. One taken has another agent on it, which is never taken off by us: do it in Bolna. One refused is in the log with Bolna's status. The number set before is answered meanwhile, and the next look, within five minutes, tries again.
+- **`call_line`:** the number set for the assistant is not answered, and the alert says why. One missing has to be on Bolna's account. One taken has another agent on it, which is never taken off by us: do it in Bolna. One refused is in the log with Bolna's status. The number set before is answered meanwhile, and the next look, within five minutes, tries again. `call_line_not_kept` in the log is a look that could not be finished: Bolna refused its list of numbers or could not be read, or did not answer.
+- **`call_line_held`:** the assistant still answers a number it should not, one changed or emptied, or any while calls are off, as Bolna would not let it go. Bolna's status is in the log. Take the agent off that number in Bolna. It is asked again every five minutes.
 - **Bolna allows one number an agent, and refuses the second:** a change of the number links the new one before the old one is let go. Then have the forward ended, empty the number, wait for the next look, set the new one, and have the main line forwarded to it.
 - **`call_from_our_number`:** a call showed a number of ours. Have the phone company look at how the main line is forwarded. It opens again with the next such call, so close it once the forward is right.
 - **Who a caller is passed to** is Care's number, `care_number`. A change of it, or of what is said while Care are away, is with the agent in five minutes or so, and nobody is passed on until it is.

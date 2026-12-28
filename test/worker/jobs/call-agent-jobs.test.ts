@@ -84,7 +84,7 @@ describe("the number ops set", () => {
     line.fails = (step) => (step === "list" ? "unreachable" : null);
     await isOn(5);
     expect(answeredBy()).toBe("our-agent");
-    expect(resolveAlert).toHaveBeenCalledWith("call_line");
+    expect(resolveAlert).toHaveBeenCalledWith("call_line", "call_line_held");
     await run(10);
     expect(answeredBy()).toBeNull();
     expect(alertOnce).not.toHaveBeenCalled();
@@ -124,6 +124,24 @@ describe("the number ops set", () => {
     expect(said).toContain(why);
     expect(said).not.toContain(LINE.slice(1));
     expect(resolveAlert).not.toHaveBeenCalledWith("call_line");
+  });
+
+  it("is told of as still answered, and not as unanswered, where the provider will not let it go", async () => {
+    await isOn(0);
+    line.fails = (step) => (step === "unlink" ? "refused" : null);
+    resolveAlert.mockClear();
+    await run(5);
+    expect(answeredBy()).toBe("our-agent");
+    expect(alertOnce).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "call_line_held" }));
+    const said = JSON.stringify(alertOnce.mock.calls);
+    expect(said).toContain("still answers");
+    expect(said).not.toContain(LINE.slice(1));
+    expect(resolveAlert.mock.calls.flat()).toContain("call_line");
+    expect(resolveAlert.mock.calls.flat()).not.toContain("call_line_held");
+    line.fails = () => null;
+    await run(10);
+    expect(answeredBy()).toBeNull();
+    expect(resolveAlert.mock.calls.flat()).toContain("call_line_held");
   });
 
   it("is left to the next look, with nobody told, where the provider does not answer", async () => {

@@ -51,7 +51,7 @@ describe("the number ops set", () => {
     await keeps(BEFORE);
     account.asked.length = 0;
     expect(await keeps(LINE)).toBe("answers");
-    expect(account.asked).toEqual(["numbers", "link", "unlink"]);
+    expect(account.asked).toEqual(["numbers", "link", "numbers", "unlink"]);
     expect(answeredBy()).toEqual({ [LINE]: "our-agent", [BEFORE]: null });
     expect(await keeps(null)).toBe("nobody");
     expect(answeredBy()).toEqual({ [LINE]: null, [BEFORE]: null });
@@ -99,6 +99,36 @@ describe("the number ops set", () => {
     account.fails = (step) => (step === "link" ? fails : null);
     expect(await keeps(LINE)).toBe(kept);
     expect(answeredBy()[BEFORE]).toBe("our-agent");
+  });
+
+  it("is said to be held where the provider will not let it go, emptied or changed for another", async () => {
+    await keeps(BEFORE);
+    account.fails = (step) => (step === "unlink" ? "refused" : null);
+    expect(await keeps(null)).toBe("held");
+    expect(await keeps(LINE)).toBe("held");
+    expect(answeredBy()).toEqual({ [LINE]: "our-agent", [BEFORE]: "our-agent" });
+    account.fails = () => null;
+    expect(await keeps(LINE)).toBe("answers");
+    expect(answeredBy()[BEFORE]).toBeNull();
+  });
+
+  it("is not asked to be let go where the provider did so itself as the next was linked", async () => {
+    await keeps(BEFORE);
+    const link: typeof account.keeper.link = (agent, number) => {
+      account.numbers.set("n-2", { id: "n-2", number: BEFORE, agent: null });
+      return account.keeper.link(agent, number);
+    };
+    account.fails = (step) => (step === "unlink" ? "refused" : null);
+    const keeper = { ...account.keeper, link };
+    expect(await keepLine({ db: env.DB, keeper, budget: createCallBudget(25), wanted: LINE })).toBe("answers");
+  });
+
+  it.each(["numbers", "there"])("is left to the next look where the step refused is %s", async (refused) => {
+    account.others.add("somebody-elses");
+    account.numbers.set("n-1", { id: "n-1", number: LINE, agent: "somebody-elses" });
+    account.fails = (step) => (step === refused ? "refused" : null);
+    expect(await keeps(LINE)).toBe("later");
+    expect(account.asked).toContain(refused);
   });
 
   it("waits for the next look where its agent went as it was linked, the one before it still answered", async () => {

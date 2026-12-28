@@ -22,6 +22,7 @@ answer a number, told it anything as a call came in, or let it pass a caller to 
 5. **A caller is passed on only in Care's hours,** and only by an agent that was sent the number now set: `call_agents.rules_sent` has the rules it goes by.
    A call passed on that nobody took is "Asked for a person".
 6. **A new number is linked before the one before it is let go,** so a refusal leaves the old one answered. A number that another agent answers is never taken.
+   One the provider will not let go has an alert of its own, as it is answered still.
 
 ## Alternatives
 

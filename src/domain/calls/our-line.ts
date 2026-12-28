@@ -8,9 +8,9 @@ import type { CallBudget } from "../../lib/call-budget.ts";
 
 /**
  * `missing` where the account has no such number, `taken` where an agent not ours answers it, which is never taken from
- * it, and `refused` where the provider would not link it: each waits for somebody. `later` comes right by itself.
+ * it, `refused` where it would not be linked, and `held` where our agent still answers one the provider would not let go.
  */
-export type LineKept = "answers" | "nobody" | "missing" | "taken" | "refused" | "later";
+export type LineKept = "answers" | "nobody" | "missing" | "taken" | "refused" | "held" | "later";
 
 export interface Line {
   readonly db: D1Database;
@@ -21,25 +21,26 @@ export interface Line {
 }
 
 class NotNow extends Error {
-  readonly state: "refused" | "later";
-  constructor(state: "refused" | "later") {
+  readonly state: LineKept;
+  constructor(state: LineKept) {
     super(state);
     this.state = state;
   }
 }
 
-/** One outside call, for its value; null where what it is of is gone. */
-async function ask<Value>({ budget }: Line, call: () => Promise<Answered<Value>>): Promise<{ value: Value } | null> {
+/** One outside call, for its value; null where what it is of is gone. `ifRefused` is what its refusal comes to. */
+async function ask<Value>({ budget }: Line, call: () => Promise<Answered<Value>>, ifRefused: LineKept = "later") {
   if (!budget.spend(1)) throw new NotNow("later");
   const answered = await call();
   if (answered.state === "done") return { value: answered.value };
   if (answered.state === "gone") return null;
-  throw new NotNow(answered.state === "refused" ? "refused" : "later");
+  throw new NotNow(answered.state === "refused" ? ifRefused : "later");
 }
 
 async function keep(line: Line, agent: string): Promise<LineKept> {
   const { keeper, wanted } = line;
-  const all = (await ask(line, () => keeper.numbers()))?.value ?? [];
+  const numbers = async () => (await ask(line, () => keeper.numbers()))?.value ?? [];
+  let all = await numbers();
   const isOurs = (number: LineNumber) => number.agent !== null && keeper.isSame(number.agent, agent);
   const number = all.find((each) => each.number === wanted);
   if (wanted !== null && (number === undefined || !isOurs(number))) {
@@ -47,10 +48,12 @@ async function keep(line: Line, agent: string): Promise<LineKept> {
     const { agent: other } = number;
     // One deleted, as our own before it was made again, answers nobody.
     if (other !== null && (await ask(line, () => keeper.isThere(other))) !== null) return "taken";
-    if ((await ask(line, () => keeper.link(agent, number))) === null) return "later";
+    if ((await ask(line, () => keeper.link(agent, number), "refused")) === null) return "later";
+    all = await numbers(); // The provider may have let go of the one before by itself.
   }
   // Only now is the number before let go: one mistyped, taken or refused leaves it answered.
-  for (const each of all) if (isOurs(each) && each !== number) await ask(line, () => keeper.unlink(each));
+  const old = all.filter((each) => isOurs(each) && each.number !== wanted);
+  for (const each of old) await ask(line, () => keeper.unlink(each), "held");
   return wanted === null ? "nobody" : "answers";
 }
 
