@@ -12,6 +12,7 @@ const ASKS_AGAIN = [
   "apps/ops/src/lib/focus-head.ts",
   "apps/ops/src/lib/go-on-from.ts",
   "packages/ui/Dialog.tsx",
+  "packages/ui/DrawerStep.tsx",
   "packages/ui/States.tsx",
   "packages/ui/keyboard-kept.ts",
 ];
@@ -52,6 +53,8 @@ const READS = [
   "apps/ops/src/frame/Shell.tsx",
   // A box held while its drawer sends: the page moves nothing while it stands, and once it goes the drawer is first.
   "packages/ui/Dialog.tsx",
+  // What opened a step may be off a moment longer: asked again each frame, the drawer itself counting as nothing held.
+  "packages/ui/DrawerStep.tsx",
   // The next frame, before the page's third; a question's own buttons have gone by then.
   "packages/ui/QuestionDrawer.tsx",
   "packages/ui/States.tsx",
