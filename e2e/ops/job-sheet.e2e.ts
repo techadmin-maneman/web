@@ -98,6 +98,26 @@ test("renames an item where it reads, its client's words and every code kept", a
   });
 });
 
+for (const width of [1440, 390]) {
+  test(`keeps the pencil's words off Saved at ${String(width)} px, once an item of three lines is kept by Enter`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
+    const list = checklist(page);
+    await list.getByRole("button", { name: `${EDITING.change} ${copy.item(1)}` }).click();
+    await list.getByRole("textbox", { name: copy.item(1), exact: true }).press("Enter");
+    const saved = list.getByRole("status").filter({ hasText: EDITING.saved });
+    await expect(saved).toBeVisible();
+    const tip = page.locator('[popover="manual"]:popover-open');
+    await expect(tip).toBeVisible();
+    const [a, b] = [await saved.boundingBox(), await tip.boundingBox()];
+    if (a === null || b === null) throw new Error("both are drawn");
+    const isApart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+    expect(isApart, JSON.stringify({ saved: a, tip: b })).toBe(true);
+  });
+}
+
 test("moves an item and takes one off, each sent at once", async ({ page }) => {
   await open(page, { "POST /api/job-sheet/checklists/{visit_type}": json(JOB_SHEET) });
   const list = checklist(page);

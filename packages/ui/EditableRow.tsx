@@ -240,7 +240,7 @@ function ReadingRow(props: {
       over={props.item}
       term={
         <span className={styles.naming}>
-          <span className={styles.name}>
+          <span className={classes(styles.name, props.item && styles.over)}>
             <span>{props.label}</span>
             {props.saved && (
               <InlineMessage tone="saved" className={styles.saved}>

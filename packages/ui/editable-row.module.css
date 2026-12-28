@@ -16,6 +16,17 @@
     column-gap: var(--sp-8);
   }
 
+  /* Over its value it is by the name, clear of the words the pencil shows as it takes the keyboard back. */
+  .over {
+    justify-content: flex-start;
+  }
+
+  @container fact (width < 18.66em) {
+    .name {
+      justify-content: flex-start;
+    }
+  }
+
   .name .saved {
     margin: 0;
     line-height: var(--lh-100);
