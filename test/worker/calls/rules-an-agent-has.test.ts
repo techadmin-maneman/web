@@ -66,6 +66,12 @@ it("have a caller passed on only while the number set is the one it has", async 
   expect([await canPassToCare(env.DB, "sparrow"), await sent()]).toMatchObject([true, { care_number: OTHER }]);
 });
 
+it("have nobody passed on by the rules another provider's agent, or another kind's, was sent", async () => {
+  expect(await canPassToCare(env.DB, "finch")).toBe(false);
+  await env.DB.prepare("UPDATE call_agents SET kind_id = 'service_due'").run();
+  expect(await canPassToCare(env.DB, "sparrow")).toBe(false);
+});
+
 it("are in doubt where the answer to their going live is lost, whatever is set meanwhile", async () => {
   await sets(OTHER);
   line.fails = (step) => (step === "live" ? "lost" : null);
@@ -76,6 +82,12 @@ it("are in doubt where the answer to their going live is lost, whatever is set m
   line.fails = () => null;
   await keep(25);
   expect(await canPassToCare(env.DB, "sparrow")).toBe(true);
+});
+
+it("go with the agent where it was deleted at the provider", async () => {
+  line.agents.clear();
+  expect((await checkAgents(keeping(24 * 60), null)).found).toEqual([{ kind: TO_US, found: "gone" }]);
+  expect(await sent()).toBeNull();
 });
 
 it("are what the daily look holds it against, where they changed since and it was not sent again", async () => {

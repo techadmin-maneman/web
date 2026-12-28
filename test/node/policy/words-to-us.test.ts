@@ -33,6 +33,12 @@ it("is told what to find out in its own words, as no call brings it a script or 
   expect(text).toMatch(/# Who is calling\n[^]*<about>$/);
 });
 
+it("is told of nothing to find out where its kind finds out nothing", () => {
+  const made = agentOf("calls_to_us", { ...SHAPE, finds: [] }, [], CALL_RULES);
+  if (made.state !== "made") throw new Error(made.state);
+  expect(textOf(made.spec)).not.toContain("# What to find out");
+});
+
 it("is told to say no price, whichever files its kind uses", () => {
   expect(textOf(specOf())).toMatch(/say no price and no range: the technician tells them at the demo/);
 });

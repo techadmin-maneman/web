@@ -52,12 +52,17 @@ interface Asks {
   readonly db?: D1Database;
 }
 const alerts: string[] = [];
+const closed: string[] = [];
 async function asks({ from, token = TOKEN, address = ITS_ADDRESS, agent = "our-agent", at, isOn = true, db }: Asks) {
   const deps = fakeDependencies({
     now: () => (at === undefined ? NOW : new Date(at)),
     calling: make().provider,
     alertOnce: ({ key }) => {
       alerts.push(key);
+      return Promise.resolve();
+    },
+    resolveAlert: (...keys) => {
+      closed.push(...keys);
       return Promise.resolve();
     },
   });
@@ -151,6 +156,21 @@ it("writes a call down once, however often it is asked about", async () => {
   await asks({ from: MOBILE });
   await asks({ from: MOBILE });
   expect(await written()).toHaveLength(1);
+  // Read first once most are over, two minutes from now.
+  expect(await env.DB.prepare("SELECT ask_at FROM calls_to_us").first("ask_at")).toBe(ago(-120));
+});
+
+it("reads a number whose plus came as a space, as one left as it is in an address does", async () => {
+  expect((await asks({ from: MOBILE.replace("+", " ") })).said.first_name).toBe("Karan");
+  expect(await written()).toMatchObject([{ mobile_e164: MOBILE }]);
+});
+
+it("asks the name of somebody kept without one", async () => {
+  await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
+  const { said } = await asks({ from: MOBILE });
+  expect(said).toMatchObject({ first_name: "(name not known)", space_name: "" });
+  expect(said.about).toMatch(ASKED_FOR_NAME);
+  expect(said.about).not.toMatch(/new to us/);
 });
 
 it("leaves to Care, by no name, a call of somebody erased between the ring and the question", async () => {
@@ -168,6 +188,14 @@ it("leaves to Care, by no name, a call of somebody erased between the ring and t
   expect(rows.results).toEqual([{ maybe_erased: 1, mobile_e164: null }]);
   const people = await env.DB.prepare("SELECT COUNT(*) AS n FROM people WHERE erased_at IS NULL").first("n");
   expect(people).toBe(0);
+});
+
+it("closes the alert for refused questions as one is taken again", async () => {
+  closed.splice(0);
+  await asks({ from: MOBILE, token: "another-token-of-thirty-two-characters" });
+  expect(closed).toEqual([]);
+  await asks({ from: MOBILE });
+  expect(closed).toContain("webhook_refused:calls");
 });
 
 describe("anybody else", () => {
@@ -189,6 +217,7 @@ describe("anybody else", () => {
   it("is not there until a token is set, and is told nothing by a question that names no agent", async () => {
     expect((await asks({ from: MOBILE, isOn: false })).status).toBe(404);
     expect((await asks({ from: MOBILE, agent: "" })).said).toEqual(NOTHING_KNOWN);
+    expect(JSON.stringify(logs.lines())).toContain("callers_hook_unreadable");
     expect(await written()).toEqual([]);
   });
 
@@ -196,6 +225,15 @@ describe("anybody else", () => {
     const { said } = await asks({ from: MOBILE, agent: "somebody-elses" });
     expect(said.about).toMatch(/^We could not look up who is calling/);
     expect(JSON.stringify(said)).not.toContain("Karan");
+    expect(await written()).toEqual([]);
+  });
+
+  it.each([
+    ["another kind", "UPDATE call_agents SET kind_id = 'demo_booking'"],
+    ["another provider", "UPDATE call_agents SET provider = 'sparrow'"],
+  ])("learns nothing of anybody by an agent of %s", async (_, sql) => {
+    await run(sql);
+    expect((await asks({ from: MOBILE })).said).toEqual(NOTHING_KNOWN);
     expect(await written()).toEqual([]);
   });
 
@@ -275,8 +313,11 @@ describe("where the database is slow", () => {
     await done;
   });
 
-  it("is answered by the route before the provider stops waiting, with every name its words use", async () => {
-    const { db, letGo } = heldAt("FROM people p");
+  it.each([
+    ["the caller", "FROM people p"],
+    ["how often it was asked", "counters"],
+  ])("is answered by the route before the provider stops waiting, while %s is read", async (_, named) => {
+    const { db, letGo } = heldAt(named);
     const app = appFor("local", fakeDependencies({ now: () => NOW, calling: make().provider }), { calling: SETTINGS });
     const after: Promise<unknown>[] = [];
     const context = {
@@ -303,6 +344,11 @@ describe("where the database is slow", () => {
       expect(Object.values(said).every((each) => typeof each === "string")).toBe(true);
     },
   );
+
+  it("is told as ever where how often it was asked cannot be counted", async () => {
+    const { said } = await asks({ from: MOBILE, db: heldAt("counters", true).db });
+    expect(said.first_name).toBe("Karan");
+  });
 
   it("answers and says why in the log where a read fails", async () => {
     const { db } = heldAt("FROM people p", true);

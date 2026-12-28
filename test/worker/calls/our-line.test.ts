@@ -101,8 +101,19 @@ describe("the number ops set", () => {
     expect(answeredBy()[BEFORE]).toBe("our-agent");
   });
 
-  it("waits for its agent to be live", async () => {
-    await run("UPDATE call_agents SET live_version = NULL");
+  it("waits for the next look where its agent went as it was linked, the one before it still answered", async () => {
+    await keeps(BEFORE);
+    const keeper = { ...account.keeper, link: () => Promise.resolve({ state: "gone" } as const) };
+    expect(await keepLine({ db: env.DB, keeper, budget: createCallBudget(25), wanted: LINE })).toBe("later");
+    expect(answeredBy()).toEqual({ [LINE]: null, [BEFORE]: "our-agent" });
+  });
+
+  it.each([
+    ["is not live", "UPDATE call_agents SET live_version = NULL"],
+    ["is of another kind", "UPDATE call_agents SET kind_id = 'demo_booking'"],
+    ["is another provider's", "UPDATE call_agents SET provider = 'finch'"],
+  ])("is linked to none where the agent there is %s", async (_, sql) => {
+    await run(sql);
     expect(await keeps(LINE)).toBeNull();
     expect(account.asked).toEqual([]);
   });
@@ -212,6 +223,7 @@ describe("the agent at Bolna", () => {
       answers["GET /v3/agent/agent-1"] = { ...live, ingest_source_config: { ...asked, source_auth_token: token } };
       expect(await agents.edited("agent-1", specOf(CARE))).toEqual({ state: "done", value: [] });
     }
+    expect(JSON.stringify(logs.lines())).not.toContain("call_agent_settings_not_given");
   });
 
   it("is found out where somebody has it ask or pass callers elsewhere, with no number or token kept of it", async () => {
