@@ -9,7 +9,7 @@ export interface Saying {
   readonly words: string;
   /** What failed is an alert, stays longer, and has a warning's icon. */
   readonly tone?: "done" | "failed" | undefined;
-  /** Puts it back, once: null when it has, or why it could not. It never rejects. */
+  /** Puts it back, once: null when it has, or why it could not. Drawn only where the app gives `Messages` its `undoes`. */
   readonly undo?: (() => Promise<string | null>) | undefined;
   /** Try again, for what failed. */
   readonly again?: (() => void) | undefined;
