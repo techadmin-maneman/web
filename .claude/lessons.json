@@ -9420,7 +9420,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "a no said in a request that comes to nothing else (refused, needs more, already done), or by someone who had never answered: kept all the same, and standing over a yes said before it that lands after it",
+   "text": "a no said in a request that comes to nothing else (refused, needs more, already done), or by someone who had never answered or had refused before: kept all the same, dated when it was said, and standing over a yes said before it that lands after it",
    "source": "55b round 1, logic and security FAIL",
    "added": "2026-12-28",
    "ref": "test/worker/calls/booking-on-a-call.test.ts",

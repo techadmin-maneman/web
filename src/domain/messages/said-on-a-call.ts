@@ -18,15 +18,13 @@ interface Said {
 }
 
 /**
- * Their no, which takes back a yes they gave elsewhere and is kept where they had said nothing: a yes sent before it that
- * lands after it does not stand over it.
+ * Their no, a row of its own each time it is said, whatever stood before: a yes said before it that lands after it is
+ * dated before it, and so never stands over it.
  */
 export function refusedOnCall(db: D1Database, { personId, requestId, now }: Said): D1PreparedStatement[] {
   const no = { personId, purposes: [], source: "on_call", ipHash: null, requestId, now } as const;
-  return (["if_granted", "if_unanswered"] as const).flatMap((rule) => {
-    const { consent, audit } = withdrawalStatements(db, no, "whatsapp_visits", rule);
-    return [consent.statement, audit];
-  });
+  const { consent, audit } = withdrawalStatements(db, no, "whatsapp_visits", "always");
+  return [consent.statement, audit];
 }
 
 export const agreedOnCall = (db: D1Database, { personId, now }: Said): D1PreparedStatement =>

@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IMRAN, SANDEEP, technician, visit } from "../booking/client-booking-fixtures.ts";
-import { aHold, anOutcome, aPerson } from "../fixtures/index.ts";
+import { aConsent, aHold, anOutcome, aPerson } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, type By, CARE, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
@@ -226,13 +226,13 @@ describe("a no to messages", () => {
   it.each([
     ["somebody new", NEW],
     ["somebody who never said", undefined],
-  ])("is kept once, with its entry, for %s", async (_what, from) => {
+  ])("is kept each time it is said, with its entry, for %s", async (_what, from) => {
     const reference = await rings(from);
     const no = { name: "Vikram", messages: false };
     expect(await books(reference, no)).toMatchObject({ answer: "booked", messages: "no" });
     await books(reference, no);
-    expect(await agreed()).toEqual([NO]);
-    expect(await count("audit_log WHERE action = 'consent.switch'")).toBe(1);
+    expect(await agreed()).toEqual([NO, NO]);
+    expect(await count("audit_log WHERE action = 'consent.switch'")).toBe(2);
   });
 
   it.each([
@@ -253,7 +253,12 @@ describe("a no to messages", () => {
     expect((await agreed()).at(-1)).toEqual(NO);
   });
 
-  it("stands over a yes said before it that lands after it", async () => {
+  it.each([
+    ["had never answered", null],
+    ["had refused before", 0],
+    ["had agreed before", 1],
+  ])("stands over a yes said before it that lands after it, where they %s", async (_what, before) => {
+    if (before !== null) await aConsent(PERSON, { granted: before, created_at: "2026-09-01T06:00:00.000Z" });
     const reference = await rings();
     const slow = heldAt("trim(name)");
     const yes = books(reference, { messages: true }, { db: slow.db });
