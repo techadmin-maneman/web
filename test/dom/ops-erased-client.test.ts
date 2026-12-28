@@ -160,7 +160,9 @@ const buttonNamed = (name: string) =>
 
 describe("an erased client’s page", () => {
   it("says when they were erased, and keeps their visits and money, with nothing to call or message", async () => {
-    await show(createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => undefined }));
+    await show(
+      createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => Promise.resolve() }),
+    );
 
     expect(plain(page.querySelector("h2")?.textContent)).toBe("Erased client");
     expect(plain(page.textContent)).toContain("Erased on 2 Oct 2026.");
@@ -172,7 +174,9 @@ describe("an erased client’s page", () => {
   });
 
   it("lets ops cancel a visit still to come, as erasing despite one promised", async () => {
-    await show(createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => undefined }));
+    await show(
+      createElement(ErasedRecord, { record: ERASED, onCode: () => undefined, onChanged: () => Promise.resolve() }),
+    );
 
     expect(buttonNamed("Cancel")).toBeDefined();
   });
