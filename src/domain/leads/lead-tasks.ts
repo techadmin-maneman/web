@@ -21,6 +21,21 @@ const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v
   AND v.deleted_at IS NULL AND ${statusIn("v.status", VISIT_LIVE)})`;
 
 /**
+ * That a follow-up the lead `person` asked for on a call that ended `said` would be on the board: no visit is to come, and
+ * since the call nobody marked them lost or set a follow-up, but by a call of theirs, which the later of the two settles.
+ */
+export const followUpSeenSql = (person: string, said: string): string => `(NOT ${BOOKED(person)}
+  AND NOT EXISTS (SELECT 1 FROM person_attribution gone WHERE gone.person_id = ${person} AND gone.lost_reason IS NOT NULL
+    AND gone.lost_at > ${said})
+  AND NOT EXISTS (SELECT 1 FROM lead_follow_ups other WHERE other.person_id = ${person} AND other.set_at >= ${said}
+    AND NOT (other.set_by = 'system' AND other.why = 'contact')))`;
+export const isFollowUpSeen = async (db: D1Database, personId: string, said: Date): Promise<boolean> =>
+  (await db
+    .prepare(`SELECT ${followUpSeenSql("?1", "?2")} AS so`)
+    .bind(personId, said.toISOString())
+    .first("so")) === 1;
+
+/**
  * Those who left their details or first wrote to us from ?1 on and are owed a call, with no visit to come; each time they come back is its own
  * task. One who asked for a consultation has a task of their own.
  */

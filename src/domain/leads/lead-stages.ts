@@ -35,7 +35,7 @@ interface LostChange {
  * askedNotSql is read. It stands though the loss is taken back, until they agree again.
  */
 const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostChange): D1PreparedStatement[] => [
-  notContactable(db, personId),
+  notContactable(db, personId, now),
   ...toldToStop(db, { personId, source: "told_staff", staff: actor, requestId, now }),
 ];
 

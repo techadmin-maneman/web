@@ -17,6 +17,16 @@ export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM pe
     AND (asked.lost_no_contact = 1 OR asked.calls_stopped_at IS NOT NULL))`;
 
 /**
+ * That the person whose ID `person` is has agreed to be contacted since `at`, by what stands over a stop: a form that
+ * proves the number, a code for it, or a visit they booked in the app themselves.
+ */
+export const agreedSinceSql = (person: string, at: string): string => `(EXISTS (SELECT 1 FROM consents again
+    WHERE again.person_id = ${person} AND again.granted = 1 AND again.source = 'whatsapp_booking' AND again.created_at > ${at})
+  OR EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${person} AND proved.number_proved_at > ${at})
+  OR EXISTS (SELECT 1 FROM slot_holds booked WHERE booked.person_id = ${person} AND booked.confirmed_at > ${at}
+    AND booked.state <> 'released' AND booked.moves_appointment_id IS NULL AND booked.booked_from = 'app'))`;
+
+/**
  * That a stop the person whose ID `person` is said on a call stands over their yes to messages about their visits, given
  * before it: all but what is about a visit booked, or that they are owed, is stopped (src/config/message-kinds.ts). A yes
  * typed with a number nobody had proved is not theirs to go by, as anyone may type it.
