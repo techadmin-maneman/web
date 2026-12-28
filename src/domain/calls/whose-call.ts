@@ -8,7 +8,7 @@ import { versionShapes } from "./call-kinds.ts";
 import { isStaffs } from "./settling-calls.ts";
 
 /** Longer than any call goes on: an agent ends one at ten minutes. */
-const LIVE_FOR_MS = 30 * MINUTE_MS;
+export const LIVE_FOR_MS = 30 * MINUTE_MS;
 
 /** A call to us has no tries, and ours are counted from 1. */
 const TO_US = 0;
@@ -20,6 +20,10 @@ export interface LiveCall {
   readonly id: string;
   /** Null for somebody on no record of ours yet. */
   readonly personId: string | null;
+  /** When it began, as our own record has it. */
+  readonly began: Date;
+  /** The number a call to us is from; null for one we placed. */
+  readonly mobileE164: string | null;
   /** What its kind may book. */
   readonly books: CallKindShape["books"];
 }
@@ -28,17 +32,20 @@ interface Row {
   readonly person_id: string | null;
   readonly kind: string | null;
   readonly version: number | null;
+  readonly began: string;
+  readonly mobile_e164: string | null;
 }
 
 /** One we placed, by that very try. */
-const PLACED = `SELECT c.person_id, c.kind_id AS kind, c.kind_version AS version
+const PLACED = `SELECT c.person_id, c.kind_id AS kind, c.kind_version AS version,
+    c.placed_at AS began, NULL AS mobile_e164
   FROM calls c JOIN people p ON p.id = c.person_id
   WHERE c.id = ?1 AND c.provider = ?2 AND c.tries = ?4 AND c.made_to_us = 0 AND c.state IN ('placing', 'placed')
     AND c.placed_at > ?3 AND c.number_left_at IS NULL AND p.erased_at IS NULL`;
 
 /** One made to us that is not settled, nor left to Care since. */
 const MADE_TO_US = `SELECT mobile_e164, maybe_erased, '${ANSWERS_OUR_LINE}' AS kind, kind_version AS version,
-    (SELECT p.id FROM people p WHERE p.id = ${standingRecordSql(personOfNumberSql("h.mobile_e164"))}
+    COALESCE(began_at, heard_at) AS began, (SELECT p.id FROM people p WHERE p.id = ${standingRecordSql(personOfNumberSql("h.mobile_e164"))}
        AND p.erased_at IS NULL) AS person_id
   FROM calls_to_us h
   WHERE id = ?1 AND provider = ?2 AND settled_at IS NULL AND heard_at > ?3 AND mobile_e164 IS NOT NULL
@@ -70,7 +77,7 @@ export async function liveCall(
           .bind(...values, Number(tried))
           .first<Row>();
   if (row === null) return null;
-  const { kind, version } = row;
+  const { kind, version, began, mobile_e164: mobileE164 } = row;
   const [held] = kind === null || version === null ? [] : await versionShapes(db, [{ kind, version }]);
-  return { id, personId: row.person_id, books: held?.shape.books ?? "none" };
+  return { id, personId: row.person_id, began: new Date(began), mobileE164, books: held?.shape.books ?? "none" };
 }

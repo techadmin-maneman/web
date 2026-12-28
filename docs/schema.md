@@ -103,7 +103,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [call_tries](#call_tries): Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
 - [calls](#calls): Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
-- [calls_to_us](#calls_to_us): Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
+- [calls_to_us](#calls_to_us): Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID, and when a caller on no record said no to messages, for some days, so that it is never kept twice (ADR 0470, ADR 0475).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -1052,9 +1052,9 @@ Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_ca
 
 ## calls_to_us
 
-Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
+Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID, and when a caller on no record said no to messages, for some days, so that it is never kept twice (ADR 0470, ADR 0475).
 
-Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`.
+Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`, `0341_the_call_a_visit_was_booked_on.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1069,6 +1069,7 @@ Made by `0338_calls_to_us.sql`; changed by `0339_when_a_call_to_us_began.sql`.
 | `settled_at` | TEXT | yes |  |  |  |
 | `maybe_erased` | INTEGER | no | `0` |  | 1 where somebody was erased while no number was known for it, so that it may be theirs: it makes nobody new. Once it is settled, 1 only where it was left to Care, with nothing of what was said: for that, or as nobody could read it and no number was known, or it could not be written for days. |
 | `began_at` | TEXT | yes |  |  | As the provider lists it; NULL for one found by a release that did not keep it, which goes by heard_at. |
+| `no_messages_at` | TEXT | yes |  |  | When somebody we had no record of last said no, on this call, to messages about a visit: theirs once they are on record. |
 
 Indexes:
 
@@ -4794,7 +4795,7 @@ Made by `0302_add_ons.sql`.
 
 A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 
-Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0304_advance_links.sql`, `0317_flow_places.sql`.
+Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0304_advance_links.sql`, `0317_flow_places.sql`, `0341_the_call_a_visit_was_booked_on.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4851,12 +4852,14 @@ Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_chan
 | `technician_chosen` | INTEGER | no | `0` |  | A technician ops chose when booking in the console: the visit is booked fixed with them, never a draft the re-plan may give another. |
 | `booked_from` | TEXT | yes |  |  | Migration number: 0265 contract: docs/decisions/0376-booking-inside-whatsapp.md slot_holds.booked_from gains 'whatsapp', swapped in place as 0120 did for leads.source; no index reads it. backfill: under 2,000 holds on either database, one write each. |
 | `advance_link_id` | TEXT | yes |  | → `advance_links.id` | The kept advance a first fit's hold is priced net of, so booking it takes that advance off the fit. |
+| `call_id` | TEXT | yes |  |  | The call a demo was booked on (docs/decisions/0475-a-demo-booked-on-a-call.md): the ID of one we placed, or of one made to us, which is no row of `calls` until it is settled. NULL for every other hold. |
 
 Indexes:
 
 - `slot_holds_by_appointment`: on (`appointment_id`), where `appointment_id IS NOT NULL`
 - `slot_holds_by_payment_link`: unique on (`payment_link_id`), where `payment_link_id IS NOT NULL`
 - `slot_holds_by_person`: on (`person_id`, `created_at`)
+- `slot_holds_call`: on (`call_id`), where `call_id IS NOT NULL`
 - `slot_holds_confirmed`: on (`queued_at`), where `state = 'held' AND confirmed_at IS NOT NULL`
 - `slot_holds_confirmed_by_person`: on (`person_id`), where `state = 'held' AND confirmed_at IS NOT NULL`
 - `slot_holds_held`: on (`expires_at`), where `state = 'held'`

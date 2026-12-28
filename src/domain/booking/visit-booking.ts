@@ -323,6 +323,8 @@ export async function linkClosesAt(
 interface BookedBy {
   readonly actor: AuditActor;
   readonly requestId: string;
+  /** The call the assistant booked it on. */
+  readonly call?: string;
 }
 
 /** A hold being made for a sale, and who made it. */
@@ -350,6 +352,7 @@ function bookingAudit(db: D1Database, booked: Booked, now: Date): D1PreparedStat
     detail.covers = sale.covers.id;
     detail.covers_why = sale.covers.why;
   }
+  if (by.call !== undefined) detail.call = by.call;
   const typedAt = sale.code?.typedAt ?? null;
   if (typedAt !== null) detail.code_typed_at = typedAt.toISOString();
   const entry = {
@@ -412,6 +415,8 @@ export async function holdForSale({
     readonly by: BookedBy;
     /** Google, to check the drives either side of the start; null where the routes provider is off. */
     readonly drives?: DriveCheck | null;
+    /** On a call: the pincode said, for whoever has no address, and what they agreed to on it, written with the hold. */
+    readonly onCall?: { readonly pincode: string; readonly alongside: readonly D1PreparedStatement[] };
   };
   now: Date;
 }): Promise<Hold | null> {
@@ -431,7 +436,8 @@ export async function holdForSale({
       addOns: asked.oneVisit ? sale.addOns : soldAddOns(sale.addOns, sale.price),
       lateFee: sale.lateFee,
       terms: sale.terms,
-      pincode: address?.pincode ?? null,
+      pincode: address?.pincode ?? hold.onCall?.pincode ?? null,
+      ...(hold.by.call === undefined ? {} : { callId: hold.by.call }),
       useCredit: sale.pays === "credit",
       oneVisit: asked.oneVisit,
       from: "ops",
@@ -443,6 +449,7 @@ export async function holdForSale({
         ...(sale.code === null ? [] : [codeUse({ db, asked, code: sale.code, holdId, by: hold.by, now })]),
         ...remakeClosing(db, sale, hold.by, now),
         bookingAudit(db, { asked, sale, holdId, by: hold.by }, now),
+        ...(hold.onCall?.alongside ?? []),
       ],
     },
     now,

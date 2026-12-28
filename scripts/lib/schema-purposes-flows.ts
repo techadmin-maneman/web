@@ -21,7 +21,7 @@ export const FLOW_PURPOSES = {
   calls:
     "Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).",
   calls_to_us:
-    "Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).",
+    "Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID, and when a caller on no record said no to messages, for some days, so that it is never kept twice (ADR 0470, ADR 0475).",
   call_rules:
     "What ops set for the calls made to us: whom one is passed to, the number the assistant answers, and what it says while Care are away (ADR 0470).",
   call_stops:

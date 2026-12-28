@@ -12,7 +12,7 @@ import { signToken, verifyToken, type SigningSecret } from "../../lib/signed-tok
 import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePurpose } from "../../policy/consents.ts";
 import { stopCalls } from "./call-stops.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
-import { recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
+import { type ConsentAnswer, recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
 import { queueMessage } from "./queued-messages.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
@@ -63,27 +63,30 @@ interface Withdrawal {
   readonly ipHash: string | null;
   readonly requestId: string | null;
   readonly now: Date;
+  /** When they said it, where that is not now. */
+  readonly givenAt?: ConsentAnswer["givenAt"];
 }
 
 /**
  * One purpose's no and its audit entry, each written under the rule given: a withdrawal only while the person still
- * gives it; a STOP's no to a purpose only while they have said nothing on it.
+ * gives it; a STOP's no to a purpose only while they have said nothing on it; one said on a call each time, to whichever
+ * record stands for them by then.
  */
-function withdrawalStatements(
+export function withdrawalStatements(
   db: D1Database,
   withdrawal: Withdrawal,
   purpose: MessagePurpose,
-  rule: Extract<ConsentRule, "if_granted" | "if_undecided" | "if_unanswered"> = "if_granted",
+  rule: Extract<ConsentRule, "each_time" | "if_granted" | "if_undecided" | "if_unanswered"> = "if_granted",
 ) {
   const consent = recordConsent(db, {
-    person: { id: withdrawal.personId },
+    person: rule === "each_time" ? { standing: withdrawal.personId } : { id: withdrawal.personId },
     purpose,
     granted: false,
     notice: WITHDRAWAL_NOTICE,
     source: withdrawal.source,
     rule,
     ipHash: withdrawal.ipHash,
-    givenAt: withdrawal.now.toISOString(),
+    givenAt: withdrawal.givenAt ?? withdrawal.now.toISOString(),
   });
   const audit = auditStatementIfWritten(
     db,

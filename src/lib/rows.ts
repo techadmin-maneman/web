@@ -417,6 +417,7 @@ export interface Rows {
     readonly settled_at: string | null;
     readonly maybe_erased: number;
     readonly began_at: string | null;
+    readonly no_messages_at: string | null;
   };
   readonly campaign_links: {
     readonly id: string;
@@ -2330,6 +2331,7 @@ export interface Rows {
     readonly technician_chosen: number;
     readonly booked_from: string | null;
     readonly advance_link_id: string | null;
+    readonly call_id: string | null;
   };
   readonly slot_times: {
     readonly id: string;

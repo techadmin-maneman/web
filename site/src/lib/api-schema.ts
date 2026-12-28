@@ -4687,29 +4687,88 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (the visit they have to come) say why there are none. not_yet: too late to say. call_care: pass them to Care */
+                /** @description times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            answer: "times" | "not_free" | "no_times" | "need_pincode" | "not_served" | "has_visit" | "not_yet" | "call_care";
-                            times?: {
-                                /** Format: date */
-                                day: string;
-                                time: string;
-                                said: string;
-                            }[];
-                            visit?: {
-                                /** Format: date */
-                                day: string;
-                                time: string;
-                                said: string;
+                        "application/json": components["schemas"]["AnswerOnCall"];
+                    };
+                };
+                /** @description unauthorized: the token is wrong, or it came from another address */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unauthorized";
+                            } & {
+                                [key: string]: unknown;
                             };
-                            area?: string | null;
-                        };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hooks/calls/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The calling provider asks for a demo to be booked, during a call
+         * @description As for the free times. The body is { reference, day, time, pincode?, name?, messages? }: the start they said yes to, and messages true or false only where they answered whether we may message them. Asked again it books no second.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnswerOnCall"];
                     };
                 };
                 /** @description unauthorized: the token is wrong, or it came from another address */
@@ -5405,6 +5464,21 @@ export interface components {
         UsageKeyCheck: {
             /** @example 3f2a9c0b7d4e1f6a8b5c2d9e0f1a7b3c */
             key: string;
+        };
+        AnswerOnCall: {
+            /** @enum {string} */
+            answer: "times" | "not_free" | "no_times" | "need_pincode" | "not_served" | "has_visit" | "not_yet" | "call_care" | "booked" | "need_name";
+            times?: components["schemas"]["TimeSaidOnCall"][];
+            visit?: components["schemas"]["TimeSaidOnCall"];
+            area?: string | null;
+            /** @enum {string} */
+            messages?: "yes" | "no";
+        };
+        TimeSaidOnCall: {
+            /** Format: date */
+            day: string;
+            time: string;
+            said: string;
         };
     };
     responses: never;

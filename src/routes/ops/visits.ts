@@ -15,7 +15,7 @@ import type { Context } from "hono";
 import { BOOKING_DAYS, BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { freeTechnicians } from "../../domain/booking/availability.ts";
-import { confirmUnpaid } from "../../domain/booking/bookings.ts";
+import { confirmUnpaid, notConfirmed } from "../../domain/booking/bookings.ts";
 import { giveBack } from "../../domain/booking/give-back.ts";
 import { holdDraft } from "../../domain/booking/allotment-lock.ts";
 import { visitOfHold } from "../../domain/booking/booked-hold.ts";
@@ -441,8 +441,8 @@ export function registerOpsVisits(app: App): void {
     }
 
     if (!(await confirmUnpaid(db, hold.id, now, typedName?.keptWith(hold.id)))) {
-      await letGo(c, hold.id, "credit_spent");
-      return refuse(c, "terms_changed");
+      await letGo(c, hold.id, notConfirmed(asked).reason);
+      return refuse(c, notConfirmed(asked).code);
     }
     await bookHold(c, hold.id).then(recordExits);
     const visitId = await visitOfHold(db, hold.id);

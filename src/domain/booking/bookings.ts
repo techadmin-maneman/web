@@ -15,7 +15,9 @@ import { takesCredit } from "../../policy/referral-reward.ts";
 import { graceEndOf } from "./hold-stages.ts";
 import { retakeSlot } from "./hold-slot.ts";
 import { heldVisitTimes } from "../visits/visit-times.ts";
-import { liveVisitOf } from "./availability.ts";
+import type { VisitType } from "../../config/visit-types.ts";
+import { liveVisitOf, secondDemoSql } from "./availability.ts";
+import { todayStartsOf } from "../visits/visit-begun.ts";
 import { visitMessageOnce, type VisitMessageKind } from "../messages/visit-messages.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import {
@@ -118,8 +120,8 @@ async function tryStartBooking({
 /**
  * Confirms a hold that costs nothing, or that a credit pays for while the client still has one to spend apart from it.
  * A credit hold confirmed already stays so, however often its booking is replayed. False when the hold no longer
- * qualifies: a discount code changed its price, or another booking took the client's last credit. `alongside` is
- * written in the same batch, confirmed or not.
+ * qualifies: a discount code changed its price, another booking took the client's last credit, or it is a demo
+ * and they have one to come by now. `alongside` is written in the same batch, confirmed or not.
  */
 async function confirmFree(
   db: D1Database,
@@ -133,9 +135,10 @@ async function confirmFree(
        WHERE id = ?3 AND (amount = 0 OR pay_at_visit = 1
          OR (use_credit = 1 AND (confirmed_at IS NOT NULL OR ${SPENDABLE_CREDITS} > 0)))
          AND ${holdAdvanceKept("slot_holds")}
+         AND (confirmed_at IS NOT NULL OR NOT ${secondDemoSql("slot_holds", "?4")})
        RETURNING id`,
     )
-    .bind(hold.person_id, now.toISOString(), hold.id);
+    .bind(hold.person_id, now.toISOString(), hold.id, todayStartsOf(now));
   const [confirmed] = await db.batch([confirm, ...alongside]);
   return (confirmed?.results.length ?? 0) > 0;
 }
@@ -155,6 +158,12 @@ export async function confirmUnpaid(
   if (hold?.state !== "held") return false;
   return confirmFree(db, hold, now, alongside);
 }
+
+/** Why such a hold did not qualify, as its audit entry and the answer say it: only a demo or a one visit is one at a time. */
+export const notConfirmed = ({ kind, oneVisit }: { readonly kind: VisitType; readonly oneVisit: boolean }) =>
+  kind === "consultation" || oneVisit
+    ? ({ reason: "already_booked", code: "already_booked" } as const)
+    : ({ reason: "credit_spent", code: "terms_changed" } as const);
 
 /**
  * A free visit given since the hold was made pays for it, as one would have then: the hold takes it while it has no

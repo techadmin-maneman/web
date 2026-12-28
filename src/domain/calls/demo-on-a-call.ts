@@ -21,7 +21,7 @@ const DAYS_LOOKED = 14;
 const MOST_OF_A_DAY = 8;
 
 /** A time as the assistant says it, "Wed 30 Dec, 11:30 am", so that it works out no weekday itself. */
-interface TimeSaid {
+export interface TimeSaid {
   readonly day: string;
   readonly time: string;
   readonly said: string;
@@ -34,21 +34,21 @@ export type TimesAnswer =
   | { readonly answer: "not_served"; readonly area: string | null }
   | { readonly answer: "has_visit"; readonly visit: TimeSaid };
 
-const CARE: TimesAnswer = { answer: "call_care" };
+export const CARE = { answer: "call_care" } as const;
 
-interface Asked {
+export interface Asked {
   readonly db: D1Database;
   readonly now: Date;
   readonly call: LiveCall;
 }
 
-const said = (day: string, time: string, now: Date): TimeSaid => ({
+export const said = (day: string, time: string, now: Date): TimeSaid => ({
   ...{ day, time },
   said: `${daySaid(day, now)}, ${timeOfDay(time)}`,
 });
 
 /** What they need instead of a new demo; null where they may book one. */
-async function insteadOfOne({ db, now }: Asked, personId: string): Promise<TimesAnswer | null> {
+export async function insteadOfOne({ db, now }: Asked, personId: string): Promise<TimesAnswer | null> {
   const [visit, types] = await Promise.all([nextToCome(db, personId, now), bookableTypes(db, personId, now)]);
   if (visit !== null) return { answer: "has_visit", visit: said(indiaDate(visit), indiaTime(visit), now) };
   return types.includes("consultation") ? null : CARE;
@@ -67,6 +67,14 @@ async function placeOf(db: D1Database, personId: string | null, pincodeSaid: str
   return address?.pincode ?? pincodeSaid ?? onRecord;
 }
 
+/** The pincode of a place they may have a demo at, or why there is none. */
+export async function servedPlace({ db, now, call }: Asked, pincodeSaid: string | null): Promise<string | TimesAnswer> {
+  const pincode = await placeOf(db, call.personId, pincodeSaid);
+  if (pincode === null) return { answer: "need_pincode" };
+  const held = await pincodeOf(db, pincode);
+  return takesNewClientsOn(held, indiaDate(now)) ? pincode : { answer: "not_served", area: held?.area ?? null };
+}
+
 interface Free extends Pick<TimeSaid, "day" | "time"> {
   readonly window: BookingWindow;
 }
@@ -74,8 +82,7 @@ interface Free extends Pick<TimeSaid, "day" | "time"> {
 /** Every time free at a place in the days looked through; null where a demo is not free of charge then. */
 async function freeTimes({ db, now, call }: Asked, pincode: string, day: string | null): Promise<Free[] | null> {
   const { opens, last } = bookableRange(now, await readOpsInputs(db, now));
-  const from = day !== null && day > opens ? day : opens;
-  if (from > last) return [];
+  const from = day !== null && day > opens && day <= last ? day : opens;
   const [demo, schedule] = await Promise.all([
     siteVisit(db, { plan: "consultation", date: from, pincode }),
     loadSlotSchedule(db),
@@ -108,19 +115,26 @@ function nextTwo(all: readonly Free[]): readonly Free[] {
   return second === undefined ? [first] : [first, second];
 }
 
+/** What is said of a time that could not be booked: the next two from its day on. */
+export async function notThen(asked: Asked, pincode: string, { day, time }: Partial<TimeSaid>): Promise<TimesAnswer> {
+  const free = await freeTimes(asked, pincode, day ?? null);
+  if (free === null) return CARE;
+  const others = nextTwo(free.filter((each) => each.day !== day || each.time !== time));
+  if (others.length === 0) return { answer: "no_times" };
+  return { answer: "not_free", times: others.map((each) => said(each.day, each.time, asked.now)) };
+}
+
 /** The free times to offer on a call for a demo, of the day they ask for or the next there are. */
 export async function timesOnCall(
   asked: Asked,
   { pincode: pincodeSaid, day }: { readonly pincode: string | null; readonly day: string | null },
 ): Promise<TimesAnswer> {
-  const { db, now, call } = asked;
+  const { now, call } = asked;
   if (call.books !== "demo") return CARE;
   const instead = call.personId === null ? null : await insteadOfOne(asked, call.personId);
   if (instead !== null) return instead;
-  const pincode = await placeOf(db, call.personId, pincodeSaid);
-  if (pincode === null) return { answer: "need_pincode" };
-  const held = await pincodeOf(db, pincode);
-  if (!takesNewClientsOn(held, indiaDate(now))) return { answer: "not_served", area: held?.area ?? null };
+  const pincode = await servedPlace(asked, pincodeSaid);
+  if (typeof pincode !== "string") return pincode;
   const free = await freeTimes(asked, pincode, day);
   if (free === null) return CARE;
   if (free.length === 0) return { answer: "no_times" };

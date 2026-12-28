@@ -6131,78 +6131,95 @@ The calling provider asks who is calling us, before its agent speaks
 
 The calling provider asks for free times for a demo, during a call
 
-**200**: times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (the visit they have to come) say why there are none. not_yet: too late to say. call_care: pass them to Care
+**200**: times: free ones, of the day asked or the next two. not_free: none that day, and the next two. no_times: none in the two weeks looked through. need_pincode, not_served (its area where we know it) and has_visit (their visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care
 
 ```json
 {
-  "type": "object",
-  "properties": {
-    "answer": {
-      "type": "string",
-      "enum": [
-        "times",
-        "not_free",
-        "no_times",
-        "need_pincode",
-        "not_served",
-        "has_visit",
-        "not_yet",
-        "call_care"
-      ]
+  "$ref": "#/components/schemas/AnswerOnCall"
+}
+```
+
+**401**: unauthorized: the token is wrong, or it came from another address
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
     },
-    "times": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date"
-          },
-          "time": {
-            "type": "string"
-          },
-          "said": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "day",
-          "time",
-          "said"
-        ]
-      }
-    },
-    "visit": {
+    {
       "type": "object",
       "properties": {
-        "day": {
-          "type": "string",
-          "format": "date"
-        },
-        "time": {
-          "type": "string"
-        },
-        "said": {
-          "type": "string"
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unauthorized"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
         }
       },
       "required": [
-        "day",
-        "time",
-        "said"
-      ]
-    },
-    "area": {
-      "type": [
-        "string",
-        "null"
-      ]
+        "error"
+      ],
+      "additionalProperties": {}
     }
-  },
-  "required": [
-    "answer"
   ]
+}
+```
+
+**404**: not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/hooks/calls/demo
+
+The calling provider asks for a demo to be booked, during a call
+
+**200**: booked: their visit, and whether a WhatsApp about it can go. not_yet: under way, so never say it is booked. need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since
+
+```json
+{
+  "$ref": "#/components/schemas/AnswerOnCall"
 }
 ```
 
@@ -8886,5 +8903,80 @@ The calling provider asks for free times for a demo, during a call
     "key"
   ],
   "additionalProperties": false
+}
+```
+
+### AnswerOnCall
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "enum": [
+        "times",
+        "not_free",
+        "no_times",
+        "need_pincode",
+        "not_served",
+        "has_visit",
+        "not_yet",
+        "call_care",
+        "booked",
+        "need_name"
+      ]
+    },
+    "times": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TimeSaidOnCall"
+      }
+    },
+    "visit": {
+      "$ref": "#/components/schemas/TimeSaidOnCall"
+    },
+    "area": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "messages": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no"
+      ]
+    }
+  },
+  "required": [
+    "answer"
+  ]
+}
+```
+
+### TimeSaidOnCall
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "day": {
+      "type": "string",
+      "format": "date"
+    },
+    "time": {
+      "type": "string"
+    },
+    "said": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "day",
+    "time",
+    "said"
+  ]
 }
 ```

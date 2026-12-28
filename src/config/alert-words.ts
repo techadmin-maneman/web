@@ -319,7 +319,7 @@ export const ALERT_WORDS = {
     'Look at the call provider\'s status page (runbook, "Calls made to us"): for an hour we have not been able to go ' +
     "through its list of the calls made to us, so the newest calls are not on the console yet.",
   call_lookup_address: () =>
-    'Look at who sent our token (runbook, "Calls made to us"): a question about a call to us came with it from an ' +
+    'Look at who sent our token (runbook, "Calls made to us"): a question about a call came with it from an ' +
     "address the call provider does not name, and was refused.",
   call_agent_found: (a: { readonly kind: string; readonly found: "edited" | "gone" | "twice" }) =>
     ({

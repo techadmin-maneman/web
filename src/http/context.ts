@@ -18,6 +18,8 @@ export type AppEnv = {
   Bindings: Env;
   Variables: {
     requestId: string;
+    /** When the request came in, read before anything is waited for. */
+    cameAt: Date;
     log: Logger;
     config: StaticConfig;
     deps: Dependencies;

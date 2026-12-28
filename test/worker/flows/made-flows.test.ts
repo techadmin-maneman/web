@@ -667,3 +667,38 @@ describe("a flow ops made, on its page", () => {
     expect(await page()).toEqual([1, { day: 1 }]);
   });
 });
+
+describe("a lead dated back, as an earlier call of theirs is read only later", () => {
+  const datedBack = () => run("UPDATE leads SET created_at = ?1", later(-8).toISOString());
+
+  it.each(["every_time", "anew", "once_a_person"])(
+    "starts a flow it is in already no second time, %s",
+    async (often) => {
+      await aFlow("new-lead", [{ event: "number_left", often }]);
+      await leadAt(ONE, later(-2));
+      await looks();
+      await datedBack();
+      await looks(later(1));
+      expect(await runs()).toHaveLength(1);
+      await leadAt(ONE, later(1));
+      await looks(later(2));
+      expect(await runs()).toHaveLength(often === "once_a_person" ? 1 : 2);
+    },
+  );
+
+  it("starts none that took over from the flow it is in", async () => {
+    const starts = [{ event: "number_left", often: "every_time" }];
+    await aFlow("had-them", starts);
+    await leadAt(ONE, later(-2));
+    await looks();
+    await run("UPDATE flows SET is_on = 0");
+    await aFlow("took-over", starts);
+    const had = [
+      { flow: "had-them", event: "number_left", alike: 1, from: later(-10).toISOString(), to: NOW.toISOString() },
+    ];
+    await run("UPDATE flows SET had_by = ?1 WHERE id = 'took-over'", JSON.stringify(had));
+    await datedBack();
+    await looks(later(1));
+    expect(await runs()).toHaveLength(1);
+  });
+});
