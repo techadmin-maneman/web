@@ -300,6 +300,45 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("a value starts on its name's first line where the name takes two, at rest and with Saved", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const panel = await openReward(page, "ops@maneman.in");
+  await panel
+    .getByRole("button", { name: new RegExp(`^${EDITING.change} `) })
+    .first()
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: EDITING.save }).click();
+  await expect(panel.getByRole("status")).toHaveText(EDITING.saved);
+  const apart = await panel.getByRole("status").evaluate((said) => {
+    const row = said.closest<HTMLElement>("[data-roomed]");
+    const [name, value] = [row?.children[0], row?.children[1]];
+    if (!row || !name || !value) throw new Error("Saved stands in no row");
+    const wordsOf = (cell: Element) => {
+      const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+      if (text === null) throw new Error("it has no words");
+      return text;
+    };
+    /** Where each line of some words starts, down the page. */
+    const linesOf = (words: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      return [...new Set([...range.getClientRects()].map((line) => Math.round(line.top)))];
+    };
+    const [named, valued] = [wordsOf(name), wordsOf(value)];
+    row.style.width = "350px";
+    named.nodeValue = "How they first came to hear of us";
+    return ["Google", "A friend who wears one, and then the site"].flatMap((words) => {
+      valued.nodeValue = words;
+      return ["", "none"].map((display) => {
+        (said as HTMLElement).style.display = display;
+        const [first, second] = [linesOf(named), linesOf(valued)];
+        return { name: first.length, value: second.length, apart: (second[0] ?? NaN) - (first[0] ?? NaN) };
+      });
+    });
+  });
+  expect(apart).toEqual([1, 1, 3, 3].map((value) => ({ name: 2, value, apart: 0 })));
+});
+
 test("the way to take a code off stands on the code's line", async ({ page }) => {
   const [coming] = RECORD.visits.upcoming;
   if (coming === undefined) throw new Error("the record has no visit to come");

@@ -11,8 +11,7 @@
   .name {
     display: flex;
     flex-wrap: wrap;
-    /* By the words of "Saved", its last part, and not by its tick. */
-    align-items: last baseline;
+    align-items: baseline;
     justify-content: space-between;
     column-gap: var(--sp-8);
   }
@@ -31,6 +30,11 @@
   .name .saved {
     margin: 0;
     line-height: var(--lh-100);
+  }
+
+  /* Its words set its line, not the tick before them. */
+  .name .saved > * > :last-child {
+    align-self: baseline;
   }
 
   /* Its name with a line beneath it, as how far a target has come. */

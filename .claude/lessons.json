@@ -9298,6 +9298,19 @@
    "added": "2026-12-28",
    "ref": "e2e/calendars.ts",
    "automate": "test"
+  },
+  {
+   "id": "M780",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a rule that lines up a passing state (Saved, a refusal) is put on that state's own part, never on the box that holds the name at rest; the row at rest is then looked at again with a name of two lines, its value of one and of several, each starting on the name's first line",
+   "source": "#1208 round 2",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/alignment.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
