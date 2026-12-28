@@ -100,6 +100,15 @@ it.each(Array.from({ length: 16 }, (_, seed) => seed + 1))(
       if (settled.length > 0) expect(answer).toBe("call_care");
       else expect(own, `${answer} on ${asked.reference}`).toHaveLength(answer === "booked" ? 1 : 0);
       if (answer !== "booked") expect(now).toEqual(before);
+      if (asked.messages === false && settled.length === 0) {
+        const number = from[heard.find(({ id }) => id === call)?.theirs as keyof typeof from] ?? MOBILE;
+        const [last] = await all<{ granted: number }>(
+          `SELECT granted FROM consents WHERE person_id = (SELECT id FROM people WHERE mobile_e164 = ?1)
+             AND purpose = 'whatsapp_visits' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+          number,
+        );
+        expect(last, `a no said with ${answer}`).toEqual({ granted: 0 });
+      }
       if (answer === "has_visit") {
         const theirs = now.map((each) => each.at);
         expect(theirs).toContain(new Date(`${visit?.day ?? ""}T${visit?.time ?? ""}:00+05:30`).toISOString());

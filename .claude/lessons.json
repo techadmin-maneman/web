@@ -9411,6 +9411,20 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/free-times-on-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M788",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a no said in a request that comes to nothing else (refused, needs more, already done), or by someone who had never answered: kept all the same, and standing over a yes said before it that lands after it",
+   "source": "55b round 1, logic and security FAIL",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/booking-on-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }

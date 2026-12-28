@@ -21,8 +21,8 @@ before they hang up, by the rules the console books by, and never twice.
   ([ADR 0471](0471-what-a-call-to-us-comes-to.md)), dated by when the call began. Refused a time, they are a lead all the same.
 - A person has one demo to come, whoever books it. The write that confirms a hold asks for another, as two bookings at one moment
   each find none before it. The site, the app, the console and a call are all refused so.
-- A yes to WhatsApp messages about the visit is kept under a notice of its own, `whatsapp-visits-call-v1`. A no is kept as any
-  withdrawal is, since a yes given elsewhere would send the messages all the same. Not asked changes nothing.
+- A yes to WhatsApp messages about the visit is kept under a notice of its own, `whatsapp-visits-call-v1`. A no is kept as soon
+  as it is said, whatever comes of the time, since a yes given elsewhere would send the messages all the same. Not asked changes nothing.
 
 ## Consequences
 

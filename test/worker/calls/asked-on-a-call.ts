@@ -69,6 +69,7 @@ export interface By {
   readonly address?: string;
   readonly isOn?: boolean;
   readonly db?: D1Database;
+  readonly now?: Date;
 }
 /** What the CRM is told of. */
 export const crm = fakeQueue();
@@ -76,10 +77,10 @@ export const alerts: string[] = [];
 export async function asksWith(
   what: "times" | "demo",
   body: string,
-  { token = TOKEN, address = ITS_ADDRESS, isOn = true, db }: By = {},
+  { token = TOKEN, address = ITS_ADDRESS, isOn = true, db, now = NOW }: By = {},
 ) {
   const deps = fakeDependencies({
-    now: () => NOW,
+    now: () => now,
     calling: make().provider,
     alertOnce: ({ key }) => {
       alerts.push(key);

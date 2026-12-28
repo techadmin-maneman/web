@@ -8,7 +8,7 @@ import { aHold, anOutcome, aPerson } from "../fixtures/index.ts";
 import { savedAddress } from "../helpers.ts";
 import { type Answer, asksWith, type By, CARE, calls, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
-import { PERSON, run } from "./someone-to-call.ts";
+import { NOW, PERSON, run } from "./someone-to-call.ts";
 
 const AT = { day: FRIDAY, time: "11:30", pincode: SERVED };
 const FRIDAY_AT = "2026-10-09T06:00:00.000Z";
@@ -217,6 +217,50 @@ describe("messages about the visit", () => {
     expect(await books(reference, { messages: "None" })).toMatchObject({ answer: "booked", messages: "yes" });
     expect(await books(reference, { messages: false })).toMatchObject({ answer: "booked", messages: "no" });
     expect((await agreed()).at(-1)).toEqual({ granted: 0, notice_version: "withdrawal", source: "on_call" });
+  });
+});
+
+describe("a no to messages", () => {
+  const NO = { granted: 0, notice_version: "withdrawal", source: "on_call" };
+
+  it.each([
+    ["somebody new", NEW],
+    ["somebody who never said", undefined],
+  ])("is kept once, with its entry, for %s", async (_what, from) => {
+    const reference = await rings(from);
+    const no = { name: "Vikram", messages: false };
+    expect(await books(reference, no)).toMatchObject({ answer: "booked", messages: "no" });
+    await books(reference, no);
+    expect(await agreed()).toEqual([NO]);
+    expect(await count("audit_log WHERE action = 'consent.switch'")).toBe(1);
+  });
+
+  it.each([
+    ["the time is not free", { time: "11:07" }, "not_free"],
+    ["there is no pincode", { pincode: "" }, "need_pincode"],
+  ])("stands where %s, and for the visit booked after it", async (_what, more, answer) => {
+    await agreedElsewhere();
+    const reference = await rings();
+    expect((await books(reference, { ...more, messages: false })).answer).toBe(answer);
+    expect(await books(reference)).toMatchObject({ answer: "booked", messages: "no" });
+    expect((await agreed()).at(-1)).toEqual(NO);
+  });
+
+  it("stands where they have a visit already", async () => {
+    await agreedElsewhere();
+    await visit(PERSON, "consultation", "scheduled", FRIDAY_AT, IMRAN);
+    expect((await books(await rings(), { messages: false })).answer).toBe("has_visit");
+    expect((await agreed()).at(-1)).toEqual(NO);
+  });
+
+  it("stands over a yes said before it that lands after it", async () => {
+    const reference = await rings();
+    const slow = heldAt("trim(name)");
+    const yes = books(reference, { messages: true }, { db: slow.db });
+    const no = await books(reference, { messages: false }, { now: new Date(NOW.getTime() + 1000) });
+    expect(no).toMatchObject({ answer: "booked", messages: "no" });
+    slow.letGo(undefined);
+    expect(await yes).toMatchObject({ answer: "booked", messages: "no" });
   });
 });
 

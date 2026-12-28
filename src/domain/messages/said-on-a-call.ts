@@ -11,26 +11,26 @@ export type Messages = "yes" | "no";
 export const visitMessagesAgreed = (db: D1Database, personId: string): Promise<boolean> =>
   consentGiven(db, personId, "whatsapp_visits");
 
-/** The writes of what they said. A no takes back a yes they gave elsewhere; nothing said changes nothing. */
-export function saidOfMessages(
-  db: D1Database,
-  said: {
-    readonly personId: string;
-    readonly messages: Messages | null;
-    readonly requestId: string;
-    readonly now: Date;
-  },
-): D1PreparedStatement[] {
-  const { personId, messages, requestId, now } = said;
-  if (messages === null) return [];
-  if (messages === "no") {
-    const withdrawal = { personId, purposes: [], source: "on_call", ipHash: null, requestId, now } as const;
-    const { consent, audit } = withdrawalStatements(db, withdrawal, "whatsapp_visits");
+interface Said {
+  readonly personId: string;
+  readonly requestId: string;
+  readonly now: Date;
+}
+
+/**
+ * Their no, which takes back a yes they gave elsewhere and is kept where they had said nothing: a yes sent before it that
+ * lands after it does not stand over it.
+ */
+export function refusedOnCall(db: D1Database, { personId, requestId, now }: Said): D1PreparedStatement[] {
+  const no = { personId, purposes: [], source: "on_call", ipHash: null, requestId, now } as const;
+  return (["if_granted", "if_unanswered"] as const).flatMap((rule) => {
+    const { consent, audit } = withdrawalStatements(db, no, "whatsapp_visits", rule);
     return [consent.statement, audit];
-  }
-  const yes = {
+  });
+}
+
+export const agreedOnCall = (db: D1Database, { personId, now }: Said): D1PreparedStatement =>
+  recordConsent(db, {
     ...({ person: { id: personId }, purpose: "whatsapp_visits", granted: true, source: "on_call" } as const),
     ...({ notice: ON_CALL_LINE.version, rule: "if_changed", ipHash: null, givenAt: now.toISOString() } as const),
-  };
-  return [recordConsent(db, yes).statement];
-}
+  }).statement;

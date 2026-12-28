@@ -15,7 +15,7 @@ import { bookableRange, holdForSale, saleFor } from "../booking/visit-booking.ts
 import { nameSaidOnCall } from "../clients/client-names.ts";
 import { pincodeTold } from "../clients/people.ts";
 import { ASSISTANT, leadByCalling } from "../leads/call-lead.ts";
-import { type Messages, saidOfMessages, visitMessagesAgreed } from "../messages/said-on-a-call.ts";
+import { agreedOnCall, type Messages, refusedOnCall, visitMessagesAgreed } from "../messages/said-on-a-call.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import {
   type Asked,
@@ -82,15 +82,14 @@ async function already(booking: Booking, personId: string, asked: DemoAsked): Pr
     const instead = await insteadOfOne(booking, personId);
     return instead?.answer === "times" ? null : instead;
   }
-  const words = saidOfMessages(db, { personId, messages, requestId, now });
-  if (words.length > 0) await db.batch(words);
+  if (messages === "yes") await agreedOnCall(db, { personId, requestId, now }).run();
   const canGo = own.unsaid === 0 && (await visitMessagesAgreed(db, personId));
   return { answer: "booked", visit: said(day, time, now), messages: canGo ? "yes" : "no" };
 }
 
 /**
  * Somebody new, and their lead, by the code a call that is settled makes them by: whatever comes of the time, they called.
- * Where the same request or the call's settling made them first, it is they, by their number: the call may be over by now.
+ * Where the same request or the call's settling made them first, it is they: the call may be over by now.
  */
 async function madeByCall(booking: Booking, name: string, pincode: string): Promise<string | null> {
   const { db, now, call, requestId, isTest, newLead } = booking;
@@ -155,7 +154,7 @@ async function held(
   if (!sold.ok) return sold.refusal.code === "not_found" ? "care" : "looked";
   if (sold.sale.pays !== "nothing") return "care";
   const by = { actor: ASSISTANT, requestId, call: call.id };
-  const onCall = { pincode, alongside: saidOfMessages(db, { personId, messages, requestId, now }) };
+  const onCall = { pincode, alongside: messages === "yes" ? [agreedOnCall(db, { personId, requestId, now })] : [] };
   await clearing(personId, async () => {
     const terms = { closesAt: null, graceSeconds: inputs.paymentHold.grace * 60, by, drives, onCall };
     const hold = await holdForSale({ db, asked, sale: sold.sale, hold: terms, now });
@@ -166,11 +165,17 @@ async function held(
   return "looked";
 }
 
+/** Keeps a no to messages as soon as it is heard, whatever comes of the time; a yes is kept with the visit it is for. */
+async function keepNo({ db, now, requestId }: Booking, personId: string, { messages }: DemoAsked): Promise<void> {
+  if (messages === "no") await db.batch(refusedOnCall(db, { personId, requestId, now }));
+}
+
 /** Books the demo asked for, or says what stands in the way. `booked` is said only of one that is there to be read. */
 export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<BookingAnswer> {
   const { db, call, messagesKnown } = booking;
   if (call.books !== "demo") return CARE;
   if (call.personId !== null) {
+    await keepNo(booking, call.personId, asked);
     const [has, agrees] = await Promise.all([
       already(booking, call.personId, asked),
       visitMessagesAgreed(db, call.personId),
@@ -182,6 +187,7 @@ export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<Bo
   if (typeof pincode !== "string") return pincode.answer === "times" ? CARE : pincode;
   const personId = await bookedFor(booking, asked, pincode);
   if (typeof personId !== "string") return personId;
+  if (call.personId === null) await keepNo(booking, personId, asked);
   // Somebody new may have been made meanwhile, by a request that has booked them by now.
   const has = call.personId === null ? await already(booking, personId, asked) : null;
   if (has !== null) return has;
