@@ -59,7 +59,6 @@
 }
 
 /* Under a document's row, it stands off the row's rule. */
-
 .documents > * + :is(.late, .invoiceLine) {
   margin-top: var(--sp-16);
 }

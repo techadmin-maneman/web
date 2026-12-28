@@ -71,6 +71,22 @@ test("opens a call that told of a problem, with the way to its task, and gives t
   await expect(line(page, "told us of a problem")).toBeFocused();
 });
 
+test("keeps a way to a task at the right on a phone, each line of it as its value's", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStory(page);
+  await line(page, "told us of a problem").click();
+  const ends = await drawer(page)
+    .getByRole("link")
+    .evaluate((link) => {
+      const words = document.createRange();
+      words.selectNodeContents(link);
+      const value = link.closest("[data-roomed]")?.children[1]?.getBoundingClientRect().right ?? 0;
+      return [...words.getClientRects()].map((each) => Math.round(value - each.right));
+    });
+  expect(ends.length).toBeGreaterThan(1);
+  expect(Math.max(...ends)).toBeLessThanOrEqual(1);
+});
+
 test("says who took a call that asked for a person, and names the task of one nobody took", async ({ page }) => {
   await openStory(page);
   await noted(page, "go over a bill").click();
