@@ -12,7 +12,7 @@
   .fact {
     container: fact / inline-size;
     display: grid;
-    grid-template-columns: minmax(clamp(0px, 100% - 11em, 40%), 1fr) fit-content(60%);
+    grid-template-columns: minmax(min(40%, 100% - 8lh), 1fr) fit-content(60%);
     column-gap: var(--sp-8);
     align-content: center;
     align-items: baseline;
