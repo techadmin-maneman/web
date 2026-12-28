@@ -217,7 +217,12 @@ const boxFaults = (box: Locator, text: number): Promise<string[]> =>
       const room = part.getBoundingClientRect();
       // A part that draws no box of its own holds nothing.
       if (part.getClientRects().length === 0) continue;
-      if (own.left >= room.left - 0.5 && own.right <= room.right + 0.5) continue;
+      if (own.left >= room.left - 0.5 && own.right <= room.right + 0.5) {
+        if (!part.matches("dialog:modal")) continue;
+        // It is drawn over the page, so the window holds it and not the part it is written in.
+        if (room.left < -0.5 || room.right > window.innerWidth + 0.5) faults.push("the dialog is past the window");
+        break;
+      }
       faults.push(`the box is ${String(Math.round(own.width))} px in ${String(Math.round(room.width))}`);
       break;
     }
