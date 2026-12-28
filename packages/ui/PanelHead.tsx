@@ -6,6 +6,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { focusIfLost } from "./arrival.ts";
 import { classes } from "./classes.ts";
+import { partOf } from "./drawer-part.ts";
 import { IconButton } from "./IconButton.tsx";
 import { typeLook } from "./type.ts";
 import type { DragHandlers } from "./useDragShut.ts";
@@ -50,7 +51,7 @@ export function useStep(body: RefObject<HTMLElement | null>, titleId: string, st
 
 /** Marks a panel whose body has scrolled, for its head's hairline. */
 export const markScrolled = (body: HTMLElement): void => {
-  const head = body.closest("dialog")?.querySelector<HTMLElement>("[data-panel-head]");
+  const head = partOf(body)?.querySelector<HTMLElement>("[data-panel-head]");
   if (head === null || head === undefined) return;
   if (body.scrollTop > 0) head.dataset.scrolled = "";
   else delete head.dataset.scrolled;

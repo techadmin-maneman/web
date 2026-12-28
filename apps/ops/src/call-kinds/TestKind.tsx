@@ -264,7 +264,7 @@ function useFromTheTop(titleId: string, shows: "score" | "form" | "why not"): vo
     // The form as it opens has the keyboard where the drawer put it.
     if (was === shows || (was === "why not" && shows === "form")) return;
     const title = document.getElementById(titleId);
-    const body = title?.closest("dialog")?.querySelector("[data-drawer-body]");
+    const body = title?.closest("[data-drawer-part]")?.querySelector("[data-drawer-body]");
     if (body) body.scrollTop = 0;
     focusIfLost(title);
   }, [titleId, shows]);

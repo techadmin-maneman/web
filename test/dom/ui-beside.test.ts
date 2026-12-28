@@ -87,6 +87,25 @@ it.each([
   expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe(top);
 });
 
+it("keeps off the actions of the step it is in, not of one hidden beneath", () => {
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(760);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(280);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    if (this.tagName === "DIALOG") return DRAWER;
+    if (this.closest("[hidden]") !== null) return new DOMRect();
+    if (this.hasAttribute("data-panel-foot")) return new DOMRect(504, 640, 484, 72);
+    return new DOMRect(740, 400, 228, 40);
+  });
+  const foot = () => createElement("div", { "data-panel-foot": "" });
+  // The part beneath has a form's own buttons in its body, as well as a foot.
+  const beneath = createElement("div", { "data-drawer-part": "", hidden: true }, foot(), foot());
+  const step = createElement("div", { "data-drawer-part": "" }, createElement(Beside), foot());
+  act(() => {
+    root.render(createElement("dialog", null, beneath, step));
+  });
+  expect(page.querySelector<HTMLElement>("button + div")?.style.getPropertyValue("--beside-y")).toBe("116px");
+});
+
 it("is placed again as the page scrolls, and left as it is while it is scrolled itself", () => {
   startOf(228, "div");
   const panel = page.querySelector<HTMLElement>("button + div");

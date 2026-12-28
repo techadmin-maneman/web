@@ -178,32 +178,34 @@ function Panel(props: DrawerProps) {
       outside={untouched}
     >
       <HoldOpen value={hold}>
-        <PanelHead
-          className={styles.head}
-          titleId={titleId}
-          title={props.title}
-          sub={props.sub}
-          aside={props.aside}
-          back={onBack === undefined ? undefined : { label: DISMISS.back, held, onBack }}
-          // Its room while the drawer must stay open, so the head and what it holds stand where they stood.
-          cross={
-            held ? (
-              <span className={styles.crossRoom} />
-            ) : (
-              <IconButton d={ICONS.cross} label={CLOSE} onClick={onClose} />
-            )
-          }
-          drag={drag}
-        />
-        <Held value={held}>
-          <CloseDrawer value={onClose}>
-            <DrawerChanged value={touch}>
-              <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
-                <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
-              </Body>
-            </DrawerChanged>
-          </CloseDrawer>
-        </Held>
+        <div className={styles.part} data-drawer-part="">
+          <PanelHead
+            className={styles.head}
+            titleId={titleId}
+            title={props.title}
+            sub={props.sub}
+            aside={props.aside}
+            back={onBack === undefined ? undefined : { label: DISMISS.back, held, onBack }}
+            // Its room while the drawer must stay open, so the head and what it holds stand where they stood.
+            cross={
+              held ? (
+                <span className={styles.crossRoom} />
+              ) : (
+                <IconButton d={ICONS.cross} label={CLOSE} onClick={onClose} />
+              )
+            }
+            drag={drag}
+          />
+          <Held value={held}>
+            <CloseDrawer value={onClose}>
+              <DrawerChanged value={touch}>
+                <Body body={body} listens={listens} onSubmit={props.onSubmit} foot={props.foot}>
+                  <ChangeInDialog.Provider value={false}>{props.children}</ChangeInDialog.Provider>
+                </Body>
+              </DrawerChanged>
+            </CloseDrawer>
+          </Held>
+        </div>
       </HoldOpen>
     </Dialog>
   );

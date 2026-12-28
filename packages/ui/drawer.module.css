@@ -53,6 +53,15 @@
     height: var(--icon-button-md);
   }
 
+  /* Its head, body and foot stand in the drawer as if it were not there; one with a step over it is not drawn. */
+  .part {
+    display: contents;
+  }
+
+  .part[hidden] {
+    display: none;
+  }
+
   /* The body and the foot after it fill the drawer, so the foot sits at its foot however short the body. */
   .footed {
     display: flex;
