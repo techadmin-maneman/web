@@ -105,6 +105,8 @@ export interface CallerTold {
   readonly about: string;
   /** Whether they can be passed to Care now. */
   readonly isCareThere: boolean;
+  /** Ours for this call, which is given back with whatever is asked of us on it; null where it is not written down. */
+  readonly reference: string | null;
 }
 
 /** How a provider asks us what its agent is told of a call to us. */

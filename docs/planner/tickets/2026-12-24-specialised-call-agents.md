@@ -186,6 +186,8 @@ Each with a suggestion, all on 24 December 2026.
   through the API alone, as the runbook says, and calls are off); the chat's words for a call that asked us to stop, with it; and the hour a caller asks to be
   rung at, on Care's task and on the board, drawn and approved first. That hour has to be there before a number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
   `docs/runbook/calls.md`, "Having it answer the main line". The rules for booking and moving a visit join Call rules with "Booking on the call".
+- Of "Booking on the call", the free times for a demo are built, as `docs/decisions/0473-free-times-on-a-call.md` says. Left of it: the booking, moving a visit,
+  and the assistant's tools with their words.
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
 - No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.

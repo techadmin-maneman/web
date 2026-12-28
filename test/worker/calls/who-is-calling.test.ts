@@ -11,6 +11,7 @@ import { CALL_NUMBER } from "@maneman/web-kit/whatsapp";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { lineToUs, over } from "./line-to-us.ts";
+import { heldAt } from "./slow-database.ts";
 import { approve } from "./made-up-agents.ts";
 import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 import { LINES } from "./two-providers.ts";
@@ -84,7 +85,7 @@ const written = async () =>
 const ASKED_FOR_NAME = /May I know your name\?/;
 /** Every name the agent's words use, where nothing is known of whoever calls. */
 const NOTHING_KNOWN = {
-  ...{ first_name: "(name not known)", space_name: "", comma_name: "", care: "away" },
+  ...{ first_name: "(name not known)", space_name: "", comma_name: "", care: "away", reference: "" },
   about: expect.stringMatching(/^We could not look up who is calling/) as string,
 };
 
@@ -158,6 +159,15 @@ it("writes a call down once, however often it is asked about", async () => {
   expect(await written()).toHaveLength(1);
   // Read first once most are over, two minutes from now.
   expect(await env.DB.prepare("SELECT ask_at FROM calls_to_us").first("ask_at")).toBe(ago(-120));
+});
+
+it("gives the call's own reference, the same each time it is asked, and none once the call is settled", async () => {
+  const { said } = await asks({ from: MOBILE });
+  const id = await env.DB.prepare("SELECT id FROM calls_to_us").first<string>("id");
+  expect(said.reference).toBe(`${id ?? ""}.0`);
+  expect((await asks({ from: MOBILE })).said.reference).toBe(said.reference);
+  await run("UPDATE calls_to_us SET settled_at = '2026-10-05', mobile_e164 = NULL, ask_at = NULL");
+  expect((await asks({ from: MOBILE })).said.reference).toBe("");
 });
 
 it("reads a number whose plus came as a space, as one left as it is in an address does", async () => {
@@ -267,27 +277,6 @@ it("leaves nothing of a person in the log, whatever it is asked", async () => {
 });
 
 describe("where the database is slow", () => {
-  /** The database, each read that has `named` in it held until it is let go, or failing. */
-  function heldAt(named: string, isFailing = false) {
-    const { promise: gate, resolve: letGo } = Promise.withResolvers<undefined>();
-    const wrap = (statement: D1PreparedStatement): D1PreparedStatement =>
-      new Proxy(statement, {
-        get: (own, key) => {
-          if (key === "bind") return (...values: unknown[]) => wrap(own.bind(...values));
-          if (key !== "first" && key !== "all") return Reflect.get(own, key) as unknown;
-          return async (...given: [string]) => {
-            if (isFailing) throw new Error("lost");
-            await gate;
-            return own[key](...given);
-          };
-        },
-      });
-    const db = {
-      prepare: (sql: string) => (sql.includes(named) ? wrap(env.DB.prepare(sql)) : env.DB.prepare(sql)),
-      batch: env.DB.batch.bind(env.DB),
-    } as D1Database;
-    return { db, letGo };
-  }
   const calling = (db: D1Database, late: Promise<void>) =>
     whoIsCalling(
       {
@@ -342,7 +331,10 @@ describe("where the database is slow", () => {
     const headers = { Authorization: `Bearer ${TOKEN}`, "CF-Connecting-IP": ITS_ADDRESS };
     const url = `https://maneman.test/api/hooks/calls/caller?${query.toString()}`;
     const response = await app.request(url, { headers }, { ...env, DB: db }, context);
-    expect([response.status, await response.json()]).toEqual([200, NOTHING_KNOWN]);
+    expect([response.status, await response.json()]).toEqual([
+      200,
+      { ...NOTHING_KNOWN, reference: expect.any(String) as string },
+    ]);
     letGo(undefined);
     await Promise.all(after);
     expect(await written()).toMatchObject([{ mobile_e164: MOBILE }]);

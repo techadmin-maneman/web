@@ -297,9 +297,10 @@ const CALLERS: CallerLookup = {
   isItsAddress,
   isSame: isSameId,
   read: callerAskedIn,
-  answer: ({ firstName, about, isCareThere }) => ({
+  answer: ({ firstName, about, isCareThere, reference }) => ({
     ...namedAs(firstName),
     about,
+    reference: reference ?? "",
     care: isCareThere ? CARE_THERE : CARE_AWAY,
   }),
 };

@@ -121,6 +121,8 @@ export const RATE_LIMITS = {
   // The calling provider's question as a call to us comes in, from every call together
   // (docs/decisions/0472-the-main-line-answered.md): far more than the line takes in an hour.
   call_lookup: { per: "hour", limit: 300 },
+  // What it asks for the person on a call, from every call together (docs/decisions/0473-free-times-on-a-call.md).
+  call_booking: { per: "hour", limit: 300 },
 
   // The apps' error reports: per address, and from every address together.
   "client_error:ip": { per: "hour", limit: 20 },

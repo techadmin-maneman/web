@@ -200,6 +200,19 @@ export async function liveVisitOf(
   };
 }
 
+/** When the client's next visit of any kind still to happen starts, booked or paid for and still to be booked; null for none. */
+export async function nextToCome(db: D1Database, personId: string, now: Date): Promise<Date | null> {
+  const start = await db
+    .prepare(
+      `SELECT MIN(start) AS start FROM (
+         SELECT a.window_start AS start FROM appointments a WHERE ${STILL_TO_HAPPEN}
+         UNION ALL SELECT starts_at FROM slot_holds WHERE person_id = ?1 AND ${PAID_HOLD})`,
+    )
+    .bind(personId, todayStartsOf(now))
+    .first<string | null>("start");
+  return start === null ? null : new Date(start);
+}
+
 interface WindowOffer {
   readonly window: BookingWindow;
   /** Whether a technician is free to take the visit in it: never the one who took the client's visit before or after. */
