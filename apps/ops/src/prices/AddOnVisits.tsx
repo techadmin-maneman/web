@@ -72,7 +72,7 @@ export function MinutesBox(props: {
   return (
     <NumberInput
       {...props.control}
-      width="figure"
+      width="area"
       inputMode="numeric"
       value={props.value}
       onChange={(event) => {

@@ -89,12 +89,6 @@ export const FACTS = {
   noteLines: "Rings twice.\nPark at gate 2.",
   service: "Add a service",
   add: { add: "Add service" },
-  radius: "Check-in radius",
-  radiusNow: keptWhole("150 metres"),
-  wait: "Arrival notice",
-  tooLong: "60 minutes at most.",
-  changes: keptWhole("2 changes"),
-  undo: "Can’t be undone",
 } as const;
 
 export const FRAME = {
@@ -123,12 +117,6 @@ export const FRAME = {
   account: "Account",
   signedIn: "karan@example.com",
   signOut: "Sign out",
-  settings: "Settings",
-  settingsGroups: [
-    { name: "Visits", items: ["Moves and no-shows", "Reminders"] },
-    { name: "Prices", items: ["Services", "Discount codes"] },
-  ],
-  settingsLine: keptWhole("Free to move until 24 hours before"),
   badges: { neutral: "Closed", done: "Paid", attention: "Unpaid", warning: "Late", error: "Failed" },
   tiles: [
     { label: "Visits", value: 14 },

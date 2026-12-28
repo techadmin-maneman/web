@@ -131,7 +131,7 @@ export function RowBox(props: BoxProps & { readonly row: Row; readonly products:
     return (
       <TextInput
         {...control}
-        width={year ? "figure" : undefined}
+        width="area"
         inputMode={year ? "numeric" : undefined}
         maxLength={year ? undefined : 200}
         value={year ? draft.history.year : draft.history.skin}
@@ -146,7 +146,7 @@ export function RowBox(props: BoxProps & { readonly row: Row; readonly products:
     return (
       <Select
         {...control}
-        width="choice"
+        width="area"
         value={String(draft.fit.choices[row] ?? "")}
         onChange={(event) => {
           setDraft({
@@ -170,7 +170,7 @@ export function RowBox(props: BoxProps & { readonly row: Row; readonly products:
   return (
     <TextInput
       {...control}
-      width="figure"
+      width="area"
       inputMode="decimal"
       value={draft.fit.figures[row]}
       onChange={(event) => {

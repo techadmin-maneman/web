@@ -377,27 +377,3 @@ export function EditableRow<Draft>(props: EditableRowProps<Draft>) {
     </>
   );
 }
-
-/**
- * A value changed somewhere bigger than its row, as an address in a drawer: it reads, and opens from its Change, as an
- * EditableRow's does, so every row of a record is changed the one way.
- */
-export function OpenRow(props: {
-  readonly label: string;
-  readonly value: ReactNode;
-  readonly words: EditingWords;
-  readonly mayChange: boolean;
-  readonly onOpen: () => void;
-  /** The row's own id, for what gives the keyboard back to it. */
-  readonly id?: string | undefined;
-}) {
-  return (
-    <ReadingRow
-      label={props.label}
-      value={props.value}
-      words={props.words}
-      onOpen={props.mayChange ? props.onOpen : null}
-      id={props.id}
-    />
-  );
-}

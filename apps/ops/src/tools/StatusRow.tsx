@@ -45,7 +45,7 @@ export function StatusRow(props: {
             <Select
               id={id}
               {...(asksWrong ? {} : refused)}
-              width="choice"
+              width="area"
               value={chosen.status}
               onChange={(event) => {
                 choose({ ...chosen, status: event.target.value === "in_repair" ? "in_repair" : working });
