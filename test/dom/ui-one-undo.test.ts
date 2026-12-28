@@ -325,6 +325,23 @@ describe("the page after an Undo", () => {
     expect(shown()).toEqual(["saved, a reply", "saved"]);
   });
 
+  it("goes on where an Undo breaks as it is called", async () => {
+    draw(BEGIN[0]?.[1]);
+    const breaks = () => {
+      throw new Error("broken");
+    };
+    const unheard = vi.fn();
+    process.on("unhandledRejection", unheard);
+    saved({ undo: breaks });
+    await act(async () => {
+      at("[data-messages] button").click();
+      await turns();
+    });
+    process.off("unhandledRejection", unheard);
+    act(click);
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
   it("takes a refusal, and a page that had failed already, for an answer", async () => {
     held = "new";
     let first: Answered<string> = { ok: true, body: held };

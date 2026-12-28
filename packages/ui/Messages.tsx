@@ -165,7 +165,7 @@ function sayUnread(): void {
   const again = async () => {
     if (!(await readNow())) sayUnread();
   };
-  say({ words: states.failed, tone: "failed", again: () => void again() });
+  say({ words: states.failed, tone: "failed", again: () => void again(), passing: true });
 }
 
 /** Its one button: Undo, which waits for its answer, or Try again, or what the message itself names. */
@@ -194,7 +194,7 @@ function Act({
   const putBack = async (put: () => Promise<string | null>) => {
     setBusy(true);
     const ended = undoBegun();
-    const [refused, isRead] = await runsUndo(put)
+    const [refused, isRead] = await runsUndo(async () => put())
       .then(async (why) => [why, await readNow()] as const)
       .finally(ended);
     setBusy(false);
