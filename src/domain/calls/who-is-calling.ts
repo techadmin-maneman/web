@@ -1,5 +1,5 @@
 // What the agent is told of a call to us before it speaks (docs/decisions/0472-the-main-line-answered.md). The provider waits a few
-// seconds and no more, so what is known by then is what is told: the name first, and then what the kind picks of them.
+// seconds and no more, so it is told whatever is ready by then.
 
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
@@ -43,7 +43,7 @@ const answersUs = async (
 
 type Found = Pick<CallerTold, "firstName" | "about">;
 
-/** Hands on their name as soon as it is found, and then all the kind is told of them. */
+/** Hands on each part as soon as it is ready. */
 async function find(
   asking: Asking,
   { id }: CallerAsked,

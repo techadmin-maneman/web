@@ -112,7 +112,7 @@ SELECT id, kind_id, state, placed_at, ended_at, agent_id, provider_call_id FROM 
 Where the assistant answers a number, let that go first, in this order. Switched off before that, the assistant goes on answering, and what a caller asks for reaches nobody:
 
 1. Have the phone company end the main line's forward.
-2. Empty **Assistant’s number** in **Settings, Calls, Call rules**.
+2. Empty the assistant's number, `line_number` ([Setting a rule](#setting-a-rule-for-calls-to-us)).
 3. Wait until Bolna shows the number with no agent. Then wait until `heard_to` is later than that and than the end of the last call, and until no call is left unsettled ([both queries](#calls-made-to-us)).
 4. Only then switch off, as below. The same order comes before `CALL_AGENTS_PROVIDER` is set to `none`, and before a rollback past migration 0340: the release before it knows of no number, and sends the agent again without what it needs to answer one.
 
@@ -224,20 +224,39 @@ SELECT provider_call_id, settled_at FROM calls_to_us h WHERE maybe_erased = 1 AN
 ORDER BY settled_at;
 ```
 
-- **`call_line`:** the number set as **Assistant’s number** is not answered, and the alert says why. One missing has to be on Bolna's account. One taken has another agent on it, which is never taken off by us: do it in Bolna. One refused is in the log with Bolna's status. The number set before is answered meanwhile, and the next look, within five minutes, tries again.
+- **`call_line`:** the number set for the assistant is not answered, and the alert says why. One missing has to be on Bolna's account. One taken has another agent on it, which is never taken off by us: do it in Bolna. One refused is in the log with Bolna's status. The number set before is answered meanwhile, and the next look, within five minutes, tries again.
 - **Bolna allows one number an agent, and refuses the second:** a change of the number links the new one before the old one is let go. Then have the forward ended, empty the number, wait for the next look, set the new one, and have the main line forwarded to it.
 - **`call_from_our_number`:** a call showed a number of ours. Have the phone company look at how the main line is forwarded. It opens again with the next such call, so close it once the forward is right.
-- **Who a caller is passed to** is **Care’s number**, in the same place. A change of it, or of what is said while Care are away, is with the agent in five minutes or so, and nobody is passed on until it is.
+- **Who a caller is passed to** is Care's number, `care_number`. A change of it, or of what is said while Care are away, is with the agent in five minutes or so, and nobody is passed on until it is.
 - **`call_lookup_address`:** Bolna asks us about each call as it comes in, at `/api/hooks/calls/caller`. Somebody asked with our token from an address that is not one of `ITS_ADDRESSES` (`src/providers/calling/bolna-heard.ts`). Hold those against [the ones Bolna lists](https://www.bolna.ai/docs/tool-calling/custom-function-calls.md). Where Bolna has new ones, add them, by a release. Where it has not, somebody else has the token: make a new one.
 - **A new `CALLING_WEBHOOK_TOKEN`** is with the agent by itself, in half an hour at most. Until then each question is refused, callers are answered all the same, nobody is passed to Care, and the alert for refused webhooks may open.
 - **In Workers Logs:** `callers_hook_unauthorized`, `callers_hook_other_address`, `callers_hook_unreadable` and `callers_hook_too_often` are questions that were told nothing, and `caller_not_looked_up` is a read of ours that failed.
+
+### Setting a rule for calls to us
+
+The four rules are `line_number` (the number the assistant answers), `care_number` (whom a caller is passed to), and `away_en` and `away_hi` (what is said while Care are away). They have no page: they are set over the console's API, by somebody who manages the team that has "Calls to us". Signed in to the console, in the browser's developer tools:
+
+```js
+// What is set now.
+await (await fetch("/api/call-rules")).json();
+// One rule set. `was` is what the line above gave for it, null for a number not set; an empty `value` empties a number.
+await (
+  await fetch("/api/call-rules/line_number", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value: "<the number, whole>", was: null }),
+  })
+).json();
+```
+
+The answer is the rules as they now stand. `superseded` is one set since it was read: read them again. `value.number` is no whole number, and `value.our_number` one that we answer already or that leads back to the assistant. Each change is in the console's Activity.
 
 ### Having it answer the main line
 
 On staging first, with a number of its own there, and calls on ([Switching it on](#switching-it-on)). `CALLING_WEBHOOK_TOKEN` is set, and "Calls to us" has an approved version in **Settings, Calls, Kinds of call**.
 
-1. Buy a number in Bolna, and set it as **Assistant’s number** in **Settings, Calls, Call rules**. It is linked within five minutes, or `call_line` says why not.
-2. Set **Care’s number** there: a phone Care pick up, with its voicemail off, and never the main line, which would lead back to the assistant.
+1. Buy a number in Bolna, and set it as `line_number` ([Setting a rule](#setting-a-rule-for-calls-to-us)). It is linked within five minutes, or `call_line` says why not.
+2. Set `care_number` the same way: a phone Care pick up, with its voicemail off, and never the main line, which would lead back to the assistant.
 3. Ask for a person, and let Care's number ring out. Care have an **Asked for a person** task within 20 minutes. If voicemail took the call, Bolna counts it as a talk with Care and there is no task: do not go on until that phone has none.
 4. Call from more than one phone, and once with the number hidden. Each call is on record within 20 minutes of its end. Bolna's documentation does not say these, so see each:
    - a hidden number comes with `from_number` empty, or with no "+";

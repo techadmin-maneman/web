@@ -30,8 +30,8 @@ answer a number, told it anything as a call came in, or let it pass a caller to 
 
 ## Consequences
 
-- Nothing is answered until ops set a number and calls are on. The runbook has the steps, and the order to stop in.
+- Nothing is answered until ops set a number and calls are on. The rules are set over the console's API, as no page has them yet. The runbook has
+  the steps, and the order to stop in.
 - A call passed on does not come back to the assistant.
 - Tests: `test/worker/calls/who-is-calling.test.ts`, `test/worker/calls/our-line.test.ts`, `test/worker/calls/call-rules.test.ts`,
-  `test/worker/calls/call-rules-routes.test.ts`, `test/node/policy/words-to-us.test.ts`, `test/dom/ops-call-rules.test.ts`,
-  `e2e/ops/call-rules.e2e.ts`.
+  `test/worker/calls/call-rules-routes.test.ts`, `test/node/policy/words-to-us.test.ts`.

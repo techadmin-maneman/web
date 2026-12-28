@@ -182,8 +182,9 @@ Each with a suggestion, all on 24 December 2026.
 
 - Built: all but "Booking on the call" and a caller written by hand, for which this ticket stays open. "Calls made to us" is built as
   `docs/decisions/0470-calls-to-us.md`, `docs/decisions/0471-what-a-call-to-us-comes-to.md` and `docs/decisions/0472-the-main-line-answered.md` say.
-- Left of "Calls made to us": the hour a caller asks to be rung at, on Care's task and on the board, drawn and approved first. It has to be there before a
-  number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
+- Left of "Calls made to us": the page Call rules in Settings, Calls, built as approved, which comes with "Booking on the call" (until then its rules are set
+  through the API alone, as the runbook says, and calls are off); the chat's words for a call that asked us to stop, with it; and the hour a caller asks to be
+  rung at, on Care's task and on the board, drawn and approved first. That hour has to be there before a number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
   `docs/runbook/calls.md`, "Having it answer the main line". The rules for booking and moving a visit join Call rules with "Booking on the call".
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.

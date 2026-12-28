@@ -1,4 +1,4 @@
-// The number the assistant answers (docs/decisions/0472-the-main-line-answered.md), as ops set it in Call rules: linked at the
+// The number the assistant answers (docs/decisions/0472-the-main-line-answered.md), as ops set it: linked at the
 // provider to the agent that answers our line, and to no agent once it is changed, emptied or calls are switched off. What
 // is linked is read from the provider each time, so a link whose answer was lost is put right by the next look.
 
