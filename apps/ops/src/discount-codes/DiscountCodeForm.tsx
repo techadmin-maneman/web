@@ -249,7 +249,7 @@ export function ChangeCodeForm({
   return (
     <AddForm
       title={copy.changeTitle(code.code)}
-      asks="saving"
+      asks="changing"
       words={{ add: copy.save }}
       errors={copy.errors}
       boxes={["kind", "value", "cap", "covers", "expires_on", "max_uses"]}

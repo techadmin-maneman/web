@@ -261,10 +261,10 @@ describe("a form that adds, in a drawer", () => {
   });
 
   it("says a change is not saved, and asks nothing where its drawer does", () => {
-    draw(createElement(Adding, { asks: "saving" }));
+    draw(createElement(Adding, { asks: "changing" }));
     type();
     press(CLOSE);
-    expect(asked()).toBe(LEAVING.asks.saving);
+    expect(asked()).toBe(LEAVING.asks.changing);
     draw(null);
     draw(createElement(Adding, { asks: false }));
     type();

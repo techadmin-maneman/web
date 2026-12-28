@@ -39,7 +39,7 @@ export function AddForm<Body>(props: {
   /** Null where there is nothing to go back to, as for a list's first item. */
   readonly onCancel: (() => void) | null;
   /** What is lost where it is left half filled: what it adds, or a change; false where its drawer asks for it. */
-  readonly asks?: "adding" | "saving" | false;
+  readonly asks?: "adding" | "changing" | false;
   readonly children: ReactNode;
 }) {
   const { asks = "adding", onCancel } = props;
