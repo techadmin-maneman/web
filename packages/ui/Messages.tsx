@@ -21,7 +21,7 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
-import { onWriteSent, writeSent } from "./hold-open.ts";
+import { onWriteSent, undoBegun } from "./hold-open.ts";
 import { Icon } from "./Icon.tsx";
 import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
 import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
@@ -181,8 +181,7 @@ function Act({
   };
   const putBack = async (put: () => Promise<string | null>) => {
     setBusy(true);
-    // Held until the page has been read again too: a record saved whole before then would undo the Undo.
-    const refused = await runsUndo(put).finally(writeSent());
+    const refused = await runsUndo(put).finally(undoBegun());
     setBusy(false);
     if (refused === null) hush(said);
     // Said even where another message has taken its place: what they asked for was not done.

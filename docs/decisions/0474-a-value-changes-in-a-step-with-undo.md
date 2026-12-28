@@ -19,7 +19,7 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
 3. **What is saved is said once, with Undo,** which sends what the box opened with through the same save. A row whose old value
    cannot truly come back says so with `undo={false}`, or says how else it is put back.
 4. **Undo is offered only until the next write,** so it never sends a record over a later change of the same person's. Until it has
-   ended, its page read again, Save and Add wait (`FormSend`), so a record sent whole never goes over it.
+   ended, its page read again, Save and Add wait for it (`FormSend`), so a record sent whole never goes over it.
 5. **An Undo goes under a new key** (`anew` in `packages/web-kit/api.ts`): a write whose answer was lost keeps its key, and an Undo
    back to that value would be answered from before with nothing written. Only what it sends as it is pressed is its own, so a
    row sends before it waits for anything; any other lost write sent again meanwhile keeps its key, and is done once.

@@ -9,7 +9,7 @@ import { AddForm } from "../../packages/ui/AddForm.tsx";
 import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { DrawerStep } from "../../packages/ui/DrawerStep.tsx";
-import { writeSent } from "../../packages/ui/hold-open.ts";
+import { undoBegun, writeSent } from "../../packages/ui/hold-open.ts";
 import { QuestionPlace } from "../../packages/ui/question-place.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
 import { afterSheets, atSheetEntry } from "../../packages/ui/sheetHistory.ts";
@@ -152,11 +152,13 @@ describe("a form that adds, in a drawer", () => {
     expect(closed).toHaveBeenCalledOnce();
   });
 
-  it("sends nothing while something else is on its way, as an Undo", async () => {
+  it("sends nothing while an Undo is out, and waits for no other write", async () => {
     draw(createElement(Adding));
     let end: () => void = () => undefined;
+    let answered: () => void = () => undefined;
     act(() => {
-      end = writeSent();
+      answered = writeSent();
+      end = undoBegun();
     });
     await send();
     expect(closed).not.toHaveBeenCalled();
@@ -165,6 +167,7 @@ describe("a form that adds, in a drawer", () => {
     });
     await send();
     expect(closed).toHaveBeenCalledOnce();
+    act(answered);
   });
 
   it("gives the foot back as it goes", () => {

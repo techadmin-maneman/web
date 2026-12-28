@@ -17,7 +17,7 @@ import {
 import { createPortal } from "react-dom";
 import { Button, type ButtonProps } from "./Button.tsx";
 import { classes } from "./classes.ts";
-import { Held } from "./hold-open.ts";
+import { useUndoOut } from "./hold-open.ts";
 import { IconButton } from "./IconButton.tsx";
 import type { touches, Ways } from "./leave-first.tsx";
 import { markScrolled, PANEL } from "./PanelHead.tsx";
@@ -111,10 +111,9 @@ export function FormFoot({ form, children }: { readonly form: string; readonly c
   );
 }
 
-/** What sends a form. It waits while an Undo or any other write is out: a record sent whole would go as it was before. */
+/** What sends a form. It waits while an Undo is out, and for nothing else: a day may be closed as others are reopened. */
 export function FormSend(props: Pick<ButtonProps, "form" | "busy" | "disabled" | "icon" | "className" | "children">) {
-  const isHeld = useContext(Held);
-  return <Button variant="primary" type="submit" settling={isHeld && props.busy !== true} {...props} />;
+  return <Button variant="primary" type="submit" settling={useUndoOut()} {...props} />;
 }
 
 /** What a step further in (./DrawerStep.tsx) is given by the drawer it stands in. Null on a page. */

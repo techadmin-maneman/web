@@ -47,6 +47,23 @@ function join(listener: () => void): () => void {
 
 const isWriteOut = () => out > 0;
 
+let undos = 0;
+
+/** An Undo as it is pressed; what it gives back is called once it has ended, its page read again. */
+export function undoBegun(): () => void {
+  undos += 1;
+  tell();
+  return () => {
+    undos -= 1;
+    tell();
+  };
+}
+
+const isUndoOut = () => undos > 0;
+
+/** Whether an Undo is out: a record sent whole meanwhile would go as it was before it, and over it. */
+export const useUndoOut = () => useSyncExternalStore(join, isUndoOut, isUndoOut);
+
 /** Whether any write of the app's is on its way. */
 const useWriteOut = () => useSyncExternalStore(join, isWriteOut, isWriteOut);
 

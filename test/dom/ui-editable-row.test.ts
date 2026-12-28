@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
-import { writeSent } from "../../packages/ui/hold-open.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
@@ -253,15 +252,12 @@ describe("a value and its Change", () => {
       act(() => {
         say({
           words: "Saved",
-          undo: () => {
-            // Its write is answered at once, and its page is still being read.
-            writeSent()();
-            return new Promise((resolve) => {
+          undo: () =>
+            new Promise((resolve) => {
               end = () => {
                 resolve(null);
               };
-            });
-          },
+            }),
         });
       });
       await undoIt();
