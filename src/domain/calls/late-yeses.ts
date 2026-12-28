@@ -25,7 +25,7 @@ export interface KnownOfIt {
 }
 
 /** What runs after an answer is ended about 30 seconds on: when each try begins, and how long it is given. */
-export const LATE_YES_TRIES = { at: [0, 5_000, 12_000], eachMs: 4_000 } as const;
+const LATE_YES_TRIES = { at: [0, 5_000, 12_000], eachMs: 4_000 } as const;
 
 export const callNotKept = (callId: string): string => `call_yes_not_kept:${callId}`;
 
