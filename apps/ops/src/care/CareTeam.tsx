@@ -20,7 +20,7 @@ import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useMissing } from "@maneman/ui/useMissing";
-import { useCallback, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { AddForm } from "@maneman/ui/AddForm";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { TextRow } from "@maneman/ui/RecordRows";
@@ -37,6 +37,8 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
+import { Held } from "@maneman/ui/hold-open";
 import { AlertsOf, PhoneAlerts } from "./PhoneAlerts.tsx";
 import { periodOf, TeamTable, todayOf } from "./TeamTable.tsx";
 
@@ -250,6 +252,7 @@ function MemberRecord(props: {
 }) {
   const { member, mayManage, reread } = props;
   const [adding, setAdding] = useState(false);
+  const held = useContext(Held);
   const mayChange = mayManage && member.on_team;
   return (
     <>
@@ -277,19 +280,27 @@ function MemberRecord(props: {
         <Fact term={copy.columns.alerts} details={<AlertsOf member={member} />} />
       </div>
       {mayChange && adding && (
-        <AddLeave
-          member={member}
-          onDone={async (added) => {
+        <DrawerStep
+          title={copy.addLeave}
+          onBack={() => {
             setAdding(false);
-            if (!added) return;
-            say({ words: SAID.added });
-            await reread();
           }}
-        />
+        >
+          <AddLeave
+            member={member}
+            onDone={async (added) => {
+              setAdding(false);
+              if (!added) return;
+              say({ words: SAID.added });
+              await reread();
+            }}
+          />
+        </DrawerStep>
       )}
       <div className={form.recordFoot}>
-        {mayChange && !adding && (
+        {mayChange && (
           <Button
+            disabled={held}
             icon={VERBS.leave}
             variant="secondary"
             size="small"

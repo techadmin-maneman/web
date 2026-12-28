@@ -131,16 +131,16 @@ test.describe("a consumable added", () => {
     await add.getByLabel(copy.form.cost).fill("12");
     const store = add.getByLabel(copy.form.store("strip"));
     await store.fill("2.5");
-    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
     await expect(add.getByLabel(copy.form.size, { exact: true })).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByRole("alert")).toHaveText(copy.wholeSize);
 
     await add.getByLabel(copy.form.size, { exact: true }).fill("36");
-    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
     await expect(store).toHaveAttribute("aria-invalid", "true");
 
     await store.fill("");
-    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText(copy.errors.name);
     await expect(add.getByLabel(copy.form.name)).toHaveValue("tape strips");
   });
@@ -295,7 +295,7 @@ test.describe("a tool", () => {
     await add.getByLabel(copy.form.name).fill(CLIPPER.name);
     await add.getByLabel(copy.form.cost).fill("4500");
     const sent = posted(page, "/api/consumables");
-    await add.getByRole("button", { name: copy.form.add, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
     expect((await sent).postDataJSON()).toEqual({ name: CLIPPER.name, tool: true, sku_cost: 450_000 });
     await expect(page.getByRole("status").filter({ hasText: copy.form.added })).toBeVisible();
     await expect(tools(page)).toContainText(CLIPPER.name);

@@ -4,7 +4,9 @@
 
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ContextType, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Drawer, DrawerFoot } from "./Drawer.tsx";
+import { Drawer } from "./Drawer.tsx";
+import { DrawerFoot, StepPlace } from "./drawer-inside.tsx";
+import { partOf } from "./drawer-part.ts";
 import { DrawerChanged } from "./hold-open.ts";
 import { useIsPhone } from "./media.ts";
 import type { PlacedQuestion } from "./question-place.ts";
@@ -33,8 +35,8 @@ function wouldLeave(at: EventTarget | null, dialog: Element): boolean {
 }
 
 /** Whether a finger is put down on what the drawer is dragged shut by. */
-function wouldDrag(at: EventTarget | null, dialog: Element): boolean {
-  const grip = dialog.querySelector("[data-panel-head]")?.parentElement;
+function wouldDrag(at: EventTarget | null, foot: Element): boolean {
+  const grip = partOf(foot)?.querySelector("[data-panel-head]")?.parentElement;
   return at instanceof Element && grip?.contains(at) === true && at.closest("button") === null;
 }
 
@@ -115,7 +117,7 @@ function useWaysAreNo(foot: HTMLElement, now: RefObject<PlacedQuestion>): void {
         kept(({ target }) => wouldLeave(target, dialog), event.target === dialog ? undefined : answer)(event);
       },
       pointerdown: (event: Event) => {
-        if (topmost() === dialog && wouldDrag(event.target, dialog)) event.stopImmediatePropagation();
+        if (topmost() === dialog && wouldDrag(event.target, foot)) event.stopImmediatePropagation();
       },
       submit: (event: Event) => {
         const { target } = event;
@@ -171,11 +173,20 @@ function InOpenDrawer({
       giveBack(was, element.closest("dialog"));
     };
   }, [element, stand, safe, now]);
+  // A step further in has come over it: nobody sees it, and its ways out would be heard for the step's.
+  const steps = useContext(StepPlace);
+  const over = steps?.over;
+  useLayoutEffect(() => {
+    if (over === undefined) return;
+    if (partOf(element)?.getAttribute("data-drawer-part") !== over()) sayNo(now);
+    // Asked as the step over it went, it could not take the keyboard until it was in view.
+    else if (document.activeElement === document.body) safe.current?.focus({ preventScroll: true });
+  }, [element, safe, now, over, steps?.shown]);
   // What its act was refused makes it longer, beneath the foot.
   useEffect(() => {
     if (!held) block.current?.scrollIntoView({ block: "nearest" });
   }, [held]);
-  const body = element.closest("dialog")?.querySelector("[data-drawer-body]") ?? null;
+  const body = partOf(element)?.querySelector("[data-drawer-body]") ?? null;
   if (body === null) return null;
   const titleId = `${id}title`;
   const wordsId = `${id}words`;

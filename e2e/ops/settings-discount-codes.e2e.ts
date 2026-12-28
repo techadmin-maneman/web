@@ -90,7 +90,7 @@ test.describe("the discount codes", () => {
     const form = await makeForm(page);
     await form.getByLabel(settingsCopy.discountCodes.code, { exact: true }).fill("diwali");
     await form.getByLabel(settingsCopy.discountCodes.value).fill("10");
-    await form.getByRole("button", { name: copy.makeButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.makeButton, exact: true }).click();
     const covers = form.getByRole("group", { name: copy.covers });
     await expect(covers.getByText(copy.errors.covers)).toBeVisible();
     await expect(covers.getByText(copy.errors.covers)).toBeInViewport();
@@ -275,7 +275,7 @@ test.describe("the discount codes", () => {
     // Its last day has passed: cleared, it runs on.
     await form.getByLabel(copy.expires).fill("");
     const request = page.waitForRequest((sent) => sent.url().endsWith(path) && sent.method() === "PATCH");
-    await form.getByRole("button", { name: copy.save, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.save, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({
       kind: "percent",
       value: 15,
@@ -300,7 +300,7 @@ test.describe("the discount codes", () => {
     await expect(summary).toContainText("On Service visits");
     await expect(summary).toContainText("Unlimited uses, once per client");
     const request = posted(page, "/api/discount-codes");
-    await form.getByRole("button", { name: copy.makeButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.makeButton, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({
       code: "diwali",
       kind: "percent",
@@ -331,7 +331,7 @@ test.describe("the discount codes", () => {
     await expect(summary).toContainText("2 single-use codes");
     await expect(summary).toContainText("Rs. 1,000 off before GST");
     const request = posted(page, "/api/discount-codes");
-    await form.getByRole("button", { name: copy.makeButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.makeButton, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({
       count: 2,
       kind: "amount",
@@ -351,7 +351,7 @@ test.describe("the discount codes", () => {
     await form.getByLabel(settingsCopy.discountCodes.code, { exact: true }).fill("WELCOME");
     await form.getByLabel(settingsCopy.discountCodes.value).fill("10");
     await form.getByLabel(settingsCopy.discountCodes.coverNames.service).check();
-    await form.getByRole("button", { name: copy.makeButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.makeButton, exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText(settingsCopy.discountCodes.errors.code);
   });
 

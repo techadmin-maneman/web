@@ -9370,6 +9370,33 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/our-line.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M785",
+   "class": "form",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a button within a form that changes what it holds with nothing typed: what tells the form (DrawerChanged) read within the form, not by the component that draws it, where it is the drawer's and the form hears nothing",
+   "source": "#1211 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/node/architecture/form-told.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M786",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a mark or a square moved from a card to the page itself: its ground beside the page's own in each theme (the quiet tint and the page are one grey in the light console)",
+   "source": "#1211 round 1 (UI)",
+   "added": "2026-12-28",
+   "ref": "test/node/apps/ops/ops-theme-contrast.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -130,7 +130,7 @@ test("adds a city, sending it as typed", async ({ page }) => {
   await form.getByLabel(copy.form.stateCode).fill("mh");
   await form.getByLabel(copy.form.state, { exact: true }).fill("Maharashtra");
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/cities") && request.method() === "POST");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   expect((await sent).postDataJSON()).toEqual({
     name: "Pune",
     state_code: "MH",
@@ -340,7 +340,7 @@ test("lists each zone with its cities, and adds one as typed", async ({ page }) 
   const form = page.getByRole("group", { name: copy.zones.add });
   await form.getByLabel(copy.zones.name).fill(" Deccan ");
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/zones") && request.method() === "POST");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   expect((await sent).postDataJSON()).toEqual({ name: "Deccan" });
   await expect(page.getByRole("status").filter({ hasText: copy.zones.added })).toBeVisible();
 });
@@ -412,7 +412,7 @@ test("refuses a zone another goes by, in the form’s own words", async ({ page 
   await page.getByRole("button", { name: copy.zones.add }).click();
   const form = page.getByRole("group", { name: copy.zones.add });
   await form.getByLabel(copy.zones.name).fill("ncr");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(form).toContainText(copy.zones.errors.taken);
 });
 
@@ -424,7 +424,7 @@ test("refuses a GSTIN another state has, in the form’s own words", async ({ pa
   const form = page.getByRole("group", { name: copy.registrations.add });
   await form.getByLabel(copy.registrations.stateCode).fill("KA");
   await form.getByLabel(copy.registrations.gstin).fill("29AAACM1234A1Z3");
-  await form.getByRole("button", { name: copy.form.add, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
   await expect(form.getByRole("alert")).toContainText(copy.registrations.errors.taken);
 });
 

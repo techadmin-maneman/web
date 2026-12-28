@@ -3,7 +3,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge, type BadgeTone } from "../Badge.tsx";
 import { badgeLook, Caps } from "../Caps.tsx";
-import { IconMark, Initials } from "../Initials.tsx";
+import { Initials, LeadMark } from "../Initials.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NamedSteps, ProgressLine, StepProgress, stepStates } from "../Progress.tsx";
 import { StatTile, StatTiles } from "../StatTile.tsx";
@@ -79,7 +79,7 @@ export const marks: readonly Sample[] = [
     [STATES.rest, () => <Initials name={PEOPLE.rohan} />],
     [STATES.small, () => <Initials small name={PEOPLE.rohan} />],
   ]),
-  ...shown("IconMark", [[STATES.rest, () => <IconMark d={ACTION_ICONS.calendar} />]]),
+  ...shown("LeadMark", [[STATES.rest, () => <LeadMark icon={ACTION_ICONS.calendar} />]]),
   ...shown("StepProgress", [[FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />]]),
   ...shown("NamedSteps", [[FRAME.stepOf, () => <NamedSteps names={FRAME.steps} reached={1} label={DAYS.service} />]]),
   ...shown("ProgressLine", [

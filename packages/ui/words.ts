@@ -176,6 +176,15 @@ export const charactersLeft = (count: number) =>
  */
 export const DISMISS = { cancel: "Cancel", keep: "Keep it", back: "Back" } as const;
 
+/** Asked before a form is left with something typed in it (./leave-first.tsx): one that adds, or one that changes. */
+export const LEAVING = {
+  asks: { adding: "Leave without adding?", changing: "Leave without saving?" },
+  /** Beneath either, where it was sent and no answer came. */
+  unsure: "The choices you made may not be saved.",
+  yes: "Leave",
+  no: "Keep editing",
+} as const;
+
 /** A line that asks and then says more, as a question's title and its words: "Delete Bandra?", "This can't be undone." */
 export function askedIn(line: string): readonly [title: string, body: string | undefined] {
   const [, title, body] = /^(.*?\?)\s+(.+)$/s.exec(line) ?? [];

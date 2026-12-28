@@ -1,25 +1,41 @@
-/* A person's initials (./Initials.tsx): a square on the shade, or the app's own look (./base.css). */
+/* A person's initials (./Initials.tsx): a circle on the shade, or the app's own look (./base.css). */
 
 @layer base, ui;
 
 @layer ui {
   .initials {
+    --local-size: calc(var(--fs-16) * 2.75);
+
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: var(--initials-size);
-    height: var(--initials-size);
+    width: var(--local-size);
+    height: var(--local-size);
     border-radius: 50%;
     background: var(--initials-ground, var(--row-mark-ground, var(--ui-shade)));
-    /* Inside its circle, where a screen holds the circle to a size. */
-    font-size: min(var(--initials-type), calc(var(--initials-size) * 0.5));
+    font-size: var(--fs-16);
     font-weight: var(--weight-semibold);
     color: var(--initials-text, var(--ui-text));
   }
 
+  /* A list whose rows are a phone's sets the size between (./list-row.module.css). */
   .small {
-    width: var(--initials-small-size);
-    height: var(--initials-small-size);
-    font-size: var(--initials-small-type);
+    --local-size: var(--initials-small-size, calc(var(--fs-16) * 1.75));
+
+    font-size: var(--initials-small-type, calc(var(--fs-16) * 0.625));
+  }
+
+  /* What is no person: a square on the same ground, as wide as the initials a page is headed by. */
+  .lead {
+    --local-size: calc(var(--fs-16) * 2.75);
+
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--local-size);
+    height: var(--local-size);
+    border-radius: var(--radius-card);
+    background: var(--initials-ground, var(--row-mark-ground, var(--ui-shade)));
+    color: var(--ui-text);
   }
 }
