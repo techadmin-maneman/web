@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useState, useSyncExt
 let out = 0;
 let sentFrom: Element | null = null;
 const listeners = new Set<() => void>();
+const begins = new Set<() => void>();
 
 function tell(): void {
   for (const listener of listeners) listener();
@@ -17,11 +18,20 @@ function tell(): void {
 export function writeSent(): () => void {
   if (out === 0) sentFrom = document.activeElement;
   out += 1;
+  for (const begun of begins) begun();
   tell();
   return () => {
     out -= 1;
     if (out === 0) sentFrom = null;
     tell();
+  };
+}
+
+/** Calls `begun` as each write goes, until what it gives back is called. */
+export function onWriteSent(begun: () => void): () => void {
+  begins.add(begun);
+  return () => {
+    begins.delete(begun);
   };
 }
 

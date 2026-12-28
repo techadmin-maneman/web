@@ -160,6 +160,7 @@ export function useAsksFirst(asks: keyof typeof LEAVING.asks | null, busy: boole
       body={isUnsure ? LEAVING.unsure : undefined}
       yes={LEAVING.yes}
       no={LEAVING.no}
+      leaves
       onYes={() => {
         setGo(null);
         untouch();

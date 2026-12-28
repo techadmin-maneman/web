@@ -24,6 +24,7 @@ import { ProblemCard } from "../ProblemCard.tsx";
 import { Refusal, Refused, RefusedPress } from "../Refusal.tsx";
 import { Failed, FailedLine, Loading, PanelFailed, PanelLoading, PanelMissing, type LoadingShape } from "../States.tsx";
 import { IconActions } from "../icon-actions.ts";
+import { oneUndo } from "../one-undo.ts";
 import { say, type Saying } from "../say.ts";
 import { Toast } from "../Toast.tsx";
 import { typeLook } from "../type.ts";
@@ -108,6 +109,7 @@ const AS_CARD: ReadonlySet<string> = new Set(["Shape: card", "Shape: page"]);
 
 /** An Undo whose answer never comes, so the message that has one stays as it is pressed. */
 const never = () => new Promise<null>(nothing);
+const UNDOES = oneUndo((undo) => undo());
 
 /** Says a message as a screen does, and presses its button where the sample is of the button at work. */
 function Says({ press = false, ...saying }: Saying & { readonly press?: boolean }) {
@@ -121,7 +123,7 @@ function Says({ press = false, ...saying }: Saying & { readonly press?: boolean 
     // Said once, as the sample is drawn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <Messages />;
+  return <Messages undoes={UNDOES} />;
 }
 
 /** A reference copied as it is drawn, by a page that may write to the clipboard or one that may not. */

@@ -28,6 +28,7 @@ import { Icon } from "./Icon.tsx";
 import { QuestionPlace, type PlacedQuestion } from "./question-place.ts";
 import { Refusal } from "./Refusal.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
+import { questionPlaced } from "./undo-out.ts";
 import { strong, typeLook } from "./type.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -66,6 +67,8 @@ export interface QuestionProps {
   /** What follows a refusal's words: a link to where it is settled. */
   readonly settle?: ReactNode;
   readonly ready?: boolean | undefined;
+  /** Its answers only leave or stay, so an Undo on its way does not hold them. */
+  readonly leaves?: boolean;
 }
 
 /** More lines than a button of a pair may take before the two stand one under the other. */
@@ -215,10 +218,13 @@ export function ConfirmSheet({
   refused = null,
   settle,
   ready = true,
+  leaves = false,
 }: QuestionProps) {
   const place = useContext(QuestionPlace);
   const Place = place ?? InSheet;
   const [nth] = useState(nextAsked);
+  useLayoutEffect(questionPlaced, []);
+  const leaving = leaves ? { "data-leaves": "" } : {};
   const safe = useRef<HTMLButtonElement>(null);
   const [isGoing, once] = useOneAtATime();
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -256,11 +262,12 @@ export function ConfirmSheet({
       onNo={onNo}
       answers={(size) => (
         <>
-          <Button ref={safe} variant="secondary" words {...share(size)} settling={held} onClick={onNo}>
+          <Button ref={safe} variant="secondary" words {...leaving} {...share(size)} settling={held} onClick={onNo}>
             {no}
           </Button>
           <Button
             variant={tone === "danger" ? "destructive" : "primary"}
+            {...leaving}
             {...share(size)}
             busy={held}
             busyLabel={sending}

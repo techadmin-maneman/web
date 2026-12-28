@@ -22,6 +22,7 @@
 
 import { pageBuild } from "./build.ts";
 import { begin } from "./mid-act.ts";
+import type { Turns } from "./putting-back.ts";
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
@@ -176,6 +177,8 @@ export interface ClientOptions {
   readonly onSending?: () => () => void;
   /** A write the API took, once answered: the apps tell whatever shows data, which reads it again (useLoad). */
   readonly onWrite?: () => void;
+  /** `puttingBack()` (./putting-back.ts), from an app that offers an Undo. */
+  readonly turns?: Turns;
 }
 
 /** The header the apps' service workers set on an answer from their copy. */
@@ -416,7 +419,7 @@ function sharedAs(method: string, url: string, init: Asking, keyWrites: boolean 
  */
 function sharedCalls<A extends { readonly ok: boolean }>(
   send: (method: string, url: string, init?: Asking) => Promise<A>,
-  { keyWrites, onSending, onWrite }: ClientOptions,
+  { keyWrites, onSending, onWrite, turns }: ClientOptions,
 ) {
   const reads = new Map<string, Promise<A>>();
   const lastWrite = new Map<string, Promise<A>>();
@@ -424,7 +427,8 @@ function sharedCalls<A extends { readonly ok: boolean }>(
     const answered = onSending?.();
     const ended = begin("sending");
     try {
-      const answer = await send(method, url, init);
+      const asks = () => send(method, url, init);
+      const answer = await (turns === undefined ? asks() : turns.inTurn(asks));
       reads.clear();
       if (answer.ok) onWrite?.();
       return answer;
@@ -496,6 +500,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
+    options.turns?.letsGo(unanswered, sent);
     const key = keyFor(unanswered, sent, headers);
     const reached = await reach(
       url,
@@ -531,8 +536,6 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     delete: call("delete"),
     request,
     onSessionEnded: ended.join,
-    letGo: (url) => {
-      letGoOf(unanswered, url);
-    },
+    letGo: letGoOf.bind(null, unanswered),
   } as Client<Paths, Code>;
 }

@@ -105,6 +105,7 @@ function Question(props: {
       body={typed.length === 0 ? choices : body(typed)}
       yes={copy.unsaved.yes}
       no={copy.unsaved.no}
+      leaves
       onYes={() => {
         onAnswer();
         left.go();

@@ -7,6 +7,12 @@ import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export const IconActions = createContext(false);
 
+/** Whether an Undo is on its way: what would begin anything then waits, as beside a button that works. */
+export const UndoOut = createContext(false);
+
+/** Whether a button waits for an Undo; one marked `data-leaves` only closes what is open, and never does. */
+export const useWaits = (button: object): boolean => useContext(UndoOut) && !("data-leaves" in button);
+
 /** An icon a part shared with the other apps draws in the console alone: elsewhere its button keeps its words. */
 export const useActionIcon = (icon: string): string | undefined => (useContext(IconActions) ? icon : undefined);
 

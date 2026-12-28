@@ -84,7 +84,7 @@ export function PanelHead({
       <span className={styles.handle} aria-hidden="true" />
       <div className={classes(styles.head, back !== undefined && styles.stepped)} data-panel-head="">
         {back !== undefined && (
-          <IconButton d={ICONS.back} label={back.label} disabled={back.held} onClick={back.onBack} />
+          <IconButton d={ICONS.back} label={back.label} disabled={back.held} onClick={back.onBack} data-leaves="" />
         )}
         <div className={styles.words}>
           <h2 className={typeLook("section", styles.title)} id={titleId}>

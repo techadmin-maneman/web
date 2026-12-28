@@ -119,7 +119,7 @@ const TechnicianScreen = lazyScreen(() =>
 
 const QuestionDrawer = lazyScreen(() => import("@maneman/ui/QuestionDrawer").then((module) => module.QuestionDrawer));
 /** Beside the first page, which has nothing to say yet; what is said before it has loaded is kept for it. */
-const Messages = lazyScreen(() => import("@maneman/ui/Messages").then((module) => module.Messages));
+const Said = lazyScreen(() => import("./frame/Said.tsx").then((module) => module.Said));
 
 /** Where the console asks: in its right drawer, the page left as it is while that loads. */
 const InDrawer = (asked: PlacedQuestion) => (
@@ -249,7 +249,7 @@ export function App() {
         </Shell>
       </QuestionPlace>
       <Suspense fallback={null}>
-        <Messages />
+        <Said />
       </Suspense>
     </MessageAlertsRead>
   );

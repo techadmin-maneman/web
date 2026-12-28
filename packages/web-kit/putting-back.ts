@@ -1,0 +1,46 @@
+// How an app's client (./api.ts, its `turns`) sends what an Undo puts back (docs/decisions/0474-one-undo-at-a-time.md).
+// Apart from the client: only an app that offers an Undo loads it.
+
+/** What the client asks of it for each write. */
+export interface Turns {
+  /** Sends a write in its turn: once the one that puts a value back is answered, or a record read before it would go over it. */
+  inTurn<A>(send: () => Promise<A>): Promise<A>;
+  /** Lets go the key kept of a lost write that was the same, where this one puts a value back. */
+  letsGo(unanswered: Map<string, string>, sent: string | null): void;
+}
+
+/** One for each client. */
+export function puttingBack() {
+  let isSending = false;
+  let out: Promise<unknown> | null = null;
+  const inTurn = <A>(send: () => Promise<A>): Promise<A> => {
+    if (!isSending) return out === null ? send() : out.then(() => inTurn(send));
+    const sent = send();
+    const ended: Promise<unknown> = sent
+      .catch(() => null)
+      .finally(() => {
+        if (out === ended) out = null;
+      });
+    out = ended;
+    return sent;
+  };
+  return {
+    inTurn,
+    letsGo: (unanswered: Map<string, string>, sent: string | null) => {
+      if (isSending && sent !== null) unanswered.delete(sent);
+    },
+    /**
+     * Does what puts a value back, its write under a new key: one sent before word for word, whose answer never came,
+     * would else be answered for again, and nothing written. Only what it sends before it waits for anything is its own:
+     * whatever else goes while it is out keeps its key, or a lost one sent again would be done twice.
+     */
+    anew: <T>(work: () => Promise<T>): Promise<T> => {
+      isSending = true;
+      try {
+        return work();
+      } finally {
+        isSending = false;
+      }
+    },
+  } satisfies Turns & { anew: unknown };
+}
