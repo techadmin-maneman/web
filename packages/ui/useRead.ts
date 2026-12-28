@@ -98,6 +98,7 @@ function useHurried(dialog: RefObject<HTMLDialogElement | null>) {
  * Refuses a press on a sheet that was begun before what it says now could be read: before it was drawn, a finger down
  * already included, or within half a second after. `says` changes with what the sheet says. Meanwhile the sheet is marked,
  * so that what will not take a press is not drawn pressed. One only its cross closes also stays over every other panel.
+ * Enter counts at once from a person who has typed in it since then: nobody types in what they have not read.
  */
 export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: boolean, says: string) {
   useFirst(dialog, crossOnly);
@@ -109,7 +110,10 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
   const press = useRef<{ readonly byKey: boolean; read: boolean } | null>(null);
   /** The label a press that counted was on: the browser clicks its box as well, which is the same press. */
   const label = useRef<HTMLLabelElement | null>(null);
+  /** Whether anything was typed since what the sheet says now came. */
+  const typed = useRef(false);
   useLayoutEffect(() => {
+    typed.current = false;
     if (press.current !== null) press.current.read = false;
     const panel = dialog.current;
     const unmark = markUnread(panel);
@@ -125,6 +129,9 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
     };
   }, [dialog, says]);
   return {
+    onInputCapture: () => {
+      typed.current = true;
+    },
     onPointerDownCapture: (event: Press) => {
       const read = takes(event);
       press.current = { byKey: false, read };
@@ -138,7 +145,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
         press.current ??= { byKey: true, read: false };
         return;
       }
-      const read = takes(event);
+      const read = takes(event) || (event.key === "Enter" && typed.current);
       press.current = { byKey: true, read };
       if (!(read && isUnhurried(event))) struck();
     },
@@ -151,7 +158,7 @@ export function useRead(dialog: RefObject<HTMLDialogElement | null>, crossOnly: 
       const ofLabel = label.current?.control ?? null;
       label.current = null;
       if (ofLabel !== null && ofLabel === event.target) return;
-      if (readable.current && began) {
+      if (began) {
         label.current = labelPressed(event);
         return;
       }
@@ -184,6 +191,9 @@ export function useReadWithin(inside: RefObject<Element | null>, says: string): 
     const key = (event: KeyboardEvent) => {
       if (isInside(event)) now.current.onKeyDownCapture(event);
     };
+    const input = (event: Event) => {
+      if (isInside(event)) now.current.onInputCapture();
+    };
     const click = (event: MouseEvent) => {
       if (!isInside(event)) return;
       now.current.onClickCapture({
@@ -199,10 +209,12 @@ export function useReadWithin(inside: RefObject<Element | null>, says: string): 
     };
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("keydown", key, true);
+    window.addEventListener("input", input, true);
     window.addEventListener("click", click, true);
     return () => {
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("input", input, true);
       window.removeEventListener("click", click, true);
     };
   }, []);

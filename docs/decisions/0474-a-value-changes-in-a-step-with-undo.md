@@ -21,6 +21,8 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
 4. **Undo is offered only until the next write,** so it never sends a record over a later change of the same person's.
 5. **An Undo goes under new keys** (`anew` in `packages/web-kit/api.ts`): a write whose answer was lost keeps its key, and an Undo
    back to that value would be answered from before with nothing written.
+6. **Enter counts at once from a person who has typed in the step** (`packages/ui/useRead.ts`), within the half second in which a sheet takes no
+   other press ([0469](0469-a-second-tap-is-the-firsts.md), 5): nobody types in what they have not read.
 
 ## Alternatives
 
