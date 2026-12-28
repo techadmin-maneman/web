@@ -70,9 +70,10 @@ describe("the number ops set", () => {
         `INSERT INTO call_agents (kind_id, provider, agent_id, live_version, kind_version)
          VALUES ('calls_to_us', 'sparrow', 'our-agent', 'live', 1)`,
       ),
-      env.DB.prepare(
-        "INSERT INTO call_rules (key, value, set_by, set_at) VALUES ('line_number', ?1, 'neha', ?2)",
-      ).bind(LINE, NOW.toISOString()),
+      env.DB.prepare("INSERT INTO call_rules (key, value, set_by, set_at) VALUES ('line_number', ?1, 'neha', ?2)").bind(
+        LINE,
+        NOW.toISOString(),
+      ),
     ]);
     line.numbers.set("n-1", { id: "n-1", number: LINE, agent: null });
   });
@@ -99,7 +100,13 @@ describe("the number ops set", () => {
   });
 
   it.each([
-    ["is not on the account", () => line.numbers.clear(), "no such number"],
+    [
+      "is not on the account",
+      () => {
+        line.numbers.clear();
+      },
+      "no such number",
+    ],
     [
       "is another agent's",
       () => {
