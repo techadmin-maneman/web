@@ -7,6 +7,8 @@ import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
+import type { LedTo } from "../calls/call-tasks.ts";
+import type { CallToUs } from "../calls/told-of-calls.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";
 
 export const TIMELINE_SIDES = ["client", "staff", "technician", "nobody"] as const;
@@ -30,6 +32,9 @@ export const ORDER_EVENTS = ["placed", "cancelled"] as const;
 export const LEAD_SOURCES = ["form", "tryon", "waitlist", "whatsapp", "phone", "instagram"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
+/** What a call was to find out, each with its answer; null where it is not known. */
+type Found = { readonly name: string; readonly type: Ask["type"]; readonly answer: Answer | null }[];
+
 export type TimelineLine =
   | (Line & {
       readonly kind: "contact";
@@ -48,13 +53,10 @@ export type TimelineLine =
       readonly seconds: number;
       readonly tries: number;
       readonly tries_most: number;
-      readonly found: {
-        readonly name: string;
-        readonly type: Ask["type"];
-        /** Null where it is not known. */
-        readonly answer: Answer | null;
-      }[];
+      readonly found: Found;
     })
+  /** A call they made to us (./call-lines.ts), and the tasks it left Care. */
+  | (Line & CallToUs & { readonly kind: "call_to_us"; readonly found: Found; readonly led_to: LedTo[] })
   /** What came of a call to a number nobody had proved (./ask-lines.ts), and which of its flow's calls it was. */
   | (Line & {
       readonly kind: "call_ask";

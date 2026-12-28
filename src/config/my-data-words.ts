@@ -41,6 +41,7 @@ export const CALL_ENDS = {
   busy: "Busy",
   voicemail: "Voicemail",
   failed: "No result",
+  hung_up: "You hung up",
 } satisfies Readonly<Record<string, string>>;
 
 export const CALL_REVIEWS = {

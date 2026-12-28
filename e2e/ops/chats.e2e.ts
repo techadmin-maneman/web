@@ -6,7 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
-import { ARJUN, automatic, chats, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
+import { ARJUN, automatic, calledUs, chats, threadOf, wrote, type Conversation } from "./fixtures/chats.ts";
 import { signedInLocally } from "./fixtures/whoami.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
@@ -231,3 +231,35 @@ test("tells a client's two chats apart by the number of the second, in the list 
   await page.getByRole("button", { name: new RegExp(`^${person.name} ${NO_NUMBER}`) }).click();
   await expect(head).toContainText(NO_NUMBER);
 });
+
+for (const size of [DESK, PHONE])
+  test(`tells of their calls to us where they fall in the chat, at ${String(size.width)}`, async ({ page }) => {
+    const chat = chatWith(12, "Rohit Malhotra");
+    const said = [
+      wrote("2026-09-20T08:15:00.000Z", "Thanks for yesterday, all good."),
+      calledUs("2026-09-21T04:40:00.000Z"),
+      calledUs("2026-09-21T04:50:00.000Z", {
+        ...{ id: "55555555-5555-4555-8555-555555555502", result: "hung_up", told_problem: false },
+        ...{ seconds: 0, text: null },
+      }),
+      wrote("2026-09-21T05:12:00.000Z", "Any news? I have a function on Sunday."),
+    ];
+    await openMessages(page, size, [chat], { "GET /api/conversations/{id}": json(threadOf(chat, said)) });
+    await row(page, "Rohit Malhotra").click();
+    const thread = page.getByRole("region", { name: copy.thread.title("Rohit Malhotra") });
+    await expect(thread.getByText("Any news? I have a function on Sunday.")).toBeVisible();
+    const drawn = await thread.getByRole("listitem").allInnerTexts();
+    // The time and the length are each on one line, however the words about them wrap.
+    expect(drawn.join("\n")).toContain("\u00a0· 10:10\u00a0am\u00a0· 2\u00a0min\u00a010\u00a0sec");
+    const lines = drawn.map((each) => each.replaceAll("\u00a0", " "));
+    const calls = lines.filter((each) => each.startsWith("Called us"));
+    expect(calls).toEqual([
+      "Called us, told us of a problem · 10:10 am · 2 min 10 sec\nThe front edge lifts at the left since the gym. Wants it seen to this week.",
+      "Called us, hung up · 10:20 am",
+    ]);
+    expect(await axeViolations(page)).toEqual([]);
+    await expect(thread.getByRole("link", { name: "Called us, told us of a problem" })).toHaveAttribute(
+      "href",
+      `/clients/${chat.person?.id ?? ""}/timeline`,
+    );
+  });

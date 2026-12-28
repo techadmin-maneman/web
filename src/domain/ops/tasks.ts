@@ -108,7 +108,7 @@ const BOARD_VISIT = `
       'late_for_next_visit') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
     WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up',
-      'asked_for_person', 'call_not_known') THEN t.person_id END
+      'asked_for_person', 'told_problem', 'call_not_known') THEN t.person_id END
   LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;
 
 /**

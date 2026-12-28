@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0470. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0471. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -343,6 +343,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0465](0465-calls-reviewed.md) Every answered call is scored, reviewed by its team, and counted in its week
 - [0466](0466-a-stop-said-on-a-call.md) A stop said on a call leaves a booked visit's messages
 - [0467](0467-a-change-is-tried-first.md) A change to a kind of call is tried before calls go by it
+- [0470](0470-calls-to-us.md) A call made to us is kept as those we place are
 
 ### Referrals
 
@@ -939,7 +940,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0438](0438-the-buying-screens-by-what-waits.md) | Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits | 2026-12-22 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
 | [0439](0439-the-flow-engine.md) | The engine that sends the timed flows | 2026-12-22 | accepted | [0440](0440-flows-move-by-events.md), [0444](0444-ops-change-the-flows.md), [0445](0445-what-starts-a-flow.md), [0449](0449-ops-make-flows.md) |
 | [0440](0440-flows-move-by-events.md) | Clients move through a flow as things change | 2026-12-23 | accepted | [0441](0441-calls-in-the-flows.md), [0444](0444-ops-change-the-flows.md) |
-| [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md), [0445](0445-what-starts-a-flow.md), [0446](0446-who-may-be-called.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md), [0457](0457-an-agent-for-each-kind-of-call.md), [0461](0461-what-a-call-is-told.md), [0466](0466-a-stop-said-on-a-call.md) |
+| [0441](0441-calls-in-the-flows.md) | Calls in the flows, and versions a release cannot run | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md), [0445](0445-what-starts-a-flow.md), [0446](0446-who-may-be-called.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md), [0457](0457-an-agent-for-each-kind-of-call.md), [0461](0461-what-a-call-is-told.md), [0466](0466-a-stop-said-on-a-call.md), [0470](0470-calls-to-us.md) |
 | [0442](0442-new-wording-goes-to-whatsapp.md) | A message's new words go to WhatsApp, and the old ones out until it passes them | 2026-12-23 | accepted | [0443](0443-messages-and-calls-ops-write.md) |
 | [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md), [0461](0461-what-a-call-is-told.md) |
 | [0444](0444-ops-change-the-flows.md) | Ops change the flows | 2026-12-23 | accepted | [0445](0445-what-starts-a-flow.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
@@ -964,3 +965,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0467](0467-a-change-is-tried-first.md) | A change to a kind of call is tried before calls go by it | 2026-12-27 | accepted |  |
 | [0468](0468-one-calendar-one-of-each-choice.md) | One calendar, one of each choice | 2026-12-27 | accepted |  |
 | [0469](0469-a-second-tap-is-the-firsts.md) | A second tap is the first one's | 2026-12-27 | accepted |  |
+| [0470](0470-calls-to-us.md) | A call made to us is kept as those we place are | 2026-12-28 | accepted |  |

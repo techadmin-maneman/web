@@ -42,6 +42,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   lead_follow_up: "Open their follow-up",
   patch_service_due: "Open their follow-up",
   asked_for_person: "Open their timeline",
+  told_problem: "Open their timeline",
   call_not_known: "Open their timeline",
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
@@ -147,6 +148,7 @@ export const tasks = {
     // Not drawn: a message WhatsApp refused (docs/decisions/0276-a-message-whatsapp-refuses.md).
     message_undelivered: "Message not delivered",
     asked_for_person: "Asked for a person",
+    told_problem: "Problem with their patch",
     call_not_known: "Call not confirmed",
     call_this_number: "Call this number?",
     erasure_follow_up: "Erased: finish by hand",
@@ -529,6 +531,7 @@ export const tasks = {
         ...deleteCalls(calls),
       ].join(" "),
     asked_for_person: "On a call from our assistant",
+    call_to_us: "On a call to us",
     call_not_known: "We don’t know how our assistant’s call went",
     /** After its flow and step: "New lead, First call · Not proved · Meta Ads". */
     call_this_number: (channel: string) => `Not\u00a0proved · ${channel}`,

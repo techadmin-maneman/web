@@ -6,6 +6,7 @@
 // later visit left partly done, or a client at risk after a later visit, is a task of its own.
 
 import { auditStatementIfWritten, type AuditEntry, type Written } from "../platform/audit.ts";
+import { isClosedInWords } from "../../policy/tasks.ts";
 import type { TaskKey } from "./task-owners.ts";
 import { leftClosedStatement, REFUND_OWED_FAILED } from "../money/payment-refunds.ts";
 
@@ -16,12 +17,9 @@ interface Closing {
   readonly reason: string | null;
 }
 
-/**
- * Ops' reason as it is kept: none for an erasure finished in the CRM, whose person is erased already, so nothing
- * would ever blank what was written about them.
- */
-const reasonKept = (group: TaskKey["group"], reason: string): string | null =>
-  group === "erasure_follow_up" ? null : reason;
+/** Ops' reason as it is kept: none for a group whose person is erased already, or may be. */
+export const reasonKept = (group: TaskKey["group"], reason: string): string | null =>
+  isClosedInWords(group) ? reason : null;
 
 /**
  * Closes the task, with its audit entry in the same batch. Two members of staff

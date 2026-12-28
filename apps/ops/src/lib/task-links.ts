@@ -30,6 +30,7 @@ const CLIENT_TAB: Partial<Record<Group, ClientTab>> = {
   lead_follow_up: "follow-up",
   patch_service_due: "follow-up",
   asked_for_person: "timeline",
+  told_problem: "timeline",
   call_not_known: "timeline",
 };
 
@@ -55,6 +56,7 @@ const DONE_ON_THEIR_PAGE: readonly Group[] = [
   "lead_follow_up",
   "patch_service_due",
   "asked_for_person",
+  "told_problem",
   "call_not_known",
 ];
 
@@ -123,6 +125,6 @@ export function subjectOf(group: Group, task: Task): string {
   if (group === "no_show_dispute") return tasks.disputeErased;
   if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
     return nameIn({ person: null, ...task.facts });
-  if (isWrittenTask(group)) return tasks.write.noClient;
+  if (isWrittenTask(group) || group === "call_not_known") return tasks.write.noClient;
   return orderCalled(task.facts) ?? patchCalled(task.facts) ?? visitCalled(task.facts, task.since);
 }

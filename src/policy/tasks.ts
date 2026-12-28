@@ -89,6 +89,7 @@ export const TASK_GROUPS = [
   "unanswered_chat",
   "message_undelivered",
   "asked_for_person",
+  "told_problem",
   "call_not_known",
   "call_this_number",
   "city_matter",
@@ -221,6 +222,8 @@ export const TASK_SLA_HOURS: Slas = {
   message_undelivered: 24,
   // Someone who asked the assistant for a person is waiting on one: called the same day.
   asked_for_person: 4,
+  // Something wrong with the hair patch they wear, told to the assistant as they called us: called the same day.
+  told_problem: 4,
   // Someone its call may not have reached: called within the day.
   call_not_known: 24,
   // Whether to call a number nobody has proved: decided by the call's own time, whatever this allowance (saysWhenDue).
@@ -336,7 +339,21 @@ export const CLOSABLE_TASK_GROUPS = [
   "made_to_order_ask",
   "message_undelivered",
   "payment_to_refund",
+  "call_not_known",
 ] as const satisfies readonly TaskGroup[];
+
+/** Whether one task of a group that closes by hand does: a call not confirmed only where there is nobody to call. */
+export const isClosedByHand = ({
+  group,
+  person,
+}: {
+  readonly group: string;
+  readonly person: object | null;
+}): boolean => group !== "call_not_known" || person === null;
+
+/** The groups closed with no words: whoever it was about is erased, or may be, so nothing would ever blank them. */
+const CLOSED_WITHOUT_WORDS: readonly string[] = ["erasure_follow_up", "call_not_known"];
+export const isClosedInWords = (group: string): boolean => !CLOSED_WITHOUT_WORDS.includes(group);
 
 /**
  * The groups whose thing is a call to the client, which a call logged on their page closes
@@ -349,6 +366,7 @@ export const CALL_TASK_GROUPS = [
   "low_rating",
   "message_undelivered",
   "asked_for_person",
+  "told_problem",
   "call_not_known",
   "visit_not_begun",
   "late_for_next_visit",

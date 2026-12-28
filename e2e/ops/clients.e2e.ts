@@ -103,7 +103,10 @@ const leftByACall = (group: "asked_for_person" | "call_not_known", id: string) =
     {
       id,
       person: { id: CLIENT.id, name: CLIENT.name, mobile: CLIENT.mobile },
-      facts: group === "asked_for_person" ? { group, note: "Wants to ask about the price." } : { group },
+      facts:
+        group === "asked_for_person"
+          ? { group, note: "Wants to ask about the price.", to_us: false }
+          : { group, to_us: false },
       detail: null,
       since: "2027-09-21T04:43:00.000Z",
       due: "2027-09-23T04:43:00.000Z",

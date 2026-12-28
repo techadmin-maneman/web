@@ -1,6 +1,7 @@
 // One thread of the Care inbox (docs/decisions/0129-the-care-inbox.md): what the client wrote and the buttons they
 // pressed, our replies and notes, and every automatic message of ours in full beside them, read from outbound_messages
-// so nothing is copied (docs/decisions/0388-every-message-in-the-chat.md).
+// so nothing is copied (docs/decisions/0388-every-message-in-the-chat.md); with the calls they made to us among them
+// (docs/decisions/0470-calls-to-us.md).
 
 import { z } from "zod";
 import { AUTO_REPLY } from "./after-hours.ts";
@@ -12,6 +13,7 @@ import { openReportsOf } from "./issue-log.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { toldToUs, toldToUsSql, type CallToUs, type ToldToUsRow } from "../calls/told-of-calls.ts";
 import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { captionOf } from "../../policy/chat-photos.ts";
@@ -19,7 +21,7 @@ import { refusalOf, UNCONFIRMED } from "../../policy/message-refusals.ts";
 import type { ProblemCategory } from "../../policy/problems.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
-/** One entry of a thread: a chat message, or one of our automatic messages to the client. */
+/** One entry of a thread: a chat message, one of our automatic messages to the client, or a call they made to us. */
 type ThreadItem =
   | {
       readonly kind: "in" | "out" | "note";
@@ -56,7 +58,8 @@ type ThreadItem =
       readonly state: string;
       readonly delivered_at: string | null;
       readonly read_at: string | null;
-    };
+    }
+  | (CallToUs & { readonly kind: "call_to_us"; readonly id: string; readonly at: string });
 
 /** What the client wrote, our reply or a note. */
 type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
@@ -172,7 +175,7 @@ export async function conversationThread(
     .bind(id, ...visitBounds(context.today))
     .first<ChatRow & { archive_key: string | null; holder_id: string | null }>();
   if (row === null) return null;
-  const { chat, auto, photographs } = await readAll(db, {
+  const { chat, auto, calls, photographs } = await readAll(db, {
     photographs: photosOfMessages(db, id),
     chat: read<ChatMessage & { id: string }>(
       db
@@ -196,6 +199,14 @@ export async function conversationThread(
         // They go on WhatsApp, and stand in the chat there.
         .bind(instagramAccountOf(row.mobile_e164) === null ? row.person_id : null, THREAD_ITEMS),
     ),
+    calls: read<ToldToUsRow & { id: string; at: string }>(
+      db
+        .prepare(
+          `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")} FROM calls c
+           WHERE c.person_id = ?1 AND c.made_to_us = 1 ORDER BY c.placed_at DESC LIMIT ?2`,
+        )
+        .bind(row.person_id, THREAD_ITEMS),
+    ),
   });
   const photos = photosByMessage(photographs);
   const inD1 = new Set(chat.map((message) => message.id));
@@ -210,7 +221,11 @@ export async function conversationThread(
   // Turned to the order they were kept in: their message and our answer to it share an instant, theirs first.
   const said = chat.map(({ id: own, ...message }) => itemOf(message, photos.get(own) ?? null)).reverse();
   const automatic = auto.map((message): AutoItem => ({ ...message, buttons: buttonsOf(message.buttons) }));
-  const items = [...archived, ...said, ...automatic]
+  const calledUs = calls.map((call) => ({
+    ...{ kind: "call_to_us" as const, id: call.id, at: call.at },
+    ...toldToUs(call),
+  }));
+  const items = [...archived, ...said, ...automatic, ...calledUs]
     .sort((one, other) => one.at.localeCompare(other.at))
     .slice(-THREAD_ITEMS);
   const { archive_key: _key, holder_id: holder, ...listed } = row;

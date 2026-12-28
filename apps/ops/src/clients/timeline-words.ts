@@ -7,7 +7,6 @@ import { addDays, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { channelNamed } from "@rules/policy/channels.ts";
 import type { components } from "../api-schema.ts";
@@ -155,6 +154,10 @@ function paymentSaid(line: Of<"payment">): Said {
 export const noteOf = ({ result, text }: Of<"call">): string | null =>
   result === "asked_not_to_be_called" ? copy.call.stopped : text;
 
+/** The same of a call they made to us. One that left Care a task has stopped nothing: that is theirs to ask about. */
+export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): string =>
+  result === "asked_not_to_be_called" && led_to.length === 0 ? copy.call.stopped : copy.callToUs.note(text, passed);
+
 /** Given; withdrawn, where they had given it before; or never given. */
 function consentState(
   { granted, purpose, at }: Of<"consent">,
@@ -175,6 +178,11 @@ function saidOf(line: Line, about: About): Said {
     case "call": {
       const said = { what: copy.call.what(line.result, line.seconds), text: noteOf(line), beside: line.flow };
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
+    }
+    case "call_to_us": {
+      const said = { what: copy.callToUs.what(line), text: noteToUs(line) };
+      const beside = line.new_lead ? { beside: copy.callToUs.newLead } : {};
+      return { icon: ACTION_ICONS.phoneIncoming, ...said, ...beside, opens: null };
     }
     case "call_ask": {
       const said = { what: copy.callAsk[line.outcome], text: copy.call.step(line.flow, line.nth) };
@@ -229,7 +237,7 @@ function saidOf(line: Line, about: About): Said {
 }
 
 /** What they are called where a word is enough: their first name, where we have one. */
-export const shortOf = (called: string): string => (hasName(called) ? firstNameOf(called) : called);
+export const shortOf = (called: string): string => (/\p{L}/u.test(called) ? firstNameOf(called) : called);
 
 /** The client by their first name, staff and technicians by theirs; nothing for what nobody we can name did. */
 function byOf({ side, name }: Line["by"], called: string): string | undefined {

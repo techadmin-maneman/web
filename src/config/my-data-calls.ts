@@ -6,7 +6,7 @@ import { CALL_ASK_ENDS, CALL_ENDS, CALL_REVIEWS, CALL_STATES } from "./my-data-w
 
 export const CALL_PARTS = {
   calls: {
-    title: "Calls our assistant made to you",
+    title: "Calls with our assistant",
     fields: {
       name: text("About"),
       state: named("Status", CALL_STATES),

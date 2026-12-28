@@ -102,3 +102,12 @@ export const wrote = (at: string, text: string) =>
 /** A button they pressed, its words as they read on it. */
 export const pressed = (at: string, button: Extract<ThreadItem, { kind: "press" }>["button"], text: string) =>
   ({ kind: "press", at, button, text }) satisfies ThreadItem;
+
+/** A call they made to us, which told of a problem with their patch. */
+export const calledUs = (at: string, over: Partial<Extract<ThreadItem, { kind: "call_to_us" }>> = {}) =>
+  ({
+    ...{ kind: "call_to_us", id: "55555555-5555-4555-8555-555555555501", at, result: "done", passed: null },
+    ...{ told_problem: true, new_lead: false, seconds: 130 },
+    text: "The front edge lifts at the left since the gym. Wants it seen to this week.",
+    ...over,
+  }) satisfies ThreadItem;

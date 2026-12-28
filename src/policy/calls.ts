@@ -21,6 +21,9 @@ export type CallResult = (typeof CALL_RESULTS)[number];
 /** What a step comes to whose call rang nobody (docs/decisions/0461-what-a-call-is-told.md). No provider's word: they were never rung. */
 export const NOT_CALLED = "not_called";
 
+/** What a call to us alone can come to (docs/decisions/0470-calls-to-us.md): they rang, and said nothing. No flow asks after it. */
+export const HUNG_UP = "hung_up";
+
 /** What the Timeline says came of a call to a number nobody had proved: Growth's answer, nobody's in time, or the proof. */
 export const ASK_OUTCOMES = ["call", "dont_call", "passed", "proved"] as const;
 export type AskOutcome = (typeof ASK_OUTCOMES)[number];

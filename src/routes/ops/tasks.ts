@@ -20,7 +20,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
-import { closeRefundLeft, closeTask } from "../../domain/ops/task-closures.ts";
+import { closeRefundLeft, closeTask, reasonKept } from "../../domain/ops/task-closures.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
 import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
@@ -35,6 +35,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import {
   CLOSABLE_TASK_GROUPS,
   isClosable,
+  isClosedByHand,
   isSnoozable,
   mayOwnTasks,
   STAFF_SEEN_WITHIN_DAYS,
@@ -362,7 +363,7 @@ function registerClose(app: App): void {
     if (faultMisplaced(key, failure)) return refuse(c, "invalid_request", ["failure_reason"]);
     if (leftMisplaced(key, left)) return refuse(c, "invalid_request", ["left"]);
     const task = await taskOnTheBoard(c, key);
-    if (task === null) return refuse(c, "not_found");
+    if (task === null || !isClosedByHand(task)) return refuse(c, "not_found");
     if (left !== undefined && !(await permitsOn(c, CLOSING_A_REFUND_FOR_LESS, "payment", key.id))) {
       return refuse(c, "not_permitted");
     }
@@ -386,7 +387,7 @@ function registerClose(app: App): void {
     } as const;
     if (left === undefined) await closeTask(c.env.DB, key, closing);
     else if (!(await closeRefundLeft(c.env.DB, key.id, { ...closing, left }))) return refuse(c, "terms_changed");
-    await recordHandExit(c, task, { how: "closed", by: staff.id, at: now, reason });
+    await recordHandExit(c, task, { how: "closed", by: staff.id, at: now, reason: reasonKept(key.group, reason) });
     return c.body(null, 204);
   });
 }

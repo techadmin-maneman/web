@@ -10,7 +10,13 @@ import { closeWords } from "../../apps/ops/src/tasks/task-closing.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
-import { CLOSABLE_TASK_GROUPS, TASK_GROUPS, type TaskGroup } from "../../src/policy/tasks.ts";
+import {
+  CLOSABLE_TASK_GROUPS,
+  isClosedByHand,
+  isClosedInWords,
+  TASK_GROUPS,
+  type TaskGroup,
+} from "../../src/policy/tasks.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -166,7 +172,7 @@ describe("a task’s own drawers", () => {
     expect(drawer()).toBeNull();
   });
 
-  it.each(CLOSABLE_TASK_GROUPS.filter((group) => group !== "payment_to_refund" && group !== "erasure_follow_up"))(
+  it.each(CLOSABLE_TASK_GROUPS.filter((group) => group !== "payment_to_refund" && isClosedInWords(group)))(
     "closes a %s task with why",
     async (group) => {
       show(oneOf(group));
@@ -183,19 +189,24 @@ describe("a task’s own drawers", () => {
     },
   );
 
-  it("closes an erasure’s leftovers with no words asked", async () => {
-    show(oneOf("erasure_follow_up"));
+  it.each([
+    ["an erasure’s leftovers", oneOf("erasure_follow_up")],
+    ["a call nobody can say whose it was", { ...oneOf("call_not_known"), person: null }],
+  ])("closes %s with no words asked", async (_, task) => {
+    show(task);
     const { open } = tasks.close.erasureFollowUp;
     await press(opener(open));
     expect(drawer()?.querySelector("textarea, select")).toBeNull();
     await press(buttonIn(drawer(), tasks.close.confirm));
-    expect(sent).toEqual([{ path: `/api/tasks/erasure_follow_up/${ID}/close`, body: { reason: open } }]);
+    expect(sent).toEqual([{ path: `/api/tasks/${task.facts.group}/${ID}/close`, body: { reason: open } }]);
   });
 
   it("offers no Close on a group that closes only by doing its thing", () => {
     for (const group of TASK_GROUPS) {
       show(oneOf(group));
-      const closes = (CLOSABLE_TASK_GROUPS as readonly string[]).includes(group);
+      const closes =
+        (CLOSABLE_TASK_GROUPS as readonly string[]).includes(group) &&
+        isClosedByHand({ group, person: oneOf(group).person });
       expect([group, page.querySelectorAll("button").length]).toEqual([group, closes ? 2 : 1]);
     }
   });

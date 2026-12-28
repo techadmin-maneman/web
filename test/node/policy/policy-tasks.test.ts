@@ -7,6 +7,7 @@ import {
   CLOSABLE_TASK_GROUPS,
   dueAt,
   isClosable,
+  isClosedByHand,
   mayOwnTasks,
   TASK_GROUPS,
   TASK_SLA_HOURS,
@@ -81,6 +82,7 @@ describe("tasks", () => {
       message_undelivered: 24,
       // Someone waiting on the person they asked our assistant for: the same day (ADR 0441).
       asked_for_person: 4,
+      told_problem: 4,
       call_not_known: 24,
       call_this_number: 24,
       // A client waiting on their city: within the day (ADR 0135).
@@ -137,7 +139,7 @@ describe("tasks", () => {
   });
 
   // Every other task leaves the board only when its thing is done.
-  it("lets ops close a partial visit's task, a City matter, an at-risk client, a patch ending soon, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's ask to move a visit, a client's ask for a size made to order, a message not delivered and an erasure's CRM leftovers, and no other", () => {
+  it("lets ops close a partial visit's task, a City matter, an at-risk client, a patch ending soon, consumables short, a fit closed without sign-off, a fit guarantee claim, a technician's ask to move a visit, a client's ask for a size made to order, a message not delivered, an erasure's CRM leftovers and a call nobody can say whose it was, and no other", () => {
     expect(CLOSABLE_TASK_GROUPS).toEqual([
       "erasure_follow_up",
       "partial_visit",
@@ -152,9 +154,11 @@ describe("tasks", () => {
       "made_to_order_ask",
       "message_undelivered",
       "payment_to_refund",
+      "call_not_known",
     ]);
     expect(TASK_GROUPS.filter(isClosable).sort()).toEqual([
       "at_risk_client",
+      "call_not_known",
       "city_matter",
       "consumables_short",
       "erasure_follow_up",
@@ -168,5 +172,9 @@ describe("tasks", () => {
       "payment_to_refund",
       "reschedule_request",
     ]);
+    const person = { id: "p" };
+    expect(isClosedByHand({ group: "call_not_known", person })).toBe(false);
+    expect(isClosedByHand({ group: "call_not_known", person: null })).toBe(true);
+    expect(isClosedByHand({ group: "low_rating", person })).toBe(true);
   });
 });

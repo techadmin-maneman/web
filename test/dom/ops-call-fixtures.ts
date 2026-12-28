@@ -17,7 +17,7 @@ export const CALL: Call = {
   ...{ id: "c-1", person: "Rohan Bedi", mobile: null, kind: "Demo booking", kind_id: "demo_booking" },
   ...{ team: "growth", result: "done", standing: "low", rules: [], unscored: null, low_below: 70, voice: "asha" },
   ...{ score: 63, first_score: 63, at: "2026-12-23T05:45:00.000Z", seconds: 130, reviewed: null },
-  ...{ reviews: 0, mine: true, notes: [], last: null },
+  ...{ reviews: 0, mine: true, notes: [], last: null, to_us: null },
   line: { question: "Did it keep to Hinglish?", answer: "no" },
   turns: [
     { who: "assistant", said: "Is this a good time to talk?" },

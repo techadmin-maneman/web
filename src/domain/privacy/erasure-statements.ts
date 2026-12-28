@@ -17,14 +17,20 @@ const MEASURED_AGAINST = "EXISTS (SELECT 1 FROM checkins c WHERE c.address_id = 
 const THEIR_RECORDS = recordsOfSql("?1");
 const THEIR_NUMBERS = numbersOfSql("?1");
 
+/** A call to us still to be read that is theirs: from a number they gave up since, or one of theirs nobody gave up. */
+const FROM_ONE_GIVEN_UP = `let_go_by IN ${THEIR_RECORDS}`;
+const FROM_ONE_OF_THEIRS = `mobile_e164 IN ${THEIR_NUMBERS} AND let_go_by IS NULL`;
+
 /**
  * Each try at calling them, as its provider knows it: the last by the ID the provider gave, and any other by our reference
- * for it, which is all that is kept (docs/decisions/0441-calls-in-the-flows.md).
+ * for it, which is all that is kept (docs/decisions/0441-calls-in-the-flows.md). With them, one they are making to us now.
  */
-const THEIR_CALLS = `SELECT json_group_array(c.provider || ' ' ||
-    COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value))
+const THEIR_CALLS = `SELECT json_group_array(call) FROM (SELECT c.provider || ' ' ||
+    COALESCE(CASE WHEN t.value = c.tries THEN c.provider_call_id END, c.id || '.' || t.value) AS call
   FROM calls c JOIN json_each('${JSON.stringify(Array.from({ length: MOST_TRIES }, (_, at) => at + 1))}') t ON t.value <= c.tries
- WHERE c.person_id = ?1 AND c.provider IS NOT NULL`;
+ WHERE c.person_id = ?1 AND c.provider IS NOT NULL
+  UNION ALL SELECT provider || ' ' || provider_call_id FROM calls_to_us WHERE ${FROM_ONE_GIVEN_UP}
+  UNION ALL SELECT provider || ' ' || provider_call_id FROM calls_to_us WHERE ${FROM_ONE_OF_THEIRS})`;
 
 /** What Care finish by hand, in the CRM and with the calls' provider: a task on the board names it until they close it. */
 const leftToCare = (db: D1Database, personId: string, at: string): D1PreparedStatement =>
@@ -185,6 +191,21 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     // The calls go with what was said on them and of them; the weeks keep their count, with nobody behind it.
     db.prepare("DELETE FROM call_reviews WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM calls WHERE person_id = ?1").bind(personId),
+    // One they are making to us now is taken as read, so that nothing of it is kept once it is over.
+    db
+      .prepare(
+        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0
+         WHERE ${FROM_ONE_GIVEN_UP}`,
+      )
+      .bind(personId, at),
+    db
+      .prepare(
+        `UPDATE calls_to_us SET settled_at = ?2, mobile_e164 = NULL, let_go_by = NULL, ask_at = NULL, maybe_erased = 0
+         WHERE ${FROM_ONE_OF_THEIRS}`,
+      )
+      .bind(personId, at),
+    // One whose number is not known yet may be theirs, so it makes nobody new once it is read.
+    db.prepare("UPDATE calls_to_us SET maybe_erased = 1 WHERE ask_at IS NOT NULL AND mobile_e164 IS NULL"),
     db.prepare("DELETE FROM call_stops WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM call_asks WHERE person_id = ?1").bind(personId),
     db

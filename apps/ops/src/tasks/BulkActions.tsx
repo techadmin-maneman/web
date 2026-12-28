@@ -43,7 +43,9 @@ type Answered = { readonly ok: true } | { readonly ok: false; readonly code: str
  * system was at fault (docs/decisions/0273-why-a-hair-system-failed.md), an erasure finished in the CRM closes with no
  * words, and a failed refund closes for its own sum left.
  */
-const CLOSED_ALONE: ReadonlySet<string> = new Set(["fit_guarantee_claim", "erasure_follow_up", "payment_to_refund"]);
+const CLOSED_ALONE: ReadonlySet<string> = new Set([
+  ...["fit_guarantee_claim", "erasure_follow_up", "payment_to_refund", "call_not_known"],
+]);
 
 /** Each chosen task changed in turn, and what each came to. */
 async function eachOf(chosen: readonly Chosen[], change: (one: Chosen) => Promise<Answered>): Promise<Answered[]> {

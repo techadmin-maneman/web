@@ -239,6 +239,8 @@ export interface Rows {
     readonly looked_at: string | null;
     readonly held_by: string | null;
     readonly held_until: string | null;
+    readonly heard_to: string | null;
+    readonly not_listed_since: string | null;
   };
   readonly call_asks: {
     readonly id: string;
@@ -296,6 +298,12 @@ export interface Rows {
     readonly score: number | null;
     readonly by: string;
     readonly at: string;
+  };
+  readonly call_rules: {
+    readonly key: string;
+    readonly value: string;
+    readonly set_by: string;
+    readonly set_at: string;
   };
   readonly call_stops: {
     readonly id: string;
@@ -356,10 +364,11 @@ export interface Rows {
   readonly calls: {
     readonly id: string;
     readonly person_id: string;
+    readonly made_to_us: number;
     readonly flow_run_id: string | null;
-    readonly flow_id: string;
-    readonly flow_step: string;
-    readonly flow_version: number;
+    readonly flow_id: string | null;
+    readonly flow_step: string | null;
+    readonly flow_version: number | null;
     readonly state: string;
     readonly tries: number;
     readonly tries_most: number;
@@ -390,6 +399,22 @@ export interface Rows {
     readonly reviewed_at: string | null;
     readonly reviews: number;
     readonly first_placed_at: string | null;
+    readonly passed: string | null;
+    readonly told_problem: number;
+    readonly settled_at: string | null;
+    readonly call_back_at: string | null;
+  };
+  readonly calls_to_us: {
+    readonly id: string;
+    readonly provider: string;
+    readonly provider_call_id: string;
+    readonly mobile_e164: string | null;
+    readonly let_go_by: string | null;
+    readonly kind_version: number | null;
+    readonly heard_at: string;
+    readonly ask_at: string | null;
+    readonly settled_at: string | null;
+    readonly maybe_erased: number;
   };
   readonly campaign_links: {
     readonly id: string;

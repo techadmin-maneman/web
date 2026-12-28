@@ -47,7 +47,7 @@ export const COHORT_PERSON = {
     .union([
       z
         .object({
-          kind: z.enum(["contact", "wrote", "replied", "messaged"]),
+          kind: z.enum(["contact", "wrote", "called", "replied", "messaged"]),
           at: z.iso.datetime(),
           way: z.union([z.enum(CONTACT_WAYS), z.null()]),
           outcome: z.union([z.enum(CONTACT_OUTCOMES), z.null()]),

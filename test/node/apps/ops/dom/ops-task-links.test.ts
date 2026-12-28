@@ -60,7 +60,10 @@ describe("where a task leads", () => {
 
   it("leads what our assistant's call left Care to the call on their Timeline, with their number to call", () => {
     const person = { id: CLIENT, name: "Rohit Malhotra", mobile: "+919810000022" };
-    for (const facts of [{ group: "asked_for_person", note: null }, { group: "call_not_known" }] as const) {
+    for (const facts of [
+      { group: "asked_for_person", note: null, to_us: false },
+      { group: "call_not_known", to_us: false },
+    ] as const) {
       const left = { ...task("call-1"), person, facts };
       expect(decidedAt(facts.group, left), facts.group).toBe(`/clients/${CLIENT}/timeline`);
       expect(callsFrom(left), facts.group).toBe("+919810000022");
@@ -70,10 +73,22 @@ describe("where a task leads", () => {
   it("tells what the assistant noted of a call under its task, as a line and not a sentence", () => {
     const asked = (note: string | null) =>
       plain(
-        subOf({ ...task("call-1"), facts: { group: "asked_for_person", note } }, new Date("2027-09-22T06:00:00.000Z")),
+        subOf(
+          { ...task("call-1"), facts: { group: "asked_for_person", note, to_us: false } },
+          new Date("2027-09-22T06:00:00.000Z"),
+        ),
       );
     expect(asked("Works on weekdays. Asks about the price.")).toBe("Works on weekdays. Asks about the price");
     expect(asked(null)).toBe("On a call from our assistant");
+  });
+
+  it("says of a call nobody can tell the end of whether they called us or our assistant called them", () => {
+    const words = (to_us: boolean) =>
+      plain(
+        subOf({ ...task("call-1"), facts: { group: "call_not_known", to_us } }, new Date("2027-09-22T06:00:00.000Z")),
+      );
+    expect(words(true)).toBe("On a call to us");
+    expect(words(false)).toBe("We don’t know how our assistant’s call went");
   });
 
   it("names the provider of an erased person's calls once, however many it has", () => {

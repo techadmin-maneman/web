@@ -132,6 +132,19 @@ export const MORE_GROUPS: readonly RestoreGroup[] = [
     putBackBy: "Setting it up again on the console and approving it",
   },
   {
+    what: "The rules for calls to us",
+    tables: ["call_rules"],
+    leftAtT: "A number or words changed since are as they were",
+    putBackBy: "Setting them again on the console",
+  },
+  {
+    what: "The calls being made to us",
+    tables: ["calls_to_us"],
+    leftAtT:
+      "A call heard of since is not known, and one settled since waits to be read again: both are found in the provider's own list, one of somebody erased since among them",
+    putBackBy: "The rows since `<T>`, before the switch is turned off",
+  },
+  {
     what: "The call library",
     tables: ["library_items", "library_versions", "library_files"],
     leftAtT:

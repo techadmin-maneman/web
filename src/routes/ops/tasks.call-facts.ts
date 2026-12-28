@@ -6,11 +6,14 @@ import { CHANNEL_CODES } from "../../policy/channels.ts";
 export const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
   z.object({ group: z.literal(group), ...shape }).strict();
 
+const OF_A_CALL = {
+  note: z.string().nullable().openapi({ description: "What the assistant noted of their last call; null for none." }),
+  to_us: z.boolean().openapi({ description: "Whether they called us." }),
+};
 export const CALL_FACTS = [
-  facts("asked_for_person", {
-    note: z.string().nullable().openapi({ description: "What the assistant noted of the call; null for none." }),
-  }),
-  facts("call_not_known", {}),
+  facts("asked_for_person", OF_A_CALL),
+  facts("told_problem", OF_A_CALL),
+  facts("call_not_known", { to_us: OF_A_CALL.to_us }),
   facts("call_this_number", {
     flow: z.string(),
     flow_name: z.string(),

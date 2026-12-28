@@ -245,7 +245,7 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
       return keyed("outbound_messages", { person_id: person, ...about, ...refused, attempts: 1, created_at: BEFORE });
     },
   } satisfies Record<
-    Exclude<(typeof CLOSABLE_TASK_GROUPS)[number], "partial_visit" | "payment_to_refund">,
+    Exclude<(typeof CLOSABLE_TASK_GROUPS)[number], "partial_visit" | "payment_to_refund" | "call_not_known">,
     (person: string) => Promise<string>
   >;
 
@@ -275,6 +275,37 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
       ]);
     },
   );
+
+  it("closes by hand a call nobody can say whose it was, with no words kept, and none with somebody to call", async () => {
+    const theirs = await keyed("calls_to_us", {
+      ...{ provider: "bolna", provider_call_id: "theirs", heard_at: BEFORE, settled_at: BEFORE, maybe_erased: 1 },
+    });
+    const call = { flow_id: "waitlist", flow_step: "first", flow_version: 1, state: "ended", result: "failed" };
+    const times = { due_at: BEFORE, placed_at: BEFORE, ended_at: BEFORE, created_at: BEFORE };
+    const answered = await keyed("calls", {
+      person_id: PERSON,
+      ...call,
+      ...times,
+      tries: 1,
+      tries_most: 1,
+      seconds: 9,
+    });
+    const people = async () =>
+      tasksIn(await tasks(), "call_not_known").map((task) => [
+        task.id,
+        (task.person as { id: string } | null)?.id ?? null,
+      ]);
+    expect(await people()).toEqual(
+      expect.arrayContaining([
+        [theirs, null],
+        [answered, PERSON],
+      ]),
+    );
+    expect((await close("call_not_known", answered, { reason: WHY })).status).toBe(404);
+    expect((await close("call_not_known", theirs, { reason: WHY })).status).toBe(204);
+    expect(await people()).toEqual([[answered, PERSON]]);
+    expect((await env.DB.prepare("SELECT reason FROM task_closures").all()).results).toEqual([{ reason: null }]);
+  });
 
   it("stays closed, and a visit left partly done after it is a task of its own", async () => {
     await leftPartlyDone(VISIT, "2026-09-10T04:30:00.000Z");

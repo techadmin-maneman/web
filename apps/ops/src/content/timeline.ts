@@ -1,11 +1,12 @@
-// A person's Timeline, the first tab of their page (docs/decisions/0422-one-profile-one-timeline.md). Only that tab
-// reads it, loaded when the tab opens. What a contact, a consent, a task and how they reached us are called is in those
+// A person's Timeline, the first tab of their page (docs/decisions/0422-one-profile-one-timeline.md). It is
+// loaded as the tab opens, or a chat, which says of a call to us what the Timeline does. What a contact, a consent, a task and how they reached us are called is in those
 // pages' own words (./leads.ts, ./clients.ts, ./tasks.ts).
 
 import { lengthShort } from "@maneman/web-kit/visit-length";
 import { patchSize, quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import type { AskOutcome, ToldResult } from "@rules/policy/calls.ts";
+import { HUNG_UP, type AskOutcome, type ToldResult } from "@rules/policy/calls.ts";
+import type { Passed, ResultToUs } from "@rules/policy/calls-to-us.ts";
 
 /** What a call of the assistant's came to. */
 const RESULTS: Readonly<Record<ToldResult, string>> = {
@@ -24,6 +25,31 @@ const RESULTS: Readonly<Record<ToldResult, string>> = {
 /** One somebody answered did connect, whatever is not known of it. */
 const cameTo = (result: ToldResult, seconds: number): string =>
   result === "failed" && seconds > 0 ? "Answered, result not known" : RESULTS[result];
+
+/** What came of a call they made to us, as far as its words turn on it. */
+export interface CameToUs {
+  readonly result: ResultToUs;
+  readonly seconds: number;
+  readonly passed: Passed | null;
+  readonly told_problem: boolean;
+  readonly new_lead: boolean;
+}
+
+/** What a call to us was about; null where they only talked, or are new and to be called back, as every new lead is. */
+function toUs({ result, seconds, told_problem, new_lead }: CameToUs): string | null {
+  if (result === HUNG_UP) return "Hung up";
+  // Whatever else they said: nobody is to call them about it.
+  if (result === "asked_not_to_be_called") return RESULTS[result];
+  if (told_problem) return "Told us of a problem";
+  if (result === "failed" && seconds > 0) return "Result not known";
+  return result === "done" || (new_lead && result === "call_later") ? null : RESULTS[result];
+}
+
+/** Whether Care took it, and nothing it says of itself comes before that. */
+const isWithCare = ({ result, passed, told_problem }: CameToUs): boolean =>
+  passed === "taken" && !told_problem && ![HUNG_UP, "asked_not_to_be_called", "failed"].includes(result);
+
+const inLine = (words: string): string => `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
 
 /** Which of its flow's calls one was. */
 const NTH = ["First call", "Second call", "Third call", "Fourth call", "Fifth call"];
@@ -55,10 +81,7 @@ export const timeline = {
   contact: (way: string, outcome: string) => `${way}, ${outcome}`,
   /** A call the assistant made, and the drawer it opens. */
   call: {
-    what: (result: ToldResult, seconds: number) => {
-      const came = cameTo(result, seconds);
-      return `Assistant’s call, ${came.charAt(0).toLowerCase()}${came.slice(1)}`;
-    },
+    what: (result: ToldResult, seconds: number) => `Assistant’s call, ${inLine(cameTo(result, seconds))}`,
     title: "Call by the assistant",
     rows: { result: "Result", flow: "Flow", when: "When", length: "Length", tries: "Tries", note: "Note" },
     cameTo,
@@ -75,6 +98,26 @@ export const timeline = {
     answers: { yes: "Yes", no: "No", notKnown: "Not known" },
     transcript: "Transcript",
     assistant: "Assistant",
+  },
+  /** A call they made to us, and the drawer it opens. */
+  callToUs: {
+    what: (call: CameToUs) => {
+      const about = toUs(call);
+      return about === null ? "Called us" : `Called us, ${inLine(about)}`;
+    },
+    newLead: "New lead",
+    title: "Call to us",
+    cameTo: (call: CameToUs) =>
+      isWithCare(call) ? "Passed to Care" : (toUs(call) ?? (call.new_lead ? "New lead" : RESULTS.done)),
+    /** The call in a line or two, and that Care took it. */
+    note: (text: string | null, passed: Passed | null) => {
+      const said = (text ?? "").trim();
+      if (passed !== "taken") return said;
+      const whole = said === "" || /[.!?।]$/.test(said) ? said : `${said}.`;
+      return `${whole} Passed to Care, who took the call.`.trim();
+    },
+    ledTo: "Led to",
+    task: (name: string) => `Task, ${name}`,
   },
   /** What came of a call to a number nobody had proved. */
   callAsk: {

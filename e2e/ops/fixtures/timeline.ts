@@ -208,6 +208,7 @@ export const MESSAGES_STORY = {
 } satisfies Timeline;
 
 export const SAID_ON_A_CALL: OpsReply<"/api/clients/{id}/calls/{call_id}/transcript"> = {
+  voice: null,
   turns: [
     { who: "assistant", said: "Hello, am I speaking to Rohit?" },
     { who: "person", said: "Yes, who is this?" },

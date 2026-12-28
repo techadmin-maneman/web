@@ -111,7 +111,7 @@ export const LOW_CALL: Reviewed = {
   },
   ...{ team: "growth", result: "done", standing: "low", rules: [], unscored: null, low_below: 70, voice: "asha" },
   ...{ score: 63, first_score: 63, at: "2026-12-25T05:45:00.000Z", seconds: 130, reviewed: null },
-  ...{ reviews: 0, mine: true, notes: [], last: null },
+  ...{ reviews: 0, mine: true, notes: [], last: null, to_us: null },
   line: { question: "Did it keep to Hinglish?", answer: "no" },
   turns: [
     {

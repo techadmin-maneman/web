@@ -87,7 +87,7 @@ const writtenWords = ({ group, detail }: DoneTask): string | null => (isWrittenT
 
 /** What the board calls a task about nobody. */
 function nobodysWords({ group, facts, detail, opened_at: since }: DoneTask): string | null {
-  if (detail !== null) return tasks.write.noClient;
+  if (detail !== null || group === "call_not_known") return tasks.write.noClient;
   if (group === "no_show_dispute") return tasks.disputeErased;
   if (facts === undefined) return null;
   if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });

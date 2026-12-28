@@ -14,6 +14,7 @@ import { FIND_TYPES, TEAMS, VOICES } from "../../policy/call-kinds.ts";
 import { STANDINGS } from "../../policy/call-reviews.ts";
 import { LINE_ANSWERS } from "../../policy/call-scores.ts";
 import { CALL_RESULTS } from "../../policy/calls.ts";
+import { cameToUsFields } from "../schemas/calls-to-us.ts";
 import { CityAsked } from "../schemas/city.ts";
 
 /** The longest a reason or a note may be, in characters. */
@@ -86,6 +87,9 @@ const CallSchema = z
     kind_id: z.string(),
     team: z.enum(TEAMS),
     result: z.enum(CALL_RESULTS),
+    to_us: z.union([z.object(cameToUsFields).strict(), z.null()]).openapi({
+      description: "Of a call they made to us, what it came to beside its result; null for one we placed.",
+    }),
     low_below: z.number().openapi({ description: "Under what its kind's score was low as it was made." }),
     voice: z.union([z.enum(VOICES), z.null()]),
     reviews: z.number().int().openapi({ description: "How many times it was reviewed, which a review names." }),

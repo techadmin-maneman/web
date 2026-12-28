@@ -5,6 +5,7 @@ import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import type { Rows } from "../../lib/rows.ts";
+import { numbersOfSql } from "../../lib/second-numbers.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { isUnanswered, type CallTimes } from "../../policy/calls.ts";
 import { ENGINE, ENGINE_OF_CALLS } from "../../policy/flows.ts";
@@ -121,7 +122,8 @@ export const missedTheirFillSql = (c: string, since: string, { limits }: Served,
  * That it may be placed at this time of India's day: nothing told of its person is yet to be looked at, no
  * other call of theirs is under way, none was made or answered with nobody able to tell what they said, the day has room for
  * another talk with them and another try nobody takes, one with no word of it yet among those, and both its step's hours and those ops set have come and are not
- * over.
+ * over. Nor are they calling us as it would ring; a call they made to us is none of the day's talks
+ * (docs/decisions/0470-calls-to-us.md).
  */
 function mayGoNowSql(c: string, served: Served, bind: Bind): string {
   const {
@@ -130,11 +132,13 @@ function mayGoNowSql(c: string, served: Served, bind: Bind): string {
   } = served;
   const midnight = indiaInstant(indiaDate(now), "00:00");
   const minute = bind(Math.floor((now.getTime() - midnight.getTime()) / MINUTE_MS));
+  const lately = bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString());
   return `NOT EXISTS (SELECT 1 FROM flow_events e WHERE e.person_id = ${c}.person_id AND e.looked_at IS NULL)
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
-     AND o.state IN ('placing', 'placed') AND o.placed_at > ${bind(new Date(now.getTime() - HOLDS_NEXT_MS).toISOString())})
+     AND o.state IN ('placing', 'placed') AND o.placed_at > ${lately})
+   AND NOT EXISTS (SELECT 1 FROM calls_to_us h WHERE h.mobile_e164 IN ${numbersOfSql(`${c}.person_id`)} AND h.heard_at > ${lately})
    AND NOT EXISTS (SELECT 1 FROM calls o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id AND ${holdsNextSql("o")})
-   AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND ${talkedSql("o")}
+   AND (SELECT COUNT(*) FROM calls o WHERE o.person_id = ${c}.person_id AND o.made_to_us = 0 AND ${talkedSql("o")}
      AND o.placed_at >= ${bind(midnight.toISOString())}) < ${bind(limits.talks)}
    AND (SELECT COALESCE(SUM(IIF(o.missed_on = ${bind(indiaDate(now))}, o.missed, 0)
        + (o.state IN ('placing', 'placed') AND o.placed_at >= ${bind(midnight.toISOString())})), 0)

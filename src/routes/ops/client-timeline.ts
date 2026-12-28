@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
+import { LED_TO } from "../../domain/calls/call-tasks.ts";
 import { callTranscript } from "../../domain/timeline/call-lines.ts";
 import { LEAD_SOURCES, ORDER_EVENTS, STAGE_EVENTS, TIMELINE_SIDES, VISIT_EVENTS } from "../../domain/timeline/lines.ts";
 import { REFUND_REASONS } from "../../domain/money/custom-order-refunds.ts";
@@ -13,12 +14,14 @@ import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { groupsSeenOf } from "../../http/task-board.ts";
+import { VOICES } from "../../policy/call-kinds.ts";
 import { ASK_OUTCOMES, TOLD_RESULTS } from "../../policy/calls.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
 import { ASK_TYPES } from "../../policy/flow-asks.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
+import { toldToUsFields } from "../schemas/calls-to-us.ts";
 
 const words = z.union([z.string(), z.null()]);
 const instant = z.iso.datetime();
@@ -35,6 +38,18 @@ const line = {
         "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name.",
     }),
 };
+
+const found = z
+  .array(
+    z
+      .object({
+        name: z.string(),
+        type: z.enum(ASK_TYPES),
+        answer: z.union([z.boolean(), z.number(), z.string(), z.null()]),
+      })
+      .strict(),
+  )
+  .openapi({ description: "What the call was to find out, with each answer; null for one not known." });
 
 const TimelineLineSchema = z
   .discriminatedUnion("kind", [
@@ -58,17 +73,18 @@ const TimelineLineSchema = z
         seconds: z.number().int().openapi({ description: "How long they spoke; 0 where nobody did." }),
         tries: z.number().int(),
         tries_most: z.number().int(),
-        found: z
-          .array(
-            z
-              .object({
-                name: z.string(),
-                type: z.enum(ASK_TYPES),
-                answer: z.union([z.boolean(), z.number(), z.string(), z.null()]),
-              })
-              .strict(),
-          )
-          .openapi({ description: "What the call was to find out, with each answer; null for one not known." }),
+        found,
+      })
+      .strict(),
+    z
+      .object({
+        ...line,
+        kind: z.literal("call_to_us"),
+        ...toldToUsFields,
+        found,
+        led_to: z.array(z.object({ group: z.enum(LED_TO), open: z.boolean() }).strict()).openapi({
+          description: "The tasks it left Care, each open while what the call asked for is still to be done.",
+        }),
       })
       .strict(),
     z
@@ -231,7 +247,12 @@ const transcriptRoute = opsRoute({
       description: "Its turns, in order; none where nobody spoke",
       ...json(
         z
-          .object({ turns: z.array(z.object({ who: z.enum(["assistant", "person"]), said: z.string() }).strict()) })
+          .object({
+            turns: z.array(z.object({ who: z.enum(["assistant", "person"]), said: z.string() }).strict()),
+            voice: z
+              .union([z.enum(VOICES), z.null()])
+              .openapi({ description: "Whose voice the assistant spoke in; null for a call of no kind" }),
+          })
           .strict()
           .openapi("CallTranscript"),
       ),
@@ -243,8 +264,8 @@ const transcriptRoute = opsRoute({
 export function registerOpsClientTimeline(app: App): void {
   app.openapi(transcriptRoute, async (c) => {
     const { id, call_id } = c.req.valid("param");
-    const turns = (await clientInReach(c, id)) === null ? null : await callTranscript(c.env.DB, id, call_id);
-    return turns === null ? refuse(c, "not_found") : c.json({ turns }, 200);
+    const said = (await clientInReach(c, id)) === null ? null : await callTranscript(c.env.DB, id, call_id);
+    return said === null ? refuse(c, "not_found") : c.json(said, 200);
   });
 
   app.openapi(timelineRoute, async (c) => {

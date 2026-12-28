@@ -1,6 +1,7 @@
 // Which tasks ops may close without doing their thing, and each group's words for it, apart from the drawer that asks
 // why (./CloseTask.tsx), which is loaded only once opened.
 
+import { isClosedByHand } from "@rules/policy/tasks.ts";
 import type { ClosableGroup, Task, TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
 
@@ -21,6 +22,7 @@ const CLOSE_WORDS: Readonly<Record<ClosableGroup, { readonly open: string; reado
   made_to_order_ask: copy.madeToOrder,
   message_undelivered: copy.messageUndelivered,
   payment_to_refund: copy.refundLeft,
+  call_not_known: copy.erasureFollowUp,
 };
 
 export const closeWords = (group: ClosableGroup) => CLOSE_WORDS[group];
@@ -29,6 +31,8 @@ export const closeWords = (group: ClosableGroup) => CLOSE_WORDS[group];
 export const closableAs = (group: TaskGroup["group"]): ClosableGroup | null =>
   Object.hasOwn(CLOSE_WORDS, group) ? (group as ClosableGroup) : null;
 
-/** The same for one task: a payment to refund closes only once some of what failed was sent. */
-export const closableTask = ({ facts }: Task): ClosableGroup | null =>
-  facts.group === "payment_to_refund" && facts.sent === null ? null : closableAs(facts.group);
+/** The same for one task: a payment to refund closes only once some of what failed was sent, a call only with nobody to call. */
+export const closableTask = ({ facts, person }: Task): ClosableGroup | null =>
+  (facts.group === "payment_to_refund" && facts.sent === null) || !isClosedByHand({ group: facts.group, person })
+    ? null
+    : closableAs(facts.group);
