@@ -39,7 +39,6 @@ const firstParts = [
   "ToggleButton",
   "VisuallyHidden",
   "WholeWords",
-  "change-in-dialog",
   "hold-open",
   "media",
   "overlay-leave",
