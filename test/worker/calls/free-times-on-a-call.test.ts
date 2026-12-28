@@ -134,6 +134,15 @@ describe("who may have a demo", () => {
     expect(await asks(reference)).toEqual({ answer: "has_visit", visit: its });
   });
 
+  it("says where a visit stands whose move was to a day gone by, and was never booked", async () => {
+    const reference = await rings();
+    const id = await visit(PERSON, "service", "scheduled", "2026-10-09T06:00:00.000Z", IMRAN);
+    const [at, day] = ["2026-10-01T06:00:00.000Z", "2026-10-01"];
+    const move = { moves_appointment_id: id, move_kind: "move", confirmed_at: at };
+    await aHold({ person_id: PERSON, technician_id: IMRAN, date: day, starts_at: at, ...move });
+    expect((await asks(reference)).visit?.day).toBe(FRIDAY);
+  });
+
   /** A visit of theirs that begun and was never closed. */
   const leftOpen = async (type: string, startsAt: string) => {
     const id = await visit(PERSON, type, "in_progress", startsAt, IMRAN);

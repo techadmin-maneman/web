@@ -4,7 +4,7 @@ import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { replacementOpens, replacementOpensOn, type NextVisitDays } from "../../policy/next-visit.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { steer } from "../../policy/steering.ts";
-import { CLIENT_MOVING, heldOnLink, paidNotBooked } from "./hold-stages.ts";
+import { heldOnLink, paidNotBooked } from "./hold-stages.ts";
 import { remakesOwed } from "./remakes.ts";
 import { windowsFitting, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
@@ -203,14 +203,16 @@ export async function liveVisitOf(
 
 /**
  * When the client's next visit of any kind starts, today's among them: booked, or paid for and still to be booked. One they
- * are moving is where it goes, not where it was. Null for none, whatever is still open from a day gone by.
+ * are moving is where it goes, not where it was, unless that day has gone by. Null for none, whatever is still open from a day gone by.
  */
 export async function nextToCome(db: D1Database, personId: string, now: Date): Promise<Date | null> {
   const start = await db
     .prepare(
       `SELECT MIN(start) AS start FROM (
          SELECT a.window_start AS start FROM appointments a WHERE a.person_id = ?1 AND a.deleted_at IS NULL
-           AND a.window_start >= ?2 AND ${statusIn("a.status", VISIT_LIVE)} AND NOT ${CLIENT_MOVING}
+           AND a.window_start >= ?2 AND ${statusIn("a.status", VISIT_LIVE)}
+           AND NOT EXISTS (SELECT 1 FROM slot_holds h WHERE h.moves_appointment_id = a.id AND ${paidNotBooked("h")}
+             AND h.starts_at >= ?2)
          UNION ALL SELECT starts_at FROM slot_holds WHERE person_id = ?1 AND starts_at >= ?2 AND ${PAID_HOLD})`,
     )
     .bind(personId, todayStartsOf(now))

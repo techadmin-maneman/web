@@ -46,11 +46,6 @@ const Answer = z
   .openapi("AnswerOnCall");
 type AnswerOnCall = z.infer<typeof Answer>;
 
-const REFUSED = {
-  401: errorResponse("unauthorized: the token is wrong, or it came from another address"),
-  404: errorResponse("not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN"),
-} as const;
-
 const timesRoute = createRoute({
   method: "post",
   path: "/api/hooks/calls/times",
@@ -66,7 +61,8 @@ const timesRoute = createRoute({
         "visit to come) say why there are none. not_yet: too late to say. call_care: pass them to Care",
       ...json(Answer),
     },
-    ...REFUSED,
+    401: errorResponse("unauthorized: the token is wrong, or it came from another address"),
+    404: errorResponse("not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN"),
   },
 });
 
@@ -84,7 +80,8 @@ const demoRoute = createRoute({
         "need_name: ask for it, and ask again. The others are as for the free times, not_free also of a time gone since",
       ...json(Answer),
     },
-    ...REFUSED,
+    401: errorResponse("unauthorized: the token is wrong, or it came from another address"),
+    404: errorResponse("not_found: no provider asks us anything, or there is no CALLING_WEBHOOK_TOKEN"),
   },
 });
 
