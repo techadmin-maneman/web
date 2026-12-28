@@ -47,6 +47,13 @@
   list-style: none;
 }
 
+/* A phone's row has the button under its days: nearer them than the next leave's. */
+@media (max-width: 600px) {
+  .leave {
+    gap: var(--sp-16);
+  }
+}
+
 .teamForm {
   flex-basis: 100%;
 }
