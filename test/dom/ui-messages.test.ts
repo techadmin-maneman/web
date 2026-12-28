@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { UNREAD_MS } from "../../packages/ui/standing.ts";
@@ -16,6 +17,7 @@ openDialogsAsJsdomCan();
 
 let page: HTMLElement;
 let root: Root;
+const undoes = oneUndo((undo) => undo());
 
 const host = () => document.querySelector<HTMLElement>("[data-messages]");
 const shown = () => host()?.querySelector<HTMLElement>("[role=status], [role=alert]") ?? null;
@@ -31,7 +33,7 @@ const tell = (does: () => void) => {
 };
 const draw = (children: ReactNode) => {
   act(() => {
-    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages" })));
+    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages", undoes })));
   });
 };
 const point = (type: string, init: MouseEventInit & { pointerId?: number } = {}) => {
@@ -498,7 +500,7 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
-  it("gives way as a panel's own button is pressed, but for one with Undo, and not to what that press says", () => {
+  it("gives way as a panel's own button is pressed, one with Undo too, and not to what that press says", () => {
     const press = () => {
       say({ words: "Not added", tone: "failed" });
     };
@@ -526,7 +528,7 @@ describe("where it stands", () => {
       say({ words: "Removed", undo: () => Promise.resolve(null) });
     });
     pressed();
-    expect(saidNow()?.words).toBe("Removed");
+    expect(saidNow()).toBeNull();
     draw(panel(foot));
     pressed();
     expect(saidNow()?.words).toBe("Not added");
@@ -556,7 +558,7 @@ describe("where it stands", () => {
   // The panel hands the keyboard back to what had it as it opened, which must not stand inside the panel itself.
   it("lets a panel open and close while the keyboard is on its button", () => {
     tell(() => {
-      say({ words: "Removed", undo: () => Promise.resolve(null) });
+      say({ words: "Removed", again: () => undefined });
     });
     act(() => {
       button()?.focus();

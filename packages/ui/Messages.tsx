@@ -5,6 +5,9 @@
 // It goes by itself, but not while a pointer or the keyboard is on it or the page is out of sight, and it can be swiped
 // away, or sent away with Escape from its button. It never takes the keyboard: its button is reached with Tab after the
 // page's own controls.
+//
+// While its Undo is on its way nothing else of the app begins, and what is on screen is read again before it has ended:
+// `undoes` (./one-undo.ts), from an app that offers one.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS, ICONS } from "@maneman/brand/icons";
@@ -23,7 +26,7 @@ import { Button } from "./Button.tsx";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { ACTS, BOXES, liesOverBox, makeRoom, standClear, takeRoomBack } from "./message-place.ts";
-import { forgetSaid, hearSaid, hush, onSaid, saidNow, say, type Said } from "./say.ts";
+import { forgetSaid, hearSaid, hush, onSaid, saidNow, type Said } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { onTopmost, topmost } from "./useModal.ts";
 import { useSwipeAway } from "./useSwipeAway.ts";
@@ -152,6 +155,14 @@ export interface MessagesWords {
   readonly again: string;
 }
 
+/** An app's Undo, as `oneUndo` makes it (./one-undo.ts). Without it no message has one, and the app loads none of it. */
+interface Undoes {
+  /** Hears every press of the app until what it gives back is called. */
+  hears(): () => void;
+  /** Puts back what a message said, and says what came of it. */
+  puts(said: Said): Promise<void>;
+}
+
 /** Its one button: Undo, which waits for its answer, or Try again, or what the message itself names. */
 function Act({
   said,
@@ -159,7 +170,9 @@ function Act({
   busy,
   setBusy,
   pressed,
+  undoes,
 }: {
+  readonly undoes: Undoes | undefined;
   readonly said: Said;
   readonly words: MessagesWords;
   readonly busy: boolean;
@@ -173,22 +186,25 @@ function Act({
     pressed.current = said.nth;
     does();
   };
-  const putBack = async (put: () => Promise<string | null>) => {
+  const putBack = async (by: Undoes) => {
     setBusy(true);
-    const refused = await put();
+    await by.puts(said);
     setBusy(false);
-    if (refused === null) hush(said);
-    // Said even where another message has taken its place: what they asked for was not done.
-    else say({ words: refused, tone: "failed", key: said.key });
   };
   const press = (does: () => void) =>
     once(() => {
       hush(said);
       does();
     });
-  if (undo !== undefined) {
+  if (undo !== undefined && undoes !== undefined) {
     return (
-      <Button variant="onNavy" size="small" className={styles.act} busy={busy} onClick={once(() => void putBack(undo))}>
+      <Button
+        variant="onNavy"
+        size="small"
+        className={styles.act}
+        busy={busy}
+        onClick={once(() => void putBack(undoes))}
+      >
         {words.undo}
       </Button>
     );
@@ -253,8 +269,9 @@ function Message(props: {
   readonly leaving: boolean;
   readonly moved: number;
   readonly words: MessagesWords;
+  readonly undoes: Undoes | undefined;
 }) {
-  const { said, leaving, moved } = props;
+  const { said, leaving, moved, words, undoes } = props;
   const box = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const pressed = useRef<number | null>(null);
@@ -316,11 +333,11 @@ function Message(props: {
           <Icon d={iconOf(said)} size="sm" />
         </span>
         <span className={styles.words}>
-          {said.again === undefined ? said.words : withoutRetry(said.words, props.words.again)}
+          {said.again === undefined ? said.words : withoutRetry(said.words, words.again)}
         </span>
         {/* A new button where it moves: a dialog that opened with the keyboard on it would hand the keyboard back to a
             button inside itself. */}
-        <Act key={moved} said={said} words={props.words} busy={busy} setBusy={setBusy} pressed={pressed} />
+        <Act key={moved} {...{ said, words, busy, setBusy, pressed, undoes }} />
       </div>
     </div>
   );
@@ -345,9 +362,10 @@ function useDrawable(said: Said | null, covered: boolean): Said | null {
 const OWN_WORDS: MessagesWords = { undo: SAID.undo, again: SAID.again };
 
 /** `words` where the app says its Undo and Try again itself, in the reader's language. */
-export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords }) {
+export function Messages({ words = OWN_WORDS, undoes }: { readonly words?: MessagesWords; readonly undoes?: Undoes }) {
   const said = useSyncExternalStore(onSaid, saidNow, saidNow);
   const { host, moved, covered } = useHost();
+  useEffect(() => undoes?.hears(), [undoes]);
   const now = useDrawable(said, covered);
   // What was said last, seen going once nothing is.
   const [shown, setShown] = useState(now);
@@ -387,5 +405,5 @@ export function Messages({ words = OWN_WORDS }: { readonly words?: MessagesWords
     };
   }, [host, now, shown, moved]);
   if (host === null || shown === null) return null;
-  return createPortal(<Message key={shown.key} said={shown} leaving={leaving} moved={moved} words={words} />, host);
+  return createPortal(<Message key={shown.key} said={shown} {...{ leaving, moved, words, undoes }} />, host);
 }

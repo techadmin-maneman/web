@@ -151,4 +151,8 @@ export function useKeptScroll(body: RefObject<HTMLElement | null>, isShown: bool
 
 /** Its room while the drawer must stay open, so the head and what it holds stand where they stood. */
 export const Cross = ({ held, onClose }: { readonly held: boolean; readonly onClose: () => void }) =>
-  held ? <span className={styles.crossRoom} /> : <IconButton d={ICONS.cross} label={CLOSE} onClick={onClose} />;
+  held ? (
+    <span className={styles.crossRoom} />
+  ) : (
+    <IconButton d={ICONS.cross} label={CLOSE} onClick={onClose} data-leaves="" />
+  );

@@ -9,6 +9,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import type { ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { useWaits } from "./icon-actions.ts";
 import { followLink } from "./router.tsx";
 import { Spinner } from "./Spinner.tsx";
 import { useLate } from "./useLate.ts";
@@ -60,7 +61,7 @@ export function IconButton({
   newTab = false,
   count = 0,
   busy = false,
-  settling = false,
+  settling: beside = false,
   edged = false,
   className,
   type = "button",
@@ -68,6 +69,7 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   const late = useLate(busy);
+  const settling = useWaits(rest) || beside;
   const look = {
     className: iconButtonLook(className, edged, size),
     "aria-label": label,

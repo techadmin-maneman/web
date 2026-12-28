@@ -33,6 +33,7 @@
     "./refusal": "./refusal.ts",
     "./service-area": "./service-area.ts",
     "./pwa": "./pwa.ts",
+    "./putting-back": "./putting-back.ts",
     "./sw-update": "./sw-update.ts",
     "./load-or-reload": "./load-or-reload.ts",
     "./mid-act": "./mid-act.ts",

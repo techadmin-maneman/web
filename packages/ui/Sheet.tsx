@@ -92,7 +92,9 @@ function Framed(props: {
         titleId={props.titleId}
         title={props.title}
         back={onBack === undefined ? undefined : { label: props.backLabel, held, onBack }}
-        cross={<IconButton d={ICONS.cross} label={props.closeLabel} disabled={held} onClick={props.onCross} />}
+        cross={
+          <IconButton d={ICONS.cross} label={props.closeLabel} disabled={held} onClick={props.onCross} data-leaves="" />
+        }
         drag={props.drag}
       />
       <div

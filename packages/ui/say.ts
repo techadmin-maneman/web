@@ -17,6 +17,8 @@ export interface Saying {
   readonly action?: { readonly label: string; readonly onPress: () => void } | undefined;
   /** It stays until it is answered or sent away: what was pressed for has not come. */
   readonly lasts?: boolean | undefined;
+  /** A row's: it goes as anything else is begun (./one-undo.ts). */
+  readonly passing?: boolean | undefined;
   /** What it is about: one said under the key of the one showing changes its words where it stands. */
   readonly key?: string | undefined;
 }

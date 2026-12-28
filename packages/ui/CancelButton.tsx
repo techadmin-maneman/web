@@ -32,6 +32,7 @@ export function CancelButton({
   return (
     <Button
       {...rest}
+      data-leaves=""
       size={size}
       disabled={held || disabled}
       variant="secondary"
@@ -49,7 +50,7 @@ export function CancelButton({
 export function BackButton({ disabled, ...rest }: DismissProps) {
   const held = useContext(Held);
   return (
-    <Button {...rest} disabled={held || disabled} variant="secondary" words>
+    <Button {...rest} data-leaves="" disabled={held || disabled} variant="secondary" words>
       {DISMISS.back}
     </Button>
   );

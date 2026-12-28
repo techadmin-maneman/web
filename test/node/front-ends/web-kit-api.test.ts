@@ -13,6 +13,7 @@ import {
   type PathOf,
   type Success,
 } from "../../../packages/web-kit/api.ts";
+import { puttingBack } from "../../../packages/web-kit/putting-back.ts";
 
 /** A surface's document, as openapi-typescript writes it, cut to what the tests call. */
 interface Paths {
@@ -252,6 +253,71 @@ describe("a keyed write", () => {
       await press("9810000001");
       expect(keyOf(sent.at(-1)) !== before, url).toBe(isNew);
     }
+  });
+
+  it("goes as a new one from what puts a value back, and from nothing else while that is on its way or after", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return Promise.reject(new TypeError("lost"));
+    });
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
+    const known = new Set<string | null>();
+    const isNew = async (mobile = "9810000001") => {
+      await api.post("/api/auth/otp", { body: { mobile } });
+      const before = known.size;
+      return known.add(keyOf(sent.at(-1))).size > before;
+    };
+    await isNew();
+    await isNew("9810000002");
+    let end: (() => void) | null = null;
+    const undo = back.anew(async () => {
+      const first = await isNew();
+      await new Promise<void>((resolve) => {
+        end = resolve;
+      });
+      return first;
+    });
+    // Its write has had its answer lost, and it is still out.
+    const letGo = await vi.waitFor(() => end ?? Promise.reject(new Error("not sent yet")));
+    // Free visits given again after a lost answer, say, while an Undo is out: given once.
+    expect([await isNew("9810000002"), sent.length]).toEqual([false, 4]);
+    letGo();
+    expect([await undo, await isNew(), sent.length]).toEqual([true, false, 5]);
+  });
+
+  it("waits for one that puts a value back to be answered, which its own second does not, nor a call that only looks", async () => {
+    const sent: string[] = [];
+    const answers: (() => void)[] = [];
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+      sent.push(typeof init.body === "string" ? init.body : "read");
+      return new Promise((give) => {
+        answers.push(() => {
+          give(json(202, { challenge_id: "c" }));
+        });
+      });
+    });
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
+    const send = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+    const undo = back.anew(async () => {
+      await send("1");
+      await send("2");
+    });
+    const others = [send("3"), send("4")];
+    void api.get("/api/visits/{id}", { path: { id: "v1" } });
+    void api.post("/api/auth/otp", { body: { mobile: "5" }, looks: true });
+    await vi.waitFor(() => {
+      expect(sent).toEqual(['{"mobile":"1"}', "read", '{"mobile":"5"}']);
+    });
+    answers[0]?.();
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(6);
+    });
+    expect(sent.slice(3).sort()).toEqual(['{"mobile":"2"}', '{"mobile":"3"}', '{"mobile":"4"}']);
+    for (const answer of answers) answer();
+    await Promise.all([undo, ...others]);
   });
 
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
