@@ -69,7 +69,8 @@ export async function moveTermsFor({
 export async function startCheckout(c: Context<AppEnv>, holdId: string, personId: string) {
   const { deps } = c.var;
   const recordExits = await tasksBefore(c, { person: personId, how: "visit_booked", by: "client" });
-  const started = await startBooking({ db: c.env.DB, payments: deps.payments, now: deps.now() }, holdId, personId);
+  // Confirmed as of when they pressed it: of two moves of one visit the last asked for stands (../domain/booking/move-in-place.ts).
+  const started = await startBooking({ db: c.env.DB, payments: deps.payments, now: c.var.cameAt }, holdId, personId);
   if (started === null) return null;
   if (started.kind === "free") {
     await bookHold(c, holdId);
