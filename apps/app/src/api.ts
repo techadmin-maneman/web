@@ -8,6 +8,7 @@
 import { signInAgain } from "@maneman/web-kit/access";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
+import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { heardFromApi } from "@maneman/web-kit/clock";
 
@@ -114,7 +115,12 @@ const PATIENCE_MS = { read: 15_000, write: 20_000 } as const;
 /** The referral card, which the API draws from two photographs while the app waits. */
 const CARD_PATIENCE_MS = 60_000;
 
+const turns = puttingBack();
+/** Runs an Undo, ahead of every other write (docs/decisions/0474-one-undo-at-a-time.md). */
+export const putBack = turns.anew;
+
 const client = createClient<paths, ErrorCode>({
+  turns,
   patience: PATIENCE_MS,
   // Staging's Access sign-in ran out: the page goes back through it, past the service worker's copy.
   onAccessLapsed: signInAgain,
