@@ -4,7 +4,7 @@
 // (docs/decisions/0361-prices-after-the-consultation.md). Before the client's consultation there is no price, and the
 // service says how often alone.
 
-import { DescriptionList } from "@maneman/ui/DescriptionList";
+import { DescriptionLine } from "@maneman/ui/DescriptionList";
 import { rupees } from "@maneman/web-kit/money";
 import type { Price, PriceParts } from "../api.ts";
 import { hairSystems } from "../content.ts";
@@ -41,8 +41,7 @@ export function PackageFacts(props: {
   const { parts } = props;
   return (
     <>
-      <DescriptionList
-        layout="row"
+      <DescriptionLine
         inLabel={props.inLabel}
         className={styles.facts}
         items={[

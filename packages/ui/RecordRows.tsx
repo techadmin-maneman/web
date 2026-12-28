@@ -3,6 +3,7 @@
 // its own value; `save` answers null once kept, the words of why not, or HANDED_ON where a question of its own asks
 // first.
 
+import { Fact } from "./DescriptionList.tsx";
 import { EditableRow, type HANDED_ON } from "./EditableRow.tsx";
 import { NumberInput, Select, TextArea, TextInput } from "./Field.tsx";
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -139,20 +140,7 @@ export function ReadRow(props: {
   readonly action?: ReactNode;
   readonly item?: boolean;
 }) {
-  return (
-    <EditableRow<null>
-      label={props.label}
-      item={props.item}
-      words={EDITING}
-      mayChange={false}
-      value={props.value}
-      action={props.action}
-      start={() => null}
-      save={() => Promise.resolve(null)}
-    >
-      {() => null}
-    </EditableRow>
-  );
+  return <Fact term={props.label} details={props.value} action={props.action} over={props.item} />;
 }
 
 /** Words of a few lines that only read, their line breaks kept: a list of names, one to a line. */

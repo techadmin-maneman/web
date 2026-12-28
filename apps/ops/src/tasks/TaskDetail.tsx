@@ -126,7 +126,6 @@ function Facts({
   return (
     <DescriptionList
       className={shared.facts}
-      layout="list"
       items={[
         { term: tasks.columns.what, details: tasks.groups[group] },
         { term, details: who },

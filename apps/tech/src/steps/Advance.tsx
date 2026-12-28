@@ -4,7 +4,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet } from "@maneman/ui/Sheet";
@@ -65,12 +65,12 @@ function AdvanceSheet(props: { offer: Offer; onSend: () => void; onClose: () => 
       onClose={props.onClose}
     >
       <div className={sheetLook.panel}>
-        <dl className={classes(endsLook, sheetLook.facts)}>
+        <DescriptionList className={sheetLook.facts}>
           <Fact term={copy.sheet.system} details={offer.hairSystem} />
           <Fact term={copy.sheet.advance} details={copy.sheet.amount(rupees(offer.amount), offer.share)} />
           <Fact term={copy.sheet.balance} details={copy.sheet.balanceBy(rupees(offer.price - offer.amount))} />
           <Fact term={copy.sheet.link} details={copy.sheet.openFor(offer.hours)} />
-        </dl>
+        </DescriptionList>
         <p className={classes(typeLook("secondary", sheetLook.body), sheetLook.accepts)}>{copy.sheet.refundable}</p>
       </div>
     </Sheet>

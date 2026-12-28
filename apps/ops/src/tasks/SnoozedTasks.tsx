@@ -132,7 +132,6 @@ function SnoozedDrawer(props: Omit<Props, "snoozed"> & { readonly snoozed: Snooz
       }
     >
       <DescriptionList
-        layout="list"
         items={[
           { term: tasks.columns.what, details: tasks.groups[snoozed.group] },
           { term: tasks.columns.who, details: <Subject snoozed={snoozed} /> },

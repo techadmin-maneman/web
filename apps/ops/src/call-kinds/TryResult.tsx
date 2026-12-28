@@ -72,10 +72,7 @@ export function TryResult(props: {
       {found.length > 0 && (
         <>
           <h3 className={typeLook("body", classes(strong, styles.part))}>{page.found}</h3>
-          <DescriptionList
-            layout="beside"
-            items={found.map((each) => ({ term: each.name, details: foundWords(each) }))}
-          />
+          <DescriptionList size="close" items={found.map((each) => ({ term: each.name, details: foundWords(each) }))} />
         </>
       )}
       <h3 className={typeLook("body", classes(strong, styles.part))}>{page.said}</h3>

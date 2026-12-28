@@ -5,10 +5,9 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Sheet } from "@maneman/ui/Sheet";
-import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -29,11 +28,11 @@ interface Said {
 
 function Offer({ offer }: { readonly offer: ServiceInsteadOffer }) {
   return (
-    <dl className={classes(endsLook, styles.facts)}>
+    <DescriptionList className={styles.facts}>
       <Fact term={copy.takes} details={copy.doneBy(offer.minutes, clock(offer.ends_at))} />
       <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
       {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
-    </dl>
+    </DescriptionList>
   );
 }
 

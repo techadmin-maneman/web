@@ -184,7 +184,7 @@ export function BlockDrawer(props: Props) {
       foot={<Foot {...props} />}
     >
       {person !== null && <Contacts person={person} />}
-      <DescriptionList layout="list" items={rows.map((row) => ({ term: row.key, details: row.value }))} />
+      <DescriptionList items={rows.map((row) => ({ term: row.key, details: row.value }))} />
       <VisitStory visitId={block.appointment_id} clientId={person?.id ?? null} />
       {block.untold !== null && person !== null && (
         <div className={styles.untold}>

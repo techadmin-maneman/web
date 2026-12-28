@@ -275,7 +275,6 @@ function DoneDrawer({ done, me, onDismiss }: { done: DoneTask; me: string | null
   return createPortal(
     <Drawer titleId={titleId} title={subjectWords(done) ?? groups[done.group]} sub={subWords(done)} onClose={onDismiss}>
       <DescriptionList
-        layout="list"
         items={[
           { term: tasks.columns.what, details: groups[done.group] },
           { term: tasks.columns.who, details: <Subject done={done} /> },

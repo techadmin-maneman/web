@@ -31,7 +31,6 @@ function Figures({ offer }: { offer: Offer }) {
   return (
     <>
       <DescriptionList
-        layout="ends"
         items={[
           { term: copy.rows.system, details: copy.rows.recommended(hair_system) },
           { term: copy.rows.price, details: copy.rows.withGst(rupees(price)) },

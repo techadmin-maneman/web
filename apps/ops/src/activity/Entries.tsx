@@ -147,7 +147,7 @@ function Details({ entry, onClose }: { entry: ActivityEntry; onClose: () => void
   ];
   return (
     <Drawer title={copy.detailsTitle} onClose={onClose}>
-      <DescriptionList items={items} layout="list" />
+      <DescriptionList items={items} />
     </Drawer>
   );
 }

@@ -2,8 +2,7 @@
 // as radio rows under their heading, a consultation's question in the same form, and what the close sends.
 
 import { ChoiceGroup, Radio } from "@maneman/ui/Field";
-import { classes } from "@maneman/ui/classes";
-import { endsLook, Fact } from "@maneman/ui/DescriptionList";
+import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import type { Job } from "../api.ts";
 import { badges, oneVisit, steps as copy } from "../content.ts";
@@ -97,9 +96,9 @@ export function Summary({ job }: { job: Job }) {
     <>
       <section aria-labelledby="outcome-summary">
         <SectionHead id="outcome-summary" size="list" title={copy.outcome.summary} className={styles.summaryHead} />
-        <dl className={classes(endsLook, shared.rows)}>
+        <DescriptionList className={shared.rows}>
           {rows.map(([name, value]) => (value === null ? null : <Fact key={name} term={name} details={value} />))}
-        </dl>
+        </DescriptionList>
       </section>
       <ChangedLink job={job} />
       <AddOns job={job} />
