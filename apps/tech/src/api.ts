@@ -14,6 +14,7 @@
 import { signInAgain } from "@maneman/web-kit/access";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
+import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { EVENT_ID_HEADER, JOB_STARTS_AT_HEADER, SUPERSEDED } from "./routes.ts";
 import { heardClock } from "./store/device.ts";
@@ -149,7 +150,12 @@ function reached(answered: boolean): void {
   for (const listener of reachListeners) listener(answered);
 }
 
+const turns = puttingBack();
+/** Runs an Undo, ahead of every write but the SOS's (docs/decisions/0474-one-undo-at-a-time.md). */
+export const putBack = turns.anew;
+
 const client = createClient<paths, ErrorCode>({
+  turns,
   // Staging's Access sign-in ran out: the page goes back through it, past the service worker. The outbox keeps every
   // write it had, as it does with no connection.
   onAccessLapsed: signInAgain,

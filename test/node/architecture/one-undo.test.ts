@@ -1,6 +1,6 @@
-// Nothing of the console goes round the one gate an Undo stands behind (packages/ui/one-undo.ts,
+// Nothing of the console or the technician app goes round the one gate an Undo stands behind (packages/ui/one-undo.ts,
 // docs/decisions/0474-one-undo-at-a-time.md). It hears presses, so what acts with none is named here with what it does;
-// what a screen sends goes through the console's one client, where it waits; and what a screen shows is read by the two
+// what a screen sends goes through its app's one client, where it waits; and what the console shows is read by the two
 // hooks that are asked again after an Undo. Read from the source alone: no screen is opened.
 
 import { execFileSync } from "node:child_process";
@@ -15,10 +15,8 @@ const listed = (...paths: string[]) =>
     .map((file) => ({ file, source: readFileSync(file, "utf8") }));
 
 const CONSOLE = listed("apps/ops/src/*.ts", "apps/ops/src/*.tsx");
-const FRONTS = [
-  ...CONSOLE,
-  ...listed("apps/app/src/*.tsx", "apps/tech/src/*.tsx", "packages/ui/*.ts", "packages/ui/*.tsx"),
-];
+const TECH = listed("apps/tech/src/*.ts", "apps/tech/src/*.tsx");
+const FRONTS = [...CONSOLE, ...TECH, ...listed("apps/app/src/*.tsx", "packages/ui/*.ts", "packages/ui/*.tsx")];
 const filesWith = (among: typeof CONSOLE, found: RegExp) =>
   among.filter(({ source }) => found.test(source)).map(({ file }) => file);
 
@@ -69,6 +67,30 @@ const ACTS_ALONE: Readonly<Record<string, string>> = {
   "apps/ops/src/tasks/ClientChoice.tsx": "keeps Enter from sending a task not ready",
   "apps/ops/src/tasks/TaskTable.tsx": "moves between rows, and ticks one",
 };
+/** And of the technician app: what two of them send goes through its client, where it waits, or is the SOS's. */
+const TECH_ACTS_ALONE: Readonly<Record<string, string>> = {
+  "apps/tech/src/frame/Safety.tsx": "says that an SOS is slow to go",
+  "apps/tech/src/frame/SharePosition.tsx": "sends where the technician is, for their open SOS",
+  "apps/tech/src/job/CheckIn.tsx": "opens the check-in at its time",
+  "apps/tech/src/job/DoorScreen.tsx": "counts the wait at the door",
+  "apps/tech/src/kit/Arriving.tsx": "adds a label typed to the list on screen",
+  "apps/tech/src/lib/useDay.ts": "stops waiting for the phone's own copy",
+  "apps/tech/src/lib/useRefreshTick.ts": "reads the day",
+  "apps/tech/src/lib/useSessionLifecycle.ts": "reads who is signed in",
+  "apps/tech/src/lib/useSignedIn.ts": "fetches the code of the other screens",
+  "apps/tech/src/lib/where.ts": "stops waiting for the phone's position",
+  "apps/tech/src/login/SignIn.tsx": "checks a number typed",
+  "apps/tech/src/steps/Consumables.tsx": "takes a count typed",
+  "apps/tech/src/steps/FitApproval.tsx": "reads the client's answer",
+  "apps/tech/src/steps/NextServiceIn.tsx": "takes a number typed",
+  "apps/tech/src/steps/OwnPatchAsk.tsx": "reads the client's answer",
+  "apps/tech/src/steps/PieceScan.tsx": "takes the keyboard to the label's box",
+  "apps/tech/src/steps/ProfileFields.tsx": "checks a field left",
+  "apps/tech/src/steps/SignOff.tsx": "reads the client's answer",
+  "apps/tech/src/store/connection.ts": "gives up on a store that says nothing",
+  "apps/tech/src/store/db.ts": "stops waiting for a store being wiped",
+  "apps/tech/src/store/next-round.ts": "sends what the phone holds",
+};
 
 /** What only closes, marked where it is drawn, and the two that ask before typed words are lost. */
 const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "Sheet", "drawer-inside"].map(
@@ -96,9 +118,13 @@ describe("one Undo at a time", () => {
 
   it("is passed by nothing that acts with no press, but for those named", () => {
     expect(filesWith(CONSOLE, NO_PRESS).sort()).toEqual(Object.keys(ACTS_ALONE).sort());
+    expect(filesWith(TECH, NO_PRESS).sort()).toEqual(Object.keys(TECH_ACTS_ALONE).sort());
     // Two shared parts do: one held down acts as it is let go, and Enter in a box for a label only looks it up or adds it
     // to its form's own list.
     expect(filesWith(CONSOLE, /@maneman\/ui\/HoldButton"/)).toEqual([]);
+    // The technician holds one down for the SOS alone, which waits for nothing.
+    expect(filesWith(TECH, /@maneman\/ui\/HoldButton"/)).toEqual(["apps/tech/src/frame/Safety.tsx"]);
+    expect(filesWith(TECH, /@maneman\/ui\/ScanField"/)).toEqual([]);
     expect(filesWith(CONSOLE, /@maneman\/ui\/ScanField"/)).toEqual([
       "apps/ops/src/stock/LabelFound.tsx",
       "apps/ops/src/stock/PieceScans.tsx",
@@ -111,6 +137,14 @@ describe("one Undo at a time", () => {
     expect(filesWith(CONSOLE, /\bputtingBack\(\)/)).toEqual(["apps/ops/src/api.ts"]);
     expect(filesWith(CONSOLE, /<Messages undoes=\{undoes\} \/>/)).toEqual(["apps/ops/src/frame/Said.tsx"]);
     expect(filesWith(CONSOLE, /<UndoOut value=\{useUndoOut\(\)\}>/)).toEqual(["apps/ops/src/main.tsx"]);
+  });
+
+  it("holds what the technician app sends the same way", () => {
+    expect(filesWith(TECH, /\bcreateClient\b/)).toEqual(["apps/tech/src/api.ts"]);
+    expect(filesWith(TECH, /\bfetch\(|\bsendBeacon\(|\bXMLHttpRequest\b/)).toEqual([]);
+    expect(filesWith(TECH, /\bputtingBack\(\)/)).toEqual(["apps/tech/src/api.ts"]);
+    expect(filesWith(TECH, /\bmessagesWith\(putBack\b/)).toEqual(["apps/tech/src/frame/Said.tsx"]);
+    expect(filesWith(TECH, /<UndoOut value=\{useUndoOut\(\)\}>/)).toEqual(["apps/tech/src/main.tsx"]);
   });
 
   it("is followed by what the console shows, none of it read by a hook that is not asked again", () => {

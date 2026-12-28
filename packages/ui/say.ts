@@ -11,6 +11,8 @@ export interface Saying {
   readonly tone?: "done" | "failed" | undefined;
   /** Puts it back, once: null when it has, or why it could not. It never rejects. */
   readonly undo?: (() => Promise<string | null>) | undefined;
+  /** What its Undo puts back is kept in this browser, and shown by what hears of it: nothing is read again after. */
+  readonly here?: boolean | undefined;
   /** Try again, for what failed. */
   readonly again?: (() => void) | undefined;
   /** Any other thing to do about it, in the app's own words. */

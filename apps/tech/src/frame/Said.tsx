@@ -6,9 +6,11 @@
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { forgetSaid, hearSaid, onSaid, saidNow } from "@maneman/ui/say";
 import { Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { kit, today } from "../content.ts";
+import { putBack } from "../api.ts";
+import { kit, me, today } from "../content.ts";
 
-const messages = () => import("@maneman/ui/Messages").then((module) => module.Messages);
+const messages = () =>
+  import("./said-parts.ts").then(({ messagesWith }) => messagesWith(putBack, () => me.incentives.failed));
 const Messages = lazyScreen(messages);
 
 const hasSaid = (): boolean => saidNow() !== null;

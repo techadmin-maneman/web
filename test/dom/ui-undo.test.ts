@@ -1,13 +1,14 @@
 // What holds for every message with Undo (packages/ui/Messages.tsx): its own write does not take it away, and it runs the
 // way its app says. What else does is in ui-one-undo.test.ts.
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
+import { useLoad } from "../../packages/ui/useLoad.ts";
 
 let page: HTMLElement;
 let root: Root;
@@ -89,5 +90,41 @@ describe("Undo", () => {
       await Promise.resolve();
     });
     expect(ways).toEqual(["before", "undo"]);
+  });
+
+  it("reads the page again and says so in its app's words where that fails, but not for what this browser alone keeps", async () => {
+    let reads = 0;
+    const lost = () => {
+      reads += 1;
+      return Promise.resolve(
+        reads === 1 ? ({ ok: true, body: "the day" } as const) : ({ ok: false, status: 0, requestId: null } as const),
+      );
+    };
+    function Day() {
+      useLoad(lost);
+      return null;
+    }
+    const undoes = oneUndo(
+      (undo) => undo(),
+      () => "Not read.",
+    );
+    await act(async () => {
+      root.render(createElement(Fragment, null, createElement(Day), createElement(Messages, { undoes })));
+      await Promise.resolve();
+    });
+    const putBack = async (here: boolean) => {
+      act(() => {
+        say({ words: "Photo removed", here, undo: () => Promise.resolve(null) });
+      });
+      await act(async () => {
+        button()?.click();
+        await new Promise((settled) => {
+          setTimeout(settled, 0);
+        });
+      });
+      return [reads, saidNow()?.words];
+    };
+    expect(await putBack(true)).toEqual([1, undefined]);
+    expect(await putBack(false)).toEqual([2, "Not read."]);
   });
 });

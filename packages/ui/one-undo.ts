@@ -89,30 +89,36 @@ function hearActs(): () => void {
 }
 
 /** What is on screen may be from before the Undo: said, with the same reads to ask again. */
-function sayUnread(): void {
+function sayUnread(words: string): void {
   const again = async () => {
-    if (!(await readNow())) sayUnread();
+    if (!(await readNow())) sayUnread(words);
   };
-  say({ words: states.failed, tone: "failed", again: () => void again() });
+  say({ words, tone: "failed", again: () => void again() });
 }
 
 /** `sends` runs an Undo: the app's client's `anew`, where a write may be answered for by an earlier one's key. */
-async function putBack(said: Said, sends: Sends): Promise<void> {
+async function putBack(said: Said, sends: Sends, unread: () => string): Promise<void> {
   const { undo } = said;
   if (undo === undefined) return;
   const ended = undoBegun();
   const [refused, isRead] = await sends(undo)
-    .then(async (why) => [why, await readNow()] as const)
+    .then(async (why) => [why, said.here === true || (await readNow())] as const)
     .finally(ended);
   // Said even where another message has taken its place: what they asked for was not done.
   if (refused !== null) say({ words: refused, tone: "failed", key: said.key, passing: true });
   else {
     hush(said);
-    if (!isRead) sayUnread();
+    if (!isRead) sayUnread(unread());
   }
 }
 
 type Sends = (undo: () => Promise<string | null>) => Promise<string | null>;
 
-/** An app's Undo, made once and given to `Messages`: only an app that offers one loads this. */
-export const oneUndo = (sends: Sends) => ({ hears: hearActs, puts: (said: Said) => putBack(said, sends) });
+/**
+ * An app's Undo, made once and given to `Messages`: only an app that offers one loads this. `unread` is what it says where
+ * what is on screen could not be read again.
+ */
+export const oneUndo = (sends: Sends, unread = () => states.failed) => ({
+  hears: hearActs,
+  puts: (said: Said) => putBack(said, sends, unread),
+});

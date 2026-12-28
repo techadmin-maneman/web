@@ -2,12 +2,14 @@ import { dataChanged } from "@maneman/ui/useLoad";
 import { takeSignInMark } from "@maneman/web-kit/access";
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
 import { keepUpToDate } from "@maneman/web-kit/sw-update";
-import { StrictMode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
+import { UndoOut } from "@maneman/ui/icon-actions";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { refuseSecondTaps } from "@maneman/ui/second-tap";
+import { useUndoOut } from "@maneman/ui/undo-out";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
@@ -20,11 +22,18 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
 const shell = root;
 
+/** Every button waits while an Undo is on its way, but the ways out and to the SOS. */
+function WaitsForUndo({ children }: { readonly children: ReactNode }) {
+  return <UndoOut value={useUndoOut()}>{children}</UndoOut>;
+}
+
 function draw(): void {
   createRoot(shell).render(
     <StrictMode>
       <ErrorBoundary>
-        <App />
+        <WaitsForUndo>
+          <App />
+        </WaitsForUndo>
       </ErrorBoundary>
     </StrictMode>,
   );
