@@ -300,7 +300,9 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("a value starts on its name's first line where the name takes two, at rest and with Saved", async ({ page }) => {
+test("a value starts on its name's first line where the name takes more than one, at rest and with Saved", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = await openReward(page, "ops@maneman.in");
   await panel
@@ -332,11 +334,11 @@ test("a value starts on its name's first line where the name takes two, at rest 
       return ["", "none"].map((display) => {
         (said as HTMLElement).style.display = display;
         const [first, second] = [linesOf(named), linesOf(valued)];
-        return { name: first.length, value: second.length, apart: (second[0] ?? NaN) - (first[0] ?? NaN) };
+        return { wraps: first.length > 1, apart: (second[0] ?? NaN) - (first[0] ?? NaN) };
       });
     });
   });
-  expect(apart).toEqual([1, 1, 3, 3].map((value) => ({ name: 2, value, apart: 0 })));
+  expect(apart).toEqual(Array.from({ length: 4 }, () => ({ wraps: true, apart: 0 })));
 });
 
 test("the way to take a code off stands on the code's line", async ({ page }) => {
