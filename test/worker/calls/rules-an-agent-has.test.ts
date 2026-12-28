@@ -90,6 +90,13 @@ it("go with the agent where it was deleted at the provider", async () => {
   expect(await sent()).toBeNull();
 });
 
+it("go with it too where it is found deleted as other rules are sent", async () => {
+  await sets(OTHER);
+  line.agents.clear();
+  await keep(5);
+  expect(await sent()).toBeNull();
+});
+
 it("are what the daily look holds it against, where they changed since and it was not sent again", async () => {
   await sets(OTHER);
   expect((await checkAgents(keeping(5), null)).found).toEqual([]);

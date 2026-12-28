@@ -32,7 +32,7 @@ export const asksUsOf = ({ toUs }: AgentSpec, asks: AsksUs | null) =>
 
 /** Its own transfer tool, as https://www.bolna.ai/docs/api-reference/agent/v3/create.md has it. */
 export const toolsOf = ({ toUs }: AgentSpec) =>
-  toUs === undefined || toUs.care_number === null
+  typeof toUs?.care_number !== "string"
     ? {}
     : {
         api_tools: {
