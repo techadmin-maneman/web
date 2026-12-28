@@ -190,10 +190,12 @@ SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls W
 
 A call to us ([ADR 0470](../decisions/0470-calls-to-us.md)) has a row in `calls_to_us` until it is over and read, then one in `calls` where its person is known. The first row stays some days with no number in it, so no call is kept twice.
 
-A **Call not confirmed with no client** is one that may be an erased person's, so nothing of it is kept. The provider still has what was said on it: ask them to delete that call, by its `provider_call_id`, then close the task with **Mark done**:
+A **Call not confirmed with no client** is one that may be an erased person's, or one with no number that nobody could read, or that could not be written for days, so nothing of it is kept. The provider still has what was said on it: ask them to delete that call, by its `provider_call_id`, then close the task with **Mark done**:
 
 ```sql
-SELECT provider_call_id, settled_at FROM calls_to_us WHERE maybe_erased = 1 AND settled_at IS NOT NULL ORDER BY settled_at;
+SELECT provider_call_id, settled_at FROM calls_to_us h WHERE maybe_erased = 1 AND settled_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM task_closures t WHERE t.task_group = 'call_not_known' AND t.subject_id = h.id)
+ORDER BY settled_at;
 ```
 
 ## Changing the provider
