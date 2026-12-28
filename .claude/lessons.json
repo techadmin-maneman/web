@@ -9675,6 +9675,19 @@
    "added": "2026-12-28",
    "ref": "test/worker/app/client-number-change.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M807",
+   "class": "logic",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a decision whose batch goes by a row read before it: the row withdrawn or replaced between the reading and the writing must fail the batch whole (its state left unset), never only the one statement that checks it",
+   "source": "#1220 round 3, the design read",
+   "added": "2026-12-28",
+   "ref": "test/worker/app/number-change-devices.test.ts",
+   "automate": "test"
   }
  ]
 }
