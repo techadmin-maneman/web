@@ -9634,6 +9634,51 @@
    "added": "2026-12-28",
    "ref": "test/dom/ui-row-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M804",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a step that saves more than one thing is judged by what it opened with and what it has sent, never by the page read since: after a lost or half refused save that page may show the step's own write",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "test/dom/ops-own-figures-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M805",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a style that finds a control by its element (fieldset, input) misses the same control drawn as another (span role=group, select): mark by role or attribute, and measure each kind of control a shared part takes",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M806",
+   "class": "concurrency",
+   "triggers": [
+    "data",
+    "api",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a row read in one call and written or deleted in a later one by its key alone takes away what landed between: the write itself carries what was read, and its test lands a colleague's write between the two",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "test/worker/money/ops-prices.test.ts",
+   "automate": "test"
   }
  ]
 }
