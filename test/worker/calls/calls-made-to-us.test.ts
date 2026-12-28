@@ -36,8 +36,6 @@ const leads = () =>
   all(`SELECT p.mobile_e164 AS mobile, p.name, p.name_unproved AS unproved, l.source, t.channel, a.attributed_channel AS came_by
        FROM leads l JOIN people p ON p.id = l.person_id JOIN touches t ON t.id = l.touch_id
          LEFT JOIN person_attribution a ON a.person_id = p.id`);
-const tasks = async (sql: string) =>
-  (await env.DB.prepare(sql).all<{ person_id: string | null; due_by: string | null }>()).results;
 const intake = () => all("SELECT mobile_e164, ask_at, settled_at IS NOT NULL AS settled FROM calls_to_us");
 const followUps = () => all("SELECT person_id, at FROM lead_follow_ups");
 const stops = () => all("SELECT person_id FROM call_stops");

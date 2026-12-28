@@ -118,20 +118,15 @@ describe("a time a lead asked for, where the follow-up would no longer be seen a
   it.each([
     [
       "they were marked lost",
-      async () =>
-        void (await env.DB.batch(
-          await lostStatements(env.DB, { personId: PERSON, actor, requestId: "r", now: after(2), lost }),
-        )),
+      () => env.DB.batch(lostStatements(env.DB, { personId: PERSON, actor, requestId: "r", now: after(2), lost })),
     ],
     [
       "a visit was booked",
-      async () =>
-        void (await aVisit({
-          person_id: PERSON,
-          status: "scheduled",
-          type: "consultation",
+      () =>
+        aVisit({
+          ...{ person_id: PERSON, status: "scheduled", type: "consultation" },
           window_start: "2026-10-22T05:00:00.000Z",
-        })),
+        }),
     ],
   ])("is Care's, once it is read again: %s", async (_, happens) => {
     await insertPerson(PERSON, MOBILE, "Karan Bhatia");
