@@ -284,16 +284,13 @@ describe("signing a phone out", () => {
     this_device: at === 1,
   });
 
-  it("is sent once, and signing out the rest, asked beside it, waits", async () => {
+  it("is sent once, and the way to sign out the rest waits", async () => {
     const sessions = { sessions: [device(1), device(2), device(3)] };
     await show("client", createElement(SessionsCard), (path) => (path === "/api/sessions" ? sessions : undefined));
-    await press(button(copy.signOutOthers));
     const row = page.querySelector<HTMLButtonElement>(`[aria-label="${copy.signOutOf("Phone 2")}"]`);
     if (row === null) throw new Error("no way to sign the phone out");
     await sendsOnce(row);
-    const rest = [...page.querySelectorAll("button")].findLast((each) => each.textContent === copy.yes);
-    if (rest === undefined || rest === row) throw new Error("the rest are not asked about");
-    waitsBeside(rest);
+    expect(button(copy.signOutOthers).disabled).toBe(true);
   });
 });
 
