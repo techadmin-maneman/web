@@ -45,7 +45,7 @@ export interface EditingWords {
 /** What `save` answers when a question of its own asks before anything is kept: the box closes, saying nothing. */
 export const HANDED_ON = Symbol("handed on");
 
-/** How long "Saved" stays beside the value, in milliseconds. */
+/** How long "Saved" stays by the name, in milliseconds. */
 const SAVED_FOR = 4000;
 
 interface EditableRowProps<Draft> {
@@ -194,7 +194,7 @@ const nameLook = (item = false) => typeLook(item ? "secondary" : "body", styles.
 
 /**
  * The row as it reads: a fact (./DescriptionList.tsx) with Change at its end for a person who may change it, "Saved"
- * beside its value once a change is kept. `children` is Change's dialog, where it has one.
+ * by its name once a change is kept. `children` is Change's dialog, where it has one.
  */
 function ReadingRow(props: {
   readonly label: string;
