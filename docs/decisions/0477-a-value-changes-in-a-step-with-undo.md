@@ -23,12 +23,12 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
    holds the rest of the app meanwhile is [0474](0474-one-undo-at-a-time.md).
 5. **A record sent whole shows the API's answer before it is read again.** Else, where that read fails, its next change sends
    the old value back. A city renamed takes its own rules and prices to its new name in the same change.
-6. **An Undo can be pressed for eight seconds, for a minute at most while its message is pointed at, and goes as the page is hidden** (`sayKept`, `packages/ui/one-undo.ts`):
-   later it could go over a colleague's change. A computer asleep runs no clock, so the press reads the
+6. **An Undo can be pressed for a minute, and goes as the page is hidden** (`sayKept`, `packages/ui/one-undo.ts`), whatever
+   points at its message: later it could go over a colleague's change. A computer asleep runs no clock, so the press reads the
    time again, and past the minute sends nothing and says so.
 7. **What holds from a day is put back by what the API says the save wrote over,** never by what the page had read. A price to
-   come is withdrawn, or the one it wrote over set again, and only while that day still holds it: another figure, set by a
-   colleague since, stands, and why is said. A rate or a grade is set back from the same day. There is no Undo where no route takes it back (a first price from
+   come is withdrawn, or the one it wrote over set again, and only while that day still holds it: a colleague's stands, and why
+   is said. A rate or a grade is set back from the same day. There is no Undo where no route takes it back (a first price from
    today, a rate from a later day that had none), nor for a figure that wrote over itself, sent before with its answer lost.
 8. **A row whose value comes only by the read after its save says so** (`rereads`): where that read has failed, its next Save
    sends what is in the box though nothing was typed, and offers no Undo to a value older than the one kept.
