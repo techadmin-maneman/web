@@ -23,9 +23,9 @@ export const CALL_RULES: CallRules = {
 };
 
 /** The longest the words may be, in characters. */
-export const LONGEST_AWAY = 300;
+const LONGEST_AWAY = 300;
 
-export type CallRuleRefusal = Refusal | "language" | "number" | "our_number" | "says_name";
+type CallRuleRefusal = Refusal | "language" | "number" | "our_number" | "says_name";
 export type CallRuleKept =
   { readonly value: string | null; readonly why: null } | { readonly value: null; readonly why: CallRuleRefusal };
 
