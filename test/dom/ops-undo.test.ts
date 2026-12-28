@@ -25,6 +25,9 @@ import { Hours } from "../../apps/ops/src/technicians/TechnicianHours.tsx";
 import { WordRecord } from "../../apps/ops/src/words/WordForm.tsx";
 import { EDITING } from "../../packages/ui/words.ts";
 import { HAIR_PROFILE } from "../../e2e/ops/fixtures/clients.ts";
+import { PRICE_ROWS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
+import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
@@ -35,6 +38,30 @@ drawMessages();
 const TODAY = "2027-09-16";
 const TOMORROW = "2027-09-17";
 const LATER = "2027-10-01";
+
+const PAY = {
+  ...{ today: TODAY, max_amount: 10_000_000, kinds: ["service"], cities: ["Gurgaon"] },
+  grades: [
+    { id: "g1", name: "Junior", technicians: 1 },
+    { id: "g2", name: "Senior", technicians: 0 },
+  ],
+  ...{ technicians: [{ id: "t1", name: "Imran Qureshi", grade_id: "g1" }], rate_history: [] },
+  rates: [
+    { grade_id: "g1", kind: "service", city: null, amount: 45_000, effective_from: LATER },
+    { grade_id: "g1", kind: "service", city: null, amount: 40_000, effective_from: "2027-01-01" },
+  ],
+  grade_history: [{ technician_id: "t1", grade_id: "g2", effective_from: LATER, changed_by: "a", changed_at: "" }],
+};
+/** What each write is answered with where its test gives nothing else: the row reads its own from what it was drawn with. */
+const ANSWERS: readonly (readonly [string, unknown])[] = [
+  ["/api/prices", { prices: PRICE_ROWS }],
+  ["/api/add-ons/", SERVICES],
+  ["/api/technician-pay/", { ...PAY, rates: [], grade_history: [], grades: [], technicians: [] }],
+  ["/api/suppliers/", { suppliers: [], consumables: [], gst_rates: [5, 18] }],
+  ["/api/consumables/", CONSUMABLES],
+  ["/api/technicians/", { days: [] }],
+  ["/api/zones/", { zones: ["North", "West"] }],
+];
 
 let page: HTMLElement;
 let root: Root;
@@ -47,13 +74,16 @@ const nothing = () => undefined;
 beforeEach(() => {
   openDialogsAsJsdomCan();
   sent = [];
-  reply = () => ({});
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    if ((init?.method ?? "GET") !== "GET") {
-      sent.push({ path: url, body: typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : null });
-    }
-    return Promise.resolve(Response.json(reply(url)));
-  });
+  reply = (path) => ANSWERS.find(([start]) => path.startsWith(start))?.[1];
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url, init) => {
+      if ((init.method ?? "GET") !== "GET") {
+        sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
+      }
+      return Response.json(reply(url));
+    }),
+  );
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
 });
@@ -156,8 +186,11 @@ describe("a price's Undo", () => {
   it("says why it was refused, by the row's name", async () => {
     await show(row([price("2027-01-01", 200_000, true)]));
     await change("Service visit", { 0: "2200" });
-    vi.stubGlobal("fetch", () =>
-      Promise.resolve(Response.json({ error: { code: "not_permitted", request_id: "r" } }, { status: 403 })),
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", () =>
+        Response.json({ error: { code: "not_permitted", request_id: "r" } }, { status: 403 }),
+      ),
     );
     await press("Undo");
     expect(document.querySelector("[data-messages]")?.textContent).toMatch(/^Service visit: ./);
@@ -205,19 +238,6 @@ describe("an add-on's own visit's Undo", () => {
 });
 
 describe("technicians' pay's Undo", () => {
-  const PAY = {
-    ...{ today: TODAY, month: "2027-09", max_amount: 10_000_000, kinds: ["service"], cities: ["Gurgaon"] },
-    grades: [
-      { id: "g1", name: "Junior", technicians: 1 },
-      { id: "g2", name: "Senior", technicians: 0 },
-    ],
-    ...{ technicians: [{ id: "t1", name: "Imran Qureshi", grade_id: "g1" }], rate_history: [] },
-    rates: [
-      { grade_id: "g1", kind: "service", city: null, amount: 45_000, effective_from: LATER },
-      { grade_id: "g1", kind: "service", city: null, amount: 40_000, effective_from: "2027-01-01" },
-    ],
-    grade_history: [{ technician_id: "t1", grade_id: "g2", effective_from: LATER, changed_by: "a", changed_at: "" }],
-  };
   const rate = { grade_id: "g1", kind: "service", city: null };
   const KIND = technicianPay.kinds.service;
   const grade = () =>
@@ -276,7 +296,7 @@ describe("a city's and a zone's Undo", () => {
   const { deletable: _, ...whole } = GURGAON;
 
   it("sends the whole city as it was, by the name it has now", async () => {
-    reply = (path) => ({ city: { ...GURGAON, name: path.endsWith("Gurgaon") ? "Gurugram" : "Gurgaon" } });
+    reply = (path) => ({ city: { ...whole, sort: 1, name: path.endsWith("Gurgaon") ? "Gurugram" : "Gurgaon" } });
     await show(city({}));
     await change(cityWords.form.name, { 0: "Gurugram" });
     expect(await undone()).toEqual([{ path: "/api/cities/Gurugram", body: whole }]);
@@ -287,7 +307,8 @@ describe("a city's and a zone's Undo", () => {
     ["had no code for its state", { state_code: null }],
   ])("is none where the city %s", async (_name, over) => {
     // A city that is off asks what goes with it first, unless nothing does.
-    reply = (path) => (path.includes("service-area") ? { pincodes: [] } : { city: GURGAON, launches: [] });
+    reply = (path) =>
+      path.includes("service-area") ? { ...SERVICE_AREA, pincodes: [] } : { city: { ...whole, sort: 1 } };
     await show(city(over));
     await change(cityWords.form.zone, { 0: "West" });
     expect(hasUndo()).toBe(false);
@@ -343,13 +364,14 @@ describe("a record sent whole is put back whole", () => {
 
   it("a hair profile, over the version just made", async () => {
     const latest = HAIR_PROFILE.latest;
-    reply = (path) => (path.endsWith("/hair-profile") ? HAIR_PROFILE : {});
+    const JUST_MADE = "e2e00000-0000-4000-8000-0000000000d1";
+    reply = () => HAIR_PROFILE;
     await show(createElement(HairProfile, { clientId: "c1" }));
-    reply = () => ({ ...HAIR_PROFILE, latest: { ...latest, id: "made-just-now" } });
+    reply = () => ({ ...HAIR_PROFILE, latest: { ...latest, id: JUST_MADE } });
     await change(clients.profile.rows.skin_and_allergies, { 0: "None known" }, clients.profile.save);
     const [back] = await undone();
     expect(back?.body).toMatchObject({
-      based_on: "made-just-now",
+      based_on: JUST_MADE,
       history: { skin_and_allergies: latest.history.skin_and_allergies },
     });
   });
@@ -372,8 +394,16 @@ describe("a record sent whole is put back whole", () => {
 });
 
 it("puts back the wording in force, not the earlier one its box opened with", async () => {
-  const word = { key: "site:home/title", text: "First words", now: "Words in force", longest: 200, changed: null };
-  const earlier = { id: "v1", text: "Earlier words", set_at: "2027-09-01T06:00:00Z", set_by: "karan@example.com" };
+  const word = {
+    ...{ key: "site:home/title", surface: "site", group: "Home", where: "title", reviewed: false, on_site: true },
+    ...{ text: "First words", now: "Words in force", longest: 200, changed: null },
+  };
+  const earlier = {
+    id: "e2e00000-0000-4000-8000-0000000000d2",
+    text: "Earlier words",
+    set_at: "2027-09-01T06:00:00Z",
+    set_by: "karan@example.com",
+  };
   reply = (path) => (path.includes("history") ? { versions: [earlier] } : { word });
   await show(createElement(WordRecord, { word, onSaved: nothing } as never));
   await press(words.versions.useLabel("Wed 1 Sep 2027"));
@@ -388,7 +418,7 @@ it("removes a target that was not set before", async () => {
     ...{ month: "2027-09", first_month: "2027-08", last_month: "2027-10", cities: ["Gurgaon"], measures: [measure] },
     targets: [],
   };
-  reply = (path) => (path.includes("progress") ? { progress: [] } : list);
+  reply = (path) => (path.includes("progress") ? { month: "2027-09", progress: [] } : list);
   await show(createElement(TargetsScreen));
   await change(targetWords.measures[measure as keyof typeof targetWords.measures], { 0: "40" });
   expect(await undone()).toEqual([
