@@ -39,6 +39,20 @@ it("is set once however often it is sent, and emptied again, each kept on record
   expect([(await callRules(env.DB)).care_number, await audited()]).toEqual([null, 2]);
 });
 
+it("is nothing set and nothing on record where it is set again to what it is", async () => {
+  await set("care_number", CARE, null);
+  expect(await set("care_number", CARE, CARE)).toEqual({ outcome: "done" });
+  expect(await set("away_en", CALL_RULES.away_en, CALL_RULES.away_en)).toEqual({ outcome: "done" });
+  expect(await audited()).toBe(1);
+});
+
+it("goes by our own words again once they are set back, with nothing kept of its own", async () => {
+  await set("away_en", "Care are back at ten.", CALL_RULES.away_en);
+  expect(await set("away_en", CALL_RULES.away_en, "Care are back at ten.")).toEqual({ outcome: "done" });
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM call_rules").first("n")).toBe(0);
+  expect(await audited()).toBe(2);
+});
+
 it("is not written over what somebody else set since it was read", async () => {
   await set("away_en", "Care are back at ten.", CALL_RULES.away_en);
   expect(await set("away_en", "Care are away.", CALL_RULES.away_en)).toEqual({ outcome: "conflict" });
