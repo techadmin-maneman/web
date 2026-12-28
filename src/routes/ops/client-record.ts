@@ -42,6 +42,8 @@ import { AdvanceOfferSchema, advanceOfferOf } from "../schemas/advance-link.ts";
 import { ClientInvoiceSchema, ClientPaymentLinkSchema } from "../schemas/client-billing.ts";
 import { serviceIntervalOf } from "../../domain/clients/service-interval.ts";
 import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
+import { callMarksOf } from "../../domain/visits/call-marks.ts";
+import { CallMarksSchema } from "../schemas/call-marks.ts";
 import { PATCH_CARD } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
@@ -66,6 +68,7 @@ const ClientVisitSchema = VisitSummarySchema.extend({
   outcome: z
     .union([z.enum(VISIT_OUTCOMES), z.null()])
     .openapi({ description: "What the visit was closed as, a no-show being its own; null until it is closed." }),
+  on_a_call: CallMarksSchema,
   closed_without_follow_up: z
     .union([
       z
@@ -245,9 +248,10 @@ const ErasedClientRecordSchema = z
 async function recordVisits(db: D1Database, personId: string, now: Date, sheet: Promise<JobSheet>) {
   const visits = await listVisits(db, personId, now, { staff: true });
   const visitIds = [...visits.upcoming, ...visits.past].map((visit) => visit.id);
-  const [outcomes, closings, codes, lost, early, { lostReasons, notFittedReasons }] = await Promise.all([
+  const [outcomes, closings, marks, codes, lost, early, { lostReasons, notFittedReasons }] = await Promise.all([
     visitOutcomes(db, visitIds),
     partialVisitsClosed(db, visitIds),
+    callMarksOf(db, personId),
     clientVisitCodes(db, personId),
     lostReasonsOf(db, visitIds),
     earlyClosesOf(db, visitIds),
@@ -263,6 +267,7 @@ async function recordVisits(db: D1Database, personId: string, now: Date, sheet: 
       ...visit,
       outcome: outcomes.get(visit.id) ?? null,
       closed_without_follow_up: closings.get(visit.id) ?? null,
+      on_a_call: marks.get(visit.id) ?? { booked: null, moved: null },
       lost_reason: reasonOf(lost.lost.get(visit.id), lostWords),
       not_fitted_reason: reasonOf(early.get(visit.id)?.notFitted, notFittedWords),
       cannot_service: early.get(visit.id)?.unserviced ?? false,

@@ -61161,6 +61161,9 @@ Request body:
       ],
       "description": "What the visit was closed as, a no-show being its own; null until it is closed."
     },
+    "on_a_call": {
+      "$ref": "#/components/schemas/CallMarks"
+    },
     "closed_without_follow_up": {
       "anyOf": [
         {
@@ -61289,6 +61292,7 @@ Request body:
     "cannot_service",
     "going_ahead",
     "outcome",
+    "on_a_call",
     "closed_without_follow_up",
     "discount_code",
     "price_open",
@@ -61786,6 +61790,94 @@ Request body:
     "amount_ex_gst",
     "amount",
     "gst_percent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CallMarks
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "booked": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the call was."
+            },
+            "call": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Its ID, once the client's Timeline has it; null until then, and where it is kept no more."
+            }
+          },
+          "required": [
+            "at",
+            "call"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The call it was booked on, whatever was changed since; null for none."
+    },
+    "moved": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the call was."
+            },
+            "call": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Its ID, once the client's Timeline has it; null until then, and where it is kept no more."
+            },
+            "was_start": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "at",
+            "call",
+            "was_start"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The call that moved it to where it is, and its start before; null once moved again."
+    }
+  },
+  "required": [
+    "booked",
+    "moved"
   ],
   "additionalProperties": false
 }
@@ -95496,6 +95588,9 @@ Request body:
         }
       ],
       "description": "The drive to it by our estimate, as its technician's app gives it: from their visit before, or from home for the day's first. Null for the day's first where the technician's home has no pin, or they are outside the caller's cities."
+    },
+    "on_a_call": {
+      "$ref": "#/components/schemas/CallMarks"
     }
   },
   "required": [
@@ -95520,7 +95615,8 @@ Request body:
     "proposal",
     "begun",
     "draft",
-    "drive_minutes"
+    "drive_minutes",
+    "on_a_call"
   ],
   "additionalProperties": false
 }
