@@ -9,13 +9,18 @@ export interface OwedUpdate {
 }
 
 /** The same, with no invite, owed where `condition` holds of person ?1. */
-export const oweContactUpdateWhen = (db: D1Database, personId: string, now: Date, condition: string) =>
+export const oweContactUpdateWhen = (
+  db: D1Database,
+  personId: string,
+  now: Date,
+  condition: { readonly sql: string; readonly binds: readonly string[] },
+) =>
   db
     .prepare(
-      `INSERT INTO crm_contact_updates (person_id, owed_at, changed_at, invite_attached) SELECT ?1, ?2, ?2, 0 WHERE ${condition}
+      `INSERT INTO crm_contact_updates (person_id, owed_at, changed_at, invite_attached) SELECT ?1, ?2, ?2, 0 WHERE ${condition.sql}
        ON CONFLICT (person_id) DO UPDATE SET changed_at = excluded.changed_at, tried_at = NULL`,
     )
-    .bind(personId, now.toISOString());
+    .bind(personId, now.toISOString(), ...condition.binds);
 
 /** The change owed from now, or from when an earlier one still owed was made, with an invite once one is attached. */
 export function oweContactUpdate(

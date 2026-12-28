@@ -1,7 +1,7 @@
 // The agents a provider holds for us, one for each kind of call (docs/decisions/0457-an-agent-for-each-kind-of-call.md),
 // behind one interface. Each method is one outside call, so whoever keeps them can stop after any and go on later.
 
-import type { AgentSpec, ReadFor } from "../../policy/call-agents.ts";
+import type { AgentSpec, ReadByKind } from "../../policy/call-agents.ts";
 
 /**
  * What one outside call came to. `busy` and `unreachable` may go well later; one `refused` needs somebody to look, and
@@ -41,9 +41,9 @@ export interface AgentKeeper {
   /** Has every new call go by a version. One that rings goes on with its own. */
   goLive(id: string, version: string): Promise<Answered<null>>;
   /** What is still to change in what its calls are read for: none once it is in step. */
-  resultChanges(id: string, version: ReadFor): Promise<Answered<readonly ResultChange[]>>;
+  resultChanges(id: string, version: ReadByKind): Promise<Answered<readonly ResultChange[]>>;
   /** The names of all a version has its calls read for, as `resultChanges` names them. It asks nothing of the provider. */
-  asks(version: ReadFor): readonly string[];
+  asks(version: ReadByKind): readonly string[];
   /** What of its live words is not as we sent it, by the provider's own names; none where all is. */
   edited(id: string, spec: AgentSpec): Promise<Answered<readonly Edited[]>>;
   /** Takes away any address its calls are sent to as they end: we set none, and one set there may not be shown. */

@@ -2,7 +2,7 @@
 // (./bolna-questions.ts).
 
 import { z } from "zod";
-import type { ReadFor } from "../../policy/call-agents.ts";
+import type { ReadByKind } from "../../policy/call-agents.ts";
 import type { Answered, Edited, ResultChange } from "./agents.ts";
 import { CATEGORIES, questionsOf, READ_AFTER_EVERY_CALL, READS_WITH, RESULT_KEY } from "./bolna-questions.ts";
 
@@ -61,7 +61,7 @@ const HOW = { model: READS_WITH, ...READ_AFTER_EVERY_CALL };
 export function changesFrom(
   held: z.infer<typeof HeldResults>["categories"],
   id: string,
-  version: ReadFor,
+  version: ReadByKind,
   { tell, notGiven }: { readonly tell: Tell; readonly notGiven: string[] },
 ): ResultChange[] {
   // The call summary is Bolna's own, in a category of its own: only ours are looked at.
@@ -109,13 +109,13 @@ export function changesFrom(
  * where that is not known, as `notGiven` has a part Bolna did not give back. Answers come back by name, so where it asks
  * more than one question by that name, each must be ours: nothing says whose answer is kept.
  */
-export function isStopHeard(given: unknown, notGiven: string[]): boolean | null {
+export function isStopHeard(kind: string, given: unknown, notGiven: string[]): boolean | null {
   const held = HeldResults.safeParse(given);
   if (!held.success) return null;
   const categories = held.data.categories.filter(({ name }) => name === CATEGORIES.result);
   const questions = categories.flatMap(({ dispositions }) => dispositions.filter(({ name }) => name === RESULT_KEY));
   if (questions.length === 0) return false;
-  const [wanted] = questionsOf({ finds: [], scorecard: [], never: [] });
+  const [wanted] = questionsOf({ kind, finds: [], scorecard: [], never: [] });
   if (wanted === undefined) return null;
   const { category: _, ...asked } = wanted;
   const changed = [

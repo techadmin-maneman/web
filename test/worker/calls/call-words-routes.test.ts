@@ -40,6 +40,7 @@ const provider: CallingProvider = {
   },
   placeTry: () => Promise.reject(new Error("no try is rung here")),
   find: () => Promise.resolve([]),
+  heard: () => Promise.resolve({ calls: [], unread: 0, hasMore: false }),
   stop: () => Promise.resolve(false),
   read: () =>
     Promise.resolve(

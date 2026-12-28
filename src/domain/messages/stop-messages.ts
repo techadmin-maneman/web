@@ -156,7 +156,7 @@ export const stopBeforeKnown = (
 /**
  * Someone told staff, or said on a call, not to contact them again: their no to our calls and to our WhatsApp messages,
  * for a batch of the caller's. One said on a call leaves their yes to messages about their visits, for a visit booked;
- * the rest sent under it is stopped as it goes (../../lib/asked-not.ts).
+ * the rest sent under it is stopped as it goes (../../lib/asked-not.ts). `now` is when they said so.
  */
 export function toldToStop(
   db: D1Database,

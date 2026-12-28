@@ -2,8 +2,8 @@
 // (https://www.bolna.ai/docs/api-reference/dispositions/overview.md): each question of a kind's version, and the name its
 // answer comes back under. They have no versions there.
 
-import type { ReadFor } from "../../policy/call-agents.ts";
-import type { Find, Line } from "../../policy/call-kinds.ts";
+import type { ReadByKind, ReadFor } from "../../policy/call-agents.ts";
+import { ANSWERS_OUR_LINE, type Find, type Line } from "../../policy/call-kinds.ts";
 import { SAID_RESULTS, type Spoke } from "../../policy/calls.ts";
 
 /** The categories a call's results come back in. Each is one reading of the talk, and each name in one is a key of ours. */
@@ -13,6 +13,13 @@ export const RESULT_KEY = "result";
 /** The two names in `answers` that no kind asks for: every call is read for who spoke, and for the name they gave. */
 export const SPOKE_KEY = "who_spoke";
 export const NAME_KEY = "their_name";
+/** What every call to us is read for beside those, whatever its kind asks (docs/decisions/0471-what-a-call-to-us-comes-to.md). */
+export const TO_US_KEYS = {
+  problem: "told_problem",
+  day: "call_back_day",
+  time: "call_back_time",
+  number: "given_number",
+} as const;
 /** When a category is read: after every call, whatever its length and whatever another came to. */
 export const READ_AFTER_EVERY_CALL = {
   min_duration_s: null,
@@ -48,6 +55,8 @@ const written = (subjective_type: string, pattern?: string) => ({
   ...(pattern === undefined ? {} : { subjective_type_config: { pattern } }),
 });
 
+const DAY = "^\\d{4}-\\d{2}-\\d{2}$";
+const TIME = "^([01]\\d|2[0-3]):[0-5]\\d$";
 function shapeOf(find: Find): Omit<Question, "category" | "name" | "question"> {
   switch (find.type) {
     case "yes_no":
@@ -55,9 +64,9 @@ function shapeOf(find: Find): Omit<Question, "category" | "name" | "question"> {
     case "one_of":
       return oneOf(Object.fromEntries(find.options.map((option) => [option, `What they said comes to: ${option}`])));
     case "day":
-      return written("regex", "^\\d{4}-\\d{2}-\\d{2}$");
+      return written("regex", DAY);
     case "time":
-      return written("regex", "^([01]\\d|2[0-3]):[0-5]\\d$");
+      return written("regex", TIME);
     case "number":
       return written("numeric");
     case "words":
@@ -77,12 +86,24 @@ const RESULTS: Readonly<Record<(typeof SAID_RESULTS)[number], string>> = {
   call_later: "They asked to be called at another time",
   done: "The talk came to its end, and none of the others is so",
 };
+/** On a call to us, a visit is Care's to book or change. */
+const RESULTS_TO_US: typeof RESULTS = {
+  ...RESULTS,
+  wrong_number: "They said they had not meant to call us",
+  asked_for_person: "They asked to speak to a person, or to book, move or cancel a visit",
+};
 
 const WHO: Readonly<Record<Spoke | "not_known", string>> = {
   them: "The person the call was for spoke for themselves",
   somebody_else:
     "Somebody spoke for them, such as a relative, a colleague or whoever had their phone, or said they are not there",
   not_known: "It cannot be told which of the two it was",
+};
+/** On a call to us it is for nobody but whoever rang. */
+const WHO_CALLED: typeof WHO = {
+  ...WHO,
+  them: "The caller spoke for themselves",
+  somebody_else: "The caller spoke for somebody else, such as a relative or an employer, and not for themselves",
 };
 
 /** Stands for a question's text in its name (FNV-1a). */
@@ -126,18 +147,61 @@ const ruleQuestion = (rule: string): Question =>
     ...oneOf({ true: "It did", false: "It did not" }),
   });
 
-export function questionsOf({ finds, scorecard, never }: ReadFor): Question[] {
+/** Their text is the same for every version, so they need no mark. */
+const TO_US: readonly Question[] = [
+  {
+    name: TO_US_KEYS.problem,
+    question: "Did they tell us of something wrong with the hair patch they wear?",
+    ...oneOf({ true: "They told us of a problem with it", false: "They told us of none" }),
+  },
+  {
+    name: TO_US_KEYS.day,
+    question: `On which day did they ask to be called back?${ASKED_AS.day} Leave it empty where they asked for no day.`,
+    ...written("regex", DAY),
+  },
+  {
+    name: TO_US_KEYS.time,
+    question: `At what time did they ask to be called back?${ASKED_AS.time} Leave it empty where they asked for no time.`,
+    ...written("regex", TIME),
+  },
+  {
+    name: TO_US_KEYS.number,
+    question:
+      "What phone number did they give to be reached on? Every digit in order, in figures, with the country code only where they said it. Leave it empty where they gave none.",
+    ...written("text"),
+  },
+].map((asked) => ({ category: CATEGORIES.answers, ...asked }));
+
+/** Who gave the name, and whose it is not. */
+const NAMED_BY = {
+  ours: ["the person the call was for", "somebody spoke for them"],
+  toUs: ["the caller", "they spoke for somebody else"],
+} as const;
+
+export function questionsOf({ kind, finds, scorecard, never }: ReadByKind): Question[] {
+  const isToUs = kind === ANSWERS_OUR_LINE;
+  const [who, notTheirs] = NAMED_BY[isToUs ? "toUs" : "ours"];
   return [
     // Its text is the same for every version, so it needs no mark: a wish not to be called is found under one name.
-    { category: CATEGORIES.result, name: RESULT_KEY, question: "What did the call come to?", ...oneOf(RESULTS) },
-    { category: CATEGORIES.answers, name: SPOKE_KEY, question: "Who spoke with the assistant?", ...oneOf(WHO) },
+    {
+      category: CATEGORIES.result,
+      name: RESULT_KEY,
+      question: "What did the call come to?",
+      ...oneOf(isToUs ? RESULTS_TO_US : RESULTS),
+    },
+    {
+      category: CATEGORIES.answers,
+      name: SPOKE_KEY,
+      question: "Who spoke with the assistant?",
+      ...oneOf(isToUs ? WHO_CALLED : WHO),
+    },
     {
       category: CATEGORIES.answers,
       name: NAME_KEY,
-      question:
-        "What name did the person the call was for give as their own? The name alone, as they said it, with their surname only where they said it, in the letters of the language spoken. Leave it empty where they gave none, gave a company's or somebody else's, or where somebody spoke for them.",
+      question: `What name did ${who} give as their own? The name alone, as they said it, with their surname only where they said it, in the letters of the language spoken. Leave it empty where they gave none, gave a company's or somebody else's, or where ${notTheirs}.`,
       ...written("text"),
     },
+    ...(isToUs ? TO_US : []),
     ...finds.map(findQuestion),
     ...scorecard.map(lineQuestion),
     ...never.map(ruleQuestion),

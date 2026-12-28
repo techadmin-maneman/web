@@ -5,7 +5,7 @@
 import { CALL_TO_AGREE } from "../calls/ask-task.ts";
 import { ASKED_FOR_PERSON, askedAgainSql, CALLS_NOT_KNOWN, TOLD_PROBLEM } from "../calls/call-tasks.ts";
 import type { SqlValue } from "../../lib/sql.ts";
-import type { TaskGroup } from "../../policy/tasks.ts";
+import type { Slas, TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
 import { CITY_MATTERS_OPEN } from "./city-matters.ts";
 import { REMEDIES_AWAITING } from "./remedies.ts";
@@ -47,11 +47,15 @@ export { askedAgainSql };
 export const CARE_QUEUES: readonly {
   readonly group: TaskGroup;
   readonly sql: string;
-  readonly binds?: (at: { readonly lapsedBefore: string; readonly now: string }) => readonly SqlValue[];
+  readonly binds?: (at: {
+    readonly lapsedBefore: string;
+    readonly now: string;
+    readonly sla: Slas;
+  }) => readonly SqlValue[];
 }[] = [
   { group: "unanswered_chat", sql: CHATS_WAITING },
   { group: "message_undelivered", sql: MESSAGES_UNDELIVERED },
-  { group: "asked_for_person", sql: ASKED_FOR_PERSON, binds: (at) => [at.lapsedBefore] },
+  { group: "asked_for_person", sql: ASKED_FOR_PERSON, binds: (at) => [at.lapsedBefore, at.sla.asked_for_person] },
   { group: "told_problem", sql: TOLD_PROBLEM, binds: (at) => [at.lapsedBefore] },
   { group: "call_not_known", sql: CALLS_NOT_KNOWN },
   CALL_TO_AGREE,

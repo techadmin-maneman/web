@@ -2,7 +2,7 @@
 // they are contacted next. What it told us of them, their patch, their city, that they are lost, is written with it by
 // the route (src/routes/ops/leads.ts), each in its own place.
 
-import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
+import { REACHED_THEM, type ContactOutcome, type ContactWay } from "../../policy/leads.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 
 interface Contact {
@@ -17,11 +17,14 @@ interface Contact {
   readonly now: Date;
 }
 
+const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
+
 /** One a person: the follow-up before it goes, with why they were lost where they were tried again. */
 const IN_PLACE_OF_THE_LAST = `ON CONFLICT (person_id) DO UPDATE SET at = excluded.at, why = excluded.why,
   set_by = excluded.set_by, set_at = excluded.set_at, lost_reason = excluded.lost_reason,
   lost_objection = excluded.lost_objection`;
 
+/** When to contact them next, in place of what was set before. */
 const followUpStatement = (
   db: D1Database,
   next: { readonly personId: string; readonly at: string; readonly by: string },
@@ -34,9 +37,33 @@ const followUpStatement = (
     )
     .bind(next.personId, next.at, next.by, now.toISOString());
 
-/** No follow-up any more, as one is lost, or a contact is logged with none. */
-export const noFollowUp = (db: D1Database, personId: string): D1PreparedStatement =>
-  db.prepare("DELETE FROM lead_follow_ups WHERE person_id = ?1").bind(personId);
+/**
+ * When a lead asked, on a call of theirs that ended `said`, to be contacted next, for a batch of the caller's. A call may be
+ * read long after it, so it is written only where nothing since has settled it: no follow-up set, by another call or by
+ * staff, nobody who reached them, and no stop of theirs. One marked lost since is given none by the caller
+ * (followUpSeenSql, ./lead-tasks.ts). Of two calls that ended together the stop stands, or the sooner of the two times,
+ * whichever is read first.
+ */
+export const followUpAsked = (
+  db: D1Database,
+  asked: { readonly personId: string; readonly at: Date; readonly said: Date },
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO lead_follow_ups (person_id, at, why, set_by, set_at)
+       SELECT p.id, ?2, 'contact', 'system', ?3 FROM people p WHERE p.id = ?1 AND p.erased_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM lead_contacts l WHERE l.person_id = ?1 AND l.at > ?3 AND l.outcome IN (${reachedThem}))
+         AND NOT EXISTS (SELECT 1 FROM call_stops s WHERE s.person_id = ?1 AND s.at >= ?3)
+       ${IN_PLACE_OF_THE_LAST} WHERE lead_follow_ups.set_at < excluded.set_at
+         OR (lead_follow_ups.set_at = excluded.set_at AND lead_follow_ups.at > excluded.at)`,
+    )
+    .bind(asked.personId, asked.at.toISOString(), asked.said.toISOString());
+
+/** No follow-up any more, as one is lost, or a contact is logged with none; one set after `upTo` stays, where it is given. */
+export const noFollowUp = (db: D1Database, personId: string, upTo: Date | null = null): D1PreparedStatement =>
+  db
+    .prepare("DELETE FROM lead_follow_ups WHERE person_id = ?1 AND (?2 IS NULL OR set_at <= ?2)")
+    .bind(personId, upTo?.toISOString() ?? null);
 
 /**
  * The contact, with its follow-up in place of the one before and its audit entry, for a batch of the caller's; nothing

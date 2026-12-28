@@ -17,18 +17,29 @@ export async function leadStopStatements(
   db: D1Database,
   { personId, now }: { readonly personId: string; readonly now: Date },
 ): Promise<D1PreparedStatement[]> {
-  if (!(await isLead(db, personId))) return [];
+  return (await isLead(db, personId)) ? stopOfLead(db, { personId, now }) : [];
+}
+
+/**
+ * The same, of somebody known to be a lead, as one the same batch makes. `said` is when they asked, where we hear of it
+ * later: a follow-up set since stays, and so does what they agreed to since.
+ */
+export function stopOfLead(
+  db: D1Database,
+  { personId, now, said = now }: { readonly personId: string; readonly now: Date; readonly said?: Date },
+): D1PreparedStatement[] {
   return [
     db
       .prepare(
         `INSERT INTO person_attribution (person_id, calls_stopped_at, updated_at)
-         SELECT id, ?2, ?2 FROM people WHERE id = ?1 AND erased_at IS NULL
-         ON CONFLICT (person_id) DO UPDATE SET calls_stopped_at = excluded.calls_stopped_at, lost_try_on = NULL,
+         SELECT id, ?2, ?3 FROM people WHERE id = ?1 AND erased_at IS NULL
+         ON CONFLICT (person_id) DO UPDATE SET lost_try_on = NULL,
+           calls_stopped_at = MAX(COALESCE(calls_stopped_at, ''), excluded.calls_stopped_at),
            lost_no_contact = iif(${staffNotedSql("?1")}, 1, 0), updated_at = excluded.updated_at`,
       )
-      .bind(personId, now.toISOString()),
-    notContactable(db, personId),
-    noFollowUp(db, personId),
+      .bind(personId, said.toISOString(), now.toISOString()),
+    notContactable(db, personId, said),
+    noFollowUp(db, personId, said),
     oweContactUpdate(db, { personId, inviteAttached: false, now }),
   ];
 }

@@ -5,9 +5,13 @@
 // read (docs/decisions/0442-new-wording-goes-to-whatsapp.md).
 
 import { ALERT_WORDS } from "../config/alert-words.ts";
-import type { MessagingMessage } from "../config/pipeline.ts";
+import type { CrmSyncMessage, MessagingMessage } from "../config/pipeline.ts";
 import type { ReminderHours } from "../domain/cities/city-rules.ts";
+import { callRules } from "../domain/calls/call-rules.ts";
+import { letGoOfCalls, lookForCalls } from "../domain/calls/calls-heard.ts";
+import { ourNumbers } from "../domain/calls/our-numbers.ts";
 import { serveCalls } from "../domain/calls/placing-calls.ts";
+import { settleCalls } from "../domain/calls/settling-calls.ts";
 import { madeSources, serveMadeFlows } from "../domain/flows/made-flows.ts";
 import { moveAll, moveTold } from "../domain/flows/moving.ts";
 import type { Pass, Source } from "../domain/flows/pass.ts";
@@ -16,6 +20,7 @@ import { callStep } from "../domain/flows/step-kinds.ts";
 import { passOf, serveTimed, type TimedDone } from "../domain/flows/timed.ts";
 import { readAnswers, submitApproved } from "../domain/messages/wordings-at-whatsapp.ts";
 import { enqueueBatch } from "../domain/platform/enqueue.ts";
+import { testRecordAtCreation } from "../policy/staging-test-records.ts";
 import { hoursOf } from "./allotment-jobs.ts";
 import type { CronContext, CronJob } from "./cron.ts";
 
@@ -121,17 +126,55 @@ async function placeCalls(context: CronContext, made: readonly Source[]): Promis
   if (count > 0) log.info("messages_after_calls_queued", { count });
 }
 
+/** Does each in turn, going on where one before it fails, and then fails as the first that did. */
+async function inTurn(steps: readonly (() => Promise<void>)[]): Promise<void> {
+  const failed: unknown[] = [];
+  for (const step of steps) await step().catch((error: unknown) => failed.push(error));
+  if (failed.length > 0) throw failed[0];
+}
+
+/** How often the provider's own list is looked through for the calls made to us. */
+const LOOKED_THROUGH_EVERY = 15;
+
+/** Finds the calls made to us, and settles those that are over (docs/decisions/0471-what-a-call-to-us-comes-to.md). */
+async function takeCallsToUs({ env, deps, config, log, budget, inputs }: CronContext): Promise<void> {
+  const { calling: provider } = deps;
+  const now = deps.now();
+  const isLook = now.getUTCMinutes() % LOOKED_THROUGH_EVERY === 0;
+  // With calls off nothing is asked of anybody, and what was heard before is still let go of in its time.
+  if (provider === null && !isLook) return;
+  const { careHours } = await inputs();
+  const common = { db: env.DB, budget, now, log, isOurs: ourNumbers(config.settings, await callRules(env.DB)) };
+  const look = async () => {
+    if (provider === null) return;
+    const looked = await lookForCalls({ ...common, provider });
+    if (looked === "looked") await deps.resolveAlert("calls_to_us_not_listed");
+    if (looked === "failing")
+      await deps.alertOnce({ key: "calls_to_us_not_listed", message: ALERT_WORDS.calls_to_us_not_listed() });
+  };
+  const settle = async () => {
+    const requestId = "calls-to-us";
+    const settled = await settleCalls({
+      ...{ ...common, provider, requestId, opens: careHours.opens },
+      isTest: (name) => testRecordAtCreation(config.environment, name),
+    });
+    const leads = settled.flatMap(({ leadId }) => (leadId === null ? [] : [leadId]));
+    const toCrm = leads.map((id) => ({ body: { lead_id: id, request_id: requestId } satisfies CrmSyncMessage }));
+    await enqueueBatch(env.CRM_QUEUE, toCrm, { log, ifLost: "sweeper" });
+    if (settled.some(({ isOurNumber }) => isOurNumber))
+      await deps.alertOnce({ key: "call_from_our_number", message: ALERT_WORDS.call_from_our_number() });
+    if (settled.length > 0) log.info("calls_to_us_looked_at", { count: settled.length, leads: leads.length });
+  };
+  await inTurn(isLook ? [look, settle, () => letGoOfCalls(env.DB, now)] : [settle]);
+}
+
 /**
- * The flows ops made, then every flow's calls, which go on where the first fails. One job, as the record each job keeps
- * is two of the statements a minute may send (scripts/lib/usage-budget.ts).
+ * The flows ops made, then every flow's calls, then the calls made to us, each of which goes on where one before fails. One
+ * job, as the record each job keeps is two of the statements a minute may send (scripts/lib/usage-budget.ts).
  */
 async function flowCallsJob(context: CronContext): Promise<void> {
   const made = await madeSources(context.env.DB);
-  try {
-    await takeMadeOn(context, made);
-  } finally {
-    await placeCalls(context, made);
-  }
+  await inTurn([() => takeMadeOn(context, made), () => placeCalls(context, made), () => takeCallsToUs(context)]);
 }
 
 export const FLOW_JOBS: readonly CronJob[] = [

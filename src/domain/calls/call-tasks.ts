@@ -35,28 +35,33 @@ const WAITS = {
 } as const;
 
 /**
- * One for each person, however often they call about it: it waits since the first time, has what they said the last, and is
- * due by the first time they asked to be called back at, where they gave one we can use. One they made before `?1`, when a
- * task that began then has lapsed off the board, is no part of a later one's: that would lapse with it.
+ * One for each person, however often they call about it: it waits since the first time, and has what they said the last. One
+ * they made before `?1`, when a task that began then has lapsed off the board, is no part of a later one's: that would lapse
+ * with it. `due`: when one of their calls is to be answered by, the first of which the task is due at.
  */
-function oneTask(group: keyof typeof WAITS): string {
+function oneTask(group: keyof typeof WAITS, due: (asked: string) => string): string {
   const still = (c: string): string =>
     `${c}.person_id = c.person_id AND (${c}.ended_at >= ?1) = (c.ended_at >= ?1) AND ${WAITS[group](c)}
        AND ${leftToCareSql(group, c, `${c}.ended_at`)}`;
+  const ofTheLast = (what: string, where: string): string =>
+    `(SELECT ${what} FROM calls newer WHERE ${still("newer")} AND ${where} ORDER BY newer.ended_at DESC, newer.id DESC LIMIT 1)`;
   return callTask(
     group,
-    {
-      from: "c.ended_at",
-      dueBy: `(SELECT MIN(NULLIF(asked.call_back_at, asked.ended_at)) FROM calls asked WHERE ${still("asked")})`,
-    },
-    `json_object('note', (SELECT newer.note FROM calls newer WHERE ${still("newer")} AND newer.note IS NOT NULL
-       ORDER BY newer.ended_at DESC, newer.id DESC LIMIT 1), 'to_us', json(IIF(c.made_to_us = 1, 'true', 'false')))`,
+    { from: "c.ended_at", dueBy: `(SELECT MIN(${due("asked")}) FROM calls asked WHERE ${still("asked")})` },
+    `json_object('note', ${ofTheLast("newer.note", "newer.note IS NOT NULL")},
+       'to_us', json(${ofTheLast("IIF(newer.made_to_us = 1, 'true', 'false')", "TRUE")}))`,
     `${WAITS[group]("c")} AND NOT EXISTS (SELECT 1 FROM calls older WHERE ${still("older")}
        AND (older.ended_at, older.id) < (c.ended_at, c.id))`,
   );
 }
-export const ASKED_FOR_PERSON = oneTask("asked_for_person");
-export const TOLD_PROBLEM = oneTask("told_problem");
+/** The time they gave to be called back at, or `?2` hours from a call that gave none: the group's allowance. */
+export const ASKED_FOR_PERSON = oneTask(
+  "asked_for_person",
+  (c) =>
+    `IIF(${c}.call_back_at > ${c}.ended_at, ${c}.call_back_at,
+       strftime('%Y-%m-%dT%H:%M:%fZ', ${c}.ended_at, '+' || ?2 || ' hours'))`,
+);
+export const TOLD_PROBLEM = oneTask("told_problem", (c) => `NULLIF(${c}.call_back_at, ${c}.ended_at)`);
 
 /** Whether they called again about the task snoozed in the row `s` of task_snoozes, on a call kept since it was. */
 export const askedAgainSql = (s: string): string =>

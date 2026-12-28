@@ -188,12 +188,29 @@ SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls W
 
 ## Calls made to us
 
-A call to us ([ADR 0470](../decisions/0470-calls-to-us.md)) has a row in `calls_to_us` until it is over and read, then one in `calls` where its person is known. The first row stays some days with no number in it, so no call is kept twice.
+A call to the agent of "Calls to us" ([ADR 0470](../decisions/0470-calls-to-us.md), [ADR 0471](../decisions/0471-what-a-call-to-us-comes-to.md)) has a row in `calls_to_us` until it is over and read, then one in `calls` where its person is known or became a lead. The first row stays two weeks with no number in it, so no call is kept twice.
 
-A **Call not confirmed with no client** is one that may be an erased person's, so nothing of it is kept. The provider still has what was said on it: ask them to delete that call, by its `provider_call_id`, then close the task with **Mark done**:
+- **Bolna's own list is gone through** every 15 minutes, a day of it at most. `heard_to` says up to when, and `not_listed_since` from when it could not be, empty while it can:
+
+  ```sql
+  SELECT heard_to, not_listed_since FROM call_agents WHERE kind_id = 'calls_to_us';
+  ```
+
+  A look reads 250 calls; where a stretch has more, it takes half of it, then a quarter. `calls_to_us_listed_unread` in the log counts those listed that could not be read; the rest are kept.
+
+- **`calls_to_us_not_listed`:** the list was not gone through for an hour. Look at Bolna's status page. Where Bolna answers, more than 250 calls came within a quarter of a day. The next look begins where the last ended, seven days back at most: one from before that is in Bolna's dashboard alone, under the agent's calls.
+- **Not settled yet**, oldest first. One still here after an hour is one Bolna does not say is over; after a day it is kept as **Call not confirmed** for Care, with `call_to_us_not_read` in the log:
+
+  ```sql
+  SELECT id, provider_call_id, began_at, heard_at, ask_at FROM calls_to_us WHERE settled_at IS NULL ORDER BY heard_at LIMIT 20;
+  ```
+
+A **Call not confirmed with no client** is one that may be an erased person's, or one with no number that nobody could read, or that could not be written for days, so nothing of it is kept. The provider still has what was said on it: ask them to delete that call, by its `provider_call_id`, then close the task with **Mark done**:
 
 ```sql
-SELECT provider_call_id, settled_at FROM calls_to_us WHERE maybe_erased = 1 AND settled_at IS NOT NULL ORDER BY settled_at;
+SELECT provider_call_id, settled_at FROM calls_to_us h WHERE maybe_erased = 1 AND settled_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM task_closures t WHERE t.task_group = 'call_not_known' AND t.subject_id = h.id)
+ORDER BY settled_at;
 ```
 
 ## Changing the provider
