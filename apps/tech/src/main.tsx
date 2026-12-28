@@ -6,7 +6,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { keptLanguage } from "./lang/kept.ts";
-import { ActionTips } from "@maneman/ui/ActionTips";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
@@ -26,7 +25,6 @@ function draw(): void {
     <StrictMode>
       <ErrorBoundary>
         <App />
-        <ActionTips held={false} />
       </ErrorBoundary>
     </StrictMode>,
   );
