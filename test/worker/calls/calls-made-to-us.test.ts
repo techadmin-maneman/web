@@ -621,7 +621,8 @@ describe("however we hear of it", () => {
     await line.looks(120);
     await line.settles(121);
     expect(await leads()).toMatchObject([{ mobile: NEW }]);
-    expect(await all("SELECT heard_to FROM call_agents")).toEqual([{ heard_to: after(120).toISOString() }]);
+    await line.looks(135);
+    expect(await all("SELECT heard_to FROM call_agents")).toEqual([{ heard_to: after(135).toISOString() }]);
   });
 
   it("reads one still going on again, and settles it once it is over", async () => {
