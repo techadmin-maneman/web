@@ -16,7 +16,7 @@
     column-gap: var(--sp-8);
   }
 
-  .saved {
+  .name .saved {
     margin: 0;
     line-height: var(--lh-100);
   }
