@@ -9605,6 +9605,76 @@
    "added": "2026-12-28",
    "ref": "e2e/ops/technicians-changes.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M802",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an Undo tried again after its answer was lost may have landed the first time and is refused then: the record is read before it is called impossible, and the same one open is a success",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-undo-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M803",
+   "class": "logic",
+   "triggers": [
+    "data",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a taking back (cancel, withdraw) that finds the thing already decided by somebody else: the route refuses it and the screen reads again, never an answer of done with a message that it was taken back",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/worker/inventory/kit-deliveries.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M804",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a question no longer asked where a count is nought: what the count leaves out by its own rule (a photograph at the door, a write sent too early) is lost by the act too, so the question goes by all that is held, not the count shown",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-sign-out-asks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M805",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "two messages for one act (an Undo to be tried again, and a read after it that failed): the one that can still be acted on is never replaced by the later, tried with the read answered before, with and after it",
+   "source": "#1220 after round 1 (worker)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-undo-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M806",
+   "class": "security",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that stopped it, and for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
+   "source": "#1220 round 1 (security)",
+   "added": "2026-12-28",
+   "ref": "test/worker/app/client-number-change.test.ts",
+   "automate": "test"
   }
  ]
 }
