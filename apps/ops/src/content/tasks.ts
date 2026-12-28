@@ -13,9 +13,9 @@ import { PATCH_NAMES, type PatchKind } from "@rules/config/patch-kinds.ts";
 /** A task group as the API names it, from the generated schema, which the Worker-typed tests can read too. */
 type Group = components["schemas"]["Tasks"]["groups"][number]["group"];
 
-/** Why a payment is to be refunded, beside its amount. */
 const NOT_TO_BE_CALLED = "asked not to be called";
 
+/** Why a payment is to be refunded, beside its amount. */
 const REFUND_WHY: Readonly<Record<string, string>> = {
   refund_failed: "refund failed",
   not_fitted: "not fitted, refund\u00a0or\u00a0book",
@@ -542,16 +542,16 @@ export const tasks = {
     told_booked: (when: string, isTaken: boolean, noCalls: boolean) =>
       dotted(
         keptWhole(`Demo, ${when}`),
-        isTaken ? "the time went as they said yes" : null,
         noCalls ? NOT_TO_BE_CALLED : null,
+        isTaken ? "the time went as they said yes" : null,
       ),
     /** "Service visit, still Sat 26 Dec, 11:00 am · said yes to Sun 27 Dec, 11:00 am" */
-    told_moved: (kind: string | null, still: string | null, to: string, noCalls: boolean) =>
-      dotted(
-        kind === null ? null : keptWhole(still === null ? kind : `${kind}, still ${still}`),
-        keptWhole(`${kind === null ? "Said" : "said"} yes to ${to}`),
-        noCalls ? NOT_TO_BE_CALLED : null,
-      ),
+    told_moved: (kind: string | null, still: string | null, to: string, noCalls: boolean) => {
+      // The stop goes second: a long line is cut at its end on their page.
+      const stop = noCalls ? NOT_TO_BE_CALLED : null;
+      if (kind === null) return dotted(keptWhole(`Said yes to ${to}`), stop);
+      return dotted(keptWhole(still === null ? kind : `${kind}, still ${still}`), stop, keptWhole(`said yes to ${to}`));
+    },
     call_not_known: "We don’t know how our assistant’s call went",
     /** After its flow and step: "New lead, First call · Not proved · Meta Ads". */
     call_this_number: (channel: string) => `Not\u00a0proved · ${channel}`,

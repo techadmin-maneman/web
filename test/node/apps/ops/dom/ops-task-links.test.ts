@@ -115,6 +115,10 @@ describe("where a task leads", () => {
     expect(line(one)).toBe("Service visit, still Sat 25 Sep, 11:00 am · said yes to Sun 26 Sep, 11:00 am");
     expect(line(several)).toBe("Service visit · said yes to Sun 26 Sep, 11:00 am");
     expect(line({ ...none, kind: null })).toBe("Said yes to Sun 26 Sep, 11:00 am");
+    // The stop before the time, as a long line is cut at its end on their page.
+    expect(line({ ...one, no_calls: true })).toBe(
+      "Service visit, still Sat 25 Sep, 11:00 am · asked not to be called · said yes to Sun 26 Sep, 11:00 am",
+    );
     const at = (left: Task) => [decidedAt("told_moved", left), booksFrom(left)];
     expect(at({ ...task("call-1"), visit, facts: one })).toEqual(["/dispatch?from=2027-09-25&visit=v-1", false]);
     expect(at({ ...task("call-1"), facts: several })).toEqual([`/clients/${CLIENT}/visits`, false]);
