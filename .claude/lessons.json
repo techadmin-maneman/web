@@ -9439,6 +9439,20 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/said-on-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M790",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a line of a list row cut short at its end at a laptop's width (1280 as well as 1440), where the end is what the reader needs: a date, a time, a wish",
+   "source": "PR #1216 round 1, UI",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/told-on-a-call.e2e.ts",
+   "automate": "test"
   }
  ]
 }

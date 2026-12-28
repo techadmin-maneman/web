@@ -77,6 +77,7 @@ export function ListRow({
   leaves = false,
   download = false,
   wrap = false,
+  metaWraps = false,
   disabled = false,
   waiting = false,
 }: {
@@ -119,6 +120,8 @@ export function ListRow({
   readonly leaves?: boolean;
   /** Its title run on to as many lines as it takes, never cut short: a sentence, its links' rings drawn whole. */
   readonly wrap?: boolean;
+  /** Its second line run on the same way, where its end matters as much as its start. */
+  readonly metaWraps?: boolean;
   /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
   readonly id?: string | undefined;
   /** Its shape while what it lists is on its way: bars for its words, unread, and nothing to press. */
@@ -140,7 +143,7 @@ export function ListRow({
       {lead !== undefined && <span className={typeLook("secondary", styles.lead)}>{lead}</span>}
       {icon !== undefined && <Icon className={styles.icon} d={icon} size="lg" />}
       {mark}
-      <Said {...{ title, meta, end, endTone, endFigure, wrap }} />
+      <Said {...{ title, meta, end, endTone, endFigure, wrap, metaWraps }} />
       {!unfolds && arrow}
     </>
   );
@@ -172,8 +175,9 @@ function Said(props: {
   readonly endTone: EndTone;
   readonly endFigure: boolean;
   readonly wrap: boolean;
+  readonly metaWraps: boolean;
 }) {
-  const { title, meta, end, wrap } = props;
+  const { title, meta, end, wrap, metaWraps } = props;
   const endLook = props.endFigure
     ? typeLook("body", classes(strong, styles.end, styles.figure))
     : typeLook("caption", styles.end);
@@ -181,13 +185,16 @@ function Said(props: {
     <span className={styles.said}>
       <span className={styles.words}>
         <span
-          className={classes(typeLook("body", styles.title), wrap && styles.titleWraps)}
+          className={classes(typeLook("body", styles.title), wrap && styles.wraps)}
           title={typeof title === "string" && !wrap ? title : undefined}
         >
           {title}
         </span>
         {meta !== undefined && (
-          <span className={typeLook("secondary", styles.meta)} title={typeof meta === "string" ? meta : undefined}>
+          <span
+            className={classes(typeLook("secondary", styles.meta), metaWraps && styles.wraps)}
+            title={typeof meta === "string" && !metaWraps ? meta : undefined}
+          >
             {meta}
           </span>
         )}
