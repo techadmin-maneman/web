@@ -69,6 +69,8 @@ export const shell = {
   },
   /** Whatever the console did by itself, or a token for the console did: never its ID or its label. */
   serviceToken: "System",
+  /** Our assistant on the phone, for what it did on a call. */
+  assistant: "Assistant",
   /** The sidebar's own title: the console's name. */
   title: "Mane Man Ops",
   /** Set beside the drawn wordmark, as the product it is. */

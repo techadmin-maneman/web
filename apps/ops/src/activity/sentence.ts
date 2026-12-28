@@ -9,6 +9,7 @@ import { shell } from "../content/shell.ts";
 import { staffName } from "../lib/who.ts";
 import {
   CONSOLE_CALLS,
+  DEMO_BOOKED_ON_A_CALL,
   DONE,
   ONE_CODE_MADE,
   OWN_DATA_EXPORTED,
@@ -65,6 +66,7 @@ function saidMoreOf({ action, actor, detail }: Entry): string | null {
   // A remedy given past the limit, its giver's approval with it.
   if (action === "remedy.give" && detail?.past_limit === true) return REMEDY_PAST_LIMIT;
   if (action === "discount_code.make" && detail?.count === 1) return ONE_CODE_MADE;
+  if (action === "visit.book" && typeof detail?.call === "string") return DEMO_BOOKED_ON_A_CALL;
   if (action === "data.export" && actor.kind === "client") return OWN_DATA_EXPORTED;
   return null;
 }
@@ -86,12 +88,19 @@ function phraseOf(entry: Entry): string {
   return Object.hasOwn(DONE, entry.action) ? DONE[entry.action] : entry.action;
 }
 
-/** Who made the entry: a client or a technician by name, with their page; staff by name; a job of ours as System. */
+/** The actor of what the assistant did on a call (src/domain/leads/call-lead.ts). */
+const ON_CALLS = "calls";
+
+/**
+ * Who made the entry: a client or a technician by name, with their page; staff by name; our assistant on a call; any other
+ * job of ours as System.
+ */
 function whoOf(actor: Entry["actor"]): Named {
   if (actor.kind === "client") return { words: actor.name ?? copy.aClient, opens: { kind: "client", id: actor.id } };
   if (actor.kind === "technician")
     return { words: actor.name ?? actor.id, opens: { kind: "technician", id: actor.id } };
-  if (actor.kind === "system") return { words: shell.serviceToken, opens: null };
+  if (actor.kind === "system")
+    return { words: actor.id === ON_CALLS ? shell.assistant : shell.serviceToken, opens: null };
   // A member of staff by their name, as the redesign names them, where the log has only their e-mail.
   return { words: actor.name ?? (actor.id.includes("@") ? staffName(actor.id) : actor.id), opens: null };
 }

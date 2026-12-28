@@ -9,6 +9,7 @@ import { NAME_SAID } from "../../policy/said-names.ts";
 import type { Turn } from "../../providers/calling/index.ts";
 import { ledTo, ledToSql, NOT_CONFIRMED, type LedToRow } from "../calls/call-tasks.ts";
 import { askedSql } from "../calls/calls.ts";
+import { toldLateOf, visitOfCallSql, type VisitOfCall } from "../calls/came-of-calls.ts";
 import { toldToUs, toldToUsSql, type ToldToUsRow } from "../calls/told-of-calls.ts";
 import { CLIENT, newest, NOBODY, rowsOf, type TimelineLine } from "./lines.ts";
 
@@ -42,7 +43,8 @@ interface CallRow {
 }
 
 const TO_US = `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")}, COALESCE(c.answers, '{}') AS answers, ${askedSql("c")} AS asked,
-    ${ledToSql("c")}
+    ${ledToSql("c")},
+    ${visitOfCallSql("c")} AS visit
   FROM calls c WHERE c.person_id = ?1 AND c.made_to_us = 1 ${newest("c.placed_at")}`;
 
 interface ToUsRow extends ToldToUsRow, LedToRow {
@@ -50,6 +52,7 @@ interface ToUsRow extends ToldToUsRow, LedToRow {
   readonly at: string;
   readonly answers: string;
   readonly asked: string;
+  readonly visit: string | null;
 }
 
 /** What the call was to find out, with what they said; their name only where they gave it. */
@@ -59,13 +62,20 @@ function foundOn({ asked, answers }: { readonly asked: string; readonly answers:
   return asks.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null }));
 }
 
-/** The calls they made to us. */
-export async function callsToUsLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
+/** The calls they made to us. `asOf`: when the tasks they led to are read, and the days one lapses after. */
+export async function callsToUsLines(
+  db: D1Database,
+  personId: string,
+  asOf: { readonly now: Date; readonly lapseDays: number },
+): Promise<TimelineLine[]> {
   const calls = await rowsOf<ToUsRow>(db, TO_US, personId);
+  if (calls.length === 0) return [];
+  const told = await toldLateOf(db, personId, asOf);
   return calls.map((call) => ({
     ...{ id: call.id, at: call.at, by: CLIENT, kind: "call_to_us" as const },
     ...toldToUs(call),
-    ...{ found: foundOn(call), led_to: ledTo(call) },
+    ...{ found: foundOn(call), led_to: [told.get(call.id) ?? [], ledTo(call)].flat() },
+    visit: call.visit === null ? null : (JSON.parse(call.visit) as VisitOfCall),
   }));
 }
 

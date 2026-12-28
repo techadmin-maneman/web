@@ -46,6 +46,7 @@ const block = (overrides: Partial<Block> = {}): Block => ({
   begun: null,
   proposal: null,
   draft: false,
+  on_a_call: { booked: null, moved: null },
   drive_minutes: null,
   ...overrides,
 });

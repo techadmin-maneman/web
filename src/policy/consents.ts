@@ -127,6 +127,17 @@ export const CONSENT_SOURCES = [
 ] as const;
 export type ConsentSource = (typeof CONSENT_SOURCES)[number];
 
+/** How the console says a purpose stands: a no is withdrawn only where it took a yes back; a first no is not given. */
+export const CONSENT_STATES = ["given", "withdrawn", "not_given"] as const;
+
+export function consentStateOf(last: {
+  readonly granted: boolean;
+  readonly takesBack: boolean;
+}): (typeof CONSENT_STATES)[number] {
+  if (last.granted) return "given";
+  return last.takesBack ? "withdrawn" : "not_given";
+}
+
 /** The replies that mean stop, as isStopReply reads them: in capitals, punctuation gone. */
 const STOP_REPLIES = new Set(["STOP", "STOP ALL", "UNSUBSCRIBE"]);
 /** The same in Hindi, the last in the words of the link that stops our messages (HINDI_BUTTONS, ../config/hindi-templates.ts). */

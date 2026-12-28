@@ -8,7 +8,7 @@ type Timeline = OpsReply<"/api/clients/{id}/timeline">;
 const NOBODY = { side: "nobody", name: null } as const;
 const THEIRS = { side: "client", name: null } as const;
 const ABOUT_NOTHING = { result: "done", passed: null, told_problem: false, new_lead: false } as const;
-const TO_US = { ...ABOUT_NOTHING, kind: "call_to_us", by: THEIRS, led_to: [] as never[] } as const;
+const TO_US = { ...ABOUT_NOTHING, kind: "call_to_us", by: THEIRS, led_to: [] as never[], visit: null } as const;
 const TASK = { kind: "task", event: "opened", by: NOBODY, text: null, how: null, reason: null } as const;
 const needed = (answer: string | null) => ({ name: "What they needed", type: "words", answer }) as const;
 

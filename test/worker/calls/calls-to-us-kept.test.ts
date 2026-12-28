@@ -55,6 +55,7 @@ describe("on their page", () => {
         ...{ result: "done", text: "Asked how it is fitted", seconds: 40, passed: null, told_problem: true },
         ...{ new_lead: false, found: [{ name: "What they needed", type: "words", answer: "A bill" }] },
         led_to: [{ group: "told_problem", open: true }],
+        visit: null,
       },
     ]);
   });

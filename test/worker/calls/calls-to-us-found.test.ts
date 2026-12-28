@@ -13,7 +13,7 @@ import { aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { askedForPerson, lineToUs, over } from "./line-to-us.ts";
 import { approve } from "./made-up-agents.ts";
-import { after, MOBILE, PERSON, run } from "./someone-to-call.ts";
+import { after, NOW, MOBILE, PERSON, run } from "./someone-to-call.ts";
 
 const DAY = 24 * 60;
 let line = lineToUs();
@@ -139,7 +139,9 @@ it("has a call on its person's Timeline once, however often it is listed", async
     await line.looks(at);
     await line.settles(at + 1);
   }
-  expect(await callsToUsLines(env.DB, PERSON)).toMatchObject([{ kind: "call_to_us", at: after(-5).toISOString() }]);
+  expect(await callsToUsLines(env.DB, PERSON, { now: NOW, lapseDays: 30 })).toMatchObject([
+    { kind: "call_to_us", at: after(-5).toISOString() },
+  ]);
 });
 
 it("dates a call found days late by the list, though its first reads fail and it is never read", async () => {

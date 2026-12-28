@@ -126,6 +126,7 @@ export function ErasedRecord(props: { record: ErasedClientRecord; onCode: OnCode
       </div>
       <div className={classes(shared.panel, shared.visits)}>
         <VisitRecords
+          personId={record.id}
           visits={record.visits}
           name={copy.record.whose}
           onCode={props.onCode}

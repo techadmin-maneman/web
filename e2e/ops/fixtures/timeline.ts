@@ -75,16 +75,16 @@ export const STORY: Timeline = {
     { ...ORDER, id: "placed o-1", at: "2027-07-09T10:10:00.000Z", by: FARAH, event: "placed" },
     {
       ...{ id: "s-3", at: "2027-01-05T10:00:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_own_record" },
-      ...{ granted: false, source: "app_profile" },
+      ...{ granted: false, state: "withdrawn", source: "app_profile" },
     },
     { ...STAGE, id: "fitted v-f", at: "2026-11-14T07:50:00.000Z", by: IMRAN, event: "fitted" },
     {
       ...{ id: "s-2", at: "2026-11-03T06:07:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_marketing" },
-      ...{ granted: false, source: "site_booking" },
+      ...{ granted: false, state: "not_given", source: "site_booking" },
     },
     {
       ...{ id: "s-1", at: "2026-11-03T06:06:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_own_record" },
-      ...{ granted: true, source: "site_booking" },
+      ...{ granted: true, state: "given", source: "site_booking" },
     },
     {
       ...{ ...STAGE, id: "l-1", at: "2026-11-03T06:00:00.000Z", by: THEIRS, event: "reached_us", source: "form" },

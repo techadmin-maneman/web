@@ -33,9 +33,9 @@ const WIDTHS: Readonly<Partial<Record<(typeof COLUMNS)[number], ColumnWidth>>> =
 /** A visit's own photographs are part of the service and need no consent, so their row would only mislead. */
 const UNASKED: ReadonlySet<Consent["purpose"]> = new Set(["photos_own_record"]);
 
-/** Where the consent was given; the board's dash for one never given, and "Not recorded" where nothing says. */
+/** Where it was last answered; the board's dash for one never answered, and "Not recorded" where nothing says. */
 function sourceOf(consent: Consent): ReactNode {
-  if (consent.state === "not_given") return <NoValue />;
+  if (consent.at === null) return <NoValue />;
   if (consent.source === null) return copy.notRecorded;
   return copy.sources[consent.source];
 }

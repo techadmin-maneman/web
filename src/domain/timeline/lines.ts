@@ -3,17 +3,18 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import type { Answer, AskOutcome, ToldResult } from "../../policy/calls.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
-import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
+import type { CONSENT_STATES, ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import type { LedTo } from "../calls/call-tasks.ts";
+import type { ToldLate, VisitOfCall } from "../calls/came-of-calls.ts";
 import type { CallToUs } from "../calls/told-of-calls.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";
 
-export const TIMELINE_SIDES = ["client", "staff", "technician", "nobody"] as const;
+export const TIMELINE_SIDES = ["client", "staff", "technician", "assistant", "nobody"] as const;
 
-/** Who a line is by: the client, a member of staff by e-mail, a technician by name, or nobody we can name. */
+/** Who a line is by: the client, a member of staff by e-mail, a technician by name, our assistant on a call, or nobody we can name. */
 export interface TimelineBy {
   readonly side: (typeof TIMELINE_SIDES)[number];
   readonly name: string | null;
@@ -55,8 +56,14 @@ export type TimelineLine =
       readonly tries_most: number;
       readonly found: Found;
     })
-  /** A call they made to us (./call-lines.ts), and the tasks it left Care. */
-  | (Line & CallToUs & { readonly kind: "call_to_us"; readonly found: Found; readonly led_to: LedTo[] })
+  /** A call they made to us (./call-lines.ts), the tasks it left Care, and the visit it booked or moved. */
+  | (Line &
+      CallToUs & {
+        readonly kind: "call_to_us";
+        readonly found: Found;
+        readonly led_to: (LedTo | ToldLate)[];
+        readonly visit: VisitOfCall | null;
+      })
   /** What came of a call to a number nobody had proved (./ask-lines.ts), and which of its flow's calls it was. */
   | (Line & {
       readonly kind: "call_ask";
@@ -139,7 +146,9 @@ export type TimelineLine =
   | (Line & {
       readonly kind: "consent";
       readonly purpose: ConsentPurpose;
+      /** Read by a console page loaded before `state` was answered. */
       readonly granted: boolean;
+      readonly state: (typeof CONSENT_STATES)[number];
       readonly source: ConsentSource | null;
     })
   | (Line & { readonly kind: "note"; readonly in_chat: boolean; readonly text: string });
@@ -151,6 +160,7 @@ export const newest = (at: string): string => `ORDER BY ${at} DESC LIMIT ${Strin
 
 export const CLIENT: TimelineBy = { side: "client", name: null };
 export const NOBODY: TimelineBy = { side: "nobody", name: null };
+export const ON_A_CALL: TimelineBy = { side: "assistant", name: null };
 /** Staff by e-mail; what a job of ours did is by nobody. */
 export const staff = (email: string | null): TimelineBy =>
   email?.includes("@") === true ? { side: "staff", name: email } : NOBODY;
