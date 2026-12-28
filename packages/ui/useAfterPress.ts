@@ -1,13 +1,13 @@
-// What a box says as it is left can move what stands beneath it, from under the press that left it. So it is held until
-// that press is let go, which settles what it lands on, and done before it is acted on: what is saved is what was typed, and
-// a tick pressed turns after it. It is done as the box stands by then, and not once it is gone. Left by the keyboard, there
-// is no press to wait for; one elsewhere that leaves the keyboard in the box, as a finger's may, counts as leaving.
+// What a box says as it is left can move what stands beneath it, from under the press that left it. So it is read as that
+// press ends, which settles what it lands on: what is saved is what was typed, and a tick pressed turns after it. It is read
+// as it stands by then, and not once it is gone. A press elsewhere that leaves the keyboard in it, as a finger's may, counts.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { flushSync } from "react-dom";
 
 export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unknown): () => void {
-  const press = useRef({ isDown: false, isOwed: false });
+  // No press; one that has not left the box; one that has, whose words are read as it ends.
+  const press = useRef<"none" | "down" | "owed">("none");
   const now = useRef<(() => unknown) | null>(act);
   useLayoutEffect(() => {
     now.current = act;
@@ -15,19 +15,19 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
       now.current = null;
     };
   });
-  const read = useCallback((isDown = false) => {
-    press.current = { isDown, isOwed: isDown };
-    if (!isDown) now.current?.();
+  const read = useCallback(() => {
+    press.current = "none";
+    now.current?.();
   }, []);
   useEffect(() => {
     const isAway = (at: EventTarget | null) =>
       at instanceof Element && box.current?.contains(document.activeElement) === true && !box.current.contains(at);
     const letGo = () => {
-      if (press.current.isOwed) read();
-      press.current.isDown = false;
+      if (press.current === "owed") read();
+      press.current = "none";
     };
     const heard: Record<string, (event: Event) => void> = {
-      mousedown: ({ target }) => (press.current = { isDown: true, isOwed: press.current.isOwed || isAway(target) }),
+      mousedown: ({ target }) => (press.current = press.current === "owed" || isAway(target) ? "owed" : "down"),
       mouseup: letGo,
       // One over a button that is off, a drag or a menu may never end in a `mouseup`.
       pointerup: () => setTimeout(letGo),
@@ -35,7 +35,7 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
       keydown: letGo,
       // Pressed next by a script, with no pointer: a tick has turned by now, and says so first.
       click: ({ target }) => {
-        if (press.current.isOwed && target instanceof Element && !target.closest("input, label")) flushSync(read);
+        if (press.current === "owed" && target instanceof Element && !target.closest("input, label")) flushSync(read);
       },
     };
     const gone = new AbortController();
@@ -46,6 +46,7 @@ export function useAfterPress(box: RefObject<HTMLElement | null>, act: () => unk
     };
   }, [box, read]);
   return () => {
-    read(press.current.isDown);
+    if (press.current === "none") read();
+    else press.current = "owed";
   };
 }
