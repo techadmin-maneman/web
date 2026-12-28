@@ -118,6 +118,7 @@ const SMALL_TABLES = new Set([
   "flow_events",
   // The kinds of call, a version of one each time it is approved, and one agent each at the provider.
   "call_kinds",
+  "call_rules",
   "call_kind_versions",
   "call_agents",
   // The PostHog cohorts Growth marks for the console: a few dozen at most.
