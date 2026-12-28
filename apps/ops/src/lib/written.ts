@@ -19,6 +19,10 @@ export const everyDays = (days: number): string =>
 /** Words that end in a day, on one line but for a year at their end, which may stand beneath: "Ended Thu 31 Dec 2026". */
 export const yearBeneath = (words: string): string => keptWhole(words).replace(/\u00a0(\d{4})$/, " $1");
 
+/** A time of the day, minutes past midnight, as a time box holds it: 570 is "09:30". */
+export const clockText = (minute: number): string =>
+  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
 /** "9:00 am to 12:00 pm". */
 export const hoursFromTo = (from: string, to: string): string => keptWhole(clockRange(from, to, "to"));
 

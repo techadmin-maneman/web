@@ -71,10 +71,6 @@ export function rangeWords(bounds: { min: number; max: number; unit: string }): 
     : copy.allowedWords(reading.say(bounds.min), reading.say(bounds.max), reading.range);
 }
 
-/** A time of the day, minutes past midnight, as a time box holds it: 570 is "09:30". */
-export const clockText = (minute: number): string =>
-  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-
 /** The minutes past midnight a time box's "HH:MM" says, where it is one within the bounds; null otherwise. */
 export function minuteOf(text: string, min: number, max: number): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim());

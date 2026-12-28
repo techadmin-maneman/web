@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { MINUTE_OF_DAY } from "../../src/config/setting-units.ts";
-import { clockText, minuteOf, rangeWords, READ_AS } from "../../apps/ops/src/settings/rule-drafts.ts";
+import { clockText } from "../../apps/ops/src/lib/written.ts";
+import { minuteOf, rangeWords, READ_AS } from "../../apps/ops/src/settings/rule-drafts.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 describe("a time of the day", () => {
