@@ -533,3 +533,26 @@ test("loads nothing again for a press before the page has woken", async ({ page 
   await expect(page.getByText(siteCopy.tryOn.gate.mobileError)).toBeVisible();
   expect(loads).toEqual([]);
 });
+
+test("a proved name and number stand beneath their names, where they were typed", async ({ page }) => {
+  await mockApi(page);
+  await openAtPincode(page);
+  const facts = page.locator("dl").filter({ hasText: "+91 98100 00000" });
+  await expect(facts).toBeVisible();
+  const pairs = await facts.locator("dt").evaluateAll((names) =>
+    names.map((name) => {
+      const value = name.nextElementSibling;
+      const words = value?.firstElementChild;
+      if (value === null || words === null || words === undefined) throw new Error("a name has its value beside it");
+      const [over, box, under] = [name, value, words].map((part) => part.getBoundingClientRect());
+      return {
+        beneath: (box?.top ?? 0) >= (over?.bottom ?? 0),
+        atTheLeft: Math.abs((under?.left ?? 0) - (over?.left ?? 0)) <= 1,
+      };
+    }),
+  );
+  expect(pairs).toEqual([
+    { beneath: true, atTheLeft: true },
+    { beneath: true, atTheLeft: true },
+  ]);
+});
