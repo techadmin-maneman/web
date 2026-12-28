@@ -1,12 +1,14 @@
 // One Undo at a time (docs/decisions/0474-one-undo-at-a-time.md). A row's Undo sends its record as it
 // was, so it may never overlap another act: it is offered until anything else is begun, and while it is on its way
 // nothing else begins. Every press of the app passes here, before what was pressed hears it, so no form or list has to
-// ask. A write no press began waits in the app's client (`anew`, packages/web-kit/api.ts).
+// ask. A write no press began waits in the app's client (packages/web-kit/putting-back.ts).
 
 import { onWriteSent } from "./hold-open.ts";
-import { hush, saidNow } from "./say.ts";
-import { forgetUndos, isUndoOut, onQuestion } from "./undo-out.ts";
+import { hush, saidNow, say, type Said } from "./say.ts";
+import { forgetUndos, isUndoOut, onQuestion, undoBegun } from "./undo-out.ts";
+import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
+import { states, tables } from "./words.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
@@ -59,7 +61,7 @@ function heard(event: Event): void {
 }
 
 /** Hears the whole window until what it gives back is called: ./Messages.tsx starts it, which each app draws once. */
-export function hearActs(): () => void {
+function hearActs(): () => void {
   const types = ["click", "submit", "keydown", "change", "drop"];
   for (const type of types) window.addEventListener(type, heard, true);
   const openNow = () => new Set(document.querySelectorAll("dialog[open]"));
@@ -85,3 +87,32 @@ export function hearActs(): () => void {
     forgetUndos();
   };
 }
+
+/** What is on screen may be from before the Undo: said, with the same reads to ask again. */
+function sayUnread(): void {
+  const again = async () => {
+    if (!(await readNow())) sayUnread();
+  };
+  say({ words: states.failed, tone: "failed", again: () => void again(), passing: true });
+}
+
+/** `sends` runs an Undo: the app's client's `anew`, where a write may be answered for by an earlier one's key. */
+async function putBack(said: Said, sends: Sends): Promise<void> {
+  const { undo } = said;
+  if (undo === undefined) return;
+  const ended = undoBegun();
+  // One that breaks may have been sent all the same.
+  const refused = await sends(async () => undo()).catch(() => tables.unconfirmed);
+  const isRead = await readNow().finally(ended);
+  // Said even where another message has taken its place: what they asked for was not done.
+  if (refused !== null) say({ words: refused, tone: "failed", key: said.key, passing: true });
+  else {
+    hush(said);
+    if (!isRead) sayUnread();
+  }
+}
+
+type Sends = (undo: () => Promise<string | null>) => Promise<string | null>;
+
+/** An app's Undo, made once and given to `Messages`: only an app that offers one loads this. */
+export const oneUndo = (sends: Sends) => ({ hears: hearActs, puts: (said: Said) => putBack(said, sends) });

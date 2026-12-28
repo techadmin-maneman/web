@@ -13,6 +13,7 @@ import {
   type PathOf,
   type Success,
 } from "../../../packages/web-kit/api.ts";
+import { puttingBack } from "../../../packages/web-kit/putting-back.ts";
 
 /** A surface's document, as openapi-typescript writes it, cut to what the tests call. */
 interface Paths {
@@ -260,15 +261,18 @@ describe("a keyed write", () => {
       sent.push({ url, init });
       return Promise.reject(new TypeError("lost"));
     });
-    const api = createClient<Paths, Code>({ keyWrites: true });
-    const isNew = async () => {
-      const before = keyOf(sent.at(-1));
-      await api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
-      return keyOf(sent.at(-1)) !== before;
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
+    const known = new Set<string | null>();
+    const isNew = async (mobile = "9810000001") => {
+      await api.post("/api/auth/otp", { body: { mobile } });
+      const before = known.size;
+      return known.add(keyOf(sent.at(-1))).size > before;
     };
     await isNew();
+    await isNew("9810000002");
     let end: (() => void) | null = null;
-    const undo = api.anew(async () => {
+    const undo = back.anew(async () => {
       const first = await isNew();
       await new Promise<void>((resolve) => {
         end = resolve;
@@ -278,9 +282,10 @@ describe("a keyed write", () => {
     // Its write has had its answer lost, and it is still out.
     const letGo = await vi.waitFor(() => end ?? Promise.reject(new Error("not sent yet")));
     // Free visits given again after a lost answer, say, while an Undo is out: given once.
-    expect([await isNew(), sent.length]).toEqual([false, 3]);
+    expect([await isNew("9810000002"), sent.length]).toEqual([false, 4]);
     letGo();
-    expect([await undo, await isNew(), sent.length]).toEqual([true, false, 4]);
+    // Its own lost key is not kept: a later save of the same value would be answered from it, with nothing written.
+    expect([await undo, await isNew(), await isNew(), sent.length]).toEqual([true, true, false, 6]);
   });
 
   it("waits for one that puts a value back to be answered, which its own second does not, nor a call that only looks", async () => {
@@ -294,9 +299,10 @@ describe("a keyed write", () => {
         });
       });
     });
-    const api = createClient<Paths, Code>({ keyWrites: true });
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
     const send = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
-    const undo = api.anew(async () => {
+    const undo = back.anew(async () => {
       await send("1");
       await send("2");
     });

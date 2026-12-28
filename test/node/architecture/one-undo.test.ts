@@ -100,10 +100,8 @@ describe("one Undo at a time", () => {
   it("holds what the console sends, which has one client and nothing beside it", () => {
     expect(filesWith(CONSOLE, /\bcreateClient\b/)).toEqual(["apps/ops/src/api.ts"]);
     expect(filesWith(CONSOLE, /\bfetch\(|\bsendBeacon\(|\bXMLHttpRequest\b/)).toEqual([]);
-    expect(filesWith(CONSOLE, /client\.anew\(/)).toEqual(["apps/ops/src/api.ts"]);
-    expect(filesWith(CONSOLE, /<Messages runsUndo=\{putBack\} hears=\{hearActs\} \/>/)).toEqual([
-      "apps/ops/src/frame/Said.tsx",
-    ]);
+    expect(filesWith(CONSOLE, /\bputtingBack\(\)/)).toEqual(["apps/ops/src/api.ts"]);
+    expect(filesWith(CONSOLE, /<Messages undoes=\{undoes\} \/>/)).toEqual(["apps/ops/src/frame/Said.tsx"]);
     expect(filesWith(CONSOLE, /<UndoOut value=\{useUndoOut\(\)\}>/)).toEqual(["apps/ops/src/main.tsx"]);
   });
 

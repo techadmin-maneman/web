@@ -1,4 +1,4 @@
-// One Undo at a time (packages/ui/one-undo.ts, packages/ui/useLoad.ts's `readNow`, `anew` in packages/web-kit/api.ts) in
+// One Undo at a time (packages/ui/one-undo.ts, packages/ui/useLoad.ts's `readNow`, packages/web-kit/putting-back.ts) in
 // random orders of what a person may do and of what the API may answer. One record is changed by two rows, by a press
 // that sends it whole and by one that reads first; its page may be left by a link and opened again. Whatever the order,
 // no write holds a value the API no longer has but the one it changes, and nothing is sent beside an Undo. Another act
@@ -12,12 +12,13 @@ import { Button } from "../../packages/ui/Button.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
-import { hearActs } from "../../packages/ui/one-undo.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { useOneAtATime } from "../../packages/ui/useOneAtATime.ts";
 import { dataChanged, forgetKept, readNow, useLoad } from "../../packages/ui/useLoad.ts";
 import { DISMISS, EDITING } from "../../packages/ui/words.ts";
 import { createClient } from "../../packages/web-kit/api.ts";
+import { puttingBack } from "../../packages/web-kit/putting-back.ts";
 import type { paths } from "../../apps/ops/src/api-schema.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -197,12 +198,13 @@ beforeEach(async () => {
   isUndoing = false;
   wrong = [];
   given = 0;
-  client = createClient<paths>({ keyWrites: true, onSending: writeSent, onWrite: dataChanged });
+  const back = puttingBack();
+  client = createClient<paths>({ keyWrites: true, onSending: writeSent, onWrite: dataChanged, turns: back });
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   await act(async () => {
     root.render([
-      createElement(Messages, { key: "messages", hears: hearActs, runsUndo: (undo) => client.anew(undo) }),
+      createElement(Messages, { key: "messages", undoes: oneUndo(back.anew) }),
       createElement(Pages, { key: "pages" }),
     ]);
     await turns();

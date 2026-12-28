@@ -10,13 +10,13 @@ import { ConfirmSheet } from "../../packages/ui/ConfirmSheet.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { UndoOut } from "../../packages/ui/icon-actions.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
-import { hearActs } from "../../packages/ui/one-undo.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { undoBegun, useUndoOut } from "../../packages/ui/undo-out.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { dataChanged, readNow, useLiveLoad, useLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useModal } from "../../packages/ui/useModal.ts";
-import { EDITING, states } from "../../packages/ui/words.ts";
+import { EDITING, states, tables } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -25,6 +25,7 @@ let page: HTMLElement;
 let root: Root;
 const heard = vi.fn();
 const undo = () => Promise.resolve(null);
+const undoes = oneUndo((put) => put());
 const turns = () => new Promise((done) => setTimeout(done, 0));
 
 function Waits({ children }: { children?: ReactNode }) {
@@ -33,7 +34,7 @@ function Waits({ children }: { children?: ReactNode }) {
 const draw = (...parts: ReactNode[]) => {
   act(() => {
     root.render([
-      createElement(Messages, { key: "messages", hears: hearActs }),
+      createElement(Messages, { key: "messages", undoes }),
       createElement(Waits, { key: "page" }, ...parts),
     ]);
   });
@@ -181,6 +182,19 @@ describe("an Undo on its way", () => {
     if (name !== "words typed") expect(heard).toHaveBeenCalled();
   });
 
+  it("lets a question's No by, and holds its Yes", () => {
+    const asks = { title: "Delete it?", yes: "Delete", no: "Keep it" };
+    const [yes, no] = [vi.fn(), vi.fn()];
+    draw(createElement(ConfirmSheet, { ...asks, onYes: yes, onNo: no }));
+    const answers = [...document.querySelectorAll("dialog button")];
+    for (const words of [asks.yes, asks.no]) {
+      act(() => {
+        answers.find((each) => each.textContent === words)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    }
+    expect([yes.mock.calls.length, no.mock.calls.length]).toEqual([0, 1]);
+  });
+
   it("has a button say that it waits, and act once it has ended", () => {
     draw(BEGIN[0]?.[1]);
     expect(at("#it").getAttribute("aria-disabled")).toBe("true");
@@ -325,19 +339,24 @@ describe("the page after an Undo", () => {
     expect(shown()).toEqual(["saved, a reply", "saved"]);
   });
 
-  it("goes on where an Undo breaks as it is called", async () => {
-    draw(BEGIN[0]?.[1]);
-    const breaks = () => {
-      throw new Error("broken");
-    };
-    const unheard = vi.fn();
-    process.on("unhandledRejection", unheard);
-    saved({ undo: breaks });
+  const breaks = () => {
+    throw new Error("broken");
+  };
+  it.each([
+    ["breaks as it is called", breaks],
+    ["breaks once sent", () => Promise.reject(new Error("broken"))],
+  ])("is read again, and the Undo said to be lost, where one %s", async (_name, put) => {
+    held = "new";
+    await open(loads);
+    held = "old";
+    saved({ undo: put });
     await act(async () => {
       at("[data-messages] button").click();
       await turns();
     });
-    process.off("unhandledRejection", unheard);
+    expect([...shown(), saidNow()?.words]).toEqual(["old, a reply", "old", tables.unconfirmed]);
+    expect(document.querySelector("[data-messages] [aria-busy=true]")).toBeNull();
+    draw(BEGIN[0]?.[1]);
     act(click);
     expect(heard).toHaveBeenCalledOnce();
   });

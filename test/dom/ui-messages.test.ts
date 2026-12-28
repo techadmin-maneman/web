@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
-import { hearActs } from "../../packages/ui/one-undo.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { hush, say, saidNow, stand } from "../../packages/ui/say.ts";
 import { Sheet } from "../../packages/ui/Sheet.tsx";
 import { UNREAD_MS } from "../../packages/ui/standing.ts";
@@ -17,6 +17,7 @@ openDialogsAsJsdomCan();
 
 let page: HTMLElement;
 let root: Root;
+const undoes = oneUndo((undo) => undo());
 
 const host = () => document.querySelector<HTMLElement>("[data-messages]");
 const shown = () => host()?.querySelector<HTMLElement>("[role=status], [role=alert]") ?? null;
@@ -32,7 +33,7 @@ const tell = (does: () => void) => {
 };
 const draw = (children: ReactNode) => {
   act(() => {
-    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages", hears: hearActs })));
+    root.render(createElement(Fragment, null, children, createElement(Messages, { key: "messages", undoes })));
   });
 };
 const point = (type: string, init: MouseEventInit & { pointerId?: number } = {}) => {

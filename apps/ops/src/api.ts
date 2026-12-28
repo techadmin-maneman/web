@@ -7,6 +7,7 @@ import { writeSent } from "@maneman/ui/hold-open";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered, type Sent, type Success } from "@maneman/web-kit/api";
 import { heardFromApi } from "@maneman/web-kit/clock";
+import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { markLapsed } from "./lib/session.ts";
 
@@ -234,6 +235,10 @@ function lapsedIn(response: Response, code: string | undefined): boolean {
   return response.type === "opaqueredirect" || response.status === 401 || code === "access_required";
 }
 
+const turns = puttingBack();
+/** Runs an Undo: its write is a new one, never answered for by an earlier one that was the same. */
+export const putBack = turns.anew;
+
 /** The console's one client; a feature with calls of its own (./care/care-api.ts) makes them with it. */
 export const client = createClient<paths, ErrorCode | "signed_out">({
   // A redirect is never followed: the only one a call meets is Access's, to a login page on another origin.
@@ -248,14 +253,12 @@ export const client = createClient<paths, ErrorCode | "signed_out">({
   onSending: writeSent,
   // Every page showing data reads it again once a write lands, so none shows what the write changed.
   onWrite: dataChanged,
+  turns,
   // Today, a lapsed hold and an overdue task are the API's, whatever the desk's own clock says (packages/web-kit/clock.ts).
   onFreshAnswer: (response) => {
     if (response.ok) heardFromApi(response.headers.get("Date"));
   },
 });
-/** Runs an Undo: its write is a new one, never answered for by an earlier one that was the same. */
-export const putBack = <T>(undo: () => Promise<T>): Promise<T> => client.anew(undo);
-
 // A session that ends forgets what its screens showed, so the next person on the device sees none of it.
 client.onSessionEnded(forgetKept);
 

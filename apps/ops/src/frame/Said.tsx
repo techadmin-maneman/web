@@ -2,7 +2,9 @@
 // while one is offered or on its way (docs/decisions/0474-one-undo-at-a-time.md).
 
 import { Messages } from "@maneman/ui/Messages";
-import { hearActs } from "@maneman/ui/one-undo";
+import { oneUndo } from "@maneman/ui/one-undo";
 import { putBack } from "../api.ts";
 
-export const Said = () => <Messages runsUndo={putBack} hears={hearActs} />;
+const undoes = oneUndo(putBack);
+
+export const Said = () => <Messages undoes={undoes} />;

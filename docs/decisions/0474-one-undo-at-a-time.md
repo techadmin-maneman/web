@@ -16,16 +16,18 @@ first, a rule's Reset.
 1. **An Undo is offered until anything else is begun.** It goes at the press, before what was pressed hears it, and as a question
    or a drawer opens, so it never lies over one. A press on a link, on what only closes, on the message itself, and words typed
    begin nothing.
-2. **While an Undo is on its way nothing else begins.** A press does nothing, and what is pressed says that it waits. What only
-   closes, and a link, still answer.
+2. **While an Undo is on its way nothing else begins.** A press does nothing, and a button, an icon's button, a menu's button and a
+   switch say that they wait. What only closes, a question's No and a link still answer.
 3. **After it, kept, refused or lost, what is on screen is read again once** before anything can be pressed, for ten seconds at
    most (`readNow`, `packages/ui/useLoad.ts`). What had no answer stays as it stands, with "Couldn’t load this." and Try again.
-4. **Two places hold this and nothing else is asked to.** The window hears every press (`packages/ui/one-undo.ts`, started by
-   `Messages` in an app that gives it, as `hears`). The app's client sends any other write only once the Undo's own is answered (`anew`, `packages/web-kit/api.ts`): a
-   choice in a select, or a write no press began, cannot be refused without its box and the page falling apart.
+4. **Two places hold this and nothing else is asked to.** The window hears every press (`packages/ui/one-undo.ts`, given to
+   `Messages` by an app that offers an Undo). The app's client sends any other write only once the Undo's own is answered
+   (`packages/web-kit/putting-back.ts`): a choice in a select, or a write no press began, cannot be refused without its box and
+   the page falling apart.
 5. **An Undo's write goes under a new key.** A write whose answer was lost keeps its key, and an Undo back to that value would be
    answered from before with nothing written. Only what it sends as it is pressed is its own, so it sends before it waits for
-   anything; another lost write sent again meanwhile keeps its key, and is done once.
+   anything; another lost write sent again meanwhile keeps its key, and is done once. An Undo's own key is not kept where its
+   answer is lost, or a later save of that value would be answered from it.
 
 ## Alternatives
 
@@ -40,10 +42,9 @@ first, a rule's Reset.
 - Where the read after an Undo fails, the page shows the value from before it, and the next save of that record sends that, as
   after a save whose answer is lost.
 - Each tab has its own Undo, and an Undo can write over a colleague's change of the same moments, as a save can.
-- What hears the presses loads with the messages (`packages/ui/one-undo.ts`), as no Undo is offered before them, and only in
-  an app that offers one: the console (`apps/ops/src/frame/Said.tsx`); what buttons
-  and questions need is apart, in each app's first script (`packages/ui/undo-out.ts`). The words of the
-  console's icons now load beside its first page, which keeps the first load within its 175 KB
-  ([0295](0295-the-consoles-first-load.md)).
+- Only an app that offers an Undo loads what runs one, with its messages: the console (`apps/ops/src/frame/Said.tsx`). In another
+  a message has no Undo, which keeps the technician app within its 260 KB. What buttons and questions need is apart, in each
+  app's first script (`packages/ui/undo-out.ts`). The words of the console's icons now load beside its first page, which keeps
+  the first load within its 175 KB ([0295](0295-the-consoles-first-load.md)).
 - Tests: `test/dom/ui-one-undo.test.ts`, `test/dom/ui-undo.test.ts`, `test/dom/ui-undo-random.test.ts`,
   `test/node/front-ends/web-kit-api.test.ts`.
