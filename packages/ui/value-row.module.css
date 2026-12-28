@@ -1,4 +1,4 @@
-/* A record's values, each with its one box (./ValueRow.tsx). */
+/* A record's values, each with its one box, and how rows stand together (./ValueRow.tsx). */
 
 @layer base, ui;
 
@@ -7,5 +7,45 @@
   .lines {
     white-space: pre-line;
     overflow-wrap: anywhere;
+  }
+
+  /* One to a line, a line beneath each but the last, whatever stands in it. */
+  .toALine > * {
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .toALine > :last-child {
+    border-bottom: 0;
+  }
+
+  /* Rows two to a row, a line beneath each but the last. */
+  .inPairs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inPairs > * {
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .inPairs > :last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 1024px) {
+    /* A drawer's rows stand at its edge, with no room of their own between two side by side. */
+    .inPairs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--sp-40);
+    }
+
+    .inPairs > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    /* The last pair ends the panel together: the first of it draws no rule beneath either. */
+    .inPairs > :nth-last-child(2):nth-child(odd) {
+      border-bottom: 0;
+    }
   }
 }

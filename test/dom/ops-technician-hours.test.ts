@@ -191,6 +191,49 @@ describe("a technician's week", () => {
     ]);
   });
 
+  it("marks what was refused, the days or when they end, and takes the keyboard there", async () => {
+    show(IMRAN);
+    opened();
+    const save = () =>
+      act(async () => {
+        button(EDITING.save)?.click();
+        await answered();
+      });
+    const days = () => document.querySelector(`[role="group"][aria-label="${copy.worksOn}"]`);
+    const why = () => document.querySelector('[role="alert"]');
+    const isMarked = (box: Element | null | undefined) =>
+      box?.getAttribute("aria-invalid") === "true" &&
+      box
+        .getAttribute("aria-describedby")
+        ?.split(" ")
+        .includes(why()?.id ?? "") === true;
+    const week = copy.weekdays.map((name) => label(name));
+    act(() => {
+      for (const day of week) day?.click();
+    });
+    await save();
+    const ends = () => label(copy.ends)?.control;
+    expect([why()?.textContent, isMarked(days()), isMarked(ends())]).toEqual([copy.errors.no_days, true, false]);
+    expect(days()?.contains(document.activeElement)).toBe(true);
+    act(() => {
+      week[1]?.click();
+    });
+    const box = ends();
+    if (!(box instanceof HTMLInputElement)) throw new Error("no end");
+    act(() => {
+      box.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "8:00 am");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      box.blur();
+    });
+    await save();
+    expect([why()?.textContent, isMarked(days()), isMarked(ends())]).toEqual([copy.errors.ends, false, true]);
+    expect(document.activeElement).toBe(ends());
+    expect(sent.filter(({ method }) => method === "POST")).toEqual([]);
+  });
+
   it("goes back to the city's hours as a week of no days", async () => {
     show({ ...IMRAN, hours: [{ weekday: 1, starts: "09:00", ends: "18:00" }] });
     opened();

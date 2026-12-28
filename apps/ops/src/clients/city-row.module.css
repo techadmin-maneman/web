@@ -3,32 +3,14 @@
   display: block;
   margin-top: var(--sp-4);
   color: var(--ui-text-muted);
-  /* One line while Saved stands beside it too, so the row keeps its height. */
-  white-space: nowrap;
-
-  /* Short of a desk Saved stands after the value. Where the rows (./about-them.module.css) have no room for both, as on
-     a narrow phone, what we may not do stands on a line of its own, Saved there or not. */
-  @media (max-width: 760px) {
-    @container about-them (width < 21rem) {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      white-space: normal;
-    }
-  }
 }
 
-/* That they will hear, in words alone: on one line wherever Saved fits beside it, and on two on the narrowest phone, so
-   Saved never makes it wrap. */
+/* Too narrow for both, that they will hear stands beneath, with no dot left at the first line's end. */
 .hears {
   @media (max-width: 760px) {
-    @container about-them (width < 21rem) {
-      display: block;
-      white-space: nowrap;
-    }
-
     @container about-them (width < 18.5rem) {
       display: flex;
+      flex-direction: column;
     }
   }
 }

@@ -37,6 +37,7 @@ export function StartedRow({
       value={startDate === null ? copy.none : longDate(startDate)}
       start={() => startDate ?? ""}
       save={(typed) => save(typed === "" ? null : typed)}
+      rereads
     >
       {(control, typed, type) => <DatePicker {...control} label={copy.label} value={typed} onDay={type} />}
     </EditableRow>

@@ -4,7 +4,7 @@
 // look sees each value as it reads.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { SettingPairs } from "@maneman/ui/ValueRow";
 import { Button } from "@maneman/ui/Button";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";

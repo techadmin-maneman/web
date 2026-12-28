@@ -9,8 +9,7 @@ import { TextField, TextInput } from "../Field.tsx";
 import { FigureGrid } from "../FigureGrid.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { ReadLines, ReadRow } from "../RecordRows.tsx";
-import { SettingPairs } from "../SettingsLayout.tsx";
-import { ValueRow } from "../ValueRow.tsx";
+import { SettingPairs, ValueRow } from "../ValueRow.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
 import {
   Kept,

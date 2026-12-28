@@ -4,7 +4,9 @@
 //   <ValueRow kind="money" label={copy.cost} paise={tool.cost_paise} mayChange={mayChange} save={saveCost} />
 
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { classes } from "./classes.ts";
+import { InDrawer } from "./Drawer.tsx";
 import { EditableRow, type HANDED_ON, type Undo } from "./EditableRow.tsx";
 import { NumberInput, Select, TextArea, TextInput, type FieldControl } from "./Field.tsx";
 import styles from "./value-row.module.css";
@@ -17,6 +19,8 @@ interface RowProps {
   readonly save: (typed: string) => Promise<string | null | typeof HANDED_ON>;
   readonly undo?: Undo<string>;
   readonly isNew?: boolean;
+  readonly rereads?: boolean;
+  readonly tall?: boolean;
   readonly id?: string | undefined;
   /** Its name above its value and Change at the row's end, as in a page's narrow column. */
   readonly item?: boolean;
@@ -45,8 +49,9 @@ type Kind =
       readonly unit?: string | undefined;
       readonly before?: string | undefined;
     }
-  /** Rupees to the paisa, kept in paise: `save` is given them as typed, "2,200" without its comma. */
-  | { readonly kind: "money"; readonly paise: number }
+  /** Rupees to the paisa, kept in paise, or null with how that reads: `save` is given them as typed, "2,200" without its comma. */
+  | { readonly kind: "money"; readonly paise: number; readonly shown?: undefined }
+  | { readonly kind: "money"; readonly paise: number | null; readonly shown: ReactNode }
   | {
       readonly kind: "choice";
       readonly value: string;
@@ -61,7 +66,8 @@ type ValueRowProps = RowProps & Kind;
 function valueOf(props: Kind): { readonly typed: string; readonly shown: ReactNode } {
   switch (props.kind) {
     case "money":
-      return { typed: rupeesTyped(props.paise), shown: rupees(props.paise) };
+      if (props.paise === null) return { typed: "", shown: props.shown };
+      return { typed: rupeesTyped(props.paise), shown: props.shown ?? rupees(props.paise) };
     case "figure":
       return { typed: props.value === null ? "" : String(props.value), shown: props.shown };
     case "lines":
@@ -110,6 +116,7 @@ function boxOf(props: Kind, control: FieldControl, value: string, type: (typed: 
 export function ValueRow(props: ValueRowProps) {
   const { typed, shown } = valueOf(props);
   const { save } = props;
+  const isAmount = props.kind === "money" || (props.kind === "figure" && props.before !== undefined);
   return (
     <EditableRow<string>
       id={props.id}
@@ -122,9 +129,11 @@ export function ValueRow(props: ValueRowProps) {
       value={shown}
       unit={props.kind === "figure" ? props.unit : undefined}
       start={() => typed}
-      save={props.kind === "money" ? (given) => save(given.replaceAll(",", "")) : save}
+      save={isAmount ? (given) => save(given.replaceAll(",", "")) : save}
       isNew={props.isNew ?? false}
       undo={props.undo}
+      rereads={props.rereads}
+      tall={props.tall}
     >
       {(control, value, type) => boxOf(props, control, value, type)}
     </EditableRow>
@@ -136,4 +145,22 @@ export function figureOrNone(typed: string): number | null | undefined {
   const text = typed.trim();
   if (text === "") return null;
   return /^\d{1,6}$/.test(text) ? Number(text) : undefined;
+}
+
+/** Rows that stand together: one to a line on a page; in a drawer two to a row at a desk, and one beneath another short of it. */
+export function SettingPairs(props: {
+  readonly label?: string;
+  readonly className?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  const inDrawer = useContext(InDrawer);
+  return (
+    <div
+      className={classes(inDrawer ? styles.inPairs : styles.toALine, props.className)}
+      role={props.label === undefined ? undefined : "group"}
+      aria-label={props.label}
+    >
+      {props.children}
+    </div>
+  );
 }

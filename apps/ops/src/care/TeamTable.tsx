@@ -43,7 +43,7 @@ function MemberRow({ member, onOpen }: { member: CareMember; onOpen: () => void 
         <CellDetail once={NAME}>{member.name ?? copy.noName}</CellDetail>
       </th>
       <td className={givesWay(NAME)}>{member.name ?? copy.noName}</td>
-      <td className={styles.figure}>{member.clients}</td>
+      <td className={styles.figure}>{quantity(member.clients)}</td>
       <td>{days === "" ? copy.noDaysOff : days}</td>
       <td>{member.leave.length === 0 ? copy.noLeave : member.leave.map(periodOf).join(", ")}</td>
       <td>
