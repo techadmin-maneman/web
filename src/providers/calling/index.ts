@@ -111,6 +111,8 @@ export interface CallerTold {
 export interface CallerLookup {
   /** Whether it asks from this address; one it never asks from is somebody with our token. */
   isItsAddress(address: string | null): boolean;
+  /** Whether two IDs are of one agent, however each is written. */
+  isSame(one: string, other: string): boolean;
   /** Which call it asks about; null for what is no such question. */
   read(query: Readonly<Record<string, string | undefined>>): CallerAsked | null;
   answer(told: CallerTold): Readonly<Record<string, string>>;

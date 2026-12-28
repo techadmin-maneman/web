@@ -53,8 +53,9 @@ export function registerCallersHook(app: App): void {
       await webhookRefused({ db, alertOnce: deps.alertOnce, now }, "calls");
       return refuse(c, "unauthorized");
     }
-    if (!callers.isItsAddress(c.req.header("CF-Connecting-IP") ?? null)) {
-      log.warn("callers_hook_other_address");
+    const askedFrom = c.req.header("CF-Connecting-IP") ?? null;
+    if (!callers.isItsAddress(askedFrom)) {
+      log.warn("callers_hook_other_address", { asked_from: askedFrom });
       await deps.alertOnce({ key: "call_lookup_address", message: ALERT_WORDS.call_lookup_address() });
       return refuse(c, "unauthorized");
     }
@@ -78,7 +79,11 @@ export function registerCallersHook(app: App): void {
       return canPass && careIsOn(now, careHours);
     };
     const isOurs = async () => ourNumbers(settings, await callRules(db));
-    const { told, done } = whoIsCalling({ db, now, log, provider: calling.name, isOurs, isCareThere }, asked, late);
+    const { told, done } = whoIsCalling(
+      { db, now, log, provider: calling.name, isSame: callers.isSame, isOurs, isCareThere },
+      asked,
+      late,
+    );
     const answer = callers.answer(await told);
     const taken = webhookTaken(deps.resolveAlert, "calls").catch((error: unknown) => {
       log.error("callers_hook_alert_not_closed", { error });

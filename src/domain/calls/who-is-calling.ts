@@ -23,6 +23,8 @@ export interface Asking {
   readonly log: Logger;
   /** As CALLING_PROVIDER names it. */
   readonly provider: string;
+  /** Whether two of its IDs are of one agent. */
+  readonly isSame: (one: string, other: string) => boolean;
   readonly isOurs: () => Promise<(mobileE164: string) => boolean>;
   /** Whether a caller can be passed to Care now. */
   readonly isCareThere: () => Promise<boolean>;
@@ -32,14 +34,13 @@ export interface Asking {
 export const NOT_KNOWN: CallerTold = { firstName: null, about: callerTold({ is: "late" }), isCareThere: false };
 
 /** Whether the agent asked of is the one that answers our line. */
-const answersUs = async (
-  { db, provider }: { readonly db: D1Database; readonly provider: string },
-  agent: string,
-): Promise<boolean> =>
-  (await db
-    .prepare("SELECT 1 FROM call_agents WHERE provider = ?1 AND kind_id = ?2 AND agent_id = ?3")
-    .bind(provider, ANSWERS_OUR_LINE, agent)
-    .first()) !== null;
+async function answersUs({ db, provider, isSame }: Asking, agent: string): Promise<boolean> {
+  const ours = await db
+    .prepare("SELECT agent_id FROM call_agents WHERE provider = ?1 AND kind_id = ?2")
+    .bind(provider, ANSWERS_OUR_LINE)
+    .first<string | null>("agent_id");
+  return ours !== null && isSame(ours, agent);
+}
 
 type Found = Pick<CallerTold, "firstName" | "about">;
 

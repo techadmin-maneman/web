@@ -165,6 +165,11 @@ it("reads a number whose plus came as a space, as one left as it is in an addres
   expect(await written()).toMatchObject([{ mobile_e164: MOBILE }]);
 });
 
+it("knows its agent however the ID is written", async () => {
+  await run("UPDATE call_agents SET agent_id = '0a1b2c3d-0000-4000-8000-00000000000f'");
+  expect((await asks({ from: MOBILE, agent: "0A1B2C3D00004000800000000000000F" })).said.first_name).toBe("Karan");
+});
+
 it("asks the name of somebody kept without one", async () => {
   await run("UPDATE people SET name = '' WHERE id = ?1", PERSON);
   const { said } = await asks({ from: MOBILE });
@@ -247,6 +252,13 @@ describe("anybody else", () => {
   });
 });
 
+it("logs the address refused, for ops to hold against the provider's own", async () => {
+  await asks({ from: MOBILE, address: "203.0.113.9" });
+  expect(logs.lines()).toContainEqual(
+    expect.objectContaining({ event: "callers_hook_other_address", asked_from: "203.0.113.9" }),
+  );
+});
+
 it("leaves nothing of a person in the log, whatever it is asked", async () => {
   await asks({ from: MOBILE });
   await asks({ from: MOBILE, address: "203.0.113.9" });
@@ -280,6 +292,7 @@ describe("where the database is slow", () => {
     whoIsCalling(
       {
         ...{ db, now: NOW, log: createLogger(), provider: "bolna" },
+        isSame: (one, other) => one === other,
         isOurs: () => Promise.resolve(() => false),
         isCareThere: () => Promise.resolve(true),
       },
