@@ -70,6 +70,19 @@ describe("the place a look got to", () => {
   });
 });
 
+it("keeps the place a later look got to while an earlier one was still reading", async () => {
+  const provider = { ...line.provider };
+  let isFirst = true;
+  line.provider.heard = async (asked) => {
+    const isEarlier = isFirst;
+    isFirst = false;
+    if (isEarlier) await line.looks(15);
+    return provider.heard(asked);
+  };
+  await line.looks(0);
+  expect(await place()).toBe(after(15).toISOString());
+});
+
 it("has a call on its person's Timeline once, however often it is listed", async () => {
   await insertPerson(PERSON, MOBILE, "Karan Bhatia");
   line.listed = [{ id: "theirs", mobileE164: MOBILE, at: after(-5) }];

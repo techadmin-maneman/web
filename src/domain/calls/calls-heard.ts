@@ -117,8 +117,8 @@ export async function letGoOfCalls(db: D1Database, now: Date): Promise<void> {
 
 /**
  * Looks through the provider's list for calls we have not heard of. What it got to is kept only where it went through all
- * of it and further: `failing` once it has not for an hour, from the first look that did not. Null where no agent answers our line, so
- * there is nothing to list.
+ * of it and further: `failing` once it has not for an hour, from the first look that did not. Null where no agent answers our
+ * line, so there is nothing to list.
  */
 export async function lookForCalls(looking: Looking): Promise<"looked" | "later" | "failing" | null> {
   const { db, provider, now, log } = looking;
@@ -145,7 +145,8 @@ export async function lookForCalls(looking: Looking): Promise<"looked" | "later"
   }
   await db
     .prepare(
-      "UPDATE call_agents SET heard_to = ?3, not_listed_since = NULL WHERE provider = ?1 AND kind_id = ?2 AND agent_id = ?4",
+      `UPDATE call_agents SET heard_to = MAX(COALESCE(heard_to, ''), ?3), not_listed_since = NULL
+       WHERE provider = ?1 AND kind_id = ?2 AND agent_id = ?4`,
     )
     .bind(provider.name, ANSWERS_OUR_LINE, to.toISOString(), agent.agent_id)
     .run();
