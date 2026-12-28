@@ -36,7 +36,7 @@ const change = (scope: Locator, label: string) =>
   scope.getByRole("button", { name: `${EDITING.change} ${label}`, exact: true });
 
 /** A setting's value as its row reads it, beside its Change. */
-const shown = (scope: Locator, label: string) => change(scope, label).locator("..");
+const shown = (scope: Locator, label: string) => change(scope, label).locator("xpath=ancestor::*[@data-roomed][1]");
 
 /** A setting's box, in the dialog its Change opened. */
 const boxIn = (page: Page, label: string) =>
@@ -87,7 +87,7 @@ test("says what photos and referral cards hold, and the database, under The cons
   const meter = (store: string) =>
     theConsole
       .getByText(store, { exact: true })
-      .locator("..")
+      .locator("xpath=ancestor::*[@data-roomed][1]")
       .filter({ has: page.locator("progress") });
   await expect(meter(settingsCopy.stores.photos)).toContainText("1.2 GB of 4 GB");
   await expect(meter(settingsCopy.stores.photos).locator("progress")).toHaveAttribute("value", "0.31");

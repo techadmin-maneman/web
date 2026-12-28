@@ -170,7 +170,7 @@ test.describe("a consumable's record", () => {
   test("changes the size, and says why one a supplier sells stays", async ({ page }) => {
     await open(page, { "POST /api/consumables/{code}": fails(400, "invalid_request", ["sku_size"]) });
     const record = await recordOf(page, "Solvent");
-    await expect(change(record, copy.rows.size).locator("..")).toContainText("100 ml");
+    await expect(change(record, copy.rows.size).locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("100 ml");
     await change(record, copy.rows.size).click();
     const size = record.getByRole("textbox", { name: copy.rows.size });
     await size.fill("0");
@@ -399,9 +399,11 @@ test.describe("what each service uses", () => {
     expect(await wordsStart(uses.getByText("Tape strips", { exact: true }))).toBe(
       await wordsStart(uses.getByText(copy.usage.service, { exact: true })),
     );
-    await expect(change(uses, "Tape strips").locator("..")).toContainText("4 strips");
-    await expect(change(uses, "Solvent").locator("..")).toContainText("10 ml");
-    await expect(change(uses, "Bonding glue").locator("..")).toContainText(copy.usage.none);
+    await expect(change(uses, "Tape strips").locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("4 strips");
+    await expect(change(uses, "Solvent").locator("xpath=ancestor::*[@data-roomed][1]")).toContainText("10 ml");
+    await expect(change(uses, "Bonding glue").locator("xpath=ancestor::*[@data-roomed][1]")).toContainText(
+      copy.usage.none,
+    );
     // Retired, and expected by no service: nothing to set.
     await expect(change(uses, "Shampoo sachet")).toHaveCount(0);
 
