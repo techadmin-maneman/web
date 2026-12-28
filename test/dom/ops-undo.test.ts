@@ -143,10 +143,16 @@ async function change(
   await press(save);
   expect(document.querySelector("[data-messages]")?.textContent).toContain(EDITING.saved);
 }
-/** What Undo sends: the writes after it is pressed. */
+/** What Undo sends: the writes after it is pressed, which begin in the press's own turn or would keep an older key. */
 async function undone(): Promise<typeof sent> {
   const before = sent.length;
-  await press("Undo");
+  let atOnce = 0;
+  await act(async () => {
+    button("Undo")?.click();
+    atOnce = sent.length - before;
+    await answered();
+  });
+  expect(atOnce).toBe(1);
   return sent.slice(before);
 }
 const hasUndo = () => button("Undo") !== undefined;

@@ -205,17 +205,17 @@ function headersOf(init: { readonly headers?: Readonly<Record<string, string>>; 
 /** A write's body as its key compares it: the JSON sent, or nothing for a body of another kind. */
 const textOf = (body: BodyInit | undefined): string => (typeof body === "string" ? body : "");
 
-/** Whether anything is being put back now, and what puts it back (`anew`). Two may overlap. */
+/** Whether what is being put back is sending as this is asked, and what puts it back (`anew`). */
 function puttingBack() {
-  let out = 0;
+  let isSending = false;
   return {
-    isOut: () => out > 0,
-    anew: async <T>(work: () => Promise<T>): Promise<T> => {
-      out += 1;
+    isSending: () => isSending,
+    anew: <T>(work: () => Promise<T>): Promise<T> => {
+      isSending = true;
       try {
-        return await work();
+        return work();
       } finally {
-        out -= 1;
+        isSending = false;
       }
     },
   };
@@ -367,8 +367,9 @@ export interface Client<Paths, Code extends string> {
    */
   letGo(url: string): void;
   /**
-   * Does what puts a value back, its writes each under a new key: one sent before word for word, whose answer never
-   * came, would else be answered for again, and nothing written.
+   * Does what puts a value back, its write under a new key: one sent before word for word, whose answer never came,
+   * would else be answered for again, and nothing written. Only what it sends before it waits for anything is its own:
+   * whatever else goes while it is out keeps its key, or a lost one sent again would be done twice.
    */
   anew<T>(work: () => Promise<T>): Promise<T>;
 }
@@ -527,7 +528,7 @@ export function createClient<Paths, Code extends string = string>(options: Clien
     const headers = headersOf(init);
     const body = init.json === undefined ? init.body : JSON.stringify(init.json);
     const sent = options.keyWrites === true && method !== "GET" ? `${method} ${url} ${textOf(body)}` : null;
-    const key = keyFor(unanswered, sent, headers, back.isOut());
+    const key = keyFor(unanswered, sent, headers, back.isSending());
     const reached = await reach(
       url,
       {

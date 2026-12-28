@@ -254,7 +254,7 @@ describe("a keyed write", () => {
     }
   });
 
-  it("goes as a new one from all that puts a value back, while any of it is on its way, and from nothing after", async () => {
+  it("goes as a new one from what puts a value back, and from nothing else while that is on its way or after", async () => {
     const sent: Sent[] = [];
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
       sent.push({ url, init });
@@ -268,18 +268,20 @@ describe("a keyed write", () => {
     };
     await isNew();
     let end: () => void = () => undefined;
-    const slower = api.anew(
-      () =>
-        new Promise<void>((resolve) => {
-          end = resolve;
-        }),
-    );
-    expect(await api.anew(async () => [await isNew(), await isNew()])).toEqual([true, true]);
-    // Another Undo is still out.
-    expect(await isNew()).toBe(true);
-    end();
-    await slower;
+    const undo = api.anew(async () => {
+      const first = await isNew();
+      await new Promise<void>((resolve) => {
+        end = resolve;
+      });
+      return first;
+    });
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    // Free visits given again after a lost answer, say, while an Undo is out: given once.
     expect(await isNew()).toBe(false);
+    end();
+    expect([await undo, await isNew()]).toEqual([true, false]);
   });
 
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
