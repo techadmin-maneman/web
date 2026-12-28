@@ -2,6 +2,7 @@
 // the providers and alerts. Made for each invocation from the validated
 // config, each provider when first used; tests pass their own.
 
+import { PUBLIC_ORIGIN } from "./config/environments.ts";
 import { createAlertOnce, createResolveAlert, type AlertOnce, type ResolveAlert } from "./domain/platform/alerts.ts";
 import type { StaticConfig } from "./guard.ts";
 import { createAccessVerifier, type AccessVerifier } from "./providers/cloudflare-access.ts";
@@ -106,6 +107,9 @@ function alertsFor(config: StaticConfig, deps: { db: D1Database; fetch: typeof f
 function keyedVendorsFor(config: StaticConfig, deps: { db: D1Database; fetch: typeof fetch; log: Logger }) {
   const { settings, providers, environment } = config;
   const { CALLING_PROVIDER: places, CALL_AGENTS_PROVIDER: keeps } = providers;
+  const token = settings.calling?.webhookToken ?? null;
+  // Where the agent that answers our line asks what it is told of a call (src/routes/hooks/callers.ts).
+  const asks = token === null ? null : { url: `${PUBLIC_ORIGIN[environment]}/api/hooks/calls/caller`, token };
   return {
     geocode: lazily(() => createGeocodeProvider(providers.GEOCODE_PROVIDER, settings.geocode.apiKey, deps)),
     routes: lazily(() => createRoutesProvider(providers.ROUTES_PROVIDER, settings.routes.apiKey, deps)),
@@ -113,7 +117,7 @@ function keyedVendorsFor(config: StaticConfig, deps: { db: D1Database; fetch: ty
     // Made at once, as making either costs nothing.
     ready: {
       calling: createCallingProvider(places, settings.calling, { ...deps, agents: () => agentsInUse(deps.db, places) }),
-      callAgents: createAgentKeeper(keeps, settings.calling && { ...settings.calling, environment }, deps),
+      callAgents: createAgentKeeper(keeps, settings.calling && { ...settings.calling, environment, asks }, deps),
       instagram: settings.instagram === null ? null : createInstagram(settings.instagram.token, deps),
     },
   };

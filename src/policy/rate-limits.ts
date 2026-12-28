@@ -118,6 +118,10 @@ export const RATE_LIMITS = {
   // (docs/decisions/0300-payment-links-on-whatsapp.md).
   "pay_link_miss:ip": { per: "hour", limit: INVITE_MISSES_PER_ADDRESS_HOURLY },
 
+  // The calling provider's question as a call to us comes in, from every call together
+  // (docs/decisions/0472-the-main-line-answered.md): far more than the line takes in an hour.
+  call_lookup: { per: "hour", limit: 300 },
+
   // The apps' error reports: per address, and from every address together.
   "client_error:ip": { per: "hour", limit: 20 },
   "client_error:all": { per: "hour", limit: 300 },
