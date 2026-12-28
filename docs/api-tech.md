@@ -8012,6 +8012,42 @@ The technician's own request taken back; one ops settled first stays settled
 }
 ```
 
+**409**: not_changeable: ops settled it first, or it is not theirs
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/tech/kit/requests/{id}/restore
 
 The technician's own request, taken back, open again as it was

@@ -208,12 +208,12 @@ function entry(
   };
 }
 
-/** The technician's own open request taken back. Settled already, it stays as it was. */
+/** The technician's own open request taken back, now or before. One ops settled first stays as it was, and says so. */
 export async function cancelRequest(
   db: D1Database,
   request: { readonly id: string; readonly technicianId: string },
   written: Written,
-): Promise<void> {
+): Promise<{ readonly ok: true } | Refusal<"not_changeable">> {
   const at = written.now.toISOString();
   await db.batch([
     takenBack(db, request, at),
@@ -224,6 +224,19 @@ export async function cancelRequest(
       settledAs(request.id, "cancelled", at),
     ),
   ]);
+  return (await isTakenBack(db, request)) ? { ok: true } : refusal("not_changeable");
+}
+
+/** Whether a request is this technician's and stands taken back. */
+async function isTakenBack(
+  db: D1Database,
+  request: { readonly id: string; readonly technicianId: string },
+): Promise<boolean> {
+  const found = await db
+    .prepare("SELECT 1 AS found FROM kit_requests WHERE id = ?1 AND technician_id = ?2 AND outcome = 'cancelled'")
+    .bind(request.id, request.technicianId)
+    .first<number>("found");
+  return found !== null;
 }
 
 /**
@@ -255,11 +268,7 @@ export async function restoreRequest(
       .bind(id, technicianId),
   ]);
   if (opened?.meta.changes === 1) return { ok: true };
-  const theirs = await db
-    .prepare("SELECT 1 AS found FROM kit_requests WHERE id = ?1 AND technician_id = ?2 AND outcome = 'cancelled'")
-    .bind(id, technicianId)
-    .first<number>("found");
-  return refusal(theirs === null ? "not_found" : "not_changeable");
+  return refusal((await isTakenBack(db, request)) ? "not_changeable" : "not_found");
 }
 
 /** Whether a request was settled so at this moment, its placeholders from ?10. */

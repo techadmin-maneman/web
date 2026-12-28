@@ -536,6 +536,9 @@ describe("a request for items", () => {
       await ask({ id: declined, reason: "other", items: [{ code: "glue", quantity: 1 }] });
       await job.opsPost(`/api/technicians/${IMRAN}/kit/requests/${declined}/decline`, { reason: "Enough left" });
       expect((await restore(declined)).status).toBe(404);
+      const late = await job.post(`/api/tech/kit/requests/${declined}/cancel`, undefined, crypto.randomUUID());
+      expect(late.status).toBe(409);
+      expect(await late.json()).toMatchObject({ error: { code: "not_changeable" } });
       expect(await restores()).toBe(0);
     });
   });

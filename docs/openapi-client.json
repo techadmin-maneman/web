@@ -10315,10 +10315,61 @@
         }
       },
       "delete": {
-        "summary": "Withdraw the number change under way, before ops decide it. With none under way, nothing happens",
+        "summary": "Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The change shown, so no other is withdrawn."
+            },
+            "required": false,
+            "description": "The change shown, so no other is withdrawn.",
+            "name": "request_id",
+            "in": "query"
+          }
+        ],
         "responses": {
           "204": {
-            "description": "Withdrawn, or there was none"
+            "description": "Withdrawn, or none was named and there was none"
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "session_required",
@@ -10339,6 +10390,44 @@
                               "type": "string",
                               "enum": [
                                 "session_required"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not_changeable: ops have decided the change named, or it is not theirs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_changeable"
                               ]
                             }
                           },
@@ -10493,7 +10582,7 @@
             }
           },
           "409": {
-            "description": "not_changeable: another was begun since, or its codes have run out",
+            "description": "not_changeable: another was begun since, another device withdrew it, or its time has run out",
             "content": {
               "application/json": {
                 "schema": {

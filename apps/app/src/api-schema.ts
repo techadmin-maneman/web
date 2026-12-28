@@ -1818,22 +1818,43 @@ export interface paths {
                 };
             };
         };
-        /** Withdraw the number change under way, before ops decide it. With none under way, nothing happens */
+        /** Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The change shown, so no other is withdrawn. */
+                    request_id?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Withdrawn, or there was none */
+                /** @description Withdrawn, or none was named and there was none */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
                 };
                 /** @description session_required */
                 401: {
@@ -1845,6 +1866,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: ops have decided the change named, or it is not theirs */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -1944,7 +1983,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_changeable: another was begun since, or its codes have run out */
+                /** @description not_changeable: another was begun since, another device withdrew it, or its time has run out */
                 409: {
                     headers: {
                         [name: string]: unknown;

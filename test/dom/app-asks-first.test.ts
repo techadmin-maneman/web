@@ -360,13 +360,24 @@ describe("a change of number withdrawn", () => {
     expect(button(SAID.undo)).toBeUndefined();
   });
 
+  it("is not said where ops decided it first: the card is read again", async () => {
+    const onChanged = vi.fn();
+    await draw(createElement(NumberChangeCard, { change: NOW as never, decided: null, onChanged }));
+    answers = [refusal("not_changeable", 409)];
+    await press(copy.withdraw);
+    expect(onChanged).toHaveBeenCalledOnce();
+    expect(document.body.textContent).not.toContain(copy.withdrawn);
+    expect(document.body.textContent).not.toContain(copy.failed);
+  });
+
   it("is tried again where no answer came, unless that same change is under way", async () => {
     await withdraw();
     answers = [FAILED(), Response.json(PROFILE)];
     await press(SAID.undo);
     expect(document.body.textContent).toContain("Try again");
+    // It had landed the first time: the API finds nothing withdrawn, and the profile shows that same change.
     answers = [
-      FAILED(),
+      refusal("not_found", 404),
       Response.json({
         ...PROFILE,
         number_change: { ...NOW, old_verified: true, new_verified: true },
@@ -374,6 +385,7 @@ describe("a change of number withdrawn", () => {
     ];
     await press("Try again");
     await goes("Try again");
+    expect(document.body.textContent).not.toContain(copy.tooLate);
     expect(sent.filter((each) => each === RESTORE)).toHaveLength(2);
   });
 });

@@ -169,66 +169,82 @@ export async function startNumberChange(
 }
 
 /**
- * The client withdraws the change they have under way, before ops decide it.
- * Audited only when there was one: a second withdrawal finds nothing and
- * records nothing.
+ * The client withdraws the change they have under way, before ops decide it: the one named, or, with none named, whichever
+ * it is. Whether it stands withdrawn, by this or before: not where ops have decided it. The row keeps the session that
+ * withdrew it, the only one that may put it back.
  */
 export async function withdrawNumberChange(
   db: D1Database,
-  options: { personId: string; audit: AuditEntry; now: Date },
-): Promise<void> {
-  const open = await openNumberChange(db, options.personId);
-  if (open === null) return;
+  options: { id: string | undefined; personId: string; sessionId: string; audit: AuditEntry; now: Date },
+): Promise<boolean> {
+  const { personId, sessionId, now } = options;
+  const id = options.id ?? (await openNumberChange(db, personId))?.id;
+  if (id === undefined) return true;
+  const isOpen = (of: string, person: string) =>
+    `EXISTS (SELECT 1 FROM number_change_requests
+       WHERE id = ${of} AND person_id = ${person} AND state IN ('verifying', 'awaiting_ops'))`;
+  // The entry first, while the change is still under way.
   await db.batch([
-    auditStatement(db, { ...options.audit, subject: { kind: "number_change", id: open.id } }, options.now),
+    auditStatementWhen(db, { ...options.audit, subject: { kind: "number_change", id } }, now, {
+      sql: isOpen("?10", "?11"),
+      binds: [id, personId],
+    }),
     db
       .prepare(
-        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?2
-         WHERE id = ?1 AND state IN ('verifying', 'awaiting_ops')`,
+        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?3, session_id = ?4
+         WHERE id = ?1 AND ${isOpen("?1", "?2")}`,
       )
-      .bind(open.id, options.now.toISOString()),
+      .bind(id, personId, now.toISOString(), sessionId),
   ]);
+  return isWithdrawn(db, id, personId);
+}
+
+/** Whether change `id` is this client's and stands withdrawn. */
+async function isWithdrawn(db: D1Database, id: string, personId: string): Promise<boolean> {
+  const found = await db
+    .prepare("SELECT 1 AS found FROM number_change_requests WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn'")
+    .bind(id, personId)
+    .first<number>("found");
+  return found !== null;
 }
 
 /**
- * Whether change `id` is one `person` withdrew, with none asked for since, that can go on: both numbers proven, or its
- * codes still good, those of a change begun after `since`. Rows are kept in the order they were asked.
+ * Whether change `id` is one `person` withdrew in this very `session`, with none asked for since, that can go on: both
+ * numbers proven and withdrawn after `since`, or its codes still good, begun after it. Another device signed in to the
+ * account may not bring back what the client stopped. Rows are kept in the order they were asked.
  */
-const backInReach = (id: string, person: string, since: string) =>
+const backInReach = (id: string, person: string, since: string, session: string) =>
   `EXISTS (SELECT 1 FROM number_change_requests r WHERE r.id = ${id} AND r.person_id = ${person} AND r.state = 'withdrawn'
-     AND ((r.old_verified_at IS NOT NULL AND r.new_verified_at IS NOT NULL) OR r.created_at > ${since})
+     AND r.session_id = ${session}
+     AND ((r.old_verified_at IS NOT NULL AND r.new_verified_at IS NOT NULL AND r.decided_at > ${since}) OR r.created_at > ${since})
      AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = r.person_id AND n.rowid > r.rowid))`;
 
 /**
  * The client's own change, withdrawn, under way again where it was. Refused where they had not withdrawn it (not_found),
- * or have begun another since or its codes have run out (not_changeable).
+ * or have begun another since, withdrew it on another device or too long ago, or its codes have run out (not_changeable).
  */
 export async function restoreNumberChange(
   db: D1Database,
-  options: { id: string; personId: string; audit: AuditEntry; now: Date },
+  options: { id: string; personId: string; sessionId: string; audit: AuditEntry; now: Date },
 ): Promise<"restored" | "not_found" | "not_changeable"> {
-  const { id, personId, now } = options;
+  const { id, personId, sessionId, now } = options;
   const since = new Date(now.getTime() - CODE_TTL_MS).toISOString();
   // The entry first, while the change still stands withdrawn: a second try finds it under way and writes neither.
   const [, restored] = await db.batch([
     auditStatementWhen(db, { ...options.audit, subject: { kind: "number_change", id } }, now, {
-      sql: backInReach("?10", "?11", "?12"),
-      binds: [id, personId, since],
+      sql: backInReach("?10", "?11", "?12", "?13"),
+      binds: [id, personId, since, sessionId],
     }),
     db
       .prepare(
         `UPDATE number_change_requests SET decided_at = NULL, state =
            CASE WHEN old_verified_at IS NOT NULL AND new_verified_at IS NOT NULL THEN 'awaiting_ops' ELSE 'verifying' END
-         WHERE id = ?1 AND ${backInReach("?1", "?2", "?3")}`,
+         WHERE id = ?1 AND ${backInReach("?1", "?2", "?3", "?4")}`,
       )
-      .bind(id, personId, since),
+      .bind(id, personId, since, sessionId),
   ]);
   if (restored?.meta.changes === 1) return "restored";
-  const theirs = await db
-    .prepare("SELECT 1 AS found FROM number_change_requests WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn'")
-    .bind(id, personId)
-    .first<number>("found");
-  return theirs === null ? "not_found" : "not_changeable";
+  return (await isWithdrawn(db, id, personId)) ? "not_changeable" : "not_found";
 }
 
 /**

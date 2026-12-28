@@ -111,7 +111,11 @@ const cancelRoute = techRoute({
   path: "/api/tech/kit/requests/{id}/cancel",
   summary: "The technician's own request taken back; one ops settled first stays settled",
   request: { params: z.object({ id: z.uuid() }) },
-  responses: { 200: KIT, 401: SIGNED_IN },
+  responses: {
+    200: KIT,
+    401: SIGNED_IN,
+    409: errorResponse("not_changeable: ops settled it first, or it is not theirs"),
+  },
 });
 
 const restoreRoute = techRoute({
@@ -184,7 +188,9 @@ export function registerTechKitItems(app: App): void {
 
   app.openapi(cancelRoute, async (c) => {
     const { technicianId } = technicianOf(c);
-    await cancelRequest(c.env.DB, { id: c.req.valid("param").id, technicianId }, writtenBy(c, technicianId));
+    const request = { id: c.req.valid("param").id, technicianId };
+    const cancelled = await cancelRequest(c.env.DB, request, writtenBy(c, technicianId));
+    if (!cancelled.ok) return refuse(c, cancelled.code);
     return c.json(await kitAnswer(c, technicianId), 200);
   });
 

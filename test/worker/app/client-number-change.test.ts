@@ -279,7 +279,11 @@ describe("a number change", () => {
   describe("put back once withdrawn", () => {
     const restore = (requestId: string) =>
       send(client, "POST", "/api/number-change/restore", { request_id: requestId });
-    const withdraw = () => send(client, "DELETE", "/api/number-change");
+    const withdraw = (requestId?: string) =>
+      send(client, "DELETE", `/api/number-change${requestId === undefined ? "" : `?request_id=${requestId}`}`);
+    const asAnotherDevice = async () => {
+      cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p1", deviceLabel: null, now: NOW })}`;
+    };
     const later = (ms: number) => {
       client = appFor("local", { ...deps, now: () => new Date(NOW.getTime() + ms) }, {}, "client");
     };
@@ -290,9 +294,10 @@ describe("a number change", () => {
       expect((await restore(body.request_id)).status).toBe(204);
       expect((await verify(body.request_id, "old", codeTo(OLD))).status).toBe(200);
       await verify(body.request_id, "new", codeTo(NEW));
-      await withdraw();
       // Both numbers proven, the codes' time no longer matters.
-      later(24 * 3_600_000);
+      later(3_600_000);
+      await withdraw();
+      later(3_600_000 + 5 * 60_000);
       expect((await restore(body.request_id)).status).toBe(204);
       const waiting = await (await send(ops, "GET", "/api/number-changes")).json<{ changes: unknown[] }>();
       expect(waiting.changes).toHaveLength(1);
@@ -311,6 +316,41 @@ describe("a number change", () => {
       await withdraw();
       expect((await restore(body.request_id)).status).toBe(409);
       expect(await auditActions()).not.toContain("number_change.restore");
+    });
+
+    it("is refused to another device of theirs, and long after, though both numbers were proven", async () => {
+      const { body } = await start();
+      await verify(body.request_id, "old", codeTo(OLD));
+      await verify(body.request_id, "new", codeTo(NEW));
+      const asker = cookie;
+      await asAnotherDevice();
+      const withdrawer = cookie;
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      cookie = asker;
+      expect((await restore(body.request_id)).status).toBe(409);
+      cookie = withdrawer;
+      later(3_600_000);
+      expect((await restore(body.request_id)).status).toBe(409);
+      expect((await profile()).number_change).toBeNull();
+      later(60_000);
+      expect((await restore(body.request_id)).status).toBe(204);
+    });
+
+    it("is not said to be withdrawn where ops decided it first, nor is another in its place", async () => {
+      const { body } = await start();
+      // Its answer lost, a withdrawal sent again is still one.
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      const { body: next } = await start();
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      expect((await profile()).number_change).toMatchObject({ request_id: next.request_id });
+      await verify(next.request_id, "old", codeTo(OLD));
+      await verify(next.request_id, "new", codeTo(NEW));
+      await send(ops, "POST", `/api/number-changes/${next.request_id}/decision`, { decision: "confirm", reason: null });
+      const late = await withdraw(next.request_id);
+      expect(late.status).toBe(409);
+      expect(await late.json()).toMatchObject({ error: { code: "not_changeable" } });
+      expect((await auditActions()).filter((action) => action === "number_change.withdraw")).toHaveLength(1);
     });
 
     it("is only the client's own", async () => {

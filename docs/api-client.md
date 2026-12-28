@@ -2408,9 +2408,45 @@ Request body:
 
 ### DELETE /api/number-change
 
-Withdraw the number change under way, before ops decide it. With none under way, nothing happens
+Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens
 
-**204**: Withdrawn, or there was none
+**204**: Withdrawn, or none was named and there was none
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
 
 **401**: session_required
 
@@ -2430,6 +2466,42 @@ Withdraw the number change under way, before ops decide it. With none under way,
               "type": "string",
               "enum": [
                 "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: ops have decided the change named, or it is not theirs
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
               ]
             }
           },
@@ -2570,7 +2642,7 @@ Request body:
 }
 ```
 
-**409**: not_changeable: another was begun since, or its codes have run out
+**409**: not_changeable: another was begun since, another device withdrew it, or its time has run out
 
 ```json
 {

@@ -54,8 +54,19 @@ const numberChangeRoute = clientRoute({
 const numberChangeWithdrawRoute = clientRoute({
   method: "delete",
   path: "/api/number-change",
-  summary: "Withdraw the number change under way, before ops decide it. With none under way, nothing happens",
-  responses: { 204: { description: "Withdrawn, or there was none" }, ...signedIn },
+  summary: "Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens",
+  request: {
+    query: z
+      .object({
+        request_id: z.uuid().optional().openapi({ description: "The change shown, so no other is withdrawn." }),
+      })
+      .strict(),
+  },
+  responses: {
+    204: { description: "Withdrawn, or none was named and there was none" },
+    409: errorResponse("not_changeable: ops have decided the change named, or it is not theirs"),
+    ...signedIn,
+  },
 });
 
 const numberChangeRestoreRoute = clientRoute({
@@ -71,7 +82,7 @@ const numberChangeRestoreRoute = clientRoute({
   responses: {
     204: { description: "Under way again" },
     404: errorResponse("not_found: no change of theirs that they withdrew"),
-    409: errorResponse("not_changeable: another was begun since, or its codes have run out"),
+    409: errorResponse("not_changeable: another was begun since, another device withdrew it, or its time has run out"),
     ...signedIn,
   },
 });
@@ -104,20 +115,19 @@ const numberChangeVerifyRoute = clientRoute({
 /** Withdrawing the change under way, and putting it back. */
 function registerWithdrawing(app: App): void {
   app.openapi(numberChangeWithdrawRoute, async (c) => {
-    const personId = clientOf(c).subjectId;
-    await withdrawNumberChange(c.env.DB, {
-      personId,
+    const { subjectId: personId, id: sessionId } = clientOf(c);
+    const isWithdrawn = await withdrawNumberChange(c.env.DB, {
+      ...{ id: c.req.valid("query").request_id, personId, sessionId },
       audit: clientAudit(personId, c.var.requestId, { action: "number_change.withdraw" }),
       now: c.var.deps.now(),
     });
-    return c.body(null, 204);
+    return isWithdrawn ? c.body(null, 204) : refuse(c, "not_changeable");
   });
 
   app.openapi(numberChangeRestoreRoute, async (c) => {
-    const personId = clientOf(c).subjectId;
+    const { subjectId: personId, id: sessionId } = clientOf(c);
     const restored = await restoreNumberChange(c.env.DB, {
-      id: c.req.valid("json").request_id,
-      personId,
+      ...{ id: c.req.valid("json").request_id, personId, sessionId },
       audit: clientAudit(personId, c.var.requestId, { action: "number_change.restore" }),
       now: c.var.deps.now(),
     });

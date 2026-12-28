@@ -37,11 +37,14 @@ function numbers(seed: number): () => number {
   };
 }
 
-/** What becomes of a write: done, failed with nothing done, or done with its answer lost. */
-type Fate = "done" | "failed" | "lost";
+/** What becomes of a write: done, failed with nothing done, done with its answer lost, or that and every read after it. */
+type Fate = "done" | "failed" | "lost" | "cut off";
 /** The request open at the API, and whether one was asked after ours. */
 let open: string | null;
 let isOvertaken: boolean;
+/** Whether ops declined it, and whether the phone has no signal. */
+let isDeclined: boolean;
+let isCutOff: boolean;
 let out: ((fate: Fate) => void) | null;
 let isUndoing: boolean;
 let alarms: number;
@@ -58,7 +61,8 @@ const kitNow = () => ({
 const refusal = (code: string, status: number) => Response.json({ error: { code, request_id: "r" } }, { status });
 
 function answer(url: string, init: RequestInit): Promise<Response> {
-  if ((init.method ?? "GET") === "GET") return Promise.resolve(Response.json(kitNow()));
+  if ((init.method ?? "GET") === "GET")
+    return isCutOff ? Promise.reject(new TypeError("cut off")) : Promise.resolve(Response.json(kitNow()));
   if (url.endsWith("/sos")) {
     alarms += 1;
     return Promise.reject(new TypeError("lost"));
@@ -69,10 +73,12 @@ function answer(url: string, init: RequestInit): Promise<Response> {
       out = null;
       const isRestore = url.endsWith("/restore");
       if (fate === "failed") give(refusal("internal_error", 500));
-      else if (isRestore && isOvertaken) give(refusal("not_changeable", 409));
+      else if (isRestore ? isOvertaken : isDeclined) give(refusal("not_changeable", 409));
+      else if (isRestore && open === MINE) give(refusal("not_found", 404));
       else {
         open = isRestore ? MINE : null;
-        if (fate === "lost") lose(new TypeError("lost"));
+        isCutOff = fate === "cut off";
+        if (fate !== "done") lose(new TypeError("lost"));
         else give(Response.json(kitNow()));
       }
     };
@@ -104,6 +110,8 @@ beforeEach(async () => {
   forgetKept();
   open = MINE;
   isOvertaken = false;
+  isDeclined = false;
+  isCutOff = false;
   out = null;
   isUndoing = false;
   alarms = 0;
@@ -148,9 +156,19 @@ const alarm = async () => {
   void api.sos(null, null);
   await turns();
 };
+const decline = async () => {
+  [open, isDeclined] = [null, true];
+  await turns();
+};
 const askElsewhere = async () => {
   [open, isOvertaken] = [NEWER, true];
   await turns();
+};
+
+/** Pressed once there is signal again. */
+const undoes = () => {
+  isCutOff = false;
+  return press(SAID.undo, SAID.again)();
 };
 
 /** What is so between two acts: what is on its way, and whether the message offers to put it back. */
@@ -163,17 +181,19 @@ interface World {
 }
 type Choice = readonly [name: string, does: () => Promise<unknown>, after: () => World];
 
-function choices(now: World): Choice[] {
+/** `isLate`: what ends a run, one asked elsewhere or declined, comes in its second half. */
+function choices(now: World, isLate: boolean): Choice[] {
   const sos: Choice = ["an SOS", alarm, () => ({ ...now, alarms: now.alarms + 1 })];
   const idle = { ...now, sending: null };
-  const asked: Choice[] = isOvertaken || open !== null ? [] : [["asked elsewhere", askElsewhere, () => now]];
+  const asked: Choice[] = !isLate || isOvertaken || open !== null ? [] : [["asked elsewhere", askElsewhere, () => now]];
   if (now.sending === "cancel")
     return [
       sos,
-      ["cancelled", answered("done"), () => ({ ...idle, shown: null, isOffered: true })],
+      ["cancelled", answered("done"), () => ({ ...idle, shown: isDeclined ? open : null, isOffered: !isDeclined })],
       ["not cancelled", answered("failed"), () => idle],
     ];
   if (now.sending === "undo") {
+    const cutOff: Choice = ["cut off", answered("cut off"), () => ({ ...idle, isOffered: true })];
     const back = { ...idle, shown: open ?? MINE, isOffered: false };
     // One that failed is put back only where that same request stands; else it is offered again.
     const again = { ...idle, shown: open, isOffered: true };
@@ -181,15 +201,20 @@ function choices(now: World): Choice[] {
       ...[sos, ...asked],
       ["put back", answered("done"), () => back],
       ["put back, its answer lost", answered("lost"), () => back],
-      ["not put back", answered("failed"), () => again],
+      // One that landed the first time is there to be read, whatever its second try is told.
+      ["not put back", answered("failed"), () => (open === MINE ? back : again)],
+      ...(isOvertaken || open === MINE ? [] : [cutOff, cutOff, cutOff]),
       ["another press too soon", press("Other"), () => now],
     ];
   }
-  const undo: Choice = ["undo", press(SAID.undo, SAID.again), () => ({ ...now, sending: "undo" })];
+  const undo: Choice = ["undo", undoes, () => ({ ...now, sending: "undo" })];
+  // It is tried again as soon as there is signal: what is tested.
+  if (isCutOff) return [sos, undo];
   return [
     ...[sos, ...asked],
     ["another press", press("Other"), () => ({ ...now, isOffered: false })],
-    ...(now.isOffered ? [undo, undo, undo] : []),
+    ...(now.isOffered ? Array.from({ length: 8 }, () => undo) : []),
+    ...(isLate && now.shown === MINE && open === MINE ? [["declined by ops", decline, () => now] as Choice] : []),
     ...(now.shown === MINE
       ? [["cancel", press(copy.requested.cancel), () => ({ ...now, isOffered: false, sending: "cancel" })] as Choice]
       : []),
@@ -203,8 +228,8 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))(
     const done: string[] = [];
     let now: World = { sending: null, isOffered: false, shown: MINE, alarms: 0 };
     for (let step = 0; step < STEPS; step += 1) {
-      const all = choices(now);
-      const [name, does, after] = all[Math.floor(next() * all.length)] ?? choices(now)[0] ?? [];
+      const all = choices(now, step > STEPS / 2);
+      const [name, does, after] = all[Math.floor(next() * all.length)] ?? [];
       if (name === undefined || does === undefined || after === undefined) throw new Error("nothing to do");
       done.push(name);
       isUndoing = now.sending === "undo";

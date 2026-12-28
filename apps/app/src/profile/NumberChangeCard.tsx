@@ -53,17 +53,18 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
 }
 
 /**
- * Puts back the change taken back. One whose answer was lost is put back only where the change under way now is that same
- * one; else it is tried again.
+ * Puts back the change taken back. One tried again may have landed the first time, and is refused then: it is put back
+ * where the change under way now is that same one. With no answer at all, it is tried again.
  */
 const putBack =
   (id: string): Undo =>
   async () => {
     const answer = await api.restoreNumberChange(id);
     if (answer.ok) return null;
-    if (answer.status === 409 || answer.status === 404) return copy.tooLate;
+    if (answer.status === 409) return copy.tooLate;
     const now = await api.profile();
-    return now.ok && now.body.number_change?.request_id === id ? null : { words: copy.failed, undo: putBack(id) };
+    if (now.ok && now.body.number_change?.request_id === id) return null;
+    return now.ok && answer.status === 404 ? copy.tooLate : { words: copy.failed, undo: putBack(id) };
   };
 
 /** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
@@ -79,11 +80,12 @@ function Withdrawal(props: {
   const [problem, setProblem] = useState<string | null>(null);
   const withdraw = () =>
     once(async () => {
-      const answer = await api.withdrawNumberChange();
-      setProblem(answer.ok ? null : copy.failed);
-      if (!answer.ok) return;
-      onChanged();
-      say({ words: copy.withdrawn, undo: putBack(id) });
+      const answer = await api.withdrawNumberChange(id);
+      // Ops decided it first: the card says what, once read again.
+      const isDecided = !answer.ok && answer.status === 409;
+      setProblem(answer.ok || isDecided ? null : copy.failed);
+      if (answer.ok || isDecided) onChanged();
+      if (answer.ok) say({ words: copy.withdrawn, undo: putBack(id) });
     });
   return (
     <>

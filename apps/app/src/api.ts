@@ -165,7 +165,8 @@ export const api = {
   startNumberChange: (newMobile: string) => client.post("/api/number-change", { body: { new_mobile: newMobile } }),
   verifyNumberChange: (requestId: string, number: "old" | "new", code: string) =>
     client.post("/api/number-change/verify", { body: { request_id: requestId, number, code } }),
-  withdrawNumberChange: () => client.delete("/api/number-change"),
+  withdrawNumberChange: (requestId: string) =>
+    client.delete("/api/number-change", { query: { request_id: requestId } }),
   restoreNumberChange: (requestId: string) =>
     client.post("/api/number-change/restore", { body: { request_id: requestId } }),
   sessions: () => client.get("/api/sessions"),
