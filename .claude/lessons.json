@@ -9481,6 +9481,58 @@
    "added": "2026-12-28",
    "ref": "test/node/architecture/one-undo.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M793",
+   "class": "logic",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a page's read asked again from outside (after an Undo): one overtaken because the list has moved to another search or filter counts as answered, and is never asked again under the old key, or the newer answer is dropped",
+   "source": "#1215 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-one-undo.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M794",
+   "class": "logic",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a read that takes the place of one waiting (a drawer's Save, read once it closes): where it fails, the one waiting is put back, or the page beneath keeps the value from before the save and the next whole save sends it",
+   "source": "#1215 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-one-undo.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M795",
+   "class": "perf",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part in packages/ui or packages/web-kit grown: every app that loads it is built before the push, not only the one the change is for, and each one's budget lines read; what one app alone uses is handed in by that app",
+   "source": "#1215, CI on 17986d347",
+   "added": "2026-12-28",
+   "ref": "scripts/build/build-tech.ts",
+   "automate": "lint"
+  },
+  {
+   "id": "M796",
+   "class": "ui",
+   "triggers": [
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a listener moved into a part that loads after the page: what the pointer or the keyboard did before it came is picked up as it starts, and a browser test holds the part back to see it",
+   "source": "#1215, own pictures before round 2",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/action-tips.e2e.ts",
+   "automate": "test"
   }
  ]
 }
