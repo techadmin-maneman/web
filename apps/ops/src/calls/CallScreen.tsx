@@ -47,6 +47,9 @@ function badgesOf({ standing }: Call, isRead: boolean): RecordHead["badges"] {
   return [];
 }
 
+const cameTo = ({ to_us: toUs, result, seconds }: Call): string =>
+  toUs === null ? copy.cameTo(result, seconds) : copy.toUs({ ...toUs, result, seconds });
+
 function useCallHead(call: Call, isRead: boolean, place: string | null): void {
   const phone = useIsPhone();
   const today = todayInIndia(apiNow());
@@ -59,7 +62,7 @@ function useCallHead(call: Call, isRead: boolean, place: string | null): void {
         facts: [
           call.kind,
           calls.when(call.at, today),
-          ...(phone ? [] : [calls.length(call.seconds), copy.cameTo(call.result, call.seconds)]),
+          ...(phone ? [] : [calls.length(call.seconds), cameTo(call)]),
           ...(phone && place !== null ? [place] : []),
         ],
       }),

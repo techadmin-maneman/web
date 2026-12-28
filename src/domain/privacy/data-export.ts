@@ -203,9 +203,9 @@ export const EXPORT_QUERIES = {
     FROM flow_runs r JOIN flows f ON f.id = r.flow_id JOIN flow_steps_done s ON s.run_id = r.id
       LEFT JOIN outbound_messages m ON m.id = s.made_id
     WHERE r.person_id = ?1 AND s.kind <> 'wait' AND (s.kind <> 'message' OR m.id IS NOT NULL) ORDER BY s.at, s.run_id, s.step`,
-  calls: `SELECT f.name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript,
+  calls: `SELECT COALESCE(f.name, 'Your call to us') AS name, c.state, c.placed_at, c.ended_at, c.tries, c.seconds, c.result, c.note, c.answers, c.transcript,
       c.scored, c.scored -> '$.broken' AS broken, c.score_now
-    FROM calls c JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
+    FROM calls c LEFT JOIN flows f ON f.id = c.flow_id WHERE c.person_id = ?1 ORDER BY c.created_at, c.id`,
   call_reviews: "SELECT at, what, said, score FROM call_reviews WHERE person_id = ?1 ORDER BY at, id",
   call_stops: "SELECT source, at FROM call_stops WHERE person_id = ?1 ORDER BY at, id",
   call_asks: `SELECT f.name, a.asked_at, a.outcome, a.ended_at FROM call_asks a JOIN flows f ON f.id = a.flow_id

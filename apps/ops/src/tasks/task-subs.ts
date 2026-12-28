@@ -66,6 +66,9 @@ const saying = (facts: { readonly no_contact: boolean }, line: string): string =
 /** A kind whose name says it all. */
 const nameAlone = () => undefined;
 
+/** What the assistant noted of a call: sentences, where a line under a task ends with no full stop. */
+const saidOnCall = ({ note }: { readonly note: string | null }): string | null => note?.replace(/\.$/, "") ?? null;
+
 const SUBS: { readonly [G in Group]: Sub<G> } = {
   unanswered_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
   lead_chat: (_, task) => copy.unanswered_chat(dayAndTime(task.since)),
@@ -163,9 +166,9 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   fit_unsigned: (facts) => copy.fit_unsigned(facts.reason, facts.technician, facts.flag),
   // The CRM lead to delete, and the person's ID to find it by where the lead is missing or stale.
   erasure_follow_up: (facts) => copy.erasure_follow_up(facts.lead, facts.person, facts.calls),
-  // The assistant's note is sentences; a line under a task ends with no full stop.
-  asked_for_person: (facts) => facts.note?.replace(/\.$/, "") ?? copy.asked_for_person,
-  call_not_known: () => copy.call_not_known,
+  asked_for_person: (facts) => saidOnCall(facts) ?? (facts.to_us ? copy.call_to_us : copy.asked_for_person),
+  told_problem: (facts) => saidOnCall(facts) ?? copy.call_to_us,
+  call_not_known: (facts) => (facts.to_us ? copy.call_to_us : copy.call_not_known),
   call_this_number: (facts) => dotted(callStep(facts), copy.call_this_number(channelNamed(facts.channel))),
   // Which message, and WhatsApp's code for why it refused.
   message_undelivered: (facts) => copy.message_undelivered(messageKindName(facts.kind), facts.code),

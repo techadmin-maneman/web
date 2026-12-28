@@ -3,7 +3,7 @@
 // (../leads/lead-tasks.ts' dueByTheClock).
 
 import { CALL_TO_AGREE } from "../calls/ask-task.ts";
-import { ASKED_FOR_PERSON, CALLS_NOT_KNOWN } from "../calls/call-tasks.ts";
+import { ASKED_FOR_PERSON, askedAgainSql, CALLS_NOT_KNOWN, TOLD_PROBLEM } from "../calls/call-tasks.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -34,6 +34,9 @@ const ERASURES_TO_FOLLOW_UP = `SELECT 'erasure_follow_up' AS "group", f.person_i
     FROM erasure_follow_ups f JOIN people pe ON pe.id = f.person_id
    WHERE NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'erasure_follow_up' AND c.subject_id = f.person_id)`;
 
+/** What ends a snooze of a task a call left Care, with the queues the board reads (../ops/task-snoozes.ts). */
+export { askedAgainSql };
+
 /**
  * The board's queues from Customer Care's work: a chat waiting on us, kept once its reply-by time passes; a message
  * WhatsApp refused, until Care have told the client another way (./undelivered-messages.ts); what the assistant's
@@ -48,7 +51,8 @@ export const CARE_QUEUES: readonly {
 }[] = [
   { group: "unanswered_chat", sql: CHATS_WAITING },
   { group: "message_undelivered", sql: MESSAGES_UNDELIVERED },
-  { group: "asked_for_person", sql: ASKED_FOR_PERSON },
+  { group: "asked_for_person", sql: ASKED_FOR_PERSON, binds: (at) => [at.lapsedBefore] },
+  { group: "told_problem", sql: TOLD_PROBLEM, binds: (at) => [at.lapsedBefore] },
   { group: "call_not_known", sql: CALLS_NOT_KNOWN },
   CALL_TO_AGREE,
   { group: "city_matter", sql: CITY_MATTERS_OPEN },

@@ -63530,10 +63530,26 @@ Request body:
         ],
         "additionalProperties": false
       }
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "asha",
+            "meera"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whose voice the assistant spoke in; null for a call of no kind"
     }
   },
   "required": [
-    "turns"
+    "turns",
+    "voice"
   ],
   "additionalProperties": false
 }
@@ -63801,6 +63817,193 @@ Request body:
         "tries",
         "tries_most",
         "found"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "call_to_us"
+          ]
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "done",
+            "asked_for_person",
+            "asked_not_to_be_called",
+            "call_later",
+            "wrong_number",
+            "no_answer",
+            "busy",
+            "voicemail",
+            "failed",
+            "hung_up"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The call in a line or two."
+        },
+        "seconds": {
+          "type": "integer",
+          "description": "How long the call was."
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "taken",
+                "missed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether Care took it; null where it was not passed to them."
+        },
+        "told_problem": {
+          "type": "boolean",
+          "description": "They told of a problem with their hair patch."
+        },
+        "new_lead": {
+          "type": "boolean",
+          "description": "The call made them a lead."
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words",
+                  "one_of",
+                  "time"
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the call was to find out, with each answer; null for one not known."
+        },
+        "led_to": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
+                  "told_problem",
+                  "asked_for_person",
+                  "call_not_known"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "group",
+              "open"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The tasks it left Care, each open while what the call asked for is still to be done."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "result",
+        "text",
+        "seconds",
+        "passed",
+        "told_problem",
+        "new_lead",
+        "found",
+        "led_to"
       ],
       "additionalProperties": false
     },
@@ -64340,6 +64543,7 @@ Request body:
             "unanswered_chat",
             "message_undelivered",
             "asked_for_person",
+            "told_problem",
             "call_not_known",
             "call_this_number",
             "city_matter",
@@ -65844,6 +66048,7 @@ Request body:
                     "enum": [
                       "contact",
                       "wrote",
+                      "called",
                       "replied",
                       "messaged"
                     ]
@@ -66267,6 +66472,7 @@ Request body:
                     "enum": [
                       "contact",
                       "wrote",
+                      "called",
                       "replied",
                       "messaged"
                     ]
@@ -66767,6 +66973,7 @@ Request body:
               "enum": [
                 "contact",
                 "wrote",
+                "called",
                 "replied"
               ]
             },
@@ -68461,6 +68668,7 @@ Request body:
               "low_rating",
               "message_undelivered",
               "asked_for_person",
+              "told_problem",
               "call_not_known",
               "visit_not_begun",
               "late_for_next_visit"
@@ -74619,6 +74827,91 @@ Request body:
         "read_at"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "call_to_us"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "done",
+            "asked_for_person",
+            "asked_not_to_be_called",
+            "call_later",
+            "wrong_number",
+            "no_answer",
+            "busy",
+            "voicemail",
+            "failed",
+            "hung_up"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The call in a line or two."
+        },
+        "seconds": {
+          "type": "integer",
+          "description": "How long the call was."
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "taken",
+                "missed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether Care took it; null where it was not passed to them."
+        },
+        "told_problem": {
+          "type": "boolean",
+          "description": "They told of a problem with their hair patch."
+        },
+        "new_lead": {
+          "type": "boolean",
+          "description": "The call made them a lead."
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "at",
+        "result",
+        "text",
+        "seconds",
+        "passed",
+        "told_problem",
+        "new_lead"
+      ],
+      "additionalProperties": false,
+      "description": "A call they made to us, in its place among what was written."
     }
   ]
 }
@@ -76311,6 +76604,7 @@ Request body:
                     "enum": [
                       "contact",
                       "wrote",
+                      "called",
                       "replied",
                       "messaged"
                     ]
@@ -92315,6 +92609,48 @@ Request body:
         "failed"
       ]
     },
+    "to_us": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "passed": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "taken",
+                    "missed"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Whether Care took it; null where it was not passed to them."
+            },
+            "told_problem": {
+              "type": "boolean",
+              "description": "They told of a problem with their hair patch."
+            },
+            "new_lead": {
+              "type": "boolean",
+              "description": "The call made them a lead."
+            }
+          },
+          "required": [
+            "passed",
+            "told_problem",
+            "new_lead"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Of a call they made to us, what it came to beside its result; null for one we placed."
+    },
     "low_below": {
       "type": "number",
       "description": "Under what its kind's score was low as it was made."
@@ -92655,6 +92991,7 @@ Request body:
     "kind_id",
     "team",
     "result",
+    "to_us",
     "low_below",
     "voice",
     "reviews",
@@ -97223,6 +97560,7 @@ Request body:
               "unanswered_chat",
               "message_undelivered",
               "asked_for_person",
+              "told_problem",
               "call_not_known",
               "call_this_number",
               "city_matter",
@@ -97352,6 +97690,7 @@ Request body:
         "unanswered_chat",
         "message_undelivered",
         "asked_for_person",
+        "told_problem",
         "call_not_known",
         "call_this_number",
         "city_matter",
@@ -98952,12 +99291,45 @@ Request body:
             "string",
             "null"
           ],
-          "description": "What the assistant noted of the call; null for none."
+          "description": "What the assistant noted of their last call; null for none."
+        },
+        "to_us": {
+          "type": "boolean",
+          "description": "Whether they called us."
         }
       },
       "required": [
         "group",
-        "note"
+        "note",
+        "to_us"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "told_problem"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the assistant noted of their last call; null for none."
+        },
+        "to_us": {
+          "type": "boolean",
+          "description": "Whether they called us."
+        }
+      },
+      "required": [
+        "group",
+        "note",
+        "to_us"
       ],
       "additionalProperties": false
     },
@@ -98969,10 +99341,15 @@ Request body:
           "enum": [
             "call_not_known"
           ]
+        },
+        "to_us": {
+          "type": "boolean",
+          "description": "Whether they called us."
         }
       },
       "required": [
-        "group"
+        "group",
+        "to_us"
       ],
       "additionalProperties": false
     },
@@ -99670,6 +100047,7 @@ Request body:
           "unanswered_chat",
           "message_undelivered",
           "asked_for_person",
+          "told_problem",
           "call_not_known",
           "call_this_number",
           "city_matter",
@@ -99761,6 +100139,7 @@ Request body:
         "unanswered_chat",
         "message_undelivered",
         "asked_for_person",
+        "told_problem",
         "call_not_known",
         "call_this_number",
         "city_matter",

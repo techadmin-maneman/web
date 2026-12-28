@@ -216,8 +216,8 @@ describe("ci.yml on a pull request", () => {
 // The repository is public: anyone can open a pull request from a fork.
 describe("a fork's pull request", () => {
   it("never runs with a secret or a write token, and never runs its code where one is", () => {
-    // The one that hears the reviewed label holds a write token; the test below holds what it may do with it.
-    for (const file of WORKFLOW_FILES.filter((each) => each !== "auto-merge.yml")) {
+    // GitHub starts none in a public repository, so what waited for one would never run.
+    for (const file of WORKFLOW_FILES) {
       expect(Object.keys(workflow(file).on as object), file).not.toContain("pull_request_target");
     }
     const CI = workflow("ci.yml");
@@ -231,10 +231,14 @@ describe("a fork's pull request", () => {
   it("is never merged by auto-merge, which runs main's own scripts and puts nothing of an event in a script's text", () => {
     const flow = workflow("auto-merge.yml");
     expect(flow.on).toEqual({
-      workflow_run: { workflows: ["ci"], types: ["completed"] },
+      workflow_run: { workflows: ["ci", "label-heard"], types: ["completed"] },
       status: null,
-      pull_request_target: { types: ["labeled"] },
     });
+    // Named as each names itself, or its end starts nothing; and the one a pull request can change may do nothing.
+    const heard = workflow("label-heard.yml");
+    expect(["ci.yml", "label-heard.yml"].map((file) => workflow(file).name)).toEqual(["ci", "label-heard"]);
+    expect([heard.on, heard.permissions]).toEqual([{ pull_request: { types: ["labeled"] } }, {}]);
+    expect(allSteps(heard).filter(({ step }) => step.uses !== undefined)).toEqual([]);
     expect(Object.keys(flow.jobs)).toEqual(["merge"]);
     expect(flow.permissions).toEqual({
       contents: "write",
@@ -247,7 +251,6 @@ describe("a fork's pull request", () => {
     const used = (merge.steps ?? []).flatMap(({ uses }) => (uses === undefined ? [] : [uses.split("@")[0]]));
     expect(used).toEqual(["actions/checkout", "actions/setup-node"]);
     expect(merge.if).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
-    expect(merge.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
     const [checkout, ...others] = merge.steps ?? [];
     expect(checkout?.uses).toMatch(/^actions\/checkout@/);
     expect(checkout?.with).toEqual({ ref: "main", "persist-credentials": false });

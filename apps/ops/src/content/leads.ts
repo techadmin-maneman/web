@@ -83,6 +83,7 @@ export const leads = {
   tries: (count: number) => keptWhole(count === 1 ? "1 try" : `${quantity(count)} tries`),
   never: "Not contacted yet",
   wrote: "They wrote",
+  called: "They called",
   replied: "We replied",
   /** Sent by a cohort's message. */
   messaged: "WhatsApp message",

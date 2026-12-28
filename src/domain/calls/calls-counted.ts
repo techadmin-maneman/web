@@ -2,14 +2,17 @@
 // India of the first, by the version of its kind it went on. Once its person is erased a tally stands in for it.
 
 import { indiaDateSql } from "../../lib/india-time.ts";
-import { SAID_RESULTS } from "../../policy/calls.ts";
+import { HUNG_UP, SAID_RESULTS } from "../../policy/calls.ts";
 import { cityOfId, withinReach } from "../clients/places.ts";
 
 const SAID = SAID_RESULTS.map((result) => `'${result}'`).join(", ");
 
-/** That its provider took call `c`, on this try or one before: one it refused, or never answered of, is not placed. */
+/**
+ * That its provider took call `c`, on this try or one before: one it refused, or never answered of, is not placed. Nor is
+ * one to us that they hung up before a word, which waited on nobody.
+ */
 const placedSql = (c: string): string =>
-  `(${c}.kind_id IS NOT NULL AND ${c}.placed_at IS NOT NULL
+  `(${c}.kind_id IS NOT NULL AND ${c}.placed_at IS NOT NULL AND ${c}.result IS NOT '${HUNG_UP}'
     AND (${c}.first_placed_at IS NOT NULL OR ${c}.provider_call_id IS NOT NULL))`;
 
 /** That somebody took call `c`: voicemail, no answer, and a call that failed before anybody spoke are nobody. */

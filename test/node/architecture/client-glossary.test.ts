@@ -40,7 +40,7 @@ const PUBLISHED: ReadonlySet<string> = new Set(NOTICES.flatMap((notice) => notic
 
 /**
  * The words kept as they were approved: a WhatsApp text's and its buttons', where a next version takes over from it;
- * and the words a chat still opens with from an old link.
+ * and the words a chat still opens with from an old link. And Care's task, as its name was approved.
  */
 const KEPT: ReadonlySet<string> = new Set([
   ...Object.keys(NEXT_VERSION)
@@ -55,6 +55,7 @@ const KEPT: ReadonlySet<string> = new Set([
     ]),
   ...BOOK_BEFORE,
   READY_TO_BOOK_BEFORE,
+  "Problem with their patch",
 ]);
 /** The files those words are kept in: anywhere else they are caught. */
 const KEPT_IN = new Set([
@@ -62,6 +63,7 @@ const KEPT_IN = new Set([
   "src/config/hindi-templates.ts",
   "src/config/approved-templates.ts",
   "src/config/whatsapp-menu.ts",
+  "apps/ops/src/content/tasks.ts",
 ]);
 /** The head over how many there are of a kind of tool, each of them a piece (docs/decisions/0378-tools-and-kits.md). */
 const isToolsCount = (path: string, text: string): boolean =>

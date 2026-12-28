@@ -139,6 +139,7 @@ const WRITTEN_FOR_CLIENT: DoneTask = {
  */
 const NOBODY: DoneTask[] = [
   left("29", { group: "no_show_dispute", person: null, by: { kind: "system" } }),
+  left("28", { group: "call_not_known", person: null, facts: { group: "call_not_known", to_us: true }, how: "closed" }),
   ...(
     [
       { group: "no_show_dispute", kept: 500 },
@@ -406,7 +407,15 @@ describe("Done on Tasks", () => {
     await openDone();
     const visit = tasks.visit(shortDate(indiaDate(NOBODY.at(-1)?.opened_at ?? "")));
     const chats = [phoneWords("+919810000021"), "kabir.styles"];
-    const names = [tasks.disputeErased, tasks.disputeErased, ...chats, "Imran Khan", tasks.visit("Tue 29 Dec"), visit];
+    const names = [
+      tasks.disputeErased,
+      tasks.write.noClient,
+      tasks.disputeErased,
+      ...chats,
+      "Imran Khan",
+      tasks.visit("Tue 29 Dec"),
+      visit,
+    ];
     expect(rows().map((row) => row[1])).toEqual(names);
     await press([...page.querySelectorAll<HTMLElement>("tbody th button")].at(-1));
     expect(document.querySelector("dialog[open] h2")?.textContent).toBe(visit);

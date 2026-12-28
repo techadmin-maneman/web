@@ -15,6 +15,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
+import { isClosedInWords } from "@rules/policy/tasks.ts";
 import { Suspense, useState } from "react";
 import type { ClosableGroup, Task } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -119,9 +120,9 @@ export function CloseTask({
   readonly onClosed: () => void;
   readonly onClose: () => void;
 }) {
-  // An erasure finished in the CRM is closed with no words: its person is erased, and nothing is kept about them.
-  const asksWhy = as !== "erasure_follow_up";
-  const [reason, setReason] = useState(asksWhy ? "" : copy.erasureFollowUp.open);
+  // One whose person is erased, or may be, is closed with no words: nothing is kept about them.
+  const asksWhy = isClosedInWords(as);
+  const [reason, setReason] = useState(asksWhy ? "" : closeWords(as).open);
   const [fault, setFault] = useState("");
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();

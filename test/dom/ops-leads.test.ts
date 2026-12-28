@@ -125,6 +125,7 @@ describe("how a lead's days read", () => {
     expect(lastWords(last)).toBe("WhatsApp, asked for time");
     expect(lastWords({ ...last, kind: "replied", way: null, outcome: null })).toBe(copy.replied);
     expect(lastWords({ ...last, kind: "wrote", way: null, outcome: null })).toBe(copy.wrote);
+    expect(lastWords({ ...last, kind: "called", way: null, outcome: null })).toBe("They called");
   });
 });
 

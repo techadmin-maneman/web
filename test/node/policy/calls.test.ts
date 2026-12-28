@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CALL_ENDS } from "../../../src/config/my-data-words.ts";
 import { timeline } from "../../../apps/ops/src/content/timeline.ts";
-import { answersOf, CALL_RESULTS, isTriedAgain, keptNote } from "../../../src/policy/calls.ts";
+import { answersOf, CALL_RESULTS, HUNG_UP, isTriedAgain, keptNote } from "../../../src/policy/calls.ts";
 import type { Ask } from "../../../src/policy/flow-asks.ts";
 
 const ASKS: Ask[] = [
@@ -39,7 +39,7 @@ describe("the answers a call gives", () => {
 });
 
 it("has words in its person's own data for each thing a call can come to", () => {
-  expect(Object.keys(CALL_ENDS).toSorted()).toEqual(CALL_RESULTS.toSorted());
+  expect(Object.keys(CALL_ENDS).toSorted()).toEqual([...CALL_RESULTS, HUNG_UP].toSorted());
 });
 
 describe("the note of a call", () => {

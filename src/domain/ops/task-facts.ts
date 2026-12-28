@@ -215,11 +215,17 @@ export type TaskFacts =
       readonly flag: string | null;
     }
   | {
-      readonly group: "asked_for_person";
-      /** What the call came to, in the provider's words; null where it gave none. */
+      readonly group: "asked_for_person" | "told_problem";
+      /** What the last call about it came to, in the provider's words; null where it gave none. */
       readonly note: string | null;
+      /** Whether they called us. */
+      readonly to_us: boolean;
     }
-  | { readonly group: "call_not_known" }
+  | {
+      readonly group: "call_not_known";
+      /** Whether they called us. */
+      readonly to_us: boolean;
+    }
   | {
       readonly group: "call_this_number";
       /** The flow the call is of, and which of its calls it is, from 1. */

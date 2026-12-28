@@ -23,4 +23,7 @@ export const moreHistory = (ago: string): string[] => [
      '${ago}' FROM n`,
   `INSERT INTO call_tallies (id, kind_id, kind_version, placed_on, answered, broken, lines)
    SELECT 'ct-' || i, 'service_due', 1, substr('${ago}', 1, 10), 1, 0, '{}' FROM n`,
+  // Settled, as nearly every one is.
+  `INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at, settled_at)
+   SELECT 'ctu-' || i, 'bolna', 'theirs-to-us-' || i, '${ago}', strftime('%Y-%m-%dT%H:%M:%fZ', '${ago}', '+59 days') FROM n`,
 ];

@@ -175,9 +175,10 @@ describe("restoring the whole database", () => {
       "lead_owners",
       "waitlist_entries",
       "flow_events",
-      "calls",
       "call_asks",
       "call_reviews",
+      "calls",
+      "calls_to_us",
     ]);
   });
 

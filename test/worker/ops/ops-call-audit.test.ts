@@ -91,6 +91,15 @@ describe("whose record a call opened", () => {
     expect(written).toMatchObject([named(VISIT), named(CLIENT)]);
   });
 
+  it("names the client and the call of each transcript opened within ten minutes", async () => {
+    const app = opsAs("care@maneman.in");
+    const at = (call: string) => `/api/clients/${CLIENT}/calls/${call}/transcript`;
+    for (const call of [OTHER_CLIENT, VISIT, VISIT]) await request(app, at(call));
+    const written = await calls();
+    expect(written.map(({ detail }) => detail.path).sort()).toEqual([at(VISIT), at(OTHER_CLIENT)].sort());
+    expect(written).toMatchObject(written.map(() => ({ subject_kind: "person", subject_id: CLIENT })));
+  });
+
   it("names no one for a call about no one's record", async () => {
     await request(opsAs("care@maneman.in"), "/api/storage");
 

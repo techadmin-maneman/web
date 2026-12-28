@@ -20,11 +20,12 @@ export function stepWords({
 
 /** What the last contact came to: "Call, no answer", "Spoke to them", "They wrote"; a cohort's message counts as one. */
 export function lastWords(last: {
-  readonly kind: "contact" | "wrote" | "replied" | "messaged";
+  readonly kind: "contact" | "wrote" | "called" | "replied" | "messaged";
   readonly way: ContactWay | null;
   readonly outcome: ContactOutcome | null;
 }): string {
   if (last.kind === "wrote") return copy.wrote;
+  if (last.kind === "called") return copy.called;
   if (last.kind === "messaged") return copy.messaged;
   if (last.way === null || last.outcome === null) return copy.replied;
   if (last.outcome === "spoke") return copy.log.outcomes.spoke;

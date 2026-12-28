@@ -182,8 +182,8 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect(await secondOf()).toMatchObject(lost);
 
     const read = (call: string, who = PERSON) => request(ops, `/api/clients/${who}/calls/${call}/transcript`);
-    expect(await (await read("call-1")).json()).toEqual({ turns: said });
-    expect(await (await read("call-2")).json()).toEqual({ turns: [] });
+    expect(await (await read("call-1")).json()).toEqual({ turns: said, voice: null });
+    expect(await (await read("call-2")).json()).toEqual({ turns: [], voice: null });
     await person(OTHER, "Vikram Sethi", "+919810000002");
     expect((await read("call-1", OTHER)).status).toBe(404);
     expect((await read("call-9")).status).toBe(404);

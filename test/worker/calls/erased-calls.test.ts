@@ -67,6 +67,43 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
     expect(stop.mock.calls).toEqual([["theirs-late"]]);
   });
 
+  it("keeps nothing of a call they are making to us, whichever of their numbers it is from, and leaves another's", async () => {
+    const { provider } = make();
+    const at = NOW.toISOString();
+    const heard = (id: string, mobile: string | null) =>
+      env.DB.prepare(
+        "INSERT INTO calls_to_us (id, provider, provider_call_id, mobile_e164, heard_at, ask_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
+      )
+        .bind(id, provider.name, `theirs-${id}`, mobile, at)
+        .run();
+    await env.DB.prepare(
+      "INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES ('+919810000072', ?1, ?2)",
+    )
+      .bind(PERSON, at)
+      .run();
+    await heard("first", "+919810000071");
+    await heard("second", "+919810000072");
+    await heard("another", "+919810000073");
+    await heard("hidden", null);
+    expect(await erase(provider)).not.toBeNull();
+    const { results } = await env.DB.prepare(
+      "SELECT id, mobile_e164, ask_at, settled_at, maybe_erased FROM calls_to_us ORDER BY id",
+    ).all();
+    expect(results).toEqual([
+      { id: "another", mobile_e164: "+919810000073", ask_at: at, settled_at: null, maybe_erased: 0 },
+      { id: "first", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0 },
+      { id: "hidden", mobile_e164: null, ask_at: at, settled_at: null, maybe_erased: 1 },
+      { id: "second", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0 },
+    ]);
+    const left = await env.DB.prepare("SELECT calls FROM erasure_follow_ups WHERE person_id = ?1")
+      .bind(PERSON)
+      .first("calls");
+    expect((JSON.parse(String(left)) as string[]).sort()).toEqual([
+      `${provider.name} theirs-first`,
+      `${provider.name} theirs-second`,
+    ]);
+  });
+
   it("leaves Care every call the provider was asked for, to have its own copy deleted", async () => {
     const { provider } = make();
     const last = (made: number) => Array.from({ length: made }, (_, at) => `${provider.name} most.${String(at + 1)}`);

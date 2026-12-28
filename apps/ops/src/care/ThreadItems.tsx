@@ -1,6 +1,6 @@
 // What was said in a chat, a day at a time (docs/decisions/0388-every-message-in-the-chat.md): what the client wrote
 // and the buttons they pressed at the left; at the right our replies, and our automatic messages in full, with their
-// buttons and how far each got, and the photographs either sent (./ChatPhoto.tsx); notes for the team across. Opened at the newest, and kept there as more comes.
+// buttons and how far each got, and the photographs either sent (./ChatPhoto.tsx); notes for the team, and the calls they made to us, across. Opened at the newest, and kept there as more comes.
 
 import { classes } from "@maneman/ui/classes";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -12,6 +12,7 @@ import { isSeveralPhotos } from "@rules/policy/chat-photos.ts";
 import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { care as copy } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
+import { CalledUs } from "./CalledUs.tsx";
 import type { Conversation, ThreadItem } from "./care-api.ts";
 import { ChatPhoto } from "./ChatPhoto.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -75,7 +76,7 @@ const AUTHORS: Readonly<Record<string, string>> = {
 };
 
 /** The chat a message is in: its photographs are read by its ID, and what did not come with one is on Instagram. */
-type Chat = Pick<Conversation, "id" | "instagram">;
+type Chat = Pick<Conversation, "id" | "instagram" | "person">;
 
 /** Beside a photograph's time: that it has not come, or that the others sent with it are on Instagram. */
 function photoNote({ photo, text }: Said, { instagram }: Chat): string | null {
@@ -115,6 +116,7 @@ function Message({ item, them, chat }: { readonly item: Said; readonly them: str
 
 function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: string; readonly chat: Chat }) {
   if (item.kind === "auto") return <Automatic item={item} />;
+  if (item.kind === "call_to_us") return <CalledUs call={item} person={chat.person} />;
   if (item.kind === "press")
     return (
       <li className={styles.theirs}>
@@ -135,6 +137,7 @@ function Item({ item, them, chat }: { readonly item: ThreadItem; readonly them: 
 /** What tells an item from another of its kind at the same moment. */
 function wordsOf(item: ThreadItem): string {
   if (item.kind === "auto") return item.message;
+  if (item.kind === "call_to_us") return item.id;
   return item.kind === "press" ? item.button : (item.text ?? "");
 }
 

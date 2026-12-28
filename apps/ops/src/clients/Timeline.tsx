@@ -15,6 +15,7 @@ import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeline as copy } from "../content/timeline.ts";
 import { CallDrawer } from "./CallDrawer.tsx";
+import { CallToUsDrawer } from "./CallToUsDrawer.tsx";
 import { clientsApi } from "./clients-api.ts";
 import { drawnOf, headingOf, type About, type Line, type Of } from "./timeline-words.ts";
 
@@ -25,10 +26,11 @@ const KINDS = Object.keys(copy.kinds) as Kind[];
 
 /** The filter a line is under: a follow-up set is one of the contacts, as is what our flows did or were let do. */
 function kindOf({ kind }: Line): Kind {
-  return kind === "follow_up" || kind === "call" || kind === "call_ask" || kind === "message" ? "contact" : kind;
+  const isCall = kind === "call" || kind === "call_to_us" || kind === "call_ask";
+  return isCall || kind === "follow_up" || kind === "message" ? "contact" : kind;
 }
 
-type Call = Of<"call">;
+type Call = Of<"call"> | Of<"call_to_us">;
 
 function daysOf(shown: readonly Line[], about: About, onCall: (call: Call) => void): TimelineDay[] {
   const days = Map.groupBy(shown, (line) => indiaDate(line.at));
@@ -36,7 +38,7 @@ function daysOf(shown: readonly Line[], about: About, onCall: (call: Call) => vo
     ...{ key: day, heading: headingOf(day, about.today) },
     lines: lines.map((line) => {
       const drawn = drawnOf(line, about);
-      if (line.kind !== "call") return drawn;
+      if (line.kind !== "call" && line.kind !== "call_to_us") return drawn;
       return {
         ...drawn,
         onOpen: () => {
@@ -53,6 +55,9 @@ function Story({ about }: { readonly about: About }) {
   const [parts, setParts] = useState(1);
   const [call, setCall] = useState<Call | null>(null);
   const log = useRef<HTMLDivElement>(null);
+  const closeCall = () => {
+    setCall(null);
+  };
   const counts = KINDS.map((each) => ({
     ...{ kind: each, name: copy.kinds[each] },
     count: each === "all" ? lines.length : lines.filter((line) => kindOf(line) === each).length,
@@ -95,15 +100,8 @@ function Story({ about }: { readonly about: About }) {
           )
         }
       />
-      {call !== null && (
-        <CallDrawer
-          call={call}
-          about={about}
-          onClose={() => {
-            setCall(null);
-          }}
-        />
-      )}
+      {call?.kind === "call" && <CallDrawer call={call} about={about} onClose={closeCall} />}
+      {call?.kind === "call_to_us" && <CallToUsDrawer call={call} about={about} onClose={closeCall} />}
     </div>
   );
 }

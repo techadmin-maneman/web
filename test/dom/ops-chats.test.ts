@@ -13,6 +13,7 @@ import { MessagesScreen } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { personPath } from "../../apps/ops/src/route.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { ARJUN, STRANGER } from "./ops-messages-fixtures.ts";
 import { answered } from "./render-hook.ts";
@@ -200,6 +201,29 @@ describe("a chat", () => {
     expect(chatOpen()?.textContent).toContain("not\u00a0delivered");
     // Nor how far a message got on a line without its time.
     expect(chatOpen()?.textContent).toContain("am\u00a0·\u00a0delivered");
+  });
+
+  it("has the calls they made to us in their place, each the way to their Timeline", async () => {
+    const toUs = { kind: "call_to_us", passed: null, told_problem: false, new_lead: false } as const;
+    items = [
+      {
+        ...{ ...toUs, id: "55555555-5555-4555-8555-555555555501", at: "2026-09-21T04:30:00.000Z", result: "done" },
+        ...{ told_problem: true, seconds: 130, text: "The front edge lifts since the gym." },
+      },
+      {
+        ...{ ...toUs, id: "55555555-5555-4555-8555-555555555502", at: "2026-09-21T04:40:00.000Z" },
+        ...{ result: "hung_up", seconds: 0, text: null },
+      },
+    ];
+    await show();
+    await open(ARJUN);
+    expect(lines()).toEqual([
+      thread.today,
+      "Called us, told us of a problem · 10:00 am · 2 min 10 secThe front edge lifts since the gym.",
+      "Called us, hung up · 10:10 am",
+    ]);
+    const ways = [...(chatOpen()?.querySelectorAll("ol a") ?? [])].map((each) => each.getAttribute("href"));
+    expect(ways).toEqual([personPath(ARJUN.person?.id ?? ""), personPath(ARJUN.person?.id ?? "")]);
   });
 
   it("says why it comes first beside the name, how long it has waited, and when our reply is due today", async () => {

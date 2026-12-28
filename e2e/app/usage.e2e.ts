@@ -55,6 +55,10 @@ async function nextClientSignsIn(page: Page): Promise<string> {
   return key;
 }
 
+/** The change of the measurement switch has been kept: it takes no press while one is on its way. */
+const isKept = (page: Page) =>
+  expect(page.getByRole("region", { name: profile.usage.group })).toHaveAttribute("aria-busy", "false");
+
 for (const [carrying, link] of [
   ["a number", (mobile: string) => `#mobile=${mobile}`],
   ["a sign-in", () => `#signin=${randomUUID()}.123456`],
@@ -116,8 +120,10 @@ test("a client who turned measurement off elsewhere is not measured when the app
   const measured = page.getByRole("switch", { name: profile.usage.name });
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "false");
+  await isKept(page);
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "true");
+  await isKept(page);
 
   const turnedOff = await page.evaluate(async () => {
     const answer = await fetch("/api/me/usage-measurement", {
@@ -155,6 +161,11 @@ test("each switch in Privacy is counted, and measurement turned off stops PostHo
       .map(({ properties: { purpose, on } }) => ({ purpose, on }));
   expect(choices()).toEqual([{ purpose: "whatsapp_visits", on: true }]);
 
+  // The API is slow to answer, so what follows the press comes while it is still being sent.
+  await page.route("**/api/me/usage-measurement", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
   const measured = page.getByRole("switch", { name: profile.usage.name });
   await measured.click();
   await expect(measured).toHaveAttribute("aria-checked", "false");

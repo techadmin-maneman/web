@@ -109,6 +109,8 @@ export const ROWS_AT_T: readonly string[] = [
    VALUES ('cy1', 'service_due', 'cc1', 'neha.kapoor@example.com', 'hi', '{}', 's1', 'h1', 'bolna', 'placing', '${AT}')`,
   `INSERT INTO call_tallies (id, kind_id, kind_version, placed_on, answered, broken, lines)
    VALUES ('ct1', 'service_due', 1, '2026-01-01', 1, 0, '{}')`,
+  `INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at, settled_at) VALUES ('ctu1', 'bolna', 'theirs', '${AT}', '${AT}')`,
+  `INSERT INTO call_rules (key, value, set_by, set_at) VALUES ('away_en', 'Care are away.', 'neha.kapoor@example.com', '${AT}')`,
   `INSERT INTO call_stops (id, person_id, source, at) VALUES ('cs1', 'p1', 'on_call', '${AT}')`,
   `INSERT INTO call_asks (id, call_id, person_id, flow_id, flow_step, asked_at, outcome, ended_at, decided_by)
      VALUES ('ck1', 'ca1', 'p1', 'after', 'call', '${AT}', 'call', '${AT}', 'growth@example.com')`,

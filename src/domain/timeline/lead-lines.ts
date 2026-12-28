@@ -34,9 +34,11 @@ const FOLLOW_UPS = `SELECT 'set-' || a.id AS id, a.at, a.actor AS "by", json_ext
   SELECT 'stands', f.set_at, f.set_by, f.at FROM lead_follow_ups f WHERE f.person_id = ?1
   ${newest("2")}`;
 
+/** Not a lead their own call to us made: the call's line says so (./call-lines.ts). */
 const REACHED_US = `SELECT l.id, l.created_at AS at, l.source, h.channel,
     COALESCE((SELECT k.name FROM campaign_links k WHERE k.id = h.link_id), h.utm_campaign, l.utm_campaign) AS campaign
-  FROM leads l LEFT JOIN touches h ON h.id = l.touch_id WHERE l.person_id = ?1 ${newest("l.created_at")}`;
+  FROM leads l LEFT JOIN touches h ON h.id = l.touch_id WHERE l.person_id = ?1
+   AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = l.id) ${newest("l.created_at")}`;
 
 interface ReachedRow {
   readonly id: string;

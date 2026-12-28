@@ -68,6 +68,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | The words ops gave the messages | `message_wordings`, `message_wording_texts` | Words given a message since are lost, and one WhatsApp passed since goes in the words before; one sent to WhatsApp since is known by a name we no longer hold | Giving the words and approving them again, which sends them to WhatsApp under a new name |
 | The messages and calls ops wrote for the flows | `flow_messages`, `call_wordings` | One written since is gone, and what was approved of a call since is as it was; a flow published since goes back with it | Writing it and approving it again |
 | The kinds of call ops set up | `call_kinds`, `call_kind_versions`, `call_callers`, `call_tries`, `call_tallies` | A kind added since is gone, as is each test call since, and one changed, approved or retired since is as it was; a week counts nothing of a call whose person was erased since | Setting it up again on the console and approving it |
+| The rules for calls to us | `call_rules` | A number or words changed since are as they were | Setting them again on the console |
+| The calls being made to us | `calls_to_us` | A call heard of since is not known, and one settled since waits to be read again: both are found in the provider's own list, one of somebody erased since among them | The rows since `<T>`, before the switch is turned off |
 | The call library | `library_items`, `library_versions`, `library_files` | A file added or replaced since is as it was, and its original waits in the bucket under a name we no longer hold; our own item is made again by itself | Adding or replacing the file again |
 | The agents of the kinds of call at the calling provider | `call_agents`, `call_agent_edits` | One made since is still at the provider, where it is found by its name; one updated since is looked at the next morning, and what was changed there since is not kept to read | Nothing: the job brings each in step by itself |
 
@@ -95,11 +97,13 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [call_kind_versions](#call_kind_versions): Each version of a kind of call: what it says, finds out and is told, how its calls are scored, and who approved it; the newest approved is the one calls go by (ADR 0453).
 - [call_kinds](#call_kinds): Each kind of AI call: its name, the team that reviews its calls, and whether it is retired (ADR 0453).
 - [call_reviews](#call_reviews): What a team said of a call's score, each kept: agreed, a line or the rules changed, or a note (ADR 0465).
+- [call_rules](#call_rules): What ops set for the calls made to us: whom one is passed to, the number the assistant answers, and what it says while Care are away (ADR 0470).
 - [call_stops](#call_stops): Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
 - [call_tallies](#call_tallies): What the weeks count of a call whose person was erased: its kind, day, city, score and cost, and nothing of whose it was (ADR 0465).
 - [call_tries](#call_tries): Each test call of a kind with one caller, on a phone of our own: the version it was rung on, where it stands, what was said and how it was scored; no client and no number (ADR 0467).
 - [call_wordings](#call_wordings): Each version of what a flow's call says and finds out, how often it tries and how long it waits, and who approved it.
-- [calls](#calls): Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).
+- [calls](#calls): Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
+- [calls_to_us](#calls_to_us): Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
@@ -721,7 +725,7 @@ Indexes:
 
 The calling provider's agent for each kind of call: its ID there, the version calls go by, what that was made from, and how far a change to it has got (ADR 0457).
 
-Made by `0334_call_agents.sql`.
+Made by `0334_call_agents.sql`; changed by `0338_calls_to_us.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -744,6 +748,8 @@ Made by `0334_call_agents.sql`.
 | `looked_at` | TEXT | yes |  |  | When the daily check last looked at it whole, so that one cut short goes on with the others. |
 | `held_by` | TEXT | yes |  |  | The job that has it, and until when no other may take it. |
 | `held_until` | TEXT | yes |  |  |  |
+| `heard_to` | TEXT | yes |  |  | Up to when the provider's own list of the calls made to this agent was gone through; NULL until it first is. |
+| `not_listed_since` | TEXT | yes |  |  | Since when that list could not be gone through; NULL while it can. |
 
 ## call_asks
 
@@ -862,6 +868,19 @@ Indexes:
 - `call_reviews_by_person`: on (`person_id`)
 - `call_reviews_in_turn`: unique on (`call_id`, `nth`), where `nth IS NOT NULL`
 
+## call_rules
+
+What ops set for the calls made to us: whom one is passed to, the number the assistant answers, and what it says while Care are away (ADR 0470).
+
+Made by `0338_calls_to_us.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `key` | TEXT | no |  | primary key |  |
+| `value` | TEXT | no |  |  |  |
+| `set_by` | TEXT | no |  |  |  |
+| `set_at` | TEXT | no |  |  |  |
+
 ## call_stops
 
 Each time someone asked us not to call them, which stands until they agree anew to be contacted, inside WhatsApp (ADR 0441).
@@ -967,62 +986,96 @@ Indexes:
 
 ## calls
 
-Each AI call a flow makes: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465).
+Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
-| `id` | TEXT | no |  | primary key | The step's made_id. A try is known to the provider as this, a dot, and which try it is. |
+| `id` | TEXT | no |  | primary key | The step's made_id, or our own for one made to us. A try is known to the provider as this, a dot, and which try it is. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
+| `made_to_us` | INTEGER | no | `0` |  | 1 for one they made to us, which is here only once it is over. |
 | `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | NULL once the run is no longer kept, as a call is with its client's chat, for as long as they are ours. |
-| `flow_id` | TEXT | no |  | → `flows.id` |  |
-| `flow_step` | TEXT | no |  |  |  |
-| `flow_version` | INTEGER | no |  |  | The version of the flow whose words it says. |
+| `flow_id` | TEXT | yes |  | → `flows.id` | The flow, its step, and the version whose words it says; NULL for one made to us. |
+| `flow_step` | TEXT | yes |  |  |  |
+| `flow_version` | INTEGER | yes |  |  | The version of the flow whose words it says. |
 | `state` | TEXT | no |  |  | due, or due again after a try nobody took; placing, claimed before the provider is asked; placed, until its result is read; ended; dropped, where it was never placed because it no longer could be. |
 | `tries` | INTEGER | no | `0` |  |  |
 | `tries_most` | INTEGER | no |  |  |  |
 | `due_at` | TEXT | no |  |  | When it may next be placed. |
-| `placed_at` | TEXT | yes |  |  | When the last try was claimed, and when the provider is next asked what became of it. |
+| `placed_at` | TEXT | yes |  |  | When the last try was claimed, or they called; and when the provider is next asked what became of it. |
 | `ask_at` | TEXT | yes |  |  |  |
 | `provider` | TEXT | yes |  |  |  |
 | `provider_call_id` | TEXT | yes |  |  |  |
-| `result` | TEXT | yes |  |  | What it came to; until the next try has come to something, what the last one did. |
+| `result` | TEXT | yes |  |  | What it came to; until the next try has come to something, what the last one did. hung_up: they called, and said nothing. |
 | `seconds` | INTEGER | yes |  |  | How long they spoke. |
 | `transcript` | TEXT | yes |  |  | What was said, as JSON: [{ who: assistant or person, said }]. |
 | `note` | TEXT | yes |  |  |  |
-| `answers` | TEXT | yes |  |  | What the step asked and they answered, as JSON by the question's key. One not here is not known. |
+| `answers` | TEXT | yes |  |  | What was asked and they answered, as JSON by the question's key. One not here is not known. |
 | `created_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  |  |
-| `number_left_at` | TEXT | yes |  |  | When the number a call's last try rang stopped being its person's, so that a wrong number is not rung again and the next one may be. Kept by the database, since a number changes in many places. NULL while the number is still theirs. |
-| `missed` | INTEGER | no | `0` |  | How many tries of a call nobody took on the last day it had one, and that day in India, for how many a person may have in a day across the flows. |
+| `number_left_at` | TEXT | yes |  |  | When the number a call's last try rang stopped being its person's. NULL while the number is still theirs. |
+| `missed` | INTEGER | no | `0` |  | How many tries of it nobody took on the last day it had one, and that day in India. |
 | `missed_on` | TEXT | yes |  |  |  |
 | `kind_id` | TEXT | yes |  |  | The kind of call a try went by, and the version its agent carried as it was placed; NULL where it needed no agent. |
 | `kind_version` | INTEGER | yes |  |  |  |
-| `scored` | TEXT | yes |  |  | As the provider first scored it, as JSON: { lines: [{ key, answer, why }], broken: [{ rule, why }] }, a rule by its place in its version's list. Never written over; NULL where none came. |
+| `scored` | TEXT | yes |  |  | As the provider first scored it, as JSON: { lines: [{ key, answer, why }], broken: [{ rule, why }] }. |
 | `score` | INTEGER | yes |  |  | The score that comes to, to 100; NULL where the call was not scored. |
 | `cost_cents` | REAL | yes |  |  | What its tries cost together, in US cents as the provider reports them. |
-| `judged` | TEXT | yes |  |  | How it stands, as first scored and then as reviews change it, as JSON: { lines: { key: answer }, broken: [rule] }. NULL where no score came and nobody gave one. |
+| `judged` | TEXT | yes |  |  | How it stands, as first scored and then as reviews change it, as JSON: { lines: { key: answer }, broken: [rule] }. |
 | `score_now` | INTEGER | yes |  |  |  |
 | `broken_now` | INTEGER | no | `0` |  | How many rules it broke, as it stands. |
 | `reviewed_by` | TEXT | yes |  |  | Who last agreed or changed it, and when; NULL while it waits for its team. |
 | `reviewed_at` | TEXT | yes |  |  |  |
 | `reviews` | INTEGER | no | `0` |  | How many times it was agreed with or changed: a review names the number it was made over. |
 | `first_placed_at` | TEXT | yes |  |  | When it was first placed, whatever its tries since: the week it counts in, kept as that try ends. NULL while the first is under way, where the provider took none of them, and for one placed by a release that does not keep it, which counts by its last try. |
+| `passed` | TEXT | yes |  |  | Whether Care took a call to us that was passed to them; NULL where it was not passed. |
+| `told_problem` | INTEGER | no | `0` |  | 1 where they told us, on a call to us, of something wrong with their hair patch. |
+| `settled_at` | TEXT | yes |  |  | When a call to us was read and kept, some time after it ended; NULL for one we placed. |
+| `call_back_at` | TEXT | yes |  |  | When Care are to call them about a call to us: when it ended, for no time that can be used. NULL where nothing was asked for, or a follow-up has it. |
 
 Indexes:
 
 - `calls_answered_not_known`: on (`ended_at`), where `state = 'ended' AND result = 'failed' AND seconds > 0`
-- `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND result = 'asked_for_person'`
+- `calls_asked_for_person`: on (`ended_at`), where `state = 'ended' AND (result = 'asked_for_person' OR call_back_at IS NOT NULL)`
 - `calls_by_kind`: on (`kind_id`, `null`), where `kind_id IS NOT NULL`
 - `calls_by_person`: on (`person_id`)
 - `calls_by_provider`: unique on (`provider`, `provider_call_id`), where `provider_call_id IS NOT NULL`
 - `calls_by_state`: on (`state`, `due_at`)
 - `calls_reviewed`: on (`reviewed_at`), where `reviewed_at IS NOT NULL`
 - `calls_to_review`: on (`kind_id`), where `reviewed_at IS NULL AND kind_id IS NOT NULL`
+- `calls_told_problem`: on (`ended_at`), where `told_problem = 1`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
 Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
+
+## calls_to_us
+
+Each call to us the calling provider told of, with the number it came from until it is over and read; then its ID alone, for some days, so that it is never kept twice (ADR 0470).
+
+Made by `0338_calls_to_us.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key | What its row in calls has too, where it is kept. |
+| `provider` | TEXT | no |  |  |  |
+| `provider_call_id` | TEXT | no |  |  |  |
+| `mobile_e164` | TEXT | yes |  |  | The number they called from; NULL where it was hidden, or one of our own, and once the call is settled. |
+| `let_go_by` | TEXT | yes |  | → `people.id` | Whose number it was as they called, once it is theirs no more; NULL while it still is, or was nobody's. |
+| `kind_version` | INTEGER | yes |  |  | The version of its kind the agent had as they called; NULL where none was live. |
+| `heard_at` | TEXT | no |  |  |  |
+| `ask_at` | TEXT | yes |  |  | When the provider is next asked what became of it; NULL once it is settled. |
+| `settled_at` | TEXT | yes |  |  |  |
+| `maybe_erased` | INTEGER | no | `0` |  | 1 where somebody was erased while no number was known for it, so that it may be theirs: it makes nobody new. Once it is settled, 1 only where it was left to Care, with nothing of what was said: for that, or as nobody could read it and no number was known, or it could not be written for days. |
+
+Indexes:
+
+- `calls_to_us_by_number`: on (`mobile_e164`), where `mobile_e164 IS NOT NULL`
+- `calls_to_us_left_to_care`: on (`settled_at`), where `maybe_erased = 1 AND settled_at IS NOT NULL`
+- `calls_to_us_let_go`: on (`let_go_by`), where `let_go_by IS NOT NULL`
+- `calls_to_us_settled`: on (`settled_at`), where `settled_at IS NOT NULL`
+- `calls_to_us_to_ask`: on (`ask_at`), where `ask_at IS NOT NULL`
+- A `UNIQUE` constraint: unique on (`provider`, `provider_call_id`)
 
 ## campaign_links
 
@@ -3697,7 +3750,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0328_flow_starts.sql`, `0330_call_asks.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0328_flow_starts.sql`, `0330_call_asks.sql`, `0338_calls_to_us.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3744,6 +3797,7 @@ Indexes:
 - `people_by_fsm_contact`: unique on (`fsm_contact_id`), where `fsm_contact_id IS NOT NULL`
 - `people_crm_contact_erasure_due`: on (`erased_at`), where `crm_contact_id IS NOT NULL AND crm_contact_erased_at IS NULL`
 - `people_crm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND crm_erased_at IS NULL`
+- `people_erased`: on (`erased_at`), where `erased_at IS NOT NULL AND merged_into IS NULL`
 - `people_files_to_erase`: on (`erased_at`), where `erased_at IS NOT NULL AND files_erased_at IS NULL`
 - `people_fsm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND fsm_contact_id IS NOT NULL AND fsm_erased_at IS NULL`
 - `people_merged`: on (`merged_into`), where `merged_into IS NOT NULL`
@@ -3751,7 +3805,7 @@ Indexes:
 - `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `call_asks_left_their_number`, `calls_left_their_number`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
+Triggers: `call_asks_left_their_number`, `calls_left_their_number`, `calls_to_us_number_changed`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
@@ -4578,7 +4632,7 @@ Made by `0297_ad_level.sql`.
 
 The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 
-Made by `0279_two_records_one_client.sql`.
+Made by `0279_two_records_one_client.sql`; changed by `0338_calls_to_us.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4589,6 +4643,8 @@ Made by `0279_two_records_one_client.sql`.
 Indexes:
 
 - `second_numbers_by_person`: on (`person_id`)
+
+Triggers: `calls_to_us_second_number_gone`.
 
 ## serviceable_pincodes
 

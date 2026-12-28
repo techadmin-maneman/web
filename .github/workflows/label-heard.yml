@@ -1,0 +1,22 @@
+# The reviewed label put on a pull request of this repository: its end starts auto-merge.yml, as the end of ci does.
+# GitHub starts no pull_request_target run in a public repository, so the label is heard here, by a run that may do
+# nothing, and what merges runs main's own files.
+name: label-heard
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  heard:
+    name: the reviewed label is on
+    if: >-
+      github.event.label.name == 'reviewed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say so
+        run: echo "The reviewed label is on. auto-merge.yml reads the rest."

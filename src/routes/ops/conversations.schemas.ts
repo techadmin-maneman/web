@@ -6,6 +6,7 @@ import { CHAT_PRESSES } from "../../config/whatsapp-menu.ts";
 import { PIECE_REPORTS } from "../../domain/care/chat-thread.ts";
 import { CLOSE_REASONS } from "../../domain/care/replies.ts";
 import { PRIORITY_REASONS } from "../../policy/message-alerts.ts";
+import { toldToUsFields } from "../schemas/calls-to-us.ts";
 
 export const ConversationSchema = z
   .object({
@@ -147,6 +148,10 @@ const ItemSchema = z
         read_at: z.union([z.iso.datetime(), z.null()]),
       })
       .strict(),
+    z
+      .object({ kind: z.literal("call_to_us"), id: z.uuid(), at: z.iso.datetime(), ...toldToUsFields })
+      .strict()
+      .openapi({ description: "A call they made to us, in its place among what was written." }),
   ])
   .openapi("ThreadItem");
 

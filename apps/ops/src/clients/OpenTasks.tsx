@@ -46,7 +46,7 @@ const keyOf = (open: Open): string => `${open.group}/${open.task.id}`;
 
 /** Settled by a call from this page, whose Timeline tells of the assistant's own: no way on leads anywhere else. */
 const calledFromHere = ({ facts }: Task): boolean =>
-  facts.group === "asked_for_person" || facts.group === "call_not_known";
+  facts.group === "asked_for_person" || facts.group === "told_problem" || facts.group === "call_not_known";
 
 interface StepsProps {
   readonly open: Open;

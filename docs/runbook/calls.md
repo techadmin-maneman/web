@@ -186,6 +186,16 @@ SELECT state, provider, COUNT(*) AS calls, MIN(placed_at) AS oldest FROM calls W
 - **`call_status_not_known` in Workers Logs:** Bolna gave a call a status we have no word for, and `status` holds it. The call is taken as still under way, is asked after again, and is never tried again meanwhile. Look the status up in Bolna's documentation, then add it to `UNDER_WAY` or `ENDED` in `src/providers/calling/bolna.ts`.
 - **Each ends as "Couldn’t connect" (`failed`):** the key, the agent or the balance was refused. The `call_refused` line holds the status Bolna answered with.
 
+## Calls made to us
+
+A call to us ([ADR 0470](../decisions/0470-calls-to-us.md)) has a row in `calls_to_us` until it is over and read, then one in `calls` where its person is known. The first row stays some days with no number in it, so no call is kept twice.
+
+A **Call not confirmed with no client** is one that may be an erased person's, so nothing of it is kept. The provider still has what was said on it: ask them to delete that call, by its `provider_call_id`, then close the task with **Mark done**:
+
+```sql
+SELECT provider_call_id, settled_at FROM calls_to_us WHERE maybe_erased = 1 AND settled_at IS NOT NULL ORDER BY settled_at;
+```
+
 ## Changing the provider
 
 Write its file in `src/providers/calling/`, add its name to the factory in `index.ts`, and add it to `LINES` in `test/worker/calls/two-providers.ts`, so the same tests run on it. The script, the hours, the results and the answers stay as they are. A call still open with the old provider is not read from the new one, and becomes a **Call not confirmed** task. To avoid those, switch once no call is open (the query above finds none).

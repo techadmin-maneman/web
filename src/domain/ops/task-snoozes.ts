@@ -1,8 +1,10 @@
 // A task snoozed on Tasks (docs/decisions/0303-snoozing-a-task.md): off the board until a moment, or until it is
 // unsnoozed, then back as it was.
 // Kept to the task it was set on: its group, its row's id, its episode and the moment it started waiting as the board
-// read it, so a new task about the same row, a chat the client wrote to again, is not snoozed.
+// read it, so a new task about the same row, a chat the client wrote to again, is not snoozed; nor is one they called
+// about again since.
 
+import { askedAgainSql } from "../care/chat-tasks.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import type { TaskKey } from "./task-owners.ts";
 
@@ -64,7 +66,10 @@ export interface Asleep {
 /** The tasks snoozed until after now, by their keys. */
 export async function snoozedNow(db: D1Database, now: Date): Promise<ReadonlyMap<string, Asleep>> {
   const { results } = await db
-    .prepare("SELECT task_group, subject_id, episode, task_since, until, snoozed_by FROM task_snoozes WHERE until > ?1")
+    .prepare(
+      `SELECT task_group, subject_id, episode, task_since, until, snoozed_by FROM task_snoozes s
+       WHERE s.until > ?1 AND NOT (${askedAgainSql("s")})`,
+    )
     .bind(now.toISOString())
     .all<{
       task_group: string;

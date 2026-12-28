@@ -53,7 +53,7 @@ export const LeadSchema = z
       .union([
         z
           .object({
-            kind: z.enum(["contact", "wrote", "replied"]),
+            kind: z.enum(["contact", "wrote", "called", "replied"]),
             at,
             way: z.union([z.enum(CONTACT_WAYS), z.null()]),
             outcome: z.union([z.enum(CONTACT_OUTCOMES), z.null()]),

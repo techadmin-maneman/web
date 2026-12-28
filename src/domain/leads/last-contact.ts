@@ -3,21 +3,23 @@
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import { lastRepliedSql, lastWroteSql } from "./lead-steps.ts";
 
-/** A contact logged, a message of theirs, or a reply of ours. */
+/** A contact logged, a message or a call of theirs, or a reply of ours. */
 export type LastContact =
   | { readonly kind: "contact"; readonly at: string; readonly way: ContactWay; readonly outcome: ContactOutcome }
-  | { readonly kind: "wrote" | "replied"; readonly at: string };
+  | { readonly kind: "wrote" | "called" | "replied"; readonly at: string };
 
 /** What `lastOf` reads, as columns of a query over the column naming the person. */
 export const lastContactColumns = (person: string): string => `(SELECT
       json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
        WHERE k.person_id = ${person} ORDER BY k.at DESC LIMIT 1) AS contact,
-    ${lastWroteSql(person)} AS wrote_at, ${lastRepliedSql(person)} AS replied_at`;
+    ${lastWroteSql(person)} AS wrote_at, ${lastRepliedSql(person)} AS replied_at,
+    (SELECT MAX(c.placed_at) FROM calls c WHERE c.person_id = ${person} AND c.made_to_us = 1) AS called_at`;
 
 export interface LastContactRow {
   readonly contact: string | null;
   readonly wrote_at: string | null;
   readonly replied_at: string | null;
+  readonly called_at: string | null;
 }
 
 /** The latest of `all`; null for none. */
@@ -30,6 +32,7 @@ export function lastOf(row: LastContactRow): LastContact | null {
   return latestOf<LastContact>([
     ...(contact === null ? [] : [{ kind: "contact" as const, ...contact }]),
     ...(row.wrote_at === null ? [] : [{ kind: "wrote" as const, at: row.wrote_at }]),
+    ...(row.called_at === null ? [] : [{ kind: "called" as const, at: row.called_at }]),
     ...(row.replied_at === null ? [] : [{ kind: "replied" as const, at: row.replied_at }]),
   ]);
 }

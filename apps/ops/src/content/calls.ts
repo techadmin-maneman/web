@@ -123,6 +123,7 @@ export const calls = {
     missing: "This call isn’t here any more.",
     badges: { rule_broken: "Rule broken", low: "Low", reviewed: "Reviewed" },
     cameTo: timeline.call.cameTo,
+    toUs: timeline.callToUs.cameTo,
     /** Who spoke for us, on a call with no voice chosen. */
     assistant: timeline.call.assistant,
     place: (nth: number, all: number) => keptWhole(`${String(nth)} of ${String(all)}`),

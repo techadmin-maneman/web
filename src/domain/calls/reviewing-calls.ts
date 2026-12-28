@@ -26,6 +26,7 @@ import { ITS_OWN } from "../flows/drafts.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
 import { versionShapes } from "./call-kinds.ts";
 import { answeredSql, callSeenSql, lowBelowSql, type TeamSeen } from "./calls-counted.ts";
+import { cameToUs, cameToUsSql, type CameToUsRow } from "./told-of-calls.ts";
 
 /** The most the list gives; `waiting` counts them all. */
 const LISTED = 200;
@@ -39,20 +40,21 @@ type Unscored = (typeof UNSCORED)[number];
 type Row = Pick<
   Rows["calls"],
   | ("id" | "person_id" | "seconds" | "note" | "scored" | "judged" | "score" | "score_now" | "broken_now")
-  | ("reviewed_by" | "reviewed_at" | "reviews")
-> & {
-  readonly result: CallResult;
-  readonly at: string;
-  readonly kind_id: string;
-  readonly kind_version: number;
-  readonly kind: string;
-  readonly team: Team;
-  readonly person: string;
-  readonly mobile: string | null;
-};
+  | ("reviewed_by" | "reviewed_at" | "reviews" | "made_to_us")
+> &
+  CameToUsRow & {
+    readonly result: CallResult;
+    readonly at: string;
+    readonly kind_id: string;
+    readonly kind_version: number;
+    readonly kind: string;
+    readonly team: Team;
+    readonly person: string;
+    readonly mobile: string | null;
+  };
 
 const FIELDS = `c.id, c.person_id, c.seconds, c.note, c.scored, c.judged, c.score, c.score_now, c.broken_now,
-  c.reviewed_by, c.reviewed_at, c.reviews, c.result, c.placed_at AS at, c.kind_id, c.kind_version,
+  c.reviewed_by, c.reviewed_at, c.reviews, c.result, c.made_to_us, ${cameToUsSql("c")}, c.placed_at AS at, c.kind_id, c.kind_version,
   k.name AS kind, k.team, p.name AS person, p.mobile_e164 AS mobile`;
 /** The calls a team has to review or did, of those bound at ?1 (TeamSeen, as JSON). */
 const REVIEWABLE = `calls c JOIN call_kinds k ON k.id = c.kind_id JOIN people p ON p.id = c.person_id
@@ -207,6 +209,7 @@ export async function callToReview(
   const brokenFirst = (first?.broken ?? []).map(({ rule }) => rule);
   return {
     ...{ ...listed(row, shape), kind_id: row.kind_id, team: row.team, result: row.result },
+    to_us: row.made_to_us === 1 ? cameToUs(row) : null,
     ...{ low_below: shape.low_below, voice: shape.voice, reviews: row.reviews, mine: reached?.results.length === 1 },
     turns: JSON.parse(transcript ?? "[]") as Turn[],
     found: shape.finds.map(({ key, name, type }) => ({ name, type, answer: given[key] ?? null })),
