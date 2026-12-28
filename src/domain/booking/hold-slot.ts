@@ -338,10 +338,10 @@ function holdRow(
  * Holds the start the client chose, or the best start in their window, with whoever it costs least
  * (./start-offers.ts, src/policy/allotment.ts), never the technician who took the client's visit just before or just
  * after it (src/domain/booking/technician-rotation.ts), but for the technician at the door booking it there. Where
- * Google is on, the drives either side are checked first.
- * Holds nobody is paying for are let go first. A start only a draft's move makes room for is held with that move
- * (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo booked at once and they have one by now, or
- * the visit a call moves is not as it was seen. The hold waits `holdSeconds` for payment, and keeps its time for `graceSeconds` after, both as ops set them when it is made.
+ * Google is on, the drives either side are checked first. Holds nobody is paying for are let go first. A start only a draft's
+ * move makes room for is held with that move (./make-room.ts). Null when nobody is free, the day is blacked out, it is a demo
+ * booked at once and they have one by now, or the visit a call moves is not as it was seen.
+ * The hold waits `holdSeconds` for payment, and keeps its time for `graceSeconds` after, both as ops set them when it is made.
  */
 export async function holdSlot({
   db,
@@ -367,8 +367,7 @@ export async function holdSlot({
     reading,
   ]);
 
-  const at = now.toISOString();
-  const expiresAt = new Date(now.getTime() + holdSeconds * 1000).toISOString();
+  const [at, expiresAt] = [now.toISOString(), new Date(now.getTime() + holdSeconds * 1000).toISOString()];
   const roadFits = await roadCheck(db, { input, now, inputs, drives: drives ?? null, candidates });
   for (const { technician, time, startsAt, revision, room } of candidates) {
     if (!(await roadFits(technician.id, time, room))) continue;
