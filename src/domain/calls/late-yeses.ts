@@ -2,6 +2,8 @@
 // answer could wait no longer. It is kept as it is told, before anything else can fail, and Care are told of one that cannot be.
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { HOUR_MS } from "../../lib/durations.ts";
+import { personOfNumberSql, standingRecordSql } from "../../lib/second-numbers.ts";
 import { within } from "../../lib/within.ts";
 import type { Logger } from "../../log.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
@@ -69,6 +71,26 @@ export const letGoOfTold = (db: D1Database): D1PreparedStatement =>
     `DELETE FROM late_yeses WHERE EXISTS (SELECT 1 FROM calls_to_us h WHERE h.id = call_id AND h.settled_at IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = call_id) AND ${toldOf("call_id")}`,
   );
+
+/** How long a call to us may go unsettled before what was said yes to on it is Care's all the same. */
+export const UNSETTLED_FOR_MS = HOUR_MS;
+
+/** Whose the call to us `h` is while it is not settled: the record its number was let go by, else the one that has it. */
+export const heardFromSql = (h: string): string =>
+  `IIF(${h}.let_go_by IS NULL, ${personOfNumberSql(`${h}.mobile_e164`)}, ${standingRecordSql(`${h}.let_go_by`)})`;
+
+/** Tells Care, once, of each on a call to us that nobody's record has: settled on nobody, or an hour on with nobody known. */
+export async function tellOfNobodys(db: D1Database, alertOnce: AlertOnce, now: Date): Promise<void> {
+  const { results } = await db
+    .prepare(
+      `SELECT y.call_id AS id FROM late_yeses y JOIN calls_to_us h ON h.id = y.call_id
+       WHERE NOT EXISTS (SELECT 1 FROM calls c WHERE c.id = y.call_id) AND NOT ${toldOf("y.call_id")}
+         AND (h.settled_at IS NOT NULL OR y.asked_at <= ?1 AND ${heardFromSql("h")} IS NULL)`,
+    )
+    .bind(new Date(now.getTime() - UNSETTLED_FOR_MS).toISOString())
+    .all<{ id: string }>();
+  for (const { id } of results) await alertOnce({ key: callNotKept(id), message: ALERT_WORDS.call_yes_not_kept() });
+}
 
 interface Keeping {
   readonly db: D1Database;

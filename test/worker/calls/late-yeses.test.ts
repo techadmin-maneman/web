@@ -4,7 +4,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { letGoOfCalls } from "../../../src/domain/calls/calls-heard.ts";
-import { callNotKept, keepLateYes, type KnownOfIt } from "../../../src/domain/calls/late-yeses.ts";
+import { callNotKept, keepLateYes, tellOfNobodys, type KnownOfIt } from "../../../src/domain/calls/late-yeses.ts";
+import { createAlertOnce } from "../../../src/domain/platform/alerts.ts";
 import { eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
 import { fakeDependencies, fakeQueue } from "../basics.ts";
@@ -13,7 +14,7 @@ import { savedAddress } from "../helpers.ts";
 import { asksWith, FRIDAY, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
 import { heldAt } from "./slow-database.ts";
-import { NOW, PERSON, run } from "./someone-to-call.ts";
+import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
 const [FRIDAY_AT, SATURDAY_AT] = ["2026-10-09T06:00:00.000Z", "2026-10-10T06:00:00.000Z"];
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
@@ -152,7 +153,7 @@ describe("keeping it", () => {
   it("brings back none taken out while the work went on", async () => {
     const { promise, resolve } = Promise.withResolvers<undefined>();
     const known: KnownOfIt = {};
-    const kept = keeps(env.DB, known, promise as unknown as Promise<void>);
+    const kept = keeps(env.DB, known, promise);
     await expect.poll(rows).toHaveLength(1);
     await run("DELETE FROM late_yeses");
     known.isTaken = true;
@@ -188,4 +189,31 @@ it("is let go of once its call is settled on nobody and Care were told, and not 
     id: string;
   }>();
   expect(results.map(({ id }) => id)).toEqual(["open", "untold"]);
+});
+
+it("is told of once where nobody's record has its call: settled on nobody, or not settled an hour on", async () => {
+  await run(
+    `INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at, settled_at, mobile_e164) VALUES
+       ('nobodys', 'bolna', 'a', ?1, ?1, NULL), ('unsettled', 'bolna', 'b', ?1, NULL, '+919000000417'),
+       ('theirs', 'bolna', 'c', ?1, NULL, ?2)`,
+    ...[NOW.toISOString(), MOBILE],
+  );
+  await run(
+    `INSERT INTO late_yeses (call_id, what, starts_at, asked_at) SELECT id, 'demo', ?1, ?2 FROM calls_to_us`,
+    ...[FRIDAY_AT, NOW.toISOString()],
+  );
+  const told: string[] = [];
+  const tellAt = async (seconds: number) => {
+    told.length = 0;
+    const alert = (text: string) => Promise.resolve(told.push(text) > 0);
+    const deps = { db: env.DB, alert, now: () => at(seconds), environment: "dev", log: createLogger() } as const;
+    await tellOfNobodys(env.DB, createAlertOnce(deps), at(seconds));
+    const { results } = await env.DB.prepare("SELECT key FROM alerts ORDER BY key").all<{ key: string }>();
+    return [told.length, results.map(({ key }) => key)];
+  };
+  expect(await tellAt(60)).toEqual([1, [callNotKept("nobodys")]]);
+  await run("UPDATE alerts SET resolved_at = ?1", at(90).toISOString());
+  expect(await tellAt(3599)).toEqual([0, [callNotKept("nobodys")]]);
+  expect(await tellAt(3600)).toEqual([1, [callNotKept("nobodys"), callNotKept("unsettled")]]);
+  expect(await tellAt(3660)).toEqual([0, [callNotKept("nobodys"), callNotKept("unsettled")]]);
 });
