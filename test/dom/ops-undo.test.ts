@@ -540,12 +540,14 @@ describe("why a client is not going ahead", () => {
   });
 
   it("goes under a new key for another reason, and under its own for the same one again", async () => {
-    const real = globalThis.fetch;
     const keys: (string | null)[] = [];
-    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
-      keys.push(new Headers(init.headers).get("Idempotency-Key"));
-      return Promise.reject(new TypeError("lost"));
-    });
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", (_url, init) => {
+        keys.push(new Headers(init.headers).get("Idempotency-Key"));
+        return Promise.reject(new TypeError("lost"));
+      }),
+    );
     await show(
       createElement(LostReason, {
         visit,
@@ -558,7 +560,6 @@ describe("why a client is not going ahead", () => {
       type(0, reason);
       await press(EDITING.save);
     }
-    vi.stubGlobal("fetch", real);
     const [first, again, , last] = keys;
     expect([keys.length, again === first, last === first]).toEqual([4, true, false]);
   });
