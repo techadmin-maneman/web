@@ -51,7 +51,7 @@ it.each(Array.from({ length: 24 }, (_none, seed) => seed + 1))(
     const visits: { id: string; start: string; isOff: boolean }[] = [];
     /** When anything else was done that ends the task: a visit called off, its start changed by ops, a call that reached them. */
     const done: number[] = [];
-    const landing: { readonly yes?: Yes; readonly land: () => Promise<void> }[] = [];
+    const landing: { readonly yes?: Yes; readonly land: () => Promise<unknown> }[] = [];
 
     const says = (yes: Yes) => ({
       yes,
