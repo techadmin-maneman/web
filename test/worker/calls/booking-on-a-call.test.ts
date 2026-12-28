@@ -230,7 +230,7 @@ describe("a no to messages", () => {
     const reference = await rings(from);
     const no = { name: "Vikram", messages: false };
     expect(await books(reference, no)).toMatchObject({ answer: "booked", messages: "no" });
-    await books(reference, no);
+    await books(reference, no, { now: new Date(NOW.getTime() + 1000) });
     expect(await agreed()).toEqual([NO, NO]);
     expect(await count("audit_log WHERE action = 'consent.switch'")).toBe(2);
   });

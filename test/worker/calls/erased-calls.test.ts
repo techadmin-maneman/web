@@ -85,15 +85,16 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
     await heard("second", "+919810000072");
     await heard("another", "+919810000073");
     await heard("hidden", null);
+    await env.DB.prepare("UPDATE calls_to_us SET no_messages_at = ?1").bind(at).run();
     expect(await erase(provider)).not.toBeNull();
     const { results } = await env.DB.prepare(
-      "SELECT id, mobile_e164, ask_at, settled_at, maybe_erased FROM calls_to_us ORDER BY id",
+      "SELECT id, mobile_e164, ask_at, settled_at, maybe_erased, no_messages_at AS said FROM calls_to_us ORDER BY id",
     ).all();
     expect(results).toEqual([
-      { id: "another", mobile_e164: "+919810000073", ask_at: at, settled_at: null, maybe_erased: 0 },
-      { id: "first", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0 },
-      { id: "hidden", mobile_e164: null, ask_at: at, settled_at: null, maybe_erased: 1 },
-      { id: "second", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0 },
+      { id: "another", mobile_e164: "+919810000073", ask_at: at, settled_at: null, maybe_erased: 0, said: at },
+      { id: "first", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0, said: null },
+      { id: "hidden", mobile_e164: null, ask_at: at, settled_at: null, maybe_erased: 1, said: at },
+      { id: "second", mobile_e164: null, ask_at: null, settled_at: at, maybe_erased: 0, said: null },
     ]);
     const left = await env.DB.prepare("SELECT calls FROM erasure_follow_ups WHERE person_id = ?1")
       .bind(PERSON)
@@ -117,8 +118,8 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
       ["of-merged", MERGED],
     ] as const)
       await env.DB.prepare(
-        `INSERT INTO calls_to_us (id, provider, provider_call_id, mobile_e164, let_go_by, heard_at, ask_at)
-         VALUES (?1, ?2, ?1, '+919810000075', ?3, ?4, ?4)`,
+        `INSERT INTO calls_to_us (id, provider, provider_call_id, mobile_e164, let_go_by, heard_at, ask_at, no_messages_at)
+         VALUES (?1, ?2, ?1, '+919810000075', ?3, ?4, ?4, ?4)`,
       )
         .bind(id, provider.name, letGoBy, at)
         .run();
@@ -131,7 +132,7 @@ describe.each(LINES)("someone erased, called by %s", (_name, make) => {
       `${provider.name} of-merged`,
     ]);
     const { results } = await env.DB.prepare(
-      "SELECT id FROM calls_to_us WHERE settled_at IS NULL OR let_go_by IS NOT NULL",
+      "SELECT id FROM calls_to_us WHERE settled_at IS NULL OR let_go_by IS NOT NULL OR no_messages_at IS NOT NULL",
     ).all();
     expect(results).toEqual([]);
   });

@@ -82,8 +82,10 @@ it.each(Array.from({ length: 16 }, (_, seed) => seed + 1))(
       ...{ reference: pick(references), day: pick([TUESDAY, FRIDAY]), time: pick(["11:30", "15:00"]) },
       ...{ pincode: SERVED, name: "Vikram", messages: pick([true, false, null]) },
     });
+    let asks = 0;
     const ask = async (asked: ReturnType<typeof asksFor>): Promise<Answer> => {
-      const { body } = await asksWith("demo", JSON.stringify(asked));
+      asks += 1;
+      const { body } = await asksWith("demo", JSON.stringify(asked), { now: new Date(NOW.getTime() + asks * 100) });
       said.add(body.answer);
       return body;
     };

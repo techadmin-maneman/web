@@ -314,8 +314,8 @@ const UNPLANNED = [
     file: "src/domain/no-shows/ruling-claims.ts",
     source: "SELECT 1 FROM ${ruled.table} WHERE id = ?6 AND ruling_id = ?7",
   },
-  // The person's latest consent for the purpose, by consents_by_person.
-  { file: "src/domain/privacy/consents.ts", source: "${ruleCondition(answer.rule, person)}" },
+  // The person's latest consent for the purpose, by consents_by_person; the person, the call and their stops by index too.
+  { file: "src/domain/privacy/consents.ts", source: "${ruleCondition(answer.rule, person, givenAt)}" },
   // A client's versions, by hair_profiles_by_person; a version written, by its key, the client found by theirs.
   { file: "src/domain/clients/hair-profiles.ts", source: 'latestIdQuery("?1")' },
   { file: "src/domain/clients/hair-profiles.ts", source: "UPDATE hair_profiles SET ${blanked} WHERE person_id = ?1" },

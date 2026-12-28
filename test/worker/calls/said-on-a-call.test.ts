@@ -15,7 +15,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aConsent } from "../fixtures/index.ts";
-import { fakeDependencies, LOCAL_CONFIG } from "../helpers.ts";
+import { fakeDependencies, LOCAL_CONFIG } from "../basics.ts";
 import { merge } from "../merging/merged.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 import { asksWith, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";

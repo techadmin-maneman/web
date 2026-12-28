@@ -9425,6 +9425,20 @@
    "added": "2026-12-28",
    "ref": "test/worker/calls/booking-on-a-call.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M789",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a word that can land out of turn (a yes and a no in requests that overlap): each kept as its own row, dated as its request came in before anything is awaited, with no rule that skips it for what stands; and one said before there is a record, read in every batch that may have a message go",
+   "source": "55b round 3, logic and security FAIL",
+   "added": "2026-12-28",
+   "ref": "test/worker/calls/said-on-a-call.test.ts",
+   "automate": "test"
   }
  ]
 }
