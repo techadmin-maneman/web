@@ -117,6 +117,7 @@ function ConditionRow({ page: { flow, tree, editing }, step, at }: RowProps) {
           {path !== undefined && <span className={styles.sub}>{pathLine(flow, path)}</span>}
         </>
       }
+      now={pathWords(flow, step, when)}
       start={() => when.map(keyOf)}
       save={async (draft) => {
         if (draft.includes("")) return words.add.is;

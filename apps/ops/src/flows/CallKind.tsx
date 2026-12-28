@@ -72,6 +72,7 @@ export function CallKindRow({
         mayChange={keep !== null && kinds.length > 0}
         value={kind?.id ?? ""}
         shown={kind === undefined ? copy.kind.none : <KindLink kind={kind} />}
+        now={kind?.name ?? copy.kind.none}
         choices={kind === undefined ? [["", editing.choose], ...choices] : choices}
         save={save}
       />

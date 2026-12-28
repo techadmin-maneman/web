@@ -129,12 +129,12 @@ function StartRow({ page: { flow, editing }, flows, at }: StartsProps & { readon
           {line !== undefined && <span className={styles.sub}>{line}</span>}
         </>
       }
+      now={`${startName(event)}, ${lower(oftenWords(start))}`}
       start={() => draftOf(start)}
-      save={async (draft) => {
-        const { event: chosen } = draft.start;
+      save={async ({ start: { event: chosen }, often }) => {
         if (chosen === null) return copy.wrong.starts;
-        if (editing === null || (chosen === event && draft.often === start.often)) return null;
-        const now = startChanged(definition, at, { event: chosen, often: draft.often });
+        if (editing === null || (chosen === event && often === start.often)) return null;
+        const now = startChanged(definition, at, { event: chosen, often });
         return refusedStart(editing, definition, now) ?? editing.keep(now);
       }}
     >
