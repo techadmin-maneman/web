@@ -15,6 +15,7 @@ import form from "@maneman/ui/forms.module.css";
 import { cities as words } from "../content/cities.ts";
 import { useAccess } from "../lib/access.ts";
 import { citiesApi } from "./cities-api.ts";
+import type { KeptCity } from "./kept-city.ts";
 import type { Cities, City, CityRuleName } from "./types.ts";
 import styles from "./cities.module.css";
 import { isOn, useSwitchOff } from "./SwitchOff.tsx";
@@ -39,7 +40,8 @@ interface Props {
   readonly cities: Cities;
   /** Reads the page again, so a value kept shows as it now stands. */
   readonly reread: () => Promise<void>;
-  readonly onRenamed: (from: string, to: string) => void;
+  /** Puts what the API kept on the page, by the name it was sent under. */
+  readonly onKept: (was: string, city: KeptCity) => void;
   readonly onDeleted: () => void;
 }
 
@@ -129,13 +131,13 @@ const ROWS = {
 } as const;
 
 /** What a row's Save sends, how each is put back, and the question asked before a city is switched off. */
-function useCityWrites({ city, reread, onRenamed }: Props) {
+function useCityWrites({ city, reread, onKept }: Props) {
   const named = useRef(city.name);
   const put = async (name: string, fields: Fields) => {
     const answer = await citiesApi.changeCity(name, fields);
     if (!answer.ok) return errorText(copy.errors, answer);
     named.current = answer.body.city.name;
-    if (named.current !== name) onRenamed(name, named.current);
+    onKept(name, answer.body.city);
     await reread();
     return null;
   };

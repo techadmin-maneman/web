@@ -8,7 +8,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { ReadLines } from "@maneman/ui/RecordRows";
-import { SettingPairs } from "@maneman/ui/ValueRow";
+import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Failed, PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";

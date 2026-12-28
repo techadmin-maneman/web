@@ -5,7 +5,8 @@
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
+import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";

@@ -10,6 +10,7 @@ import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
 import { Messages } from "../../packages/ui/Messages.tsx";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
 import { say, saidNow } from "../../packages/ui/say.ts";
 import { changed, CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
@@ -59,6 +60,8 @@ const row = ({ mayChange = true, isNew = false, opened = false, undo }: Shown) =
       }),
   });
 
+const undoes = oneUndo((undo) => undo());
+
 /** The row, in a drawer unless said to stand on a page. */
 function show(given: Shown = {}) {
   const inside = given.isGone === true ? null : row(given);
@@ -67,7 +70,7 @@ function show(given: Shown = {}) {
   };
   act(() => {
     root.render([
-      createElement(Messages, { key: "messages" }),
+      createElement(Messages, { key: "messages", undoes }),
       given.onPage === true
         ? createElement("div", { key: "page" }, inside)
         : createElement(Drawer, {

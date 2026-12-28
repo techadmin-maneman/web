@@ -79,12 +79,12 @@ function AddPoint({ onAdded }: { readonly onAdded: () => Promise<void> }) {
 
 /** A check renamed or switched on or off from its record's row, then the list read again; the words of a refusal. */
 async function saveQcPoint(
-  { point, reread }: { readonly point: QcPoint; readonly reread: () => Promise<void> },
+  { point, onKept }: { readonly point: QcPoint; readonly onKept: (point: QcPoint) => Promise<void> },
   change: Partial<{ name: string; checked: boolean }>,
 ): Promise<string | null> {
   const answer = await qcPointsApi.change(point.id, { name: point.name, checked: point.checked, ...change });
   if (!answer.ok) return errorText(copy.errors, answer);
-  await reread();
+  await onKept(answer.body);
   return null;
 }
 
@@ -92,8 +92,8 @@ async function saveQcPoint(
 function PointRecord(props: {
   readonly point: QcPoint;
   readonly mayChange: boolean;
-  /** Reads the list again, so the record and its row show what was saved. */
-  readonly reread: () => Promise<void>;
+  /** Shows the check as the API kept it, as the next change sends it whole, and reads the list again. */
+  readonly onKept: (point: QcPoint) => Promise<void>;
   readonly onDeleted: () => void;
 }) {
   const { point, mayChange } = props;
@@ -190,7 +190,7 @@ function PointsTable(props: {
 
 /** Each check, in order, with whether it is made; a row opens its record. */
 export function QcPoints() {
-  const { loaded, reread, retry } = useLiveLoad(qcPointsApi.points, EVERY_MS);
+  const { loaded, reread, retry, answered } = useLiveLoad(qcPointsApi.points, EVERY_MS);
   const access = useAccess();
   const [opened, setOpened] = useState<string | null>(null);
   const [said, say] = useSaid();
@@ -239,7 +239,10 @@ export function QcPoints() {
           <PointRecord
             point={open}
             mayChange={access.mayCall("PATCH /api/qc-points/{id}")}
-            reread={reread}
+            onKept={(kept) => {
+              answered((now) => ({ points: now.points.map((each) => (each.id === kept.id ? kept : each)) }));
+              return reread();
+            }}
             onDeleted={() => {
               setOpened(null);
               say(copy.deleted);

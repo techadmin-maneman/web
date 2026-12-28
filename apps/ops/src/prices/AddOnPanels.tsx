@@ -10,7 +10,7 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { Checkbox, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
-import { SettingPairs } from "@maneman/ui/ValueRow";
+import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { errorText } from "@maneman/web-kit/refusal";
 import { ADD_ON_VISITS, addOnItem, type AddOnVisit } from "@rules/policy/add-ons.ts";

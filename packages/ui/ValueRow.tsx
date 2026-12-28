@@ -4,9 +4,7 @@
 //   <ValueRow kind="money" label={copy.cost} paise={tool.cost_paise} mayChange={mayChange} save={saveCost} />
 
 import { rupees, rupeesTyped } from "@maneman/web-kit/money";
-import { useContext, type ReactNode } from "react";
-import { classes } from "./classes.ts";
-import { InDrawer } from "./Drawer.tsx";
+import type { ReactNode } from "react";
 import { EditableRow, type HANDED_ON, type Undo } from "./EditableRow.tsx";
 import { NumberInput, Select, TextArea, TextInput, type FieldControl } from "./Field.tsx";
 import styles from "./value-row.module.css";
@@ -138,22 +136,4 @@ export function figureOrNone(typed: string): number | null | undefined {
   const text = typed.trim();
   if (text === "") return null;
   return /^\d{1,6}$/.test(text) ? Number(text) : undefined;
-}
-
-/** A rule's rows: one to a line on a page; in a drawer two to a row at a desk, and one beneath another short of it. */
-export function SettingPairs(props: {
-  readonly label?: string;
-  readonly className?: string | undefined;
-  readonly children: ReactNode;
-}) {
-  const inDrawer = useContext(InDrawer);
-  return (
-    <div
-      className={classes(inDrawer ? styles.inPairs : styles.toALine, props.className)}
-      role={props.label === undefined ? undefined : "group"}
-      aria-label={props.label}
-    >
-      {props.children}
-    </div>
-  );
 }

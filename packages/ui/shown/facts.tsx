@@ -4,12 +4,13 @@ import { VERBS } from "@maneman/brand/action-icons";
 import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
 import { DescriptionLine, DescriptionList, Fact } from "../DescriptionList.tsx";
-import { EditableRow } from "../EditableRow.tsx";
+import { EditableRow, OpenRow } from "../EditableRow.tsx";
 import { TextField, TextInput } from "../Field.tsx";
 import { FigureGrid } from "../FigureGrid.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { ReadLines, ReadRow } from "../RecordRows.tsx";
-import { SettingPairs, ValueRow } from "../ValueRow.tsx";
+import { SettingPairs } from "../SettingsLayout.tsx";
+import { ValueRow } from "../ValueRow.tsx";
 import { FACTS, LISTS } from "./page-words.ts";
 import {
   Kept,
@@ -81,6 +82,7 @@ const IN_PANELS = [
   "DescriptionList",
   "FigureGrid",
   "EditableRow",
+  "OpenRow",
   "ValueRow",
   "ReadRow",
   "SettingPairs",
@@ -137,6 +139,18 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   opening("EditableRow", "Being changed", "edit-step", () => price(true)),
+  ...shown("OpenRow", [
+    ...touched(() =>
+      inPairs(<OpenRow mayChange label={FIELDS.every} value={FACTS.every} words={FACTS.editing} onOpen={nothing} />),
+    ),
+    [
+      STATES.viewOnly,
+      () =>
+        inPairs(
+          <OpenRow mayChange={false} label={FIELDS.every} value={FACTS.every} words={FACTS.editing} onOpen={nothing} />,
+        ),
+    ],
+  ]),
   ...shown("ValueRow", [
     [
       STATES.rest,

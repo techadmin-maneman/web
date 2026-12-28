@@ -78,8 +78,6 @@ interface EditableRowProps<Draft> {
   readonly children: (control: FieldControl, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
   /** What the figure counts, in its box: "minutes". */
   readonly unit?: string | undefined;
-  /** Its box is a search, whose step has room on a phone for what it finds. */
-  readonly tall?: boolean;
   /** The row's id, which a link to it names. */
   readonly id?: string | undefined;
   /** Opened already, its box holding `start`: as a line opens on an earlier wording chosen from its history. */
@@ -285,7 +283,7 @@ function useWaysOut(form: RefObject<HTMLFormElement | null>, close: () => void) 
 
 /** The step: the value's box, why a change was refused, the value now, and Cancel and Save at its foot. */
 function EditStep<Draft>(
-  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "tall" | "children"> & {
+  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "children"> & {
     readonly now: ReactNode;
     readonly draft: Draft;
     readonly row: ReturnType<typeof useEditing<Draft>>;
@@ -312,7 +310,7 @@ function EditStep<Draft>(
     "aria-invalid": refusal === null ? undefined : true,
   };
   return (
-    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy} tall={props.tall}>
+    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy}>
       <form
         id={ids.form}
         ref={form}
@@ -377,18 +375,34 @@ export function EditableRow<Draft>(props: EditableRowProps<Draft>) {
       />
       {/* One already open keeps what is typed in it though the value may no longer be changed: it then has Cancel alone. */}
       {row.step !== null && (
-        <EditStep
-          label={label}
-          words={words}
-          unit={props.unit}
-          tall={props.tall}
-          now={now}
-          draft={row.step.draft}
-          row={row}
-        >
+        <EditStep label={label} words={words} unit={props.unit} now={now} draft={row.step.draft} row={row}>
           {props.children}
         </EditStep>
       )}
     </>
+  );
+}
+
+/**
+ * A value changed somewhere bigger than its row, as an address in a drawer: it reads, and opens from its Change, as an
+ * EditableRow's does, so every row of a record is changed the one way.
+ */
+export function OpenRow(props: {
+  readonly label: string;
+  readonly value: ReactNode;
+  readonly words: EditingWords;
+  readonly mayChange: boolean;
+  readonly onOpen: () => void;
+  /** The row's own id, for what gives the keyboard back to it. */
+  readonly id?: string | undefined;
+}) {
+  return (
+    <ReadingRow
+      label={props.label}
+      value={props.value}
+      words={props.words}
+      onOpen={props.mayChange ? props.onOpen : null}
+      id={props.id}
+    />
   );
 }

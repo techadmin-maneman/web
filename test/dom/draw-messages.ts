@@ -1,13 +1,14 @@
 // The messages a screen says (packages/ui/say.ts), drawn on the page as each app draws them, so that a test of one
 // screen can read what it said.
 
-import { act, createElement } from "react";
+import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach } from "vitest";
 import { Messages } from "../../packages/ui/Messages.tsx";
 import { forgetSaid } from "../../packages/ui/say.ts";
 
-export function drawMessages(): void {
+/** `undoes` where the test presses an Undo, as the app gives it. */
+export function drawMessages(undoes?: ComponentProps<typeof Messages>["undoes"]): void {
   let place: HTMLElement;
   let root: Root;
   beforeEach(() => {
@@ -16,7 +17,7 @@ export function drawMessages(): void {
     document.body.append(place);
     root = createRoot(place);
     act(() => {
-      root.render(createElement(Messages));
+      root.render(createElement(Messages, undoes && { undoes }));
     });
   });
   afterEach(() => {

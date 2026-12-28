@@ -1,14 +1,17 @@
-// What Undo sends for each value the console puts back in a way of its own (docs/decisions/0474-a-value-changes-in-a-step-with-undo.md):
+// What Undo sends for each value the console puts back in a way of its own (docs/decisions/0477-a-value-changes-in-a-step-with-undo.md):
 // the row's Change pressed, a value typed, Save, then Undo, and the writes read. Every name and number is made up.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { putBack } from "../../apps/ops/src/api.ts";
+import { CitiesScreen } from "../../apps/ops/src/cities/CitiesScreen.tsx";
 import { CityRecord } from "../../apps/ops/src/cities/CityRecord.tsx";
 import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
 import { HairProfile } from "../../apps/ops/src/clients/HairProfile.tsx";
 import { cities as cityWords } from "../../apps/ops/src/content/cities.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { targets as targetWords } from "../../apps/ops/src/content/targets.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
@@ -17,6 +20,7 @@ import { ConsumableRecord } from "../../apps/ops/src/items/ConsumableRecord.tsx"
 import { OwnVisit } from "../../apps/ops/src/prices/AddOnVisits.tsx";
 import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
+import { QcPoints } from "../../apps/ops/src/settings/QcPoints.tsx";
 import { RuleRows } from "../../apps/ops/src/settings/RuleFields.tsx";
 import { settingsApi } from "../../apps/ops/src/settings/settings-api.ts";
 import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
@@ -25,10 +29,11 @@ import { GradeFromRow } from "../../apps/ops/src/technician-pay/GradeFrom.tsx";
 import { GradeRecord } from "../../apps/ops/src/technician-pay/PayForms.tsx";
 import { Hours } from "../../apps/ops/src/technicians/TechnicianHours.tsx";
 import { WordRecord } from "../../apps/ops/src/words/WordForm.tsx";
-import { undoBegun } from "../../packages/ui/one-undo.ts";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { undoBegun } from "../../packages/ui/undo-out.ts";
 import { EDITING, review } from "../../packages/ui/words.ts";
 import { HAIR_PROFILE } from "../../e2e/ops/fixtures/clients.ts";
-import { PRICE_ROWS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
+import { PRICE_ROWS, QC_POINTS, SERVICE_AREA, SERVICES } from "../../e2e/ops/fixtures/settings.ts";
 import { CONSUMABLES } from "../../e2e/ops/fixtures/stock.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -36,7 +41,7 @@ import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
-drawMessages();
+drawMessages(oneUndo(putBack));
 
 const TODAY = "2027-09-16";
 const LATER = "2027-10-01";
@@ -216,7 +221,7 @@ describe("a city's and a zone's Undo", () => {
   };
   const city = (over: object) =>
     createElement(CityRecord, {
-      ...{ city: { ...GURGAON, ...over }, cities: CITIES, reread: done, onRenamed: nothing, onDeleted: nothing },
+      ...{ city: { ...GURGAON, ...over }, cities: CITIES, reread: done, onKept: nothing, onDeleted: nothing },
     } as never);
   const { deletable: _, ...whole } = GURGAON;
 
@@ -369,6 +374,85 @@ describe("an act of a list or a rule that sends it whole waits for an Undo", () 
     type(1, "90");
     await waitsForUndo(settings.rules.add);
     expect(sent).toEqual([{ path: rule.name, body: { USD: 84, EUR: 90 } }]);
+  });
+});
+
+describe("a record sent whole from a list that reads itself, whose every read fails since", () => {
+  const RADIUS = cityWords.rules.names.checkin_radius_m;
+  const listed = {
+    ...{ name: "Gurgaon", state_code: "06", state: "Haryana", zone: "North", served: true, active: true, sort: 1 },
+    ...{ technicians: 2, active_clients: 3, deletable: false },
+  };
+  const LIST = {
+    ...{ cities: [listed], zones: ["North", "West"], deletable_zones: [], registrations: [], prices: [], today: TODAY },
+    rules: [{ city: "Gurgaon", rule: "checkin_radius_m", value: 500 }],
+    ...{ rule_names: ["checkin_radius_m"], national: { checkin_radius_m: 200, reminder_hour: 18 } },
+  };
+  const cityAnswer = () => {
+    const { technicians: _t, active_clients: _c, deletable: _d, ...city } = listed;
+    const last = sent.at(-1)?.body;
+    return { city: { ...city, ...(last !== null && typeof last === "object" ? last : {}) } };
+  };
+  /** The reads the page opens with are answered; none after them. */
+  async function openThenLose(element: ReactElement, list: unknown, kept: () => unknown): Promise<void> {
+    let isLost = false;
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", (url, init) => {
+        if ((init.method ?? "GET") === "GET") {
+          return isLost ? Promise.reject(new TypeError("lost")) : Response.json(list);
+        }
+        sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
+        return init.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json(kept());
+      }),
+    );
+    await show(element);
+    isLost = true;
+  }
+
+  it("a city sends the zone it was just given with its next change, and what was put back after an Undo", async () => {
+    await openThenLose(createElement(CitiesScreen), LIST, cityAnswer);
+    await press(cityWords.list.open("Gurgaon"));
+    await change(cityWords.form.zone, { 0: "West" });
+    await change(cityWords.form.state, { 0: "Delhi" });
+    expect(sent.at(-1)?.body).toMatchObject({ zone: "West", state: "Delhi" });
+    expect((await undone())[0]?.body).toMatchObject({ zone: "West", state: "Haryana" });
+    await change(cityWords.form.stateCode, { 0: "07" });
+    expect(sent.at(-1)?.body).toMatchObject({ zone: "West", state: "Haryana", state_code: "07" });
+  });
+
+  it("a city renamed keeps its own figure, and an Undo of that figure never takes it away", async () => {
+    let name = "Gurgaon";
+    await openThenLose(createElement(CitiesScreen), LIST, () => {
+      const last = sent.at(-1);
+      if (last?.path.includes("/rules/") === true) return { city: name, rule: "checkin_radius_m", value: 300 };
+      const answer = cityAnswer();
+      name = answer.city.name;
+      return answer;
+    });
+    await press(cityWords.list.open("Gurgaon"));
+    const own = () => document.querySelector("dialog[open]")?.textContent.includes("500 metres");
+    expect(own()).toBe(true);
+    await change(cityWords.form.name, { 0: "Gurugram" });
+    expect(own()).toBe(true);
+    await undone();
+    expect(own()).toBe(true);
+    await change(cityWords.form.name, { 0: "Gurugram" });
+    await change(RADIUS, { 0: "300" });
+    expect(await undone()).toEqual([{ path: "/api/cities/Gurugram/rules/checkin_radius_m", body: { value: 500 } }]);
+  });
+
+  it("an arrival check sends the name it was just given", async () => {
+    const copy = purchasing.points;
+    await openThenLose(createElement(QcPoints), QC_POINTS, () => ({
+      ...{ ...QC_POINTS.points[1], id: "q-knots" },
+      ...(sent.at(-1)?.body as object),
+    }));
+    await press("Knot bleaching");
+    await change(copy.name, { 0: "Knots" });
+    await change(copy.checked, { 0: "yes" });
+    expect(sent.at(-1)?.body).toEqual({ name: "Knots", checked: true });
+    expect((await undone())[0]?.body).toEqual({ name: "Knots", checked: false });
   });
 });
 

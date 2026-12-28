@@ -23,6 +23,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { AddCity } from "./CityForm.tsx";
 import { CityRecord } from "./CityRecord.tsx";
+import type { KeptCity } from "./kept-city.ts";
 import type { Cities, City } from "./types.ts";
 
 const copy = words.list;
@@ -164,13 +165,19 @@ function NoTechnicians({ cities }: { cities: Cities }) {
   return names.length === 0 ? null : <Notice tone="warning">{copy.noTechnicians(names)}</Notice>;
 }
 
-export function CityList({ cities, reread }: { cities: Cities; reread: () => Promise<void> }) {
+export function CityList({
+  cities,
+  reread,
+  onKept,
+}: {
+  cities: Cities;
+  reread: () => Promise<void>;
+  onKept: (was: string, city: KeptCity) => void;
+}) {
   const mayAdd = useAccess().mayCall("POST /api/cities");
   const [open, setOpen] = useState<string | null>(null);
-  /** The name a city open had before it was renamed, until the list is read again under the new one. */
-  const [was, setWas] = useState<string | null>(null);
   const [said, say] = useSaid();
-  const opened = cities.cities.find((city) => city.name === open) ?? cities.cities.find((city) => city.name === was);
+  const opened = cities.cities.find((city) => city.name === open);
   return (
     <>
       <PageActions>
@@ -196,7 +203,6 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
           cities={cities}
           onOpen={(name) => {
             say(null);
-            setWas(null);
             setOpen(name);
           }}
         />
@@ -206,20 +212,18 @@ export function CityList({ cities, reread }: { cities: Cities; reread: () => Pro
             title={opened.name}
             onClose={() => {
               setOpen(null);
-              setWas(null);
             }}
           >
             <CityRecord
               city={opened}
               cities={cities}
               reread={reread}
-              onRenamed={(from, to) => {
-                setWas(from);
-                setOpen((now) => (now === from ? to : now));
+              onKept={(was, city) => {
+                onKept(was, city);
+                setOpen((now) => (now === was ? city.name : now));
               }}
               onDeleted={() => {
                 setOpen(null);
-                setWas(null);
                 say(words.form.deleted);
                 void reread();
               }}

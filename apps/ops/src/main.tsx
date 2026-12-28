@@ -21,7 +21,7 @@ if ("serviceWorker" in navigator) answerTheWorker();
 applyTheme(keptTheme());
 
 /** Beside the first page, which is drawn without waiting for the words of its icons, and stands where they never come. */
-const ActionTips = lazyScreen<object>(() =>
+const ActionTips = lazyScreen<{ late?: boolean }>(() =>
   import("@maneman/ui/ActionTips").then(
     (module) => module.ActionTips,
     () => () => null,

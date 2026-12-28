@@ -75,7 +75,6 @@ function FigureRow({ rule, figureKey, mayChange, onSaved }: RowProps & { readonl
   if (bounds.unit === MINUTE_OF_DAY) {
     return (
       <EditableRow<string>
-        stacked
         id={single ? rule.name : undefined}
         label={single ? rule.title : keyLabel(rule, figureKey)}
         words={EDITING}
@@ -100,7 +99,6 @@ function FigureRow({ rule, figureKey, mayChange, onSaved }: RowProps & { readonl
   }
   return (
     <EditableRow<string>
-      stacked
       id={single ? rule.name : undefined}
       label={single ? rule.title : keyLabel(rule, figureKey)}
       words={EDITING}
@@ -142,7 +140,6 @@ function ChoiceRow({
   const current = rule.value[choiceKey] ?? "";
   return (
     <EditableRow<string>
-      stacked
       label={keyLabel(rule, choiceKey)}
       words={EDITING}
       mayChange={mayChange}
