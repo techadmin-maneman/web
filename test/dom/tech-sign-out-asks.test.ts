@@ -8,6 +8,7 @@ import { me } from "../../apps/tech/src/content.ts";
 import { OutboxContext } from "../../apps/tech/src/lib/useOutbox.ts";
 import { MeScreen } from "../../apps/tech/src/me/MeScreen.tsx";
 import { SessionContext } from "../../apps/tech/src/session.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -25,7 +26,10 @@ const signOut = vi.fn(() => Promise.resolve("signed-out" as const));
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
-  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("tech", () => new Promise(() => undefined)),
+  );
   signOut.mockClear();
   page = document.createElement("div");
   document.body.append(page);
