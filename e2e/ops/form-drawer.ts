@@ -1,7 +1,8 @@
 // A form in the console's drawer (@maneman/ui/Drawer) while it sends: its answer held back until a test has looked
 // at it, and everything in it out of use.
 
-import { expect, type Locator, type Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 
 type Reply = (route: Route) => Promise<void>;
 
@@ -32,3 +33,15 @@ export async function expectSending(drawer: Locator): Promise<void> {
   await drawer.page().keyboard.press("Escape");
   await expect(busy).toHaveCount(1);
 }
+
+/** The drawer open on a record, found by its name once: while a value's step is open it is named for the value. */
+export async function drawerNamed(page: Page, name: string, exact = false): Promise<Locator> {
+  await expect(page.getByRole("dialog", { name, exact })).toBeVisible();
+  return page.getByRole("dialog");
+}
+
+/** Save, at the foot of the step a value is changed in. */
+export const saveIn = (page: Page): Locator => page.getByRole("dialog").getByRole("button", { name: EDITING.save });
+
+/** "Saved", said at the foot of the window. */
+export const saidSaved = (page: Page): Locator => page.getByRole("status").filter({ hasText: EDITING.saved });

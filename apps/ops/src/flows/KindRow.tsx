@@ -1,7 +1,8 @@
 // The kind of a message ops wrote, changed where it reads in its drawer (./MessageDrawer.tsx). Its consent follows it, so
 // another kind lets the words it had go, and they stand as new ones to approve.
 
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import { PanelFailed } from "@maneman/ui/States";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -49,5 +50,5 @@ export function KindRow({ said, mayEdit, haveFailed = false, onChanged }: Props)
     if (answer.ok || answer.code === "superseded") await Promise.all([readAgain(), onChanged()]);
     return answer.ok ? null : errorText(copy.kindErrors, answer);
   };
-  return <ChoiceRow label={copy.kind} mayChange value={kind} choices={CHOICES} save={save} />;
+  return <ValueRow kind="choice" undo={false} label={copy.kind} mayChange value={kind} choices={CHOICES} save={save} />;
 }

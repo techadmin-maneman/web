@@ -1,42 +1,11 @@
 /*
- * One value and its Change (./EditableRow.tsx). As it reads it is a fact (./description-list.module.css). Opened in place,
- * its name stands in a column as wide as the app sets (--setting-label-width, ./base.css), its box, Save and Cancel beside
- * it; short of a desk the name stands above.
+ * One value and its Change (./EditableRow.tsx). As it reads it is a fact (./description-list.module.css); its step has the
+ * value's box, or boxes, and beneath them the value now.
  */
 
 @layer base, ui;
 
 @layer ui {
-  /* "Saved" at the end of the name's line, or beneath the name: the value stays where it is, and the row as high. */
-  .name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    column-gap: var(--sp-8);
-  }
-
-  /* Over its value it is by the name, clear of the words the pencil shows as it takes the keyboard back. */
-  .over {
-    justify-content: flex-start;
-  }
-
-  @container fact (width < 18.66em) {
-    .name {
-      justify-content: flex-start;
-    }
-  }
-
-  .name .saved {
-    margin: 0;
-    line-height: var(--lh-100);
-  }
-
-  /* Its words set its line, not the tick before them. */
-  .name .saved > * > :last-child {
-    align-self: baseline;
-  }
-
   /* Its name with a line beneath it, as how far a target has come. */
   .naming {
     display: flex;
@@ -47,54 +16,6 @@
   .acts {
     display: flex;
     gap: var(--sp-8);
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: var(--setting-label-width) minmax(0, 1fr);
-    column-gap: var(--sp-16);
-    align-content: center;
-    min-height: calc(var(--tap) + 2 * var(--sp-8));
-    padding: var(--sp-8) var(--row-inset);
-    border-bottom: var(--hairline) solid var(--ui-line);
-  }
-
-  .row:last-child {
-    border-bottom: 0;
-  }
-
-  /* The name above the box, as rows two to a row stand; the pairs draw the lines between them. */
-  .stacked {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--sp-4);
-    align-content: start;
-    border-bottom: 0;
-  }
-
-  .item {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--sp-4);
-  }
-
-  /* Its fill runs to the edge of what holds it: in a drawer, where a row's name stands under the title, past the row. */
-  .editing {
-    align-items: start;
-    background: var(--ui-raised);
-    box-shadow:
-      calc(var(--row-inset) - var(--sp-20)) 0 var(--ui-raised),
-      calc(var(--sp-20) - var(--row-inset)) 0 var(--ui-raised);
-  }
-
-  .label {
-    padding-top: var(--sp-8);
-    color: var(--ui-text);
-  }
-
-  .edit {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-8);
-    min-width: 0;
   }
 
   .boxes {
@@ -109,77 +30,27 @@
     margin-top: 0;
   }
 
+  /* One that stands alone, its unit in it, is as wide as the step. */
+  .boxes > :only-child:has(> span > input) {
+    width: 100%;
+  }
+
   /* A box with words of its own over it is as far beneath them as anywhere. */
   .boxes label:not(:has(input), span > *) {
     margin-bottom: var(--sp-8);
   }
 
-  .actions {
-    display: flex;
-    gap: var(--sp-8);
+  .now {
+    margin-top: var(--sp-8);
+    color: var(--ui-text-muted);
+  }
+
+  /* A value that takes lines of its own, as a message in its bubble, stands clear of the word. */
+  .now > div {
+    margin-top: var(--sp-8);
   }
 
   .gone {
     visibility: hidden;
-  }
-
-  .refusal {
-    margin: 0;
-  }
-
-  /* Over its box, not beside it: as far from the box as any field's name. */
-  @media (max-width: 760px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--sp-4);
-      padding-block: calc((var(--tap) - var(--sp-20)) / 2);
-    }
-
-    .label {
-      padding-block: 0 var(--sp-4);
-    }
-  }
-
-  :is(.item, .stacked) .label {
-    padding-block: 0 var(--sp-4);
-  }
-
-  /* Change's own dialog, small and in the middle of the window, its box, the value now, and Cancel and Save. */
-  .dialog {
-    /* A refusal here has room for its mark, whatever the row leaves out of its Saved. */
-    --message-mark: flex;
-
-    width: min(var(--drawer-width), calc(100% - 2 * var(--sp-16)));
-    /* The browser's own room at its sides, which would grow with the text and leave a day too little. */
-    max-width: calc(100% - 3 * var(--sp-2) - min(2 * var(--type-body-size), var(--sp-32)));
-    padding: var(--sp-20);
-    border: var(--hairline) solid var(--ui-line);
-    border-radius: var(--radius-sheet);
-    background: var(--ui-raised);
-    color: var(--ui-text);
-  }
-
-  .dialog::backdrop {
-    background: var(--scrim);
-  }
-
-  .dialogTitle {
-    margin: 0 0 var(--sp-16);
-  }
-
-  .dialog .refusal {
-    margin-top: var(--field-gap);
-  }
-
-  .now {
-    margin: var(--sp-12) 0 0;
-    color: var(--ui-text-muted);
-  }
-
-  .dialogActions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--sp-8);
-    margin-top: var(--sp-20);
   }
 }

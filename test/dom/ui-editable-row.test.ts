@@ -1,65 +1,116 @@
 // A value and its Change (packages/ui/EditableRow.tsx; docs/decisions/0314-change-everywhere-and-forms-in-a-grid.md):
-// words beside Change until it is pressed; in a drawer its box opens in place, on a page in a dialog of its own,
-// focused either way; kept on Enter or Save and said saved beside it, put back on Escape or Cancel with nothing sent,
-// a refusal said under the box with the box still open, and words with nothing to press for a person who may only look.
+// words beside Change until it is pressed; then a step, in the drawer it stands in or over its page, its box focused and
+// the value now beneath; kept on Enter or Save and said at the foot of the window with Undo, dropped on Cancel with
+// nothing sent, a refusal said under the box with the step still open, and nothing to press for who may only look.
 
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EditableRow, HANDED_ON } from "../../packages/ui/EditableRow.tsx";
-import { ChangeInDialog } from "../../packages/ui/change-in-dialog.ts";
-import { Held } from "../../packages/ui/hold-open.ts";
-import { IconActions } from "../../packages/ui/icon-actions.ts";
+import { AskFirst, type Standing } from "../../packages/ui/ask-first.ts";
+import { Drawer } from "../../packages/ui/Drawer.tsx";
+import { EditableRow, HANDED_ON, type Undo } from "../../packages/ui/EditableRow.tsx";
+import { Messages } from "../../packages/ui/Messages.tsx";
+import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { PageRefresh } from "../../packages/ui/refresh.ts";
+import { say, saidNow } from "../../packages/ui/say.ts";
+import { changed, CLOSE, DISMISS, EDITING } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
-const WORDS = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" };
+const WHY = "Between 30 minutes and the length of a day.";
+
+interface Shown {
+  readonly mayChange?: boolean;
+  readonly onPage?: boolean;
+  readonly busy?: boolean;
+  readonly isNew?: boolean;
+  readonly opened?: boolean;
+  readonly undo?: Undo<string>;
+  readonly isGone?: boolean;
+}
 
 let page: HTMLDivElement;
 let root: Root;
 let sent: string[];
 let answer: string | null | typeof HANDED_ON;
 /** A save still on its way, answered when the test says. */
-let held: Promise<string | null | typeof HANDED_ON> | null;
+let held: Promise<string | null> | null;
+let closed: number;
+
+const row = ({ mayChange = true, isNew = false, opened = false, undo }: Shown) =>
+  createElement(EditableRow<string>, {
+    label: "Length",
+    value: "90 min",
+    words: EDITING,
+    mayChange,
+    isNew,
+    opened,
+    undo,
+    start: () => "90",
+    save: (typed: string) => {
+      sent.push(typed);
+      return held ?? Promise.resolve(answer);
+    },
+    children: (control, typed, type) =>
+      createElement("input", {
+        ...control,
+        value: typed,
+        onChange: (event: { target: { value: string } }) => {
+          type(event.target.value);
+        },
+      }),
+  });
+
+const undoes = oneUndo((undo) => undo());
 
 /** The row, in a drawer unless said to stand on a page. */
-function show({ mayChange = true, onPage = false, isConsole = false, isHeld = false } = {}) {
-  const inPlace = (row: ReactNode) =>
-    createElement(
-      IconActions.Provider,
-      { value: isConsole },
-      createElement(Held.Provider, { value: isHeld }, createElement(ChangeInDialog.Provider, { value: onPage }, row)),
-    );
+function show(given: Shown = {}) {
+  const inside = given.isGone === true ? null : row(given);
+  const onClose = () => {
+    closed += 1;
+  };
   act(() => {
-    root.render(
-      inPlace(
-        createElement(EditableRow<string>, {
-          label: "Length",
-          value: "90 min",
-          words: WORDS,
-          mayChange,
-          start: () => "90",
-          save: (typed: string) => {
-            sent.push(typed);
-            return held ?? Promise.resolve(answer);
-          },
-          children: (control, typed, type) =>
-            createElement("input", {
-              ...control,
-              value: typed,
-              onChange: (event: { target: { value: string } }) => {
-                type(event.target.value);
-              },
-            }),
-        }),
-      ),
-    );
+    root.render([
+      createElement(Messages, { key: "messages", undoes }),
+      given.onPage === true
+        ? createElement("div", { key: "page" }, inside)
+        : createElement(Drawer, {
+            key: "drawer",
+            title: "Service",
+            busy: given.busy,
+            onClose,
+            children: createElement("div", null, inside),
+          }),
+    ]);
   });
 }
 
-const change = () => page.querySelector<HTMLButtonElement>('button[aria-label="Change Length"]');
-const box = () => page.querySelector("input");
-const buttonNamed = (text: string) =>
-  [...page.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
+const change = () => document.querySelector<HTMLButtonElement>('button[aria-label="Change Length"]');
+const box = () => document.querySelector("input");
+const inView = () => document.querySelector("[data-drawer-part]:not([hidden])");
+const buttonNamed = (name: string) =>
+  [...(inView()?.querySelectorAll("button") ?? [])].find(
+    (each) => (each.getAttribute("aria-label") ?? each.textContent.trim()) === name,
+  );
+const press = (name: string) => {
+  act(() => buttonNamed(name)?.click());
+};
+const open = (given: Shown = {}) => {
+  show(given);
+  act(() => change()?.click());
+};
+const refusal = () => document.querySelector('[role="alert"]:not([data-messages] *)');
+const undoIt = () =>
+  act(async () => {
+    document.querySelector<HTMLButtonElement>("[data-messages] button")?.click();
+    // Its page is read again before it has ended.
+    await new Promise((done) => setTimeout(done, 0));
+  });
+const aFrame = () =>
+  act(async () => {
+    await new Promise((done) => {
+      requestAnimationFrame(done);
+    });
+  });
 
 /** Types into the box as a person would, so React hears the change. */
 function type(text: string) {
@@ -72,8 +123,8 @@ function type(text: string) {
 }
 
 async function submit() {
-  const form = page.querySelector("form");
-  if (form === null) throw new Error("no form");
+  const form = box()?.closest("form");
+  if (form === null || form === undefined) throw new Error("no form");
   await act(async () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await Promise.resolve();
@@ -86,6 +137,7 @@ beforeEach(() => {
   sent = [];
   answer = null;
   held = null;
+  closed = 0;
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -107,115 +159,201 @@ describe("a value and its Change", () => {
     expect(box()).toBeNull();
   });
 
-  it("in a drawer, opens its box in place on Change, focused, holding the value as it stands", () => {
+  it.each([false, true])(
+    "opens a step named for it, its box focused and the value now beneath, on a page: %s",
+    (onPage) => {
+      open({ onPage });
+      expect(inView()?.querySelector("h2")?.textContent).toBe("Length");
+      expect(buttonNamed(DISMISS.back) === undefined).toBe(onPage);
+      expect(document.activeElement).toBe(box());
+      expect([box()?.value, box()?.selectionStart, box()?.selectionEnd]).toEqual(["90", 0, 2]);
+      expect(box()?.labels?.[0]?.textContent).toBe("Length");
+      const described = box()?.getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(described)?.textContent).toBe("Now 90 min");
+    },
+  );
+
+  it.each([false, true])(
+    "keeps the change on Enter, says so, and gives Change the keyboard, on a page: %s",
+    async (onPage) => {
+      open({ onPage });
+      type("75");
+      await submit();
+      await aFrame();
+      expect(sent).toEqual(["75"]);
+      expect([box(), closed]).toEqual([null, 0]);
+      expect(saidNow()?.words).toBe("Saved");
+      expect(document.activeElement).toBe(change());
+    },
+  );
+
+  it("drops what is typed on Cancel and Back, and on the cross closes its drawer too, sending nothing", () => {
     show();
-    act(() => change()?.click());
-    expect(page.querySelector("dialog")).toBeNull();
-    expect(box()?.value).toBe("90");
-    expect(document.activeElement).toBe(box());
+    for (const [way, closes] of [
+      [DISMISS.cancel, 0],
+      [DISMISS.back, 0],
+      [CLOSE, 1],
+    ] as const) {
+      act(() => change()?.click());
+      type("75");
+      press(way);
+      expect([way, box(), closed]).toEqual([way, null, closes]);
+    }
+    expect([sent, saidNow()]).toEqual([[], null]);
   });
 
-  it("on a page, opens its box in a dialog of its own, focused, saying the value now", () => {
-    show({ onPage: true });
-    act(() => change()?.click());
-    const dialog = page.querySelector("dialog");
-    expect(dialog?.contains(box())).toBe(true);
-    expect(box()?.value).toBe("90");
-    expect(document.activeElement).toBe(box());
-    expect(dialog?.textContent).toContain("Now: 90 min");
-  });
-
-  it("keeps the change on Enter, says it saved beside the value, and gives Change the keyboard back", async () => {
-    show();
-    act(() => change()?.click());
-    type("75");
+  it("closes on Save with nothing changed, or typed and put back, sending and saying nothing", async () => {
+    open();
     await submit();
-    expect(sent).toEqual(["75"]);
     expect(box()).toBeNull();
-    expect(page.querySelector('[role="status"]')?.textContent).toBe("Saved");
-    expect(document.activeElement).toBe(change());
-  });
-
-  it("puts the value back on Escape and on Cancel, and sends nothing", () => {
-    show();
     act(() => change()?.click());
     type("75");
-    act(() => {
-      page.querySelector("form")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-    expect(box()).toBeNull();
-    act(() => change()?.click());
-    act(() => buttonNamed("Cancel")?.click());
-    expect(box()).toBeNull();
-    expect(sent).toEqual([]);
+    type("90");
+    await submit();
+    expect([box(), sent, saidNow()]).toEqual([null, [], null]);
   });
 
-  it("keeps the box open while a save is on its way, Escape and Cancel waiting on its answer", async () => {
+  it("sends what it opened with where that is not kept yet", async () => {
+    open({ isNew: true });
+    await submit();
+    expect(sent).toEqual(["90"]);
+  });
+
+  it("opens by itself where it is told to, and sends what it opened with", async () => {
+    show({ opened: true });
+    expect(box()?.value).toBe("90");
+    await submit();
+    expect(sent).toEqual(["90"]);
+  });
+
+  it("stays open while a save is on its way, with no way out of it and no second one sent", async () => {
     let answerIt: (why: string | null) => void = () => undefined;
     held = new Promise((resolve) => {
       answerIt = resolve;
     });
-    show({ onPage: true });
-    act(() => change()?.click());
+    open();
     type("75");
     await submit();
-    act(() => {
-      page.querySelector("form")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-    expect(box()).not.toBeNull();
-    expect(buttonNamed("Cancel")?.disabled).toBe(true);
+    await submit();
+    expect(sent).toEqual(["75"]);
+    // Typed now, it would go with the step.
+    type("80");
+    expect(box()?.value).toBe("75");
+    expect([buttonNamed(DISMISS.cancel)?.disabled, buttonNamed(CLOSE)]).toEqual([true, undefined]);
     await act(async () => {
-      answerIt("Between 30 minutes and the length of a day.");
+      answerIt(WHY);
       await Promise.resolve();
     });
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe("Between 30 minutes and the length of a day.");
+    expect(refusal()?.textContent).toBe(WHY);
   });
 
-  it("opens no box while its drawer sends something, and has the keyboard back while that is on its way", async () => {
-    show({ isConsole: true });
-    act(() => change()?.click());
-    type("75");
-    // Its own save holds the drawer till the row is read again.
-    show({ isConsole: true, isHeld: true });
-    await submit();
-    expect([sent, box()]).toEqual([["75"], null]);
-    expect(document.activeElement).toBe(change());
-    act(() => change()?.click());
-    expect([change()?.getAttribute("aria-disabled"), box()]).toEqual(["true", null]);
-    show({ isConsole: true });
-    expect(document.activeElement).toBe(change());
+  it.each([false, true])(
+    "sends nothing until an Undo has ended, its page read again (on a page: %s)",
+    async (onPage) => {
+      let end: () => void = () => undefined;
+      open({ onPage });
+      type("75");
+      act(() => {
+        say({
+          words: "Saved",
+          undo: () =>
+            new Promise((resolve) => {
+              end = () => {
+                resolve(null);
+              };
+            }),
+        });
+      });
+      await undoIt();
+      press(EDITING.save);
+      expect([sent, box()?.value]).toEqual([[], "75"]);
+      await act(async () => {
+        end();
+        await new Promise((done) => setTimeout(done, 0));
+      });
+      press(EDITING.save);
+      expect(sent).toEqual(["75"]);
+    },
+  );
+
+  it("opens no step while its drawer sends something", () => {
+    open({ busy: true });
+    expect(box()).toBeNull();
+    show();
     act(() => change()?.click());
     expect(box()?.value).toBe("90");
   });
 
-  it("says no refusal while what put it right is being saved", async () => {
-    answer = "Between 30 minutes and the length of a day.";
-    show();
-    act(() => change()?.click());
+  it("says a refusal under the box, marks the box, and keeps the step and its words", async () => {
+    answer = WHY;
+    open();
     type("20");
     await submit();
-    held = new Promise(() => undefined);
+    expect(refusal()?.textContent).toBe(WHY);
+    expect([box()?.value, box()?.getAttribute("aria-invalid")]).toEqual(["20", "true"]);
+    expect(box()?.getAttribute("aria-describedby")?.split(" ")[0]).toBe(refusal()?.id);
+    let answerIt: (why: null) => void = () => undefined;
+    held = new Promise((resolve) => {
+      answerIt = resolve;
+    });
     type("75");
     await submit();
-    expect(buttonNamed("Cancel")?.disabled).toBe(true);
-    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(refusal()).toBeNull();
+    answerIt(null);
   });
 
-  it("says a refusal under the box, marks the box, and keeps it open", async () => {
-    answer = "Between 30 minutes and the length of a day.";
-    show();
-    act(() => change()?.click());
-    type("20");
+  it("takes the keyboard from Save to the box as it is refused, each time, and brings why into view", async () => {
+    const seen: (Element | null)[] = [];
+    const scrolls = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
+      seen.push(this);
+    });
+    answer = WHY;
+    open();
+    for (const typed of ["20", "25"]) {
+      type(typed);
+      seen.length = 0;
+      buttonNamed("Save")?.focus();
+      await submit();
+      expect(document.activeElement).toBe(box());
+      expect(seen.at(-1)).toBe(refusal());
+    }
+    // Refused by Enter, the place in the box is kept.
+    box()?.setSelectionRange(1, 1);
     await submit();
-    const refusal = page.querySelector('[role="alert"]');
-    expect(refusal?.textContent).toBe(answer);
-    expect(box()?.getAttribute("aria-invalid")).toBe("true");
-    expect(box()?.getAttribute("aria-describedby")).toBe(refusal?.id);
+    expect([document.activeElement, box()?.selectionStart, box()?.selectionEnd]).toEqual([box(), 1, 1]);
+    if (scrolls !== undefined) Object.defineProperty(Element.prototype, "scrollIntoView", scrolls);
+  });
+
+  // Its answer may have been lost, and the new value kept.
+  it("has the page read again where what it changes had changed or gone, as any refusal does", async () => {
+    const notes: (string | null)[] = [];
+    act(() => {
+      root.render(createElement(PageRefresh, { value: (note) => notes.push(note) }, row({})));
+    });
+    act(() => change()?.click());
+    type("75");
+    answer = WHY;
+    await submit();
+    expect(notes).toEqual([]);
+    answer = changed("That’s gone.");
+    await submit();
+    expect(notes).toEqual(["That’s gone."]);
+  });
+
+  it("sends the old value typed again after a refusal", async () => {
+    answer = WHY;
+    open();
+    type("75");
+    await submit();
+    answer = null;
+    type("90");
+    await submit();
+    expect(sent).toEqual(["75", "90"]);
   });
 
   it.each([false, true])("keeps an open box once its value may no longer be changed, on a page: %s", async (onPage) => {
-    show({ onPage });
-    act(() => change()?.click());
+    open({ onPage });
     type("20");
     buttonNamed("Save")?.focus();
     show({ onPage, mayChange: false });
@@ -225,59 +363,137 @@ describe("a value and its Change", () => {
     expect(document.activeElement).toBe(box());
     await submit();
     expect(sent).toEqual([]);
-    act(() => buttonNamed("Cancel")?.click());
+    press(DISMISS.cancel);
     expect([box(), change()]).toEqual([null, null]);
-    expect(document.activeElement?.textContent).toContain("Length");
-    expect(document.activeElement).not.toBe(document.body);
   });
 
-  it.each([0, 1])("keeps the keyboard in the row it was in as two open boxes lose their Save: row %i", (at) => {
-    const both = (mayChange: boolean) => {
-      const row = (label: string) =>
-        createElement(EditableRow<string>, {
-          key: label,
-          label,
-          value: "90",
-          words: WORDS,
-          mayChange,
-          start: () => "90",
-          save: () => Promise.resolve(null),
-          children: (control, typed) => createElement("input", { ...control, value: typed, readOnly: true }),
-        });
-      act(() => {
-        root.render([row("Length"), row("Gap")]);
-      });
-    };
-    both(true);
-    for (const label of ["Length", "Gap"]) {
-      act(() => page.querySelector<HTMLButtonElement>(`button[aria-label="Change ${label}"]`)?.click());
-    }
-    const form = page.querySelectorAll("form")[at];
-    const save = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    save?.focus();
-    // The browser drops the keyboard to the page as the button under it goes.
-    save?.blur();
-    both(false);
-    expect(document.activeElement).toBe(form?.querySelector("input"));
-  });
-
-  // A city switched off asks first, beneath the rows: its row said Saved while nothing was (ADR 0327).
+  // A city switched off asks first, beneath the rows (docs/decisions/0327-a-city-switched-off.md).
   it("closes, saying nothing, where a question of its own asks before anything is kept", async () => {
     answer = HANDED_ON;
-    show();
-    act(() => change()?.click());
+    open();
     type("75");
     await submit();
-    expect(sent).toEqual(["75"]);
-    expect(box()).toBeNull();
-    expect(page.querySelector('[role="status"]')).toBeNull();
-    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect([sent, box(), refusal(), saidNow()]).toEqual([["75"], null, null, null]);
   });
 
   it("is plain words with nothing to press for a person who may only look", () => {
-    show({ mayChange: false });
+    show({ mayChange: false, onPage: true });
     expect(page.textContent).toContain("Length");
     expect(page.textContent).toContain("90 min");
     expect(page.querySelector("button")).toBeNull();
   });
+});
+
+describe("its Undo", () => {
+  const save = async (given: Shown = {}) => {
+    open(given);
+    type("75");
+    await submit();
+  };
+
+  it("sends what the box opened with, once", async () => {
+    await save();
+    await undoIt();
+    await undoIt();
+    expect(sent).toEqual(["75", "90"]);
+    expect(saidNow()).toBeNull();
+  });
+
+  it("goes back to the first value after a refusal put right", async () => {
+    answer = WHY;
+    await save();
+    answer = null;
+    type("80");
+    await submit();
+    await undoIt();
+    expect(sent).toEqual(["75", "80", "90"]);
+  });
+
+  it("is said by the row's name where it is refused", async () => {
+    await save();
+    answer = WHY;
+    await undoIt();
+    expect([saidNow()?.words, saidNow()?.tone]).toEqual([`Length: ${WHY}`, "failed"]);
+  });
+
+  it("is offered though the row went as the page was read again", async () => {
+    let answerIt: (why: null) => void = () => undefined;
+    held = new Promise((resolve) => {
+      answerIt = resolve;
+    });
+    await save();
+    show({ isGone: true });
+    held = null;
+    await act(async () => {
+      answerIt(null);
+      await Promise.resolve();
+    });
+    await undoIt();
+    expect(sent).toEqual(["75", "90"]);
+  });
+
+  it("is the caller's own where it gives one, by what was saved, and none where it says so", async () => {
+    await save({ undo: false });
+    expect([saidNow()?.words, saidNow()?.undo]).toEqual(["Saved", undefined]);
+    await save({ undo: () => null });
+    expect(saidNow()?.undo).toBeUndefined();
+    const put: string[] = [];
+    await save({
+      undo: (saved) => () => {
+        put.push(saved);
+        return Promise.resolve(null);
+      },
+    });
+    await undoIt();
+    expect([put, sent]).toEqual([["75"], ["75", "75", "75"]]);
+  });
+});
+
+it("in a drawer that asks first, asks by Back and the cross, draws the question itself, and drops by Cancel", async () => {
+  const asked: (() => void)[] = [];
+  const standing: (Standing | null)[] = [];
+  const asks = {
+    leave: (go: () => void) => {
+      asked.push(go);
+    },
+    stands: (step: Standing) => {
+      standing.push(step);
+      return () => {
+        standing.push(null);
+      };
+    },
+    question: createElement("p", { id: "question" }, "Leave without saving?"),
+  };
+  act(() => {
+    root.render(
+      createElement(Drawer, {
+        title: "Service",
+        onClose: () => {
+          closed += 1;
+        },
+        children: createElement("div", null, createElement(AskFirst, { value: asks }, row({}))),
+      }),
+    );
+  });
+  act(() => change()?.click());
+  expect(inView()?.querySelector("#question")).not.toBeNull();
+  type("75");
+  press(DISMISS.back);
+  expect([asked.length, box()?.value]).toEqual([1, "75"]);
+  // The drawer's own way out asks for the whole of it, so the step does not ask too.
+  press(CLOSE);
+  expect([asked.length, closed, box()?.value]).toEqual([1, 1, "75"]);
+  // Kept, it goes on where it was: with its words selected, the next key would take them all.
+  box()?.setSelectionRange(1, 1);
+  box()?.blur();
+  standing[0]?.resume();
+  await aFrame();
+  expect([document.activeElement, box()?.selectionStart, box()?.selectionEnd]).toEqual([box(), 1, 1]);
+  act(() => {
+    asked[0]?.();
+  });
+  expect([box(), standing.length, standing[1]]).toEqual([null, 2, null]);
+  act(() => change()?.click());
+  press(DISMISS.cancel);
+  expect([asked.length, box()]).toEqual([1, null]);
 });

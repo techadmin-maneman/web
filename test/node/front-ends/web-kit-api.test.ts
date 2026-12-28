@@ -284,7 +284,8 @@ describe("a keyed write", () => {
     // Free visits given again after a lost answer, say, while an Undo is out: given once.
     expect([await isNew("9810000002"), sent.length]).toEqual([false, 4]);
     letGo();
-    expect([await undo, await isNew(), sent.length]).toEqual([true, false, 5]);
+    // Its own lost key is not kept: a later save of the same value would be answered from it, with nothing written.
+    expect([await undo, await isNew(), await isNew(), sent.length]).toEqual([true, true, false, 6]);
   });
 
   it("waits for one that puts a value back, but for a call sent ahead, as an SOS is", async () => {

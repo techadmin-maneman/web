@@ -8,6 +8,7 @@ import { whoWords } from "../lib/who.ts";
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -19,7 +20,6 @@ import { quantity } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useLayoutEffect, useState } from "react";
 import type { paths } from "../api-schema.ts";
-import { FigureRow } from "@maneman/ui/RecordRows";
 import { targets as copy } from "../content/targets.ts";
 import { useAccess } from "../lib/access.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
@@ -105,12 +105,11 @@ function CityTargets(props: {
   const { list, city, onSaved } = props;
   const mayChange = useAccess().mayCall("POST /api/targets");
   const mayRemove = useAccess().mayCall("POST /api/targets/remove");
-  const save = (measure: Measure, set: number | null) => async (typed: string) => {
+  const save = (measure: Measure) => async (typed: string) => {
     // A target runs to crores, as Indian figures are written: "1,00,00,000".
     const text = typed.replaceAll(",", "").trim();
     if (text !== "" && !/^\d{1,9}$/.test(text)) return copy.errors.invalid_request;
     const figure = text === "" ? null : Number(text);
-    if (figure === null && set === null) return null;
     if (figure === null && !mayRemove) return copy.errors.not_permitted;
     const answer =
       figure === null
@@ -126,7 +125,8 @@ function CityTargets(props: {
         const set = list.targets.find((each) => each.city === city && each.measure === measure)?.target ?? null;
         const actual = props.progress?.find((each) => each.city === city && each.measure === measure)?.actual ?? null;
         return (
-          <FigureRow
+          <ValueRow
+            kind="figure"
             key={`${city}/${measure}`}
             label={copy.measures[measure]}
             value={set}
@@ -138,7 +138,9 @@ function CityTargets(props: {
               )
             }
             mayChange={mayChange}
-            save={save(measure, set)}
+            save={save(measure)}
+            // One not set before is removed again, by who may.
+            undo={set === null && !mayRemove ? false : undefined}
           />
         );
       })}

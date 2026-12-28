@@ -72,7 +72,7 @@ export function MinutesBox(props: {
   return (
     <NumberInput
       {...props.control}
-      width="figure"
+      width="area"
       inputMode="numeric"
       value={props.value}
       onChange={(event) => {
@@ -190,6 +190,8 @@ export function OwnVisit(props: {
           setWrong(refused.box);
           return refused.words;
         }}
+        isNew={startFrom === undefined || startFrom !== price}
+        undo={false}
       >
         {(control, typed, type) => (
           <>

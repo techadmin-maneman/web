@@ -10,7 +10,7 @@ import { HANDED_ON } from "@maneman/ui/EditableRow";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
 import { classes } from "@maneman/ui/classes";
 import form from "@maneman/ui/forms.module.css";
@@ -89,14 +89,17 @@ function Rows(props: {
   const file = current?.file ?? null;
   return (
     <>
-      <TextRow
+      <ValueRow
+        kind="words"
         label={copy.name}
         mayChange={mayChange}
         value={item.name}
         maxLength={NAME_AT_MOST}
         save={(typed) => acts.rename(typed)}
+        undo={false}
       />
-      <ChoiceRow
+      <ValueRow
+        kind="choice"
         label={copy.role}
         mayChange={mayChange}
         value={item.role}
@@ -109,6 +112,7 @@ function Rows(props: {
           props.onAsk({ what: "open", role });
           return Promise.resolve(HANDED_ON);
         }}
+        undo={false}
       />
       {current !== undefined && file !== null && (
         <Fact

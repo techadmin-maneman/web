@@ -12,13 +12,14 @@ import { library as copy } from "../../apps/ops/src/content/library.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { settingsPageNames } from "../../apps/ops/src/content/settings-shell.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const { TONE, PRICES, OWN, QUESTIONS, CARE, OLD_OFFER } = LIBRARY;
 const button = (within: Page | Locator, name: string) => within.getByRole("button", { name, exact: true });
 
 async function openItem(page: Page, name: string): Promise<Locator> {
   await button(page, copy.open(name)).click();
-  return page.getByRole("dialog", { name, exact: true });
+  return drawerNamed(page, name, true);
 }
 
 async function adding(page: Page): Promise<Locator> {
@@ -379,7 +380,7 @@ test("renames an item where its name reads, gives it a role, and goes back to th
   await drawer.getByRole("button", { name: `Change ${copy.name}` }).click();
   await drawer.getByLabel(copy.name, { exact: true }).fill("How we speak");
   await button(drawer, "Save").click();
-  const renamed = page.getByRole("dialog", { name: "How we speak", exact: true });
+  const renamed = await drawerNamed(page, "How we speak", true);
   await renamed.getByRole("button", { name: `Change ${copy.role}` }).click();
   await renamed.getByLabel(copy.role, { exact: true }).selectOption(copy.roles.script);
   await button(renamed, "Save").click();

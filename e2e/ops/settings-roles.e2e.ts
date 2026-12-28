@@ -15,6 +15,7 @@ import { askedIn, DISMISS } from "../../packages/ui/words.ts";
 import { BUILT_IN_ROLES } from "../../src/policy/roles.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const AT = "2026-11-24T07:03:54.415Z";
 const FINANCE = BUILT_IN_ROLES.finance.name;
@@ -145,7 +146,7 @@ test("changes one of the business's own an area at a time, and asks before delet
     "DELETE /api/roles/{id}": deleting.write,
   });
   await page.getByRole("button", { name: copy.open("Night desk") }).click();
-  const drawer = page.getByRole("dialog", { name: "Night desk" });
+  const drawer = await drawerNamed(page, "Night desk");
   const money = copy.areas.money;
   await drawer.getByRole("button", { name: `${EDITING.change} ${money}` }).click();
   await drawer.getByRole("combobox", { name: money }).selectOption("view");

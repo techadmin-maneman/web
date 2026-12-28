@@ -7,6 +7,7 @@ import { answer, changedBy, json, type OpsReply } from "./answer.ts";
 import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
 import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
+import { drawerNamed, saidSaved } from "./form-drawer.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
@@ -61,7 +62,7 @@ const row = (page: Page, place: string) =>
 
 async function recordOf(page: Page, place: string) {
   await page.getByRole("button", { name: copy.open(place), exact: true }).click();
-  return page.getByRole("dialog", { name: place });
+  return drawerNamed(page, place);
 }
 
 test("lists every line with the wording in force, who changed it, and whether the site has it", async ({ page }) => {
@@ -94,7 +95,7 @@ test("changes the after-hours reply where its wording reads, keeping its details
   const reworded = "Thank you for writing.\nWe're back at {{1}} and will reply by {{2}}.";
   await record.getByRole("textbox", { name: copy.form.wording }).fill(reworded);
   await record.getByRole("button", { name: EDITING.save }).click();
-  await expect(record.getByRole("status")).toHaveText(EDITING.saved);
+  await expect(saidSaved(page)).toBeVisible();
   expect(sent).toEqual({ key: REPLY.key, text: reworded });
   await expect(row(page, "Care after hours")).toContainText("Thank you for writing.");
 });
@@ -113,7 +114,7 @@ test("shows a line as next read, after it was changed here", async ({ page }) =>
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
   await record.getByRole("textbox", { name: copy.form.wording }).fill("Your questions");
   await record.getByRole("button", { name: EDITING.save }).click();
-  await expect(record.getByRole("status")).toHaveText(EDITING.saved);
+  await expect(saidSaved(page)).toBeVisible();
   await record.getByRole("button", { name: CLOSE }).click();
   await expect(row(page, "Questions, title")).toContainText("Ask us anything");
 });
@@ -127,7 +128,9 @@ test("says why words are refused", async ({ page }) => {
   });
   const record = await recordOf(page, "Care after hours");
   await record.getByRole("button", { name: `${EDITING.change} ${copy.form.wording}` }).click();
-  await record.getByLabel(copy.form.wording).fill("About your fitting.\nWe're back at {{1}} and will reply by {{2}}.");
+  await record
+    .getByLabel(copy.form.wording, { exact: true })
+    .fill("About your fitting.\nWe're back at {{1}} and will reply by {{2}}.");
   await record.getByRole("button", { name: EDITING.save }).click();
   await expect(record.getByRole("alert")).toHaveText(copy.errors.first_line);
 });

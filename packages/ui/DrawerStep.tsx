@@ -23,6 +23,8 @@ interface DrawerStepProps {
   readonly foot?: ReactNode;
   readonly onSubmit?: ComponentProps<"form">["onSubmit"];
   readonly busy?: boolean | undefined;
+  /** As a drawer's, where it is one: room on a phone for what a search finds. */
+  readonly tall?: boolean | undefined;
   readonly children: ReactNode;
 }
 

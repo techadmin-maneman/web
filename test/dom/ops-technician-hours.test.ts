@@ -43,8 +43,10 @@ let root: Root;
 let sent: { method: string; url: string; body: unknown }[];
 let changed: number;
 
-const button = (text: string) => [...page.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
-const label = (text: string) => [...page.querySelectorAll("label")].find((each) => each.textContent.trim() === text);
+const button = (text: string) =>
+  [...document.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
+const label = (text: string) =>
+  [...document.querySelectorAll("label")].find((each) => each.textContent.trim() === text);
 const opened = () => {
   act(() => {
     page.querySelector<HTMLButtonElement>(`button[aria-label="${EDITING.change} ${copy.title}"]`)?.click();
@@ -167,7 +169,7 @@ describe("a technician's week", () => {
   it("shows their own week beneath the city's hours, and makes a day changed their own week", async () => {
     show(IMRAN);
     opened();
-    const [city, own] = page.querySelectorAll<HTMLInputElement>(`input[type="radio"]`);
+    const [city, own] = document.querySelectorAll<HTMLInputElement>(`input[type="radio"]`);
     expect(city?.checked).toBe(true);
     expect(own?.checked).toBe(false);
     expect(label("Sunday")).not.toBeNull();
@@ -206,7 +208,7 @@ describe("how far they go from home", () => {
   };
   /** Types into the radius, as a person does, and saves. */
   const saveReach = async (typed: string) => {
-    const input = page.querySelector<HTMLInputElement>("input[inputmode='numeric']");
+    const input = document.querySelector<HTMLInputElement>("input[inputmode='numeric']");
     act(() => {
       if (input === null) return;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, typed);
@@ -235,7 +237,7 @@ describe("how far they go from home", () => {
     show(IMRAN);
     openReach();
     await saveReach("61");
-    expect(page.textContent).toContain(copy.errors.reach);
+    expect(document.body.textContent).toContain(copy.errors.reach);
     expect(sent).toEqual([]);
   });
 });

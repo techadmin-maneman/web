@@ -37,7 +37,6 @@ export function ServiceEveryRow(props: {
         save={async (typed) => {
           const days = wholeOf(typed, limits);
           if (days === "invalid") return range;
-          if (days === every.own) return null;
           const answer = await clientsApi.setServiceEvery(clientId, days);
           if (!answer.ok) return errorText({ ...copy.errors, days: range }, answer);
           onSaved(answer.body);
@@ -48,7 +47,7 @@ export function ServiceEveryRow(props: {
           <NumberInput
             {...control}
             type="text"
-            width="figure"
+            width="area"
             inputMode="numeric"
             maxLength={2}
             placeholder={String(every.package)}

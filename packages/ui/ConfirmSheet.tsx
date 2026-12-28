@@ -70,7 +70,7 @@ export interface QuestionProps {
   /** What follows a refusal's words: a link to where it is settled. */
   readonly settle?: ReactNode;
   readonly ready?: boolean | undefined;
-  /** Its answers only leave or stay, so an Undo on its way does not hold them. */
+  /** Yes only leaves, as No always does, so an Undo on its way does not hold it. */
   readonly leaves?: boolean;
 }
 
@@ -265,7 +265,7 @@ export function ConfirmSheet({
       onNo={onNo}
       answers={(size) => (
         <>
-          <Button ref={safe} variant="secondary" words {...leaving} {...share(size)} settling={held} onClick={onNo}>
+          <Button ref={safe} variant="secondary" words data-leaves="" {...share(size)} settling={held} onClick={onNo}>
             {no}
           </Button>
           <Button

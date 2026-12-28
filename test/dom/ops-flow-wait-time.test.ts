@@ -63,7 +63,7 @@ const withAt = (at: string): FlowDefinition => ({
   ),
 });
 const press = async (name: string) => {
-  const button = [...page.querySelectorAll("button")].find(
+  const button = [...document.querySelectorAll("button")].find(
     (each) => (each.getAttribute("aria-label") ?? each.textContent) === name,
   );
   if (button === undefined) throw new Error(`no button "${name}": ${page.innerHTML.slice(0, 3000)}`);
@@ -73,7 +73,7 @@ const press = async (name: string) => {
   });
 };
 const type = (value: string) => {
-  const box = page.querySelector("input");
+  const box = document.querySelector("input");
   if (box === null) throw new Error("no box");
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, value);
@@ -109,8 +109,8 @@ describe("the time of day a wait in days ends", () => {
     await press("Change Time");
     type("9:15 pm");
     await press("Save");
-    expect(page.textContent).toContain("Choose a time from 9:00 am to 9:00 pm.");
-    expect(page.querySelector("input")?.value).toBe("9:15 pm");
+    expect(document.body.textContent).toContain("Choose a time from 9:00 am to 9:00 pm.");
+    expect(document.querySelector("input")?.value).toBe("9:15 pm");
     expect(send).not.toHaveBeenCalled();
   });
 

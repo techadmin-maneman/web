@@ -116,8 +116,20 @@ const LEAVES_TO_SOS = [
 ].map((part) => `apps/tech/src/${part}.tsx`);
 const ASKS_TO_LEAVE = ["apps/ops/src/lib/Unsaved.tsx", "packages/ui/leave-first.tsx"];
 
+/** What the console puts back in a way of its own, and two with a button named Undo in the page itself. */
+const OWN_UNDO = [
+  "apps/ops/src/cities/CityRecord.tsx",
+  "apps/ops/src/cities/Zones.tsx",
+  "apps/ops/src/clients/HairProfile.tsx",
+  "apps/ops/src/clients/PieceFailure.tsx",
+  "apps/ops/src/items/ConsumableRecord.tsx",
+  "apps/ops/src/settings/Rules.tsx",
+  "apps/ops/src/technicians/TechnicianHours.tsx",
+  "apps/ops/src/words/WordForm.tsx",
+];
+
 describe("one Undo at a time", () => {
-  it("is offered by what is named here", () => {
+  it("is offered by what is named here, and put back in a way of its own by those named of the console", () => {
     const offers = FRONTS.filter(({ source }) => offersUndo(source)).map(({ file }) => file);
     // What runs an Undo offers it again where its answer was lost. What a toast adds to its words is Try again or a
     // button of its own: it takes no Undo.
@@ -125,9 +137,12 @@ describe("one Undo at a time", () => {
       "apps/app/src/profile/NumberChangeCard.tsx",
       "apps/tech/src/camera/remove-frame.ts",
       "apps/tech/src/kit/Requested.tsx",
+      "packages/ui/EditableRow.tsx",
       "packages/ui/Toast.tsx",
       "packages/ui/one-undo.ts",
     ]);
+    // Each sends before it waits for anything: test/dom/ops-undo.test.ts holds it to that.
+    expect(filesWith(CONSOLE, /\bundo\b[^\n]*\(\) =>|\bundo=\{\s*[a-z][^}]*\(\) =>/).sort()).toEqual(OWN_UNDO);
     const saying = (said: string) => `import { say } from "@maneman/ui/say";\nsay(${said});`;
     const offered = ['{ words: "Saved", undo: putBack }', "said", "{ ...said }", '{ words: "Saved" }'].map(saying);
     expect(offered.map(offersUndo)).toEqual([true, true, true, false]);

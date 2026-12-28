@@ -12,6 +12,7 @@ import { CityPrices } from "./CityPrices.tsx";
 import { Registrations } from "./Registrations.tsx";
 import { Zones } from "./Zones.tsx";
 import { citiesApi } from "./cities-api.ts";
+import { withCity } from "./kept-city.ts";
 
 const loadCities = () => citiesApi.cities();
 
@@ -19,14 +20,20 @@ const loadCities = () => citiesApi.cities();
 const EVERY_MS = 10 * 60_000;
 
 export function CitiesScreen() {
-  const { loaded, reread, retry } = useLiveLoad(loadCities, EVERY_MS);
+  const { loaded, reread, retry, answered } = useLiveLoad(loadCities, EVERY_MS);
   return (
     <div className={form.screen}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && (
         <>
-          <CityList cities={loaded.value} reread={reread} />
+          <CityList
+            cities={loaded.value}
+            reread={reread}
+            onKept={(was, city) => {
+              answered((now) => withCity(now, was, city));
+            }}
+          />
           {/* Zones and city prices side by side, as the redesign draws them. */}
           <Split look="even">
             <Zones cities={loaded.value} reread={reread} />

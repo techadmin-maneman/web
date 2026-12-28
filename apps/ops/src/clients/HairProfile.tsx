@@ -12,7 +12,7 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { yearInIndia } from "@maneman/web-kit/dates";
 import { bodyOf, fitOf, historyOf } from "@maneman/web-kit/hair-profile";
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { type ClientHairProfile, type HairProfileView } from "../api.ts";
 import { clients, NOT_PERMITTED, OFFLINE } from "../content.ts";
 import { EDITING } from "../content/common.ts";
@@ -73,6 +73,8 @@ function LatestRows(props: {
   const { page } = props;
   const latest = page.latest;
   const products = productOptions(page.products, latest);
+  /** The version this page made last, over which what it replaced is put back. */
+  const made = useRef<string | null>(null);
   const save = async (row: Row, draft: Draft): Promise<string | null> => {
     const thisYear = yearInIndia(apiNow());
     const fit = fitOf(draft.fit);
@@ -80,6 +82,7 @@ function LatestRows(props: {
     if (fit === null || history === null) return copy.invalid;
     const answer = await clientsApi.correctHairProfile(props.clientId, bodyOf(fit, history, draft.basedOn));
     if (answer.ok) {
+      made.current = answer.body.latest?.id ?? null;
       props.onSaved(answer.body);
       return null;
     }
@@ -103,6 +106,7 @@ function LatestRows(props: {
               value={drawn(valueOf(row, latest))}
               start={() => draftOf(latest)}
               save={(draft) => save(row, draft)}
+              undo={latest !== null && (() => () => save(row, { ...draftOf(latest), basedOn: made.current }))}
             >
               {(control, draft, setDraft) => (
                 <RowBox row={row} control={control} draft={draft} setDraft={setDraft} products={products} />

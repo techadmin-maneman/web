@@ -3,7 +3,7 @@
 // saved and after. Their address, where we go, wins over it, so with one it only reads.
 
 import { Badge } from "@maneman/ui/Badge";
-import { EditableRow } from "@maneman/ui/EditableRow";
+import { EditableRow, HANDED_ON } from "@maneman/ui/EditableRow";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { NoValue } from "@maneman/ui/NoValue";
 import { PanelLoading } from "@maneman/ui/States";
@@ -74,12 +74,14 @@ export function CityRow(props: {
         // A name typed and not chosen is none yet: it is asked for, never taken for the city they were in.
         if (chosen === null) return copy.errors.city;
         // The same city again is nothing to send, unless it would put them on a waitlist they are not on.
-        if (chosen.name === city.set && (!chosen.waits || city.on_waitlist)) return null;
+        if (chosen.name === city.set && (!chosen.waits || city.on_waitlist)) return HANDED_ON;
         const answer = await clientsApi.setCity(props.clientId, chosen.name);
         if (!answer.ok) return errorText(copy.errors, answer);
         props.onSaved(answer.body);
         return null;
       }}
+      // Their place on a waitlist would come back at its end.
+      undo={false}
     >
       {(control, draft, setDraft) => (
         <Suspense

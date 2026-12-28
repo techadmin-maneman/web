@@ -20,6 +20,7 @@ import {
 } from "./fixtures.ts";
 import { NO_ITEMS } from "./fixtures/kits.ts";
 import { shell, technicians } from "../../apps/ops/src/content.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 export const IMRAN = "88000000-0000-4000-8000-000000000001";
 
@@ -103,7 +104,7 @@ export async function pageOf(page: Page, name: string, tab?: string) {
 export async function detailsOf(page: Page, name: string) {
   await pageOf(page, name);
   await page.getByRole("button", { name: technicians.head.edit }).click();
-  return page.getByRole("dialog", { name });
+  return drawerNamed(page, name);
 }
 
 /** Back to the roster from a technician's page. */

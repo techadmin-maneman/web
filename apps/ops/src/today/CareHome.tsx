@@ -8,7 +8,7 @@ import { useCallback, type ReactNode } from "react";
 import type { Tasks } from "../api.ts";
 import type { CareNumbers, Conversation } from "../care/index.ts";
 import { tasks as taskWords } from "../content.ts";
-import { care } from "../content/care.ts";
+import { careFirst as care } from "../content/care-first.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
@@ -55,11 +55,11 @@ function numberFigures(read: Read<CareNumbers>): readonly [Shown, Shown] {
   const numbers = read.value;
   if (numbers === null) {
     if (!read.pending) return [null, null];
-    return [pendingFigure(care.numbers.overdue, "messages"), pendingFigure(copy.care.median, "care-numbers", true)];
+    return [pendingFigure(care.overdueNow, "messages"), pendingFigure(copy.care.median, "care-numbers", true)];
   }
   const median = numbers.replies.median_minutes;
   return [
-    { label: care.numbers.overdue, value: numbers.backlog.overdue, tone: "error", page: "messages" },
+    { label: care.overdueNow, value: numbers.backlog.overdue, tone: "error", page: "messages" },
     {
       label: copy.care.median,
       value: median === null ? <NoValue /> : copy.care.minutes(median),
@@ -110,7 +110,7 @@ export function CareHome({ board, needs }: { readonly board: Tasks; readonly nee
         <AsideList
           page="messages"
           id="today-chats"
-          title={care.views.open}
+          title={care.waitingOnUs}
           rows={chats === null ? null : waiting(chats.conversations)}
           none={care.none}
         />

@@ -54,6 +54,7 @@ function ChangeRow<Draft>(
     readonly value: string;
     readonly unit?: string;
     readonly start: () => Draft;
+    readonly undo?: false | undefined;
     readonly change: (draft: Draft) => Change;
     readonly children: (control: { readonly id: string }, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
   },
@@ -66,6 +67,7 @@ function ChangeRow<Draft>(
       value={props.value}
       unit={props.unit}
       start={props.start}
+      undo={props.undo}
       save={async (draft) => {
         const answer = await pricesApi.changeAddOn(props.addOn.code, props.change(draft));
         if (!answer.ok) return errorText(errors, answer);
@@ -87,6 +89,7 @@ function LengthRow(props: RowProps) {
       value={minutes === null ? copy.notSet : settings.services.minutes(minutes)}
       unit={settings.services.unit}
       start={() => (minutes === null ? "" : String(minutes))}
+      undo={minutes === null ? false : undefined}
       change={(typed) => ({ minutes: Number(typed) })}
     >
       {(control, typed, type) => <MinutesBox control={control} value={typed} onType={type} />}

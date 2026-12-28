@@ -4,7 +4,7 @@
 // it, which here would give a rating no one meant, so they move, and Enter or Space gives it. On its way it stays filled
 // and takes no other; refused, the stars are empty again. Once given, they are shown and not chosen again.
 
-import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { STAR } from "@maneman/brand/icons";
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
@@ -150,7 +150,7 @@ function StarsToChoose(props: Named & { readonly label: string; readonly onRate:
             click(stars, event);
           }}
         >
-          <Icon d={CLIENT_ICONS.star} size="md" />
+          <Icon d={STAR} size="md" />
         </button>
       ))}
     </div>
@@ -178,7 +178,7 @@ export function StarRating({
     <p className={classes(styles.stars, className)} role="img" aria-label={starLabel(given)}>
       {STARS.map((stars) => (
         <span key={stars} className={classes(styles.star, stars <= given && styles.on)}>
-          <Icon d={CLIENT_ICONS.star} size="md" />
+          <Icon d={STAR} size="md" />
         </span>
       ))}
     </p>

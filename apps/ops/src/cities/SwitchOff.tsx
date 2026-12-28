@@ -41,7 +41,8 @@ interface Asking<Change> extends Counted {
   readonly turningOff: boolean;
 }
 
-const isOn = (city: Switches & { readonly served: boolean; readonly active: boolean }) => city.served && city.active;
+export const isOn = (city: Switches & { readonly served: boolean; readonly active: boolean }) =>
+  city.served && city.active;
 
 /** The pincodes served in a city now, its launches still scheduled, and what stopping them leaves booked. */
 function useCounting() {

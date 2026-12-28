@@ -15,6 +15,7 @@ import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { askedIn, LIST_TOOLS, tables } from "../../packages/ui/words.ts";
+import { drawerNamed } from "./form-drawer.ts";
 
 const copy = settingsCopy.suppliers;
 
@@ -151,7 +152,7 @@ test("changes a supplier's value where it reads, the rest sent as they stand", a
   await open(page, { "POST /api/suppliers/{id}": json(BOOK) });
   const record = await pageOf(page);
   await record.getByRole("button", { name: `${EDITING.change} ${copy.rows.terms}` }).click();
-  const terms = record.getByRole("textbox", { name: copy.rows.terms });
+  const terms = page.getByRole("dialog").getByRole("textbox", { name: copy.rows.terms });
   await expect(terms).toHaveValue("30");
   await terms.fill("45");
   const sent = posted(page, `/api/suppliers/${LUMINA_ID}`);
@@ -211,7 +212,7 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
   await expect(page.getByText(copy.item.noLead, { exact: true })).toHaveCount(10);
 
   await page.getByRole("button", { name: "Item 01 (30 ml)" }).click();
-  const item = page.getByRole("dialog", { name: "Item 01 (30 ml)" });
+  const item = await drawerNamed(page, "Item 01 (30 ml)");
   await expect(item.getByText(copy.item.notSet)).toHaveCount(2);
   await item.getByRole("button", { name: `${EDITING.change} ${copy.item.rows.price("bottle", false)}` }).click();
   await item.getByRole("textbox", { name: copy.item.rows.price("bottle", false) }).fill("9");
@@ -356,7 +357,7 @@ test("asks a supplier registered in India what GST each item carries", async ({ 
   });
   await pageOf(page, "Kesh Supplies");
   await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
-  const solvent = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  const solvent = await drawerNamed(page, "Solvent (500 ml)");
   await expect(solvent).toContainText(copy.item.rows.price("bottle", true));
   await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.gst}` }).click();
   await solvent.getByRole("combobox", { name: copy.item.gst }).selectOption("5");
@@ -461,7 +462,7 @@ test("drafts at the price an item was just given on the supplier's page", async 
   });
   await pageOf(page);
   await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
-  const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  const item = await drawerNamed(page, "Solvent (500 ml)");
   const label = copy.item.rows.price("bottle", false);
   await item.getByRole("button", { name: `${EDITING.change} ${label}` }).click();
   await item.getByRole("textbox", { name: label }).fill("12.5");

@@ -37,11 +37,6 @@ export const KNOWN: readonly Known[] = [
     "RowOpener: Pressed (card) = ",
     "ExpandRows: Pointer over (card) = ",
   ),
-  ...known(
-    [...PHONES, "site-1440"],
-    "a page's name is lit in the console alone, as a row is",
-    "SubNav: Pointer over = ",
-  ),
   ...known(DESKS, "folded, it hides its names, which a tip says", 'SideNav: Folded: "'),
   ...known(PHONES, "one column on a phone", "Split: Look: side = Look: even"),
   ...known(PHONES, "a phone's table has no heads", "SortButton: "),

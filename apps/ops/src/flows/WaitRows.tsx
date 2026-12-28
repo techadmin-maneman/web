@@ -8,7 +8,7 @@ import { TimePicker } from "@maneman/ui/TimePicker";
 import form from "@maneman/ui/forms.module.css";
 import { inDaytime } from "@rules/policy/flow-daytime.ts";
 import type { FlowStep } from "@rules/policy/flows.ts";
-import { EDITING } from "../content/common.ts";
+import { DRAFT_ROW } from "./draft-row.ts";
 import { drawers as copy, editing as words } from "../content/flow-drawers.ts";
 import { steps } from "../content/flows.ts";
 import { ifPast, skipsToNext } from "./drawer-words.ts";
@@ -90,7 +90,7 @@ function LengthRow({ flow, step, editing }: { flow: FlowView; step: Wait; editin
   return (
     <EditableRow<LengthDraft>
       label={copy.waitsFor}
-      words={EDITING}
+      {...DRAFT_ROW}
       value={shown}
       start={() => ({ many: String(typed.many), unit: typed.unit, from: String(at) })}
       save={async (draft) => {
@@ -123,7 +123,7 @@ function TimeRow({ flow, step, editing }: { flow: FlowView; step: Wait; editing:
   return (
     <EditableRow<string>
       label={copy.time}
-      words={EDITING}
+      {...DRAFT_ROW}
       value={shown ?? copy.noTime}
       start={() => at ?? ""}
       save={async (typed) => {

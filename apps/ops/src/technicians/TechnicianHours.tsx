@@ -154,6 +154,13 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
 /** The technician's week, changed where it reads. */
 function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: () => Promise<void> }) {
   const { technician } = props;
+  const { hours } = technician;
+  const send = async (days: Parameters<typeof techniciansApi.setHours>[1]) => {
+    const answer = await techniciansApi.setHours(technician.id, days);
+    if (!answer.ok) return errorText(copy.errors, answer);
+    await props.onChange();
+    return null;
+  };
   return (
     <EditableRow<Week>
       label={copy.title}
@@ -170,12 +177,14 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
       save={async (week) => {
         if (!week.city && week.worked.length === 0) return copy.errors.no_days;
         if (!week.city && week.ends <= week.starts) return copy.errors.ends;
-        const days = week.city ? [] : week.worked.map((weekday) => ({ weekday, starts: week.starts, ends: week.ends }));
-        const answer = await techniciansApi.setHours(technician.id, days);
-        if (!answer.ok) return errorText(copy.errors, answer);
-        await props.onChange();
-        return null;
+        return send(week.city ? [] : week.worked.map((weekday) => ({ weekday, starts: week.starts, ends: week.ends })));
       }}
+      // With no day off before, payroll keeps the new one, and putting it back raises a task.
+      undo={
+        hours.length !== 0 &&
+        hours.length !== WEEK.length &&
+        (() => () => send(hours.map(({ weekday, starts, ends }) => ({ weekday, starts, ends }))))
+      }
     >
       {(control, week, setWeek) => (
         <span id={control.id} className={styles.editor}>
@@ -222,7 +231,7 @@ function ReachRow(props: {
       {(control, typed, setTyped) => (
         <NumberInput
           {...control}
-          width="figure"
+          width="area"
           inputMode="numeric"
           min={1}
           max={60}

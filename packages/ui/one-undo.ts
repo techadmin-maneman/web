@@ -3,12 +3,12 @@
 // nothing else begins. Every press of the app passes here, before what was pressed hears it, so no form or list has to
 // ask. A write no press began waits in the app's client (packages/web-kit/putting-back.ts).
 
-import { onWriteSent } from "./hold-open.ts";
+import { onWriteSent, writesOut } from "./hold-open.ts";
 import { hush, saidNow, say, type Said, type Saying } from "./say.ts";
-import { forgetUndos, isUndoOut, onQuestion, undoBegun } from "./undo-out.ts";
+import { forgetUndos, isUndoOut, onQuestion, undoBegun, worksRunning } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
-import { states } from "./words.ts";
+import { states, ONE_UNCONFIRMED } from "./words.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
@@ -23,9 +23,12 @@ const CHOOSES: Readonly<Record<string, string>> = {
   " ": "[role=listbox], [role=option]",
 };
 
+let begun = 0;
+
 /** Something is begun: what a row said goes, its Undo with it, and never lies over a question. */
 function actBegun(isQuestion = false): void {
   if (isUndoOut() && !isQuestion) return;
+  begun += 1;
   takeDown(isQuestion);
 }
 
@@ -34,6 +37,16 @@ function takeDown(isQuestion: boolean): void {
   // Why an Undo was refused is still to be read, but for a question it would cover.
   if (said === null || (said.passing !== true && said.undo === undefined)) return;
   if (isQuestion || said.tone !== "failed" || said.undo !== undefined) hush(said);
+}
+
+/**
+ * Asked as a row's save begins, in its own work: whether nothing else was under way, and, asked again as it ends, whether
+ * nothing has begun since. Else an act still reading could send what it read over the Undo.
+ */
+export function nothingElse(): () => boolean {
+  const isAlone = () => worksRunning() <= 1 && !writesOut();
+  const [at, wasAlone] = [begun, isAlone()];
+  return () => wasAlone && begun === at && isAlone();
 }
 
 function begins(event: Event): boolean {
@@ -88,12 +101,27 @@ function hearActs(): () => void {
   };
 }
 
-/** What is on screen may be from before the Undo: said, with the same reads to ask again. */
+const UNREAD = "unread";
+
+/** What is on screen may be from before the Undo: said until the same reads, asked again, are answered. */
 function sayUnread(words: string): void {
-  const again = async () => {
-    if (!(await readNow())) sayUnread(words);
+  if (saidNow()?.key === UNREAD) return;
+  const sayAgain = () => {
+    sayUnread(words);
   };
-  say({ words, tone: "failed", again: () => void again() });
+  const again = async () => {
+    const isRead = await readNow(sayAgain);
+    hush(said);
+    if (!isRead) sayAgain();
+  };
+  const said = say({
+    words,
+    tone: "failed",
+    again: () => void again(),
+    lasts: true,
+    passing: true,
+    key: UNREAD,
+  });
 }
 
 /** `sends` runs an Undo: the app's client's `anew`, where a write may be answered for by an earlier one's key. */
@@ -101,16 +129,20 @@ async function putBack(said: Said, sends: Sends, unread: () => string): Promise<
   const { undo } = said;
   if (undo === undefined) return;
   const ended = undoBegun();
-  const [refused, isRead] = await sends(undo)
-    .then(async (why) => [why, said.here === true || (await readNow())] as const)
-    .finally(ended);
+  const notRead = () => {
+    sayUnread(unread());
+  };
+  // One that breaks may have been sent all the same.
+  const refused = await sends(async () => undo()).catch(() => ONE_UNCONFIRMED);
+  const reads = said.here === true ? Promise.resolve(true) : readNow(notRead);
+  const isRead = await reads.finally(ended);
   // Said even where another message has taken its place: what they asked for was not done.
   if (refused !== null) {
     const why = typeof refused === "string" ? { words: refused } : refused;
     say({ ...why, tone: "failed", key: said.key, passing: true });
   } else {
     hush(said);
-    if (!isRead) sayUnread(unread());
+    if (!isRead) notRead();
   }
 }
 

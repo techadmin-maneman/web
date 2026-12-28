@@ -17,7 +17,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
-import { ChoiceRow, TextRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { columnWidth, RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
@@ -79,12 +79,12 @@ function AddPoint({ onAdded }: { readonly onAdded: () => Promise<void> }) {
 
 /** A check renamed or switched on or off from its record's row, then the list read again; the words of a refusal. */
 async function saveQcPoint(
-  { point, reread }: { readonly point: QcPoint; readonly reread: () => Promise<void> },
+  { point, onKept }: { readonly point: QcPoint; readonly onKept: (point: QcPoint) => Promise<void> },
   change: Partial<{ name: string; checked: boolean }>,
 ): Promise<string | null> {
   const answer = await qcPointsApi.change(point.id, { name: point.name, checked: point.checked, ...change });
   if (!answer.ok) return errorText(copy.errors, answer);
-  await reread();
+  await onKept(answer.body);
   return null;
 }
 
@@ -92,22 +92,24 @@ async function saveQcPoint(
 function PointRecord(props: {
   readonly point: QcPoint;
   readonly mayChange: boolean;
-  /** Reads the list again, so the record and its row show what was saved. */
-  readonly reread: () => Promise<void>;
+  /** Shows the check as the API kept it, as the next change sends it whole, and reads the list again. */
+  readonly onKept: (point: QcPoint) => Promise<void>;
   readonly onDeleted: () => void;
 }) {
   const { point, mayChange } = props;
   return (
     <>
       <div className={form.record}>
-        <TextRow
+        <ValueRow
+          kind="words"
           label={copy.name}
           value={point.name}
           maxLength={40}
           mayChange={mayChange}
           save={(typed) => saveQcPoint(props, { name: typed.trim() })}
         />
-        <ChoiceRow
+        <ValueRow
+          kind="choice"
           label={copy.checked}
           value={point.checked ? "yes" : "no"}
           choices={[
@@ -188,7 +190,7 @@ function PointsTable(props: {
 
 /** Each check, in order, with whether it is made; a row opens its record. */
 export function QcPoints() {
-  const { loaded, reread, retry } = useLiveLoad(qcPointsApi.points, EVERY_MS);
+  const { loaded, reread, retry, answered } = useLiveLoad(qcPointsApi.points, EVERY_MS);
   const access = useAccess();
   const [opened, setOpened] = useState<string | null>(null);
   const [said, say] = useSaid();
@@ -237,7 +239,10 @@ export function QcPoints() {
           <PointRecord
             point={open}
             mayChange={access.mayCall("PATCH /api/qc-points/{id}")}
-            reread={reread}
+            onKept={(kept) => {
+              answered((now) => ({ points: now.points.map((each) => (each.id === kept.id ? kept : each)) }));
+              return reread();
+            }}
             onDeleted={() => {
               setOpened(null);
               say(copy.deleted);

@@ -1,6 +1,7 @@
 // The Care inbox's words (Customer Care; docs/decisions/0129-the-care-inbox.md). The page imports them itself, so
 // they stay out of the console's first load.
 
+import { careFirst } from "./care-first.ts";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { daysFromTo } from "../lib/written.ts";
 import { lengthShort } from "@maneman/web-kit/visit-length";
@@ -12,9 +13,9 @@ const LEAVE_DAYS = "Can’t end in the past or before it starts.";
 
 export const care = {
   title: "Chats",
-  views: { mine: "Mine", open: "Waiting on us", waiting: "Waiting on client", closed: "Closed", all: "All" },
+  views: { mine: "Mine", open: careFirst.waitingOnUs, waiting: "Waiting on client", closed: "Closed", all: "All" },
   show: "Show",
-  none: "No chats here.",
+  none: careFirst.none,
   search: "Name or number",
   find: "Find",
   clear: "Clear",
@@ -37,7 +38,7 @@ export const care = {
   technicianName: (name: string) => keptWhole(`${name} · Technician`),
   /** When our reply is due, "21 Sep, 11:42 am"; past it, overdue. */
   replyBy: (when: string) => when,
-  overdue: (when: string) => keptWhole(`Overdue · ${when}`),
+  overdue: careFirst.overdue,
   noLine: "Only our messages",
   open: "Open",
   /** The list beside the open chat, and the open chat's place before one is chosen. */
@@ -166,7 +167,7 @@ export const care = {
     withinTarget: "Answered on time",
     sameDay: "Closed the same day",
     waitingOnUs: "Waiting on us now",
-    overdue: "Overdue now",
+    overdue: careFirst.overdueNow,
     waitingOnClient: "Waiting on the client now",
     /** "42 min", in Care hours. */
     minutes: (value: number) => keptWhole(lengthShort(value)),
@@ -299,7 +300,7 @@ export const care = {
   instagram: {
     /** The mark beside their name, and the name of one whose account has none to show. */
     mark: "Instagram",
-    unnamed: "Instagram account",
+    unnamed: careFirst.unnamed,
     /** Beneath an answer given in Instagram's own app. */
     answeredThere: "In Instagram",
     tooLong: "Too long for Instagram. Shorten or split it.",

@@ -110,6 +110,12 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
   const [used, setUsed] = useState<string | null>(null);
   const [uses, setUses] = useState(0);
   const page = pageOf(word);
+  const set = async (text: string) => {
+    const answer = await wordsApi.setWord(word.key, text === word.text ? null : text);
+    if (!answer.ok) return errorText(copy.errors, answer);
+    props.onSaved(answer.body.word);
+    return null;
+  };
   return (
     <>
       <div className={form.record}>
@@ -122,14 +128,15 @@ export function WordRecord(props: { readonly word: Word; readonly onSaved: (word
           opened={used !== null}
           value={<span className={styles.said}>{word.now}</span>}
           start={() => used ?? word.now}
+          isNew={used !== null}
           save={async (typed) => {
             if (typed.trim() === "") return copy.errors.empty;
-            const answer = await wordsApi.setWord(word.key, typed === word.text ? null : typed);
-            if (!answer.ok) return errorText(copy.errors, answer);
-            setUsed(null);
-            props.onSaved(answer.body.word);
-            return null;
+            const why = await set(typed);
+            if (why === null) setUsed(null);
+            return why;
           }}
+          // The words in force until now, whatever its box opened with.
+          undo={() => () => set(word.now)}
         >
           {(control, typed, type) => (
             <TextArea

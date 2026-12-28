@@ -11,7 +11,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { Link } from "@maneman/ui/router";
 import { SearchInput } from "@maneman/ui/SearchInput";
-import { SettingsLayout } from "@maneman/ui/SettingsLayout";
+import { Stack } from "@maneman/ui/Layout";
 import { Tabs, TAB } from "@maneman/ui/Tabs";
 import { Suspense, useEffect, useState, type ComponentType } from "react";
 import type { OpsSetting } from "./api.ts";
@@ -260,7 +260,7 @@ function SettingsPages({ tab }: { tab: SettingsTab | null }) {
   const phone = useIsPhone();
   const query = typed.trim().toLocaleLowerCase("en-IN");
   return (
-    <SettingsLayout>
+    <Stack>
       {tab !== null && !phone && <GroupTabs tab={tab} />}
       <div className={styles.bar}>
         {tab !== null && <PageTabs tab={tab} />}
@@ -281,6 +281,6 @@ function SettingsPages({ tab }: { tab: SettingsTab | null }) {
           <Page tab={tab} />
         </Suspense>
       )}
-    </SettingsLayout>
+    </Stack>
   );
 }

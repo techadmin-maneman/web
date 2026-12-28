@@ -2,7 +2,7 @@
 // grades, through pay's own route (docs/decisions/0307-the-people-rulings.md); nobody else sees it.
 
 import { Field, Select } from "@maneman/ui/Field";
-import { ChoiceRow } from "@maneman/ui/RecordRows";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { Failed } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { states } from "@maneman/ui/words";
@@ -71,7 +71,14 @@ function GradeRow({ technicianId }: { technicianId: string }) {
   if (pay === null && loaded.state === "failed") return <Unread onRetry={retry} />;
   if (pay === null) {
     return (
-      <ChoiceRow label={copy.label} value="" choices={READING} mayChange={false} save={() => Promise.resolve(null)} />
+      <ValueRow
+        kind="choice"
+        label={copy.label}
+        value=""
+        choices={READING}
+        mayChange={false}
+        save={() => Promise.resolve(null)}
+      />
     );
   }
   // A technician switched off is not on pay's list, and has no grade to change.

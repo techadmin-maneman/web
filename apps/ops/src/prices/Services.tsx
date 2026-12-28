@@ -4,8 +4,7 @@
 // visit and a replacement are a package's, set in Settings · Packages (docs/decisions/0211-packages.md).
 
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { EditableRow } from "@maneman/ui/EditableRow";
-import { NumberInput, TextInput } from "@maneman/ui/Field";
+import { ValueRow } from "@maneman/ui/ValueRow";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -15,7 +14,6 @@ import type { OpsService, ServiceCatalogue } from "../api.ts";
 import { AddOnPanels } from "./AddOnPanels.tsx";
 import { PriceRow } from "./PriceRow.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
-import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { rulePath } from "../route.ts";
@@ -42,29 +40,17 @@ function LengthRow(props: {
 }) {
   const { service } = props;
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="figure"
       label={copy.rows.length}
-      words={EDITING}
       mayChange={props.mayChange}
-      value={copy.minutes(service.minutes)}
+      value={service.minutes}
+      shown={copy.minutes(service.minutes)}
       unit={copy.unit}
-      start={() => String(service.minutes)}
       save={async (typed) =>
         keptBy(await pricesApi.setServiceLength(service.kind, service.tier, Number(typed)), props.onChanged)
       }
-    >
-      {(control, typed, type) => (
-        <NumberInput
-          {...control}
-          width="figure"
-          inputMode="numeric"
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
 }
 
@@ -79,12 +65,13 @@ function ServiceRows(props: {
   const mayChange = access.mayCall("POST /api/services/{kind}/{tier}/name");
   const mayPrice = access.mayCall("POST /api/prices");
   const text = (field: "name" | "description", maxLength: number) => (
-    <EditableRow<string>
+    <ValueRow
+      kind="words"
       label={copy.rows[field]}
-      words={EDITING}
       mayChange={mayChange}
-      value={field === "name" ? service.name : (service.description ?? copy.rows.noDescription)}
-      start={() => (field === "name" ? service.name : (service.description ?? ""))}
+      value={service[field] ?? ""}
+      shown={service[field] ?? copy.rows.noDescription}
+      maxLength={maxLength}
       save={async (typed) =>
         keptBy(
           field === "name"
@@ -93,19 +80,7 @@ function ServiceRows(props: {
           props.onChanged,
         )
       }
-    >
-      {(control, typed, type) => (
-        <TextInput
-          {...control}
-          width="area"
-          maxLength={maxLength}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
   return (
     <SettingPairs>

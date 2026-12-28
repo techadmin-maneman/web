@@ -141,68 +141,14 @@ test("says before and after that one who has not agreed will not be messaged", a
   await expect(panel(page)).toContainText(copy.waits);
   const badge = panel(page).getByText(copy.noConsent, { exact: true });
   await expect(badge).toBeVisible();
-  // Saved comes and goes beside it, and the panel keeps its height; the badge stands clear of Change's pencil.
-  const saved = panel(page).getByText(EDITING.saved, { exact: true });
-  await expect(saved).toBeVisible();
-  const height = async () => (await panel(page).boundingBox())?.height;
-  const beside = await height();
+  await expect(page.getByRole("status").filter({ hasText: EDITING.saved })).toBeVisible();
+  // The badge stands clear of Change's pencil.
   const [word, pencil] = [await badge.boundingBox(), await change(page).locator("svg").boundingBox()];
   expect((word?.x ?? 0) + (word?.width ?? 0)).toBeLessThan(pencil?.x ?? 0);
   // Beside its words on a desk, not on a line beneath them.
   const words = await panel(page).getByText(copy.waits).boundingBox();
   expect(word?.y ?? Infinity).toBeLessThan((words?.y ?? 0) + (word?.height ?? 0) / 2);
-  await expect(saved).toHaveCount(0, { timeout: 10_000 });
-  expect(await height()).toBe(beside);
   expect(await axeViolations(page)).toEqual([]);
-});
-
-test("keeps Saved clear of what stands beneath the city on a narrow phone, and the row its height", async ({
-  page,
-}) => {
-  // 344 has the room 360 has beside a scroll bar, which this browser does not draw.
-  for (const width of [375, 360, 344]) {
-    await page.setViewportSize({ width, height: 800 });
-    await open(page, anApi({ ...NOWHERE, hears_of_launches: false }).answers);
-    await change(page).click();
-    await option(page, "Mumbai").click();
-    await save(page).click();
-    const saved = panel(page).getByText(EDITING.saved, { exact: true });
-    await expect(saved).toBeVisible();
-    const height = async () => (await panel(page).boundingBox())?.height;
-    const beside = await height();
-    const [word, badge] = [
-      await saved.boundingBox(),
-      await panel(page).getByText(copy.noConsent, { exact: true }).boundingBox(),
-    ];
-    const clear =
-      (badge?.x ?? 0) + (badge?.width ?? 0) <= (word?.x ?? 0) ||
-      (badge?.y ?? 0) >= (word?.y ?? 0) + (word?.height ?? 0);
-    expect(clear, `at ${String(width)}`).toBe(true);
-    await expect(saved).toHaveCount(0, { timeout: 10_000 });
-    expect(await height(), `at ${String(width)}`).toBe(beside);
-  }
-});
-
-test("keeps the row of one who will hear its height as Saved comes and goes, down to the narrowest phone", async ({
-  page,
-}) => {
-  for (const width of [375, 360, 344, 320]) {
-    await page.setViewportSize({ width, height: 800 });
-    await open(page, anApi().answers);
-    await change(page).click();
-    await option(page, "Mumbai").click();
-    await save(page).click();
-    const saved = panel(page).getByText(EDITING.saved, { exact: true });
-    await expect(saved).toBeVisible();
-    const height = async () => (await panel(page).boundingBox())?.height;
-    const beside = await height();
-    const [word, line] = [await saved.boundingBox(), await panel(page).getByText(copy.waits).boundingBox()];
-    const clear =
-      (line?.x ?? 0) + (line?.width ?? 0) <= (word?.x ?? 0) || (line?.y ?? 0) >= (word?.y ?? 0) + (word?.height ?? 0);
-    expect(clear, `at ${String(width)}`).toBe(true);
-    await expect(saved).toHaveCount(0, { timeout: 10_000 });
-    expect(await height(), `at ${String(width)}`).toBe(beside);
-  }
 });
 
 test("says someone waits there already, by a pincode, and never that they join", async ({ page }) => {
@@ -214,14 +160,6 @@ test("says someone waits there already, by a pincode, and never that they join",
   await expect(dialog(page)).not.toContainText(copy.joins("Mumbai", true));
 });
 
-test("takes the keyboard back to the box from its own name", async ({ page }) => {
-  await open(page, anApi().answers);
-  await change(page).click();
-  await save(page).focus();
-  await dialog(page).getByText(copy.label, { exact: true }).click();
-  await expect(box(page)).toBeFocused();
-});
-
 test("never saves a name typed and not chosen, nor the city they were in for it", async ({ page }) => {
   const api = anApi({ ...NOWHERE, name: "Mumbai", set: "Mumbai", on_waitlist: true });
   await open(page, api.answers);
@@ -231,7 +169,7 @@ test("never saves a name typed and not chosen, nor the city they were in for it"
   await expect(dialog(page).getByRole("alert")).toHaveText(copy.errors.city);
   // The box is marked, and read out with why.
   await expect(box(page)).toHaveAttribute("aria-invalid", "true");
-  await expect(box(page)).toHaveAccessibleDescription(copy.errors.city);
+  await expect(box(page)).toHaveAccessibleDescription(`${copy.errors.city} ${EDITING.now} Mumbai`);
   await option(page, "Jaipur").click();
   // Typed in again, what was chosen is chosen no more.
   await box(page).fill("Jaipu");

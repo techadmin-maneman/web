@@ -38,7 +38,6 @@ const DRAWS_NOTHING = [
   "arrival",
   "ask-first",
   "calendar-days",
-  "change-in-dialog",
   "classes",
   "cssToken",
   "hold-open",
