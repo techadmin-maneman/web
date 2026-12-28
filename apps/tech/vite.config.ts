@@ -8,6 +8,18 @@ import { hindiColumns } from "../../scripts/build/hindi-columns.ts";
 import { pwa } from "../../packages/web-kit/pwa.ts";
 import { TECH_APP } from "./pwa.ts";
 
+// What the signed-in screens share beside the first load's own scripts, in one script. Apart, the message's few lines and
+// the toggle's are a request each, and 170 bytes more of what a phone keeps, which is held to its budget
+// (docs/decisions/0284-the-first-screen-and-the-precache.md).
+const output = {
+  codeSplitting: {
+    includeDependenciesRecursively: false,
+    groups: [
+      { name: "signed-in-parts", test: /[\\/]packages[\\/]ui[\\/](say|ToggleButton|pill|useRadioKeys|lazyScreen)\./ },
+    ],
+  },
+};
+
 export default defineConfig(
   appViteConfig({
     react: react(),
@@ -17,5 +29,6 @@ export default defineConfig(
     serviceWorker: true,
     sheets: true,
     plugins: [hindiColumns, pwa(TECH_APP)],
+    output,
   }),
 );
