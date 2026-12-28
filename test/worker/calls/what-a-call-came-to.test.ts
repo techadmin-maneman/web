@@ -119,6 +119,19 @@ describe("what they were told is so and is not", () => {
     expect((await call()).ledTo).toEqual([{ group: "told_booked", open: false }]);
   });
 
+  it.each([
+    ["the demo booked by Care for that time", "demo", "told_booked", FRIDAY],
+    ["the demo booked by Care for another", "demo", "told_booked", SATURDAY],
+    ["the visit moved by Care to that time", "move", "told_moved", FRIDAY],
+  ] as const)("is said no more once put right, whoever did it: %s", async (_, what, group, startsAt) => {
+    await says(what, FRIDAY);
+    await left(group);
+    expect((await call()).ledTo).toEqual([{ group, open: true }]);
+    const id = await visit(PERSON, "consultation", "scheduled", startsAt, IMRAN);
+    if (what === "demo") await hold(startsAt, { call_id: null, appointment_id: id, confirmed_at: iso(7) });
+    expect(await call()).toEqual({ ledTo: [], visit: null });
+  });
+
   it("is open though a hold let go had the very time", async () => {
     const id = await visit(PERSON, "service", "scheduled", FRIDAY, IMRAN);
     await hold(SATURDAY, { state: "released", moves_appointment_id: id, move_kind: "move" });

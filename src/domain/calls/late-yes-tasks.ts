@@ -43,6 +43,9 @@ const SINCE = `(EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = y.person_
       OR EXISTS (SELECT 1 FROM appointments a JOIN dispatch_moves d ON d.appointment_id = a.id
         WHERE a.person_id = y.person_id AND d.created_at > y.asked_at AND d.was_start <> d.now_start))`;
 
+/** Whether what `y` was told of is right since: they have it, or something else of theirs was made of it. */
+export const PUT_RIGHT = `(${HAVE_IT} OR ${SINCE})`;
+
 const LIVE = `a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_LIVE)}`;
 const AHEAD = `FROM appointments a WHERE a.person_id = y.person_id AND ${LIVE} AND a.window_start > ?1`;
 /** The visit a move was of: the one read as they asked, else the one they have to come. */
@@ -61,7 +64,7 @@ const told = (
          json_object('to', y.starts_at, ${facts}, 'no_calls', ${NO_CALLS}) AS facts,
          y.asked_at AS since, ${dueBy} AS due_by, '' AS episode
     FROM (${SAID_BY}) y JOIN people pe ON pe.id = y.person_id LEFT JOIN appointments v ON v.id = ${visit}
-   WHERE y.nth = 1 AND y.what = '${what}' AND pe.erased_at IS NULL AND NOT ${HAVE_IT} AND NOT ${SINCE}
+   WHERE y.nth = 1 AND y.what = '${what}' AND pe.erased_at IS NULL AND NOT ${PUT_RIGHT}
      AND NOT ${reachedSinceSql("y.person_id", "y.asked_at")}
      AND NOT EXISTS (SELECT 1 FROM task_closures t WHERE t.task_group = '${group}' AND t.subject_id = y.call_id
        AND t.closed_at >= y.asked_at)`;

@@ -4,7 +4,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
-import { TOLD_BOOKED, TOLD_MOVED } from "./late-yes-tasks.ts";
+import { PUT_RIGHT, TOLD_BOOKED, TOLD_MOVED } from "./late-yes-tasks.ts";
 
 /** Care's two tasks for what somebody was told on a call and is not so. */
 export const TOLD_LATE = ["told_booked", "told_moved"] as const;
@@ -30,14 +30,15 @@ export const visitOfCallSql = (c: string): string =>
     ORDER BY h.moves_appointment_id IS NOT NULL, h.created_at DESC LIMIT 1)`;
 
 /**
- * Those of the person ?3 as the board has them, one past its lapse closed; then those that left it, but where the call has
- * since got them the very time. `?1`: now; `?2`: the lapse days ago.
+ * Those of the person ?3 as the board has them, one past its lapse closed; then those that left it, but where it was put
+ * right since, by whomever, or the call has since got them the very time. `?1`: now; `?2`: the lapse days ago.
  */
 const TOLD = `SELECT t.id, t."group", t.since >= ?2 AS open FROM (${TOLD_BOOKED} UNION ALL ${TOLD_MOVED}) t WHERE t.person_id = ?3
   UNION ALL
-  SELECT x.subject_id, x.task_group, 0 FROM task_exits x JOIN late_yeses y ON y.call_id = x.subject_id
+  SELECT x.subject_id, x.task_group, 0 FROM task_exits x JOIN (SELECT l.*, ?3 AS person_id FROM late_yeses l) y ON y.call_id = x.subject_id
   WHERE x.task_group IN (${TOLD_LATE.map((group) => `'${group}'`).join(", ")})
     AND x.subject_id IN (SELECT id FROM calls WHERE person_id = ?3 AND made_to_us = 1)
+    AND NOT ${PUT_RIGHT}
     AND NOT EXISTS (SELECT 1 FROM slot_holds h WHERE h.call_id = y.call_id AND h.starts_at = y.starts_at
       AND h.confirmed_at >= y.asked_at AND ${STANDS})`;
 
