@@ -155,6 +155,10 @@
       align-items: stretch;
     }
 
+    .ofForm > :only-child {
+      justify-self: end;
+    }
+
     .body:has(+ .foot:not(:has(a, button, p))) {
       padding-bottom: calc(var(--sp-8) + env(safe-area-inset-bottom));
     }
