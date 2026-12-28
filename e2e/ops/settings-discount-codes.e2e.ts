@@ -90,7 +90,7 @@ test.describe("the discount codes", () => {
     const form = await makeForm(page);
     await form.getByLabel(settingsCopy.discountCodes.code, { exact: true }).fill("diwali");
     await form.getByLabel(settingsCopy.discountCodes.value).fill("10");
-    await form.getByRole("button", { name: copy.makeButton, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: copy.makeButton, exact: true }).click();
     const covers = form.getByRole("group", { name: copy.covers });
     await expect(covers.getByText(copy.errors.covers)).toBeVisible();
     await expect(covers.getByText(copy.errors.covers)).toBeInViewport();
