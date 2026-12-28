@@ -28,7 +28,7 @@ const row = (page: Page, name: string) =>
 
 async function recordOf(page: Page, name: string) {
   await page.getByRole("button", { name: copy.open(name), exact: true }).click();
-  const record = page.getByRole("dialog", { name });
+  const record = page.getByRole("dialog");
   await expect(record).toBeVisible();
   return record;
 }
@@ -387,7 +387,7 @@ test.describe("what each service uses", () => {
     await expect(visit).toContainText("10 ml");
     await expect(grid.getByRole("rowheader", { name: "Premium first fit" })).toHaveCount(0);
     await grid.getByRole("button", { name: copy.usage.change }).click();
-    const uses = page.getByRole("dialog", { name: copy.usage.title });
+    const uses = page.getByRole("dialog");
     const service = uses.getByLabel(copy.usage.service);
     // Each service by its name alone, a kind at a time; a retired one apart beneath, for a visit sold before.
     await expect(service.locator("optgroup")).toHaveCount(5);

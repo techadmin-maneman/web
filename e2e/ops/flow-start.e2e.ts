@@ -8,7 +8,7 @@ import { expect, test } from "../support.ts";
 import { answer, json, type Answers } from "./fixtures.ts";
 import { AFTER_THE_DEMO, FLOWS, OPEN } from "./fixtures/flows.ts";
 import { holding } from "./fixtures/whoami.ts";
-import { drawers, editing } from "../../apps/ops/src/content/flow-drawers.ts";
+import { editing } from "../../apps/ops/src/content/flow-drawers.ts";
 import { startRows as copy, startWords } from "../../apps/ops/src/content/flow-making.ts";
 import { AUDIENCE, flowPage } from "../../apps/ops/src/content/flows.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
@@ -57,7 +57,7 @@ async function open(page: Page, flow: Flow, replies: Answers = {}): Promise<{ dr
   });
   await page.goto(`/settings/flows/${flow.id}`);
   await page.locator('[data-step="start"]').click();
-  const drawer = page.getByRole("dialog", { name: drawers.titles.start });
+  const drawer = page.getByRole("dialog");
   await expect(drawer).toContainText(copy.onlyFor);
   return { drawer, sent };
 }

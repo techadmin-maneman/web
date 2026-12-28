@@ -18,7 +18,9 @@ const button = (within: Page | Locator, name: string) => within.getByRole("butto
 
 async function openItem(page: Page, name: string): Promise<Locator> {
   await button(page, copy.open(name)).click();
-  return page.getByRole("dialog", { name, exact: true });
+  await expect(page.getByRole("dialog", { name, exact: true })).toBeVisible();
+  // Named for the value being changed while its step is open.
+  return page.getByRole("dialog");
 }
 
 async function adding(page: Page): Promise<Locator> {

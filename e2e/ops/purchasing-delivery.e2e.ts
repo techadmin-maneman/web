@@ -108,7 +108,9 @@ const posted = (page: Page, path: string) =>
 
 async function newOrder(page: Page) {
   await page.getByRole("button", { name: copy.draft.title }).click();
-  return page.getByRole("dialog", { name: copy.draft.title });
+  await expect(page.getByRole("dialog", { name: copy.draft.title })).toBeVisible();
+  // Named for the value being changed while its step is open.
+  return page.getByRole("dialog");
 }
 
 async function openedOrder(page: Page) {

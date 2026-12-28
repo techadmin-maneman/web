@@ -524,7 +524,7 @@ test("holds the class drawer while it saves, and keeps what was chosen where it 
   });
   await chip(page, copy.classesTitle).click();
   await classRow(page).click();
-  const drawer = page.getByRole("dialog", { name: "Solvent" });
+  const drawer = page.getByRole("dialog");
   const box = drawer.getByLabel(copy.countClass);
   await box.selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
@@ -539,7 +539,7 @@ test("stays on the classes as the page is read again, where the item has gone", 
   await open(page, { "POST /api/consumables/{code}/count-class": fails(404, "not_found") });
   await chip(page, copy.classesTitle).click();
   await classRow(page).click();
-  const drawer = page.getByRole("dialog", { name: "Solvent" });
+  const drawer = page.getByRole("dialog");
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   await drawer.getByRole("button", { name: EDITING.save }).click();
   // The drawer says it too, until it has gone.

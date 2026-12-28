@@ -78,7 +78,9 @@ const cityRow = (page: Page, name: string) =>
 
 async function recordOf(page: Page, name: string) {
   await page.getByRole("button", { name: copy.list.open(name) }).click();
-  return page.getByRole("dialog", { name });
+  await expect(page.getByRole("dialog", { name })).toBeVisible();
+  // Named for the value being changed while its step is open.
+  return page.getByRole("dialog");
 }
 
 const patched = (page: Page, path: string) =>

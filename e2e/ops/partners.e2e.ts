@@ -52,7 +52,9 @@ const row = (page: Page) => page.getByRole("row").filter({ has: page.getByRole("
 
 async function recordOf(page: Page) {
   await page.getByRole("button", { name: copy.open(NAME) }).click();
-  return page.getByRole("dialog", { name: NAME });
+  await expect(page.getByRole("dialog", { name: NAME })).toBeVisible();
+  // Named for the value being changed while its step is open.
+  return page.getByRole("dialog");
 }
 
 /** Beside the salon: one paused, with a code and a long name; one nothing has come through. */
