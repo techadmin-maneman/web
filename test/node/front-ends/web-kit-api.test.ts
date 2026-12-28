@@ -267,7 +267,7 @@ describe("a keyed write", () => {
       return keyOf(sent.at(-1)) !== before;
     };
     await isNew();
-    let end: () => void = () => undefined;
+    let end: (() => void) | null = null;
     const undo = api.anew(async () => {
       const first = await isNew();
       await new Promise<void>((resolve) => {
@@ -275,13 +275,12 @@ describe("a keyed write", () => {
       });
       return first;
     });
-    await vi.waitFor(() => {
-      expect(sent).toHaveLength(2);
-    });
+    // Its write has had its answer lost, and it is still out.
+    const letGo = await vi.waitFor(() => end ?? Promise.reject(new Error("not sent yet")));
     // Free visits given again after a lost answer, say, while an Undo is out: given once.
-    expect(await isNew()).toBe(false);
-    end();
-    expect([await undo, await isNew()]).toEqual([true, false]);
+    expect([await isNew(), sent.length]).toEqual([false, 3]);
+    letGo();
+    expect([await undo, await isNew(), sent.length]).toEqual([true, false, 4]);
   });
 
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
