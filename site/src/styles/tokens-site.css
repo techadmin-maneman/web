@@ -265,6 +265,9 @@
 [data-ground="ink"] {
   --focus-colour: var(--site-focus);
   --box-typing: var(--site-focus);
+  /* An edged icon there has the part's own light edge and mark. */
+  --icon-button-edge: initial;
+  --icon-button-mark: initial;
 }
 
 :root {
