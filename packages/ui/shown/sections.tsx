@@ -3,7 +3,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "../Button.tsx";
 import { Card } from "../Card.tsx";
-import { CaseHead } from "../CaseHead.tsx";
+import { CaseHead, caseNameLook } from "../CaseHead.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { Page } from "../Page.tsx";
 import { Panel } from "../Panel.tsx";
@@ -83,11 +83,46 @@ export const sections: readonly Sample[] = [
     ],
   ]),
   ...shown("CaseHead", [
-    [STATES.rest, () => <CaseHead title={<Link to={here}>{PEOPLE.rohan}</Link>} end={SAID.left} sub={FRAME.meta} />],
-    [STATES.long, () => <CaseHead title={<Link to={here}>{LONG_NAME}</Link>} end={SAID.left} />],
+    [
+      STATES.rest,
+      () => (
+        <CaseHead
+          title={
+            <Link className={caseNameLook} to={here}>
+              {PEOPLE.rohan}
+            </Link>
+          }
+          end={SAID.left}
+          sub={FRAME.meta}
+        />
+      ),
+    ],
+    [
+      STATES.long,
+      () => (
+        <CaseHead
+          title={
+            <Link className={caseNameLook} to={here}>
+              {LONG_NAME}
+            </Link>
+          }
+          end={SAID.left}
+        />
+      ),
+    ],
     [
       "With its kind over the name",
-      () => <CaseHead lead={LISTS.payments} title={<Link to={here}>{PEOPLE.rohan}</Link>} end={SAID.left} />,
+      () => (
+        <CaseHead
+          lead={LISTS.payments}
+          title={
+            <Link className={caseNameLook} to={here}>
+              {PEOPLE.rohan}
+            </Link>
+          }
+          end={SAID.left}
+        />
+      ),
     ],
   ]),
   ...shown("Panel", [

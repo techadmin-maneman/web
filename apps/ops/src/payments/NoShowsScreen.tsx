@@ -7,7 +7,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { typeLook } from "@maneman/ui/type";
-import { CaseHead } from "@maneman/ui/CaseHead";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -202,7 +202,11 @@ function Facts({ each }: { each: NoShowCase }) {
 /** The case's first line: the client, a way to their page, or why there is none. */
 function Client({ each }: { each: NoShowCase }) {
   if (each.person === null) return copy.erased;
-  return <OpsLink to={clientPath(each.person.id, "visits")}>{each.person.name}</OpsLink>;
+  return (
+    <OpsLink className={caseNameLook} to={clientPath(each.person.id, "visits")}>
+      {each.person.name}
+    </OpsLink>
+  );
 }
 
 /** What charging keeps of what was paid and what it refunds, as one question: "Keep Rs. 1,234 of the Rs. 1,234 paid?" */

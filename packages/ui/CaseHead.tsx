@@ -1,11 +1,14 @@
 // Who a request is about, over the request: their name, which opens their record where one is kept, what is left to
 // decide it in at the end of its first line, and when they asked beneath.
 //
-//   <CaseHead title={<OpsLink to={path}>{name}</OpsLink>} end={<Left due={due} now={now} />} sub={copy.asked(day)} />
+//   <CaseHead title={<OpsLink className={caseNameLook} to={path}>{name}</OpsLink>} end={<Left due={due} now={now} />} sub={copy.asked(day)} />
 
 import type { ReactNode } from "react";
 import styles from "./case-head.module.css";
 import { typeLook } from "./type.ts";
+
+/** The name's look, for the link that opens their record: a link in its own look is a finger's height, and bolder. */
+export const caseNameLook = styles.name;
 
 export function CaseHead({
   title,

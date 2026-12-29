@@ -5,7 +5,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { CaseHead } from "@maneman/ui/CaseHead";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -67,7 +67,11 @@ function ChangeFacts({ change, now }: { change: ChangeProps["change"]; now: Date
   return (
     <>
       <CaseHead
-        title={<OpsLink to={personPath(change.person_id)}>{change.name}</OpsLink>}
+        title={
+          <OpsLink className={caseNameLook} to={personPath(change.person_id)}>
+            {change.name}
+          </OpsLink>
+        }
         end={<Left due={change.due} now={now} />}
         sub={copy.requested(plainDay(indiaDate(change.requested_at)))}
       />

@@ -3,7 +3,7 @@
 // (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). The client is told the ruling, never the note.
 
 import { Field, TextArea } from "@maneman/ui/Field";
-import { CaseHead } from "@maneman/ui/CaseHead";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
@@ -41,7 +41,10 @@ function Title({ person }: { person: NoShowDispute["person"] }) {
   if (person === null) return copy.erased;
   return (
     <>
-      <OpsLink to={clientPath(person.id, "visits")}>{person.name}</OpsLink> {copy.title}
+      <OpsLink className={caseNameLook} to={clientPath(person.id, "visits")}>
+        {person.name}
+      </OpsLink>{" "}
+      {copy.title}
     </>
   );
 }

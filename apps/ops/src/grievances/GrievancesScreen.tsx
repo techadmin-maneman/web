@@ -5,7 +5,7 @@
 
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
-import { CaseHead } from "@maneman/ui/CaseHead";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -73,7 +73,11 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   return (
     <>
       <CaseHead
-        title={<OpsLink to={clientPath(each.person_id, "consents")}>{each.name}</OpsLink>}
+        title={
+          <OpsLink className={caseNameLook} to={clientPath(each.person_id, "consents")}>
+            {each.name}
+          </OpsLink>
+        }
         end={<Left due={each.due} now={now} />}
         sub={copy.raised(phoneWords(each.mobile), plainDay(indiaDate(each.raised_at)))}
       />

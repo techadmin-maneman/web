@@ -5,7 +5,7 @@
 
 import { errorText } from "@maneman/web-kit/refusal";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { CaseHead } from "@maneman/ui/CaseHead";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -117,7 +117,11 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
   return (
     <>
       <CaseHead
-        title={<OpsLink to={clientPath(request.person_id, "consents")}>{request.name}</OpsLink>}
+        title={
+          <OpsLink className={caseNameLook} to={clientPath(request.person_id, "consents")}>
+            {request.name}
+          </OpsLink>
+        }
         end={<Left due={request.due} now={now} />}
         sub={<Asked request={request} />}
       />
