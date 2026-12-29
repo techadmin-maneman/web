@@ -6,7 +6,7 @@ import { fullDate } from "@maneman/web-kit/dates";
 import { serviceVisits, type TemplateName } from "../../config/message-templates.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { hindiFullDate } from "../../policy/hindi-dates.ts";
 import { hindiServiceVisits } from "../../policy/hindi-messages.ts";
@@ -73,7 +73,7 @@ export async function composeFriendCredited(
   attributionId: string,
   friendId: string,
 ): Promise<Composed> {
-  if (!(await consentGiven(db, friendId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, friendId)) return { skip: NO_VISITS_CONSENT };
   const row = await db
     .prepare(
       `SELECT fp.name, g.visits, g.expires_at FROM (
@@ -121,6 +121,6 @@ export async function composeReferralRejected(
     return { template: "referral_rejected_referrer_v1", params, hindi: {} };
   }
   if (personId !== row.friend_id) return { skip: "not a party to the referral" };
-  if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, personId)) return { skip: NO_VISITS_CONSENT };
   return { template: "referral_rejected_friend_v1", params: [firstNameOf(row.friend)], hindi: {} };
 }

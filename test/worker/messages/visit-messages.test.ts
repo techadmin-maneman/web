@@ -228,8 +228,9 @@ describe("sending a visit message", () => {
     ]);
   });
 
-  it("skips it, and says why, when the client has not consented", async () => {
+  it("skips it, and says why, when the client said no", async () => {
     await visit();
+    await consent(false);
     const message = visitMessage(env.DB, { personId: PERSON, appointmentId: VISIT, kind: "visit_reminder", now: NOW });
     await message.statement.run();
     const { provider, sent } = recordingProvider();

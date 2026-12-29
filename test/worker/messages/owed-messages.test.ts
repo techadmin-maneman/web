@@ -123,8 +123,11 @@ describe("the arrival notice", () => {
     expect(row).toEqual({ state: "skipped", last_error: "too late to tell the client the technician had arrived" });
   });
 
-  it("is not sent to a client who never agreed to WhatsApp about visits, and says so for the no-show evidence", async () => {
+  it("is not sent to a client who said no to WhatsApp about visits, and says so for the no-show evidence", async () => {
     await visit();
+    expect((await send(await queued("arrival_notice", "appointment", VISIT))).text).not.toBeNull();
+    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await consent("whatsapp_visits", false);
     expect(await send(await queued("arrival_notice", "appointment", VISIT))).toEqual({
       text: null,
       skipped: "no consent to WhatsApp about visits",

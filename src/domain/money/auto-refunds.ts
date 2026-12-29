@@ -8,7 +8,7 @@ import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { heldVisitTimes } from "../visits/visit-times.ts";
-import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
+import { DESTINATIONS, unlessSaidNo, type Composed } from "../messages/visit-message-text.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import { hindiDate } from "../../policy/hindi-dates.ts";
@@ -93,10 +93,10 @@ const REFUNDED_TEMPLATES = {
 /**
  * What the client is told when a booking is given back: the visit, and what comes back to them. A booking that moved
  * a visit says the move was not made, since the visit it moved still stands. A refund goes whatever their consent;
- * that nothing was booked goes only with their consent to WhatsApp about their visits.
+ * that nothing was booked goes unless they said no to messages about their visits.
  */
 export async function composeBookingRefunded(db: D1Database, holdId: string, personId: string): Promise<Composed> {
-  return underVisitsConsent(db, personId, await composeGivenBack(db, holdId, personId));
+  return unlessSaidNo(db, personId, await composeGivenBack(db, holdId, personId));
 }
 
 async function composeGivenBack(db: D1Database, holdId: string, personId: string): Promise<Composed> {
