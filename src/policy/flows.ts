@@ -64,7 +64,7 @@ const Event = z.enum(FLOW_EVENTS);
 export const FLOW_FACTS = [
   // The person.
   "agreed_to_launches",
-  // That, or never asked about launches and agreed to be contacted or told of visits.
+  // That, or never asked about launches, and no to neither being contacted nor told of visits.
   "lets_us_tell_of_launches",
   "agreed_to_visits",
   // Marked lost themselves, whatever came of a demo.

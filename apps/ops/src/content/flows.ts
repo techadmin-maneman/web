@@ -97,7 +97,7 @@ export const ONCE_FOR: Readonly<Partial<Record<FlowEvent, string>>> = {
 /** What a path is for, as its label. */
 export const FACTS: Readonly<Record<FlowFact, string>> = {
   agreed_to_launches: "WhatsApp about launches given",
-  lets_us_tell_of_launches: "Agreed to messages",
+  lets_us_tell_of_launches: "Takes our messages",
   agreed_to_visits: "Takes WhatsApp about visits",
   person_lost: "They’re lost",
   on_order: "A hair patch is on order",
@@ -162,6 +162,14 @@ export const NOT_FACTS: Readonly<Partial<Record<FlowFact, string>>> = {
   own_patch: "No longer wear their own hair patch",
 };
 
+/**
+ * The same, by flow and fact, where a flow means it otherwise: joining the waitlist asks to be told of its launch, so
+ * only a no keeps it from them (src/domain/booking/city-waitlist.ts).
+ */
+export const NOT_FACTS_IN: Readonly<Record<string, string>> = {
+  "waitlist.agreed_to_launches": "Said no to launches",
+};
+
 /** Who a flow is for besides: where they are with us, and what the visit is for. */
 export const AUDIENCE: Readonly<Record<Audience, string>> = {
   lead: "Leads",
@@ -214,9 +222,9 @@ export const RESULTS: Readonly<Record<string, string>> = {
 
 /** What a branch asks, by flow and step; any other says "Which?". */
 export const ASKS: Readonly<Record<string, string>> = {
-  "waitlist.asked": "Asked to be told, and agreed?",
+  "waitlist.asked": "Asked to be told?",
   "waitlist.told": "May we tell them?",
-  "waitlist.city_agreed": "Agreed to messages?",
+  "waitlist.city_agreed": "Takes our messages?",
   "booking.which": "What was booked?",
   "booking.pays": "How do they pay?",
   "site.why": "Why wasn’t it taken?",
@@ -265,8 +273,8 @@ export const ASKS_WITHIN: Readonly<Record<string, (length: string) => string>> =
 /** What is left where no path of a branch is met; any other says "Everyone else", or "No" to a question of one path. */
 export const OTHERWISE: Readonly<Record<string, string>> = {
   "waitlist.what": "Not served yet",
-  "waitlist.asked": "Asked, and said yes",
-  "waitlist.told": "Asked, and said yes",
+  "waitlist.asked": "Asked to be told",
+  "waitlist.told": "Asked to be told",
   "booking.which": "Demo alone",
   "booking.pays": "Any other way",
   "day.what": "A visit is booked or moved",
