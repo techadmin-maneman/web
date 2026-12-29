@@ -13,9 +13,14 @@ import { marketing as copy } from "../content/marketing.ts";
 import { arrivedOf, googleHeld, metaHeld, metaOf, nameOf, ratingOf, whole, type Held } from "./figures.ts";
 import type { Marketing, MarketingRow } from "./marketing-api.ts";
 import s from "./marketing.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const Holds = ({ what }: { what: Held }) =>
-  what === null ? <Badge tone="done">{copy.held.none}</Badge> : <Badge tone="attention">{what}</Badge>;
+  what === null ? (
+    <Badge tone={STATE_TONES.figures.agree}>{copy.held.none}</Badge>
+  ) : (
+    <Badge tone={STATE_TONES.figures.differ}>{what}</Badge>
+  );
 const shareOf = (n: number | null) => (n === null ? <NoValue /> : percent(n));
 const hundred = (n: number | null) => (n === null ? null : n * 100);
 const channel = (channels: readonly MarketingRow[], id: string) => channels.find((c) => c.id === id);

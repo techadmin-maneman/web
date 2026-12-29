@@ -30,6 +30,7 @@ import type { CohortMessage } from "./CohortSend.tsx";
 import { cohortsApi, type Cohort } from "./cohorts-api.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./cohorts.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const COLUMNS: readonly Column<Cohort>[] = [
   { label: copy.columns.name, sort: (cohort) => cohort.name },
@@ -90,7 +91,9 @@ function CohortRow({ cohort, onOpen }: { readonly cohort: Cohort; readonly onOpe
           >
             {name}
           </TextButton>
-          {differs(cohort) && <Badge tone="attention">{copy.differs(cohort.posthog_count, cohort.our_count)}</Badge>}
+          {differs(cohort) && (
+            <Badge tone={STATE_TONES.figures.differ}>{copy.differs(cohort.posthog_count, cohort.our_count)}</Badge>
+          )}
         </span>
       </RowHead>
       <td className={FIGURE}>{quantity(members)}</td>
