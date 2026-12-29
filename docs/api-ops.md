@@ -96352,7 +96352,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The latest move of this visit its client has not heard of, and why. no_consent: they have not agreed to WhatsApp about their visits; not_sent: the WhatsApp was skipped or failed. Ops call them, then POST /api/dispatch/moves/{id}/told."
+      "description": "The latest move of this visit its client has not heard of, and why. no_consent: they said no to WhatsApp about their visits; not_sent: the WhatsApp was skipped or failed. Ops call them, then POST /api/dispatch/moves/{id}/told."
     },
     "proposal": {
       "anyOf": [
@@ -96449,7 +96449,7 @@ Request body:
     },
     "whatsapp_visits": {
       "type": "boolean",
-      "description": "Their latest word on WhatsApp about their visits is yes, so a move's new window reaches them there."
+      "description": "They have not said no to WhatsApp about their visits, so a move's new window reaches them there."
     },
     "referred_by": {
       "anyOf": [
@@ -96875,7 +96875,7 @@ Request body:
         "messaged",
         "call"
       ],
-      "description": "messaged: the client was sent the proposal on WhatsApp; call: they have not agreed to WhatsApp about their visits, so ops call them, and they accept it in the app."
+      "description": "messaged: the client was sent the proposal on WhatsApp; call: they said no to WhatsApp about their visits, so ops call them, and they accept it in the app."
     }
   },
   "required": [
@@ -96986,7 +96986,7 @@ Request body:
         "call",
         "unchanged"
       ],
-      "description": "messaged: the new window was queued to go on WhatsApp; call: the client has not agreed to WhatsApp about their visits, so ops call them, and a task waits until they say they have; unchanged: only the technician changed, so there was nothing to tell."
+      "description": "messaged: the new window was queued to go on WhatsApp; call: the client said no to WhatsApp about their visits, so ops call them, and a task waits until they say they have; unchanged: only the technician changed, so there was nothing to tell."
     }
   },
   "required": [
@@ -97295,7 +97295,7 @@ Request body:
         "no_consent",
         "none"
       ],
-      "description": "Fact three: what became of the day-before or arrival WhatsApp. none: nothing was queued; no_consent: not sent, the client never agreed to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
+      "description": "Fact three: what became of the day-before or arrival WhatsApp. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
     },
     "message_delivered_at": {
       "anyOf": [
@@ -98608,7 +98608,7 @@ Request body:
         "no_consent",
         "none"
       ],
-      "description": "What became of the day-before or arrival WhatsApp, as the no-show case reads it. none: nothing was queued; no_consent: not sent, the client never agreed to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
+      "description": "What became of the day-before or arrival WhatsApp, as the no-show case reads it. none: nothing was queued; no_consent: not sent, the client said no to WhatsApp about visits; not_sent: skipped or failed to send; not_delivered: sent, then refused by WhatsApp; sent: no receipt came back; delivered."
     },
     "message_delivered_at": {
       "anyOf": [

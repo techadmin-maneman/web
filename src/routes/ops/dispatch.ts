@@ -43,8 +43,7 @@ const ClientSchema = z
     name: z.string().openapi({ description: "In full, as the drawer heads it." }),
     mobile: z.string().openapi({ description: "E.164, for WhatsApp and for a call." }),
     whatsapp_visits: z.boolean().openapi({
-      description:
-        "Their latest word on WhatsApp about their visits is yes, so a move's new window reaches them there.",
+      description: "They have not said no to WhatsApp about their visits, so a move's new window reaches them there.",
     }),
     referred_by: z
       .union([z.string(), z.null()])
@@ -99,7 +98,7 @@ const BlockSchema = z
       ])
       .openapi({
         description:
-          "The latest move of this visit its client has not heard of, and why. no_consent: they have not agreed to WhatsApp about their visits; not_sent: the WhatsApp was skipped or failed. Ops call them, then POST /api/dispatch/moves/{id}/told.",
+          "The latest move of this visit its client has not heard of, and why. no_consent: they said no to WhatsApp about their visits; not_sent: the WhatsApp was skipped or failed. Ops call them, then POST /api/dispatch/moves/{id}/told.",
       }),
     proposal: z.union([BoardProposedMoveSchema, z.null()]).openapi({
       description:
