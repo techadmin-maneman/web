@@ -127,9 +127,9 @@ Exports after this ticket: `Badge`, `StateWords` (from `Badge`), `Dot`, `StatTil
 
 ## Open
 
-- **Built:** steps 1 to 5, and 6 and 24 for their parts: the four state colours and their map, `Badge`, `StateWords`, `Dot`, `StatTile` with its small size, `Left`, and the colour of each count. "Cancelled" is grey whoever cancelled, as the API does not say who. The menu's counts and More's (`apps/ops/src/frame/`) load before the map, so they keep their own red.
-- **Next, one pull request:** step 6's tiles that open a list on their own page (`quality/QualityScreen.tsx`, `usage/UsageScreen.tsx`, with `onOpen`), steps 19 to 23 (`Tabs`, `TabBar`, `SideNav`, `SkipLink`, `DecisionQueue`), and 24 for them. The Kit tab's count on a technician's page is red until `Tabs` draws it.
-- **After it:** steps 7 to 18, `CaseHead` with them, and 24 for them.
+- **Built:** steps 1 to 6, and 24 for their parts: the four state colours and their map, `Badge`, `StateWords`, `Dot`, `StatTile` with its small size, `Left`, and the colour of each count. "Cancelled" is grey whoever cancelled, as the API does not say who. The menu's counts and More's (`apps/ops/src/frame/`) load before the map, so they keep their own red.
+- **Built after it:** steps 19 to 23 and 24 for them. `Tabs` are links and `TabList` changes a page in place; `TabCount` is a tab's count, and the Kit tab's stays the red small badge until row 87. A decided item gives the keyboard to the next: `ui-decision-queue.test.ts`, not `ui-states.test.ts`.
+- **Next:** steps 7 to 18, `CaseHead` with them, and 24 for them.
 - Anything a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and stop.
 - `packages/ui/package.json` changes, so the pull request waits for the `reviewed` label.
 - A state that fits no line of the table in step 2: ask which of the four it is, with the screen's picture.
