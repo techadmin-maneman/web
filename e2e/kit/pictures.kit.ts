@@ -144,6 +144,12 @@ async function open(page: Page, look: string, asked: Readonly<Record<string, str
 
 /** A control that says it opens has opened, and what it opens has come: a calendar is fetched as it is first asked for. */
 async function opened(page: Page, name: string): Promise<void> {
+  // A button at work turns its ring a moment after the press (packages/ui/useLate.ts), and a picture is kept once two are
+  // alike: both may be taken within that moment.
+  if (name.endsWith("-busy")) {
+    const ring = page.locator('button[aria-busy="true"] [class*="spinner"]').filter({ visible: true });
+    await expect(ring, `${name} shows its button at work`).toHaveCount(1);
+  }
   const control = page.locator("[data-library] [aria-expanded]").first();
   if ((await control.count()) === 0) return;
   await expect(control, `${name} is open`).toHaveAttribute("aria-expanded", "true");
