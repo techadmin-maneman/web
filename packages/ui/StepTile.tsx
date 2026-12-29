@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
-import { strong, typeLook } from "./type.ts";
+import { typeLook } from "./type.ts";
 import styles from "./step-tile.module.css";
 
 export function StepTile({
