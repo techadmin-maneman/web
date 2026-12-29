@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { classes } from "../classes.ts";
-import { NumberedSteps, StepTile } from "../NumberedSteps.tsx";
+import { NumberedSteps } from "../NumberedSteps.tsx";
 import { Photo } from "../Photo.tsx";
+import { StepTile } from "../StepTile.tsx";
 import { faceWithHair } from "./faces.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";

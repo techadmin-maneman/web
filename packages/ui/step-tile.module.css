@@ -1,4 +1,4 @@
-/* One step of a few side by side (./NumberedSteps.tsx, StepTile): its number, its title, its words and its picture, under
+/* One step of a few side by side (./StepTile.tsx): its number, its title, its words and its picture, under
    a rule. A phone shows the picture first and sets the words beside the number; a laptop sets the number beside the title
    and the words beneath both, which fill the step, so the pictures stand level at the steps' feet however long the words
    run. What holds the steps may set the picture's shape and the least height of the words (--tile-shape,

@@ -10,7 +10,6 @@ import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { strong, typeLook } from "./type.ts";
 import styles from "./numbered-steps.module.css";
-import tile from "./step-tile.module.css";
 
 export interface StepItem {
   readonly title?: string;
@@ -53,37 +52,5 @@ export function NumberedSteps({ steps, items, mark = "number", className }: Numb
         </li>
       ))}
     </List>
-  );
-}
-
-/** One step of a few side by side, in a list its page draws: `number` as the page writes it, "01", and its picture. */
-export function StepTile({
-  number,
-  title,
-  text,
-  note,
-  children,
-}: {
-  readonly number?: string;
-  readonly title: string;
-  readonly text: string;
-  /** A quieter line beneath the words. */
-  readonly note: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <li className={tile.tile}>
-      <div className={classes(tile.words, number !== undefined && tile.numbered)}>
-        {number !== undefined && (
-          <span className={typeLook("card", tile.number)} aria-hidden="true">
-            {number}
-          </span>
-        )}
-        <h3 className={typeLook("card", tile.title)}>{title}</h3>
-        <p className={typeLook("body", tile.text)}>{text}</p>
-        <p className={typeLook("secondary", tile.note)}>{note}</p>
-      </div>
-      {children !== undefined && <div className={tile.picture}>{children}</div>}
-    </li>
   );
 }

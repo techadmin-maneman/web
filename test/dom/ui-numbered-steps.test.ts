@@ -4,7 +4,8 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { NumberedSteps, StepTile } from "../../packages/ui/NumberedSteps.tsx";
+import { NumberedSteps } from "../../packages/ui/NumberedSteps.tsx";
+import { StepTile } from "../../packages/ui/StepTile.tsx";
 
 const drawn = (props: ComponentProps<typeof NumberedSteps>) => {
   const page = document.createElement("div");
