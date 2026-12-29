@@ -16,6 +16,7 @@ import { marketing as copy } from "../content/marketing.ts";
 import type { Marketing } from "./marketing-api.ts";
 import { Name } from "./Name.tsx";
 import s from "./marketing.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const words = copy.agree;
 const APART = 0.1;
@@ -57,7 +58,7 @@ function ChannelRows({ id, days, none }: { id: string; days: Marketing["sources"
   const apart = days.filter((d) => gapOf(d) > APART).length;
   const dayState = (d: Counts) => {
     const by = percent(gapOf(d) * 100);
-    return gapOf(d) > APART ? <Badge tone="attention">{words.apart(by)}</Badge> : words.apart(by);
+    return gapOf(d) > APART ? <Badge tone={STATE_TONES.figures.differ}>{words.apart(by)}</Badge> : words.apart(by);
   };
   return (
     <Fragment>
@@ -78,9 +79,9 @@ function ChannelRows({ id, days, none }: { id: string; days: Marketing["sources"
           none={none}
           state={
             apart === 0 ? (
-              <Badge tone="done">{words.agree}</Badge>
+              <Badge tone={STATE_TONES.figures.agree}>{words.agree}</Badge>
             ) : (
-              <Badge tone="attention">{words.daysApart(apart)}</Badge>
+              <Badge tone={STATE_TONES.figures.differ}>{words.daysApart(apart)}</Badge>
             )
           }
         />

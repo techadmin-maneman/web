@@ -19,6 +19,7 @@ import type { Tries } from "./kinds-api.ts";
 import type { TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
 import styles from "./tries.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** "Neha’s phone, today, 4:20 pm, 2 min 10 sec", after which words it was rung by where those are others now. */
 function underOf({ words, staff, placed_at: at, seconds }: TryRead): string {
@@ -38,7 +39,7 @@ function Latest({ id, tries, tried }: { readonly id: string; readonly tries: Tri
     <div className={scored.inset}>
       {!isTested(tries) && (
         <p className={styles.mark}>
-          <Badge tone="attention">{copy.approve.notTested}</Badge>
+          <Badge tone={STATE_TONES.kind.not_tested}>{copy.approve.notTested}</Badge>
         </p>
       )}
       <TryResult

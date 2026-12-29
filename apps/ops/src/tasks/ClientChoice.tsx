@@ -20,11 +20,11 @@ import { useEffect, useRef, useState } from "react";
 import type { ClientsFound } from "../api.ts";
 import { clients, tasks } from "../content.ts";
 import { calledOf, markOf } from "../lib/called.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
 import { searchable, useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import styles from "./task-actions.module.css";
 import form from "@maneman/ui/forms.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = tasks.write;
 const CHANGE_ID = "new-task-change";
@@ -84,11 +84,11 @@ function Results(props: { text: string; busy: boolean; narrow: boolean; onChoose
           {found.map((client) => {
             const called = calledOf(client.name, client.mobile);
             const number = hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined;
-            const tone = client.not_a_client ? undefined : STAGE_TONES[client.stage];
+            const tone = client.not_a_client ? STATE_TONES.client.not_a_client : STATE_TONES.stage[client.stage];
             const wide = {
               mark: <Initials name={markOf(called)} small />,
               meta: number,
-              end: <Badge {...(tone === undefined ? {} : { tone })}>{stageOf(client)}</Badge>,
+              end: <Badge tone={tone}>{stageOf(client)}</Badge>,
             };
             return (
               <ListRow

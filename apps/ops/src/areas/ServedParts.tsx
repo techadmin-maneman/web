@@ -34,6 +34,7 @@ import { FormActions } from "@maneman/ui/FormActions";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = areas.served;
 
@@ -77,10 +78,10 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
       <td>{pincode.area}</td>
       <td>
         {pincode.served && pincode.paused_until !== null && (
-          <Badge tone="attention">{areas.pause.chip(plainDay(pincode.paused_until))}</Badge>
+          <Badge tone={STATE_TONES.offer.paused}>{areas.pause.chip(plainDay(pincode.paused_until))}</Badge>
         )}
-        {pincode.served && pincode.paused_until === null && <Badge tone="done">{copy.yes}</Badge>}
-        {!pincode.served && <Badge tone="neutral">{copy.no}</Badge>}
+        {pincode.served && pincode.paused_until === null && <Badge tone={STATE_TONES.offer.on}>{copy.yes}</Badge>}
+        {!pincode.served && <Badge tone={STATE_TONES.offer.off}>{copy.no}</Badge>}
       </td>
       <td>{pincode.launch_on === null ? "" : plainDay(pincode.launch_on)}</td>
       <td className={FIGURE}>{quantity(activeClients[id] ?? 0)}</td>

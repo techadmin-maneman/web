@@ -18,12 +18,12 @@ import { clients } from "../content.ts";
 import { ownPatchList as words } from "../content/own-patch-list.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf } from "../lib/called.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
 import { brandWords, dayGone, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
 import styles from "./client-list.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Client = Listed["clients"][number];
 type OwnPatch = NonNullable<Client["own_patch"]>;
@@ -78,7 +78,7 @@ function PhoneRow({ client, patch, today }: { client: Client; patch: OwnPatch; t
       title={calledOf(client.name, client.mobile)}
       meta={dotted(areaWhole(brandWords(patch)), client.city)}
       end={<span className={styles.listEnd}>{client.under_way ? copy.underWay : (when ?? <NoValue />)}</span>}
-      endTone={due.late ? "error" : "muted"}
+      endTone={due.late ? STATE_TONES.due.overdue : "muted"}
       rule={due.late ? "error" : undefined}
       to={personPath(client.id)}
     />
@@ -130,7 +130,7 @@ function Row({ client, patch, today }: { client: Client; patch: OwnPatch; today:
         </CellDetail>
       </td>
       <td>
-        <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
+        <Badge tone={STATE_TONES.stage[client.stage]}>{clients.stages[client.stage]}</Badge>
       </td>
     </tr>
   );

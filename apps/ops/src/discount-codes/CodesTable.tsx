@@ -36,6 +36,7 @@ import { WaitingFilters } from "../lib/PanelWaits.tsx";
 import { yearBeneath } from "../lib/written.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import styles from "./discount-codes.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = settings.discountCodes;
 const columns = copy.columns;
@@ -59,7 +60,7 @@ export const stateOf = (code: DiscountCode, today: string): "live" | "ended" | "
   return code.expires_on !== null && code.expires_on < today ? "ended" : "live";
 };
 
-const STATE_TONES = { live: "done", ended: "neutral", off: "neutral" } as const;
+const TONES = { live: STATE_TONES.offer.on, ended: STATE_TONES.offer.off, off: STATE_TONES.offer.off };
 
 /** A code by its name, the way its record opens. */
 function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) => void }) {
@@ -85,7 +86,7 @@ function StateCell({ code, today }: { code: DiscountCode; today: string }) {
   const ends = code.expires_on === null ? copy.noEnd : copy.ends(plainDay(code.expires_on));
   return (
     <td>
-      <Badge tone={STATE_TONES[stateOf(code, today)]}>
+      <Badge tone={TONES[stateOf(code, today)]}>
         <span>
           {copy.states[stateOf(code, today)]}
           {off !== null && <span className={givesWay(ENDS)}>{copy.since(off)}</span>}

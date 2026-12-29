@@ -216,6 +216,15 @@ describe("a step whose answer was lost, or half of which was refused", () => {
     expect(held).toEqual(toCome);
   });
 
+  it("sends nothing, the new length neither, for a price with a comma that groups nothing", async () => {
+    await open(toCome);
+    await type(PRICE, "1,50");
+    await type(MINUTES, "25");
+    expect(await save()).toEqual([]);
+    expect(boxes()[PRICE]?.getAttribute("aria-invalid")).toBe("true");
+    expect(held).toEqual(toCome);
+  });
+
   it("sends the length its box opened with, typed back after another was lost", async () => {
     await open(toCome);
     await type(MINUTES, "25");

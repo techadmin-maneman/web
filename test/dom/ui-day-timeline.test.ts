@@ -42,10 +42,10 @@ describe("a day along the hours", () => {
     expect(markup).toMatch(/<progress [^>]*max="100" value="50" aria-hidden="true"/);
   });
 
-  it("dresses a visit in its kind, and a row nobody is on in the warning's tone", () => {
+  it("dresses a visit in its kind, and a row nobody is on in the error's tone", () => {
     const busy = draw([IMRAN]);
     const nobody = draw([
-      { key: "none", head: "No technician", tone: "warning", cells: [{ key: "x", span: 4, look: "unassigned" }] },
+      { key: "none", head: "No technician", tone: "error", cells: [{ key: "x", span: 4, look: "unassigned" }] },
     ]);
     const classOf = (markup: string, text: string) =>
       new RegExp(`class="([^"]+)"[^>]*>${text}`).exec(markup)?.[1] ?? "";

@@ -9765,6 +9765,20 @@
   },
   {
    "id": "M813",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a guard that reads the source for a value written by hand, tried on the files the change mended, as they stood before: a map with no type, a name of its own and a function without a type hid it",
+   "source": "#1221 R1 logic",
+   "added": "2026-12-29",
+   "ref": "test/node/architecture/state-tones.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M814",
    "class": "security",
    "triggers": [
     "data"

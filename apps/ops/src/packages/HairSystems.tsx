@@ -24,6 +24,7 @@ import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
 import type { Package, PackageHairSystem } from "./packages-api.ts";
 import styles from "./packages.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = packagesCopy.hairSystems;
 
@@ -190,7 +191,9 @@ function HairSystemTable(props: {
               </td>
               <td className={FIGURE}>{rupees(piece.unit_cost)}</td>
               <td>
-                <Badge tone={piece.offered ? "done" : "neutral"}>{piece.offered ? copy.offered : copy.retired}</Badge>
+                <Badge tone={piece.offered ? STATE_TONES.offer.on : STATE_TONES.offer.off}>
+                  {piece.offered ? copy.offered : copy.retired}
+                </Badge>
               </td>
             </tr>
           ))}

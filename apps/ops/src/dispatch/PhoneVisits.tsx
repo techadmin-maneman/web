@@ -15,6 +15,7 @@ import { dayKey, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "
 import { windowWord, type Job } from "./job.ts";
 import { kindOfBlock } from "./kinds.ts";
 import styles from "./phone.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Open = (job: Job, from: HTMLElement) => void;
 
@@ -52,12 +53,14 @@ interface State {
 function stateOf(block: Block, now: number): State | null {
   const { chips } = dispatch;
   if (block.status === "completed" || block.begun === "closed") return { words: chips.completed, tone: "muted" };
-  if (block.status === "terminated") return { words: chips.terminated, tone: "error" };
+  if (block.status === "terminated") return { words: chips.terminated, tone: STATE_TONES.visit.terminated };
   if (block.begun === "arrived" || block.begun === "started")
     return { words: dispatch.board.begun[block.begun], tone: "muted" };
-  if (block.proposal !== null) return { words: chips.proposal, tone: "attention" };
+  if (block.proposal !== null) return { words: chips.proposal, tone: STATE_TONES.visit.move_asked };
   const waiting = block.status === "scheduled" || block.status === "dispatched";
-  return waiting && Date.parse(block.starts_at) < now ? { words: dispatch.day.late, tone: "error" } : null;
+  return waiting && Date.parse(block.starts_at) < now
+    ? { words: dispatch.day.late, tone: STATE_TONES.visit.late }
+    : null;
 }
 
 /** The rule down a row's edge: pressing where nobody is there yet or it was not done, or the one a search found. */
@@ -107,7 +110,7 @@ function VisitRows(
           title={titleOf(proposedAt(block), block.client)}
           meta={whatOf(block)}
           end={dispatch.chips.proposed}
-          endTone="attention"
+          endTone={STATE_TONES.visit.move_asked}
           onClick={() => {
             onOpen({ kind: "block", block, technician, date: from }, openerOf());
           }}

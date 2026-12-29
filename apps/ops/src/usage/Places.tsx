@@ -13,6 +13,7 @@ import { stockPlaces } from "../content/stock-places.ts";
 import { usage as copy } from "../content/usage.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { lostBy, lostShare, percentOf, SortedHead, type Place } from "./usage-shares.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const [placeHead, lostHead, shrinkHead, writeOffsHead, countsHead] = copy.placeColumns;
 
@@ -45,7 +46,7 @@ const PLACE_COLUMNS: readonly Column<Place>[] = [
 function WriteOffs({ place }: { place: Place }) {
   if (place.write_offs === 0) return <NoValue />;
   const count = quantity(place.write_offs);
-  return place.flagged ? <Badge tone="warning">{count}</Badge> : count;
+  return place.flagged ? <Badge tone={STATE_TONES.limit.over}>{count}</Badge> : count;
 }
 
 function PlaceDesk({ view }: { view: TableView<Place> }) {
@@ -88,7 +89,7 @@ function PlacePhone({ view }: { view: TableView<Place> }) {
             ),
           ),
           end: percentOf(place.shrinkage_percent),
-          endTone: place.flagged ? "warning" : "plain",
+          endTone: place.flagged ? STATE_TONES.limit.over : "plain",
           endFigure: true,
         })}
       />

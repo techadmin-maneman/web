@@ -43,6 +43,7 @@ import { RecordMovement, StateBadge, stateOf, withoutTools } from "../stock/inde
 import { NotReceived, Requested, SendAction, TheirTools } from "./KitPanels.tsx";
 import { useKitShortfalls, type KitShort } from "./roster-status.tsx";
 import styles from "./technician-kit.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = technicians.kit;
 
@@ -108,7 +109,9 @@ function KitRow({
       </td>
       <td>
         {by > 0 ? (
-          <Badge tone="warning">{copy.shortBy(amountOf(skusShort(consumable, by), consumable?.sku ?? ""))}</Badge>
+          <Badge tone={STATE_TONES.technician.kit_short}>
+            {copy.shortBy(amountOf(skusShort(consumable, by), consumable?.sku ?? ""))}
+          </Badge>
         ) : (
           consumable !== undefined && <StateBadge state={stateOf(kitStock, consumable, place)} />
         )}

@@ -25,11 +25,12 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
 import { stepWords } from "../lib/lead-standing.ts";
-import { broughtBy, nextTold, STEP_TONES, whyNext } from "./lead-words.ts";
+import { broughtBy, nextTold, whyNext } from "./lead-words.ts";
 import { leadsApi, type Lead, type LeadRecord } from "./leads-api.ts";
 import { againTold, Reopen } from "./LeadRows.tsx";
 import { LogContact } from "./LogContact.tsx";
 import { MarkLost } from "./MarkLost.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const words = copy.page;
 
@@ -195,7 +196,10 @@ function FollowUp({ record }: { readonly record: LeadRecord }) {
         }
       >
         <SettingPairs>
-          <Fact term={copy.columns.step} details={<Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>} />
+          <Fact
+            term={copy.columns.step}
+            details={<Badge tone={STATE_TONES.lead[lead.step]}>{stepWords(lead)}</Badge>}
+          />
           <Fact term={copy.columns.source} details={broughtBy(lead)} />
           <NextRows lead={lead} />
           <OwnerRow record={record} />

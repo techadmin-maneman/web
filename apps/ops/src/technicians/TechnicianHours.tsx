@@ -300,7 +300,7 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
       value={technician.home?.label ?? copy.noHome}
       start={() => ({ typed: "", place: null, session: crypto.randomUUID() })}
       save={async ({ place, session }) => {
-        if (place === null) return copy.search.label;
+        if (place === null) return copy.errors.place;
         const answer = await techniciansApi.setHome(technician.id, place, session);
         if (!answer.ok) return errorText(copy.errors, answer);
         await props.onChange();
@@ -327,6 +327,7 @@ function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: 
           }}
           words={{ ...copy.search, hint: null }}
           error={control["aria-invalid"] === true ? "" : null}
+          describedBy={control["aria-describedby"]}
         />
       )}
     </EditableRow>

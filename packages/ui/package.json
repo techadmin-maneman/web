@@ -49,7 +49,7 @@
     "./ExpandRows": "./ExpandRows.tsx",
     "./Field": "./Field.tsx",
     "./field-frame": "./field-frame.tsx",
-    "./FigureGrid": "./FigureGrid.tsx",
+    "./Dot": "./Dot.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
     "./hold-open": "./hold-open.ts",
     "./one-undo": "./one-undo.ts",

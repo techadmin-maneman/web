@@ -333,7 +333,10 @@ describe("where the day starts", () => {
     // Typed and not chosen: the box is marked, and asks for a place.
     await save();
     expect(box.getAttribute("aria-invalid")).toBe("true");
-    expect(document.querySelector('[role="alert"]')?.textContent).toBe(copy.search.label);
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.textContent).toBe(copy.errors.place);
+    const said = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+    expect(said.some((each) => each !== null && (each === alert || each.contains(alert)))).toBe(true);
     expect(homes()).toEqual([]);
     choose();
     await save();

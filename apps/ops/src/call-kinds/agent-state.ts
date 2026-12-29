@@ -5,6 +5,7 @@ import type { RecordHead } from "../frame/PageHead.tsx";
 import { useEffect } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { kindsApi, type Kind, type KindListed } from "./kinds-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 export type Agent = NonNullable<Kind["agent"]>;
 type Badge = RecordHead["badges"][number];
@@ -15,11 +16,11 @@ export function agentBadge(state: Agent["state"]): Badge | null {
     case "up_to_date":
       return null;
     case "updating":
-      return { words: copy.agent.updating, tone: "attention" };
+      return { words: copy.agent.updating, tone: STATE_TONES.kind.updating };
     case "getting_ready":
-      return { words: copy.agent.gettingReady, tone: "attention" };
+      return { words: copy.agent.gettingReady, tone: STATE_TONES.kind.getting_ready };
     case "not_updated":
-      return { words: copy.agent.notUpdated, tone: "error" };
+      return { words: copy.agent.notUpdated, tone: STATE_TONES.kind.not_updated };
   }
 }
 

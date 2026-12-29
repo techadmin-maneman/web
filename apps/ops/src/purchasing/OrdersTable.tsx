@@ -1,7 +1,7 @@
 // Purchase orders as a list: where each is delivered, how much of it has come, and which are late. On Purchasing each
 // opens beneath the list; on a supplier's own page, which lists theirs alone, each opens on Purchasing.
 
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -27,17 +27,7 @@ import type { Show } from "./order-show.ts";
 import styles from "./orders-table.module.css";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import type { Order, Orders } from "./types.ts";
-
-/** Drafted or approved is ours to move on; sent or part received is on its way; received and closed are done. */
-const STATE_TONES: Readonly<Record<Order["state"], BadgeTone>> = {
-  drafted: "attention",
-  approved: "attention",
-  sent: "neutral",
-  part_received: "warning",
-  received: "done",
-  closed: "done",
-  cancelled: "neutral",
-};
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const isOn = (order: Order): boolean => order.state !== "cancelled";
 
@@ -162,7 +152,7 @@ function Expected({ order }: { readonly order: Order }) {
   if (!isLate(order)) return plainDate(order.expected_on);
   return (
     <span className={styles.late}>
-      <Badge tone="error">{copy.late}</Badge>
+      <Badge tone={STATE_TONES.order.late}>{copy.late}</Badge>
       {plainDate(order.expected_on)}
     </span>
   );
@@ -179,7 +169,7 @@ function Received({ order }: { readonly order: Order }) {
 }
 
 const StateBadge = ({ order }: { readonly order: Order }) => (
-  <Badge tone={STATE_TONES[order.state]}>{copy.states[order.state]}</Badge>
+  <Badge tone={STATE_TONES.order[order.state]}>{copy.states[order.state]}</Badge>
 );
 
 /** The day an order is expected, in words, and whether that day has passed. */

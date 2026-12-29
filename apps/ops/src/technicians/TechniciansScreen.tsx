@@ -195,7 +195,7 @@ function TechnicianRows({
           title: technician.name,
           meta: dotted(...meta),
           end: work === undefined ? undefined : technicians.figures.jobCount(work.jobs),
-          rule: technician.city === null ? "warning" : undefined,
+          rule: technician.city === null ? "attention" : undefined,
           to: technicianPath(technician.id),
         };
       }}

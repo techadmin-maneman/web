@@ -160,17 +160,11 @@
   --progress-line: var(--sp-4);
   --progress-done: var(--ui-accent);
   --progress-todo: var(--ui-line);
-  /* A panel's figures: the name first, then the figure. */
-  --figure-direction: column;
   /* A meter: 6 px, its ends rounded, on the shade, amber where it is behind. */
   --meter-height: calc(var(--sp-4) + var(--sp-2));
   --meter-track: var(--ui-shade);
   --meter-accent: var(--status-warning);
   --visit-replacement-ground: var(--status-warning-wash);
-  /* A state's badge is a pill 22 px high, its words after a dot in its colour. */
-  --badge-height: calc(var(--sp-20) + var(--sp-2));
-  --badge-dot: calc(var(--sp-4) + var(--sp-2));
-  --badge-dot-gap: var(--sp-4);
   /* The frame: navy in both themes, a count in a pill of its own, red where some of it is late. */
   --nav-current: var(--navy-700);
   --nav-text: var(--console-nav-text);

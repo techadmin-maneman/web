@@ -24,20 +24,21 @@ import { LatestTest } from "./LatestTest.tsx";
 import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
 import { areOf } from "./sending.ts";
 import styles from "./kind-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const TABS = ["says", "finds", "knows", "test"] as const;
 type Tab = (typeof TABS)[number];
 
 type Badge = RecordHead["badges"][number];
 function badgesOf({ live, draft, retired, agent }: Kind, phone: boolean): Badge[] {
-  if (retired !== null) return [{ words: copy.status.retired, tone: "neutral" }];
-  if (live === null) return [{ words: copy.status.notApproved, tone: "neutral" }];
+  if (retired !== null) return [{ words: copy.status.retired, tone: STATE_TONES.kind.retired }];
+  if (live === null) return [{ words: copy.status.notApproved, tone: STATE_TONES.kind.not_approved }];
   const many = draft === null ? 0 : changesBetween(live.shape, draft.shape).length;
-  const changed: Badge = { words: phone ? copy.changes(many) : copy.draft(many), tone: "attention" };
+  const changed: Badge = { words: phone ? copy.changes(many) : copy.draft(many), tone: STATE_TONES.kind.draft };
   const its = agent === null ? null : agentBadge(agent.state);
   return [
     // No call goes by a kind whose first agent is still to come.
-    ...(agent?.waits === true ? [] : [{ words: copy.status.on, tone: "done" } as const]),
+    ...(agent?.waits === true ? [] : [{ words: copy.status.on, tone: STATE_TONES.kind.on }]),
     ...(draft === null ? [] : [changed]),
     ...(its === null ? [] : [its]),
   ];

@@ -34,6 +34,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { suppliersApi, type Supplier, type SupplierItem, type Suppliers } from "./suppliers-api.ts";
 import styles from "./suppliers.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = settings.suppliers;
 const words = copy.item;
@@ -52,7 +53,7 @@ const rateChoices = (suppliers: Suppliers) =>
   suppliers.gst_rates.map((rate) => [String(rate), words.gstRate(rate)] as const);
 
 /** A figure not yet filled in, said where the figure would read. */
-const Blank = ({ children }: { children: string }) => <Badge tone="warning">{children}</Badge>;
+const Blank = ({ children }: { children: string }) => <Badge tone={STATE_TONES.offer.unpriced}>{children}</Badge>;
 
 /** What one item's rows do: each sends the item whole, its one value changed. */
 function useItemWrites({ supplier, item, onSaved }: Omit<Props, "suppliers"> & { readonly item: Item }) {

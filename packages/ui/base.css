@@ -102,8 +102,6 @@
        draws its own. Unset where they read another role. */
     --progress-done: initial;
     --progress-todo: initial;
-    /* A panel's figures (./FigureGrid.tsx): each over its name, unless the app's look names it first. */
-    --figure-direction: initial;
     /* A line filling (./Progress.tsx, ProgressLine): a rule's weight on the tint, in the strong ink, or the
        accent for the one thing a screen marks, unless the app's look gives its own. */
     --meter-height: var(--progress-line);
@@ -169,10 +167,7 @@
     --visit-service-ground: var(--ui-box-off);
     --visit-replacement-edge: var(--ui-accent);
     --visit-replacement-ground: var(--ui-shade);
-    /* A state's badge (./Badge.tsx): with no dot, unless the app's look gives it one. */
-    --badge-height: var(--sp-20);
-    --badge-dot: 0;
-    --badge-dot-gap: 0;
+    --badge-height: calc(var(--sp-24) + var(--sp-2)); /* a state's badge (./Badge.tsx) */
     --radio-size: var(--sp-16);
     /* A screen's words from the phone's edge, where a part reaches the edge itself, as the action bar does
        (./ActionBar.tsx). */

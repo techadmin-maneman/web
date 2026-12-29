@@ -292,14 +292,14 @@ export function RowActions({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * How pressing a row is, as a rule down its first edge: attention for what is due today, warning for what is overdue
- * or late, error for what failed. A row with none has no rule. ListRow draws the same rule on a phone.
+ * How pressing a row is, as a rule down its first edge: attention for what waits on someone, warning drawn as it is,
+ * error for what is late or failed. A row with none has no rule. ListRow draws the same rule on a phone.
  */
 export type RuleTone = "attention" | "warning" | "error";
 
 const RULES: Readonly<Record<RuleTone, string | undefined>> = {
   attention: styles.ruleAttention,
-  warning: styles.ruleWarning,
+  warning: styles.ruleAttention,
   error: styles.ruleError,
 };
 

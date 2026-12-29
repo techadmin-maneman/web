@@ -13,7 +13,7 @@
 
 /* No grade, so not paid: in the warning's colour. */
 .noGrade {
-  color: var(--status-warning);
+  color: var(--status-error);
 }
 
 /* Why an amount falls short, then the amount, on one line at a desk and in a phone's card alike. */

@@ -27,9 +27,9 @@ import { leadsAskedFor } from "./clients-asked.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./clients.module.css";
-import { STAGE_TONES } from "../lib/client-states.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clients.find;
 
@@ -113,7 +113,7 @@ function RecentName({ name }: { name: string }) {
 
 /** Where they stood when opened. */
 function Standing({ client: { stage } }: { client: Opened }) {
-  return stage === undefined ? null : <Badge tone={STAGE_TONES[stage]}>{clients.stages[stage]}</Badge>;
+  return stage === undefined ? null : <Badge tone={STATE_TONES.stage[stage]}>{clients.stages[stage]}</Badge>;
 }
 
 /** The clients opened this session, a card each with where they stood, in a row that scrolls sideways on a phone. */

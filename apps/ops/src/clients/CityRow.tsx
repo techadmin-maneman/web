@@ -19,6 +19,7 @@ import { classes } from "@maneman/ui/classes";
 import styles from "./city-row.module.css";
 import { clientsApi } from "./clients-api.ts";
 import type { CityDraft } from "./FindCity.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type City = ClientRecord["city"];
 
@@ -43,7 +44,7 @@ function Beneath({ city }: { readonly city: City }) {
     );
   return (
     <span className={typeLook("secondary", styles.beneath)}>
-      {copy.waits} <Badge tone="attention">{copy.noConsent}</Badge>
+      {copy.waits} <Badge tone={STATE_TONES.client.no_consent}>{copy.noConsent}</Badge>
     </span>
   );
 }

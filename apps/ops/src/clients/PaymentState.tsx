@@ -1,7 +1,7 @@
 // A client's payment's state on their Payments tab: its state as a badge, in the tones Money's Payments gives them,
 // then what was kept of it; and a payment link's state the same way.
 
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { CellDetail } from "@maneman/ui/Table";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -10,6 +10,7 @@ import type { ClientPayment, ClientPaymentLink } from "../api.ts";
 import { clients } from "../content.ts";
 import styles from "./clients.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clients.payments;
 const linkCopy = clients.links;
@@ -26,23 +27,12 @@ function keptOf(entry: ClientPayment): string | null {
   return copy.kept(rupees(charged.kept), copy.keptFor.no_show);
 }
 
-/** Each state in its tone, as Money's Payments draws them: paid done, under way to look at, a refund failed wrong. */
-const PAYMENT_TONES = {
-  authorized: "attention",
-  captured: "done",
-  refunded: "neutral",
-  partially_refunded: "neutral",
-} as const satisfies Readonly<Record<string, BadgeTone>>;
-const REFUND_TONES = { created: "attention", processed: "neutral", failed: "error" } as const satisfies Readonly<
-  Record<string, BadgeTone>
->;
-
 /** Its state as a badge, then what was kept of it. */
 export function StateCell({ entry }: { entry: ClientPayment }) {
   const [words, tone] =
     entry.kind === "refund"
-      ? [copy.refundStates[entry.status], REFUND_TONES[entry.status]]
-      : [copy.paymentStates[entry.status], PAYMENT_TONES[entry.status]];
+      ? [copy.refundStates[entry.status], STATE_TONES.refund[entry.status]]
+      : [copy.paymentStates[entry.status], STATE_TONES.payment[entry.status]];
   const kept = keptOf(entry);
   return (
     <>
@@ -58,17 +48,9 @@ export function StateCell({ entry }: { entry: ClientPayment }) {
   );
 }
 
-/** A link in the tones of the payment it asks for: being made or unpaid to look at, paid done, refused wrong. */
-const LINK_TONES = {
-  making: "attention",
-  open: "attention",
-  paid: "done",
-  refused: "error",
-  lapsed: "neutral",
-} as const satisfies Readonly<Record<ClientPaymentLink["state"], BadgeTone>>;
-
 /** A payment link's state as a badge, paid with its day. */
 export function LinkStateCell({ link }: { link: ClientPaymentLink }) {
-  if (link.paid_at !== null) return <Badge tone="done">{linkCopy.paidOn(plainDate(indiaDate(link.paid_at)))}</Badge>;
-  return <Badge tone={LINK_TONES[link.state]}>{linkCopy.states[link.state]}</Badge>;
+  if (link.paid_at !== null)
+    return <Badge tone={STATE_TONES.link.paid}>{linkCopy.paidOn(plainDate(indiaDate(link.paid_at)))}</Badge>;
+  return <Badge tone={STATE_TONES.link[link.state]}>{linkCopy.states[link.state]}</Badge>;
 }

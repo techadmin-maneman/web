@@ -68,11 +68,6 @@ export const KNOWN: readonly Known[] = [
     "ToggleButton: Not usable (ink) = ",
   ),
   ...known(
-    ALL,
-    "a pointer only darkens its edge, which the strip it stands in takes away",
-    "StatTile: Pointer over = ",
-  ),
-  ...known(
     ["site-390", "site-1440"],
     "the site's ring is brass on every ground, faint on a track's grey (docs/decisions/0266-the-sites-header-book-and-focus-ring.md)",
     "Segmented: Keyboard focus = without it",

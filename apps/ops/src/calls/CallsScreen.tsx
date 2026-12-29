@@ -28,6 +28,7 @@ import { callPath } from "./call-path.ts";
 import { callsApi, nameOf, waitingKey, type CallListed, type CallTab } from "./calls-api.ts";
 import { useWasLast } from "./last-one.ts";
 import styles from "./calls-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const TABS = ["waiting", "reviewed"] as const satisfies readonly CallTab[];
 
@@ -45,7 +46,7 @@ function Why({ call }: { readonly call: CallListed }) {
   return (
     <span className={styles.rules}>
       {call.rules.map((rule) => (
-        <Badge key={rule} tone="error">
+        <Badge key={rule} tone={STATE_TONES.call.rule_broken}>
           {rule}
         </Badge>
       ))}

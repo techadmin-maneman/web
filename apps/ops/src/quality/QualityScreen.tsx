@@ -38,6 +38,7 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { OpenRecall, RaiseRecall, type Quality, type Recalled } from "./Recall.tsx";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type View = "risk" | "failures" | "recalls";
 
@@ -75,7 +76,7 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
             title: keptWhole(`${copy.number(recall.number)} · ${recall.name}`),
             meta: dotted(recall.lot_code, plainDate(indiaDate(recall.raised_at))),
             end: standingOf(recall),
-            endTone: recall.closed_at === null ? "attention" : "muted",
+            endTone: recall.closed_at === null ? STATE_TONES.recall.open : "muted",
             label: copy.view(copy.number(recall.number)),
             onClick: () => {
               onOpen(recall.id);
@@ -108,9 +109,9 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
               <td>{plainDate(indiaDate(recall.raised_at))}</td>
               <td>
                 {recall.closed_at === null ? (
-                  <Badge tone="attention">{copy.open}</Badge>
+                  <Badge tone={STATE_TONES.recall.open}>{copy.open}</Badge>
                 ) : (
-                  <Badge tone="done">{copy.closed}</Badge>
+                  <Badge tone={STATE_TONES.recall.closed}>{copy.closed}</Badge>
                 )}
               </td>
             </tr>
@@ -160,7 +161,7 @@ function Figures({ risk, rates, recalls }: Reads) {
           loaded={risk.loaded}
           figure={({ total_value, lots }) => ({
             value: roundRupees(total_value),
-            tone: total_value > 0 ? "warning" : "plain",
+            tone: total_value > 0 ? STATE_TONES.sum.watch : "plain",
             note: lots.length === 0 ? "" : words.lots(lots.length),
           })}
         />
@@ -183,7 +184,7 @@ function Figures({ risk, rates, recalls }: Reads) {
           const open = all.filter(isOpen).length;
           return {
             value: open,
-            tone: open > 0 ? "warning" : "plain",
+            tone: open > 0 ? STATE_TONES.recall.open : "plain",
             note: all.length === 0 ? "" : words.raised(all.length),
           };
         }}

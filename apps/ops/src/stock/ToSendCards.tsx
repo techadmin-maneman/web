@@ -24,6 +24,7 @@ import {
   type Listing,
 } from "./to-send-parts.tsx";
 import styles from "./to-send.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 function CardAct({ act }: { readonly act: Act }) {
   if ("to" in act) return <OpsLink to={act.to}>{act.words}</OpsLink>;
@@ -104,7 +105,7 @@ export function ToSendCards(props: {
             wrap
             {...(open || amount === null ? {} : { meta: amount })}
             {...(saidByCards || first === null ? {} : { end: dayWord(first, stock.today) })}
-            endTone={isDue(first, stock.today) ? "error" : "plain"}
+            endTone={isDue(first, stock.today) ? STATE_TONES.due.overdue : "plain"}
             endFigure={false}
             opened={open}
             onClick={onToggle}

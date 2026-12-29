@@ -16,6 +16,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullMonth, monthInIndia } from "@maneman/web-kit/dates";
 import { quantity } from "@maneman/web-kit/figures";
+import { withoutCommas } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useLayoutEffect, useState } from "react";
 import type { paths } from "../api-schema.ts";
@@ -106,7 +107,7 @@ function CityTargets(props: {
   const mayRemove = useAccess().mayCall("POST /api/targets/remove");
   const save = (measure: Measure) => async (typed: string) => {
     // A target runs to crores, as Indian figures are written: "1,00,00,000".
-    const text = typed.replaceAll(",", "").trim();
+    const text = withoutCommas(typed).trim();
     if (text !== "" && !/^\d{1,9}$/.test(text)) return copy.errors.invalid_request;
     const figure = text === "" ? null : Number(text);
     if (figure === null && !mayRemove) return copy.errors.not_permitted;

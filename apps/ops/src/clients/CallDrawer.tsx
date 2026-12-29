@@ -16,6 +16,7 @@ import { foundWords } from "../lib/found-answer.ts";
 import styles from "./call-drawer.module.css";
 import { clientsApi } from "./clients-api.ts";
 import { momentOf, noteOf, shortOf, type About, type Of } from "./timeline-words.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = timeline.call;
 /** What the assistant is called in the voice it spoke in, as the call's own page has it (../calls/CallScreen.tsx). */
@@ -77,7 +78,11 @@ export function CallDrawer(props: { readonly call: Call; readonly about: About; 
       <div className={form.record}>
         <Fact
           term={copy.rows.result}
-          details={<Badge tone={result === "done" ? "done" : "neutral"}>{copy.cameTo(result, seconds)}</Badge>}
+          details={
+            <Badge tone={result === "done" ? STATE_TONES.call.done : STATE_TONES.call.other}>
+              {copy.cameTo(result, seconds)}
+            </Badge>
+          }
         />
         <Fact term={copy.rows.flow} details={copy.step(call.flow, call.nth)} />
         <Fact term={copy.rows.when} details={momentOf(call.at)} />

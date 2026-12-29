@@ -27,6 +27,7 @@ import { TechnicianWeek } from "./TechnicianWeek.tsx";
 import { ToCollect } from "./ToCollect.tsx";
 import styles from "./technicians.module.css";
 import { techniciansApi } from "./technicians-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** A technician as the roster carries them, with their phones while they are active. */
 interface Entry {
@@ -87,7 +88,7 @@ function TechnicianTabs({
           <OpsLink key={each} className={TAB} to={technicianPath(technician.id, each)} current={each === tab}>
             {TECHNICIAN_TAB_NAMES[each]}
             {each === "kit" && belowZero !== null && belowZero > 0 && (
-              <Badge tone="error" className={styles.tabCount}>
+              <Badge tone={STATE_TONES.stock.below} className={styles.tabCount}>
                 {belowZero}
               </Badge>
             )}

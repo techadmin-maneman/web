@@ -4,7 +4,7 @@
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { putBack } from "../../apps/ops/src/api.ts";
+import { putBack, saveFresh } from "../../apps/ops/src/api.ts";
 import { CitiesScreen } from "../../apps/ops/src/cities/CitiesScreen.tsx";
 import { CityRecord } from "../../apps/ops/src/cities/CityRecord.tsx";
 import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
@@ -43,7 +43,7 @@ import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
 vi.mock("../../apps/ops/src/lib/access.ts", () => ({ useAccess: () => ({ mayCall: () => true }) }));
-drawMessages(oneUndo(putBack));
+drawMessages(oneUndo(putBack, saveFresh));
 
 const TODAY = "2027-09-16";
 const LATER = "2027-10-01";
@@ -539,6 +539,57 @@ describe("why a client is not going ahead", () => {
     expect(undoneTo).toHaveBeenCalledOnce();
   });
 
+  it("goes under a new key for another reason, and under its own for the same one again", async () => {
+    const keys: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("ops", (_url, init) => {
+        keys.push(new Headers(init.headers).get("Idempotency-Key"));
+        return Promise.reject(new TypeError("lost"));
+      }),
+    );
+    await show(
+      createElement(LostReason, {
+        visit: { ...visit },
+        reasons: [...reasons, { code: "far", label: "Too far" }],
+        onUndone: done,
+        onClose: closed,
+      } as never),
+    );
+    for (const reason of ["price", "price", "far", "price"]) {
+      type(0, reason);
+      await press(EDITING.save);
+    }
+    const [first, again, , last] = keys;
+    expect([keys.length, again === first, last === first]).toEqual([4, true, false]);
+  });
+
+  it("goes back to the reason last kept, and takes the one before it, where the visit was not read again since", async () => {
+    const [far, price] = [{ code: "far", label: "Too far" }, reasons[0]];
+    const panel = () =>
+      createElement(LostReason, {
+        visit: { ...visit, lost_reason: price },
+        ...{ reasons: [price, far], onUndone: undoneTo, onClose: closed },
+      } as never);
+    const unread = panel();
+    const again = async (code: string) => {
+      await show(createElement("i"));
+      await show(unread);
+      type(0, code);
+      sent.length = 0;
+      await press(EDITING.save);
+      return sent.map(({ body }) => body);
+    };
+    reply = () => ({ lost_reason: "far" });
+    expect(await again("far")).toEqual([{ lost_reason: "far" }]);
+    expect(await again("price")).toEqual([{ lost_reason: "price" }]);
+    expect(await undone()).toEqual([{ path, body: { lost_reason: "far" } }]);
+    // Read again, the visit's own word stands.
+    await show(createElement("i"));
+    await show(panel());
+    expect(document.querySelector("select")?.value).toBe("price");
+  });
+
   it("closes on Save with nothing chosen, and says by its name why an Undo was refused", async () => {
     reply = () => ({ lost_reason: "price" });
     await show(lost);
@@ -659,7 +710,13 @@ it("removes a target that was not set before", async () => {
   };
   reply = (path) => (path.includes("progress") ? { month: "2027-09", progress: [] } : list);
   await show(createElement(TargetsScreen));
-  await change(targetWords.measures[measure as keyof typeof targetWords.measures], { 0: "40" });
+  const name = targetWords.measures[measure as keyof typeof targetWords.measures];
+  await press(`${EDITING.change} ${name}`);
+  type(0, "1,50");
+  await press(EDITING.save);
+  expect([sent, document.body.textContent.includes(targetWords.errors.invalid_request)]).toEqual([[], true]);
+  type(0, "40");
+  await press(EDITING.save);
   expect(await undone()).toEqual([
     { path: "/api/targets/remove", body: { month: "2027-09", city: "Gurgaon", measure } },
   ]);

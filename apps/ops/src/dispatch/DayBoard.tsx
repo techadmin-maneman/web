@@ -28,6 +28,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = dispatch.day;
 const { tight } = dispatch.routes;
@@ -174,7 +175,7 @@ function rowCells(props: Props, row: BoardRow, steps: readonly number[], visits:
   });
 }
 
-/** The visits nobody is on that day, pinned at the top in the warning's tone; each opens its drawer. */
+/** The visits nobody is on that day, pinned at the top in the error's tone; each opens its drawer. */
 function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassigned[]): TimelineRow {
   const spans = jobs.map((job) => {
     const from = minuteOfDay(job.starts_at);
@@ -189,7 +190,7 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
       </span>
     ),
     meta: copy.nobodyMeta(jobs.length),
-    tone: "warning",
+    tone: STATE_TONES.visit.unassigned,
     cells: cellsOf(steps, spans, []).map((cell): TimelineCell => {
       const key = `nobody/${String(cell.from)}`;
       if (cell.kind !== "busy") return { key, span: cell.span, look: "idle" };

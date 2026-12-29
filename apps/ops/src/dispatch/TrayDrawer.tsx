@@ -4,7 +4,7 @@
 // Assign, which takes the job up for the list of technicians' days to put it on.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { badgeLook } from "@maneman/ui/Caps";
+import { Badge } from "@maneman/ui/Badge";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -23,6 +23,7 @@ import { nameOf } from "./job.ts";
 import { askedWord, offeredWord } from "./Tray.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { NoValue } from "@maneman/ui/NoValue";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 interface Props {
   readonly each: Unassigned;
@@ -64,7 +65,11 @@ export function TrayDrawer({ each, onAssign, onAssignTo, technicians, onClose }:
           {offered !== null && ` · ${dispatch.tray.offered(offered)}`}
         </>
       }
-      aside={<span className={badgeLook("brass", styles.badge)}>{copy.badges[each.badge]}</span>}
+      aside={
+        <Badge tone={STATE_TONES.pays[each.badge]} className={styles.badge}>
+          {copy.badges[each.badge]}
+        </Badge>
+      }
       onClose={onClose}
       foot={
         <div className={styles.drawerActions}>

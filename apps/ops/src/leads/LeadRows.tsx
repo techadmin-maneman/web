@@ -32,9 +32,10 @@ import { brandWords, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
-import { broughtBy, lastTold, nextTold, sourceWords, STEP_TONES, whyNext } from "./lead-words.ts";
+import { broughtBy, lastTold, nextTold, sourceWords, whyNext } from "./lead-words.ts";
 import type { Lead } from "./leads-api.ts";
 import styles from "./leads.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const calledFor = (lead: Lead): string => keptWhole(calledOf(lead.name, lead.mobile));
 
@@ -103,9 +104,9 @@ export function Step({ lead, today, children }: { lead: Lead; today: string; chi
   const { last } = lead;
   return (
     <>
-      <Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>
-      {!lead.number_checked && <Badge tone="warning">{copy.numberUnchecked}</Badge>}
-      {lead.same_as && <Badge tone="warning">{copy.sameAs}</Badge>}
+      <Badge tone={STATE_TONES.lead[lead.step]}>{stepWords(lead)}</Badge>
+      {!lead.number_checked && <Badge tone={STATE_TONES.client.number_unchecked}>{copy.numberUnchecked}</Badge>}
+      {lead.same_as && <Badge tone={STATE_TONES.client.same_as}>{copy.sameAs}</Badge>}
       {lead.step === "trying" && lead.tries > 0 && <CellDetail>{copy.tries(lead.tries)}</CellDetail>}
       <CellDetail once={LAST}>
         {last === null ? copy.never : dotted(lastWords(last), lastTold(last.at, today))}
@@ -387,7 +388,7 @@ export function PhoneRows({ leads, own }: { readonly leads: readonly Lead[]; rea
             title={calledFor(lead)}
             meta={own ? ownMetaOf(lead, today) : metaOf(lead)}
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
-            endTone={late ? "error" : "muted"}
+            endTone={late ? STATE_TONES.due.overdue : "muted"}
             rule={rule}
             to={personPath(lead.id)}
           />

@@ -34,6 +34,7 @@ import { cheapestHairSystem, firstFitCost, firstFitMargin } from "./package-figu
 import styles from "./packages.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** The packages' columns by what each holds: the package's name and state, its clients, and its prices and margin. */
 const WIDTHS: Readonly<Record<keyof typeof copy.columns, ColumnWidth | undefined>> = {
@@ -87,14 +88,14 @@ function ViewChoice(props: {
 
 /** Where a package stands today: on sale, not yet priced, retiring from a day, or retired. */
 function statusOf(each: Package, today: string) {
-  if (isRetired(each, today)) return <Badge tone="neutral">{copy.status.retired}</Badge>;
+  if (isRetired(each, today)) return <Badge tone={STATE_TONES.offer.off}>{copy.status.retired}</Badge>;
   if (each.retired_date !== null) {
-    return <Badge tone="warning">{copy.status.retiring(plainDay(each.retired_date))}</Badge>;
+    return <Badge tone={STATE_TONES.offer.retiring}>{copy.status.retiring(plainDay(each.retired_date))}</Badge>;
   }
   return each.offered ? (
-    <Badge tone="done">{copy.status.sold}</Badge>
+    <Badge tone={STATE_TONES.offer.on}>{copy.status.sold}</Badge>
   ) : (
-    <Badge tone="attention">{copy.status.unpriced}</Badge>
+    <Badge tone={STATE_TONES.offer.unpriced}>{copy.status.unpriced}</Badge>
   );
 }
 

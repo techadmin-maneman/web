@@ -29,6 +29,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { wordsApi } from "./words-api.ts";
 import { Note } from "@maneman/ui/Note";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }) {
   const place = placeOf(word);
@@ -56,7 +57,7 @@ function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }
         {word.on_site === false && <span className={typeLook("secondary", styles.changed)}>{copy.notOnSite}</span>}
       </td>
       <td>
-        <Badge tone={word.reviewed ? "done" : "attention"}>
+        <Badge tone={word.reviewed ? STATE_TONES.words.reviewed : STATE_TONES.words.waiting}>
           {word.reviewed ? copy.review.reviewed : copy.review.notReviewed}
         </Badge>
       </td>
