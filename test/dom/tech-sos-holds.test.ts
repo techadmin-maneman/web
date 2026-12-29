@@ -29,6 +29,8 @@ let safeWaits: PromiseWithResolvers<undefined> | null;
 let answerOfSafeWaits: PromiseWithResolvers<undefined> | null;
 let isAnswerOfSafeLost: boolean;
 let isUnasked: boolean;
+/** What a question was told is as the API stood when asked, though it waits on this. */
+let answerOfAskedWaits: PromiseWithResolvers<undefined> | null;
 
 const gone = () => Promise.reject(new TypeError("Failed to fetch"));
 function fake(url: string, init: RequestInit | undefined): Promise<Response> {
@@ -40,7 +42,11 @@ function fake(url: string, init: RequestInit | undefined): Promise<Response> {
     return isAnswerOfSafeLost ? said.then(gone) : said;
   }
   if (path !== "/api/tech/sos") return Promise.resolve(notTheApi());
-  if (init?.method !== "POST") return isUnasked ? gone() : Promise.resolve(api.asked(url));
+  if (init?.method !== "POST") {
+    if (isUnasked) return gone();
+    const told = api.asked(url);
+    return (answerOfAskedWaits?.promise ?? Promise.resolve()).then(() => told);
+  }
   const request = Promise.withResolvers<Response>();
   let answer: Response | null = null;
   const reaches = () => {
@@ -109,6 +115,11 @@ const then = async (what: () => void) => {
   act(what);
   await pass(100);
 };
+/** Ops are asked, as they are each time the signal is back. */
+const read = async () => {
+  await then(() => window.dispatchEvent(new Event("online")));
+};
+const mayHold = () => document.querySelector("dialog[open] button[aria-describedby]") !== null;
 const pressSafe = async () => {
   await pass(1_200);
   act(() => {
@@ -133,6 +144,7 @@ beforeEach(async () => {
   answerOfSafeWaits = null;
   isAnswerOfSafeLost = false;
   isUnasked = false;
+  answerOfAskedWaits = null;
   vi.stubGlobal("fetch", contractChecked("tech", fake));
   page = document.createElement("div");
   document.body.append(page);
@@ -311,6 +323,89 @@ it("said not to have gone is said no more once ops are known to have had it, and
   await pass(5_000);
   expect(said()).not.toContain(safety.failed);
   expect(said()).not.toContain(safety.sentBody);
+});
+
+it("can be held again once ops have handled this phone's, and one from their other phone after it", async () => {
+  const one = await hold();
+  await then(one.answers);
+  api.handled();
+  await pass(1_000);
+  api.raised({ headers: { "X-Client-Event-Id": crypto.randomUUID() } });
+  await read();
+  expect(said()).toContain(safety.sentBody);
+  expect(mayHold()).toBe(false);
+  api.handled();
+  await read();
+  expect(said()).not.toContain(safety.sentBody);
+  expect(mayHold()).toBe(true);
+});
+
+it("can be held again once ops have handled the last, and one held before it that came after", async () => {
+  const late = await hold();
+  const last = await hold();
+  await then(last.answers);
+  api.handled();
+  await pass(1_000);
+  late.reaches();
+  await read();
+  expect(said()).toContain(safety.sentBody);
+  api.handled();
+  await read();
+  expect(said()).not.toContain(safety.sentBody);
+  expect(mayHold()).toBe(true);
+});
+
+it("said not to have gone is said no more once ops handled it, though they had a later one", async () => {
+  const late = await hold();
+  const lost = await hold();
+  lost.reaches();
+  isUnasked = true;
+  await then(lost.isLost);
+  api.handled();
+  await pass(1_000);
+  await then(late.answers);
+  expect(said()).toContain(safety.failed);
+  api.handled();
+  isUnasked = false;
+  await pass(5_000);
+  expect(said()).not.toContain(safety.failed);
+  expect(said()).not.toContain(safety.sentBody);
+  expect(mayHold()).toBe(true);
+});
+
+it("said not to have gone, and answered late that ops handled it, does not hide a later one they have open", async () => {
+  const late = await hold();
+  const lost = await hold();
+  lost.reaches();
+  isUnasked = true;
+  await then(lost.isLost);
+  api.handled();
+  isUnasked = false;
+  const answer = Promise.withResolvers<undefined>();
+  answerOfAskedWaits = answer;
+  await pass(5_000);
+  answerOfAskedWaits = null;
+  isUnasked = true;
+  await then(late.answers);
+  expect(said()).toContain(safety.failed);
+  isUnasked = false;
+  answer.resolve(undefined);
+  await pass(100);
+  expect(api.open?.safe).toBe(false);
+  expect(said()).toContain(safety.sentBody);
+});
+
+it('open is the one "I\'m safe" is said of, whatever a slow answer says of one before it', async () => {
+  const slow = await hold();
+  slow.reaches();
+  api.handled();
+  const now = await hold();
+  await then(now.answers);
+  await then(slow.answers);
+  expect(said()).toContain(safety.sentBody);
+  await pressSafe();
+  expect(api.open?.safe).toBe(true);
+  expect(said()).toContain(safety.safeSaid);
 });
 
 it('"I\'m safe" that ops have, its answer and the question lost, is known with nobody pressing', async () => {

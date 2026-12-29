@@ -64,6 +64,9 @@ sent every two minutes.
    ops' last word is never "safe" while an SOS stands. Between pages the banner says where the SOS stands. Where "I'm safe"
    is not answered the phone asks the API whether it has it, and only where it has not, or cannot say, does the sheet
    say so and tell them to call ops. Once ops have handled it, the sheet starts afresh.
+   An answer always settles the hold it was asked with. What it says of now depends on whether more was heard since it
+   was asked: if not, one that says none is open ends whatever the sheet shows, whichever SOS it names; if so, it ends
+   only the SOS it names. One that says an SOS is open is shown unless a later one is known, or that one is over.
    "I'm safe" is pressed on purpose or not at all. The sheet has one frame in every state: the cross, "I'm safe", the SOS
    and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
    room as tall as the tallest at that width, language and size of text. What became of an SOS stands with it in the

@@ -9777,20 +9777,6 @@
    "automate": "test"
   },
   {
-   "id": "M814",
-   "class": "async",
-   "triggers": [
-    "async",
-    "tests"
-   ],
-   "check": "automated",
-   "text": "a late answer about a record that has ended (safe, handled, closed) while a newer one is open: an answer is compared with the newest known of both kinds, open and over, never dropped in one direction alone",
-   "source": "#76b round 1 (logic)",
-   "added": "2026-12-29",
-   "ref": "test/dom/tech-sos-holds.test.ts",
-   "automate": "test"
-  },
-  {
    "id": "M815",
    "class": "async",
    "triggers": [
@@ -9817,6 +9803,23 @@
    "added": "2026-12-29",
    "ref": "e2e/tech/safety-finger.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M817",
+   "class": "async",
+   "triggers": [
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "an answer tells two things, what became of its own request and what stands now, and times alone cannot tell a late one from a fresh one that names an old record: each request notes a count of what was heard as it leaves; nothing heard since, its word on now is whole. A random run ends with every request answered and one read, and the screen held against what the server holds",
+   "source": "#76b rounds 1 and 2 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test",
+   "merged": [
+    "M814"
+   ]
   }
  ]
 }
