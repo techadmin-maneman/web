@@ -5,7 +5,7 @@
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { getImage } from "astro:assets";
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import NorwoodPicker, { type PickerPicture } from "../../islands/home/NorwoodPicker.tsx";
 import {
   illustrationTag,
@@ -50,9 +50,11 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
         <p class="lead">{norwood.intro}</p>
         <p class={typeLook("secondary", classes(strong, "stages"))}>{norwood.label}</p>
       </div>
-      <a class={buttonLook({ variant: "primary", size: "action", className: "book wide" })} href="/book" data-filled>
-        {norwood.book}
-      </a>
+      <div class="book wide">
+        <ButtonLink variant="primary" size="action" href="/book" data-filled="">
+          {norwood.book}
+        </ButtonLink>
+      </div>
     </div>
 
     <ul class:list={["row", showPhotos && "wide"]}>
@@ -112,9 +114,11 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
       </div>
     )}
 
-    <a class={buttonLook({ variant: "primary", size: "action", className: "book narrow" })} href="/book" data-filled>
-      {norwood.book}
-    </a>
+    <div class="book narrow">
+      <ButtonLink variant="primary" size="action" href="/book" data-filled="">
+        {norwood.book}
+      </ButtonLink>
+    </div>
   </div>
 </section>
 

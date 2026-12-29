@@ -3,7 +3,7 @@
 // the design's "Placeholder" tag, and production builds no page for it. Search engines are told it is an article,
 // when it was written and changed and by whom, and the way back to the home page; beneath it are the other guides,
 // the range, the try-on and the home page's questions.
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -144,9 +144,11 @@ const trail = [
       ))}
     </section>
   )}
-  <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
-    {guidesPage.book}
-  </a>
+  <div class="book">
+    <ButtonLink variant="primary" size="action" href="/book">
+      {guidesPage.book}
+    </ButtonLink>
+  </div>
   {related.length > 0 && (
     <nav class="related" aria-labelledby="related-guides">
       <h2 id="related-guides" class={typeLook("card", "list-head")}>

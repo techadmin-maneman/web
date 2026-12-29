@@ -6,30 +6,22 @@
 import { call, header, stickyBar, whatsapp } from "../content/site.ts";
 import { isShown } from "../lib/build.ts";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
-import Icon from "./Icon.astro";
-import { buttonLook } from "@maneman/ui/Button";
-import { iconButtonLook } from "@maneman/ui/IconButton";
+import { ButtonLink } from "@maneman/ui/Button";
+import { IconButton } from "@maneman/ui/IconButton";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
 ---
 
 <nav class="bar" aria-label={stickyBar.label} data-sticky-bar>
   <div class="row">
     {isShown(whatsapp) && (
-      <a
-        class={iconButtonLook("whatsapp", true)}
-        href={whatsappChat(whatsapp.number)}
-        aria-label={stickyBar.whatsappLabel}
-      >
-        <Icon name="whatsapp" size="md" />
-      </a>
+      <IconButton edged d={BRAND_MARKS.whatsapp} href={whatsappChat(whatsapp.number)} label={stickyBar.whatsappLabel} />
     )}
-    {isShown(call) && (
-      <a class={iconButtonLook("call", true)} href={call.href} aria-label={stickyBar.callLabel}>
-        <Icon name="phone" size="md" />
-      </a>
-    )}
-    <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
-      {header.bookShort}
-    </a>
+    {isShown(call) && <IconButton edged d={GLYPHS.phone} href={call.href} label={stickyBar.callLabel} />}
+    <div class="book">
+      <ButtonLink variant="primary" size="action" href="/book">
+        {header.bookShort}
+      </ButtonLink>
+    </div>
   </div>
 </nav>
 <script is:inline>
@@ -103,6 +95,8 @@ import { iconButtonLook } from "@maneman/ui/IconButton";
     visibility: hidden;
   }
   .row {
+    --icon-button-md: var(--site-button-h);
+
     width: 100%;
     max-width: var(--measure-short);
     margin-inline: auto;
@@ -110,19 +104,10 @@ import { iconButtonLook } from "@maneman/ui/IconButton";
     align-items: center;
     gap: var(--sp-8);
   }
-  .whatsapp,
-  .call {
-    --icon-button-size: var(--site-button-h);
-    border-color: var(--site-navy);
-    color: var(--site-navy);
-  }
   /* What the two icons leave, its words wrapping where text is made larger. */
   .book {
     flex: 1;
     min-width: 0;
-    text-align: center;
-    min-height: var(--site-button-h);
-    font-size: var(--site-fs-button);
   }
   @media (min-width: 761px) {
     .bar {

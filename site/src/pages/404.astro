@@ -1,5 +1,5 @@
 ---
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import { notFound, pageTitles } from "../content/site.ts";
 import Site from "../layouts/Site.astro";
@@ -9,9 +9,11 @@ import Site from "../layouts/Site.astro";
   <section class="text-page short">
     <h1 class={typeLook("page", "page-title")}>{notFound.title}</h1>
     <p class="page-lede">{notFound.body}</p>
-    <a class={buttonLook({ variant: "primary", size: "action", className: "home" })} href="/">
-      {notFound.home}
-    </a>
+    <div class="home">
+      <ButtonLink variant="primary" size="action" href="/">
+        {notFound.home}
+      </ButtonLink>
+    </div>
   </section>
 </Site>
 

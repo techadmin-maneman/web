@@ -1,16 +1,18 @@
 ---
 // The closing band, on navy (ADR 0263): the consultation in a line, and the way to book, the screen's one filled button,
 // beneath it on a phone and beside it on a laptop. The footer below has no Book of its own.
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { closing } from "../../content/site.ts";
 ---
 
 <section class="ground-navy closing" data-section="closing">
   <div class="container inner">
     <h2 class="line">{closing.title}</h2>
-    <a class={buttonLook({ variant: "gold", size: "action", className: "book" })} href="/book" data-filled>
-      {closing.book}
-    </a>
+    <div class="book">
+      <ButtonLink variant="gold" size="action" href="/book" data-filled="">
+        {closing.book}
+      </ButtonLink>
+    </div>
   </div>
 </section>
 

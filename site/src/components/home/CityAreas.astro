@@ -2,7 +2,7 @@
 // The areas we cover in a city, on its page before the questions (docs/decisions/0326-one-page-per-city.md): built
 // hidden and empty, for the site's Worker to list from the pincodes ops serve there and show; a city with none listed
 // keeps it hidden. Two to a row on a phone, four on a laptop, between hairlines; then the pincode check.
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import { cityPage } from "../../content/guides.ts";
 import { fill } from "../../lib/text.ts";
@@ -25,9 +25,11 @@ const { city, about = [] } = Astro.props;
       <p class={typeLook("body", "about")}>{paragraph}</p>
     ))}
     <ul class={typeLook("body", "areas")} data-areas-of={city}></ul>
-    <a class={buttonLook({ variant: "primary", size: "action", className: "check" })} href="/book" data-filled>
-      {cityPage.check}
-    </a>
+    <div class="check">
+      <ButtonLink variant="primary" size="action" href="/book" data-filled="">
+        {cityPage.check}
+      </ButtonLink>
+    </div>
   </div>
 </section>
 
