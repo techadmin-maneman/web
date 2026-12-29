@@ -2,7 +2,7 @@
 // same card.
 
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
@@ -103,15 +103,10 @@ function Withdrawal(props: {
   };
   return (
     <>
-      {problem !== null && (
-        <InlineMessage tone="error" className={styles.error}>
-          {problem}
-        </InlineMessage>
-      )}
+      {problem !== null && <Refusal said={problem} className={styles.error} />}
       <Button
         variant="secondary"
-        size="small"
-        inRow
+        size="control"
         className={styles.withdraw}
         busy={busy && !checking}
         settling={checking}

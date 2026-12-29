@@ -6,7 +6,6 @@
 // "Ask us for it", which asks ops on WhatsApp until the app can tell the
 // client itself. A refund past its working days says it is late.
 
-import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
@@ -22,6 +21,7 @@ import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { priceFigures } from "../lib/money.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { Loading } from "@maneman/ui/States";
 import { NotFound } from "../frame/NotFound.tsx";
 import { PageFailed } from "../frame/PageFailed.tsx";
@@ -68,15 +68,9 @@ function Document(props: { name: string; href: string | null; missing: Missing; 
       {asked && (
         <div className={styles.unavailable} role="status">
           <p>{payments.unavailable[props.missing]}</p>
-          <ButtonLink
-            variant="secondary"
-            size="small"
-            className={styles.notify}
-            href={whatsappWith(messages.document(props.name, props.entry))}
-            rel="noopener"
-          >
+          <WhatsAppButton className={styles.notify} href={whatsappWith(messages.document(props.name, props.entry))}>
             {payments.unavailable.notify}
-          </ButtonLink>
+          </WhatsAppButton>
         </div>
       )}
     </>
@@ -156,15 +150,12 @@ function Detail({ entry }: { entry: EntryDetail }) {
         )}
       </DescriptionList>
       {late && (
-        <ButtonLink
-          variant="secondary"
-          size="small"
+        <WhatsAppButton
           className={styles.notify}
           href={whatsappWith(messages.lateRefund(entryWhat(entry), fullDate(entry.date)))}
-          rel="noopener"
         >
           {payments.message}
-        </ButtonLink>
+        </WhatsAppButton>
       )}
       {entry.kind === "payment" && (
         <>

@@ -16,6 +16,11 @@
   margin: 0;
 }
 
+/* What is wrong with a box or a choice, beneath it. */
+.sheet p[role="alert"] {
+  margin-top: var(--sp-8);
+}
+
 .loading {
   height: var(--skeleton-card);
   border-radius: var(--radius-card);
@@ -268,7 +273,7 @@
   margin-top: var(--sp-16);
 }
 
-/* A line no board draws under a step's heading: why the address comes first, or that the day offered is full. */
+/* A line no board draws under a step's heading: that the day offered is full. */
 .sheet .why {
   color: var(--ui-text);
 }
@@ -341,11 +346,6 @@
 .sheet .creditNote {
   margin-top: var(--sp-8);
   color: var(--ui-text-muted);
-}
-
-.sheet .problem {
-  margin-top: var(--sp-16);
-  color: var(--status-error);
 }
 
 /* Why the last press failed, over the button. */

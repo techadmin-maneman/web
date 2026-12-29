@@ -6,8 +6,9 @@
 import { refundDestination } from "../payments/index.ts";
 import { fullDate, indiaDate, weekdayName } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Refusal } from "@maneman/ui/Refusal";
 import { Sheet } from "@maneman/ui/Sheet";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -17,6 +18,7 @@ import { booking, change, states } from "../content.ts";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { usage } from "../lib/usage.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { useSession } from "../session.ts";
 import { BookingSheet } from "./lazy-sheet.tsx";
 import { moveButton } from "./late-change.ts";
@@ -42,7 +44,7 @@ type Step =
   | { readonly kind: "picking"; readonly terms: MoveTerms }
   | { readonly kind: "cancelled"; readonly terms: CancelTerms }
   | { readonly kind: "unchangeable" }
-  | { readonly kind: "broken" };
+  | { readonly kind: "broken"; readonly what: "move" | "cancel" };
 
 /** The cancel sheet's "One left": the credits the client still has, in words. */
 const COUNTS = ["One", "Two", "Three", "Four", "Five", "Six"];
@@ -118,20 +120,15 @@ function CancelCost(props: { terms: CancelTerms; changed: boolean; credits: Me["
   const { terms } = props;
   return (
     <div className={styles.sheet}>
-      {props.changed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {change.termsChanged}
-        </p>
-      )}
+      {props.changed && <Refusal said={change.termsChanged} className={styles.refused} />}
       <p className={termsClass(terms.kept > 0 || terms.credit === "lost")}>{cancelLine(terms, props.credits)}</p>
     </div>
   );
 }
 
 /** A refusal of the terms as a step: a visit that can no longer be moved or priced here goes to ops, not a retry. */
-const stepOfRefusal = (code: string): Step => ({
-  kind: code === "not_changeable" || code === "not_bookable" ? "unchangeable" : "broken",
-});
+const stepOfRefusal = (code: string, what: "move" | "cancel"): Step =>
+  code === "not_changeable" || code === "not_bookable" ? { kind: "unchangeable" } : { kind: "broken", what };
 
 /** Cancels the visit, as the terms shown gave notice; one cancelled is counted. */
 async function cancelVisit(id: string, notice: CancelTerms["notice"]) {
@@ -157,7 +154,10 @@ async function cancelled(
   }
   const still = await api.cancelTerms(id);
   if (answer.code === "terms_changed") {
-    return { did: before, then: still.ok ? { kind: "cancel", terms: still.body, changed: true } : { kind: "broken" } };
+    return {
+      did: before,
+      then: still.ok ? { kind: "cancel", terms: still.body, changed: true } : { kind: "broken", what: "cancel" },
+    };
   }
   if (still.ok) return { did: null, then: "failed" };
   return { did: "unsure", then: still.code === "not_changeable" ? "close" : "failed" };
@@ -174,16 +174,17 @@ export function ChangeSheet(props: {
   const [step, setStep] = useState<Step>({ kind: "loading" });
   const changed = useRef<VisitChange>(null);
   const name = change.visit(weekdayName(visit.date));
+  const asks = { move: change.move.title(visit.name, plainDay(visit.date)), cancel: change.cancel.title(name) };
 
   const show = useCallback(
     async (what: "move" | "cancel") => {
       setStep({ kind: "loading" });
       if (what === "move") {
         const answer = await api.moveTerms(visit.id);
-        setStep(answer.ok ? { kind: "move", terms: answer.body } : stepOfRefusal(answer.code));
+        setStep(answer.ok ? { kind: "move", terms: answer.body } : stepOfRefusal(answer.code, what));
       } else {
         const answer = await api.cancelTerms(visit.id);
-        setStep(answer.ok ? { kind: "cancel", terms: answer.body, changed: false } : stepOfRefusal(answer.code));
+        setStep(answer.ok ? { kind: "cancel", terms: answer.body, changed: false } : stepOfRefusal(answer.code, what));
       }
     },
     [visit.id],
@@ -212,7 +213,7 @@ export function ChangeSheet(props: {
       <ConfirmSheet
         key={JSON.stringify(step)} // changed terms are a new question: a second tap does not answer it
         act="visit.cancel"
-        title={change.cancel.title(name)}
+        title={asks.cancel}
         body={<CancelCost terms={step.terms} changed={step.changed} credits={me.credits} />}
         yes={cancelButton(step.terms)}
         no={change.cancel.keep}
@@ -233,7 +234,7 @@ export function ChangeSheet(props: {
         return { title: states.loading, body: <div className={styles.loading} aria-busy="true" /> };
       case "move":
         return {
-          title: change.move.title(visit.name, plainDay(visit.date)),
+          title: asks.move,
           body: (
             <MoveStep
               terms={step.terms}
@@ -257,14 +258,10 @@ export function ChangeSheet(props: {
       case "unchangeable":
         return {
           title: change.notChangeable,
-          foot: (
-            <ButtonLink variant="secondary" size="control" href={whatsappWith(visit.message)} rel="noopener">
-              {change.message}
-            </ButtonLink>
-          ),
+          foot: <WhatsAppButton href={whatsappWith(visit.message)}>{change.message}</WhatsAppButton>,
         };
       case "broken":
-        return { title: change.failed, foot: closeButton(booking.close) };
+        return { title: asks[step.what], body: <Refusal said={change.failed} />, foot: closeButton(booking.close) };
     }
   })();
 

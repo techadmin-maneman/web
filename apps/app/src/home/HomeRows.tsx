@@ -3,7 +3,7 @@
 // four hair systems compared, the site's try-on until the consultation, and questions on WhatsApp. Once a visit is booked, the row asking for this phone's
 // notifications, until they are on.
 
-import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { BRAND_MARKS, CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -58,7 +58,7 @@ function LeadRows({ me }: { me: Me }) {
         <ListRow icon={CLIENT_ICONS.camera} title={copy.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]} />
       )}
       <ListRow
-        icon={CLIENT_ICONS.help}
+        icon={BRAND_MARKS.whatsapp}
         title={me.consulted === null ? copy.questions : copy.questionsFit}
         meta={
           hours === null

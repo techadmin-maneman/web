@@ -8,6 +8,8 @@ export function WhatsAppButton(props: {
   readonly href: string;
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
+  /** Beside other words, as high as a finger. */
+  readonly inRow?: boolean;
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {

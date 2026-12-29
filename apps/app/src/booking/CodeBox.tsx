@@ -5,6 +5,7 @@
 // change again, and the next Pay makes a new order for the new price.
 
 import { Field, TextInput } from "@maneman/ui/Field";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
@@ -160,11 +161,7 @@ export function CodeBox(props: {
       if (!answer.ok) setProblem(said(answer.code));
     });
 
-  const shown = problem !== null && (
-    <p className={typeLook("secondary", shared.problem)} role="alert">
-      {problem}
-    </p>
-  );
+  const shown = problem !== null && <InlineMessage tone="error">{problem}</InlineMessage>;
 
   if (applied !== null) {
     return (

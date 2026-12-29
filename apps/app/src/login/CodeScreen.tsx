@@ -75,7 +75,7 @@ function Another(props: { closed: boolean; resendIn: number; fresh: Pressed; res
   const copy = login.code;
   if (props.closed) {
     return (
-      <Button variant="secondary" size="small" inRow className={styles.link} {...props.fresh}>
+      <Button variant="secondary" size="control" className={styles.link} {...props.fresh}>
         {copy.fresh}
       </Button>
     );
@@ -89,7 +89,7 @@ function Another(props: { closed: boolean; resendIn: number; fresh: Pressed; res
     );
   }
   return (
-    <Button variant="secondary" size="small" inRow className={styles.link} {...props.resend}>
+    <Button variant="secondary" size="control" className={styles.link} {...props.resend}>
       {copy.resend}
     </Button>
   );
@@ -108,12 +108,12 @@ function Links(props: {
   return (
     <div className={styles.links}>
       {props.offerSms && (
-        <Button variant="secondary" size="small" inRow className={styles.link} {...props.sms}>
+        <Button variant="secondary" size="control" className={styles.link} {...props.sms}>
           {login.code.sms}
         </Button>
       )}
       <Another closed={props.closed} resendIn={props.resendIn} fresh={props.fresh} resend={props.resend} />
-      <Button variant="secondary" size="small" inRow className={styles.link} onClick={props.onHelp}>
+      <Button variant="secondary" size="control" className={styles.link} onClick={props.onHelp}>
         {login.code.noBooking}
       </Button>
     </div>

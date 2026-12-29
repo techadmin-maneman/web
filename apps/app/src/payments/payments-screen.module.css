@@ -46,6 +46,11 @@
 }
 
 /* What is still to pay is the figure its row is read for, larger than a payment made. */
+/* With no arrow after it, its room is kept, so the amounts stand under one another. */
+.unlinked {
+  margin-right: calc(var(--icon-sm) + var(--sp-12));
+}
+
 .owedAmount {
   font-size: var(--fs-22);
   line-height: var(--lh-100);

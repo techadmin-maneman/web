@@ -37,6 +37,7 @@ import {
   paymentsAndCredits,
   type PaymentsRow,
 } from "./entry.ts";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./payments-screen.module.css";
 
@@ -113,7 +114,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
       }
       metaWraps
       end={
-        <span className={styles.figure}>
+        <span className={classes(styles.figure, owed.url === null && styles.unlinked)}>
           <span className={styles.owedAmount}>{rupees(owed.amount)}</span>
           {!advance && <span className={typeLook("secondary")}>{includingGst}</span>}
         </span>

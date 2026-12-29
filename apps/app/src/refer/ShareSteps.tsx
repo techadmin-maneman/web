@@ -8,6 +8,7 @@ import { BRAND_MARKS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { ConsentLine } from "@maneman/ui/ConsentLine";
+import { Refusal } from "@maneman/ui/Refusal";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { whatsappShare } from "@maneman/web-kit/whatsapp";
 import type { Refer } from "../api.ts";
@@ -29,15 +30,6 @@ export const TITLE_ID = "share-title";
 interface StepProps {
   readonly flow: ShareFlow;
   readonly onClose: () => void;
-}
-
-function Problem({ line, className }: { line: string | null; className: string | undefined }) {
-  if (line === null) return null;
-  return (
-    <p className={className} role="alert">
-      {line}
-    </p>
-  );
 }
 
 /** The card choice: one of the two cards, drawn, with its box ticked when chosen. */
@@ -85,7 +77,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
             }}
           />
         </div>
-        <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
+        {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
         <Button
           variant="primary"
           size="action"
@@ -103,7 +95,7 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
 /** The consent sheet: the line their own photographs on a card need agreeing to, and the card being composed once they do. */
 export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
   return (
-    <div className={referSheet.sheet}>
+    <>
       <p className={typeLook("body", referSheet.line)}>
         <ConsentLine
           line={{ says: profile.referralCards.line, link: null }}
@@ -111,13 +103,13 @@ export function ConsentStep({ flow }: Pick<StepProps, "flow">) {
           more={CLIENT_WORDS.noticeMore}
         />
       </p>
-      <Problem line={flow.problem} className={typeLook("secondary", referSheet.problem)} />
+      {flow.problem !== null && <Refusal said={flow.problem} className={referSheet.refused} />}
       {flow.step === "composing" && (
         <p className={typeLook("secondary", referSheet.composing)} role="status">
           {refer.composing}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -177,7 +169,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
           {refer.preview.title}
         </h2>
         <Bubble state={flow.state} card={flow.card} />
-        <Problem line={flow.problem} className={typeLook("secondary", styles.inkProblem)} />
+        {flow.problem !== null && <Refusal said={flow.problem} />}
         {shareFailed !== null && (
           <div className={referSheet.failed} data-ground="card" role="alert">
             <p>{refer.preview.failed.line}</p>

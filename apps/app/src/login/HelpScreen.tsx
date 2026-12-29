@@ -3,11 +3,11 @@
 // has a booking (docs/decisions/0030-one-time-codes.md).
 
 import { IconButton } from "@maneman/ui/IconButton";
-import { BRAND_MARKS, ICONS } from "@maneman/brand/icons";
+import { ICONS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";
-import { Icon } from "@maneman/ui/Icon";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { BOOKING_URL, login, whatsapp } from "../content.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./login.module.css";
 import styles from "./help-screen.module.css";
@@ -31,16 +31,9 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
           >
             {copy.book}
           </ButtonLink>
-          <ButtonLink
-            variant="secondary"
-            size="action"
-            className={shared.secondary}
-            href={whatsappChat(whatsapp.number)}
-            rel="noopener"
-          >
-            <Icon d={BRAND_MARKS.whatsapp} size="sm" />
+          <WhatsAppButton size="action" href={whatsappChat(whatsapp.number)}>
             {copy.message}
-          </ButtonLink>
+          </WhatsAppButton>
         </div>
       </div>
     </main>

@@ -3,6 +3,7 @@
 // from Care, and the line beneath points to reporting what went wrong. The stars the visit carries are shown, however
 // they were given: here, on another phone, or by a tap whose answer never came back.
 
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { StarRating } from "@maneman/ui/StarRating";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -54,11 +55,7 @@ export function RateVisit({ visit, onRefused }: { visit: VisitDetail; onRefused:
           </p>
         )}
       </div>
-      {failed && (
-        <p className={typeLook("body", styles.invoiceLine)} role="alert">
-          {copy.failed}
-        </p>
-      )}
+      {failed && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
     </section>
   );
 }

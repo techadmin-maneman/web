@@ -13,6 +13,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useRef, useState } from "react";
 import type { BookingWindow } from "../api.ts";
 import { BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../content.ts";
+import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { useMissing } from "@maneman/ui/useMissing";
 import { Marked } from "../frame/Marked.tsx";
@@ -74,7 +75,7 @@ export function RequestSheet(props: {
       title={copy.title}
       closeLabel={booking.close}
       foot={
-        <Button variant="primary" size="action" onClick={needs.press(send)}>
+        <Button variant="primary" size="action" icon={BRAND_MARKS.whatsapp} onClick={needs.press(send)}>
           {copy.send}
         </Button>
       }

@@ -2,11 +2,11 @@
 // only; the other pages say it more plainly. Offline, the line says the page loads once the connection is back, and it
 // then does.
 
-import { ButtonLink } from "@maneman/ui/Button";
 import { Failed } from "@maneman/ui/States";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { useEffect, useRef } from "react";
 import { errors, states, whatsapp } from "../content.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { useSession } from "../session.ts";
 
 /** Calls `onBack` once the app, offline, has heard from the API again. */
@@ -30,9 +30,9 @@ export function PageFailed({ onRetry, offlineLine = states.waiting }: { onRetry:
       polite={offline}
       also={
         offline ? null : (
-          <ButtonLink variant="secondary" size="small" href={whatsappChat(whatsapp.number)} rel="noopener">
+          <WhatsAppButton size="small" href={whatsappChat(whatsapp.number)}>
             {errors.message}
-          </ButtonLink>
+          </WhatsAppButton>
         )
       }
     />

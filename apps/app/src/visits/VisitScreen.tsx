@@ -9,7 +9,7 @@ import { DisputeSheet } from "../booking/index.ts";
 import { VisitCard } from "../home/index.ts";
 import { LINKS_FRESH_MS, PhotoRow, type OpenPhoto, PhotoSheet, type Relink, useRelink } from "../photos/index.ts";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -26,6 +26,7 @@ import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { invoiceState, oneVisitOf, visitName, visitTitle } from "../lib/visit.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Loading } from "@maneman/ui/States";
 import { dayTime, plainDay, plainDate } from "@maneman/web-kit/plain-date";
@@ -43,15 +44,9 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   return (
     <div className={styles.late}>
       <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
-      <ButtonLink
-        variant="secondary"
-        size="small"
-        className={styles.message}
-        href={whatsappWith(message)}
-        rel="noopener"
-      >
+      <WhatsAppButton className={styles.message} href={whatsappWith(message)}>
         {visits.detail.invoice.message}
-      </ButtonLink>
+      </WhatsAppButton>
     </div>
   );
 }

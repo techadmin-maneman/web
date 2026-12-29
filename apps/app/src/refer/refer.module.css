@@ -169,10 +169,6 @@
   flex: 1;
 }
 
-.problem {
-  color: var(--status-error);
-}
-
 .refused {
   margin-top: var(--sp-16);
 }
@@ -252,9 +248,14 @@
   margin: calc(-1 * var(--sp-16)) calc(-1 * var(--sp-16)) 0;
 }
 
-.screenBody > .primary {
+.screenBody > .primary,
+.screenBody > .refused {
   flex-shrink: 0;
   margin-top: auto;
+}
+
+.screenBody > .refused + .primary {
+  margin-top: 0;
 }
 
 /* The card, drawn at 1200:630 as the design draws it. */
@@ -333,7 +334,6 @@ img.card {
   background: var(--ui-strong);
 }
 
-.sheet .problem,
 .composing {
   margin-top: var(--sp-16);
 }

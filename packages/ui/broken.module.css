@@ -23,6 +23,11 @@
     text-wrap: balance;
   }
 
+  .line {
+    margin: var(--sp-8) 0 0;
+    color: var(--ui-text-muted);
+  }
+
   .ways {
     display: flex;
     flex-wrap: wrap;

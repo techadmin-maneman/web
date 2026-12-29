@@ -138,7 +138,6 @@ describe("the type scale", () => {
 
 /** Each screen of the two apps by its title's style: a tab's own and sign-in's `page`, one under a tab `section`. */
 const TITLES: Readonly<Record<string, readonly string[]>> = {
-  "apps/app/src/frame/LoadFailed.tsx": ["section"],
   "apps/app/src/home/HomeScreen.tsx": ["page"],
   "apps/app/src/login/CodeScreen.tsx": ["page"],
   "apps/app/src/login/HelpScreen.tsx": ["page"],

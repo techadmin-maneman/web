@@ -22,15 +22,16 @@ const SESSIONS_FRESH_MS = 5 * 60_000;
 export function SessionsCard() {
   const copy = profile.sessions;
   const { loaded, refresh, retry } = useLiveLoad(api.sessions, SESSIONS_FRESH_MS);
-  const [failed, setFailed] = useState(false);
+  /** The session whose sign-out was refused. */
+  const [failed, setFailed] = useState<string | null>(null);
   // Each sign-out ends a session for good, so one tap is one request.
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
 
-  const signOut = (request: () => Promise<{ readonly ok: boolean }>) =>
+  const signOut = (id: string) =>
     once(async () => {
-      const answer = await request();
-      setFailed(!answer.ok);
+      const answer = await api.signOutSession(id);
+      setFailed(answer.ok ? null : id);
       if (!answer.ok) return;
       refresh();
       say({ words: SAID.removed });
@@ -48,17 +49,12 @@ export function SessionsCard() {
           <InlineMessage tone="error" className={styles.error}>
             {copy.notLoaded}
           </InlineMessage>
-          <Button variant="secondary" size="small" inRow className={styles.withdraw} onClick={retry}>
+          <Button variant="secondary" size="control" className={styles.withdraw} onClick={retry}>
             {errors.retry}
           </Button>
         </>
       ) : (
-        <Sessions sessions={loaded.value.sessions} pressed={pressed} signOut={signOut} />
-      )}
-      {failed && (
-        <InlineMessage tone="error" className={styles.error}>
-          {copy.failed}
-        </InlineMessage>
+        <Sessions sessions={loaded.value.sessions} failed={failed} pressed={pressed} signOut={signOut} />
       )}
       {loaded.state === "loaded" && loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
         <Others busy={busy} onDone={refresh} />
@@ -69,8 +65,9 @@ export function SessionsCard() {
 
 function Sessions(props: {
   sessions: readonly SignedIn[];
+  failed: string | null;
   pressed: ReturnType<typeof usePressed>;
-  signOut: (request: () => Promise<{ readonly ok: boolean }>) => Promise<void>;
+  signOut: (id: string) => Promise<void>;
 }) {
   const copy = profile.sessions;
   return (
@@ -89,16 +86,16 @@ function Sessions(props: {
               {!session.this_device && (
                 <Button
                   variant="secondary"
-                  size="small"
-                  inRow
+                  size="control"
                   className={styles.withdraw}
                   aria-label={copy.signOutOf(device)}
-                  {...props.pressed(session.id, () => props.signOut(() => api.signOutSession(session.id)))}
+                  {...props.pressed(session.id, () => props.signOut(session.id))}
                 >
                   {copy.signOut}
                 </Button>
               )}
             </div>
+            {props.failed === session.id && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
           </li>
         );
       })}

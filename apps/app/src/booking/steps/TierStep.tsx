@@ -178,7 +178,7 @@ export function TierChoices(props: {
       )}
       <p className={typeLook("caption", styles.tierNote)}>
         {`${copy.carries} `}
-        <TextLink inline href={whatsappWith(copy.asking)}>
+        <TextLink inline newTab href={whatsappWith(copy.asking)}>
           {copy.ask}
         </TextLink>
       </p>
