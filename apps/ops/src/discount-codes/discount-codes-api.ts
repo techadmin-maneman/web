@@ -12,6 +12,7 @@ export const discountCodesApi = {
   makeDiscountCodes: (codes: DiscountCodesNew) => client.post("/api/discount-codes", { body: codes }),
   /** No booking takes it from now on; the bookings that carry it keep it. */
   switchOffDiscountCode: (id: string) => client.post("/api/discount-codes/{id}/off", { path: { id } }),
+  switchOnDiscountCode: (id: string) => client.post("/api/discount-codes/{id}/on", { path: { id } }),
   /** Refused, as in_use, once a booking has taken it. */
   deleteDiscountCode: (id: string) => client.post("/api/discount-codes/{id}/delete", { path: { id } }),
   /** Every use of every code, newest first, found by a client or a code, one code or a run of days, a page at a time. */

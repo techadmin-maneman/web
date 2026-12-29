@@ -10104,6 +10104,20 @@
    "added": "2026-12-29",
    "ref": "test/dom/ui-compare-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M839",
+   "class": "logic",
+   "triggers": [
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a pass that works through a list it read from another system earlier: an item cancelled here since, whose link has gone, is read again before it is recorded as new",
+   "source": "#1231 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/hr/leave-put-back.test.ts",
+   "automate": "test"
   }
  ]
 }

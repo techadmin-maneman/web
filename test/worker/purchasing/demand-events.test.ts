@@ -76,6 +76,31 @@ describe("the events calendar", () => {
     ]);
   });
 
+  it("puts one taken off back as it was, once, unless the same one has been added again since", async () => {
+    const calendar = async () => (await (await request(job.ops, "/api/demand-events")).json<Calendar>()).events;
+    await job.opsPost("/api/demand-events", event());
+    const before = await calendar();
+    const path = `/api/demand-events/${before[0]?.id ?? ""}`;
+    expect((await job.opsPost(`${path}/restore`)).status).toBe(404);
+
+    await job.opsPost(`${path}/remove`, {});
+    const back = await job.opsPost(`${path}/restore`);
+    expect(back.status).toBe(200);
+    expect((await back.json<Calendar>()).events).toEqual(before);
+    expect((await job.opsPost(`${path}/restore`)).status).toBe(404);
+
+    await job.opsPost(`${path}/remove`, {});
+    await job.opsPost("/api/demand-events", event({ name: " wedding Season " }));
+    const twice = await job.opsPost(`${path}/restore`);
+    expect(twice.status).toBe(409);
+    expect(await twice.json()).toMatchObject({ error: { code: "not_changeable" } });
+    expect(await calendar()).toHaveLength(1);
+    const { results } = await env.DB.prepare(
+      "SELECT subject_id FROM audit_log WHERE action = 'demand_event.restore'",
+    ).all();
+    expect(results).toEqual([{ subject_id: before[0]?.id }]);
+  });
+
   it("names each item the forecast expects", async () => {
     await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
     await env.DB.batch([

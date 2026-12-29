@@ -1,18 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import {
-  changedBy,
-  CLIENT,
-  empty,
-  fails,
-  json,
-  keeping,
-  NEW_RECORD,
-  RECORD,
-  type Call,
-  type OpsReply,
-} from "./fixtures.ts";
+import { changedBy, CLIENT, fails, json, keeping, NEW_RECORD, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { gate } from "./book-visit-fixtures.ts";
 import { RECORD_PATH, READ_RECORD, openClient, glanceFigure, visitRow } from "./clients-fixtures.ts";
 import { between } from "./period.ts";
@@ -51,7 +40,7 @@ test("enters a discount code on a visit not yet paid for, says when one does not
       const typed = (route.request().postDataJSON() as { code: string }).code;
       return fails(422, typed === "RPLC2K" ? "code_off" : "code_not_applicable")(route);
     },
-    [removed]: record.to(open, empty()),
+    [removed]: record.to(open, json({ use: "5c000000-0000-4000-8000-000000000001" })),
   });
   const row = visitRow(page, "25 Sep");
   await row.getByRole("button", { name: "Enter a discount code on the visit of 25 Sep 2027" }).click();

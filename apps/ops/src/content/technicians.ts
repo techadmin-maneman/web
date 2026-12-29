@@ -251,15 +251,9 @@ export const technicians = {
     note: "Note (optional)",
     save: "Record",
     saving: "Recording…",
-    /** Taking leave back, which lets those days be worked again, asked once more before it is sent. */
+    /** Taking leave back, which lets those days be worked again. */
     take: "Cancel leave",
     takeLabel: (period: string, technician: string) => keptWhole(`Cancel ${technician}’s leave, ${period}`),
-    check: {
-      title: (period: string) => keptWhole(`Cancel leave, ${period}?`),
-      send: "Cancel leave",
-      sending: "Cancelling…",
-      back: "Keep leave",
-    },
     recorded: "Leave recorded.",
     // Leave recorded over jobs already booked moves none of them.
     stranded: {

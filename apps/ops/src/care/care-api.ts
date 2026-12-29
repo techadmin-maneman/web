@@ -3,7 +3,7 @@
 // with the console's client (../api.ts).
 
 import type { Sent, Success } from "@maneman/web-kit/api";
-import { client } from "../api.ts";
+import { client, type Answer } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 import type { Days } from "../lib/days-asked.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
@@ -25,6 +25,8 @@ export type CareNumbers = Success<paths["/api/care-numbers"]["get"]>;
 export type CarePeriod = NonNullable<NonNullable<paths["/api/care-numbers"]["get"]["parameters"]["query"]>["days"]>;
 export type CareMember = Success<paths["/api/care-team"]["get"]>["team"][number];
 export type ReportPhoto = Success<paths["/api/conversations/{id}/report-photos"]["get"]>["photos"][number];
+
+type LeaveGone = Sent<paths["/api/care-team/leave/{id}/restore"]["post"]>;
 
 /** Where a chat's photograph is read. */
 export const chatPhotoPath = (id: string, photoId: string): string =>
@@ -74,7 +76,11 @@ export const careApi = {
     client.post("/api/care-team/days-off", { body: { email, weekdays: [...weekdays] } }),
   addLeave: (email: string, from: string, to: string, leaveType: LeaveKind) =>
     client.post("/api/care-team/leave", { body: { email, from, to, leave_type: leaveType } }),
-  deleteLeave: (id: string) => client.post("/api/care-team/leave/{id}/delete", { path: { id } }),
+  /** Answers with the leave as it was, to put back; an API a release behind the console gives none. */
+  deleteLeave: (id: string): Promise<Answer<{ readonly leave?: LeaveGone }>> =>
+    client.post("/api/care-team/leave/{id}/delete", { path: { id } }),
+  restoreLeave: (id: string, leave: LeaveGone) =>
+    client.post("/api/care-team/leave/{id}/restore", { path: { id }, body: leave }),
   setCareName: (email: string, name: string) => client.post("/api/care-team/name", { body: { email, name } }),
   setOnShift: (on: boolean) => client.post("/api/care-team/shift", { body: { on } }),
   moveAllClients: (from: string, to: string) => client.post("/api/care-team/move-all", { body: { from, to } }),

@@ -452,7 +452,7 @@ What the AI calls answer from: our own item, and the files ops add (docs/decisio
 
 ### The platform
 
-- **Database work** (`src/domain/platform/`): `audit` (the audit log every write adds to), `audit-actions` (every action it records), `alerts`, `hook-alerts` (a webhook refused at our door), `road-drives` (Google's drives between pins, kept a day), `vendor-breakers` (a vendor held off while it keeps failing), `ops-settings`
+- **Database work** (`src/domain/platform/`): `audit` (the audit log every write adds to), `audit-actions` (every action it records), `put-back` (what staff took off, put back by Undo), `alerts`, `hook-alerts` (a webhook refused at our door), `road-drives` (Google's drives between pins, kept a day), `vendor-breakers` (a vendor held off while it keeps failing), `ops-settings`
   (the Rules every module reads), `cron-runs`, `backups`, `maintenance`, `storage-meter`, `ceilings`, `test-records`,
   `enqueue`
 - **Rules** (`src/policy/`): `database-size`, `storage-share`, `launch`, `staging-test-records`

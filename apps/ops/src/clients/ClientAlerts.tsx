@@ -14,7 +14,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
-import { say } from "@maneman/ui/say";
+import { sayKept } from "@maneman/ui/one-undo";
 import { SAID } from "@maneman/ui/words";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -24,6 +24,7 @@ import { RefusedPress } from "@maneman/ui/Refusal";
 import type { components } from "../api-schema.ts";
 import { clientAlerts } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
 import { staffName } from "../lib/who.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
@@ -88,13 +89,20 @@ function AlertList(props: {
   // An alert that stays on is read in red before every visit, so a take-off that failed says so.
   const takeOff = async (alert: Alert) => {
     setRefused(null);
+    const gone = sayKept(firstWords(alert.body), SAID.removed);
     const answer = await clientsApi.takeOffClientAlert(clientId, alert.id);
     if (!answer.ok) {
       setRefused({ alert, said: errorText(copy.errors, answer) });
       return;
     }
     onAlerts(answer.body.alerts);
-    say({ words: SAID.removed });
+    gone(
+      undoOf(
+        () => clientsApi.restoreClientAlert(clientId, alert.id),
+        () => clientsApi.clientAlerts(clientId),
+        (read) => read.alerts.some(({ id }) => id === alert.id),
+      ),
+    );
   };
   return (
     <>

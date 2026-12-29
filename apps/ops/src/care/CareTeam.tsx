@@ -13,6 +13,7 @@ import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
 import { usePressed } from "@maneman/ui/usePressed";
+import { sayKept } from "@maneman/ui/one-undo";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -30,6 +31,7 @@ import { care } from "../content/care.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { settingsPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -128,11 +130,18 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
 }
 
 function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChanged: () => void }) {
-  const { busy, failure, send } = useSend(() => {
-    say({ words: SAID.removed });
-    props.onChanged();
-  });
+  const { busy, failure, send } = useSend(props.onChanged);
   const pressed = usePressed(busy);
+  const takeBack = (leave: Leave) =>
+    send(async () => {
+      const gone = sayKept(periodOf(leave), SAID.removed);
+      const answer = await careApi.deleteLeave(leave.id);
+      const was = answer.ok ? answer.body.leave : undefined;
+      const isIn = ({ team }: { readonly team: readonly CareMember[] }) =>
+        team.some((each) => each.leave.some(({ id }) => id === leave.id));
+      if (answer.ok) gone(was ? undoOf(() => careApi.restoreLeave(leave.id, was), careApi.careTeam, isIn) : null);
+      return answer;
+    });
   if (props.leave.length === 0) return <>{copy.noLeave}</>;
   return (
     <>
@@ -145,7 +154,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
                 words
                 beside
                 aria-label={copy.takeBackLabel(periodOf(leave))}
-                {...pressed(leave.id, () => send(() => careApi.deleteLeave(leave.id)))}
+                {...pressed(leave.id, () => takeBack(leave))}
               >
                 {copy.takeBack}
               </RowButton>

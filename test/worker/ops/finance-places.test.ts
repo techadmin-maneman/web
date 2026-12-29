@@ -286,7 +286,7 @@ describe("a grant of Finance in one city", () => {
       .run();
     const remove = (client: Client) => post(delhi, `/api/visits/${client.upcoming}/discount-code/remove`);
     expect((await remove(IN_GURGAON)).status).toBe(404);
-    expect((await remove(IN_DELHI)).status).toBe(204);
+    expect((await remove(IN_DELHI)).status).toBe(200);
 
     const uses = await env.DB.prepare(
       "SELECT appointment_id, removed_at IS NOT NULL AS removed FROM discount_code_uses ORDER BY appointment_id",

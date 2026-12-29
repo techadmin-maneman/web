@@ -16,6 +16,7 @@ export const supplyPlanApi = {
     client.get("/api/stock/forecast", { query }),
   plan: () => client.get("/api/supply-plan"),
   removeDemandEvent: (id: string) => client.post("/api/demand-events/{id}/remove", { path: { id } }),
+  restoreDemandEvent: (id: string) => client.post("/api/demand-events/{id}/restore", { path: { id } }),
   rejectLine: (id: string, reason: string) =>
     client.post("/api/supply-plan/lines/{id}/reject", { path: { id }, body: { reason } }),
   approveLine: (id: string, quantity: number) =>

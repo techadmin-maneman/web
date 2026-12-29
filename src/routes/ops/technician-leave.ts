@@ -5,7 +5,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { json } from "../../http/openapi.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
-import { cancelLeave, LEAVE_MAX_DAYS, recordLeave, standingLeave } from "../../domain/dispatch/leave.ts";
+import { cancelLeave, LEAVE_MAX_DAYS, recordLeave, restoreLeave, standingLeave } from "../../domain/dispatch/leave.ts";
 import { rosterTechnician } from "../../domain/dispatch/technician-roster.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
@@ -126,6 +126,23 @@ const cancelLeaveRoute = opsRoute({
   },
 });
 
+const restoreLeaveRoute = opsRoute({
+  method: "post",
+  path: "/api/technicians/{id}/leave/{leave}/restore",
+  summary: "Put back leave taken back, so those days are refused again",
+  request: { params: z.object({ id: z.uuid(), leave: z.uuid() }) },
+  responses: {
+    200: {
+      description: "Back, with the jobs booked on its days since",
+      ...json(LeaveRecordedSchema.pick({ jobs: true })),
+    },
+    404: errorResponse(
+      "not_found: no such leave of that technician's taken back, or they are not in the caller's cities",
+    ),
+    409: errorResponse("not_changeable: the technician has been switched off since"),
+  },
+});
+
 export function registerOpsTechnicianLeave(app: App): void {
   app.openapi(standingLeaveRoute, async (c) => {
     const { id } = c.req.valid("param");
@@ -201,5 +218,33 @@ export function registerOpsTechnicianLeave(app: App): void {
     if (!cancelled) return refuse(c, "not_found");
     await pushLeaveSoon(c, "technician", leave);
     return c.json({ cancelled: true }, 200);
+  });
+
+  registerLeaveRestore(app);
+}
+
+/** Leave taken back put back, apart from the changes above. */
+function registerLeaveRestore(app: App): void {
+  app.openapi(restoreLeaveRoute, async (c) => {
+    const { id, leave } = c.req.valid("param");
+    const now = c.var.deps.now();
+    if (!(await withinRouteReach(c, "technician", id))) return refuse(c, "not_found");
+    const audit = {
+      surface: "ops",
+      actor: actorOf(c),
+      action: "technician.leave_restored",
+      subject: { kind: "technician", id },
+      requestId: c.var.requestId,
+      detail: { leave_id: leave },
+    } as const;
+    const back = await restoreLeave(c.env.DB, { technicianId: id, leaveId: leave, audit }, now);
+    if (back !== "restored") return refuse(c, back);
+    await pushLeaveSoon(c, "technician", leave);
+    // It is back whatever becomes of this read, so a failure here is never the answer.
+    const periods = await standingLeave(c.env.DB, id, indiaDate(now)).catch((error: unknown) => {
+      c.var.log.warn("leave_jobs_unread", { error: error instanceof Error ? error.name : "unknown" });
+      return [];
+    });
+    return c.json({ jobs: periods.find((period) => period.id === leave)?.jobs ?? [] }, 200);
   });
 }

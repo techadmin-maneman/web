@@ -10,6 +10,7 @@ import { cancelLeave, recordLeave } from "../dispatch/leave.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { HrEmployee, HrLeave } from "../../providers/hr/index.ts";
 import { requeueOverlapping, type LeaveKind, type PushContext } from "./leave-push.ts";
+import { LEAVE_STATEMENTS, unlink } from "./leave-statements.ts";
 import { FRAPPE } from "./tasks.ts";
 
 export type PullOutcome = "recorded" | "cancelled" | "ignored";
@@ -130,8 +131,34 @@ async function takeBack(
     .prepare("UPDATE technician_leave SET hr_synced_at = ?2 WHERE id = ?1")
     .bind(linked.leave_id, now.toISOString())
     .run();
+  // Every application is cancelled there: leave put back here is then not taken off again by the same news.
+  await unlink(db, [leave.id, ...others.results.map((other) => other.application)]).run();
   await requeueOverlapping(context, "technician", { ...days, who: standing.technician_id });
   return "cancelled";
+}
+
+/**
+ * Frappe's news of a cancel of our own (./leave-push.ts), whose answer we may never have had. It takes no leave off: the
+ * leave goes again if it has been put back, as does the person's other leave over those days, which the application may
+ * have covered. The link goes last, so news that fails here is told again.
+ */
+async function heardOurCancel(
+  context: PushContext,
+  { leave_kind: kind, leave_id: id }: { readonly leave_kind: LeaveKind; readonly leave_id: string },
+  leave: HrLeave,
+): Promise<PullOutcome> {
+  const { db, hr, now } = context;
+  const who =
+    kind === "technician"
+      ? await db
+          .prepare("SELECT technician_id FROM technician_leave WHERE id = ?1")
+          .bind(id)
+          .first<string>("technician_id")
+      : ((await hr.employee(leave.employeeId))?.email?.toLowerCase() ?? null);
+  if (who !== null) await requeueOverlapping(context, kind, { who, except: id, from: leave.from, to: leave.to });
+  await LEAVE_STATEMENTS[kind].requeueStanding(db, id, now.toISOString()).run();
+  await unlink(db, [leave.id]).run();
+  return "ignored";
 }
 
 /** What the console makes of an application Frappe sent. */
@@ -141,8 +168,14 @@ export async function applyFrappeLeave(context: PushContext, leave: HrLeave): Pr
     .prepare("SELECT leave_kind, leave_id FROM hr_leave_links WHERE application = ?1")
     .bind(leave.id)
     .first<{ leave_kind: LeaveKind; leave_id: string }>();
-  if (linked !== null) return leave.cancelled ? takeBack(context, linked, leave) : "ignored";
+  if (linked !== null) {
+    if (!leave.cancelled) return "ignored";
+    return leave.cancelledByUs ? heardOurCancel(context, linked, leave) : takeBack(context, linked, leave);
+  }
   if (leave.byIntegration || leave.cancelled) return "ignored";
+  // The hourly pass may hold a copy read before the console cancelled it, whose link went with the cancel.
+  const held = await hr.leave(leave.id);
+  if (held === null || held.cancelled) return "ignored";
   const employee = await hr.employee(leave.employeeId);
   const owner = employee === null ? null : await ownerOf(context, employee);
   if (owner === null) return "ignored";

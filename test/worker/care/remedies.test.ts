@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { REMEDIES_SHOWN } from "../../../src/domain/care/remedies.ts";
+import { decideRemedy, REMEDIES_SHOWN } from "../../../src/domain/care/remedies.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
@@ -107,6 +107,34 @@ describe("a remedy", () => {
       remedies: { id: string; state: string }[];
     }>();
     expect(listed.remedies.find((remedy) => remedy.id === asked.id)?.state).toBe("declined");
+  });
+
+  it("decided by two at once is decided by the first alone: nothing granted, noted or audited for the second", async () => {
+    const { id } = await (await give(3)).json<{ id: string }>();
+    const by = (who: string, approve: boolean) =>
+      ({ id, approve, actor: { kind: "staff", id: who }, requestId: who, now: NOW }) as const;
+    // The first decides between the second's read and its write.
+    const meanwhile = new Proxy(env.DB, {
+      get: (db, name) =>
+        name === "batch"
+          ? async (statements: D1PreparedStatement[]) => {
+              expect(await decideRemedy(db, by("first@maneman.test", false))).toBe(true);
+              return db.batch(statements);
+            }
+          : (Reflect.get(db, name) as (...given: unknown[]) => unknown).bind(db),
+    });
+    expect(await decideRemedy(meanwhile, by("second@maneman.test", true))).toBe(false);
+
+    const kept = await env.DB.prepare("SELECT state, decided_by FROM remedies WHERE id = ?1").bind(id).first();
+    expect(kept).toEqual({ state: "declined", decided_by: "first@maneman.test" });
+    expect(await granted()).toBe(0);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM chat_messages").first("n")).toBe(0);
+    const { results } = await env.DB.prepare(
+      "SELECT action, actor FROM audit_log WHERE subject_id = ?1 AND action <> 'remedy.ask'",
+    )
+      .bind(id)
+      .all();
+    expect(results).toEqual([{ action: "remedy.decline", actor: "first@maneman.test" }]);
   });
 
   it("is listed by the client's name, or their number where they have given none", async () => {

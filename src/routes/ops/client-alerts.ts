@@ -8,7 +8,7 @@ import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { alertsOf, raiseAlert, takeOffAlert } from "../../domain/clients/client-alerts.ts";
+import { alertsOf, raiseAlert, restoreAlert, takeOffAlert } from "../../domain/clients/client-alerts.ts";
 import { ALERT_MAX_CHARS } from "../../policy/client-record.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -61,6 +61,18 @@ const takeOffRoute = opsRoute({
   },
 });
 
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/alerts/{alert_id}/restore",
+  summary: "Put an alert taken off back on the client, audited",
+  request: { params: alertId },
+  responses: {
+    200: { description: "Back on, and the alerts as they now stand", ...json(AlertsSchema) },
+    403: noStaff,
+    404: errorResponse("not_found: no such client in the caller's cities, or no such alert taken off"),
+  },
+});
+
 const alerts = async (c: Context<AppEnv>, personId: string) => ({ alerts: await alertsOf(c.env.DB, personId) });
 
 export function registerOpsClientAlerts(app: App): void {
@@ -98,5 +110,19 @@ export function registerOpsClientAlerts(app: App): void {
       audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
     });
     return c.json(await alerts(c, id), 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { id, alert_id: alert } = c.req.valid("param");
+    const staff = staffMemberOf(c);
+    if (staff === null) return refuse(c, "access_required");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const back = await restoreAlert(c.env.DB, {
+      personId: id,
+      alertId: alert,
+      now: c.var.deps.now(),
+      audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
+    });
+    return back === "restored" ? c.json(await alerts(c, id), 200) : refuse(c, "not_found");
   });
 }

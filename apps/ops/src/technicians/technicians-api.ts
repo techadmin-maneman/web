@@ -51,6 +51,8 @@ export const techniciansApi = {
     }),
   cancelLeave: (id: string, leaveId: string) =>
     client.post("/api/technicians/{id}/leave/{leave}/cancel", { path: { id, leave: leaveId } }),
+  restoreLeave: (id: string, leaveId: string) =>
+    client.post("/api/technicians/{id}/leave/{leave}/restore", { path: { id, leave: leaveId } }),
   /** Each day they work and its hours; none returns them to their city's hours (ADR 0210). */
   setHours: (id: string, days: readonly { weekday: number; starts: string; ends: string }[]) =>
     client.post("/api/technicians/{id}/hours", { path: { id }, body: { days: [...days] } }),

@@ -25,6 +25,12 @@ export interface Made {
   readonly at: string;
 }
 
+/** Lets go of the links to applications known to be cancelled: never sooner, as a cancel reaches Frappe through them. */
+export const unlink = (db: D1Database, applications: readonly string[]) =>
+  db
+    .prepare("DELETE FROM hr_leave_links WHERE application IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(applications));
+
 export const LEAVE_STATEMENTS = {
   technician: {
     read: (db: D1Database, id: string) =>
@@ -80,6 +86,15 @@ export const LEAVE_STATEMENTS = {
              AND from_date <= ?4 AND to_date >= ?3`,
         )
         .bind(over.who, over.except, over.from, over.to, over.at),
+    // Leave put back while its cancelling was on its way: a push that read Frappe before the cancel landed is then not
+    // taken at its word, and the next sends it.
+    requeueStanding: (db: D1Database, id: string, at: string) =>
+      db
+        .prepare(
+          `UPDATE technician_leave SET hr_queued_at = ?2, hr_synced_at = NULL, hr_error = NULL, hr_tried_at = NULL
+           WHERE id = ?1 AND cancelled_at IS NULL`,
+        )
+        .bind(id, at),
     // An application made for leave deleted while the push ran waits to be cancelled at once.
     link: (db: D1Database, id: string, made: Made) =>
       db
@@ -140,6 +155,13 @@ export const LEAVE_STATEMENTS = {
            WHERE email = ?1 AND id != ?2 AND hr_queued_at IS NOT NULL AND from_date <= ?4 AND to_date >= ?3`,
         )
         .bind(over.who, over.except, over.from, over.to, over.at),
+    requeueStanding: (db: D1Database, id: string, at: string) =>
+      db
+        .prepare(
+          `UPDATE care_leave SET hr_queued_at = ?2, hr_synced_at = NULL, hr_error = NULL, hr_tried_at = NULL
+           WHERE id = ?1`,
+        )
+        .bind(id, at),
     link: (db: D1Database, id: string, made: Made) =>
       db
         .prepare(
