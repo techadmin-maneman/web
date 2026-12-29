@@ -1,6 +1,6 @@
 // The reason a move must carry, asked before anything is sent; the server still runs the clash check
 // (docs/decisions/0034-clash-check.md). No amount is shown, since a move ops make never charges the client
-// (src/policy/dispatch.ts), and the WhatsApp line shows only for a client who agreed to it, the panel saying to call
+// (src/policy/dispatch.ts), and the WhatsApp line shows only for a client who has not said no to it, the panel saying to call
 // any other (docs/decisions/0069-dispatch-under-concurrency.md).
 
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";

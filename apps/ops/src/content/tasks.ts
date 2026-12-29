@@ -350,7 +350,7 @@ export const tasks = {
   /** The second line, one per group: the one fact the group turns on. */
   subs: {
     /**
-     * "Moved to Wed 23 Sep, 9:00 am; has not agreed to WhatsApp": ops call, then say so on the row. A
+     * "Moved to Wed 23 Sep, 9:00 am · doesn’t take WhatsApp updates": ops call, then say so on the row. A
      * reason the API does not name says only that the client was not told.
      */
     untold_move: {

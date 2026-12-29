@@ -314,7 +314,7 @@ export const booking = {
   slow: {
     title: "This is taking longer than usual",
     line: TOLD_WHEN_BOOKED,
-    /** For a free visit to a client who has not agreed to WhatsApp about visits: nothing will be sent. */
+    /** For a free visit to a client who said no to WhatsApp about visits: nothing will be sent. */
     quiet: "Check Home in a minute.",
   },
   refunded: {

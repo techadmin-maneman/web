@@ -64,7 +64,7 @@ test("gives the area and the city the room the figures leave, and each figure it
   }));
   const width = (name: string) => widths.columns[name] ?? 0;
   // The first and the last hold the panel’s 20 px edge too.
-  const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "Opted in": 82 };
+  const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "To message": 82 };
   for (const [name, wide] of Object.entries(figures)) expect(Math.round(width(name)), name).toBe(wide);
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);
   const [area, city] = [width("Area"), width(areasCopy.waitlist.columns[2])];

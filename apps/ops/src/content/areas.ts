@@ -44,7 +44,7 @@ export const areas = {
       waiting: "Waiting",
       /** Those who gave the pincode's city and no pincode. */
       inCity: (city: string) => `In ${city}, no pincode`,
-      alerts: "Opted in",
+      alerts: "To message",
       referred: "Referred",
     },
     /** One line a pincode, for a save on Served. */
@@ -407,7 +407,7 @@ export const areas = {
 export const waitlist = {
   /** Beside the page's title: everyone waiting, "and more" where the list holds only the first. */
   waitingCount: (count: number, more: boolean) => keptWhole(`${quantity(count)}${more ? "+" : ""} waiting`),
-  columns: ["Pincode", "Area", "City", "Waiting", "Oldest", "Referred", "Opted in"],
+  columns: ["Pincode", "Area", "City", "Waiting", "Oldest", "Referred", "To message"],
   narrow: "Filter the waitlist",
   /** A pincode the service area does not hold, which is added before it is marked live. */
   notHeld: "Not in service area",
