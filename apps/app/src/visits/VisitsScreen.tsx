@@ -71,7 +71,6 @@ function UpcomingRow({
       end={tag}
       endTone="plain"
       to={to}
-      chevron={to !== undefined}
     />
   );
 }
@@ -247,7 +246,6 @@ function PastList({ list }: { list: Visits }) {
               title={fullDate(visit.date)}
               meta={missed(visit) ? <span className={styles.missed}>{visits.notHome}</span> : pastLine(visit)}
               to={`/visits/${visit.id}`}
-              chevron
             />
           ))}
         </ListRows>

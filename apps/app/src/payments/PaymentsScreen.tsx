@@ -68,7 +68,6 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
         end={<Figure amount={entryAmount(entry)} status={entryStatus(entry)} tone={entryTone(entry)} />}
         endTone="plain"
         to={`/profile/payments/${entry.id}`}
-        chevron
       />
     );
   }
@@ -82,7 +81,6 @@ function Row({ row, thisYear }: { row: PaymentsRow; thisYear: number }) {
       end={<Figure amount={amount} status={creditStatus(line)} tone="neutral" />}
       endTone="plain"
       to={line.visit === null ? undefined : `/visits/${line.visit.id}`}
-      chevron={line.visit !== null}
     />
   );
 }

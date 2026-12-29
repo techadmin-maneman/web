@@ -59,7 +59,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
       <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
       {issue.visit_id !== null && (
         <ListRows>
-          <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} chevron />
+          <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
         </ListRows>
       )}
       {photosFailed && (

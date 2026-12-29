@@ -162,7 +162,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
         {copy.label}
       </h2>
       <ListRows className={styles.rows}>
-        <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download chevron />
+        <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download />
         {state !== "sent" && !writing && (
           <ListRow
             icon={CLIENT_ICONS.concern}
@@ -170,7 +170,6 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
             onClick={() => {
               setWriting(true);
             }}
-            chevron
           />
         )}
       </ListRows>

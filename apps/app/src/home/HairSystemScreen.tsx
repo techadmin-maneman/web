@@ -171,7 +171,6 @@ export function HairSystemScreen() {
             title={hairSystems.compare}
             meta={own === null ? hairSystems.compareMeta : undefined}
             to="/hair-patches"
-            chevron
           />
         </ListRows>
       </div>

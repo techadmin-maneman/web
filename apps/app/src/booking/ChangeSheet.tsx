@@ -106,8 +106,8 @@ function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead
     <>
       <p className={termsClass(props.terms.cost !== "free")}>{moveLine(props.terms)}</p>
       <ListRows className={styles.changeRows}>
-        <ListRow icon={CLIENT_ICONS.calendar} title={moveButton(props.terms)} onClick={props.onPick} chevron />
-        <ListRow icon={ICONS.cross} title={change.move.cancelInstead} onClick={props.onCancelInstead} chevron />
+        <ListRow icon={CLIENT_ICONS.calendar} title={moveButton(props.terms)} onClick={props.onPick} />
+        <ListRow icon={ICONS.cross} title={change.move.cancelInstead} onClick={props.onCancelInstead} />
       </ListRows>
     </>
   );

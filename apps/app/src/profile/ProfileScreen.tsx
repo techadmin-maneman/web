@@ -60,32 +60,29 @@ function ProfileRows({ now }: { now: Profile | null }) {
   return (
     <ListRows>
       {fitted && worn !== null && (
-        <ListRow icon={CLIENT_ICONS.layers} title={profileMenu.hairSystem} meta={worn.name} to="/hair-patch" chevron />
+        <ListRow icon={CLIENT_ICONS.layers} title={profileMenu.hairSystem} meta={worn.name} to="/hair-patch" />
       )}
-      <ListRow icon={CLIENT_ICONS.receipt} title={profileMenu.payments} to="/profile/payments" chevron />
+      <ListRow icon={CLIENT_ICONS.receipt} title={profileMenu.payments} to="/profile/payments" />
       <ListRow
         icon={CLIENT_ICONS.flag}
         title={profileMenu.issues}
         meta={openIssues(me) > 0 ? profileMenu.issuesMeta(openIssues(me)) : undefined}
         to="/visits/issues"
-        chevron
       />
       <ListRow
         icon={GLYPHS.pin}
         title={profileMenu.address}
         meta={now?.address?.line1 ?? (now === null ? undefined : profileMenu.addressNone)}
         to="/profile/address"
-        chevron
       />
-      <ListRow icon={GLYPHS.shield} title={profileMenu.privacy} to="/profile/privacy" chevron />
+      <ListRow icon={GLYPHS.shield} title={profileMenu.privacy} to="/profile/privacy" />
       <ListRow
         icon={BRAND_MARKS.whatsapp}
         title={profileMenu.help}
         meta={now === null ? undefined : <span className={styles.help}>{helpLine(now)}</span>}
         href={whatsappChat(whatsapp.number)}
-        chevron
       />
-      <ListRow icon={CLIENT_ICONS.user} title={profileMenu.account} to="/profile/account" chevron />
+      <ListRow icon={CLIENT_ICONS.user} title={profileMenu.account} to="/profile/account" />
     </ListRows>
   );
 }

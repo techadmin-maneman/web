@@ -103,7 +103,6 @@ function Earliest(props: {
         <ListRow
           icon={GLYPHS.clock}
           title={copy.earliest(plainDay(earliest.date), clockOf(earliest.start.starts_at))}
-          chevron
           onClick={() => {
             onChoose(earliest.date, earliest.start.starts_at);
           }}
@@ -113,7 +112,6 @@ function Earliest(props: {
         <ListRow
           icon={CLIENT_ICONS.calendar}
           title={copy.dueOn(plainDay(due.date), clockOf(dueStart))}
-          chevron
           onClick={() => {
             onChoose(due.date, dueStart);
           }}
