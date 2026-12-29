@@ -11,6 +11,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
+import { wantsLessMotion } from "./slide.ts";
 import styles from "./compare.module.css";
 
 /** The class a caller gives its before layer, which shows it only to the divider's left. */
@@ -28,8 +29,6 @@ const DOUBLE_MS = 300;
 const DOUBLE_REACH = 40;
 
 type Stage = RefObject<HTMLDivElement | null>;
-
-const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function place(stage: HTMLElement | null, at: number): void {
   stage?.style.setProperty("--at", `${String(at)}%`);
@@ -76,7 +75,7 @@ function useDivider(stage: Stage, start: number) {
       glideTo: (to: number) => {
         const from = drawn.current;
         moveTo(to);
-        if (isStill()) return;
+        if (wantsLessMotion()) return;
         put(from);
         run(GLIDE_MS, (done) => from + (to - from) * (1 - (1 - done) ** 3));
       },
@@ -101,7 +100,7 @@ type Divider = ReturnType<typeof useDivider>[1];
 function useLean(stage: Stage, divider: Divider, wanted: boolean): void {
   useEffect(() => {
     const element = stage.current;
-    if (!wanted || element === null || typeof IntersectionObserver === "undefined" || isStill()) return;
+    if (!wanted || element === null || typeof IntersectionObserver === "undefined" || wantsLessMotion()) return;
     const seen = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
