@@ -117,6 +117,15 @@ function InFoot({ children }: { readonly children: ReactNode }) {
       button.setAttribute("form", form.id);
     });
   });
+  // What the form was refused for stands just above its bar, as each is written, and that may be far from this foot: one
+  // newly drawn is brought into view.
+  const refusal = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const above = written.current?.previousElementSibling ?? null;
+    const now = above !== null && above.querySelector('[role="alert"]') !== null ? above : null;
+    if (now !== refusal.current) now?.scrollIntoView({ block: "nearest" });
+    refusal.current = now;
+  });
   const bars = foot?.bars;
   // One not yet in the list is just drawn and has the foot: hidden till it is, it could not be given the keyboard.
   const isUnder = bars === undefined || (bars.includes(id) && bars.at(-1) !== id);

@@ -28,7 +28,7 @@ export function ActionBar({
   /** Any other act, or several. */
   readonly second?: ReactNode;
   /** What is missing before the action can be taken; none once it can. */
-  readonly helper?: ReactNode;
+  readonly helper?: string | false | null | undefined;
   readonly className?: string | undefined;
   /** The main act; given the helper's id, which describes it. */
   readonly children: ReactNode | ((helperId: string | undefined) => ReactNode);
@@ -36,7 +36,7 @@ export function ActionBar({
   const id = useId();
   const Place = useContext(BarPlace);
   // `helper={left > 0 && words.left(left)}` gives false once nothing is missing: no line then, and nothing described.
-  const helperId = helper === undefined || helper === null || helper === false || helper === "" ? undefined : id;
+  const helperId = helper ? id : undefined;
   const acts = (
     <>
       {cancel}
