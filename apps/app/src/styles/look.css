@@ -40,14 +40,7 @@
   --document-ground: transparent;
   --document-hover: var(--ui-tint);
 
-  /* The before and after slider on white: a white line, and its handle white with navy arrows. */
   --compare-ground: var(--ui-tint);
-  --compare-line: var(--ui-raised);
-  --compare-knob: var(--ui-raised);
-  --compare-knob-edge: var(--ui-line);
-  --compare-knob-text: var(--ui-strong);
-  /* A short list's numbers in navy, as the design numbers its steps. */
-  --steps-number: var(--ui-strong);
 
   /* Booking's days and times, as the design draws them: the one picked in navy; three times to a row, 46 px, under
      names with what is open beside them; a taken time on white, struck through. Their edges are a control's stone. */

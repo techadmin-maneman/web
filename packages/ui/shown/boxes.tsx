@@ -8,7 +8,6 @@ import {
   type FieldControl,
   Fieldset,
   NumberInput,
-  RangeInput,
   Select,
   SelectField,
   TextArea,
@@ -358,5 +357,4 @@ export const boxes: readonly Sample[] = [
     ],
     ["card"],
   ),
-  ...shown("RangeInput", [[STATES.rest, () => <RangeInput aria-label={FIELDS.share} defaultValue={20} />]]),
 ];

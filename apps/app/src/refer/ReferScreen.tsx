@@ -195,7 +195,7 @@ function HowItWorks() {
       <h2 className={typeLook("secondary", classes(strong, styles.section))} id="how">
         {refer.how.label}
       </h2>
-      <NumberedSteps steps={refer.how.steps(rewardOf(me))} />
+      <NumberedSteps className={styles.steps} steps={refer.how.steps(rewardOf(me))} />
       <TextLink className={styles.terms} href={LEGAL_URLS[import.meta.env.MM_ENV].offerTerms} newTab>
         {refer.offerTerms}
       </TextLink>

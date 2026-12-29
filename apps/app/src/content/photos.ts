@@ -22,7 +22,6 @@ export const photos = {
   photoOf: (angle: string, date: string) => keptWhole(`${angle} · ${date}`),
   close: "Close",
   /** A photograph whose link would not load, in its place in a row; a tap reads fresh links. */
-  reload: "Tap to reload",
   notLoaded: (alt: string) => keptWhole(`${alt}, not loaded. Tap to reload.`),
   /** The large photograph that would not load. */
   largeFailed: "This photo didn’t load.",

@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { fullDate, fullMonth } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { assertInContract } from "../contract.ts";
@@ -133,6 +134,106 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
   await expectUsage(usage, ["before_after_opened"]);
 });
 
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true });
+
+  test("a finger that starts on the before and after and goes up scrolls the page; one going sideways moves the divider", async ({
+    page,
+  }) => {
+    const client = fittedClient();
+    await logIn(page, client.mobile);
+    await tab(page, "Photos").click();
+    const divider = page
+      .getByRole("region", { name: appCopy.photos.compare })
+      .getByRole("slider", { name: appCopy.photos.divider });
+    await expect(divider).toHaveValue("50");
+    const stage = divider.locator("..");
+    await stage.scrollIntoViewIfNeeded();
+    const touch = await page.context().newCDPSession(page);
+    const standing = async () => {
+      const box = await stage.boundingBox();
+      if (box === null) throw new Error("the compare has no stage");
+      return box;
+    };
+    const drag = async (across: number, down: number) => {
+      const box = await standing();
+      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+      for (let step = 1; step <= 10; step += 1) {
+        const at = { x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 };
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at] });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    // The app's frame scrolls, not the window: the picture moves up with the page.
+    const before = await standing();
+    await drag(0, -150);
+    await expect.poll(async () => before.y - (await standing()).y).toBeGreaterThan(50);
+    await expect(divider).toHaveValue("50");
+
+    // Come to rest, the page stays there while the divider is moved.
+    let last = Number.NaN;
+    await expect
+      .poll(async () => {
+        const { y } = await standing();
+        const isStill = y === last;
+        last = y;
+        return isStill;
+      })
+      .toBe(true);
+    await drag(-90, 0);
+    const across = 50 - (90 / before.width) * 100;
+    await expect.poll(async () => Math.abs(Number(await divider.inputValue()) - across)).toBeLessThanOrEqual(3);
+    expect((await standing()).y).toBe(last);
+  });
+});
+
+for (const text of ["100%", "130%"])
+  test(`a before and after that did not load says so on each side, clear of the handle, text at ${text}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.route("**/api/photos/file/**", (route) => route.abort());
+    await logIn(page, fittedClient().mobile);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+    }, text);
+    await tab(page, "Photos").click();
+    const compare = page.getByRole("region", { name: appCopy.photos.compare });
+    const said = compare.getByText(appCopy.photos.largeFailed);
+    await expect(said).toHaveCount(2);
+    // The words as they are drawn, line by line, against the round handle in the middle.
+    const [handle, lines] = await Promise.all([
+      compare.getByRole("slider").locator("xpath=preceding-sibling::*[1]").boundingBox(),
+      said.evaluateAll((all) =>
+        all.map((each) => {
+          const words = document.createRange();
+          words.selectNodeContents(each.lastChild ?? each);
+          const { left, right } = words.getBoundingClientRect();
+          return { left, right };
+        }),
+      ),
+    ]);
+    if (handle === null) throw new Error("the compare has no handle");
+    expect(lines.filter(({ right }) => right <= handle.x)).toHaveLength(1);
+    expect(lines.filter(({ left }) => left >= handle.x + handle.width)).toHaveLength(1);
+  });
+
+test("a photograph opened large is as wide as its sheet, on a phone too short for the whole of it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const client = fittedClient();
+  await logIn(page, client.mobile);
+  await tab(page, "Photos").click();
+  await page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` }).click();
+  const sheet = page.getByRole("dialog", { name: `Front · ${fullDate(client.service.date)}` });
+  const widthOf = async (each: Locator) => (await each.boundingBox())?.width ?? 0;
+  const close = sheet.getByRole("button", { name: appCopy.booking.close });
+  await expect.poll(async () => (await widthOf(sheet.locator("img"))) - (await widthOf(close))).toBe(0);
+});
+
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.
 test("a photograph whose link has run out is shown again through a fresh one", async ({ page }) => {
   const client = fittedClient();
@@ -154,7 +255,11 @@ test("a photograph whose link has run out is shown again through a fresh one", a
     .getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` })
     .locator("img");
   await expect.poll(() => front.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(300);
-  await expect(page.getByText(appCopy.photos.reload)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: appCopy.photos.notLoaded(`Front, after the visit, ${fullDate(client.service.date)}`),
+    }),
+  ).toHaveCount(0);
   expect(refused).toBe(1);
   expect(timelines).toBeGreaterThanOrEqual(2);
 });

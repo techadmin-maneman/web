@@ -115,6 +115,11 @@
   color: var(--ui-text);
 }
 
+/* How an invite goes, beneath its heading. */
+.steps {
+  margin-top: var(--sp-16);
+}
+
 .plus {
   color: var(--ui-attention);
 }

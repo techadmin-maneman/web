@@ -178,6 +178,10 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 
+.steps {
+  margin-top: var(--sp-16);
+}
+
 .nothing {
   display: flex;
   flex-direction: column;
