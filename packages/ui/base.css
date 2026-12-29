@@ -459,9 +459,10 @@
 
   /*
    * A heading takes focus as its screen opens, so a screen reader starts there;
-   * it is not a control, and has no ring. A panel that takes focus keeps its ring.
+   * it is not a control, and has no ring; nor has the page's content, passed to by the skip link. A panel that takes
+   * focus keeps its ring.
    */
-  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+  :is(h1, h2, h3, h4, h5, h6, main)[tabindex="-1"]:focus-visible {
     --focus-ring: var(--no-ring);
 
     outline: none;

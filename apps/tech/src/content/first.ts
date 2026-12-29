@@ -151,6 +151,8 @@ export const session = localised({
   checking: "Loading…",
   /** From the tap on Sign out until the phone is cleared. */
   signingOut: "Signing out…",
+  /** The first thing a keyboard reaches. */
+  skip: "Skip to content",
 } as const);
 
 /** Each language by its own name, never said in the other (./lang/Language.tsx). */

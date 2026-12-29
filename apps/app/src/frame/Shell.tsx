@@ -11,6 +11,7 @@ import { IconButton, iconButtonLook } from "@maneman/ui/IconButton";
 import { Mark } from "@maneman/ui/Mark";
 import { ARRIVE } from "@maneman/ui/motion";
 import { Link } from "@maneman/ui/router";
+import { SkipLink } from "@maneman/ui/SkipLink";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
 import { useEffect, type ReactNode } from "react";
 import { home, shell, states, tabs } from "../content.ts";
@@ -129,6 +130,7 @@ export function Shell({ header, tab, footer, kept = false, children }: Props) {
   const { offline } = useSession();
   return (
     <div className={classes(styles.shell, tab === null ? styles.noTabs : styles.withTabs)}>
+      <SkipLink>{shell.skip}</SkipLink>
       <PageHeader header={header} />
       {/* Always in the page, so a screen reader hears the bar come and go. */}
       <div className={styles.status} role="status">

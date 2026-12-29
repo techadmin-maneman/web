@@ -8,7 +8,22 @@ import styles from "./skip-link.module.css";
 /** The link's look, for a page that draws its own anchor: the site's. */
 export const skipLinkLook = (): string => classes(styles.skip);
 
-export function SkipLink({ onSkip, children }: { readonly onSkip: () => void; readonly children: ReactNode }) {
+/** The keyboard to the screen's `main`, a place and not a control; while none is drawn yet, it stays on the link. */
+function toMain(): void {
+  const main = document.querySelector<HTMLElement>("main");
+  if (main === null) return;
+  main.tabIndex = -1;
+  main.focus();
+}
+
+export function SkipLink({
+  onSkip = toMain,
+  children,
+}: {
+  /** Where a page has its own way there. */
+  readonly onSkip?: () => void;
+  readonly children: ReactNode;
+}) {
   return (
     <a
       className={skipLinkLook()}
