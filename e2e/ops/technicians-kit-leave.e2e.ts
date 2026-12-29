@@ -256,7 +256,7 @@ test("keeps whole days chosen by the press that leaves the day of a part", async
 test("takes leave back with one press, and puts it back with Undo", async ({ page }) => {
   await open(page);
   const main = await pageOf(page, "Sandeep Yadav", "Leave");
-  const leave = keeping<OpsReply<"/api/technicians/{id}/leave">>(SANDEEP_LEAVE);
+  const leave = keeping(SANDEEP_LEAVE);
   const restored = json({ jobs: [] } satisfies OpsReply<"/api/technicians/{id}/leave/{leave}/restore", "post">);
   await answer(
     page,
