@@ -1,6 +1,7 @@
 // The service, for a client with more than one open to them (ADR 0085).
 
 import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import type { Me, OfferedService, Wanted } from "../../api.ts";
@@ -132,9 +133,7 @@ export function ServiceStep(props: {
       )}
       {kinds.map((kind) => (
         <div key={kind} className={bookingSheet.kind}>
-          <h3 className={typeLook("secondary", classes(strong, bookingSheet.label))} id={`booking-kind-${kind}`}>
-            {VISIT_TYPES[kind]}
-          </h3>
+          <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
           <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
             {props.services
               .filter((service) => kindOf(service) === kind)

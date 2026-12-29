@@ -6,11 +6,6 @@
   text-wrap: balance;
 }
 
-.group {
-  margin: var(--sp-16) 0 var(--sp-4);
-  color: var(--ui-text-muted);
-}
-
 /* The rows start straight under their label, with no rule between: the label heads them. */
 .page .rows {
   border-top-width: 0;

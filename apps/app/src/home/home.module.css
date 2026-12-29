@@ -195,14 +195,6 @@
   color: var(--ui-text-muted);
 }
 
-.nothingTitle {
-  margin: 0;
-  color: var(--ui-title);
-  font-size: var(--fs-22);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-115);
-}
-
 .nothing .consultedWhen {
   color: var(--ui-title);
   font-size: var(--fs-22);

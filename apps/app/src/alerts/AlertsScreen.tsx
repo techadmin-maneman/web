@@ -10,6 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { TextLink } from "@maneman/ui/TextLink";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
@@ -23,8 +24,7 @@ import { usage } from "../lib/usage.ts";
 import { useSession } from "../session.ts";
 import { alertIcon } from "./alert-icons.ts";
 import { PhoneAlerts } from "./PhoneAlerts.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./alerts.module.css";
 
 /** "3:42 pm" today; "14 Nov, 3:42 pm" before. */
@@ -51,7 +51,7 @@ function Group({ label, list, today }: { label: string; list: readonly Alert[]; 
   if (list.length === 0) return null;
   return (
     <section aria-label={label}>
-      <h2 className={typeLook("secondary", classes(strong, styles.group))}>{label}</h2>
+      <SectionHead size="group" stands="plain" title={label} />
       <ListRows className={styles.rows}>
         {list.map((alert) => {
           const words = alertWords(alert);

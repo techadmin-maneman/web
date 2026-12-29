@@ -3,14 +3,14 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Switch } from "@maneman/ui/Switch";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { profile } from "../content.ts";
 import { resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { usage } from "../lib/usage.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -64,9 +64,7 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
 
   return (
     <section aria-labelledby="usage" aria-busy={busy}>
-      <h2 className={typeLook("secondary", classes(strong, styles.group))} id="usage">
-        {copy.group}
-      </h2>
+      <SectionHead size="group" stands="plain" id="usage" title={copy.group} className={styles.group} />
       <ul className={shared.consents}>
         <li className={shared.consent}>
           <div className={shared.consentRow}>

@@ -11,14 +11,14 @@ import { Switch } from "@maneman/ui/Switch";
 import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { Button } from "@maneman/ui/Button";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
 import { api, type ConsentPurpose, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -159,16 +159,12 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
   return (
     <div className={styles.groups} aria-busy={busy}>
       <section aria-labelledby="photos">
-        <h2 className={typeLook("secondary", classes(strong, styles.group))} id="photos">
-          {copy.groups.photos}
-        </h2>
+        <SectionHead size="group" stands="plain" id="photos" title={copy.groups.photos} className={styles.group} />
         <PhotosLine says={copy.visitPhotos} className={typeLook("secondary", styles.intro)} />
         <ul className={shared.consents}>{group("photos").map(row)}</ul>
       </section>
       <section aria-labelledby="whatsapp">
-        <h2 className={typeLook("secondary", classes(strong, styles.group))} id="whatsapp">
-          {copy.groups.whatsapp}
-        </h2>
+        <SectionHead size="group" stands="plain" id="whatsapp" title={copy.groups.whatsapp} className={styles.group} />
         <ul className={shared.consents}>{group("whatsapp").map(row)}</ul>
       </section>
       <p className={typeLook("caption", styles.footnote)}>{copy.switchingOff}</p>

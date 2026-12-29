@@ -273,6 +273,7 @@
   color: var(--ui-text);
 }
 
+/* The code box's own label. */
 .label {
   margin: var(--sp-20) 0 0;
   color: var(--ui-text-muted);
@@ -373,8 +374,5 @@
   color: var(--ui-text);
 }
 .summary {
-  color: inherit;
-}
-.changingTitle {
   color: inherit;
 }

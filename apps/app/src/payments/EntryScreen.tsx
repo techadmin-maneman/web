@@ -10,6 +10,7 @@ import { ButtonLink } from "@maneman/ui/Button";
 import { DocumentButton } from "@maneman/ui/DocumentLink";
 import { OpenDocument } from "./OpenDocument.tsx";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate, indiaDate } from "@maneman/web-kit/dates";
@@ -38,8 +39,7 @@ import {
   refundIsLate,
 } from "./entry.ts";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./entry-screen.module.css";
 
 type Missing = "invoice" | "invoiceAfterVisit" | "invoiceLate" | "receipt";
@@ -168,7 +168,7 @@ function Detail({ entry }: { entry: EntryDetail }) {
       )}
       {entry.kind === "payment" && (
         <>
-          <h2 className={typeLook("secondary", classes(strong, styles.label))}>{payments.documents}</h2>
+          <SectionHead size="group" stands="plain" title={payments.documents} />
           <div className={styles.documents}>
             <PaymentDocuments entry={entry} today={today} />
           </div>

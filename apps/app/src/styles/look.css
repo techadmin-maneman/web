@@ -20,6 +20,7 @@
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
   --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
+  --row-inset: calc(0 * var(--sp-16));
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;

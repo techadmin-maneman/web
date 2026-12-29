@@ -140,8 +140,6 @@ describe("the type scale", () => {
 const TITLES: Readonly<Record<string, readonly string[]>> = {
   "apps/app/src/frame/LoadFailed.tsx": ["section"],
   "apps/app/src/home/HomeScreen.tsx": ["page"],
-  "apps/app/src/home/RemakeCard.tsx": ["card"], // a card on Home, before anything else is there to head it
-  "apps/app/src/issues/IssueScreen.tsx": ["section"],
   "apps/app/src/login/CodeScreen.tsx": ["page"],
   "apps/app/src/login/HelpScreen.tsx": ["page"],
   "apps/app/src/login/MobileScreen.tsx": ["page"],

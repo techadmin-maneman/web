@@ -21,7 +21,7 @@ import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
 import { photoLine } from "../consents.ts";
 import { atStake, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
@@ -126,7 +126,7 @@ function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake
   const kept = props.moving === undefined || paysNothing(props.hold) ? null : carriedOver(props.moving);
   return (
     <section className={styles.changing}>
-      <h3 className={typeLook("secondary", classes(strong, styles.changingTitle))}>{booking.pay.changing}</h3>
+      <h3 className={typeLook("card", styles.changingTitle)}>{booking.pay.changing}</h3>
       {props.stake.kind !== "nothing" && !props.late && <ChangeLine hold={props.hold} />}
       {kept !== null && <p className={typeLook("secondary", styles.changingLine)}>{kept}</p>}
       <p className={typeLook("secondary", styles.changingLine)}>

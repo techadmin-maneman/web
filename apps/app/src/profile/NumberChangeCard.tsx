@@ -16,8 +16,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
 import { login, profile } from "../content.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 
 const copy = profile.change;
@@ -339,7 +338,7 @@ export function NumberChangeCard({
 
   return (
     <section className={styles.card} aria-labelledby="change">
-      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="change">
+      <h2 className={typeLook("card", styles.cardLabel)} id="change">
         {copy.label}
       </h2>
       {change?.state === "awaiting_ops" && (

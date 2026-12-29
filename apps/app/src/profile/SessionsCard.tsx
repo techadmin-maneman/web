@@ -11,8 +11,7 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { api, type SignedIn } from "../api.ts";
 import { errors, profile } from "../content.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 
 /** How often the list is read again while the profile is open, and as soon as it comes back into view. */
@@ -37,7 +36,7 @@ export function SessionsCard() {
   if (loaded.state === "loading") return null;
   return (
     <section className={styles.card} aria-labelledby="sessions" aria-busy={busy}>
-      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="sessions">
+      <h2 className={typeLook("card", styles.cardLabel)} id="sessions">
         {copy.label}
       </h2>
       {loaded.state === "failed" ? (

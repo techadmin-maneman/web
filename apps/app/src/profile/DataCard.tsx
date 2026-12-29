@@ -158,7 +158,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
 
   return (
     <section className={styles.card} aria-labelledby="data">
-      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="data">
+      <h2 className={typeLook("card", styles.cardLabel)} id="data">
         {copy.label}
       </h2>
       <ListRows className={styles.rows}>

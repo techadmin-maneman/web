@@ -7,6 +7,7 @@ import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { api, type Issue } from "../api.ts";
@@ -17,8 +18,7 @@ import { careHoursOf } from "../lib/counts.ts";
 import { useSession } from "../session.ts";
 import { IssueState, issueTitle } from "../visits/index.ts";
 import { IssueActions } from "./IssueActions.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./issue.module.css";
 
 /** A line's dot: the client's own ringed, the end of it in green, everything of ours filled. */
@@ -55,7 +55,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
   return (
     <div className={styles.page}>
       <IssueState state={issue.state} />
-      <h1 className={typeLook("section", styles.title)}>{issueTitle(issue)}</h1>
+      <h2 className={typeLook("card", styles.title)}>{issueTitle(issue)}</h2>
       <p className={typeLook("secondary", styles.raised)}>{issues.raised(issue.reference, dayTime(issue.raised_at))}</p>
       {issue.visit_id !== null && (
         <ListRows>
@@ -68,9 +68,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
         </p>
       )}
       <section aria-labelledby="log">
-        <h2 className={typeLook("secondary", classes(strong, styles.section))} id="log">
-          {issues.page.log}
-        </h2>
+        <SectionHead size="group" stands="plain" id="log" title={issues.page.log} />
         <Timeline items={logOf(issue, waiting)} />
       </section>
       {issue.reference !== null && <IssueActions issue={issue} reference={issue.reference} onChanged={onChanged} />}

@@ -12,11 +12,6 @@
   flex-direction: column;
 }
 
-.everyTitle {
-  margin: 0;
-  color: var(--ui-text);
-}
-
 .visit {
   padding: var(--sp-16) 0;
   border-top: var(--hairline) solid var(--ui-line);
