@@ -134,6 +134,50 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
 });
 
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true });
+
+  test("a finger that starts on the before and after and goes up scrolls the page; one going sideways moves the divider", async ({
+    page,
+  }) => {
+    const client = fittedClient();
+    await logIn(page, client.mobile);
+    await page.goto("/photos");
+    const divider = page
+      .getByRole("region", { name: appCopy.photos.compare })
+      .getByRole("slider", { name: appCopy.photos.divider });
+    await expect(divider).toHaveValue("50");
+    const stage = divider.locator("..");
+    await stage.scrollIntoViewIfNeeded();
+    const touch = await page.context().newCDPSession(page);
+    const drag = async (across: number, down: number) => {
+      const box = await stage.boundingBox();
+      if (box === null) throw new Error("the compare has no stage");
+      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+      for (let step = 1; step <= 10; step += 1) {
+        const at = { x: from.x + (across * step) / 10, y: from.y + (down * step) / 10 };
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at] });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      return box.width;
+    };
+    const scrolled = () => page.evaluate(() => window.scrollY);
+
+    const before = await scrolled();
+    await drag(0, -150);
+    await expect.poll(scrolled).toBeGreaterThan(before + 50);
+    await expect(divider).toHaveValue("50");
+
+    const rested = await scrolled();
+    const width = await drag(-90, 0);
+    await expect
+      .poll(async () => Math.abs(Number(await divider.inputValue()) - (50 - (90 / width) * 100)))
+      .toBeLessThanOrEqual(3);
+    expect(await scrolled()).toBe(rested);
+  });
+});
+
 test("a photograph whose link has run out is shown again through a fresh one", async ({ page }) => {
   const client = fittedClient();
   let refused = 0;
