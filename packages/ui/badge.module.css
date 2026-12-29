@@ -6,25 +6,42 @@
 
 @layer ui {
   .badge {
+    --type-caption-size: var(--fs-13);
+    --type-caption-line: calc(18 / 13);
+
     display: inline-flex;
     align-items: center;
     min-height: var(--badge-height);
-    padding: 0 var(--sp-8);
-    border-radius: var(--radius-pill);
-    font-weight: var(--weight-medium);
-    white-space: nowrap;
+    padding: var(--sp-4) calc(var(--sp-12) - var(--hairline));
+    /* Half its height, so a badge of two lines keeps the corner of one. */
+    border-radius: calc(var(--badge-height) / 2);
+    overflow-wrap: anywhere;
     background: var(--status-note-wash);
   }
 
-  /* A dot in the state's colour before its words, where the app's look draws one. */
-  .badge::before {
-    content: "";
-    flex-shrink: 0;
-    width: var(--badge-dot);
-    height: var(--badge-dot);
-    margin-right: var(--badge-dot-gap);
-    border-radius: 50%;
-    background: currentcolor;
+  /* In a table's cell it is the smaller, on one line, as the column is given its room by what it holds. */
+  .small,
+  :where(td, th) .badge {
+    --badge-height: calc(var(--sp-20) + var(--sp-2));
+    --type-caption-size: var(--fs-12);
+
+    padding: var(--sp-2) calc(var(--sp-8) + var(--hairline));
+  }
+
+  :where(td, th) .badge {
+    white-space: nowrap;
+  }
+
+  .waiting {
+    color: var(--ui-text-muted);
+  }
+
+  .good {
+    color: var(--ui-title);
+  }
+
+  .needs {
+    color: var(--status-error);
   }
 
   .neutral {

@@ -1,7 +1,9 @@
 // The page group's tiles, badges, steps and marks (./page.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Badge, type BadgeTone } from "../Badge.tsx";
+import type { ReactElement } from "react";
+import { Badge, type BadgeTone, StateWords } from "../Badge.tsx";
+import { Dot } from "../Dot.tsx";
 import { badgeLook, Caps } from "../Caps.tsx";
 import { Initials, LeadMark } from "../Initials.tsx";
 import { NoValue } from "../NoValue.tsx";
@@ -34,6 +36,13 @@ const strip = (tiles: readonly Figure[]) => (
   </StatTiles>
 );
 
+/** A dot is only ever beside its word. */
+const dotted = (dot: ReactElement, words: string) => (
+  <span>
+    {dot} {words}
+  </span>
+);
+
 const tile = () => strip(FRAME.tiles.slice(0, 1));
 
 export const marks: readonly Sample[] = [
@@ -59,6 +68,20 @@ export const marks: readonly Sample[] = [
   ...shown("Badge", [
     ...TONES.map((tone) => [FRAME.badges[tone], () => <Badge tone={tone}>{FRAME.badges[tone]}</Badge>] as const),
     [STATES.long, () => <Badge>{LONG_NAME}</Badge>],
+    ["Small", () => <Badge small>{FRAME.badges.neutral}</Badge>],
+  ]),
+  ...shown("StateWords", [
+    ["Waiting", () => <StateWords tone="waiting">{FRAME.badges.attention}</StateWords>],
+    ["Good", () => <StateWords tone="good">{FRAME.badges.done}</StateWords>],
+    ["Needs you", () => <StateWords tone="needs">{FRAME.badges.error}</StateWords>],
+  ]),
+  ...shown("Dot", [
+    ...TONES.filter((tone) => tone !== "warning").map(
+      (tone) => [FRAME.badges[tone], () => dotted(<Dot tone={tone} />, FRAME.badges[tone])] as const,
+    ),
+    ["First fit", () => dotted(<Dot kind="fit" />, "First fit")],
+    ["Service", () => dotted(<Dot kind="service" />, DAYS.service)],
+    ["Demo", () => dotted(<Dot kind="consultation" />, "Demo")],
   ]),
   ...shown(
     "Caps",
