@@ -127,6 +127,14 @@
     outline-offset: calc(var(--focus-width) * -1);
   }
 
+  /* In the fill, which shows on both sides of the ring: at its edge the ring is the page's own white. It outweighs the
+     place a table that scrolls gives every ring (./table-scroll.module.css). */
+  .block.fit:is(.marked, :focus-visible) {
+    --focus-ring: var(--no-ring);
+
+    outline-offset: calc(var(--focus-width) * -2);
+  }
+
   /* The words stand over the line at now, which its cell draws over the fill; there they keep a thin edge of the fill. */
   .head,
   .line,
@@ -268,5 +276,17 @@
 
   .row .time {
     color: var(--ui-text-muted);
+  }
+
+  /* A reader's own colours take the fill away and leave its edge round the letters: an edge round the block instead. */
+  @media (forced-colors: active) {
+    :is(.head, .line, .stateWords) {
+      -webkit-text-stroke: 0;
+    }
+
+    .block:not(.plain, .proposed, .nobody) {
+      border: var(--hairline) solid;
+      border-left-width: var(--sp-4);
+    }
   }
 }

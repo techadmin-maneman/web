@@ -286,3 +286,31 @@ for (const theme of ["light", "dark"] as const) {
     expect(late.time).toBe(late.wanted);
   });
 }
+
+test("keeps a visit's words clear and its block edged in a reader's own colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.clock.setFixedTime(new Date("2025-09-19T04:00:00.000Z"));
+  await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const visit = day.getByRole("button", { name: "Fit Due F., " });
+  await expect(visit).toHaveCSS("border-top-style", "solid");
+  await expect(visit.getByText("Fit Due F.", { exact: true })).toHaveCSS("-webkit-text-stroke-width", "0px");
+});
+
+test("rings a first fit inside its fill, where the ring is seen", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2025-09-19T04:00:00.000Z"));
+  await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const visit = page.getByRole("table").getByRole("button", { name: "Fit Due F., " });
+  await visit.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(visit).toBeFocused();
+  const { width, offset } = await visit.evaluate((block) => {
+    const { outlineWidth, outlineOffset } = getComputedStyle(block);
+    return { width: parseFloat(outlineWidth), offset: parseFloat(outlineOffset) };
+  });
+  expect(width).toBeGreaterThan(0);
+  expect(-offset).toBeGreaterThan(width);
+});
