@@ -44,12 +44,12 @@ const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
   </ListRows>
 );
 
-/** Steps with titles, the last with a picture: its colours are the page's own, so it is drawn once a sample. */
+/** Steps with titles, each with a picture: its colours are the page's own, so it is drawn once a sample. */
 function Titled() {
   const [src] = useState(faceWithHair);
-  const [first, last] = LISTS.titled;
-  const picture = <Photo src={src} alt={LISTS.stand} shape="4/3" corner="small" />;
-  return <NumberedSteps items={[first, { ...last, picture }]} />;
+  const photo = <Photo src={src} alt={LISTS.stand} shape="4/3" corner="small" />;
+  const picture = <div className={styles.photo}>{photo}</div>;
+  return <NumberedSteps items={LISTS.titled.map((each) => ({ ...each, picture }))} />;
 }
 
 /** A table in the box it scrolls in, named by the line above it. */
@@ -123,6 +123,7 @@ const tight = () => (
 
 /** What a panel holds: a table and its rows, and the bars about it. */
 const IN_PANELS = [
+  "NumberedSteps",
   "ViewRows",
   "NoValue",
   "Table",

@@ -34,7 +34,6 @@ import {
   pressed,
   reached,
   shown,
-  touched,
   type Sample,
 } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
@@ -49,6 +48,9 @@ function Faces({ children }: { children: (before: ComparePicture, after: Compare
   }));
   return children(both.before, both.after);
 }
+
+/** What is drawn alike under a pointer: at rest, pressed, and reached with the keyboard. */
+const pressedToo = (draw: () => ReactNode) => [...focused(draw), pressed(draw)];
 
 /** One picture as wide as a row of three gives it. */
 const photo = (over: Partial<PhotoProps> = {}) => (
@@ -304,15 +306,15 @@ const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Photo", [
     [STATES.waiting, () => photo({ src: null })],
-    ["Didn’t load", () => photo({ failed: true })],
+    ["Didn’t load, in its screen’s words", () => photo({ failed: true, failedWords: PICTURES.noLoad })],
     ["Didn’t load, in a small room", () => photo({ failed: true, small: true, shape: "1/1", corner: "small" })],
     ...named(
       "Tries again",
-      touched(() => photo({ failed: true, onRetry: nothing })),
+      pressedToo(() => photo({ failed: true, onRetry: nothing })),
     ),
     ...named(
       "Opens",
-      touched(() => photo({ onOpen: nothing })),
+      pressedToo(() => photo({ onOpen: nothing })),
     ),
   ]),
   ...shown("PhotoLabel", [
@@ -322,7 +324,10 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
-    ...named("Opens", [...focused(() => pair(true)), pressed(() => pair(true))]),
+    ...named(
+      "Opens",
+      pressedToo(() => pair(true)),
+    ),
     [
       "One picture deleted",
       () =>

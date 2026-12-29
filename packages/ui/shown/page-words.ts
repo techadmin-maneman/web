@@ -141,6 +141,7 @@ export const PICTURES = {
   aside: keptWhole("Tue 22 Dec"),
   noPhoto: "Photo deleted",
   noLook: "Look deleted",
+  noLoad: "The photo didn’t come.",
   at: (at: number) => `${String(at)}% before, ${String(100 - at)}% after`,
   camera: {
     title: "Top of the head",

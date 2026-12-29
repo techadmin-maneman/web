@@ -168,10 +168,10 @@ export const sections: readonly Sample[] = [
   ...shown("Card", [
     [STATES.rest, () => <Card>{FRAME.hairLine}</Card>],
     ...named("Opens", [
-      [STATES.rest, () => <Card to={here}>{FRAME.hairLine}</Card>],
-      over(() => <Card to={here}>{FRAME.hairLine}</Card>),
-      pressed(() => <Card to={here}>{FRAME.hairLine}</Card>),
-      reached(() => <Card to={here}>{FRAME.hairLine}</Card>),
+      [STATES.rest, () => <Card to={here}>{PEOPLE.rohan}</Card>],
+      over(() => <Card to={here}>{PEOPLE.rohan}</Card>),
+      pressed(() => <Card to={here}>{PEOPLE.rohan}</Card>),
+      reached(() => <Card to={here}>{PEOPLE.rohan}</Card>),
     ]),
     [
       "In a card",
