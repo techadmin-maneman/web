@@ -10207,8 +10207,8 @@
     "style"
    ],
    "check": "automated",
-   "text": "a button put bare in a table's cell, or one in words given a busy state: at rest, at every laptop width, its box is as wide as its words; a table short of room gives a column the least it can take, and a picture taken only once the row has gone never shows the button",
-   "source": "#1236 round 1 (found beside the owed pictures)",
+   "text": "a button put bare in a table's cell, or one in words given a busy state: at rest, at every laptop width, its box is as wide as its words; a table short of room gives a column the least it can take, and a picture taken only once the row has gone never shows the button. Made wider, its column is pinned over the cells before it: run expectTableFits on that table with a long name and a large amount, as the button's own box says nothing of the cell it covers",
+   "source": "#1236 rounds 1 and 2",
    "added": "2026-12-29",
    "ref": "e2e/ops/cities.e2e.ts",
    "automate": "test"

@@ -36,13 +36,15 @@ const SPLITS = {
   side: styles.splitSide,
   wide: styles.splitWide,
   even: styles.splitEven,
+  desk: styles.splitDesk,
   pair: styles.splitPair,
 } as const;
 
 /**
  * Two parts side by side where its own place is wide enough, whatever the window, one above the other short of it: the
- * second a column of its own (`side`), the first the wider (`wide`), or both alike (`even`; `pair`, two short lists, in
- * less room); all but `side` each the row's height. Until the second is drawn, the first takes the whole width.
+ * second a column of its own (`side`), the first the wider (`wide`), or both alike (`even`; `desk`, a table that needs a
+ * full desk; `pair`, two short lists, in less room); all but `side` each the row's height. Until the second is drawn, the
+ * first takes the whole width.
  */
 export function Split({
   look,

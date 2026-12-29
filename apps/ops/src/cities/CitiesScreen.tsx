@@ -34,8 +34,8 @@ export function CitiesScreen() {
               answered((now) => withCity(now, was, city));
             }}
           />
-          {/* Zones and city prices side by side, as the redesign draws them. */}
-          <Split look="even">
+          {/* Zones and city prices side by side, as the redesign draws them, where a price's row has the room. */}
+          <Split look="desk">
             <Zones cities={loaded.value} reread={reread} />
             <CityPrices cities={loaded.value} reread={reread} shows={answered} />
           </Split>

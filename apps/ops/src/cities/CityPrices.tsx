@@ -75,7 +75,7 @@ function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking;
     <>
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="city-prices">
-        <Table>
+        <Table className={styles.prices}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -91,7 +91,7 @@ function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking;
                 <td>{serviceOf(price)}</td>
                 <td className={FIGURE}>{rupees(price.amount)}</td>
                 <td className={FIGURE}>{price.gst_percent}%</td>
-                <td>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
+                <td className={styles.day}>{price.in_force ? copy.inForce : plainDay(price.valid_from)}</td>
                 <td className={ACTIONS}>
                   {mayWithdraw && price.valid_from > cities.today && (
                     <Button

@@ -351,6 +351,15 @@ test("withdraws a city’s price still to come with one press, and Undo puts it 
   expect((await back).postDataJSON()).toEqual(undo);
 });
 
+// A table wider than its panel slides beneath its rows' buttons, which would cover the year a price starts in.
+test("keeps the city prices to their panel, a long city’s and a dear one’s too", async ({ page }) => {
+  const [, soon] = BOOK.prices;
+  const dear = { ...soon, item: "hair_system", tier: "essential", amount: 4_720_000, valid_from: "2027-10-20" };
+  const prices = [soon, { ...dear, city: "Navi Mumbai" }, { ...dear, city: "Visakhapatnam" }];
+  await open(page, { "GET /api/cities": json({ ...BOOK, prices }) });
+  await expectTableFits(page, page.getByRole("region", { name: copy.prices.panel }).getByRole("table"));
+});
+
 // Only NCR came with the migrations, and a city could be put in no other zone.
 test("lists each zone with its cities, and adds one as typed", async ({ page }) => {
   await open(page, { "POST /api/zones": json({ zones: ["NCR", "Deccan"] }, 201) });
