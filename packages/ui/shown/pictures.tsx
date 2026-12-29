@@ -305,7 +305,7 @@ const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Photo", [
-    [STATES.waiting, () => photo({ src: null })],
+    [STATES.waiting, () => photo({ src: null, shape: "3/4" })],
     ["Didn’t load, in its screen’s words", () => photo({ failed: true, failedWords: PICTURES.noLoad })],
     ["Didn’t load, in a small room", () => photo({ failed: true, small: true, shape: "1/1", corner: "small" })],
     ...named(
@@ -320,7 +320,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("PhotoLabel", [
     [STATES.rest, () => photo({ label: PICTURES.aside })],
     ["Made by AI", () => photo({ label: "illustration" })],
-    [STATES.lines, () => photo({ label: LONG_LINE, labelAt: "end" })],
+    [STATES.lines, () => photo({ label: PICTURES.camera.title, labelAt: "end" })],
   ]),
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
