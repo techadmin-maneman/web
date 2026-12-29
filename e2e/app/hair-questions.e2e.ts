@@ -63,13 +63,12 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
   // Pressed with neither answered, each question says its own line, and the first takes the keyboard.
   await send(page).click();
-  await expect(page.getByText(appCopy.missing.questions.stage)).toBeVisible();
-  await expect(page.getByText(appCopy.missing.questions.remedies)).toBeVisible();
+  const lines = appCopy.missing.questions;
+  await expect(page.locator("[data-missed]")).toHaveText([lines.stage, lines.remedies]);
   expect(await axeViolations(page)).toEqual([]);
 
   await stage(page, /Stage\sIV/).check();
-  await expect(page.getByText(appCopy.missing.questions.stage)).toHaveCount(0);
-  await expect(page.getByText(appCopy.missing.questions.remedies)).toBeVisible();
+  await expect(page.locator("[data-missed]")).toHaveText([lines.remedies]);
   await remedy(page, copy.remedyNames.minoxidil).click();
   await remedy(page, copy.remedyNames.none).click();
   await expect(remedy(page, copy.remedyNames.minoxidil)).toHaveAttribute("aria-pressed", "false");

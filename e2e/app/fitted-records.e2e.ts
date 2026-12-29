@@ -230,8 +230,8 @@ test("a photograph opened large is as wide as its sheet, on a phone too short fo
   await page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` }).click();
   const sheet = page.getByRole("dialog", { name: `Front · ${fullDate(client.service.date)}` });
   const widthOf = async (each: Locator) => (await each.boundingBox())?.width ?? 0;
-  const close = sheet.getByRole("button", { name: appCopy.booking.close });
-  await expect.poll(async () => (await widthOf(sheet.locator("img"))) - (await widthOf(close))).toBe(0);
+  // The sheet's room at each side is 20 px.
+  await expect.poll(async () => (await widthOf(sheet)) - (await widthOf(sheet.locator("img")))).toBe(40);
 });
 
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.

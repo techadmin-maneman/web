@@ -37,7 +37,8 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
 
   // Its own page, named by its reference, with the client's words first in its log and Care still to answer.
   await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}$/);
-  await expect(page.getByRole("heading", { level: 1, name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^MM-ISS-\d{4}$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeVisible();
   await expect(page.getByText("The front lifts after the gym.")).toBeVisible();
   await expect(page.getByText(copy.page.waiting)).toBeVisible();
   await expectUsage(usage, ["issue_reported"]);
@@ -57,7 +58,9 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   // Visits lists it under Issues, resolved.
   const issue = page.url();
   await page.goto("/visits/issues");
-  const row = page.getByRole("link", { name: new RegExp(appCopy.ISSUE_CATEGORIES.edges_lifting) });
+  const row = page.getByRole("link", {
+    name: new RegExp(`${appCopy.ISSUE_CATEGORIES.edges_lifting}.*${issue.slice(-11)}`),
+  });
   await expect(row).toContainText(copy.states.resolved);
 
   // Happening again, it is reopened with what is happening now, and open once more.

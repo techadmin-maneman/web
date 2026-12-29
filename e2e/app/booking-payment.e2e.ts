@@ -98,7 +98,8 @@ test("asks before closing lets the time go, by the cross, Escape or Back", async
   await question.getByRole("button", { name: appCopy.booking.letGo.yes }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => released.length).toBe(1);
-  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toBeNull();
+  // The page's own entry, with nothing of the sheet's in it.
+  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toEqual({ depth: 1, from: "/" });
 });
 
 // An ordered hold is kept until its grace ends, and the API hands it back for the next time picked.
