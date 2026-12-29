@@ -26,7 +26,7 @@ import { useIsPhone } from "../lib/media.ts";
 import type { ClaimAnswer } from "./ClaimSteps.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -78,12 +78,11 @@ function WriteOffForm({
         <StockPhoto label={copy.photo.writeOff} photoId={photoId} onPhoto={setPhotoId} error={missing.at("photo")} />
       </Fieldset>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
-      <FormActions>
-        <CancelButton onClick={onCancel} />
+      <ActionBar cancel={<CancelButton onClick={onCancel} />}>
         <Button variant="destructive" busy={busy} onClick={missing.press(writeOff)}>
           {copy.returns.confirmWriteOff}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }

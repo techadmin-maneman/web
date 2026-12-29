@@ -31,7 +31,7 @@ import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { PieceScans, useCosts, type Costs } from "../stock/index.ts";
 import { Refused } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { countsApi } from "./counts-api.ts";
 import styles from "./counts.module.css";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -193,17 +193,12 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
           />
         ))}
       </Fieldset>
-      <FormActions>
-        <CancelButton />
+      {items.length > 0 && <p className={typeLook("secondary", form.set)}>{copy.progress(done, items.length)}</p>}
+      <ActionBar cancel={<CancelButton />}>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(save))}>
           {words.save}
         </Button>
-        {items.length > 0 && (
-          <span className={classes(typeLook("secondary", form.set), styles.progress)}>
-            {copy.progress(done, items.length)}
-          </span>
-        )}
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }
@@ -340,11 +335,11 @@ function SignOff({ task, titleId, onSend, onAnswer }: StepProps & { readonly tit
           />
         )}
       </Field>
-      <FormActions>
+      <ActionBar>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(signOff))}>
           {copy.signOff}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

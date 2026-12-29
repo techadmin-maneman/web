@@ -37,6 +37,7 @@ const drawnBy = (text: string): string[] => [
 const DRAWS_NOTHING = [
   "arrival",
   "ask-first",
+  "bar-place",
   "calendar-days",
   "classes",
   "cssToken",

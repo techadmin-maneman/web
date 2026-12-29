@@ -6,7 +6,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
@@ -186,12 +186,11 @@ function RefundForm(props: {
         />
       </div>
       {failed !== null && <Refusal className={form.error} said={failed} />}
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="destructive" busy={busy}>
           {copy.refundConfirm(rupees(amountFits ? amount : left))}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

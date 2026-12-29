@@ -32,7 +32,7 @@ import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RaiseCustomOrder, type CustomOrders } from "./RaiseCustomOrder.tsx";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { clientsApi } from "./clients-api.ts";
 import { type Answer, type Order, paidByHand, RecordPayment, REFUND_REASONS } from "./CustomOrderByHand.tsx";
 import { HandRefundForm } from "./CustomOrderHandRefund.tsx";
@@ -107,6 +107,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   const [busy, once] = useOneAtATime();
   const refund = () =>
     once(async () => {
+      setRefused(null);
       const answer = await clientsApi.refundCustomOrder(order.id, reason);
       setRefused(answer.ok ? null : errorText(copy.errors, { code: answer.code, fields: answer.fields }));
       onAnswer(answer, copy.refunded);
@@ -132,12 +133,11 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
         )}
       </Field>
       {refused !== null && <Refusal className={form.error} said={refused} />}
-      <FormActions>
-        <CancelButton onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
         <Button variant="destructive" busy={busy} onClick={() => void refund()}>
           {copy.refund}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }
@@ -382,7 +382,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
         current.profile_ready &&
         !raising &&
         access.mayCall("POST /api/clients/{id}/custom-orders") && (
-          <FormActions>
+          <div className={form.actions}>
             <Button
               icon={VERBS.add}
               variant="secondary"
@@ -392,7 +392,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
             >
               {copy.raise.open}
             </Button>
-          </FormActions>
+          </div>
         )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
     </Panel>

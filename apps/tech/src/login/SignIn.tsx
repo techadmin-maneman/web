@@ -10,7 +10,7 @@ import { Field } from "@maneman/ui/field-frame";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
-import { ActionBar } from "@maneman/ui/ActionBar";
+import { ActionBar, HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Mark } from "@maneman/ui/Mark";
@@ -213,19 +213,17 @@ function Foot(props: {
   const sending = props.working && !props.resend.busy;
   return (
     <ActionBar className={styles.foot} helper={!props.ready && !props.working && waiting}>
-      {(helperId) => (
-        <Button
-          variant="primary"
-          size="action"
-          type="submit"
-          disabled={!props.ready && !sending}
-          busy={sending}
-          settling={props.resend.busy && props.ready}
-          aria-describedby={helperId}
-        >
-          {props.asked ? copy.submit : copy.sendCode}
-        </Button>
-      )}
+      <Button
+        variant="primary"
+        size="action"
+        type="submit"
+        disabled={!props.ready && !sending}
+        busy={sending}
+        settling={props.resend.busy && props.ready}
+        aria-describedby={HELPER}
+      >
+        {props.asked ? copy.submit : copy.sendCode}
+      </Button>
     </ActionBar>
   );
 }

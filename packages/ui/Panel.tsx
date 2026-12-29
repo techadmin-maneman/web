@@ -54,6 +54,48 @@ function Folded(props: {
   );
 }
 
+interface PanelProps {
+  /** The section's id, which a row's button that opens it names (useRowPanel). */
+  readonly id?: string | undefined;
+  /** The heading's id, which names the section. */
+  readonly titleId: string;
+  readonly title: string;
+  readonly className?: string | undefined;
+  /** The section, for a panel that scrolls itself into view. */
+  readonly ref?: Ref<HTMLElement>;
+  readonly children: ReactNode;
+}
+
+/** What only the head of one that is not folded has. */
+interface OpenHead {
+  /** Read, not shown: a title the choice above the panel already says, as a switch between views does. */
+  readonly titleHidden?: boolean;
+  /** Opened beneath a list by one of its rows: its heading takes the keyboard as it draws. */
+  readonly opened?: boolean;
+  /** For a queue whose heading takes the keyboard once a row is decided and leaves it. */
+  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
+  /** What the head holds beside the title: a way to download the list, say. */
+  readonly actions?: ReactNode;
+}
+
+interface Open extends OpenHead {
+  readonly folded?: false;
+  /**
+   * How many it holds, beside its title, as a queue says how many wait; none for a panel that is not a list. Nought is
+   * not shown. Or the count in the page's own words and look, "423 open", at the head's end.
+   */
+  readonly count?: number | ReactElement;
+  readonly line?: never;
+}
+
+type Fold = { readonly [Each in keyof OpenHead]?: never } & {
+  /** Closed as the page opens, its head what opens it. */
+  readonly folded: true;
+  readonly count?: number;
+  /** What it holds in words, beneath its title: "1 technician, no longer taking visits". */
+  readonly line?: string;
+};
+
 export function Panel({
   id,
   titleId,
@@ -68,34 +110,7 @@ export function Panel({
   className,
   ref,
   children,
-}: {
-  /** The section's id, which a row's button that opens it names (useRowPanel). */
-  readonly id?: string | undefined;
-  /** The heading's id, which names the section. */
-  readonly titleId: string;
-  readonly title: string;
-  /** Read, not shown: a title the choice above the panel already says, as a switch between views does. */
-  readonly titleHidden?: boolean;
-  /**
-   * How many it holds, beside its title, as a queue says how many wait; none for a panel that is not a list. Nought is
-   * not shown. Or the count in the page's own words and look, "423 open", at the head's end.
-   */
-  readonly count?: number | ReactElement;
-  /** Opened beneath a list by one of its rows: its heading takes the keyboard as it draws. */
-  readonly opened?: boolean;
-  /** For a queue whose heading takes the keyboard once a row is decided and leaves it. */
-  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
-  /** What the head holds beside the title: a way to download the list, say. */
-  readonly actions?: ReactNode;
-  /** Closed as the page opens, its head what opens it. */
-  readonly folded?: boolean;
-  /** Folded, what it holds in words, beneath its title: "1 technician, no longer taking visits". */
-  readonly line?: string;
-  readonly className?: string | undefined;
-  /** The section, for a panel that scrolls itself into view. */
-  readonly ref?: Ref<HTMLElement>;
-  readonly children: ReactNode;
-}) {
+}: PanelProps & (Open | Fold)) {
   const arrived = useFocusOnMount<HTMLHeadingElement>();
   const heading = headingRef ?? (opened ? arrived : undefined);
   // A panel titled as its page is has its heading read, not shown: the page's own title says it already. So has one

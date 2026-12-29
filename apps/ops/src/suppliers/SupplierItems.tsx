@@ -10,7 +10,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ListTools } from "@maneman/ui/ListTools";
 import { Note } from "@maneman/ui/Note";
@@ -250,18 +250,17 @@ function AddItems(props: {
       foot={
         <>
           <Refused errors={copy.errors} failed={failure} />
-          <FormActions>
-            {chosen.length > 0 && (
-              <Note>
-                {tables.chosen(chosen.length)}
-                {tooMany && ` · ${words.atOnce}`}
-              </Note>
-            )}
-            <CancelButton onClick={onClose} />
+          {chosen.length > 0 && (
+            <Note>
+              {tables.chosen(chosen.length)}
+              {tooMany && ` · ${words.atOnce}`}
+            </Note>
+          )}
+          <ActionBar cancel={<CancelButton onClick={onClose} />}>
             <Button variant="primary" busy={busy} disabled={chosen.length === 0 || tooMany} onClick={() => void add()}>
               {chosen.length === 0 ? words.addItems : words.addCount(chosen.length)}
             </Button>
-          </FormActions>
+          </ActionBar>
         </>
       }
     >

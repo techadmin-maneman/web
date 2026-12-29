@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { clockOf } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -174,11 +174,11 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
   return (
     <div>
       <Refusal className={shared.error} said={copy.unreadable} />
-      <FormActions>
+      <div className={form.actions} data-panel-foot="">
         <Button icon={VERBS.retry} variant="secondary" onClick={onRetry}>
           {copy.retry}
         </Button>
-      </FormActions>
+      </div>
     </div>
   );
 }

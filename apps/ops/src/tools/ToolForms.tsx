@@ -2,7 +2,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { boxError } from "@maneman/web-kit/refusal";
@@ -61,12 +61,11 @@ export function MoveForm(props: {
         )}
       </Field>
       <Refused errors={errors} failed={failure} boxes={["to"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {copy.move.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }
@@ -98,12 +97,11 @@ export function NoteForm(props: {
         )}
       </Field>
       <Refused errors={errors} failed={failure} boxes={["note"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
           {props.words.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

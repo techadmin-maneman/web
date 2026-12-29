@@ -2,6 +2,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { useEffect, useRef } from "react";
+import { ActionBar } from "../ActionBar.tsx";
 import { Button } from "../Button.tsx";
 import { CancelButton } from "../CancelButton.tsx";
 import { ConfirmSheet, type QuestionProps } from "../ConfirmSheet.tsx";
@@ -11,7 +12,6 @@ import { Dialog } from "../Dialog.tsx";
 import { Drawer } from "../Drawer.tsx";
 import { DrawerButton } from "../DrawerButton.tsx";
 import { DrawerStep } from "../DrawerStep.tsx";
-import { FormActions } from "../FormActions.tsx";
 import { FormDrawer } from "../FormDrawer.tsx";
 import {
   Popover,
@@ -284,6 +284,28 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
     drawer({ children: <LongBodyReached /> }),
   ),
   opening("Drawer", "Tall", "drawer-tall", () => drawer({ tall: true, foot: undefined })),
+  opening("ActionBar", "At a drawer’s foot", "drawer-bar", () =>
+    drawer({
+      foot: undefined,
+      children: (
+        <form>
+          <DescriptionList items={FACTS.items} />
+          <ActionBar
+            cancel={<CancelButton onClick={nothing} />}
+            second={
+              <Button words variant="secondary">
+                {ACTS.remove}
+              </Button>
+            }
+          >
+            <Button type="submit" variant="primary">
+              {ACTS.save}
+            </Button>
+          </ActionBar>
+        </form>
+      ),
+    }),
+  ),
   opening("DrawerStep", STATES.open, "step", () => stepIn(FACTS.service)),
   opening("DrawerStep", "Long title", "step-title", () => stepIn(LONG_LINE)),
   opening("FormDrawer", STATES.open, "form-drawer", () => (
@@ -323,7 +345,6 @@ export const sheets: readonly Sample[] = onCards(IN_MENUS, [
       ),
     ],
   ]),
-  ...shown("FormActions", [[STATES.rest, () => <FormActions>{saveOrCancel}</FormActions>]], ["card"]),
   ...shown("Popover", [
     ...touched(() => actsMenu()),
     ["As a field", cityMenu],

@@ -30,8 +30,3 @@
 .error {
   margin: 0;
 }
-
-.actions {
-  display: flex;
-  gap: var(--sp-8);
-}

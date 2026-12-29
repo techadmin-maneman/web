@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { classes } from "@maneman/ui/classes";
 import { Field, Fieldset, NumberInput, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
@@ -110,12 +110,15 @@ function Receiving(props: ReceivingProps) {
       </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <Refused errors={copy.errors} failed={failure} boxes={["received", "note"]} />
-      <FormActions>
-        <CancelButton
-          onClick={() => {
-            onDone(null);
-          }}
-        />
+      <ActionBar
+        cancel={
+          <CancelButton
+            onClick={() => {
+              onDone(null);
+            }}
+          />
+        }
+      >
         <Button
           variant="primary"
           busy={busy}
@@ -123,7 +126,7 @@ function Receiving(props: ReceivingProps) {
         >
           {copy.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }

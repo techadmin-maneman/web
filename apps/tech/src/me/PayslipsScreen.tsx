@@ -60,7 +60,7 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
 export function PayslipsScreen() {
   const [loaded, retry] = useLoad(api.payslips);
   return (
-    <CardFrame title={copy.title} back="/me" foot={null}>
+    <CardFrame title={copy.title} back="/me">
       <div className={styles.page}>
         {loaded.state === "loading" && <Loading onPaper shape="rows" />}
         {loaded.state === "failed" && (

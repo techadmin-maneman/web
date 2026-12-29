@@ -3,7 +3,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
@@ -80,12 +80,11 @@ export function AssignTask({
           </Field>
         </div>
         <Refused failed={failed} errors={copy.errors} />
-        <FormActions>
-          <CancelButton disabled={busy} onClick={onClose} />
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={onClose} />}>
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
             {copy.save}
           </Button>
-        </FormActions>
+        </ActionBar>
       </form>
     </Drawer>
   );

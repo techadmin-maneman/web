@@ -10,7 +10,7 @@ import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
 import type { CountTask, CountTasks } from "./CountClasses.tsx";
 import { Refused } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
@@ -77,12 +77,11 @@ export function StartCount({
           )}
         </Field>
         <Refused errors={copy.errors} failed={failure} boxes={["place_id", "consumable_code"]} />
-        <FormActions>
-          <CancelButton />
+        <ActionBar cancel={<CancelButton />}>
           <Button variant="primary" busy={busy} onClick={missing.press(() => once(start))}>
             {copy.start}
           </Button>
-        </FormActions>
+        </ActionBar>
       </div>
     </>
   );

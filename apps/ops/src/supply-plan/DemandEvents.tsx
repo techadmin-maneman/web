@@ -25,7 +25,7 @@ import { useSaid } from "../lib/said.ts";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { supplyPlanApi } from "./supply-plan-api.ts";
@@ -156,12 +156,11 @@ function AddEvent({ cities, onAdded }: { cities: readonly string[]; onAdded: (ca
         />
       </Fieldset>
       <Refused errors={copy.errors} failed={failure} boxes={EVENT_BOXES} />
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(add))}>
           {copy.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

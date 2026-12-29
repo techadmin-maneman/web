@@ -20,7 +20,7 @@ import { StockPhoto } from "./StockPhoto.tsx";
 import type { Claim } from "./types.ts";
 import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
 import { SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { purchasingApi } from "./purchasing-api.ts";
 
 export type ClaimAnswer = Awaited<ReturnType<typeof purchasingApi.sendClaim>>;
@@ -164,19 +164,22 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
       </Fieldset>
       {step.refusal}
-      <FormActions>
-        {!withdrawing && <CancelButton onClick={onClose} />}
-        {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
-          <Withdraw
-            claim={claim}
-            note={why.trim()}
-            press={missing.press}
-            withdrawing={withdrawing}
-            onWithdrawing={ask}
-            opener={opener}
-            step={step}
-          />
-        )}
+      <ActionBar
+        cancel={!withdrawing && <CancelButton onClick={onClose} />}
+        danger={
+          access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
+            <Withdraw
+              claim={claim}
+              note={why.trim()}
+              press={missing.press}
+              withdrawing={withdrawing}
+              onWithdrawing={ask}
+              opener={opener}
+              step={step}
+            />
+          )
+        }
+      >
         {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
           <Button
             variant="primary"
@@ -192,7 +195,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
             {copy.claims.send}
           </Button>
         )}
-      </FormActions>
+      </ActionBar>
     </>
   );
 }
@@ -279,18 +282,23 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         </Field>
       </Fieldset>
       {step.refusal}
-      <FormActions>
-        <CancelButton onClick={onClose} />
-        <Button words variant="secondary" {...pressed("replacement", decide("replacement"))}>
-          {copy.claims.replaced}
-        </Button>
-        <Button words variant="secondary" {...pressed("rejected", decide("rejected"))}>
-          {copy.claims.rejected}
-        </Button>
+      <ActionBar
+        cancel={<CancelButton onClick={onClose} />}
+        second={
+          <>
+            <Button words variant="secondary" {...pressed("replacement", decide("replacement"))}>
+              {copy.claims.replaced}
+            </Button>
+            <Button words variant="secondary" {...pressed("rejected", decide("rejected"))}>
+              {copy.claims.rejected}
+            </Button>
+          </>
+        }
+      >
         <Button variant="primary" {...credited} onClick={missing.press(credited.onClick)}>
           {copy.claims.credited}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }

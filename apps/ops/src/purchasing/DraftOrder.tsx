@@ -21,8 +21,9 @@ import { DrawerChanged } from "@maneman/ui/hold-open";
 import { classes } from "@maneman/ui/classes";
 import type { Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
-import { Refused, Refusal } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { Notice } from "@maneman/ui/Notice";
+import { Refused } from "@maneman/ui/Refusal";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { purchasingApi } from "./purchasing-api.ts";
@@ -96,7 +97,9 @@ function LineBoxes(props: {
       onRemove={props.onRemove}
     >
       {questioned && (
-        <Refusal className={form.error} said={copy.draft.farAbove(Math.round(times), inCurrency(cost, "INR"))} />
+        <Notice tone="bad" live className={form.error}>
+          {copy.draft.farAbove(Math.round(times), inCurrency(cost, "INR"))}
+        </Notice>
       )}
     </ItemLine>
   );
@@ -375,12 +378,11 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
       </Fieldset>
       <OrderTotal supplier={supplier} lines={lines} />
       <Refused errors={errors} failed={failure} boxes={["supplier_id", "expected_on", "note"]} />
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button variant="primary" busy={busy} onClick={missing.press(() => once(draft))}>
           {copy.draft.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

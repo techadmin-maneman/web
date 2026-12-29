@@ -542,15 +542,19 @@ test.describe("a client's second number", () => {
     await expect(answers(page, SECOND).locator("[aria-busy=true]")).toHaveCount(1);
     const others = [
       answers(page, SECOND).getByRole("button", { name: DISMISS.cancel, exact: true }),
-      drawer(page).getByRole("button", { name: naming.save, exact: true }),
       drawer(page).getByRole("button", { name: new RegExp(`^${merging.open}`) }),
       remove(page, THIRD),
     ];
     for (const other of others) await expect(other).toBeDisabled();
+    // The question has the drawer's foot, so the name's own Save is out of view until it is answered.
+    const save = drawer(page).getByRole("button", { name: naming.save, exact: true });
+    await expect(save).toHaveCount(0);
     await drawer(page).getByRole("textbox", { name: naming.label }).press("Enter");
     answer(true);
     await expect(drawer(page).getByRole("alert")).toContainText(FAILED);
     for (const other of others) await expect(other).toBeEnabled();
+    await answers(page, SECOND).getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+    await expect(save).toBeEnabled();
   });
 
   test("waits to be taken off while the name is saved, which closes the drawer", async ({ page }) => {

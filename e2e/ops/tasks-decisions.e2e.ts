@@ -1,24 +1,12 @@
 // Tasks decided in their own drawer (apps/ops/src/tasks/TaskDetail.tsx): a technician's ask for leave, and a remedy
 // past Care's limit, each approved there by one who may, never only in Settings. Every name is made up.
 
-import type { Locator } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { json, type OpsReply } from "./fixtures.ts";
 import { detail, keptBoard, kindsListed, NO_ALERTS, open, PLAIN, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
-
-/** The yes in its words and the no as its icon stand level with each other. */
-async function standLevel(...answers: readonly Locator[]): Promise<void> {
-  const middles = await Promise.all(
-    answers.map(async (answer) => {
-      const box = await answer.boundingBox();
-      if (box === null) throw new Error("an answer is not drawn");
-      return box.y + box.height / 2;
-    }),
-  );
-  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(0.5);
-}
+import { standLevel } from "./stand-level.ts";
 
 // A technician's ask for leave from their phone, decided from its drawer: Approve records the leave.
 test("approves a technician’s ask for leave from its drawer", async ({ page }) => {

@@ -8,7 +8,7 @@ import { Button } from "@maneman/ui/Button";
 import { BackButton, CancelButton } from "@maneman/ui/CancelButton";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { TextField } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Refused } from "@maneman/ui/Refusal";
@@ -84,12 +84,11 @@ function NameForm(props: {
         />
       </div>
       <Refused failed={failed} errors={copy.name.errors} boxes={["name"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.name.saving} disabled={props.taking}>
           {copy.name.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

@@ -3,7 +3,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { useId, type RefObject } from "react";
 
@@ -18,7 +18,7 @@ export function AddLine(props: {
   const why = useId();
   return (
     <div data-missing={missing === null ? undefined : ""}>
-      <FormActions>
+      <div className={form.actions}>
         <Button
           ref={props.ref}
           icon={VERBS.add}
@@ -28,7 +28,7 @@ export function AddLine(props: {
         >
           {props.children}
         </Button>
-      </FormActions>
+      </div>
       {missing !== null && (
         <InlineMessage tone="error" id={why}>
           {missing}

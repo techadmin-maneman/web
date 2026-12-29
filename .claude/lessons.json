@@ -9928,6 +9928,33 @@
    "added": "2026-12-29",
    "ref": "test/node/front-ends/row-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M825",
+   "class": "layout",
+   "triggers": [
+    "style"
+   ],
+   "check": "automated",
+   "text": "a class taken out of a stylesheet with its rule: the selectors that shared that rule keep its body, and none is left hanging on the next one; git diff of the sheet read whole, and what the others draw measured",
+   "source": "#1227 round 1, ui",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/technicians-changes.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M826",
+   "class": "tests",
+   "triggers": [
+    "shared",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a shared part that hides or moves a button: the browser tests that name that button in a state it is now out of view in, found by the button's words in e2e and run by name, as reachtests lists no browser test",
+   "source": "#1227 round 1, logic",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/clients-edit.e2e.ts",
+   "automate": "test"
   }
  ]
 }

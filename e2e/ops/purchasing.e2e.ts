@@ -428,7 +428,8 @@ test("receives what arrived of a sent order, and lists the receipt with its land
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
+  // The whole drawer: the form's boxes are in its body, its buttons in its foot.
+  const form = page.getByRole("dialog", { name: copy.receive.open });
   await form.getByLabel(copy.receive.received("bottle")).fill("24");
   await form.getByLabel(copy.receive.damaged).fill("2");
   await form.getByLabel(copy.receive.lot).fill("SV-7");
@@ -499,7 +500,7 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
+  const form = page.getByRole("dialog", { name: copy.receive.open });
   await form.getByLabel(copy.receive.received("piece")).fill("2");
   await form.getByLabel(copy.receive.failed).fill("1");
   return form;

@@ -30,7 +30,6 @@ import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
-import { FormActions } from "@maneman/ui/FormActions";
 import { settingsApi } from "./settings-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -253,7 +252,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
         {closedBy !== null && <p className={typeLook("secondary", form.set)}>{closedBy}</p>}
         {period.booked > 0 && <CheckWarning>{copy.booked(period.booked)}</CheckWarning>}
         {(shows || mayRemove) && (
-          <FormActions>
+          <div className={form.actions}>
             {shows && (
               <OpsButtonLink
                 variant="secondary"
@@ -280,7 +279,7 @@ function PeriodRow({ period, choosing, mayRemove, mayShow, onRemoved }: PeriodRo
                 }}
               />
             )}
-          </FormActions>
+          </div>
         )}
       </ChooseLine>
     </li>

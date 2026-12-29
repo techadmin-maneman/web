@@ -3,7 +3,7 @@
 // (docs/decisions/0068-a-paid-hold-is-kept.md).
 
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { useMissing } from "@maneman/ui/useMissing";
 import { VERBS } from "@maneman/brand/action-icons";
@@ -204,12 +204,11 @@ function CreditForm({
       {adjusting.step === "failed" && (
         <Refusal className={styles.error} said={creditRefusal(adjusting.code, credits?.visits ?? 0)} />
       )}
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button type="submit" variant="primary" busy={sending} busyLabel={creditCopy.saving}>
           {creditCopy.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

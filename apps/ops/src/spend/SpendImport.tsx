@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Field, Select } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
 import { Note } from "@maneman/ui/Note";
@@ -83,12 +83,11 @@ export function SpendImport(props: {
         {read?.ok === true && <Note>{readWords(read)}</Note>}
       </div>
       <Refused failed={failure} errors={copy.errors} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.import.importing}>
           {copy.import.submit}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

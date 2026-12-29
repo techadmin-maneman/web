@@ -80,7 +80,8 @@ function spills(page: Page, within: string) {
       // still held to its parent's edge below.
       if (["TEXTAREA", "SELECT"].includes(box.tagName)) return [];
       // A file's name is cut at its middle on purpose, its end drawn whole beside it (packages/ui/FilePick.tsx).
-      if (box.matches("[data-cut-middle]")) return [];
+      // So is the small copy of a screen's title, at its end, the title whole above it (packages/ui/ScreenHead.tsx).
+      if (box.matches("[data-cut-middle], [data-cut-end]")) return [];
       const own = [...box.childNodes].filter(
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
       );

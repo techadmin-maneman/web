@@ -295,8 +295,9 @@ export function spilt(page: Page, within: string): Promise<string[]> {
           line = line.parentElement;
         const at = line?.getBoundingClientRect();
         if (at !== undefined && at.left >= -1 && at.right <= whole + 1) continue;
-        // A file's name cut at its middle on purpose ends where its own box does (packages/ui/FilePick.tsx).
-        const drawn = holder.matches("[data-cut-middle]") ? holder : range;
+        // Words cut on purpose end where their own box does: a file's name at its middle (packages/ui/FilePick.tsx), the
+        // small copy of a screen's title at its end (packages/ui/ScreenHead.tsx).
+        const drawn = holder.matches("[data-cut-middle], [data-cut-end]") ? holder : range;
         let lines = [...drawn.getClientRects()].filter(({ width }) => width > 1);
         if (lines.some(({ left, right }) => left < -1 || right > whole + 1)) {
           found.add(`${named(holder)}"${said.slice(0, 30)}" runs past the window`);

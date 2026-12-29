@@ -4,6 +4,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
+import { BarPlace } from "@maneman/ui/bar-place";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Notice } from "@maneman/ui/Notice";
@@ -255,7 +256,12 @@ export function KindButtons(props: {
       )}
     </>
   );
-  return phone ? <ActionBar className={styles.foot}>{buttons}</ActionBar> : <PageActions>{buttons}</PageActions>;
+  if (!phone) return <PageActions>{buttons}</PageActions>;
+  return (
+    <BarPlace value={null}>
+      <ActionBar className={styles.foot}>{buttons}</ActionBar>
+    </BarPlace>
+  );
 }
 
 /** What came of the last press, over the page's words. */

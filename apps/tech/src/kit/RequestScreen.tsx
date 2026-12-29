@@ -266,7 +266,7 @@ export function RequestScreen() {
   if (kit === null && loaded.state === "loaded") setKit(loaded.value);
   if (kit !== null) return <RequestForm kit={kit} />;
   return (
-    <CardFrame title={copy.title} back="/kit" foot={null}>
+    <CardFrame title={copy.title} back="/kit">
       {loaded.state === "failed" ? (
         <Failed message={kitCopy.failed} retry={kitCopy.retry} onRetry={retry} requestId={loaded.requestId} />
       ) : (

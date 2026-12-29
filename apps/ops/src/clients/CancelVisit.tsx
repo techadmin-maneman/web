@@ -10,7 +10,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
+import form from "@maneman/ui/forms.module.css";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { rupees } from "@maneman/web-kit/money";
@@ -116,12 +117,11 @@ function CancelForm({
         )}
       </Field>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <FormActions>
-        <CancelButton keep />
+      <ActionBar cancel={<CancelButton keep />}>
         <Button type="submit" variant="destructive" busy={busy} busyLabel={copy.cancelling}>
           {copy.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }
@@ -170,11 +170,11 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
       <div>
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
-          <FormActions>
+          <div className={form.actions} data-panel-foot="">
             <Button icon={VERBS.retry} variant="secondary" onClick={readAgain}>
               {copy.retry}
             </Button>
-          </FormActions>
+          </div>
         )}
       </div>
     );

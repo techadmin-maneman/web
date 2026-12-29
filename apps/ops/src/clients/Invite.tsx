@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { typeLook } from "@maneman/ui/type";
@@ -167,12 +167,11 @@ function AttachForm({
       {attaching.step === "failed" && (
         <Refusal className={form.error} said={errorText(copy.form.errors, { code: attaching.code })} />
       )}
-      <FormActions>
-        <CancelButton disabled={sending} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={sending} onClick={onCancel} />}>
         <Button type="submit" variant="primary" busy={sending} busyLabel={copy.form.saving}>
           {copy.form.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

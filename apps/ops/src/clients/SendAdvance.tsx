@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -61,6 +61,7 @@ function AdvanceForm({
   const [busy, once] = useOneAtATime();
   const send = () =>
     once(async () => {
+      setRefused(null);
       const answer = await clientsApi.sendAdvanceLink(clientId);
       if (!answer.ok) setRefused(errorText(copy.errors, { code: answer.code }));
       else if (answer.body.outcome === "sent") onSent();
@@ -73,8 +74,7 @@ function AdvanceForm({
     <div>
       {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
       {refused !== null && <Refusal className={form.error} said={refused} />}
-      <FormActions>
-        <CancelButton disabled={busy} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
         <Button
           variant="primary"
           busy={busy}
@@ -84,7 +84,7 @@ function AdvanceForm({
         >
           {copy.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

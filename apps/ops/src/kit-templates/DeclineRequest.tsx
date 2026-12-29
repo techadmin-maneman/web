@@ -2,7 +2,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
@@ -50,12 +50,11 @@ export function DeclineRequest(props: {
         </Field>
       </div>
       <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="secondary" words busy={busy}>
           {copy.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import type { Failure } from "@maneman/web-kit/refusal";
@@ -38,8 +38,7 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
   return (
     <>
       <Refused failed={failure} errors={ERRORS} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
         <Button
           words
           variant="secondary"
@@ -50,7 +49,7 @@ function Unlink({ conversationId, personId, onThread, onCancel }: UnlinkProps & 
         >
           {copy.unlink.go}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }

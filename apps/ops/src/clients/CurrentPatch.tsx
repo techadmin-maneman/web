@@ -9,7 +9,7 @@ import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Checkbox } from "@maneman/ui/Field";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -131,12 +131,11 @@ function PatchForm(props: {
         )}
       </div>
       <Refused failed={failed} errors={copy.errors} boxes={PATCH_BOXES} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {saveWords}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

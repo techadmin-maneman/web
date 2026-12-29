@@ -23,7 +23,7 @@ import { areas } from "../content/areas.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
 import { CheckPanel, CheckWarning } from "@maneman/ui/CheckPanel";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refusal } from "@maneman/ui/Refusal";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
@@ -209,12 +209,11 @@ function ScheduleForm(props: {
         </Field>
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
-      <FormActions>
-        <BackButton onClick={props.onBack} />
+      <ActionBar cancel={<BackButton onClick={props.onBack} />}>
         <Button variant="primary" busy={busy} busyLabel={copy.scheduling} onClick={missing.press(schedule)}>
           {copy.schedule}
         </Button>
-      </FormActions>
+      </ActionBar>
     </Fieldset>
   );
 }
@@ -252,17 +251,20 @@ function PauseForm(props: {
         </Field>
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(words.errors, { code })} />}
-      <FormActions>
-        <BackButton onClick={props.onBack} />
-        {props.anyPaused && (
-          <Button icon={VERBS.resume} variant="secondary" {...pressed("resume", () => send(null))}>
-            {words.resume}
-          </Button>
-        )}
+      <ActionBar
+        cancel={<BackButton onClick={props.onBack} />}
+        second={
+          props.anyPaused && (
+            <Button icon={VERBS.resume} variant="secondary" {...pressed("resume", () => send(null))}>
+              {words.resume}
+            </Button>
+          )
+        }
+      >
         <Button variant="primary" busyLabel={words.pausing} {...pause} onClick={missing.press(pause.onClick)}>
           {words.pause}
         </Button>
-      </FormActions>
+      </ActionBar>
     </Fieldset>
   );
 }

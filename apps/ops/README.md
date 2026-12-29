@@ -26,7 +26,7 @@ to add opens in `@maneman/ui/Drawer` or `@maneman/ui/DrawerButton`, and the dark
 
 What every section shares sits beside them: `frame/` (the shell, the navigation, the account, Mine, search, the page
 head and the page that did not draw), `lib/` (access, a write's shape), `styles/` (the console's tokens) and
-`content/` (every word, one file a feature). Every shared part, `Refusal`, `RowHead`, `FormActions`, the drawers,
+`content/` (every word, one file a feature). Every shared part, `Refusal`, `RowHead`, `ActionBar`, the drawers,
 the confirm steps, the states and the shared form sheet among them, is the one library's, `packages/ui`. A section reads another's code only through that folder's
 `index.ts`, which says what it offers (test/node/architecture/feature-imports.test.ts). `kit/` is the local-only page
 of every shared part, as the console draws it.

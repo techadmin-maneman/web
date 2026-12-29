@@ -245,7 +245,7 @@ export function WaitingScreen() {
     waiting.events.filter((event) => event.job_id === id && event.state === "waiting" && !isSetWrite(event)).length;
 
   return (
-    <CardFrame title={copy.title} sub={jobs.length > 0 ? copy.jobsWaiting(jobs.length) : undefined} foot={null}>
+    <CardFrame title={copy.title} sub={jobs.length > 0 ? copy.jobsWaiting(jobs.length) : undefined}>
       {jobs.length === 0 ? (
         <AllSent lost={waiting.lost} />
       ) : (

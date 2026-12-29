@@ -36,7 +36,6 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { careApi, type CareMember } from "./care-api.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
-import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
 import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Held } from "@maneman/ui/hold-open";
@@ -229,7 +228,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         </Field>
       </div>
       <Refused failed={failure} errors={copy.errors} />
-      <FormActions>
+      <div className={form.actions} data-panel-foot="">
         <CancelButton
           onClick={() => {
             setAsking(false);
@@ -242,7 +241,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
         >
           {copy.move}
         </Button>
-      </FormActions>
+      </div>
     </div>
   );
 }

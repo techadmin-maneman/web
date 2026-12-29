@@ -21,6 +21,7 @@ import {
   taken,
   touched,
   type Sample,
+  underForm,
 } from "./sample.tsx";
 import { ACTS, DAYS, FIELDS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
@@ -209,7 +210,7 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("AddForm", [
-    [STATES.filled, () => adding(false)],
-    [STATES.wrong, () => <PressedOpen>{adding(true)}</PressedOpen>],
+    [STATES.filled, underForm(adding(false))],
+    [STATES.wrong, underForm(<PressedOpen>{adding(true)}</PressedOpen>)],
   ]),
 ]);

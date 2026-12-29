@@ -8,7 +8,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
@@ -59,8 +59,7 @@ export function ReviewOrSend(props: {
 }) {
   if (props.step === "editing") {
     return (
-      <FormActions>
-        <CancelButton onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
         <Button
           variant="primary"
           onClick={props.press(() => {
@@ -69,7 +68,7 @@ export function ReviewOrSend(props: {
         >
           {copy.pay.review}
         </Button>
-      </FormActions>
+      </ActionBar>
     );
   }
   return (

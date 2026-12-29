@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { type Needs, useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Refused } from "@maneman/ui/Refusal";
@@ -64,12 +64,11 @@ function Sending(props: {
     <form onSubmit={props.onSubmit}>
       <div className={form.fields}>{props.children}</div>
       <Refused failed={props.failure} errors={copy.errors} boxes={BOXES} />
-      <FormActions>
-        <CancelButton disabled={props.busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={props.busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={props.busy} busyLabel={copy.making}>
           {copy.make}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }
