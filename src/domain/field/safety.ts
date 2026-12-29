@@ -121,17 +121,26 @@ const HOLDS_KEPT = 50;
 const HOLDS_OF = "SELECT h.value FROM sos_alerts k, json_each(k.holds) h WHERE k.technician_id = ?1";
 
 /**
+ * When one raised at `now` was: later than every one before it, though it was slower to be written than one that came
+ * after it, so the later of two times is always the later SOS.
+ */
+const raisedAt = (now: string): string =>
+  `(SELECT MAX(${now}, COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', MAX(t.sent_at), '+0.001 seconds'), ''))
+      FROM sos_alerts t WHERE t.technician_id = ?1)`;
+
+/**
  * The technician's SOS not yet handled; null for none. Asked what became of a `hold`: the one ops have open and are not
- * told is safe, else the one that stands for it, handled or not; null where it never reached us.
+ * told is safe; else, for a hold that any SOS of theirs stands for, the one said safe that ops have yet to handle, or
+ * its own, handled; null where it never reached us.
  */
 export async function sosOf(db: D1Database, technicianId: string, hold: string | null): Promise<OwnSos | null> {
   const row = await db
     .prepare(
       `SELECT id, sent_at, safe_at, handled_at, holds FROM sos_alerts
         WHERE technician_id = ?1
-          AND ((handled_at IS NULL AND (?2 IS NULL OR safe_at IS NULL))
+          AND ((handled_at IS NULL AND (?2 IS NULL OR safe_at IS NULL OR ?2 IN (${HOLDS_OF})))
                OR EXISTS (SELECT 1 FROM json_each(holds) WHERE value = ?2))
-        ORDER BY handled_at IS NULL AND safe_at IS NULL DESC
+        ORDER BY handled_at IS NULL DESC
         LIMIT 1`,
     )
     .bind(technicianId, hold)
@@ -170,7 +179,7 @@ export async function raiseSos(
     db
       .prepare(
         `INSERT OR IGNORE INTO sos_alerts (technician_id, id, appointment_id, lat, lng, accuracy_m, position_at, sent_at)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ?9 NOT IN (${HOLDS_OF})`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ${raisedAt("?8")} WHERE ?9 NOT IN (${HOLDS_OF})`,
       )
       .bind(
         input.technicianId,
@@ -186,7 +195,7 @@ export async function raiseSos(
     // Said safe, and in need again: it is raised again, from now.
     db
       .prepare(
-        `UPDATE sos_alerts SET safe_at = NULL, sent_at = ?2, appointment_id = ?3
+        `UPDATE sos_alerts SET safe_at = NULL, sent_at = ${raisedAt("?2")}, appointment_id = ?3
           WHERE technician_id = ?1 AND handled_at IS NULL AND safe_at IS NOT NULL AND ?4 NOT IN (${HOLDS_OF})`,
       )
       .bind(input.technicianId, input.now.toISOString(), input.appointmentId, hold),
