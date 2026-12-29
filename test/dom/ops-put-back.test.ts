@@ -296,9 +296,9 @@ describe.each(CASES)("$what taken off", (each) => {
     expect(button(SAID.undo)).toBeUndefined();
   });
 
-  it("whose removal was refused offers no Undo", async () => {
-    const isRefused = { ...each, off: ["", null] as const };
-    await draw({ ...isRefused });
+  it("whose removal was refused is said by its name with no Undo, and Try again takes it off", async () => {
+    await draw(each);
+    const goes = globalThis.fetch;
     vi.stubGlobal(
       "fetch",
       contractChecked("ops", () => refused("not_permitted", 403)),
@@ -306,6 +306,11 @@ describe.each(CASES)("$what taken off", (each) => {
     await press(each.press);
     expect(button(SAID.undo)).toBeUndefined();
     expect(isOn).toBe(true);
+    expect(said()).toContain(each.named.replaceAll("\u00a0", " "));
+    vi.stubGlobal("fetch", goes);
+    await press(SAID.again);
+    expect(isOn).toBe(false);
+    expect(said()).toContain(each.says);
   });
 });
 

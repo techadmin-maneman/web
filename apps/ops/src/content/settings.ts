@@ -191,7 +191,7 @@ export const settings = {
     ends: yearBeneath,
     ended: (day: string) => yearBeneath(`Ended ${day}`),
     narrow: "Filter codes",
-    switchedOff: "Switched off.",
+    switchedOff: "Switched off",
     deleted: "Deleted.",
     /** A code no booking has taken: its terms changed, its text kept. */
     change: "Change terms",

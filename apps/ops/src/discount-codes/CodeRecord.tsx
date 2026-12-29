@@ -15,7 +15,7 @@ import { useAccess } from "../lib/access.ts";
 import { undoOf } from "../lib/put-back.ts";
 import { useWrite } from "../lib/write.ts";
 import { sayKept } from "@maneman/ui/one-undo";
-import { Refused } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState, type ReactNode } from "react";
 import { ChangeCodeForm } from "./DiscountCodeForm.tsx";
@@ -58,7 +58,13 @@ function useSwitchOff(code: DiscountCode, onDone: (said: null) => Promise<void>)
         {copy.switching.open}
       </Button>
     ),
-    refusal: <Refused failed={failure} errors={copy.errors} />,
+    refusal: (
+      <RefusedPress
+        row={code.code}
+        said={failure === null ? null : errorText(copy.errors, failure)}
+        again={() => void switchOff()}
+      />
+    ),
   };
 }
 

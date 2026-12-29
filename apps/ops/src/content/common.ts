@@ -55,7 +55,8 @@ export const PUT_BACK = {
   not_changeable: NOT_BACK,
   not_permitted: NOT_PERMITTED,
   offline: OFFLINE,
-  unconfirmed: UNCONFIRMED,
+  // A second try is safe, as one that is back already stays as it is.
+  unconfirmed: "We couldn’t confirm that went through.",
   unknown: FAILED,
 } as const;
 
