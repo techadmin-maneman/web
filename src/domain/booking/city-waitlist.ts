@@ -1,12 +1,12 @@
 // Waiting for a city, with no pincode (docs/decisions/0424-a-city-with-no-pincode.md): who does, as the city staff set
 // for them says; and who hears of a launch, by their city or by the pincode they joined with
-// (docs/decisions/0478-told-of-their-own-visit.md).
+// (docs/decisions/0479-told-of-their-own-visit.md).
 
 import { askedNotSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 import { leadSql } from "../clients/leads.ts";
 import { waitlistCitySql, withinReach } from "../clients/places.ts";
-import { numberProvedSql } from "../clients/number-checked.ts";
+import { numberFoundWrongSql, numberProvedSql } from "../clients/number-checked.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { hasTheirOwnSql } from "../privacy/own-visit-messages.ts";
 
@@ -16,12 +16,13 @@ const givenAt = (person: string, purpose: "contact" | "whatsapp_visits" | "whats
 
 /**
  * That the person whose ID `person` is hears of a launch in the city staff set for them, as SQL: once, unless they said no
- * to news of launches, to messages about their visits or to being contacted. A number only typed on the waitlist's form,
- * its launch box left empty and nobody having shown it theirs, hears nothing.
+ * to news of launches, to messages about their visits or to being contacted. Never asked, a number found not to be theirs
+ * hears nothing, nor one only typed on the waitlist's form, its launch box left empty and nobody having shown it theirs.
  */
 export const hearsOfCityLaunchSql = (person: string): string =>
   `(CASE ${latestConsentSql(person, "whatsapp_launches")} WHEN 1 THEN 1 WHEN 0 THEN 0
-    ELSE NOT ${saidNoToVisitsSql(person)} AND NOT ${askedNotSql(person)} AND (${hasTheirOwnSql(person)}
+    ELSE NOT ${saidNoToVisitsSql(person)} AND NOT ${askedNotSql(person)} AND NOT ${numberFoundWrongSql(person)}
+      AND (${hasTheirOwnSql(person)}
       OR NOT EXISTS (SELECT 1 FROM waitlist_entries unticked
                      WHERE unticked.person_id = ${person} AND unticked.pincode IS NOT NULL AND unticked.launch_alert = 0)
       OR EXISTS (SELECT 1 FROM people shown WHERE shown.id = ${person} AND ${numberProvedSql("shown")})) END)`;

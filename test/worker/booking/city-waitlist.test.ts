@@ -10,12 +10,14 @@ import {
   launchStatements,
   writtenAlerts,
 } from "../../../src/domain/booking/waitlist.ts";
+import { claimSend } from "../../../src/domain/messages/send-claim.ts";
 import { stopByReply, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { EXPORT_QUERIES } from "../../../src/domain/privacy/data-export.ts";
 import { dormantPeople } from "../../../src/domain/privacy/retention.ts";
 import type { App } from "../../../src/http/context.ts";
 import { consentOfMessage } from "../../../src/policy/consents.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
 import { aConsent, anAddress, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -407,6 +409,29 @@ describe("a launch, to those who gave only its city", () => {
     expect(await told(asha)).toHaveLength(hears ? 1 : 0);
   });
 
+  it.each([
+    ["staff marked lost for a wrong number", "staff", null, 0],
+    ["a call of ours found to be somebody else's", "call", null, 0],
+    ["who had rung a wrong number themselves", "called_us", null, 1],
+    ["a call found wrong, and whose number changed since", "changed", null, 1],
+    ["marked so, who agreed to news of launches", "staff", LAUNCHES, 1],
+  ] as const)("somebody never asked, %s", async (_, found, agreed, alerts) => {
+    const asha = await lead("Asha Rao", agreed);
+    await setCity(asha, "Mumbai");
+    if (found === "staff") {
+      const lost = { person_id: asha, lost_reason: "wrong_number", lost_at: AT, updated_at: AT };
+      await writeRow("person_attribution", lost, {});
+    } else await aCallTo(asha, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    if (found === "called_us")
+      await env.DB.prepare(
+        "UPDATE calls SET made_to_us = 1, flow_id = NULL, flow_step = NULL, flow_version = NULL",
+      ).run();
+    if (found === "changed")
+      await env.DB.prepare("UPDATE people SET mobile_e164 = '+919876500003' WHERE id = ?1").bind(asha).run();
+    expect(await (await launch("400050")).json()).toMatchObject({ in_city: 1, alerts });
+    expect(await told(asha)).toHaveLength(alerts);
+  });
+
   it("is not for someone who left the launch box empty, until they agree", async () => {
     const asha = await lead("Asha Rao");
     await writeRow(
@@ -443,6 +468,28 @@ describe("a launch, to those who gave only its city", () => {
       "contact",
       "contact_and_launches",
     ]);
+  });
+
+  it("leaves, saying we will tell them, for someone who joined and was never asked about launches", async () => {
+    const claimed = async (id: string, no: Parameters<typeof aConsent>[1] | null) => {
+      const agreed = await lead("Asha Rao");
+      const entry = {
+        id,
+        pincode: "560038",
+        person_id: agreed,
+        contact_consent_at: AT,
+        launch_alert: 1,
+        created_at: AT,
+      };
+      await writeRow("waitlist_entries", entry, {});
+      if (no !== null) await aConsent(agreed, { ...no, granted: 0 });
+      const queued = { id, person_id: agreed, subject_id: id, state: "queued", created_at: AT } as const;
+      await writeRow("outbound_messages", { ...queued, kind: "waitlist_confirmation" }, {});
+      return claimSend(env.DB, id, NOW, { consent: "contact_and_launches", endsAtStop: false });
+    };
+    expect(await claimed("w1", null)).toEqual({ attempts: 1 });
+    expect(await claimed("w2", LAUNCHES)).toEqual({ refused: "no consent to its kind of message" });
+    expect(await claimed("w3", CONTACT)).toEqual({ refused: "no consent to its kind of message" });
   });
 
   it("does not leave for someone who has stopped us since it was queued, by a reply or by its own link", async () => {

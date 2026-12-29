@@ -26,8 +26,8 @@ function agreesSql(consent: MessageConsent | null, person: string): string {
   if (consent === null) return "1";
   if (consent === "whatsapp_visits") return `NOT ${saidNoToVisitsSql(person)} AND NOT ${stoppedOnCallSql(person)}`;
   if (consent === "launches_if_asked") return hearsOfALaunchSql(person);
-  const purposes = consent === "contact_and_launches" ? (["contact", "whatsapp_launches"] as const) : [consent];
-  return purposes.map((purpose) => `COALESCE(${latestConsentSql(person, purpose)}, 0) = 1`).join(" AND ");
+  if (consent === "contact_and_launches") return `${agreesSql("contact", person)} AND ${hearsOfALaunchSql(person)}`;
+  return `COALESCE(${latestConsentSql(person, consent)}, 0) = 1`;
 }
 
 /** Why the message `m` may not go, the first that is so: '' where it may, and 'held' where a call holds it. */
