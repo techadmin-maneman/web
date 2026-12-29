@@ -26,6 +26,7 @@
 // piece card and for the profile step to start from
 // (docs/decisions/0106-a-clients-hair-profile.md).
 
+import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
@@ -52,7 +53,6 @@ import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
 import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";
-import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 
 /** The statuses of a job in the list: still live, or closed today so the technician can see what they did. */
 export const SHOWN = ["scheduled", "dispatched", "in_progress", "completed", "terminated"] as const;

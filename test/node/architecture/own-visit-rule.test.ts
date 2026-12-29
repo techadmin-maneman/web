@@ -1,6 +1,6 @@
-// Whether a message about a client's own visit goes is asked in one place, src/domain/privacy/own-visit-messages.ts
-// (docs/decisions/0478-told-of-their-own-visit.md). A file that reads their word on it from the ledger itself decides anew,
-// and is one more place to take no answer for a no.
+// Whether a message about a client's own visit goes is asked of one rule, saidNoToVisitsSql in src/lib/asked-not.ts and
+// what src/domain/privacy/own-visit-messages.ts makes of it (docs/decisions/0478-told-of-their-own-visit.md). A file that
+// reads their word on it from the ledger itself decides anew, and is one more place to take no answer for a no.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";

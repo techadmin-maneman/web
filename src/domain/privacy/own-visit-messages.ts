@@ -1,9 +1,10 @@
 // The one rule for a message about a client's own visit, booking or order
 // (docs/decisions/0478-told-of-their-own-visit.md): it goes unless they have said no. A no is a yes taken back, a no said to
-// us, a STOP, or an ask not to be contacted; no answer is not one. Whatever sends, skips or shows such a message asks here.
+// us, a STOP, or an ask not to be contacted (saidNoToVisitsSql, ../../lib/asked-not.ts); no answer is not one. Whatever sends,
+// skips or shows such a message asks one of the two.
 
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
-import { askedNotSql, cameBackSinceSql } from "../../lib/asked-not.ts";
+import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { FLOW_EVENTS } from "../../policy/flows.ts";
 import { startsAboutVisit } from "../../policy/flow-words.ts";
 import { latestConsentSql } from "./consents.ts";
@@ -11,18 +12,6 @@ import { latestConsentSql } from "./consents.ts";
 const VISIT_STARTS = FLOW_EVENTS.filter(startsAboutVisit)
   .map((event) => `'${event}'`)
   .join(", ");
-
-/** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
-const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop
-  WHERE stop.person_id = ${person} AND NOT ${cameBackSinceSql(person, "stop.at")})`;
-
-/**
- * That the person whose ID `person` is said no to messages about their own visits, as SQL. Their latest word decides; where
- * they never gave one, an ask not to be contacted or a stop does.
- */
-export const saidNoToVisitsSql = (person: string): string =>
-  `(CASE ${latestConsentSql(person, "whatsapp_visits")} WHEN 1 THEN 0 WHEN 0 THEN 1
-    ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} END)`;
 
 /** That the person has something with us: a visit that stands or was done, a booking, or a hair patch being made. */
 export const hasTheirOwnSql = (person: string): string => `(EXISTS (SELECT 1 FROM appointments own

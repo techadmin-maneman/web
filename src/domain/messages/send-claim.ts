@@ -1,12 +1,11 @@
 // Which delivery of a queued message is sending it (src/queues/messaging.ts): one at a time, held for as long as a send
 // may take; and one that waits for its time.
 
-import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { MessageConsent } from "../../policy/consents.ts";
 import { hearsOfALaunchSql } from "../booking/city-waitlist.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 import { heldByCallSql } from "./calls-that-hold.ts";
 
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */

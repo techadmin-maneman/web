@@ -45,6 +45,20 @@ export const stoppedOnCallSql = (person: string): string => `EXISTS (SELECT 1 FR
     AND (NOT ${cameBackSinceSql(person, "told.at")} OR EXISTS (SELECT 1 FROM consents ever WHERE ever.person_id = ${person}
       AND ever.purpose = 'whatsapp_visits' AND ever.granted = 1)))`;
 
+/** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
+const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop
+  WHERE stop.person_id = ${person} AND NOT ${cameBackSinceSql(person, "stop.at")})`;
+
+/**
+ * That the person whose ID `person` is said no to messages about their own visits: the one rule for whether such a message
+ * goes (docs/decisions/0478-told-of-their-own-visit.md). Their latest word decides; where they never gave one, an ask not to
+ * be contacted or a stop does.
+ */
+export const saidNoToVisitsSql = (person: string): string =>
+  `(CASE (SELECT word.granted FROM consents word WHERE word.person_id = ${person} AND word.purpose = 'whatsapp_visits'
+      ORDER BY word.created_at DESC, word.rowid DESC LIMIT 1) WHEN 1 THEN 0 WHEN 0 THEN 1
+    ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} END)`;
+
 /**
  * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever
  * came of it, or a hair patch paid for and being made.

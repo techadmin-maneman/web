@@ -3,7 +3,7 @@
 // once it is within SIZE; a new file starts within SIZE.
 
 export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; readonly fn?: number }>> = {
-  "apps/app/src/booking/BookingSheet.tsx": { fn: 103 },
+  "apps/app/src/booking/BookingSheet.tsx": { fn: 97 },
   "apps/app/src/booking/ChangeSheet.tsx": { fn: 111 },
   "apps/app/src/login/Login.tsx": { fn: 113 },
   "apps/app/src/profile/AddressForm.tsx": { fn: 118 },
@@ -16,7 +16,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/tech/src/login/SignIn.tsx": { fn: 118 },
   "scripts/lib/wrangler-config-check.ts": { lines: 419 },
   "site/src/islands/invite/Consultation.tsx": { fn: 127 },
-  "site/src/islands/invite/Waitlist.tsx": { fn: 95 },
+  "site/src/islands/invite/Waitlist.tsx": { fn: 92 },
   "site/src/islands/tryon/TryOn.tsx": { fn: 118 },
   "site/src/islands/tryon/useGate.ts": { fn: 136 },
 };

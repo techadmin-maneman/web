@@ -6,7 +6,7 @@
 import { shortDate } from "@maneman/web-kit/dates";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
@@ -19,7 +19,7 @@ import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { visitAheadSql } from "../messages/calls-that-hold.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { hearsOfTheirOwnSql, saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
+import { hearsOfTheirOwnSql } from "../privacy/own-visit-messages.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";

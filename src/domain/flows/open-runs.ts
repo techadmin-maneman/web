@@ -1,7 +1,7 @@
 // How a flow's open runs are read (docs/decisions/0439-the-flow-engine.md): each with its place, its steps done, whether and
 // how its person can be reached, and every fact its flow asks, all as they stand now.
 
-import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Answers } from "../../policy/calls.ts";
@@ -11,7 +11,7 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { heldByCallSql, visitAheadSql } from "../messages/calls-that-hold.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { hearsOfRunSql, saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
+import { hearsOfRunSql } from "../privacy/own-visit-messages.ts";
 import type { Pass, Source } from "./pass.ts";
 import { lastPromotionTime } from "../../policy/promotion-times.ts";
 import { isHourTooLate } from "./promotion-hours.ts";

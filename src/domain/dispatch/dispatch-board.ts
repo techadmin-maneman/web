@@ -3,6 +3,7 @@
 // by its service's length, or its booked window's where that is longer. The jobs nobody holds yet sit in the tray,
 // and each day says how much of its technicians' time is taken. A move is dispatch.ts.
 
+import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { type BookingWindow, SLOTS_PER_DAY } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
@@ -18,7 +19,6 @@ import { loadSlotSchedule, type SlotSchedule } from "../booking/slot-times.ts";
 import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { reachBinding, visitCity, withinReach } from "../clients/places.ts";
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
-import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";

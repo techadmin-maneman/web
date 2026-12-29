@@ -25,7 +25,7 @@ export function isMessagePurpose(value: unknown): value is MessagePurpose {
 /**
  * The messages that confirm a payment, ask for one at the visit, or say money is on its way back. They are
  * transactional, so they go even after a no to WhatsApp about their visits; every other message about their own visit
- * goes unless they have said no (src/domain/privacy/own-visit-messages.ts).
+ * goes unless they have said no (src/lib/asked-not.ts).
  */
 const TRANSACTIONAL_TEMPLATES: ReadonlySet<string> = new Set([
   "visit_booked_v1",

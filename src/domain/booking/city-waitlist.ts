@@ -2,13 +2,13 @@
 // for them says; and who hears of a launch, by their city or by the pincode they joined with
 // (docs/decisions/0478-told-of-their-own-visit.md).
 
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 import { leadSql } from "../clients/leads.ts";
 import { waitlistCitySql, withinReach } from "../clients/places.ts";
 import { numberProvedSql } from "../clients/number-checked.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { hasTheirOwnSql, saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
+import { hasTheirOwnSql } from "../privacy/own-visit-messages.ts";
 
 const givenAt = (person: string, purpose: "contact" | "whatsapp_visits" | "whatsapp_launches"): string =>
   `(SELECT given.created_at FROM consents given WHERE given.person_id = ${person} AND given.purpose = '${purpose}'

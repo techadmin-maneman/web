@@ -10,7 +10,8 @@
 import { z } from "@hono/zod-openapi";
 import { careNameOf } from "../../domain/care/care-people.ts";
 import { lastDecidedChange, openNumberChange } from "../../domain/clients/number-change.ts";
-import { consentsOf, currentAddress, liveContact, maskedMobile } from "../../domain/clients/profile.ts";
+import { consentsOf } from "../../domain/privacy/app-switches.ts";
+import { currentAddress, liveContact, maskedMobile } from "../../domain/clients/profile.ts";
 import { latestGrievances, type ShownGrievance } from "../../domain/ops/grievances.ts";
 import { lastRejectedDeletion, openDeletion, requestDeletion } from "../../domain/privacy/deletion.ts";
 import { clientAudit } from "../../http/audit.ts";

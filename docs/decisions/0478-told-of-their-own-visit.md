@@ -21,8 +21,9 @@ about moves the client could have read, and a technician could not say they were
 
 ## Decision
 
-1. **A message about a client's own visit, booking or order goes unless they have said no.** One function says so
-   (`src/domain/privacy/own-visit-messages.ts`), and everything that sends, skips or shows such a message asks it;
+1. **A message about a client's own visit, booking or order goes unless they have said no.** One rule says so
+   (`saidNoToVisitsSql`, `src/lib/asked-not.ts`), and everything that sends, skips or shows such a message asks it, most by
+   `src/domain/privacy/own-visit-messages.ts`;
    `test/node/architecture/own-visit-rule.test.ts` fails where another file reads the record for itself.
 2. **A no is** a yes taken back, a no said to us, a STOP, or an ask not to be contacted. Their latest word decides. No answer
    is not a no, nor is a box left empty. A stop said on a call is one where they had never answered; it ends where they
