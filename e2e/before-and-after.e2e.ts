@@ -1,6 +1,7 @@
 // The home page's befores and afters: one handle and one place for their words, and one result fading into the next.
 
 import type { Locator } from "@playwright/test";
+import { byChance } from "./chance.ts";
 import { expect, test } from "./support.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
@@ -40,6 +41,46 @@ test("results: one pair fades into the next, then is gone, however fast the next
   await expect(results.locator('input[type="range"]')).toHaveCount(1);
   await expect(results.getByText("3 of 4")).toBeVisible();
 });
+
+/** Moves the divider of the pair shown, as a drag does, and says where it stands. */
+const drag = (slider: Locator, to: number) =>
+  slider.evaluate((range: HTMLInputElement, at) => {
+    range.value = String(at);
+    range.dispatchEvent(new Event("input", { bubbles: true }));
+    return range.value;
+  }, to);
+
+for (const seed of [1, 2, 3, 4]) {
+  test(`results: the pair shown and the one leaving are the right ones, pressed by chance: seed ${String(seed)}`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const results = page.locator('[data-section="results"]');
+    await results.scrollIntoViewIfNeeded();
+    await expect(results.locator("astro-island")).not.toHaveAttribute("ssr", "");
+    const slider = results.getByRole("slider", { name: siteCopy.results.sliderLabel });
+    const pick = byChance(seed);
+    const count = 4;
+    let shown = 0;
+    let divider = await drag(slider, 30);
+    for (let step = 0; step < 14; step += 1) {
+      const event = pick(["next", "next", "previous", "drag", "wait"] as const);
+      if (event === "drag") divider = await drag(slider, pick([0, 20, 75, 100]));
+      else if (event === "wait") await page.waitForTimeout(pick([20, 150, 400]));
+      else {
+        const pairs = await pairsAfter(results.getByRole("button", { name: siteCopy.results[event] }));
+        shown = (shown + (event === "next" ? 1 : count - 1)) % count;
+        expect(pairs[0], `step ${String(step)}, ${event}`).toEqual({ at: "46", leaving: false });
+        // It may have gone by now; no other pair is ever left behind.
+        expect([[], [{ at: divider, leaving: true }]], `step ${String(step)}, ${event}`).toContainEqual(pairs.slice(1));
+        divider = "46";
+      }
+      await expect(results.getByText(`${String(shown + 1)} of ${String(count)}`)).toBeVisible();
+      await expect(slider).toHaveValue(divider);
+    }
+    await expect(results.locator('input[type="range"]')).toHaveCount(1);
+  });
+}
 
 test("both befores and afters have one handle and their words in the top corners", async ({ page }) => {
   await page.goto("/");

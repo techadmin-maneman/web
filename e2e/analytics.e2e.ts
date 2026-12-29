@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { consentBar, stickyBar } from "../site/src/content/site.ts";
 import { axeViolations } from "./a11y.ts";
+import { byChance } from "./chance.ts";
 import { expect, test, analyticsCommands } from "./support.ts";
 
 const DENIED = {
@@ -195,6 +196,48 @@ test.describe("the cookie bar", () => {
       await expect(bar).toBeHidden();
       await expect(page).toHaveURL(/\/guides$/);
       expect(await analyticsCommands(page)).toContainEqual(["consent", "update", told]);
+    });
+  }
+
+  for (const seed of [1, 2, 3, 4]) {
+    test(`holds one answer in two tabs, answered and asked again by chance: seed ${String(seed)}`, async ({
+      page,
+      context,
+    }) => {
+      const pick = byChance(seed);
+      const tabs = [page, await context.newPage()].map((tab) => ({
+        tab,
+        bar: tab.getByRole("region", { name: consentBar.label }),
+        asks: true,
+      }));
+      let kept: "granted" | "denied" | null = null;
+      for (const { tab } of tabs) await tab.goto("/guides");
+      for (let step = 0; step < 12; step += 1) {
+        const here = pick([0, 1]);
+        const event = pick(["accept", "decline", "choices", "reload"] as const);
+        for (const [at, each] of tabs.entries()) {
+          if (at !== here) continue;
+          if (event === "reload") {
+            await each.tab.reload();
+            each.asks = kept === null;
+          } else if (event === "choices") {
+            // The button is the footer's; the bar may stand over it, as it does while it asks.
+            await each.tab.getByRole("contentinfo").getByRole("button", { name: consentBar.change }).press("Enter");
+            each.asks = true;
+          } else if (each.asks) {
+            await each.bar.getByRole("button", { name: consentBar[event], exact: true }).click();
+            const answer = event === "accept" ? "granted" : "denied";
+            // The same answer again is no news to the other tab, whose bar goes on asking if it was brought back.
+            for (const other of tabs) if (other === each || kept !== answer) other.asks = false;
+            kept = answer;
+          }
+        }
+        for (const { tab, bar, asks } of tabs) {
+          await expect(bar, `step ${String(step)}, ${event}`).toBeVisible({ visible: asks });
+          const told = (await analyticsCommands(tab)).findLast(([command]) => command === "consent")?.[2];
+          expect(told, `step ${String(step)}, ${event}`).toMatchObject(kept === "denied" ? DENIED : GRANTED);
+        }
+      }
     });
   }
 
