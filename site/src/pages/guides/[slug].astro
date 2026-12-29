@@ -191,7 +191,6 @@ const trail = [
     --link-text: var(--site-navy);
     --link-weight: var(--weight-medium);
     --link-underline: currentcolor;
-    --link-height: calc(var(--tap) - var(--sp-16));
 
     margin: 0;
     padding-left: var(--sp-20);
@@ -199,7 +198,7 @@ const trail = [
     font-weight: var(--weight-medium);
     color: var(--site-navy);
   }
-  .contents li {
+  .contents li :global(a) {
     padding-block: var(--sp-8);
   }
   .in-short {
