@@ -272,7 +272,7 @@ export const BeingBookedSchema = z
     told: z.boolean().openapi({
       description:
         "Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes " +
-        "whatever their consent, else only with their consent to WhatsApp about visits.",
+        "even after a no, else unless they said no to WhatsApp about visits.",
     }),
   })
   .strict();

@@ -1,12 +1,12 @@
 // The reminders of free service visits running out as the engine sends them (src/domain/flows/credits-ending.ts): one a
-// group of grants whichever names it, by the days ops set as they stand, written without consent too, held while none are
+// group of grants whichever names it, by the days ops set as they stand, written after a no too, held while none are
 // left, once after a merge, and seen by the sender of the release before. When each goes is held in
 // test/worker/referrals/credit-expiry.test.ts. Every number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clawBack, grantCredits, passCreditsOn } from "../../../src/domain/money/credits.ts";
-import { aPerson } from "../fixtures/index.ts";
+import { aConsent, aPerson } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { remindOfCredits } from "./timed-pass.ts";
 
@@ -44,7 +44,8 @@ describe("the reminders that free service visits are running out", () => {
     expect(await outcomes()).toEqual([{ counted_from: "30:7", outcome: "done" }]);
   });
 
-  it("are written without consent too, and say they were not sent", async () => {
+  it("are written after a no too, and say they were not sent", async () => {
+    await aConsent(PERSON, { granted: 0 });
     await grant("o1");
     expect(await remindOfCredits(evening("2026-09-21"))).toHaveLength(1);
     expect((await env.DB.prepare("SELECT step, result FROM flow_steps_done").all()).results).toEqual([

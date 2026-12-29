@@ -7,7 +7,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { UntrueNow } from "../../policy/time-words.ts";
-import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
+import { unlessSaidNo, type Composed } from "../messages/visit-message-text.ts";
 
 export type FollowUpKind = Extract<
   MessageKind,
@@ -32,7 +32,7 @@ export async function composeFollowUp(
     .first<{ name: string }>();
   if (person === null) return { skip: "the client is erased" };
   const composed = composedOf(message, firstNameOf(person.name));
-  return "skip" in composed ? composed : underVisitsConsent(db, message.personId, composed);
+  return "skip" in composed ? composed : unlessSaidNo(db, message.personId, composed);
 }
 
 /** The messages that follow a visit, which "today" and "just finished" are true of on the visit's own day alone. */

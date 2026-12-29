@@ -12,13 +12,7 @@ import { hindiHours, hindiVisit, unnamedTechnician } from "../../policy/hindi-me
 import type { OneVisitState } from "../../policy/one-visit.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import {
-  arrivalHours,
-  hoursOfWindow,
-  underVisitsConsent,
-  YOUR_TECHNICIAN,
-  type Composed,
-} from "./visit-message-text.ts";
+import { arrivalHours, hoursOfWindow, unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
 
 interface Row {
   date: string;
@@ -70,7 +64,7 @@ export async function composeMoveProposed(
     5: hindiHours(hours),
     ...unnamedTechnician(6),
   };
-  return underVisitsConsent(db, personId, {
+  return unlessSaidNo(db, personId, {
     template: "move_proposed_v1",
     params: [
       firstNameOf(row.name),

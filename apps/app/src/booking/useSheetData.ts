@@ -1,5 +1,5 @@
 // What the booking sheet reads before it holds a window (./BookingSheet.tsx): the client's profile, for their address
-// and their reminders, and the days of the visit wanted, each answer taking the sheet to its step (./flow.ts).
+// and whether they hear of their visits, and the days of the visit wanted, each answer taking the sheet to its step (./flow.ts).
 
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch } from "react";
 import { api, type Address, type BookingWindow, type Profile, type Wanted } from "../api.ts";
@@ -7,9 +7,9 @@ import { type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
 import type { BookingEvent } from "./flow.ts";
 import { useDays } from "./useDays.ts";
 
-/** Whether the client has switched on WhatsApp about their visits, the purpose the day-before reminder is sent under. */
-const remindersOn = (profile: Profile) =>
-  profile.consents.some((consent) => consent.purpose === "whatsapp_visits" && consent.granted);
+/** Whether WhatsApp about their visits goes to the client: unless they turned it off, which alone gives an off its date. */
+const hearsOfVisits = (profile: Profile) =>
+  !profile.consents.some(({ purpose, granted, since }) => purpose === "whatsapp_visits" && !granted && since !== null);
 
 interface Asking {
   readonly dispatch: Dispatch<BookingEvent>;
@@ -23,8 +23,8 @@ interface Asking {
 
 export function useSheetData(asking: Asking) {
   const { dispatch, movingId, firstDay, offeredDate, offeredWindow, wanted } = asking;
-  /** Whether reminders are on: null when the profile could not say, and the sheet asks. */
-  const [reminders, setReminders] = useState<boolean | null>(null);
+  /** Whether they hear of the visit on WhatsApp; false until the profile has said so. */
+  const [hears, setHears] = useState(false);
   // True once the sheet knows it asks for the address before the day and time, which adds a step to their two.
   const [addressFirst, setAddressFirst] = useState(false);
   // The profile had no address when it was last read, so the address comes before the date.
@@ -64,7 +64,7 @@ export function useSheetData(asking: Asking) {
       visit === null ? null : api.availability(visit, movingId, firstDay),
       api.profile(),
     ]);
-    setReminders(profile.ok ? remindersOn(profile.body) : null);
+    setHears(profile.ok && hearsOfVisits(profile.body));
     savedAddress.current = profile.ok ? profile.body.address : null;
     setAddress(savedAddress.current);
     if (answer !== null && !answer.ok) {
@@ -96,17 +96,10 @@ export function useSheetData(asking: Asking) {
     else refused(answer.code);
   };
 
-  /** The client ticked "Remind me": their yes to WhatsApp about their visits, recorded under the box's own line. */
-  const switchOnReminders = async () => {
-    const answer = await api.switchConsent("whatsapp_visits", true, "app_booking");
-    if (answer.ok) setReminders(true);
-  };
-
   const addOns = { ticked, onChange: setTicked };
   return {
     days,
-    reminders,
-    switchOnReminders,
+    hears,
     address,
     addressFirst,
     askForAddress,

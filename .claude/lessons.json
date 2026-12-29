@@ -10130,6 +10130,60 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/dispatch-day-board.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M840",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a rule that changes who is messaged: the flow page that draws it is read path by path against the new rule, its questions and Otherwise words too, not only its Consent row",
+   "source": "#1232 round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "test/node/apps/ops/flow-tree.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M841",
+   "class": "security",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule widened from a yes to no-no: list who the yes had kept out for another reason, a number found to be somebody else's by staff or on a call among them, and hold each out in the new rule",
+   "source": "#1232 round 1 (security)",
+   "added": "2026-12-29",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M842",
+   "class": "security",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule that reads a field kept for another purpose: list every writer that clears the field, and test the rule after each; what the rule needs to stand is kept apart",
+   "source": "#1232 round 2 (security, logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M843",
+   "class": "data",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a mark kept on a record about a value it holds (a number, an address): list every way the value passes to another record or comes back, by a merge, a release or a second one, and carry the mark with the value, for the release before too; the seeded test must meet the pass often, not once in 300",
+   "source": "#1232 round 3 (security, logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/merging/a-wrong-number-goes-along.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -7620,7 +7620,7 @@ export interface components {
                 paid: boolean;
                 /** @description A consultation and fit in one visit, booked on /book: the code entered there, and whether it leaves nothing to pay; no price before the consultation (ADR 0361). Null for any other visit. */
                 one_visit: components["schemas"]["OneVisitPrice"] | null;
-                /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their consent, else only with their consent to WhatsApp about visits. */
+                /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes even after a no, else unless they said no to WhatsApp about visits. */
                 told: boolean;
             } | null;
             /** @description True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings gives: the app offers no first fit beside it. */

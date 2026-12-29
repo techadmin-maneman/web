@@ -7,7 +7,7 @@
 import { shortDate } from "@maneman/web-kit/dates";
 import { firstNameOf } from "../../lib/names.ts";
 import { type MessageKind } from "../../config/message-kinds.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { hearsOfTheirOwn } from "../privacy/own-visit-messages.ts";
 import { currentAddress } from "../clients/profile.ts";
 import { isServed } from "../clients/service-area.ts";
 import { bookableTypes, liveVisitOf, type LiveVisit } from "./availability.ts";
@@ -119,7 +119,7 @@ export async function composeSiteNotice(
   { kind, personId }: { readonly kind: SiteNoticeKind; readonly personId: string },
   now: Date,
 ): Promise<Composed> {
-  if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (!(await hearsOfTheirOwn(db, personId))) return { skip: NO_VISITS_CONSENT };
   const name = await nameOf(db, personId);
   if (name === null) return { skip: "no such person" };
   const firstName = firstNameOf(name);

@@ -43,7 +43,7 @@ import { visitMessage } from "../messages/visit-messages.ts";
 import { alertStatement } from "../clients/app-alerts.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
-import { LATEST_VISITS_CONSENT, weekFrom, UNTOLD_MOVE } from "./dispatch-board.ts";
+import { weekFrom, UNTOLD_MOVE } from "./dispatch-board.ts";
 import {
   type LiveJob,
   liveJob,
@@ -59,6 +59,7 @@ import {
 } from "./dispatch-landing.ts";
 import { mayTakeOn, roomTechnicians, whyNotThem, type RoomTechnician } from "./technician-fit.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 
 export interface MoveInput {
   readonly appointmentId: string;
@@ -368,7 +369,7 @@ async function clientToldOf(
   const { job } = move;
   const notice = clientNotice({
     timeChanged: !move.keepsTime,
-    client: { agreedToWhatsApp: await agreedToVisitMessages(db, job.id) },
+    client: { saidNoToWhatsApp: await saidNoToVisits(db, job.person_id) },
   });
   if (notice === "call") {
     const alert = alertStatement(db, {
@@ -402,15 +403,6 @@ function changedSince(job: LiveJob, expected: MoveInput["expected"]): Change[] {
   if (job.technician_id !== expected.technicianId) changed.push("technician");
   if (new Date(job.window_start).getTime() !== new Date(expected.startsAt).getTime()) changed.push("time");
   return changed;
-}
-
-/** Whether the latest word on WhatsApp about their visits from the client of this job is yes. */
-export async function agreedToVisitMessages(db: D1Database, appointmentId: string): Promise<boolean> {
-  const latest = await db
-    .prepare(`SELECT ${LATEST_VISITS_CONSENT} AS granted FROM appointments a WHERE a.id = ?1`)
-    .bind(appointmentId)
-    .first<{ granted: number | null }>();
-  return latest?.granted === 1;
 }
 
 /** One claim on the technician's day, for the move, under the key holds use. */

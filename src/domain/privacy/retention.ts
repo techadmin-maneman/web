@@ -74,8 +74,8 @@ export async function blankOldCoordinates(db: D1Database, now: Date, disputeWind
 
 /**
  * Deletes the waitlist entries of areas launched over a year ago, and of cities first launched then. One whose launch box
- * was left empty stays as long as the person's record does, unless they have answered since: it is the only word of that
- * no, which keeps every later launch from them (../booking/city-waitlist.ts). Returns how many.
+ * was left empty stays as long as the person's record does, unless they have answered since: it is all that
+ * keeps the launches from a number only typed there (../booking/city-waitlist.ts). Returns how many.
  */
 export async function dropLaunchedWaitlist(db: D1Database, now: Date): Promise<number> {
   const result = await db

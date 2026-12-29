@@ -35,6 +35,7 @@ import {
   visitsConsent,
   told,
 } from "./referral-grants-fixtures.ts";
+import { aConsent } from "../fixtures/index.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -244,13 +245,14 @@ describe("what the friend is told", () => {
   });
 
   // The landing's consultation line is consent to WhatsApp about visits; the credits are service visits.
-  it("nothing, without their consent to WhatsApp about visits", async () => {
+  it("of their free visits though never asked, and nothing after a no", async () => {
     await firstFit(FIT, FRIEND);
     await settleReferrals(env.DB, NOW, REFERRAL_REWARD);
-    expect(await told("friend_credited", FRIEND)).toEqual({ skip: "no consent to WhatsApp about visits" });
-    await visitsConsent(FRIEND);
+    expect(await told("friend_credited", FRIEND)).toContain("welcome to Mane Man");
     await env.DB.prepare("UPDATE referral_attributions SET grant_state = 'rejected'").run();
     expect(await told("friend_credited", FRIEND)).toEqual({ skip: "no grant for the friend" });
+    await aConsent(FRIEND, { purpose: "whatsapp_visits", granted: 0 });
+    expect(await told("friend_credited", FRIEND)).toEqual({ skip: "no consent to WhatsApp about visits" });
   });
 
   it("while it is held, the app says the credits are being checked, and once rejected, that they were not given", async () => {

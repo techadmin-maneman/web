@@ -324,7 +324,7 @@ export const dispatch = {
     /** A move the client has not heard of, and why, which ops tell them of by phone (ADR 0069). */
     untold: {
       no_consent: (when: string, mobile: string) =>
-        keptWhole(`Call ${mobile} about the move to ${when}. Not opted in to WhatsApp.`),
+        keptWhole(`Call ${mobile} about the move to ${when}. Doesn’t take WhatsApp updates.`),
       not_sent: (when: string, mobile: string) =>
         keptWhole(`Call ${mobile} about the move to ${when}. WhatsApp failed.`),
     },
@@ -358,7 +358,7 @@ export const dispatch = {
       { reason: "zone_rebalance", label: "Zone rebalance" },
       { reason: "running_over", label: "Earlier visit running over" },
     ],
-    /** The board's line, for a client who agreed to WhatsApp about their visits. */
+    /** The board's line, for a client who takes WhatsApp about their visits. */
     note: (job: string) => keptWhole(`${job} gets the new time on WhatsApp.`),
     /** One who has not; the move goes to the Tasks board until ops say they called. */
     call: (name: string, mobile: string) => keptWhole(`Not on WhatsApp updates. Call ${name} on ${mobile}.`),

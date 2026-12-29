@@ -358,8 +358,6 @@ export const referral = {
     forPincode: "For {pincode}{area}",
     contactConsent: lineOf(notices.waitlist),
     required: "Required",
-    launchAlert: lineOf(notices.launchAlert),
-    optional: "Optional",
     submit: "Add me to the list",
     sending: "Adding…",
     // Who is told, as the consultation form says it.
@@ -495,7 +493,7 @@ export const referral = {
     label: "On the list",
     title: "You are on the {area} list",
     titleUnknown: "You are on the list",
-    /** Only to someone who asked to be told: nobody else is messaged when we come (src/domain/booking/waitlist.ts). */
+    /** To whoever joins, as joining asks to be told when we come (src/domain/booking/waitlist.ts). */
     alerted: "We’ll message you on WhatsApp when we start coming to {pincode}.",
     creditsFrom: "{name}’s invite holds for 12\u00a0months from when we start coming to {pincode}.",
     credits: "The invite holds for 12\u00a0months from when we start coming to {pincode}.",

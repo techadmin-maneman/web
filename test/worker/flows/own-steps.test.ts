@@ -114,6 +114,29 @@ describe("whom a step with a message of ops' own reaches", () => {
   });
 
   it.each([
+    ["of somebody with a visit, though never asked", "scheduled", null, "sent"],
+    ["of somebody with a visit who said no", "scheduled", 0, "not_sent"],
+    ["of a lead whose one visit was called off", "cancelled", null, "not_sent"],
+  ] as const)("one about their visits, %s", async (_what, status, granted, result) => {
+    await aTechnician({ id: "t1" });
+    await aVisit({ person_id: PERSON, technician_id: "t1", status });
+    if (granted !== null) await aConsent(PERSON, { granted });
+    const id = await added(aboutTheirVisit());
+    await passAll(id);
+    await sends(id);
+    expect(await cameTo()).toBe(result);
+  });
+
+  it.each([
+    ["never asked", null, "sent"],
+    ["who said no", 0, "not_sent"],
+  ] as const)("the code's own, of what is theirs, to somebody %s", async (_what, granted, result) => {
+    if (granted !== null) await aConsent(PERSON, { granted });
+    await remindOfCredits(FIRST);
+    expect(await env.DB.prepare("SELECT result FROM flow_steps_done").first("result")).toBe(result);
+  });
+
+  it.each([
     ["not by a promotional one", promotional, "not_sent"],
     ["still by one about their visit", aboutTheirVisit, "sent"],
   ] as const)("someone who asked not to be contacted, %s", async (_what, message, result) => {

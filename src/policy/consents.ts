@@ -24,8 +24,8 @@ export function isMessagePurpose(value: unknown): value is MessagePurpose {
 
 /**
  * The messages that confirm a payment, ask for one at the visit, or say money is on its way back. They are
- * transactional, so they go whatever the person's consent to WhatsApp about their visits; every other message about a
- * visit needs that consent.
+ * transactional, so they go even after a no to WhatsApp about their visits; every other message about their own visit
+ * goes unless they have said no (src/lib/asked-not.ts).
  */
 const TRANSACTIONAL_TEMPLATES: ReadonlySet<string> = new Set([
   "visit_booked_v1",
@@ -79,9 +79,9 @@ const OWED_TEMPLATES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * What a message of a flow may need a yes to: one of the two purposes above, or being contacted about a request, or the
- * waitlist's own two. `contact_and_launches` is a yes to both. `launches_if_asked` is a yes to launches or, from someone
- * never asked about them, to being contacted or to their visits (src/domain/booking/city-waitlist.ts).
+ * What a message of a flow goes under: one of the two purposes above, being contacted about a request, or the
+ * waitlist's own two. `contact_and_launches` is a yes to being contacted and a place on the list kept to be told of its
+ * launch; `launches_if_asked` is waiting for one. A no to launches ends both (src/domain/booking/city-waitlist.ts).
  */
 export const MESSAGE_CONSENTS = [...MESSAGE_PURPOSES, "contact", "contact_and_launches", "launches_if_asked"] as const;
 export type MessageConsent = (typeof MESSAGE_CONSENTS)[number];

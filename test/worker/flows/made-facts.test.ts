@@ -137,19 +137,27 @@ describe("what a flow ops made knows of whoever is in it", () => {
   });
 
   it.each<[string, RowOf<"appointments">, MadeFact[]]>([
-    ["a visit to come", { window_start: at(DAY).toISOString() }, ["booked_since", "visit_booked_or_own_service_done"]],
+    [
+      "a visit to come",
+      { window_start: at(DAY).toISOString() },
+      ["agreed_to_visits", "booked_since", "visit_booked_or_own_service_done"],
+    ],
     [
       "a fit to come",
       { window_start: at(DAY).toISOString(), type: "first_fit" },
-      ["booked_since", "fit_booked", "fit_was_booked", "visit_booked_or_own_service_done"],
+      ["agreed_to_visits", "booked_since", "fit_booked", "fit_was_booked", "visit_booked_or_own_service_done"],
     ],
     [
       "a fit booked since, and called off",
       { first_seen_at: at(1).toISOString(), type: "first_fit", status: "cancelled" },
       ["fit_was_booked"],
     ],
-    ["a visit booked since, and done", { ...DONE, first_seen_at: at(1).toISOString() }, ["booked_since"]],
-    ["a visit done before", { status: "completed" }, []],
+    [
+      "a visit booked since, and done",
+      { ...DONE, first_seen_at: at(1).toISOString() },
+      ["agreed_to_visits", "booked_since"],
+    ],
+    ["a visit done before", { status: "completed" }, ["agreed_to_visits"]],
     ["one removed", { window_start: at(DAY).toISOString(), deleted_at: JUST_NOW }, []],
   ])("knows of another visit: %s", async (_name, row, so) => {
     await aFlow("number_left");
@@ -167,7 +175,9 @@ describe("what a flow ops made knows of whoever is in it", () => {
     await visit("own", "chetan", { ...booked, tier: "own_patch" });
     await looks();
     const about = async (person: string) =>
-      (await facts())[person]?.filter((fact) => !["questions_left", "visit_booked_or_own_service_done"].includes(fact));
+      (await facts())[person]?.filter(
+        (fact) => !["agreed_to_visits", "questions_left", "visit_booked_or_own_service_done"].includes(fact),
+      );
     expect(await about("asha")).toEqual(["demo"]);
     expect(await about("bina")).toEqual(["replacement"]);
     expect(await about("chetan")).toEqual(["own_patch_service"]);

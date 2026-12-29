@@ -172,6 +172,7 @@ describe("restoring the whole database", () => {
       "usage_keys",
       "usage_cohort_members",
       "tech_alerts",
+      "second_numbers",
       "lead_owners",
       "waitlist_entries",
       "flow_events",

@@ -88,10 +88,13 @@ interface Reach {
   readonly heldByCall: boolean;
   /** Whether the run is about a visit that stands and is still to come. */
   readonly visitAhead: boolean;
-  /** Their latest word on WhatsApp about their visits, and about launches. */
-  readonly agreedToVisits: boolean;
-  /** Whether a stop said on a call stands over the first, but for what is about a visit booked. */
+  /** Whether ops' own about their visits goes to them, by what the run is about (../privacy/own-visit-messages.ts). */
+  readonly hearsOfVisits: boolean;
+  /** Whether they said no to messages about their visits, which alone stops one of the code's. */
+  readonly saidNoToVisits: boolean;
+  /** Whether a stop said on a call stands over both, but for what is about a visit booked. */
   readonly stoppedOnCall: boolean;
+  /** Their latest word on news of launches. */
   readonly agreedToLaunches: boolean;
   /** Whether the reminder hour has come where they are. */
   readonly hourCame: boolean;
@@ -151,7 +154,10 @@ export const ownWordsOf = ({ own }: Pick<Action, "own">, { visitAhead }: Pick<Re
  * `waits` for calls, as it is about no visit booked, at a stop said on a call.
  */
 function agreesTo(step: Action, reach: Reach, waits: boolean): boolean {
-  if (!isPromotional(step)) return reach.agreedToVisits && !(waits && reach.stoppedOnCall);
+  if (!isPromotional(step)) {
+    const hears = step.own === undefined ? !reach.saidNoToVisits : reach.hearsOfVisits;
+    return hears && !(waits && reach.stoppedOnCall);
+  }
   return reach.agreedToLaunches && !(step.own?.copiedFrom === null && reach.askedNot);
 }
 

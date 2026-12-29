@@ -26,7 +26,7 @@ import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
 import { AddOnParts } from "./AddOnChoice.tsx";
-import { Agreements } from "./Agreements.tsx";
+import { Agreement } from "./Agreements.tsx";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
@@ -361,10 +361,6 @@ export function PayStep(
     step: StepAt;
     busy: boolean;
     problem: string | null;
-    /** Whether to ask to remind the client the day before: not when they have already switched it on. */
-    askToRemind: boolean;
-    remind: boolean;
-    onRemind: (remind: boolean) => void;
   },
 ) {
   const { hold, moving } = props;
@@ -423,14 +419,7 @@ export function PayStep(
         />
       )}
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
-      <Agreements
-        askToRemind={props.askToRemind}
-        remind={props.remind}
-        onRemind={props.onRemind}
-        asksAgreement={asksAgreement}
-        agreed={agreed}
-        onAgree={setAgreed}
-      />
+      {asksAgreement && <Agreement agreed={agreed} onAgree={setAgreed} />}
       <VisitPhotos />
     </Frame>
   );

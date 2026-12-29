@@ -6,16 +6,7 @@ import { joinPublicWaitlist, joinWaitlist } from "../../lib/api.ts";
 import { forgetInvite, rememberedInvite } from "../../lib/remembered-invite.ts";
 import { fill } from "../../lib/text.ts";
 import type { Listing } from "./outcomes.ts";
-import {
-  AgreementBox,
-  ConsentBox,
-  ForPincode,
-  PersonFieldset,
-  RememberedInvite,
-  Send,
-  StepLine,
-  type FormProps,
-} from "./fields.tsx";
+import { ConsentBox, ForPincode, PersonFieldset, RememberedInvite, Send, StepLine, type FormProps } from "./fields.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./Invite.module.css";
 import { codeInPath } from "./page.ts";
@@ -25,7 +16,7 @@ import { mobileToSend, useTurnstileForm, type PersonFields } from "./useTurnstil
 const TITLE = typeLook("section", styles.waitlistTitle);
 
 /**
- * We do not come there yet, so the page takes a number instead. On /book the number is its first step's, so the list
+ * We do not come there yet, so the page takes a number instead: joining is the yes to be told of that launch. On /book the number is its first step's, so the list
  * asks only for its own agreement.
  */
 export function Waitlist(props: FormProps & { person: PersonFields | null; onListed: (listing: Listing) => void }) {
@@ -35,8 +26,6 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
     undefined,
     person === null ? undefined : { ...person, consent: false, terms: null },
   );
-  // Joining the list is asking to be told at launch, so the box starts ticked.
-  const [alert, setAlert] = useState(false);
   // On /book, the invite this browser remembers: the form says who is told of the fit before it sends it.
   const [remembered, setRemembered] = useState(() => (props.invited ? null : rememberedInvite()));
 
@@ -52,7 +41,6 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
       mobile: mobileToSend(fields),
       pincode: props.answer.pincode,
       contact_consent: true as const,
-      launch_alert: alert,
     };
     const door = { invited: props.invited, credits: props.credits, remembered };
     const { onInvite, onBook } = byDoor(request, door);
@@ -65,7 +53,7 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
       (listed) => {
         const page = leadSent(door);
         track({ name: "waitlist_submitted", page, area: listed.area });
-        props.onListed({ ...listed, pincode: props.answer.pincode, alerted: alert });
+        props.onListed({ ...listed, pincode: props.answer.pincode });
       },
     );
   }
@@ -105,8 +93,6 @@ export function Waitlist(props: FormProps & { person: PersonFields | null; onLis
           }}
         />
       )}
-
-      <AgreementBox checked={alert} label={waitlist.launchAlert} note={waitlist.optional} onChange={setAlert} />
 
       {remembered !== null && (
         <RememberedInvite

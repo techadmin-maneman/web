@@ -28,7 +28,7 @@ export const EXPORT_QUERIES = {
     (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = people.package) AS package_name
     FROM people WHERE id = ?1`,
   // The numbers they write and call from beside the one they sign in with.
-  second_numbers: `SELECT mobile_e164 AS mobile, added_at FROM second_numbers WHERE person_id = ?1
+  second_numbers: `SELECT mobile_e164 AS mobile, added_at, number_wrong_at FROM second_numbers WHERE person_id = ?1
     ORDER BY added_at, mobile_e164`,
   // Whether they gave it to us on the phone, never which member of staff took it down.
   addresses: `SELECT flat, floor, tower, building, line1, line2, landmark, locality, city, pincode, access_notes, lat, lng,
@@ -174,7 +174,7 @@ export const EXPORT_QUERIES = {
     FROM touches WHERE person_id = ?1 ORDER BY at`,
   attribution: `SELECT attributed_channel, last_touch_channel, settled_at, heard_from, heard_from_other, heard_from_at,
       sharing_stopped_at, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
-      calls_stopped_at, tagged_channel,
+      calls_stopped_at, number_wrong_at, tagged_channel,
       (SELECT l.utm_campaign FROM campaign_links l WHERE l.id = tagged_link_id) AS tagged_campaign, tagged_at
     FROM person_attribution WHERE person_id = ?1`,
   ad_sends: `SELECT c.event, c.occurred_at, ${WORTH_BEFORE_GST} AS value_paise, c.attributed_channel,

@@ -1,6 +1,6 @@
 # 0042. The client's profile: address, consents, number change, deletion
 
-- Status: accepted. Amended by ADR 0080: booking a visit in the app also gives the two photograph consents the client has never decided on.
+- Status: accepted. Amended by ADR 0080: booking a visit in the app also gives the two photograph consents the client has never decided on. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): a message about their own visit goes unless the client has said no.
 - Date: 2026-09-22
 - Topic: Privacy and accounts
 - Contract step for `migrations/0009_consents_v2.sql`

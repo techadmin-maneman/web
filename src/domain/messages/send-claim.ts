@@ -1,10 +1,10 @@
 // Which delivery of a queued message is sending it (src/queues/messaging.ts): one at a time, held for as long as a send
 // may take; and one that waits for its time.
 
-import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { MessageConsent } from "../../policy/consents.ts";
-import { launchConsentAtSql } from "../booking/city-waitlist.ts";
+import { hearsOfALaunchSql } from "../booking/city-waitlist.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { heldByCallSql } from "./calls-that-hold.ts";
 
@@ -18,13 +18,16 @@ interface AskedAtClaim {
   readonly endsAtStop: boolean;
 }
 
-/** Whether the person whose ID `person` is agrees to it now, in what is about no visit booked. */
+/**
+ * Whether the person whose ID `person` is agrees to it now, in what is about no visit booked. Of their visits it asks only
+ * what may have changed since the message was composed: a no, or a stop said on a call.
+ */
 function agreesSql(consent: MessageConsent | null, person: string): string {
   if (consent === null) return "1";
-  if (consent === "launches_if_asked") return `${launchConsentAtSql(person)} IS NOT NULL`;
-  const purposes = consent === "contact_and_launches" ? (["contact", "whatsapp_launches"] as const) : [consent];
-  const agreed = purposes.map((purpose) => `COALESCE(${latestConsentSql(person, purpose)}, 0) = 1`);
-  return [...agreed, ...(consent === "whatsapp_visits" ? [`NOT ${stoppedOnCallSql(person)}`] : [])].join(" AND ");
+  if (consent === "whatsapp_visits") return `NOT ${saidNoToVisitsSql(person)} AND NOT ${stoppedOnCallSql(person)}`;
+  if (consent === "launches_if_asked") return hearsOfALaunchSql(person);
+  if (consent === "contact_and_launches") return `${agreesSql("contact", person)} AND ${hearsOfALaunchSql(person)}`;
+  return `COALESCE(${latestConsentSql(person, consent)}, 0) = 1`;
 }
 
 /** Why the message `m` may not go, the first that is so: '' where it may, and 'held' where a call holds it. */

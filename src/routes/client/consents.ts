@@ -4,7 +4,7 @@
 import { z } from "@hono/zod-openapi";
 import { switchNotice } from "../../config/notices.ts";
 import { isOnRecord } from "../../domain/calls/demo-on-a-call.ts";
-import { consentsOf } from "../../domain/clients/profile.ts";
+import { consentsOf } from "../../domain/privacy/app-switches.ts";
 import { auditStatementIfWritten } from "../../domain/platform/audit.ts";
 import { recordConsent } from "../../domain/privacy/consents.ts";
 import { revokeCard } from "../../domain/referrals/referral-cards.ts";

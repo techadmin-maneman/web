@@ -83,7 +83,7 @@ const MovedSchema = z
     move_id: z.uuid(),
     client_notice: z.enum(CLIENT_NOTICES).openapi({
       description:
-        "messaged: the new window was queued to go on WhatsApp; call: the client has not agreed to WhatsApp about their visits, so ops call them, and a task waits until they say they have; unchanged: only the technician changed, so there was nothing to tell.",
+        "messaged: the new window was queued to go on WhatsApp; call: the client said no to WhatsApp about their visits, so ops call them, and a task waits until they say they have; unchanged: only the technician changed, so there was nothing to tell.",
     }),
   })
   .strict()
@@ -137,7 +137,7 @@ const ProposedSchema = z
     proposal_id: z.uuid(),
     client_notice: z.enum(["messaged", "call"]).openapi({
       description:
-        "messaged: the client was sent the proposal on WhatsApp; call: they have not agreed to WhatsApp about their " +
+        "messaged: the client was sent the proposal on WhatsApp; call: they said no to WhatsApp about their " +
         "visits, so ops call them, and they accept it in the app.",
     }),
   })

@@ -7,7 +7,7 @@ import {
   agreedOnCall,
   refusedBeforeKnown,
   refusedOnCall,
-  visitMessagesAgreed,
+  hearsOfTheVisit,
 } from "../../../src/domain/messages/said-on-a-call.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { timelineOf } from "../../../src/domain/timeline/timeline.ts";
@@ -234,8 +234,9 @@ describe("somebody erased or merged between the look and the write", () => {
     await env.DB.batch([...agreedOnCall(env.DB, { ...said, now: at(0) }), ...refusedOnCall(env.DB, said)]);
     expect(await words()).toEqual([[0, 1]]);
     expect(await env.DB.prepare("SELECT person_id FROM consents").first("person_id")).toBe(OTHER);
+    expect(await hearsOfTheVisit(env.DB, PERSON)).toBe(false);
     await aConsent(OTHER, { purpose: "whatsapp_visits", granted: 1, created_at: at(5).toISOString() });
-    expect(await visitMessagesAgreed(env.DB, PERSON)).toBe(true);
+    expect(await hearsOfTheVisit(env.DB, PERSON)).toBe(true);
   });
 
   it("is written nothing of a call that kept no no", async () => {

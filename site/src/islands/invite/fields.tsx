@@ -125,7 +125,7 @@ export function PersonFieldset(props: {
 }
 
 /** An agreement's box: its line, linking to its full notice, and a note after it, "Required" or "Optional". */
-export function AgreementBox(props: {
+function AgreementBox(props: {
   checked: boolean;
   label: NoticeWords;
   note: string;
