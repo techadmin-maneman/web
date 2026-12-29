@@ -65,6 +65,7 @@ const SCREENS: Readonly<Record<ScreenTab, ComponentType>> = {
   flows: lazyScreen(() => import("./flows/FlowsScreen.tsx").then((module) => module.FlowsScreen)),
   "kinds-of-call": lazyScreen(() => import("./call-kinds/KindsScreen.tsx").then((module) => module.KindsScreen)),
   library: lazyScreen(() => import("./library/LibraryScreen.tsx").then((module) => module.LibraryScreen)),
+  "call-rules": lazyScreen(() => import("./call-rules/CallRules.tsx").then((module) => module.CallRules)),
   staff: lazyScreen(() => import("./staff/StaffScreen.tsx").then((module) => module.StaffScreen)),
   roles: lazyScreen(() => import("./roles/Roles.tsx").then((module) => module.Roles)),
   "pay-grades": lazyScreen(() =>
@@ -132,6 +133,18 @@ function matchesOf(pages: readonly SettingsPage[], rules: readonly OpsSetting[],
             name,
             where: copy.ruleIn(SETTINGS_GROUP_NAMES[page.group], SETTINGS_PAGE_NAMES[page.tab]),
             to: `${flowPath(flow)}#${step}`,
+          })),
+      ),
+    ...pages
+      .filter((page) => page.tab === "call-rules")
+      .flatMap((page) =>
+        Object.entries(copy.callRules)
+          .filter(([, name]) => holds(name, typed))
+          .map(([key, name]) => ({
+            key,
+            name,
+            where: copy.ruleIn(SETTINGS_GROUP_NAMES[page.group], SETTINGS_PAGE_NAMES[page.tab]),
+            to: settingsPath(page.tab),
           })),
       ),
   ];
