@@ -10,7 +10,7 @@ import type { ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { useWaits } from "./icon-actions.ts";
-import { followLink } from "./router.tsx";
+import { back, followLink, go } from "./router.tsx";
 import { Spinner } from "./Spinner.tsx";
 import { useLate } from "./useLate.ts";
 import styles from "./icon-button.module.css";
@@ -36,6 +36,8 @@ type IconButtonProps = Omit<
   readonly size?: IconButtonSize;
   /** A page of the app it goes to. */
   readonly to?: string;
+  /** The way back: to the page they came from, or to `to` where they came from none. */
+  readonly goesBack?: boolean;
   /** Anywhere else it goes to. */
   readonly href?: string;
   /** Opened beside the app. */
@@ -57,6 +59,7 @@ export function IconButton({
   label,
   size = "md",
   to,
+  goesBack = false,
   href,
   newTab = false,
   count = 0,
@@ -98,7 +101,7 @@ export function IconButton({
           to === undefined
             ? undefined
             : (event) => {
-                followLink(event, to);
+                followLink(event, to, goesBack ? back : go);
               }
         }
       >

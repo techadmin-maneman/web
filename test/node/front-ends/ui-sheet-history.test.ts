@@ -76,8 +76,13 @@ async function settled(): Promise<void> {
 }
 
 async function load(path = "/visits/1"): Promise<SheetHistory & Router & Address> {
-  vi.resetModules();
   tab = standInWindow(path);
+  return readAgain();
+}
+
+/** The app read afresh in the same tab, as a reload does: its history stays, and nothing it drew. */
+async function readAgain(): Promise<SheetHistory & Router & Address> {
+  vi.resetModules();
   vi.stubGlobal("window", tab);
   vi.stubGlobal("PopStateEvent", class extends Event {});
   const router = await import("../../../packages/ui/router.tsx");
@@ -300,5 +305,152 @@ describe("a move to another page with a sheet", () => {
     const { go } = await load("/");
     go("/visits");
     expect(tab.paths()).toEqual(["/", "/visits"]);
+  });
+});
+
+describe("the arrow at a page’s head", () => {
+  it("steps back to the page they came from, whichever it is, and then on to the one before", async () => {
+    const { back, go } = await load("/");
+    go("/alerts");
+    go("/visits/1");
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/alerts"]);
+    back("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("goes to the parent, in the page’s place, where they came from none in the app", async () => {
+    const { back, wasRedirected } = await load();
+    back("/visits");
+    expect(tab.paths()).toEqual(["/visits"]);
+    expect(wasRedirected()).toBe(false);
+  });
+
+  it("answers the same after a reload, a redirect, and a sheet opened and closed", async () => {
+    const { go } = await load("/");
+    go("/payments");
+    const { enterSheet, redirect, back } = await readAgain();
+    redirect("/profile/payments");
+    enterSheet(() => undefined)();
+    await settled();
+    back("/profile");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("steps back once a sheet closing under it has gone", async () => {
+    const { back, enterSheet, go } = await load("/");
+    go("/visits/1");
+    const leave = enterSheet(() => undefined);
+    leave();
+    await Promise.resolve();
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("returns to the page a sheet was over, from the page the sheet opened", async () => {
+    const { back, enterSheet, go } = await load("/");
+    go("/visits/1");
+    enterSheet(() => undefined);
+    go("/visits/issues/new");
+    back("/visits/issues");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/visits/1"]);
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("still knows what is beneath it, put in place of an open sheet’s entry", async () => {
+    const { back, enterSheet, go, redirect } = await load("/");
+    go("/visits/1");
+    enterSheet(() => undefined);
+    redirect("/visits/issues/new");
+    back("/visits/issues");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/visits/1"]);
+  });
+
+  it("steps off what a sheet left when the page was read again with it open", async () => {
+    const { enterSheet, go } = await load("/");
+    go("/visits/1");
+    enterSheet(() => undefined);
+    const { back } = await readAgain();
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("leaves no second entry beneath the parent, read again so on a page a link opened", async () => {
+    const { enterSheet } = await load();
+    enterSheet(() => undefined);
+    const { back } = await readAgain();
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/visits"]);
+  });
+
+  it("steps off the lower of two sheets, on the page Back came to from one the upper opened", async () => {
+    const { back, enterSheet, go } = await load("/");
+    go("/visits/1");
+    const [leaveLower, leaveUpper] = [enterSheet(() => undefined), enterSheet(() => undefined)];
+    go("/profile");
+    leaveUpper();
+    leaveLower();
+    back("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/visits/1", "/visits/1"]);
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("takes one step for two quick presses, and another for a press after it has landed", async () => {
+    const { back, go } = await load("/");
+    for (const path of ["/visits", "/visits/1", "/profile"]) go(path);
+    back("/");
+    back("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/visits", "/visits/1"]);
+    back("/visits");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/visits"]);
+  });
+
+  it("reads an entry with no number, or one that is none, as opened from outside", async () => {
+    for (const state of [null, { depth: 0 }, { depth: "2" }, { depth: 1.5 }]) {
+      const { back } = await load("/");
+      tab.history.pushState(state, "", "/visits/1");
+      back("/visits");
+      await settled();
+      expect(tab.paths()).toEqual(["/", "/visits"]);
+    }
+  });
+});
+
+describe("a form that is done with", () => {
+  it("steps back to the page it is left for, where that is the one beneath", async () => {
+    const { go, leaveFor } = await load("/");
+    go("/questions");
+    leaveFor("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
+  });
+
+  it("gives its place to that page, opened from another or from a link", async () => {
+    const { go, leaveFor } = await load("/");
+    go("/alerts");
+    go("/questions");
+    leaveFor("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/", "/alerts", "/"]);
+
+    const opened = await load("/questions");
+    opened.leaveFor("/");
+    await settled();
+    expect(tab.paths()).toEqual(["/"]);
   });
 });

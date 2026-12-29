@@ -35,7 +35,7 @@ export function ScreenHead(props: {
   readonly title: string;
   /** Beneath the title, where it does not say enough. */
   readonly line?: ReactNode;
-  /** What Back does, or the page it goes to; none on a tab's own page. */
+  /** What Back does, or the page it goes to where they came from none; none on a tab's own page. */
   readonly back?: (() => void) | string | undefined;
   /** Back's name, where the app is not in English. */
   readonly backLabel?: string;
@@ -58,7 +58,7 @@ export function ScreenHead(props: {
             d={ICONS.back}
             label={props.backLabel ?? DISMISS.back}
             data-leaves=""
-            {...(typeof back === "string" ? { to: back } : { onClick: back })}
+            {...(typeof back === "string" ? { to: back, goesBack: true } : { onClick: back })}
           />
         )}
         <span className={typeLook("card", styles.small)} aria-hidden="true" data-cut-end="">
