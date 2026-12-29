@@ -172,8 +172,9 @@ const current = (href: string) => {
   }
   .signin {
     --link-quiet: var(--site-navy);
-
-    padding: 0 var(--sp-4);
+  }
+  .signin :global(a) {
+    padding-inline: var(--sp-4);
   }
   .signin :global(.person) {
     width: var(--sp-20);
