@@ -1,5 +1,5 @@
 // What a client hears of a visit staff booked for them, by both paths: booked at once, and by a payment link
-// (docs/decisions/0478-told-of-their-own-visit.md). They were never asked about WhatsApp. NOW is Monday 21 September
+// (docs/decisions/0479-told-of-their-own-visit.md). They were never asked about WhatsApp. NOW is Monday 21 September
 // 2026, 12 noon in India; every name, number and price is made up.
 
 import { env } from "cloudflare:workers";

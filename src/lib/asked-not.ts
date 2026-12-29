@@ -51,7 +51,7 @@ const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_st
 
 /**
  * That the person whose ID `person` is said no to messages about their own visits: the one rule for whether such a message
- * goes (docs/decisions/0478-told-of-their-own-visit.md). Their latest word decides; where they never gave one, an ask not to
+ * goes (docs/decisions/0479-told-of-their-own-visit.md). Their latest word decides; where they never gave one, an ask not to
  * be contacted or a stop does.
  */
 export const saidNoToVisitsSql = (person: string): string =>

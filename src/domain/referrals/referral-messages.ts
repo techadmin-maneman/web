@@ -65,8 +65,8 @@ export async function composeFriendFitted(
 /**
  * The friend's message: the invite's credits are theirs, and until when, a client's invite or a partner's
  * (docs/decisions/0123-partner-referral-channels.md). It does not name the referrer, whose
- * name the invite itself shows only with their consent. Sent with the friend's consent to WhatsApp
- * about visits, which the landing's consultation line records; the credits are service visits.
+ * name the invite itself shows only with their consent. Sent unless the friend said no to messages about their visits;
+ * the credits are service visits.
  */
 export async function composeFriendCredited(
   db: D1Database,
@@ -97,8 +97,8 @@ export async function composeFriendCredited(
 }
 
 /**
- * A rejected grant, told to each side without ops' reason, which stays with the decision. The friend's goes with
- * their consent to WhatsApp about visits. The referrer's, like the message of a fit, needs none of its own: the
+ * A rejected grant, told to each side without ops' reason, which stays with the decision. The friend's goes
+ * unless they said no to messages about their visits. The referrer's, like the message of a fit, needs none of its own: the
  * referrer is told (ADR 0025, "The messages people are owed").
  */
 export async function composeReferralRejected(

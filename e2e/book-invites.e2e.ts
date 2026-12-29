@@ -121,7 +121,7 @@ test("a pincode we do not serve lists the number kept, with one box to tick", as
   await expect(page.getByLabel(siteCopy.tryOn.gate.name, { exact: true })).toHaveCount(0);
 
   await page.getByText(referralCopy.referral.waitlist.contactConsent.says).click();
-  // Joining is itself the yes to be told of the launch (docs/decisions/0478-told-of-their-own-visit.md).
+  // Joining is itself the yes to be told of the launch (docs/decisions/0479-told-of-their-own-visit.md).
   await expect(page.getByRole("checkbox")).toHaveCount(1);
   await page.getByRole("button", { name: referralCopy.referral.waitlist.submit }).click();
 

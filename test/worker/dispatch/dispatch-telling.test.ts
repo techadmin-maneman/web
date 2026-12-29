@@ -84,7 +84,7 @@ const untoldTasks = async () => {
 };
 
 // Every client is messaged but one who said no to WhatsApp about their visits, whom ops call
-// (docs/decisions/0478-told-of-their-own-visit.md).
+// (docs/decisions/0479-told-of-their-own-visit.md).
 describe("telling the client of a move", () => {
   beforeEach(async () => {
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });

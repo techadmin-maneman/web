@@ -1,6 +1,6 @@
 # 0115. A move to another day waits for the client
 
-- Status: accepted. Amended 29 December 2026 by [0478](0478-told-of-their-own-visit.md): point 5: a client is asked on WhatsApp unless they have said no.
+- Status: accepted. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): point 5: a client is asked on WhatsApp unless they have said no.
 - Date: 2026-10-11
 - Topic: Booking and visits
 - Amends [0047](0047-visit-messages.md): a move ops make to another day is asked of the client, not told

@@ -1,5 +1,5 @@
 // The one rule for a message about a client's own visit, booking or order
-// (docs/decisions/0478-told-of-their-own-visit.md): it goes unless they have said no. A no is a yes taken back, a no said to
+// (docs/decisions/0479-told-of-their-own-visit.md): it goes unless they have said no. A no is a yes taken back, a no said to
 // us, a STOP, or an ask not to be contacted (saidNoToVisitsSql, ../../lib/asked-not.ts); no answer is not one. Whatever sends,
 // skips or shows such a message asks one of the two.
 

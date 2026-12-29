@@ -1,4 +1,4 @@
-// The one rule for a message about a client's own visit (docs/decisions/0478-told-of-their-own-visit.md): it goes unless
+// The one rule for a message about a client's own visit (docs/decisions/0479-told-of-their-own-visit.md): it goes unless
 // they said no. Everyone is made up.
 
 import { env } from "cloudflare:workers";

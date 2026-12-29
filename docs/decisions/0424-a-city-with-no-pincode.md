@@ -1,6 +1,6 @@
 # 0424. A person's city, and a place on the waitlist with no pincode
 
-- Status: accepted, on the owner's approval of the drawn screens, 20 December 2026. Amended 29 December 2026 by [0478](0478-told-of-their-own-visit.md): points 3, 4 and 6: they hear of a launch unless they have said no.
+- Status: accepted, on the owner's approval of the drawn screens, 20 December 2026. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): points 3, 4 and 6: they hear of a launch unless they have said no.
 - Date: 2026-12-20
 - Topic: The ops console
 - Amends [0413](0413-leads-for-growth.md): the city staff set is any city in India, and is set on the person's page alone

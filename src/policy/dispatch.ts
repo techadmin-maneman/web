@@ -93,7 +93,7 @@ export type MoveRefusal =
 /**
  * How the client hears of a move ops made. The rule above ends "messages the
  * client with the new window"; a WhatsApp message about a visit goes to every
- * client but one who said no to them (docs/decisions/0478-told-of-their-own-visit.md),
+ * client but one who said no to them (docs/decisions/0479-told-of-their-own-visit.md),
  * who is called by ops, and the call waits on the Tasks board until ops say it was
  * made (docs/decisions/0069-dispatch-under-concurrency.md).
  *

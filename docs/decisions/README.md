@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0479. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0480. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 and 0478 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -350,7 +350,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0473](0473-free-times-on-a-call.md) A call can be offered the free times for a demo
 - [0475](0475-a-demo-booked-on-a-call.md) A demo booked on a call
 - [0476](0476-a-visit-moved-on-a-call.md) A visit moved on a call
-- [0478](0478-told-of-their-own-visit.md) A client is told about their own visit unless they have said no
+- [0479](0479-told-of-their-own-visit.md) A client is told about their own visit unless they have said no
 
 ### Referrals
 
@@ -535,7 +535,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0022](0022-site-departures-from-v2.md) | Where the site departs from v2 or the front-end prompt | 2026-09-22 | accepted | [0073](0073-prices-from-the-price-book.md), [0103](0103-the-home-pages-first-copy-round.md), [0104](0104-the-try-ons-look-on-whatsapp-only.md), [0409](0409-the-new-logo.md) |
 | [0023](0023-launch-hardening.md) | Launch hardening: headers, analytics, budgets | 2026-09-22 | accepted | [0206](0206-trusted-types-and-a-nonce-per-page.md), [0281](0281-the-consoles-first-load-counts-today.md), [0284](0284-the-first-screen-and-the-precache.md), [0286](0286-the-icons-are-the-mark.md) |
 | [0024](0024-the-browsers-own-look.md) | The browser's own look: an optional gate, and a look shown again | 2026-09-22 | accepted, on the owner's review of 22 September 2026 | [0104](0104-the-try-ons-look-on-whatsapp-only.md) |
-| [0025](0025-phase-2-conflicts-register.md) | Phase 2: the conflicts register | 2026-09-22 | accepted, and kept up to date | [0200](0200-staging-tenants-of-its-own.md), [0333](0333-the-last-screens-as-drawn.md), [0478](0478-told-of-their-own-visit.md) |
+| [0025](0025-phase-2-conflicts-register.md) | Phase 2: the conflicts register | 2026-09-22 | accepted, and kept up to date | [0200](0200-staging-tenants-of-its-own.md), [0333](0333-the-last-screens-as-drawn.md), [0479](0479-told-of-their-own-visit.md) |
 | [0026](0026-hosts-and-surfaces.md) | Hosts and surfaces | 2026-09-22 | accepted |  |
 | [0027](0027-referral-landing.md) | The referral landing: a Worker beside the site's assets | 2026-09-22 | accepted | [0073](0073-prices-from-the-price-book.md) |
 | [0028](0028-photographs-from-the-app.md) | Photographs from the technician app | 2026-09-23 | accepted | [0093](0093-the-storage-meter.md), [0246](0246-closed-and-sent-back.md) |
@@ -558,7 +558,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0045](0045-self-serve-booking.md) | Self-serve booking and prepayment | 2026-09-22 | accepted | [0068](0068-a-paid-hold-is-kept.md), [0079](0079-an-address-before-a-slot.md), [0086](0086-the-next-visit-is-offered.md), [0100](0100-a-refund-is-made-once.md), [0209](0209-paid-at-the-visit-by-upi.md) |
 | [0046](0046-moving-and-cancelling.md) | Moving and cancelling a visit | 2026-09-22 | accepted | [0068](0068-a-paid-hold-is-kept.md), [0096](0096-a-no-shows-charge-and-its-dispute.md) |
 | [0047](0047-visit-messages.md) | Messages about a client's visits | 2026-09-22 | accepted | [0074](0074-hand-offs-and-messages.md), [0115](0115-a-move-to-another-day-waits-for-the-client.md), [0439](0439-the-flow-engine.md) |
-| [0048](0048-referrals.md) | Referrals and the waitlist | 2026-09-22 | accepted | [0060](0060-an-invited-friend-reaches-ops-and-the-crm.md), [0071](0071-what-ops-see-before-a-setting-changes.md), [0074](0074-hand-offs-and-messages.md), [0080](0080-consents-given-by-booking.md), [0089](0089-an-invite-is-not-lost.md), [0107](0107-referral-rewards-in-the-console.md), [0218](0218-refer-opens-at-the-first-consultation.md), [0424](0424-a-city-with-no-pincode.md), [0478](0478-told-of-their-own-visit.md) |
+| [0048](0048-referrals.md) | Referrals and the waitlist | 2026-09-22 | accepted | [0060](0060-an-invited-friend-reaches-ops-and-the-crm.md), [0071](0071-what-ops-see-before-a-setting-changes.md), [0074](0074-hand-offs-and-messages.md), [0080](0080-consents-given-by-booking.md), [0089](0089-an-invite-is-not-lost.md), [0107](0107-referral-rewards-in-the-console.md), [0218](0218-refer-opens-at-the-first-consultation.md), [0424](0424-a-city-with-no-pincode.md), [0479](0479-told-of-their-own-visit.md) |
 | [0049](0049-dpdp.md) | DPDP readiness | 2026-09-22 | accepted | [0066](0066-erasure-all-or-nothing.md), [0074](0074-hand-offs-and-messages.md), [0094](0094-where-a-consent-was-given.md), [0219](0219-one-line-consents.md) |
 | [0050](0050-crm-in-the-real-org.md) | The CRM moves to the real Zoho org | 2026-09-22 | accepted | [0059](0059-a-clients-history.md), [0070](0070-vendor-correctness.md) |
 | [0051](0051-booking-from-the-site.md) | Booking from the site is the landing's booking | 2026-09-23 | accepted | [0060](0060-an-invited-friend-reaches-ops-and-the-crm.md), [0081](0081-the-site-takes-the-address.md), [0086](0086-the-next-visit-is-offered.md), [0089](0089-an-invite-is-not-lost.md), [0116](0116-book-asks-for-the-name-and-number-first.md) |
@@ -602,7 +602,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0089](0089-an-invite-is-not-lost.md) | An invite is not lost when the friend books away from its page | 2026-09-28 | accepted |  |
 | [0092](0092-task-owners.md) | Whose each task is, a visit ops close without a follow-up, and an address given to ops | 2026-09-28 | accepted | [0282](0282-tasks-chosen-together.md) |
 | [0093](0093-the-storage-meter.md) | The storage meter, the photograph upload limit, and thumbnails made on the phone | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0194](0194-the-build-on-workers-paid.md) |
-| [0094](0094-where-a-consent-was-given.md) | Where a consent was given, and an erasure blanks a check-in's coordinates | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md), [0478](0478-told-of-their-own-visit.md) |
+| [0094](0094-where-a-consent-was-given.md) | Where a consent was given, and an erasure blanks a check-in's coordinates | 2026-09-28 | accepted, on the owner's rulings of 27 September 2026 | [0376](0376-booking-inside-whatsapp.md), [0379](0379-the-try-on-inside-whatsapp.md), [0479](0479-told-of-their-own-visit.md) |
 | [0095](0095-a-booking-fsm-refuses-is-held.md) | A booking FSM refuses is held, not refunded | 2026-09-29 | superseded by 0110 on 4 October 2026: no booking waits on FSM, so none is held for ops | [0100](0100-a-refund-is-made-once.md), [0110](0110-field-work-without-fsm.md) |
 | [0096](0096-a-no-shows-charge-and-its-dispute.md) | A no-show's charge and its dispute, and the free change a visit ops moved keeps | 2026-09-29 | accepted, on the owner's rulings of 27 September 2026 | [0100](0100-a-refund-is-made-once.md) |
 | [0097](0097-staging-logins-open-reminders-fenced.md) | Staging logins open, reminders fenced | 2026-09-30 | accepted |  |
@@ -931,7 +931,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0421](0421-one-campaign-link-a-person.md) | One campaign link a person, and ops' tag over it | 2026-12-20 | accepted, on the owner's approval of 20 December 2026 |  |
 | [0422](0422-one-profile-one-timeline.md) | One profile a person, and their Timeline first | 2026-12-20 | accepted, on the owner's yes of 20 December 2026 |  |
 | [0423](0423-cohorts-by-the-day-they-joined.md) | Cohorts by the day people joined, and where each stands | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
-| [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 | [0478](0478-told-of-their-own-visit.md) |
+| [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 | [0479](0479-told-of-their-own-visit.md) |
 | [0425](0425-clients-who-wear-their-own-hair-patch.md) | Clients who wear their own hair patch | 2026-12-20 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0426](0426-the-marketing-page.md) | The Marketing page, and the site's visits from GA4 | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 | [0428](0428-where-books-stands-and-why.md) |
@@ -953,7 +953,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0443](0443-messages-and-calls-ops-write.md) | Ops write messages and calls of their own, and the server holds each to its consent | 2026-12-23 | accepted | [0444](0444-ops-change-the-flows.md), [0461](0461-what-a-call-is-told.md) |
 | [0444](0444-ops-change-the-flows.md) | Ops change the flows | 2026-12-23 | accepted | [0445](0445-what-starts-a-flow.md), [0448](0448-messages-and-calls-added-to-a-flow.md), [0449](0449-ops-make-flows.md) |
 | [0445](0445-what-starts-a-flow.md) | What starts a flow, and who it is for | 2026-12-23 | accepted | [0449](0449-ops-make-flows.md) |
-| [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted | [0461](0461-what-a-call-is-told.md), [0478](0478-told-of-their-own-visit.md) |
+| [0446](0446-who-may-be-called.md) | Who our assistant may call | 2026-12-24 | accepted | [0461](0461-what-a-call-is-told.md), [0479](0479-told-of-their-own-visit.md) |
 | [0448](0448-messages-and-calls-added-to-a-flow.md) | Ops add a message or a call of their own to a flow | 2026-12-24 | accepted |  |
 | [0449](0449-ops-make-flows.md) | Ops make flows of their own | 2026-12-24 | accepted |  |
 | [0450](0450-one-design-standard.md) | One design standard | 2026-12-24 | accepted |  |
@@ -981,4 +981,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0475](0475-a-demo-booked-on-a-call.md) | A demo booked on a call | 2026-12-28 | accepted |  |
 | [0476](0476-a-visit-moved-on-a-call.md) | A visit moved on a call | 2026-12-28 | accepted |  |
 | [0477](0477-a-value-changes-in-a-step-with-undo.md) | A value changes in a step, with Undo | 2026-12-28 | accepted |  |
-| [0478](0478-told-of-their-own-visit.md) | A client is told about their own visit unless they have said no | 2026-12-29 | accepted, on the owner's ruling of 29 December 2026 |  |
+| [0479](0479-told-of-their-own-visit.md) | A client is told about their own visit unless they have said no | 2026-12-29 | accepted, on the owner's ruling of 29 December 2026 |  |

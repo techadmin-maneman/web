@@ -7,7 +7,7 @@ import { hearsOfTheirOwn } from "./own-visit-messages.ts";
 
 /**
  * What the app's switches show: a WhatsApp one is on, with no date, for whoever is messaged without having answered it
- * (docs/decisions/0478-told-of-their-own-visit.md), so that one tap stops it.
+ * (docs/decisions/0479-told-of-their-own-visit.md), so that one tap stops it.
  */
 export async function consentsOf(db: D1Database, personId: string): Promise<ConsentState[]> {
   const [records, whatsapp_visits, whatsapp_launches] = await Promise.all([

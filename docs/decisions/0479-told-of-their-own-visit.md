@@ -1,4 +1,4 @@
-# 0478. A client is told about their own visit unless they have said no
+# 0479. A client is told about their own visit unless they have said no
 
 - Status: accepted, on the owner's ruling of 29 December 2026
 - Date: 2026-12-29
@@ -40,6 +40,7 @@ about moves the client could have read, and a technician could not say they were
    (`launch_alert`), never as a yes to launches, which would open offers and reviews too. A no to launches still stops it.
 9. **Somebody whose city staff set hears of its launch**, once, unless they said no (`hearsOfCityLaunchSql`). Left out is
    somebody of whom we have only a number typed on the waitlist's form, never proved, with its launch box left empty.
+   So is a number that staff, or a call of ours, found to be somebody else's, unless they agreed to news of launches.
    Their record is kept no longer for it.
 10. **A flow calls somebody we have already spoken to** without asking Growth: a call to us of theirs that was answered,
     made from the number their record had then and has now (`calls.on_their_number`, migration 0344). It is not proof of the
