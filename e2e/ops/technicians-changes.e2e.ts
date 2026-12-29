@@ -31,6 +31,7 @@ import { IMRAN, READ_ROSTER, READ_WORK, detailsOf, backToRoster, pageOf } from "
 import { shortDate } from "../../packages/web-kit/dates.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { drawerNamed } from "./form-drawer.ts";
+import { spokenOn } from "./spoken.ts";
 
 // ---- Adding, changing and switching off a technician ---------------------------------------------------------
 
@@ -89,7 +90,7 @@ test("adds a technician, whose number signs in at once", async ({ page }) => {
     fits_trained: false,
   });
   await expect(form).toBeHidden();
-  await expect(page.getByRole("status")).toContainText(opsCopy.technicians.add.added("Naveen Rao"));
+  await expect(spokenOn(page)).toContainText(opsCopy.technicians.add.added("Naveen Rao"));
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -308,7 +309,7 @@ test("switches a technician off only once asked, and lists the visits they no lo
 
   // The drawer shuts once switched, and the page says what went back on the board.
   await expect(main).toBeHidden();
-  const returned = page.getByRole("main").getByRole("status");
+  const returned = spokenOn(page.getByRole("main"));
   await expect(returned).toContainText(opsCopy.technicians.switchOff.returned(2));
   await expect(returned).toContainText("Fri 24 Sep, 10:00 am · Rohit Malhotra");
   await expect(returned).toContainText(opsCopy.technicians.switchOff.noClient);

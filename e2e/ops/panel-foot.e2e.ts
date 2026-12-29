@@ -12,6 +12,7 @@ import { DEMO_BOOKING, TRIES } from "./fixtures/call-kinds.ts";
 import { GOOD_CALL, LOW_CALL, UNSCORED_CALL, WAITING, type Reviewed } from "./fixtures/calls.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { allBut, signedInLocally } from "./fixtures/whoami.ts";
+import { spokenOn } from "./spoken.ts";
 
 const { page: copy } = calls;
 const [DESK, PHONE] = [1440, 390];
@@ -103,7 +104,7 @@ for (const { name, widths, path, panel, answers } of ENDS)
         const its = page.getByRole("region", { name: panel, exact: true });
         await expect(its).toBeVisible();
         // A panel may read what it holds after the page is in: its shape while it waits is not what it ends in.
-        await expect(its.getByRole("status")).toHaveCount(0);
+        await expect(spokenOn(its)).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
         const folds = its.locator("details");
         for (const isOpen of (await folds.count()) === 0 ? [false] : [false, true]) {

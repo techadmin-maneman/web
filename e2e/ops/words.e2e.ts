@@ -8,6 +8,7 @@ import { CLOSE, EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { words as copy } from "../../apps/ops/src/content/words.ts";
 import { givesAway, hairSystems } from "../../site/src/content/hair-systems.ts";
 import { drawerNamed, saidSaved } from "./form-drawer.ts";
+import { spokenOn } from "./spoken.ts";
 
 type Word = OpsReply<"/api/words">["words"][number];
 
@@ -236,6 +237,6 @@ test("publishes the site’s changed words once confirmed", async ({ page }) => 
   await expect(page.getByText(copy.publish.changed(1))).toBeVisible();
   expect(published).toBe(false);
   await page.getByRole("button", { name: review.send, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.publish.done);
+  await expect(spokenOn(page)).toHaveText(copy.publish.done);
   expect(published).toBe(true);
 });

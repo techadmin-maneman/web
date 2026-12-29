@@ -16,6 +16,7 @@ import { DISMISS } from "../../packages/ui/words.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { chooseDays, daysButton } from "./period.ts";
 import { trackHolds } from "../tracks.ts";
+import { spokenOn } from "./spoken.ts";
 
 const LOAN = {
   id: "pl-1",
@@ -210,7 +211,7 @@ test("puts the lines for one place together, and approves them all at the quanti
   await expect(all).toBeFocused();
   await all.click();
   await check.getByRole("button", { name: review.send }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.group.approved(2));
+  await expect(spokenOn(page)).toHaveText(copy.group.approved(2));
   expect(approving).toEqual(["/api/supply-plan/lines/pl-1/approve", "/api/supply-plan/lines/pl-3/approve"]);
   await expect(page.locator("#content")).toBeFocused();
 });
