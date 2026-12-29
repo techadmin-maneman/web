@@ -13,14 +13,17 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { IconButton } from "@maneman/ui/IconButton";
 
 import { rupees } from "@maneman/web-kit/money";
+import { sayKept } from "@maneman/ui/one-undo";
+import { SAID } from "@maneman/ui/words";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
-import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
+import { api, type ClientRecord, type ClientVisit, type VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
 import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./clients.module.css";
 import styles from "./visit-code.module.css";
@@ -52,7 +55,7 @@ interface OnVisit {
 }
 
 /** A visit's code with the way to take it off beside it, or the one the client asked for; nothing where there is none. */
-export function CodeLines({ visit, onCode }: OnVisit) {
+export function CodeLines({ visit, personId, onCode }: OnVisit & { readonly personId: string }) {
   const { discount_code: code } = visit;
   const [failure, setFailure] = useState<string | null>(null);
   const [removing, once] = useOneAtATime();
@@ -67,9 +70,27 @@ export function CodeLines({ visit, onCode }: OnVisit) {
   const remove = () =>
     once(async () => {
       setFailure(null);
+      const gone = sayKept(code.code, SAID.removed);
       const answer = await clientsApi.removeVisitCode(visit.id);
-      if (answer.ok) onCode(visit.id, null);
-      else setFailure(said(answer.code));
+      if (!answer.ok) {
+        setFailure(said(answer.code));
+        return;
+      }
+      onCode(visit.id, null);
+      const use = answer.body?.use;
+      const isIn = ({ visits }: { readonly visits: Visits }) =>
+        [...visits.upcoming, ...visits.past].some(
+          (each) => each.id === visit.id && each.discount_code?.code === code.code,
+        );
+      gone(
+        use === undefined
+          ? null
+          : undoOf(
+              () => clientsApi.restoreVisitCode(visit.id, use),
+              () => api.client(personId),
+              isIn,
+            ),
+      );
     });
   const off = code.amount_off === null ? null : rupees(code.amount_off);
   return (

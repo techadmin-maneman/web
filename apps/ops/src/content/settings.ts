@@ -213,10 +213,6 @@ export const settings = {
     switching: {
       open: "Switch off",
       label: (code: string) => keptWhole(`Switch off ${code}`),
-      warning: (code: string, uses: number) =>
-        keptWhole(`Switch off ${code}? It can’t be used again.${uses === 0 ? "" : ` ${bookingsKeep(uses)} it.`}`),
-      confirm: "Switch off",
-      sending: "Switching off…",
     },
     /** Several codes chosen in the list, switched off together. */
     switchingSeveral: {

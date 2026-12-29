@@ -15,6 +15,7 @@ import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
+import { sayKept } from "@maneman/ui/one-undo";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { isRefused, useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -25,6 +26,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { staffNotes } from "../content/client-notes.ts";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
 import { staffName } from "../lib/who.ts";
 import { typeLook } from "@maneman/ui/type";
 import form from "@maneman/ui/forms.module.css";
@@ -135,13 +137,20 @@ function useTakeOff(clientId: string, onNotes: (notes: readonly Note[]) => void)
   const [refused, setRefused] = useState<{ readonly note: Note; readonly said: string } | null>(null);
   const takeOff = async (note: Note) => {
     setRefused(null);
+    const gone = sayKept(firstWords(note.body), SAID.removed);
     const answer = await clientsApi.takeOffStaffNote(clientId, note.id);
     if (!answer.ok) {
       setRefused({ note, said: errorText(copy.errors, answer) });
       return;
     }
     onNotes(answer.body.notes);
-    say({ words: SAID.removed });
+    gone(
+      undoOf(
+        () => clientsApi.restoreStaffNote(clientId, note.id),
+        () => clientsApi.staffNotes(clientId),
+        ({ notes }) => notes.some(({ id }) => id === note.id),
+      ),
+    );
   };
   return {
     takeOff,

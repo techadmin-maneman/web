@@ -13,12 +13,14 @@ import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
+import { sayKept } from "@maneman/ui/one-undo";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useRef, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
@@ -178,9 +180,13 @@ function RemoveEvent({ event, mayRemove, onRemoved }: Taken & { readonly event: 
   const remove = () =>
     once(async () => {
       setFailure(null);
+      const gone = sayKept(event.name, copy.removed);
       const answer = await supplyPlanApi.removeDemandEvent(event.id);
-      if (answer.ok) onRemoved(answer.body);
-      else setFailure({ code: answer.code, fields: answer.fields });
+      if (answer.ok) {
+        onRemoved(answer.body);
+        const isIn = ({ events }: Calendar) => events.some(({ id }) => id === event.id);
+        gone(undoOf(() => supplyPlanApi.restoreDemandEvent(event.id), supplyPlanApi.demandEvents, isIn));
+      } else setFailure({ code: answer.code, fields: answer.fields });
     });
   return (
     <>
@@ -267,7 +273,7 @@ export function EventsPanel(props: {
   // Its row goes, the button with it: the keyboard goes on to the title.
   const removed = (calendar: Calendar) => {
     onCalendar(calendar);
-    say(copy.removed);
+    say(null);
     goOnFrom(() => heading.current);
   };
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");

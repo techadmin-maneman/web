@@ -10,7 +10,6 @@ import { glanceFigure, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./
 import {
   changedBy,
   CLIENT,
-  empty,
   fails,
   json,
   keeping,
@@ -205,7 +204,11 @@ test("shows a visit's discount code as next read, after one was taken off here",
         ],
       },
     }) satisfies OpsReply<"/api/clients/{id}">;
-  const record = changedBy(withCode("WEDDNG25"), withCode("DIWALI26"), empty());
+  const record = changedBy(
+    withCode("WEDDNG25"),
+    withCode("DIWALI26"),
+    json({ use: "5c000000-0000-4000-8000-000000000001" }),
+  );
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: record.read,
     [`POST /api/visits/${coming.id}/discount-code/remove`]: record.write,
@@ -239,9 +242,12 @@ test("shows each of two codes taken off, the record read again between the two a
     [READ_RECORD]: (route) => ((reads += 1) > 2 ? fails(503, "unavailable") : record.read)(route),
     [`POST /api/visits/${visit(5, null).id}/discount-code/remove`]: async (route: Route) => {
       await expect.poll(() => reads).toBe(2);
-      await record.to(withCodes(null, null), empty())(route);
+      await record.to(withCodes(null, null), json({ use: "5c000000-0000-4000-8000-000000000001" }))(route);
     },
-    [`POST /api/visits/${visit(6, null).id}/discount-code/remove`]: record.to(withCodes("WEDDNG25", null), empty()),
+    [`POST /api/visits/${visit(6, null).id}/discount-code/remove`]: record.to(
+      withCodes("WEDDNG25", null),
+      json({ use: "5c000000-0000-4000-8000-000000000001" }),
+    ),
   });
   const takeOff = (row: Locator) => row.getByRole("button", { name: /^Take the discount code off/ }).click();
   const [first, second] = [visitRow(page, "25 Sep"), visitRow(page, "26 Sep")];

@@ -6,7 +6,7 @@ import { open, posted } from "./settings-fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
-import { askedIn, tables } from "../../packages/ui/words.ts";
+import { askedIn, SAID, tables } from "../../packages/ui/words.ts";
 import { spokenOn } from "./spoken.ts";
 
 // Discount codes (docs/decisions/0108-discount-codes.md), which no board draws. A row opens its code's record, where
@@ -372,17 +372,26 @@ test.describe("the discount codes", () => {
     await expect(form.getByRole("list", { name: copy.summary })).toBeVisible();
   });
 
-  test("switches a code off only once ops have read what it leaves on record", async ({ page }) => {
+  test("switches a code off with one press, and back on with Undo", async ({ page }) => {
     const [wedding] = DISCOUNT_CODES.codes;
     if (wedding === undefined) throw new Error("the fixture has no code");
-    const off = `POST /api/discount-codes/${wedding.id}/off` as const;
-    await open(page, "/settings/discount-codes", { [off]: empty() });
+    const only = { ...DISCOUNT_CODES, codes: [wedding] };
+    const off = { ...wedding, switched_off: { by: "owner@maneman.in", at: "2027-09-10T06:00:00.000Z" } };
+    const codes = keeping(only);
+    await open(page, "/settings/discount-codes", {
+      "GET /api/discount-codes": codes.read,
+      [`POST /api/discount-codes/${wedding.id}/off`]: codes.to({ ...only, codes: [off] }, empty()),
+      [`POST /api/discount-codes/${wedding.id}/on`]: codes.to(only, empty()),
+    });
     const record = await recordOf(page, "WEDDNG25");
     await record.getByRole("button", { name: copy.switching.label("WEDDNG25") }).click();
-    await expect(record).toContainText("It can’t be used again. 3 bookings keep it.");
-    const request = posted(page, `/api/discount-codes/${wedding.id}/off`);
-    await record.getByRole("button", { name: copy.switching.confirm, exact: true }).click();
-    await request;
+    await expect(record).toBeHidden();
+    await expect(row(page, "WEDDNG25")).toBeHidden();
+    const said = page.locator("[data-messages]");
+    await expect(said).toContainText(copy.switchedOff);
+    await said.getByRole("button", { name: SAID.undo }).click();
+    await expect(row(page, "WEDDNG25")).toBeVisible();
+    await expect(said.getByRole("button", { name: SAID.undo })).toHaveCount(0);
   });
 
   // The list read again after a change stood over every read after it, until the page was left.
@@ -406,7 +415,6 @@ test.describe("the discount codes", () => {
     });
     const record = await recordOf(page, "WEDDNG25");
     await record.getByRole("button", { name: copy.switching.label("WEDDNG25") }).click();
-    await record.getByRole("button", { name: copy.switching.confirm, exact: true }).click();
     await expect(record).toBeHidden();
     await expect(row(page, "DIWALI26")).toBeVisible();
   });
