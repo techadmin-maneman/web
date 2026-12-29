@@ -9967,6 +9967,32 @@
    "added": "2026-12-29",
    "ref": "test/dom/ui-row-press.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M828",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words beside buttons that stand over a card's corner are measured against them at 390 and 320 px, at 100% and 130% text, with the longest figures they can hold: the words end before the buttons begin",
+   "source": "PR 85a round 2",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/cohort-card.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M829",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a mark that reaches past its own column is tried on a column in the middle and on the last but one, whose neighbour is held in place at a height of its own",
+   "source": "PR 85a round 2",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/table-heads.e2e.ts",
+   "automate": "test"
   }
  ]
 }

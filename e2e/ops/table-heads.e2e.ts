@@ -9,6 +9,7 @@ import { supplyPlan } from "../../apps/ops/src/content/supply-plan.ts";
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./fixtures.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
+import { CONSUMABLES } from "./fixtures/stock.ts";
 import { open as openStock } from "./stock-fixtures.ts";
 
 const LISTED = {
@@ -118,16 +119,19 @@ test("holds the heads and the sideways bar of a wider table in its own box", asy
 
 test("shows the whole arrow of the order a head would give, over the head beside it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
-  await openStock(page);
-  const sort = page.getByRole("columnheader", { name: stock.onHand, exact: true }).getByRole("button");
-  await sort.hover();
-  // The arrow's far end is past its own head's edge: what is on top there is the button it belongs to.
-  const over = await sort.evaluate((button) => {
-    const { right, top, bottom } = button.getBoundingClientRect();
-    const edge = button.closest("th")?.getBoundingClientRect().right ?? 0;
-    return document.elementFromPoint(edge + 2, (top + bottom) / 2) === button && edge > right;
-  });
-  expect(over).toBe(true);
+  await openStock(page, { "GET /api/consumables": json(CONSUMABLES) });
+  // One in the middle, and the last but one, beside the head of the rows' buttons.
+  for (const name of [stock.onHand, stock.columns.value]) {
+    const sort = page.getByRole("columnheader", { name, exact: true }).getByRole("button");
+    await sort.hover();
+    // The arrow's far end is past its own head's edge: what is on top there is the button it belongs to.
+    const over = await sort.evaluate((button) => {
+      const { right, top, bottom } = button.getBoundingClientRect();
+      const edge = button.closest("th")?.getBoundingClientRect().right ?? 0;
+      return document.elementFromPoint(edge + 2, (top + bottom) / 2) === button && edge > right;
+    });
+    expect(over, name).toBe(true);
+  }
 });
 
 test("opens a row from a word in it, in a tab of its own with Ctrl, and never while its words are selected", async ({
