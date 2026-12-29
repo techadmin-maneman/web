@@ -246,7 +246,7 @@
     --tab-bar-max: none;
     /* Between a row's tabs (./Tabs.tsx), which a page beside a column may close up; and a count's room, two figures. */
     --tabs-gap: var(--sp-24);
-    --tab-count-room: 2ch;
+    --tab-count-room: calc(var(--type-secondary-size) * 1.2);
     /* A block standing for what is still loading (./States.tsx). */
     --loading-ground: var(--ui-shade);
     /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
