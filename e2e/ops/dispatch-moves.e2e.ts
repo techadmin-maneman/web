@@ -166,7 +166,7 @@ test("shows a proposal waiting on the client where it would go and in the visitâ
   await expect(page.getByRole("dialog", { name: "Rohit Malhotra" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await press(page, ROHIT_BLOCK);
+  await press(page, `${ROHIT_BLOCK}, ${opsCopy.dispatch.chips.proposal}`);
   const drawer = page.getByRole("dialog", { name: "Rohit Malhotra" });
   await expect(drawer).toContainText("Waiting for Rohit to confirm Sat 20 Sep, morning.");
   await press(page, "Withdraw");
@@ -359,7 +359,7 @@ test("asks ops to call a client who has not agreed to WhatsApp, and records the 
     [TOLD_IT]: json({ told: true }),
   });
 
-  await press(page, "Vikram S., Fri 19 Sep, 12:00 pm");
+  await press(page, "Vikram S., Fri 19 Sep, 12:00 pm, DLF 4, Service visit");
   await press(page, "Move visit");
   await moveTo(page, "Sandeep Yadav", "Sat 20 Sep");
   const picker = page.getByRole("dialog", { name: "Move Vikram Sethi to Sandeep Yadav" });

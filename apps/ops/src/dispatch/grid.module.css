@@ -3,7 +3,8 @@
 .grid {
   --local-tech: 104px; /* the column the technician and their zone stand in */
   width: 100%;
-  min-width: calc(var(--local-tech) + 7 * var(--ops-column));
+  /* A day 96 px at a browser's own text size, and wider with its words. */
+  min-width: calc(var(--local-tech) + 7 * 6 * var(--fs-16));
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
