@@ -2,11 +2,7 @@
 // the focus.
 
 import type { ReactNode } from "react";
-import { classes } from "./classes.ts";
 import styles from "./skip-link.module.css";
-
-/** The link's look, for a page that draws its own anchor: the site's. */
-export const skipLinkLook = (): string => classes(styles.skip);
 
 /** The keyboard to the screen's `main`, a place and not a control; while none is drawn yet, it stays on the link. */
 function toMain(): void {

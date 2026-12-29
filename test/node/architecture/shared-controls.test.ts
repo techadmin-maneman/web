@@ -1,8 +1,6 @@
 // Every control is drawn by the shared package (packages/ui): a button, a link, a field, a choice, a fold. An app or
 // a site island that draws its own <button> or <input> draws a look of its own beside the shared one, so neither
-// stays the house's. An Astro page renders no component of the shared package's, so its raw element takes the shared
-// look instead: buttonLook(), textLinkLook(), iconButtonLook(), skipLinkLook(), tableLook(), panelDisclosureLook() or the
-// ruled disclosure's classes. Nor does one use the browser's own box for a day, a month or a time, or two day
+// stays the house's. An Astro page draws the same parts, to plain HTML with no script. Nor does one use the browser's own box for a day, a month or a time, or two day
 // boxes for a period: those are the shared DatePicker, TimePicker and DateRange.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -13,8 +11,6 @@ const ROOTS = ["apps/ops/src", "apps/app/src", "apps/tech/src", "site/src"];
 const CONTROLS = ["a", "button", "input", "select", "textarea", "label", "fieldset", "legend", "details", "summary"];
 const OTHERS = ["table", "dialog", "progress", "meter"];
 const TAG = new RegExp(`<(${[...CONTROLS, ...OTHERS].join("|")})(?=[\\s>/])`, "g");
-const SHARED_LOOK =
-  /^<\w+\s[^>]*?\bclass=\{(?:typeLook\("\w+", )?(buttonLook|textLinkLook|iconButtonLook|skipLinkLook|tableLook|panelDisclosureLook|ruled\.\w+)\b/s;
 
 function filesUnder(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -49,12 +45,11 @@ function openingTags(text: string): { tag: string; line: number }[] {
 }
 
 function rawControls(): string[] {
-  return ROOTS.flatMap(filesUnder).flatMap((file) => {
-    const astro = file.endsWith(".astro");
-    return openingTags(withoutComments(readFileSync(file, "utf8")))
-      .filter(({ tag }) => !(astro && SHARED_LOOK.test(tag)))
-      .map(({ tag, line }) => `${file}:${String(line)} ${tag.replace(/\s+/g, " ").slice(0, 80)}`);
-  });
+  return ROOTS.flatMap(filesUnder).flatMap((file) =>
+    openingTags(withoutComments(readFileSync(file, "utf8"))).map(
+      ({ tag, line }) => `${file}:${String(line)} ${tag.replace(/\s+/g, " ").slice(0, 80)}`,
+    ),
+  );
 }
 
 const DAY_BOX = /<DatePicker\b/g;
@@ -70,18 +65,14 @@ const periodOfTwoBoxes = (text: string): boolean =>
   (text.match(DAY_BOX)?.length ?? 0) > 1 && (withoutPickers(text).match(ENDS)?.length ?? 0) > 1;
 
 describe("the controls the apps and the site draw", () => {
-  it("are the shared package's, or on an Astro page take its look", () => {
+  it("are the shared package's", () => {
     expect(rawControls()).toEqual([]);
   });
 
   it("would catch one that is not", () => {
-    const tags = openingTags(`<div><button type="button">Go</button><a class={buttonLook({ variant: "primary" })}>`);
-    expect(tags.map(({ tag }) => SHARED_LOOK.test(tag))).toEqual([false, true]);
-    // In a text style, the shared look still has to be there.
-    const styled = openingTags(
-      `<summary class={typeLook("body", ruled.summary)}><summary class={typeLook("body", own)}>`,
-    );
-    expect(styled.map(({ tag }) => SHARED_LOOK.test(tag))).toEqual([true, false]);
+    // One that borrows a shared look is drawn by hand all the same.
+    const page = `<div><button type="button">Go</button><a class={buttonLook({ variant: "primary" })}><Button>`;
+    expect(openingTags(page).map(({ tag }) => tag.slice(0, 7))).toEqual(["<button", "<a clas"]);
   });
 
   it("choose a day, a period and a time in the shared pickers", () => {

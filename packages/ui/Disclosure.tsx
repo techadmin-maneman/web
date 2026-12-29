@@ -87,17 +87,6 @@ export function Disclosure({
   );
 }
 
-/** The ruled look's classes: the details element, its summary, the sign's drawing, and the plus's upright stroke. */
-export const ruledDisclosureLook = {
-  details: styles.ruled,
-  summary: styles.ruledSummary,
-  sign: styles.sign,
-  upright: styles.upright,
-} as const;
-
-/** The panel look's class, for a details element whose summary has a link's look or an icon's, and no marker. */
-export const panelDisclosureLook = (className?: string): string => classes(styles.panel, className);
-
 /** The ruled look's sign: a plus whose upright stroke turns away as its details open, leaving a minus. */
 export function DisclosureSign({ size = 17 }: { readonly size?: number }) {
   return (
