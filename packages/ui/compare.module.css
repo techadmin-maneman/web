@@ -1,19 +1,21 @@
 /*
  * A before and an after (./Compare.tsx): the stage on the frame's ink, the before layer clipped at the divider, a line,
  * and the handle on it, which takes the range's focus ring, in the roles an app's look may set (./base.css). A surface
- * sets the stage's size and the handle's. --at-n is the divider's place as a bare number, for a label to fade by as its
- * picture narrows.
+ * sets the stage's size, and what holds it may set where the divider stands before the page runs, a bare number
+ * (--compare-from), and the stage's height (--compare-height). --at-n is the divider's place as a bare number, for a
+ * label to fade by as its picture narrows.
  */
 
 @layer base, ui;
 
 @layer ui {
   .stage {
-    --at: 50%;
-    --at-n: 50;
+    --at-n: var(--compare-from, 50);
+    --at: calc(var(--at-n) * 1%);
     --compare-handle: var(--tap);
 
     position: relative;
+    height: var(--compare-height, auto);
     overflow: hidden;
     border-radius: var(--radius-card);
     background: var(--compare-ground);
