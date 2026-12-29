@@ -186,12 +186,20 @@ test("ends More with the person signed in, every theme in sight, and the way out
   await expect.poll(() => signedOut).toBe(true);
 });
 
-// Money's tabs ran off the screen, and the page open was one of those cut off.
-test("keeps every tab in a row in sight, running on to a second line", async ({ page }) => {
+// Money has more tabs than a phone is wide, and the page open is one of the last.
+test("keeps a row of tabs on one line, the page open in sight and the rest a scroll away", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto("/partner-commission");
   const money = page.getByRole("main").getByRole("navigation", { name: opsCopy.shell.nav.money });
-  for (const tab of await money.getByRole("link").all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  await expect(money.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+  const tabs = await money.getByRole("link").all();
+  const tops = await Promise.all(tabs.map((tab) => tab.evaluate((link) => link.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  for (const tab of tabs) {
+    await tab.focus();
+    await expect(tab).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
 });
 
 // The lot's box ran past the screen's edge, and a partner's link past its panel's.

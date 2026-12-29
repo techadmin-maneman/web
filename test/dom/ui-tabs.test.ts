@@ -115,13 +115,13 @@ describe("tabs that are pages", () => {
   });
 
   /** The row is 100 wide; its tabs 60 each, one after another, moved by how far it is scrolled. */
-  function measured() {
+  function measured(width = () => 100) {
     const row = () => host.querySelector<HTMLElement>("nav > div");
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const at = [...host.querySelectorAll("a")].indexOf(this as HTMLAnchorElement);
-      return at === -1 ? new DOMRect(0, 0, 100, 48) : new DOMRect(at * 60 - (row()?.scrollLeft ?? 0), 0, 60, 48);
+      return at === -1 ? new DOMRect(0, 0, width(), 48) : new DOMRect(at * 60 - (row()?.scrollLeft ?? 0), 0, 60, 48);
     });
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(width);
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(180);
     return row;
   }
@@ -149,6 +149,39 @@ describe("tabs that are pages", () => {
       root.render(links("Photos"));
     });
     expect(to).toHaveBeenCalledWith({ left: 40, behavior: "smooth" });
+  });
+
+  it("moves to one the keyboard reaches, part of it past the edge", () => {
+    const row = measured();
+    act(() => {
+      root.render(links("Visits"));
+    });
+    const to = vi.fn();
+    Object.assign(row() ?? {}, { scrollTo: to });
+    press("Tab");
+    host.querySelectorAll("a")[1]?.focus();
+    expect(to).toHaveBeenCalledWith({ left: 40, behavior: "smooth" });
+  });
+
+  it("brings the current one back whole, once a row narrower than it is wide again", () => {
+    let width = 100;
+    let sized: () => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(tell: () => void) {
+          sized = tell;
+        }
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    const row = measured(() => width);
+    act(() => {
+      root.render(links("Photos"));
+    });
+    for (width of [1, 100]) sized();
+    expect(row()?.scrollLeft).toBe(40);
   });
 });
 

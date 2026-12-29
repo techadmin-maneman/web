@@ -1,5 +1,6 @@
 // A row of tabs on one line (./Tabs.tsx): what does not fit scrolls sideways inside it, an edge with more past it fades,
-// the current tab stands in the middle once chosen, and its line slides there from the one left.
+// the current tab stands in the middle once chosen, as does one the keyboard reaches, and its line slides there from the
+// one left.
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { slideFrom, wantsLessMotion } from "./slide.ts";
@@ -12,10 +13,12 @@ function sayMore(row: HTMLElement): void {
   row.dataset.more = [row.scrollLeft > 1 && "start", past > 1 && "end"].filter(Boolean).join(" ");
 }
 
+/** Whole, or as much of one wider than the row as the row can show. */
 function isInView(row: HTMLElement, tab: HTMLElement): boolean {
   const shown = row.getBoundingClientRect();
   const drawn = tab.getBoundingClientRect();
-  return drawn.left >= shown.left - 1 && drawn.right <= shown.right + 1;
+  const [past, short] = [drawn.left - shown.left, shown.right - drawn.right];
+  return (past >= -1 && short >= -1) || (past <= 1 && short <= 1);
 }
 
 /** Scrolls the row alone, never the page. */
@@ -55,12 +58,18 @@ export function useTabRow(row: RefObject<HTMLElement | null>, list: RefObject<HT
       if (wasInView && last.current !== null && !isInView(shown, last.current)) toMiddle(shown, last.current, false);
       look();
     };
+    // A browser leaves a tab partly in sight where it is. A press moves nothing, or it would land on the tab beside it.
+    const reached = ({ target }: FocusEvent) => {
+      if (target instanceof HTMLElement && target.matches(":focus-visible")) toMiddle(shown, target, true);
+    };
     look();
+    shown.addEventListener("focusin", reached);
     shown.addEventListener("scroll", look, { passive: true });
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     sized?.observe(shown);
     sized?.observe(list.current);
     return () => {
+      shown.removeEventListener("focusin", reached);
       shown.removeEventListener("scroll", look);
       sized?.disconnect();
     };

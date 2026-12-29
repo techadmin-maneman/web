@@ -4,15 +4,20 @@
 
 @layer ui {
   .tabs {
+    display: flow-root;
     flex-shrink: 0;
     min-width: 0;
     border-bottom: var(--hairline) solid var(--ui-line);
   }
 
   /* What does not fit scrolls here, the page never; a tab the keyboard reaches is brought clear of the fade. Over the
-     hairline, so the current tab's line covers it. */
+     hairline, so the current tab's line covers it. A tab's ring has its room inside the row, which would cut it, and
+     takes none beside it. */
   .row {
-    margin-bottom: calc(-1 * var(--hairline));
+    --ring: var(--focus-reach);
+
+    margin: calc(-1 * var(--ring)) calc(-1 * var(--ring)) calc(-1 * (var(--ring) + var(--hairline)));
+    padding-block: var(--ring);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--sp-24);
@@ -45,6 +50,7 @@
     display: flex;
     gap: var(--tabs-gap);
     width: max-content;
+    padding-inline: var(--ring);
   }
 
   /* A tab as short as Kit still gives a 24 px target. */
@@ -90,14 +96,6 @@
   .tab:active {
     background: var(--ui-pressed);
     color: var(--ui-title);
-  }
-
-  /* Inside the row, which would cut it. */
-  .tab:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
   }
 
   @media (hover: hover) {
