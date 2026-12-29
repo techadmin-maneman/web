@@ -50,9 +50,11 @@ const { priority = false } = Astro.props;
     padding: 0;
     list-style: none;
   }
+  /* Clipped, so Safari does not make it taller by its own line. */
   .photo {
     display: block;
     aspect-ratio: 4 / 3;
+    overflow: hidden;
   }
   /* Most of the photographs have the cool ground's own colour behind them, so on it a line shows their edges. */
   :global(.ground-cool) .photo {
