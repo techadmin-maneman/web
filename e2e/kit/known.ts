@@ -99,6 +99,7 @@ export const KNOWN: readonly Known[] = [
     ["site-390", "site-1440"],
     "the console's lists and menus, whose ring is brass on white on the site",
     "PickList: Keyboard focus (card) = ",
+    "DayTimeline: Keyboard focus = ",
   ),
   ...known(
     ["site-1440"],

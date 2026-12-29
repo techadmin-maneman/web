@@ -10,7 +10,7 @@ import { Legend, LegendMark } from "../Legend.tsx";
 import { VisitBlock, type VisitKind, type VisitLook } from "../VisitBlock.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { nothing, over, reached, shown, touched, type Sample } from "./sample.tsx";
+import { named, nothing, over, reached, shown, touched, type Sample } from "./sample.tsx";
 import { DAYS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const KINDS = (Object.keys(PICTURES.kindNames) as VisitKind[]).map((kind) => ({
