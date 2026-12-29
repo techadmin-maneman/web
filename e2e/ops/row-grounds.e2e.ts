@@ -18,6 +18,7 @@ import { openClient, READ_RECORD } from "./clients-fixtures.ts";
 import { CLIENT, NEW_RECORD } from "./fixtures.ts";
 import { ARJUN, chats, threadOf, type Conversation } from "./fixtures/chats.ts";
 import { KITS } from "./fixtures/kits.ts";
+import { openLibrary } from "./fixtures/library.ts";
 import { NOW, READ } from "./fixtures/marketing.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { LATE_TRANSFER, openToSend } from "./stock-to-send-fixtures.ts";
@@ -124,6 +125,20 @@ for (const colorScheme of ["light", "dark"] as const) {
         .first()
         .click();
     await three(page, nested.first(), "an ad beneath its campaign");
+  });
+
+  // A panel has no line around it: heads on the page's ground would leave one that starts with its table no top.
+  test(`a table's heads stand on their panel's ground, not the page's, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await openLibrary(page);
+    const heads = page.getByRole("main").locator("[data-panel]").first().locator("thead th");
+    await expect(heads.first()).toBeVisible();
+    const [panel, ground, ...those] = await heads.evaluateAll((all) => {
+      const on = (at: Element | null | undefined) => (at ? getComputedStyle(at).backgroundColor : "none");
+      return [on(all[0]?.closest("[data-panel]")), on(document.body), ...all.map(on)];
+    });
+    expect(panel).not.toBe(ground);
+    expect(new Set(those)).toEqual(new Set([panel]));
   });
 
   test(`a fold is one ground in every state, ${colorScheme}`, async ({ page }) => {

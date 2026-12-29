@@ -90,7 +90,7 @@
     color: var(--status-error);
   }
 
-  /* The hours' row on the band a table's heads stand on, the corner over the names with it. */
+  /* The hours' row on a band of the page's ground, the corner over the names with it. */
   thead .corner,
   .step {
     height: var(--sp-40);
