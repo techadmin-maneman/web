@@ -18,6 +18,7 @@ import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from 
 import { useReadState } from "./reads.ts";
 import { awayToday, useRoadState, type Road } from "./road.ts";
 import { todayApi } from "./today-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** The money collected today, once read: its figure, holding its room while read, and the amount for a sentence. */
 export function useCollected(note?: string): { figure: Shown; amount: string | null } {
@@ -46,7 +47,7 @@ function technicians(road: Road): AsideRow[] {
       title: technician.name,
       ...(first === undefined ? {} : { meta: clockOf(first.block.starts_at) }),
       ...(awayToday(road, technician.technician_id)
-        ? { state: { words: dispatch.board.away, tone: "neutral" as const } }
+        ? { state: { words: dispatch.board.away, tone: STATE_TONES.technician.away_on_today } }
         : {}),
     };
   });
@@ -62,7 +63,7 @@ export function CityHome({ board, needs }: { readonly board: Tasks; readonly nee
   const concerns: Shown = {
     label: SECTION_NAMES.grievances,
     value: countOf(board, "grievance"),
-    tone: "attention",
+    tone: STATE_TONES.concern.open,
     page: "grievances",
   };
   return (
