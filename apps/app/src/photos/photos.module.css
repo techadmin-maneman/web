@@ -35,33 +35,15 @@
   gap: var(--sp-8);
 }
 
-/* The loading block each photograph fades in over; an angle not taken stays as it is. */
+/* An angle not taken, and a row on its way: a blank block, in a photograph's own room. */
 .cell {
-  display: block;
   aspect-ratio: 3 / 4;
-  overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--ui-shade);
-}
-
-div.cell {
-  cursor: default;
-}
-
-.thumb {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--duration-quick) var(--ease-house);
 }
 
 /* The sheet (packages/ui/Sheet.tsx): a photograph large, then Photos' download line. */
-.thumb.large {
-  height: auto;
-  max-height: var(--photo-max-h);
+.large {
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius-card);
-  background: var(--ui-shade);
+  max-height: var(--photo-max-h);
 }

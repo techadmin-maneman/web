@@ -154,7 +154,11 @@ test("a photograph whose link has run out is shown again through a fresh one", a
     .getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` })
     .locator("img");
   await expect.poll(() => front.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(300);
-  await expect(page.getByText(appCopy.photos.reload)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: appCopy.photos.notLoaded(`Front, after the visit, ${fullDate(client.service.date)}`),
+    }),
+  ).toHaveCount(0);
   expect(refused).toBe(1);
   expect(timelines).toBeGreaterThanOrEqual(2);
 });
