@@ -138,17 +138,15 @@
 
 /* On its side and wide enough for two columns: the words beside the SOS, and the location line, or "I'm safe", in the
    head between the title and the cross. So nothing is scrolled to. A split screen is as short, and too narrow. */
-@media (max-height: 480px) and (min-width: 600px) {
+@media (max-height: 480px) and (min-width: 601px) {
   .sheet {
-    --action-height: var(--sp-48);
-
     max-width: calc(10 * var(--sp-64));
   }
 
   /* From the panel's own edges, past the body, which would cut it. */
   .first {
     position: absolute;
-    inset: var(--sp-20) var(--sp-20) auto calc(var(--sp-20) + var(--sp-64) + var(--sp-8));
+    inset: var(--sp-16) var(--sp-20) auto calc(var(--sp-20) + var(--sp-64) + var(--sp-8));
     align-items: center;
   }
 

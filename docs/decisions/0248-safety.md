@@ -68,7 +68,7 @@ sent every two minutes.
    and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
    room as tall as the tallest at that width, language and size of text. What became of an SOS stands with it in the
    sheet's foot, which never scrolls, so no window is too short to show it; "I'm safe" takes the location line's place,
-   to the left of the cross. In a window 480 px high or less and 600 px wide or more, a phone on its side, the sheet is up
+   to the left of the cross. In a window 480 px high or less and more than 600 px wide, a phone on its side, the sheet is up
    to 640 px wide, the words stand beside the SOS, and "I'm safe" is in the head's row by the title, so nothing is
    scrolled to. The SOS's place says "SOS sent" once ops have
    it. "I'm safe" is a finger's width (48 px) or more clear of every other control (`e2e/tech/safety-finger.e2e.ts`).
