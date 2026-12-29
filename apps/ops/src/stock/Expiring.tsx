@@ -29,6 +29,7 @@ import { skuOf } from "./holdings.ts";
 import { LotActButtons, useLotActs, type LotAct } from "./LotActs.tsx";
 import { placeName, StockForm } from "./StockForm.tsx";
 import { useCosts, type Costs } from "./useCosts.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const words = stockViews.expiring;
 
@@ -108,11 +109,11 @@ function LotRow({ said, costs, actsAt, onAct, lot }: Omit<Drawn, "view"> & { rea
       <td>{said.place(lot)}</td>
       <td className={FIGURE}>{said.left(lot)}</td>
       <td>
-        <Badge tone={expired ? "error" : "attention"}>{said.day(lot)}</Badge>
+        <Badge tone={expired ? STATE_TONES.lot.expired : STATE_TONES.lot.soon}>{said.day(lot)}</Badge>
         {expired && (
           <>
             {" "}
-            <Badge tone="error">{words.expired}</Badge>
+            <Badge tone={STATE_TONES.lot.expired}>{words.expired}</Badge>
           </>
         )}
       </td>
@@ -178,7 +179,7 @@ function PhoneList({ said, view, actsAt, onAct }: Drawn) {
                 dotted(lot.lot_code, said.place(lot), said.left(lot), value === null ? null : roundRupees(value)),
               )}
               end={expired ? words.expired : said.day(lot)}
-              endTone={expired ? "error" : "attention"}
+              endTone={expired ? STATE_TONES.lot.expired : STATE_TONES.lot.soon}
               rule={expired ? "error" : undefined}
               chevron={act !== undefined}
               onClick={

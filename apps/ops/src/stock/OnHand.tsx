@@ -47,6 +47,7 @@ import {
 } from "./on-hand-words.ts";
 import type { Costs } from "./useCosts.ts";
 import styles from "./on-hand.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** The switch over the panel, each view with how many rows it has. */
 export function OnHandSwitch(props: {
@@ -169,8 +170,8 @@ function Expires({ stock, on }: { readonly stock: Stock; readonly on: string | n
   return (
     <span className={styles.dated}>
       {listDate(on, Number(stock.today.slice(0, 4)))}
-      {on < stock.today && <Badge tone="error">{copy.expired}</Badge>}
-      {on >= stock.today && soon && <Badge tone="warning">{copy.expiresSoon}</Badge>}
+      {on < stock.today && <Badge tone={STATE_TONES.lot.expired}>{copy.expired}</Badge>}
+      {on >= stock.today && soon && <Badge tone={STATE_TONES.lot.soon}>{copy.expiresSoon}</Badge>}
     </span>
   );
 }
@@ -179,7 +180,7 @@ function Status({ kept: { item, state, enough, level } }: { readonly kept: Kept 
   return (
     <>
       <StateBadge state={state} />
-      {enough && <Badge tone="done">{copy.enough}</Badge>}
+      {enough && <Badge tone={STATE_TONES.stock.enough}>{copy.enough}</Badge>}
       {level !== null && <CellDetail>{copy.reorderAt(copy.held(level, item))}</CellDetail>}
     </>
   );

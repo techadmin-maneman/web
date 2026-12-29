@@ -2,7 +2,7 @@
 // Each row says its place, what it covers and the day it is due, and opens its count.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -24,6 +24,7 @@ import { useIsPhone } from "../lib/media.ts";
 import type { CountTask } from "./CountClasses.tsx";
 import { headingOf, whatOf } from "./CountTask.tsx";
 import styles from "./counts.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 export type Chip = keyof typeof copy.chips;
 
@@ -34,13 +35,6 @@ const CHIP_OF: Readonly<Record<CountTask["state"], Chip>> = {
   open: "due",
   recount: "due",
   sign_off: "sign_off",
-  done: "done",
-};
-
-const STATE_TONES: Readonly<Record<CountTask["state"], BadgeTone>> = {
-  open: "attention",
-  recount: "warning",
-  sign_off: "attention",
   done: "done",
 };
 
@@ -65,7 +59,7 @@ const COLUMNS: readonly Column<CountTask>[] = [
 ];
 
 function State({ task }: { task: CountTask }) {
-  return <Badge tone={STATE_TONES[task.state]}>{copy.states[task.state]}</Badge>;
+  return <Badge tone={STATE_TONES.count[task.state]}>{copy.states[task.state]}</Badge>;
 }
 
 function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowOpener }) {
@@ -84,7 +78,7 @@ function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowO
           <tr key={task.id}>
             <RowHead>{task.place}</RowHead>
             <td>{keptWhole(whatOf(task))}</td>
-            <td>{isOverdue(task) ? <Badge tone="error">{dueWords(task)}</Badge> : dueWords(task)}</td>
+            <td>{isOverdue(task) ? <Badge tone={STATE_TONES.due.overdue}>{dueWords(task)}</Badge> : dueWords(task)}</td>
             <td>
               <State task={task} />
             </td>
