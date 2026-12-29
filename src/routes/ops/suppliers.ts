@@ -20,7 +20,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { COUNTRY, CURRENCY, GSTIN, SUPPLIER_BOUNDS } from "../../policy/suppliers.ts";
-import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "./taken-off.schemas.ts";
+import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "../schemas/taken-off.ts";
 
 const Words = (max: number) =>
   z
@@ -171,20 +171,29 @@ const changeRoute = opsRoute({
   responses: { 200: SUPPLIERS, 400: REFUSED, 403: ADMIN },
 });
 
-const retirementRoute = (which: "retire" | "restore") =>
-  opsRoute({
-    method: "post",
-    path: `/api/suppliers/{id}/${which}`,
-    summary: which === "retire" ? "A supplier taken off new orders" : "A retired supplier put back",
-    request: { ...supplierPath, body: UndoBody },
-    responses: {
-      200: SUPPLIERS,
-      400: errorResponse(UNDO_WRONG),
-      403: ADMIN,
-      404: errorResponse("not_found: no such supplier"),
-      409: errorResponse(UNDO_LATE),
-    },
-  });
+const NO_SUPPLIER = errorResponse("not_found: no such supplier");
+
+const retireRoute = opsRoute({
+  method: "post",
+  path: "/api/suppliers/{id}/retire",
+  summary: "A supplier taken off new orders",
+  request: supplierPath,
+  responses: { 200: SUPPLIERS, 403: ADMIN, 404: NO_SUPPLIER },
+});
+
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/suppliers/{id}/restore",
+  summary: "A retired supplier put back; with undo, as it stood before that retirement",
+  request: { ...supplierPath, body: UndoBody },
+  responses: {
+    200: SUPPLIERS,
+    400: errorResponse(UNDO_WRONG),
+    403: ADMIN,
+    404: NO_SUPPLIER,
+    409: errorResponse(UNDO_LATE),
+  },
+});
 
 const itemRoute = opsRoute({
   method: "post",
@@ -272,19 +281,22 @@ export function registerOpsSuppliers(app: App): void {
     return c.json(await suppliersAnswer(c), 200);
   });
 
-  for (const which of ["retire", "restore"] as const) {
-    app.openapi(retirementRoute(which), async (c) => {
-      const { id } = c.req.valid("param");
-      const { undo } = c.req.valid("json");
-      if (undo !== undefined && which === "restore") {
-        const back = await undoSupplierRetirement(c.env.DB, id, undo, written(c));
-        return back === "restored" ? c.json(await suppliersAnswer(c), 200) : refuse(c, back);
-      }
-      const done = await retireSupplier(c.env.DB, id, which === "retire", written(c));
-      if (done === "not_found") return refuse(c, "not_found");
-      return c.json({ ...(await suppliersAnswer(c)), undo: done ?? undefined }, 200);
-    });
-  }
+  app.openapi(retireRoute, async (c) => {
+    const done = await retireSupplier(c.env.DB, c.req.valid("param").id, true, written(c));
+    if (done === "not_found") return refuse(c, "not_found");
+    return c.json({ ...(await suppliersAnswer(c)), undo: done ?? undefined }, 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const { undo } = c.req.valid("json");
+    const back =
+      undo === undefined
+        ? await retireSupplier(c.env.DB, id, false, written(c))
+        : await undoSupplierRetirement(c.env.DB, id, undo, written(c));
+    if (back === "not_found" || back === "not_changeable") return refuse(c, back);
+    return c.json(await suppliersAnswer(c), 200);
+  });
 
   app.openapi(itemRoute, async (c) => {
     const body = c.req.valid("json");

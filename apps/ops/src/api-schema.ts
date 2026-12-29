@@ -34187,7 +34187,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": components["schemas"]["PutBack"];
                 };
@@ -35485,7 +35485,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": components["schemas"]["PutBack"];
                 };
@@ -37995,11 +37995,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["PutBack"];
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Every supplier */
                 200: {
@@ -38010,7 +38006,7 @@ export interface paths {
                         "application/json": components["schemas"]["Suppliers"];
                     };
                 };
-                /** @description invalid_request: undo is not what a removal answers */
+                /** @description invalid_request */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -38064,24 +38060,6 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_changeable: with undo, it has been changed since it was taken off */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "taken" | "not_changeable";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
             };
         };
         delete?: never;
@@ -38099,7 +38077,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A retired supplier put back */
+        /** A retired supplier put back; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -38109,7 +38087,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": components["schemas"]["PutBack"];
                 };

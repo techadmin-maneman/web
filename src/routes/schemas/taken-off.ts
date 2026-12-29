@@ -7,9 +7,9 @@ const When = z.union([z.iso.date(), z.iso.datetime()]);
 
 export const TakenOffSchema = z.object({ from: When, was: When.nullable() }).strict().openapi("TakenOff");
 
-/** The body of a put-back that only an Undo gives one: with none, it puts back whatever stands. */
+/** The body of a put-back: with no `undo`, or none sent at all as an older console does, it puts back whatever stands. */
 export const UndoBody = {
-  required: false,
+  required: true,
   content: {
     "application/json": { schema: z.object({ undo: TakenOffSchema.optional() }).strict().openapi("PutBack") },
   },

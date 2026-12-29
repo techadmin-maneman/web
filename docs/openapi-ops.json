@@ -109822,7 +109822,7 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -111953,7 +111953,7 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -115719,16 +115719,6 @@
             "in": "path"
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutBack"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Every supplier",
@@ -115741,7 +115731,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: undo is not what a removal answers",
+            "description": "invalid_request",
             "content": {
               "application/json": {
                 "schema": {
@@ -115853,52 +115843,13 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "not_changeable: with undo, it has been changed since it was taken off",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/ErrorResponse"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "error": {
-                          "type": "object",
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "taken",
-                                "not_changeable"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "code"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "error"
-                      ],
-                      "additionalProperties": {}
-                    }
-                  ]
-                }
-              }
-            }
           }
         }
       }
     },
     "/api/suppliers/{id}/restore": {
       "post": {
-        "summary": "A retired supplier put back",
+        "summary": "A retired supplier put back; with undo, as it stood before that retirement",
         "parameters": [
           {
             "schema": {
@@ -115912,7 +115863,7 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {

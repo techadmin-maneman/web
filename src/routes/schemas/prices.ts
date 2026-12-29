@@ -1,4 +1,4 @@
-// A row of the price book as the console reads it (src/routes/ops/prices.ts, services.ts).
+// A row of the price book as the console reads it (src/routes/ops/prices.ts, services.ts), and of a city's own.
 
 import { z } from "@hono/zod-openapi";
 import { PRICE_ITEMS, type PriceItem } from "../../domain/money/price-book.ts";
@@ -29,3 +29,17 @@ export const PriceRowSchema = z
   })
   .strict()
   .openapi("Price");
+
+export const CityPriceSchema = z
+  .object({
+    city: z.string(),
+    item: PriceItemSchema,
+    tier: z.string(),
+    amount_ex_gst: z.number().int(),
+    amount: z.number().int().openapi({ description: "In paise, GST included." }),
+    gst_percent: z.number().int(),
+    valid_from: z.iso.date(),
+    in_force: z.boolean(),
+  })
+  .strict()
+  .openapi("CityPrice");

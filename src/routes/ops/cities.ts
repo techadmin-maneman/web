@@ -20,7 +20,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { CITY_SETTING_NAMES } from "../../policy/city-settings.ts";
 import { cityRuleConflict } from "../../http/setting-standing.ts";
 import { citiesSeen } from "../../http/cities-seen.ts";
-import { CityPriceSchema } from "./city-prices.ts";
+import { CityPriceSchema } from "../schemas/prices.ts";
 
 /** A city's name as the console shows it: letters, spaces, dots, hyphens and apostrophes. */
 const CITY_NAME = /^\p{L}[\p{L} .'-]{0,59}$/u;

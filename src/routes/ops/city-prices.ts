@@ -19,22 +19,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
-import { PriceItemSchema } from "../schemas/prices.ts";
-import { UNDO_LATE } from "./taken-off.schemas.ts";
-
-export const CityPriceSchema = z
-  .object({
-    city: z.string(),
-    item: PriceItemSchema,
-    tier: z.string(),
-    amount_ex_gst: z.number().int(),
-    amount: z.number().int().openapi({ description: "In paise, GST included." }),
-    gst_percent: z.number().int(),
-    valid_from: z.iso.date(),
-    in_force: z.boolean(),
-  })
-  .strict()
-  .openapi("CityPrice");
+import { CityPriceSchema, PriceItemSchema } from "../schemas/prices.ts";
+import { UNDO_LATE } from "../schemas/taken-off.ts";
 
 const NameParam = z.object({ name: z.string().min(1).max(60) });
 

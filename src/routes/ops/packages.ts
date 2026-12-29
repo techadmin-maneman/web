@@ -44,7 +44,7 @@ import { REPLACE_AFTER_MONTHS, SERVICE_EVERY_DAYS } from "../../policy/packages.
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
 import { SERVICE_MINUTES } from "../../policy/visit-length.ts";
 import { PriceRowSchema } from "../schemas/prices.ts";
-import { TakenOffSchema, UNDO_LATE, UndoBody } from "./taken-off.schemas.ts";
+import { TakenOffSchema, UNDO_LATE, UndoBody } from "../schemas/taken-off.ts";
 
 const PriceNowSchema = z
   .object({

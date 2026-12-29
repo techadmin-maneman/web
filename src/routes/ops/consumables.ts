@@ -31,7 +31,7 @@ import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 import { Level, ShelfLife, SkuSize, UnitCost } from "../schemas/consumables.ts";
-import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "./taken-off.schemas.ts";
+import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "../schemas/taken-off.ts";
 
 const Name = z.string().trim().regex(CONSUMABLE_NAME).openapi({
   description: "A letter or a digit first, then letters, digits, spaces and . , ' ( ) & / + % -; at most 60.",

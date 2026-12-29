@@ -9,7 +9,7 @@ import { addChannel, changeChannel, listChannels, pauseChannel, undoPause } from
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { MAX_REWARD_VISITS } from "../../policy/referral-reward.ts";
-import { TakenOffSchema, UNDO_LATE } from "./taken-off.schemas.ts";
+import { TakenOffSchema, UNDO_LATE } from "../schemas/taken-off.ts";
 
 /** A partner's name: a letter or a digit first, then letters, digits, spaces and . , ' ( ) & / -. */
 const PARTNER_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .,'()&/-]{0,59}$/u;

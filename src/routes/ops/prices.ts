@@ -12,7 +12,7 @@ import {
   withdrawPrice,
   type PriceRefusal,
 } from "../../domain/money/price-book.ts";
-import { UNDO_LATE } from "./taken-off.schemas.ts";
+import { UNDO_LATE } from "../schemas/taken-off.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";

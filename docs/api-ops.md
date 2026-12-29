@@ -52638,14 +52638,6 @@ Request body:
 
 A supplier taken off new orders
 
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/PutBack"
-}
-```
-
 **200**: Every supplier
 
 ```json
@@ -52654,7 +52646,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: undo is not what a removal answers
+**400**: invalid_request
 
 ```json
 {
@@ -52762,46 +52754,9 @@ Request body:
 }
 ```
 
-**409**: not_changeable: with undo, it has been changed since it was taken off
-
-```json
-{
-  "allOf": [
-    {
-      "$ref": "#/components/schemas/ErrorResponse"
-    },
-    {
-      "type": "object",
-      "properties": {
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "enum": [
-                "taken",
-                "not_changeable"
-              ]
-            }
-          },
-          "required": [
-            "code"
-          ],
-          "additionalProperties": {}
-        }
-      },
-      "required": [
-        "error"
-      ],
-      "additionalProperties": {}
-    }
-  ]
-}
-```
-
 ### POST /api/suppliers/{id}/restore
 
-A retired supplier put back
+A retired supplier put back; with undo, as it stood before that retirement
 
 Request body:
 
