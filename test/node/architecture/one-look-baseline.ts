@@ -69,10 +69,10 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/today": 35,
   "apps/tech/src/visit": 6,
   "apps/tech/src/waiting": 18,
-  "site/src/components": 277,
-  "site/src/islands": 236,
-  "site/src/layouts": 7,
-  "site/src/pages": 19,
+  "site/src/components": 197,
+  "site/src/islands": 221,
+  "site/src/layouts": 6,
+  "site/src/pages": 17,
 };
 
 /**
@@ -131,11 +131,11 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/today": 6,
   "apps/tech/src/visit": 1,
   "packages/ui": 119,
-  "site/src/components": 71,
-  "site/src/islands": 39,
+  "site/src/components": 49,
+  "site/src/islands": 37,
   "site/src/layouts": 4,
-  "site/src/pages": 4,
-  "site/src/styles": 7,
+  "site/src/pages": 3,
+  "site/src/styles": 6,
 };
 
 /** Every size of the apps, the console and the library that no text style has, by file: a new one takes a style instead. */

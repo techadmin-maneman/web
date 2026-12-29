@@ -3,6 +3,7 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import form from "../forms.module.css";
 import { AddForm } from "../AddForm.tsx";
+import { Definitions } from "../Definitions.tsx";
 import { DescriptionLine, DescriptionList, Fact } from "../DescriptionList.tsx";
 import { EditableRow } from "../EditableRow.tsx";
 import { TextField, TextInput } from "../Field.tsx";
@@ -96,6 +97,7 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
+  ...shown("Definitions", [[STATES.rest, () => <Definitions items={FACTS.items} />]]),
   ...shown("DescriptionLine", [[STATES.rest, () => <DescriptionLine items={FACTS.items} />]]),
   ...shown("Fact", [
     [

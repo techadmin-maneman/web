@@ -1,7 +1,7 @@
 ---
 // Questions, on the cool ground (ADR 0263): the home page's ten disclosures, or a page's own, the first open, one open
 // at a time. <details> sharing a `name` behave as one group, so this needs no script.
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { call, faq, whatsapp } from "../../content/site.ts";
 import { isShown } from "../../lib/build.ts";
@@ -29,17 +29,17 @@ const callLink = isShown(call) ? call.href : null;
           link === null ? (
             faq.intro.link
           ) : (
-            <a class={textLinkLook({ inline: true })} href={link}>
+            <TextLink inline href={link}>
               {faq.intro.link}
-            </a>
+            </TextLink>
           ),
           callLink === null
             ? null
             : [
                 faq.intro.or,
-                <a class={textLinkLook({ inline: true })} href={callLink}>
+                <TextLink inline href={callLink}>
                   {faq.intro.call}
-                </a>,
+                </TextLink>,
               ],
           faq.intro.after,
         ]}
@@ -47,7 +47,7 @@ const callLink = isShown(call) ? call.href : null;
     </div>
     <div class="list">
       {items.map((item, index) => (
-        <Disclosure summary={item.q} look="question" name="faq" open={index === 0}>
+        <Disclosure summary={item.q} name="faq" open={index === 0}>
           {"cities" in item ? (
             <p class={typeLook("body", "answer")} data-cities={item.cities}>
               {item.a}

@@ -208,6 +208,18 @@
   inline-size: calc(var(--sp-8) * 15);
 }
 
+/* The same, a page's own picture in its frame. */
+.framed {
+  block-size: calc(var(--sp-8) * 15);
+}
+
+/* A list a page draws of its steps. */
+.tiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* A visit's name over when and what it is. */
 .visit {
   display: flex;

@@ -1,6 +1,7 @@
 ---
 // The full notices each one-line consent links to, a section each, under the anchor its line names (ADR 0219). Each
 // row's values are kept on one line as it is drawn: the words are the backend's record, so they stay as it has them.
+import { Definitions } from "@maneman/ui/Definitions";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { noticesPage, noticeSections, pageDescriptions, pageTitles } from "../content/site.ts";
 import TextPage from "../layouts/TextPage.astro";
@@ -15,34 +16,16 @@ import TextPage from "../layouts/TextPage.astro";
   {Object.entries(noticeSections).map(([id, section]) => (
     <section id={id}>
       <h2>{section.heading}</h2>
-      <dl>
-        {section.rows.map((row) => (
-          <div>
-            <dt>{row.label}</dt>
-            <dd>{keptWhole(row.says)}</dd>
-          </div>
-        ))}
-      </dl>
+      <div class="rows">
+        <Definitions items={section.rows.map((row) => ({ term: row.label, details: keptWhole(row.says) }))} />
+      </div>
     </section>
   ))}
 </TextPage>
 
 <style>
   /* A notice's rows between hairlines: what each covers, then what it says. */
-  dl {
-    margin: 0;
-  }
-  dl > div {
-    display: grid;
-    gap: var(--sp-2);
-    padding: var(--sp-12) 0;
+  .rows {
     border-top: var(--hairline) solid var(--site-line);
-  }
-  dt {
-    font-weight: var(--weight-semibold);
-  }
-  dd {
-    margin: 0;
-    text-wrap: pretty;
   }
 </style>

@@ -12,8 +12,7 @@ import type { tellFirstView } from "./usage-first-view.ts";
 import type { UsageProject } from "./usage-ids.ts";
 import type { UsageLibrary } from "./usage-library.ts";
 
-/** The class that keeps an element out of recordings: drawn as an empty box, its words never sent. */
-export const NOT_RECORDED = "ph-no-capture";
+export { NOT_RECORDED } from "./not-recorded.ts";
 
 export type UsageProperties = Readonly<Record<string, string | number | boolean | null>>;
 

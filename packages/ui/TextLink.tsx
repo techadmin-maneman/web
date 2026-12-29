@@ -28,6 +28,8 @@ interface Look {
   readonly inline?: boolean;
   /** A way about the site, in its header or footer: in its place's own words, underlined only when pointed at. */
   readonly quiet?: boolean;
+  /** A row or a card that is one link: as wide as its place, with no line of its own, and drawn by what it holds. */
+  readonly block?: boolean;
   /**
    * As high as its words, so the room about it is measured from them, and pressed in a finger's height about them; a
    * `figure`, as short as one digit, in a finger's width too.
@@ -41,6 +43,7 @@ export const textLinkLook = ({
   compact = false,
   inline = false,
   quiet = false,
+  block = false,
   tight = false,
   className,
 }: Look = {}): string =>
@@ -50,6 +53,7 @@ export const textLinkLook = ({
     compact && typeLook("body", styles.compact),
     inline && styles.inline,
     quiet && styles.quiet,
+    block && styles.block,
     tight !== false && styles.tight,
     tight === "figure" && styles.figure,
     className,
@@ -69,6 +73,7 @@ export function TextLink({
   compact,
   inline,
   quiet,
+  block,
   tight,
   className,
   to,
@@ -92,7 +97,7 @@ export function TextLink({
       {...rest}
       {...goes}
       aria-label={newTab && name !== undefined ? `${name}, ${NEW_TAB}` : name}
-      className={textLinkLook({ tone, compact, inline, quiet, tight, className })}
+      className={textLinkLook({ tone, compact, inline, quiet, block, tight, className })}
     >
       {children}
       {newTab && (
@@ -109,7 +114,7 @@ export function TextLink({
   );
 }
 
-type ButtonProps = Look &
+type ButtonProps = Omit<Look, "block"> &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
     /** Working on what the tap asked for: said to a screen reader, and a second tap does nothing. */
     readonly busy?: boolean;

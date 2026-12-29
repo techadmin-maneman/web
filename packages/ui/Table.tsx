@@ -124,10 +124,6 @@ export function Table({
   );
 }
 
-/** The table's classes, for an Astro page, which renders no component of this package's: `plain` as Table takes it. */
-export const tableLook = ({ plain = false, className }: { plain?: boolean; className?: string } = {}): string =>
-  classes(plain ? styles.plain : typeLook("body", styles.table), className);
-
 /**
  * A row's first cell, which names the row: a screen reader says it before each of the row's other cells. A line beneath
  * the name, as a client's mobile, where it has one, and a mark before both, as their initials.

@@ -86,6 +86,7 @@ The browser tests run the site against a local `mm-api` with stub providers (`pl
 ## Rules the tests enforce
 
 - **Tokens.** Every colour, size and space comes from `tokens.css`, and `test/node/site/site-tokens.test.ts` fails on a raw value. Media query conditions keep their pixels, since CSS custom properties cannot be used there.
+- **Pages draw the shared parts.** An Astro page imports a part from `packages/ui` and draws it with no `client:` word: Astro renders it to HTML and ships no script for it. A plain wrapper places it and sets the roles it reads; no class is handed to it, and no page draws a raw link, button, fold or table (`test/node/architecture/shared-controls.test.ts`). `e2e/still-pages.e2e.ts` holds a page with no island to the script files every page has.
 - **No inline styles.** A component renders no `style` attribute; an island that must move something sets a CSS variable from script instead.
 - **Placeholder tags and `noindex`.** Staging and local show the design's tags and are not indexed. Production shows no tags and is indexed.
 - **Previewing a screen.** Outside production, `?state=` opens any try-on screen (`/try?state=gate`) or booking state (`/book?state=listed`), with stand-in images and no API calls. `/try?state=error&kind=busy` shows another error (`renderFailed`, `busy` or `unavailable`), and `/try?state=sent&kind=returning` a returning visitor's sent screen. The screenshots and tests use it.

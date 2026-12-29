@@ -395,7 +395,7 @@ test.describe("home sections", () => {
   test("tags nothing as Placeholder, and the Norwood scale as an illustration", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText(siteCopy.heroFootage.tag)).toHaveCount(0);
-    await expect(page.locator(".label", { hasText: /^Placeholder$/ })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
     // On the restored picture on a phone, beneath its line on a laptop: said once wherever it shows.
     await expect(
       page
@@ -582,7 +582,16 @@ test.describe("home sections", () => {
     }
     const tops = await cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(narrow(page.viewportSize()?.width) ? 2 : 1);
-    await cards.filter({ hasText: "Natural" }).click();
+    // Each card is one link, as wide as its place; pointed at, its name alone is underlined.
+    const natural = cards.filter({ hasText: "Natural" });
+    await natural.hover();
+    const drawn = await natural.evaluate((card) => {
+      const line = (element: Element | null) => element && getComputedStyle(element).textDecorationLine;
+      const short = (card.parentElement?.getBoundingClientRect().width ?? 0) - card.getBoundingClientRect().width;
+      return { short: Math.round(short), card: line(card), name: line(card.querySelector(".name")) };
+    });
+    expect(drawn).toEqual({ short: 0, card: "none", name: "underline" });
+    await natural.click();
     await expect(page).toHaveURL(/\/hair-patches\/natural$/);
   });
 
@@ -764,13 +773,13 @@ test.describe("other pages", () => {
     await expect(page.locator("article h2")).toHaveCount(privacy.sections.length);
     await expect(page.getByRole("heading", { name: /grievance redressal officer/i })).toBeVisible();
     await expect(page.locator('article a[href="mailto:grievance@maneman.in"]').first()).toBeVisible();
-    await expect(page.locator(".label", { hasText: siteCopy.placeholderTag })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
     await page.goto("/terms");
     await expect(page.locator("article h2")).toHaveCount(terms.sections.length + 1);
     await expect(page.getByText("the courts of competent jurisdiction in New Delhi", { exact: false })).toBeVisible();
     await expect(page.locator('article a[href="tel:+919007973247"]')).toBeVisible();
     await expect(page.getByRole("cell", { name: "Up to 100%" })).toHaveCount(2);
-    await expect(page.locator(".label", { hasText: siteCopy.placeholderTag })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
   });
 
   // The footer gives the number on WhatsApp, and the line to call (ADR 0344).

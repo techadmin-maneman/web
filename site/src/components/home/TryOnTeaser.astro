@@ -1,7 +1,7 @@
 ---
 // The try-on teaser, on navy (ADR 0263): its words, a before and after, and the way in. On a phone the button follows
 // the picture; on a laptop it sits beneath the words, beside the picture.
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import BeforeAfter from "../../islands/BeforeAfter.tsx";
@@ -50,9 +50,11 @@ const widths = [390, 780, 1280];
         </BeforeAfter>
       </div>
     )}
-    <a class={buttonLook({ variant: "gold", size: "action", className: "start" })} href="/try" data-filled>
-      {tryOnTeaser.start}
-    </a>
+    <div class="start">
+      <ButtonLink variant="gold" size="action" href="/try" data-filled="">
+        {tryOnTeaser.start}
+      </ButtonLink>
+    </div>
   </div>
 </section>
 

@@ -4,6 +4,8 @@
 // this runs; where they never run, every stage shows, two to a row, and the choice is not drawn.
 
 import "../refs-as-props.ts";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
+import { PhotoLabel } from "@maneman/ui/PhotoLabel";
 import { Segmented } from "@maneman/ui/Segmented";
 import { useEffect, useState } from "preact/hooks";
 import { illustrationTag, norwood, results } from "../../content/site.ts";
@@ -54,9 +56,15 @@ function StageTile({
   return (
     <figure class={styles.tile} data-chosen={String(chosen)} hidden={running && !chosen}>
       <div class={styles.frame}>
-        <Picture picture={stage.picture} />
-        <span class={typeLook("caption", classes(strong, "label", styles.numeral))}>{stage.numeral}</span>
-        {placeholder !== null && <span class={typeLook("secondary", styles.band)}>{placeholder}</span>}
+        <PhotoFrame>
+          <Picture picture={stage.picture} />
+          <PhotoLabel at="start">{stage.numeral}</PhotoLabel>
+          {placeholder !== null && (
+            <PhotoLabel at="start" foot>
+              {placeholder}
+            </PhotoLabel>
+          )}
+        </PhotoFrame>
       </div>
       <figcaption class={styles.caption}>
         <span class={typeLook("body", classes(strong, styles.name))}>{stage.name}</span>
@@ -112,10 +120,16 @@ export default function NorwoodPicker(props: {
         ))}
         {props.restored !== null && (
           <figure class={styles.tile}>
-            <div class={`${styles.frame ?? ""} ${styles.restored ?? ""}`}>
-              <Picture picture={props.restored} />
-              <span class={typeLook("caption", classes(strong, "label", styles.numeral))}>{results.after}</span>
-              {props.illustration && <span class={typeLook("secondary", styles.band)}>{illustrationTag}</span>}
+            <div class={styles.frame}>
+              <PhotoFrame>
+                <Picture picture={props.restored} />
+                <PhotoLabel at="start">{results.after}</PhotoLabel>
+                {props.illustration && (
+                  <PhotoLabel at="start" foot>
+                    {illustrationTag}
+                  </PhotoLabel>
+                )}
+              </PhotoFrame>
             </div>
             <figcaption class={`${styles.caption ?? ""} ${typeLook("body", classes(strong, styles.name))}`}>
               {norwood.restored}

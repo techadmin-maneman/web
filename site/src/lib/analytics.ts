@@ -146,8 +146,7 @@ export function consentAnswer(): "granted" | "denied" | null {
 const consented = (): boolean => consentAnswer() !== "denied";
 
 /**
- * The visitor's answer, kept, and the tags told: Google's consent updated, and the Meta Pixel started, or let go on, once
- * they agree and stopped once they decline. Nothing is kept where storage is refused, and the bar asks again on the
+ * The visitor's answer, kept, and the tags told. Nothing is kept where storage is refused, and the bar asks again on the
  * next page.
  */
 export function answerConsent(answer: "granted" | "denied"): void {
@@ -156,6 +155,14 @@ export function answerConsent(answer: "granted" | "denied"): void {
   } catch {
     // Not kept; the tags are told for this page alone.
   }
+  applyConsent(answer);
+}
+
+/**
+ * This page's tags told an answer, given here or in another tab: Google's consent updated, and the Meta Pixel started,
+ * or let go on, once they agree and stopped once they decline.
+ */
+export function applyConsent(answer: "granted" | "denied"): void {
   gtag("consent", "update", {
     ad_storage: answer,
     ad_user_data: answer,

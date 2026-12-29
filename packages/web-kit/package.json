@@ -30,6 +30,7 @@
     "./visit-length": "./visit-length.ts",
     "./kept-whole": "./kept-whole.ts",
     "./names": "./names.ts",
+    "./not-recorded": "./not-recorded.ts",
     "./refusal": "./refusal.ts",
     "./service-area": "./service-area.ts",
     "./pwa": "./pwa.ts",

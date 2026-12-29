@@ -14,7 +14,7 @@
   }
 
   :where(.edged) {
-    color: var(--ui-text);
+    color: var(--icon-button-mark, var(--ui-text));
   }
 
   .iconButton {
@@ -78,7 +78,7 @@
   }
 
   .edged {
-    border: var(--hairline) solid var(--ui-line-control);
+    border: var(--hairline) solid var(--icon-button-edge, var(--ui-line-control));
     border-radius: var(--radius-control);
   }
 

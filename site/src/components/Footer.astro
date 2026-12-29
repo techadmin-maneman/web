@@ -4,8 +4,9 @@
 // folded on a phone; then the notices, and the company as the law has it named (ADR 0386). It has no Book: a page's own
 // call to book is above it.
 import { classes } from "@maneman/ui/classes";
-import { DisclosureSign, ruledDisclosureLook as ruled } from "@maneman/ui/Disclosure";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
+import { Disclosure } from "@maneman/ui/Disclosure";
+import { TextLink } from "@maneman/ui/TextLink";
 import { strong, typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -62,29 +63,25 @@ const year = new Date().getFullYear();
   <div class="inner">
     <div class="top">
       <div class="brand">
-        <a class={textLinkLook({ tone: "onNavy", quiet: true, className: "home" })} href="/" aria-label={business.name}>
-          <Lockup size="footer" tone="white" />
-        </a>
+        <div class="home">
+          <TextLink tone="onNavy" quiet href="/" aria-label={business.name}>
+            <Lockup size="footer" tone="white" />
+          </TextLink>
+        </div>
         <p class="tagline">{footer.tagline}</p>
         {(showWhatsapp || showCall) && (
           <div class="reach">
             {showWhatsapp && (
-              <a
-                class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item number") })}
-                href={whatsappChat(whatsapp.number)}
-              >
+              <TextLink tone="onNavy" quiet href={whatsappChat(whatsapp.number)}>
                 <Icon name="whatsapp" size="sm" />
                 {keptWhole(whatsapp.label)}
-              </a>
+              </TextLink>
             )}
             {showCall && (
-              <a
-                class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item number") })}
-                href={call.href}
-              >
+              <TextLink tone="onNavy" quiet href={call.href}>
                 <Icon name="phone" size="sm" />
                 {keptWhole(call.label)}
-              </a>
+              </TextLink>
             )}
           </div>
         )}
@@ -94,44 +91,30 @@ const year = new Date().getFullYear();
           <div class="group">
             <span class={typeLook("caption", classes(strong, "title"))}>{group.title}</span>
             {/* A phone's row: the links after it show while it is open, with no script, and once in the page. */}
-            <details class={ruled.details}>
-              <summary class={typeLook("body", ruled.summary)}>
-                <span>{group.title}</span>
-                <DisclosureSign />
-              </summary>
-            </details>
+            <Disclosure look="ruled" summary={group.title} />
             <div class="links">
               {group.links.map((link) => (
-                <a
-                  class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("body", "item") })}
-                  href={link.href}
-                  data-city={link.city}
-                >
+                <TextLink tone="onNavy" quiet href={link.href} data-city={link.city}>
                   {link.label}
-                </a>
+                </TextLink>
               ))}
             </div>
           </div>
         ))}
       </nav>
     </div>
-    <nav class="legal" aria-label={legal.title}>
+    <nav class={typeLook("caption", "legal")} aria-label={legal.title}>
       {legal.links.map((link) => (
-        <a
-          class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("caption", "item") })}
-          href={link.href}
-        >
+        <TextLink tone="onNavy" quiet href={link.href}>
           {link.label}
-        </a>
+        </TextLink>
       ))}
       {CONSENT_BAR_SHOWN && (
-        <button
-          type="button"
-          class={textLinkLook({ tone: "onNavy", quiet: true, className: typeLook("caption", "item") })}
-          data-cookie-choices
-        >
-          {consentBar.change}
-        </button>
+        <div class="choices">
+          <Button variant="onNavy" data-cookie-choices="">
+            {consentBar.change}
+          </Button>
+        </div>
       )}
     </nav>
     <div class={typeLook("caption", "registered")}>
@@ -140,9 +123,9 @@ const year = new Date().getFullYear();
       <span>{registered.office}</span>
       <span>
         {registered.grievances} <span class="officer">{registered.officer}</span>{" "}
-        <a class={textLinkLook({ tone: "onNavy", inline: true, tight: true })} href={`mailto:${registered.email}`}>
+        <TextLink tone="onNavy" inline tight href={`mailto:${registered.email}`}>
           {registered.email}
-        </a>
+        </TextLink>
       </span>
     </div>
   </div>
@@ -151,6 +134,8 @@ const year = new Date().getFullYear();
 <style>
   /* Below a page's words, a gap first; below a band, none. */
   .footer {
+    --link-quiet: var(--site-on-navy);
+
     margin-top: var(--site-foot-gap);
     background: var(--site-navy);
     border-top: var(--hairline) solid var(--site-navy-rule);
@@ -193,6 +178,8 @@ const year = new Date().getFullYear();
   .links,
   .legal {
     --reach-y: 0%;
+
+    overflow-wrap: anywhere;
   }
 
   .reach {
@@ -200,16 +187,6 @@ const year = new Date().getFullYear();
     flex-direction: column;
     align-items: flex-start;
     margin-top: var(--sp-20);
-  }
-  .item {
-    color: var(--site-on-navy);
-    overflow-wrap: anywhere;
-  }
-  /* Each way's mark beside its words, as the sticky bar draws them. */
-  .number {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-8);
   }
   .groups {
     border-top: var(--hairline) solid var(--site-navy-rule);
@@ -222,16 +199,14 @@ const year = new Date().getFullYear();
     margin-bottom: var(--sp-8);
     color: var(--site-on-navy-muted);
   }
-  details {
+  .group > :global(details) {
+    --ruled-height: var(--btn-client);
+    --ruled-pad: var(--sp-12);
+    --ui-text: var(--site-on-navy-muted);
+    --ui-text-muted: var(--site-on-navy-muted);
+
     border: 0;
-  }
-  summary {
-    min-height: var(--btn-client);
-    padding-block: var(--sp-12);
     font-weight: var(--weight-medium);
-  }
-  summary :global(svg) {
-    color: var(--site-on-navy-muted);
   }
   .links {
     display: flex;
@@ -239,7 +214,7 @@ const year = new Date().getFullYear();
     align-items: flex-start;
     padding-bottom: var(--sp-12);
   }
-  details:not([open]) + .links {
+  .group > :global(details:not([open])) + .links {
     display: none;
   }
   .legal {
@@ -248,6 +223,10 @@ const year = new Date().getFullYear();
     align-items: center;
     gap: 0 var(--sp-16);
     margin-top: var(--sp-16);
+  }
+  /* As high as any button, in a line no higher than a link's. */
+  .choices {
+    margin-block: calc(-1 * var(--sp-2));
   }
   .registered {
     display: flex;
@@ -296,11 +275,11 @@ const year = new Date().getFullYear();
     .title {
       display: block;
     }
-    details {
+    .group > :global(details) {
       display: none;
     }
     .links,
-    details:not([open]) + .links {
+    .group > :global(details:not([open])) + .links {
       display: flex;
       padding: 0;
     }
@@ -312,9 +291,9 @@ const year = new Date().getFullYear();
   }
   /* Nearer together where a pointer, not a finger, presses them. */
   @media (min-width: 761px) and (pointer: fine) {
-    .reach .item,
-    .links .item {
-      min-height: var(--sp-36);
+    .reach,
+    .links {
+      --link-height: var(--sp-36);
     }
   }
   /* The brand and the groups side by side from a laptop's width; below it, the groups have the whole row. */

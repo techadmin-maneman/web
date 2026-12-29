@@ -55,6 +55,15 @@
     opacity: 0;
   }
 
+  /* A page's own picture, or its drawing: out of the flow, so it never makes its box taller than its shape. */
+  .framed :where(img, svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .here {
     opacity: 1;
   }

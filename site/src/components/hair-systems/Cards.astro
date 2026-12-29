@@ -1,6 +1,7 @@
 ---
 // The four hair systems, each a photograph and its name that open its own page: on /hair-patches and the home page.
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
+import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { hairSystems } from "../../content/hair-systems.ts";
@@ -19,20 +20,22 @@ const { priority = false } = Astro.props;
 <ul class="cards">
   {hairSystems.map((system) => (
     <li>
-      <a class={textLinkLook({ quiet: true, className: "card" })} href={hairSystemPath(system.slug)}>
-        <span class="frame photo">
-          <DesignPicture
-            file={system.picture.file}
-            alt=""
-            sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
-            widths={[280, 320, 390, 588]}
-            quality={closeUpQuality(system.picture.file)}
-            priority={priority}
-          />
+      <TextLink quiet block href={hairSystemPath(system.slug)}>
+        <span class="photo">
+          <PhotoFrame>
+            <DesignPicture
+              file={system.picture.file}
+              alt=""
+              sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
+              widths={[280, 320, 390, 588]}
+              quality={closeUpQuality(system.picture.file)}
+              priority={priority}
+            />
+          </PhotoFrame>
         </span>
         <span class={typeLook("body", classes(strong, "name"))}>{system.name}</span>
         <span class={typeLook("secondary", "made-for")}>{system.madeFor}</span>
-      </a>
+      </TextLink>
     </li>
   ))}
 </ul>
@@ -47,17 +50,16 @@ const { priority = false } = Astro.props;
     padding: 0;
     list-style: none;
   }
-  .card {
-    display: block;
-  }
+  /* Clipped, so Safari does not make it taller by its own line. */
   .photo {
     display: block;
     aspect-ratio: 4 / 3;
-    background: var(--site-band);
+    overflow: hidden;
   }
   /* Most of the photographs have the cool ground's own colour behind them, so on it a line shows their edges. */
   :global(.ground-cool) .photo {
     border: var(--hairline) solid var(--site-line);
+    border-radius: var(--radius-card);
   }
   .name,
   .made-for {
@@ -75,10 +77,7 @@ const { priority = false } = Astro.props;
   }
   /* Pointed at, a card underlines its name alone. */
   @media (hover: hover) {
-    .card:hover {
-      text-decoration-line: none;
-    }
-    .card:hover .name {
+    li:hover .name {
       text-decoration-line: underline;
       text-underline-offset: var(--sp-4);
     }

@@ -1,7 +1,7 @@
 // A word or a date over a picture: which side of a before and after it is, or when it was taken. "illustration" is the
 // label of a picture made by AI, in the library's own word.
 
-import { NOT_RECORDED } from "@maneman/web-kit/usage";
+import { NOT_RECORDED } from "@maneman/web-kit/not-recorded";
 import { classes } from "./classes.ts";
 import { strong, typeLook } from "./type.ts";
 import { ILLUSTRATION } from "./words.ts";

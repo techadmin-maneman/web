@@ -1,11 +1,11 @@
 ---
 // The bar that asks for consent to the ad and measurement tags (site/src/lib/analytics.ts), at the foot of every page
 // until the visitor answers (on a city's or a hair system's page and on the range's, once its hero has gone; on the
-// try-on, from its second step), and again when they pick Cookie choices. Switched on and off by CONSENT_BAR_SHOWN;
+// try-on, from its second step), and again when they pick Cookie choices. An answer given in one tab holds in every other. Switched on and off by CONSENT_BAR_SHOWN;
 // hidden until the page's script finds no answer kept, so a visitor who answered never sees it flash.
 // Brought back, it says the answer in force, and takes the focus itself, so neither answer is the one a key presses.
-import { buttonLook } from "@maneman/ui/Button";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { Button } from "@maneman/ui/Button";
+import { TextLink } from "@maneman/ui/TextLink";
 // A Decline is not measured: PostHog would take the click before the bar could stop it (site/src/lib/usage.ts).
 import { typeLook } from "@maneman/ui/type";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
@@ -25,26 +25,24 @@ import { consentBar as words } from "../content/site.ts";
     {words.text}
     <span data-consent-now="granted" hidden>{` ${words.chosen.granted}`}</span>
     <span data-consent-now="denied" hidden>{` ${words.chosen.denied}`}</span>{" "}
-    <a class={textLinkLook({ tone: "onNavy", inline: true })} href="/privacy">
+    <TextLink tone="onNavy" inline newTab href="/privacy">
       {words.privacy}
-    </a>
+    </TextLink>
   </p>
   <div class="actions">
-    <button type="button" class={buttonLook({ variant: "gold", size: "small" })} data-consent="granted">
+    <Button variant="gold" data-consent="granted">
       {words.accept}
-    </button>
-    <button
-      type="button"
-      class={buttonLook({ variant: "onNavy", size: "small", className: NOT_RECORDED })}
-      data-consent="denied"
-    >
-      {words.decline}
-    </button>
+    </Button>
+    <div class={NOT_RECORDED}>
+      <Button variant="onNavy" data-consent="denied">
+        {words.decline}
+      </Button>
+    </div>
   </div>
 </div>
 
 <script>
-  import { answerConsent, consentAnswer } from "../lib/analytics.ts";
+  import { answerConsent, applyConsent, CONSENT_KEY, consentAnswer, tagsStartHere } from "../lib/analytics.ts";
   import { reportDeclined } from "../lib/visit.ts";
 
   const bar = document.querySelector<HTMLElement>("[data-consent-bar]");
@@ -81,20 +79,32 @@ import { consentBar as words } from "../content/site.ts";
     keepClear.observe(bar);
   }
 
+  function settle(answer: "granted" | "denied"): void {
+    given = answer;
+    if (bar === null) return;
+    bar.hidden = true;
+    keepClear.disconnect();
+    root.style.removeProperty("--consent-reserve");
+    delete root.dataset.consentAsking;
+    opener?.focus();
+    opener = null;
+  }
+
+  // Kept, and sent, by the tab it was given in. No tag starts on a page that starts none.
+  window.addEventListener("storage", ({ key, newValue }) => {
+    if (key !== CONSENT_KEY || (newValue !== "granted" && newValue !== "denied")) return;
+    if (newValue === "denied" || tagsStartHere()) applyConsent(newValue);
+    settle(newValue);
+  });
+
   if (bar !== null) {
     for (const button of bar.querySelectorAll<HTMLButtonElement>("[data-consent]")) {
       button.addEventListener("click", () => {
         const answer = button.dataset.consent === "granted" ? "granted" : "denied";
-        given = answer;
         answerConsent(answer);
         // The API keeps nothing of this browser's for Meta once it is declined, what came before included.
         if (answer === "denied") void reportDeclined();
-        bar.hidden = true;
-        keepClear.disconnect();
-        root.style.removeProperty("--consent-reserve");
-        delete root.dataset.consentAsking;
-        opener?.focus();
-        opener = null;
+        settle(answer);
       });
     }
     if (consentAnswer() === null) askOnceHeroGone();

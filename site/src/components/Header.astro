@@ -10,10 +10,11 @@
 // On a laptop, /book, the referral landing and /try draw the flow's bar instead (ADR 0265): the lockup, the way back to
 // the site, and on /try the free consultation. On a phone, each flow draws its own top bar in its place
 // (islands/invite/FlowFrame.tsx). The try-on's first step, which ads land on, keeps the site's header (ADR 0371).
-import { buttonLook } from "@maneman/ui/Button";
-import { panelDisclosureLook } from "@maneman/ui/Disclosure";
-import { iconButtonLook } from "@maneman/ui/IconButton";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
+import { ButtonLink } from "@maneman/ui/Button";
+import { Disclosure } from "@maneman/ui/Disclosure";
+import { IconButton } from "@maneman/ui/IconButton";
+import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -45,111 +46,103 @@ const current = (href: string) => {
 ---
 
 <div class:list={["space", flow && "framed"]} aria-hidden="true"></div>
-<header class:list={["bar", flow && "flow", flow && "framed"]}>
-  <a class={textLinkLook({ quiet: true, className: "home" })} href="/" aria-label={header.homeLabel}>
-    <Lockup size="header" tone="navy" />
-  </a>
+<header class:list={["bar", flow && "flow", flow && "framed"]} data-site-header="">
+  <div class="home">
+    <TextLink quiet href="/" aria-label={header.homeLabel}>
+      <Lockup size="header" tone="navy" />
+    </TextLink>
+  </div>
   {!booking && (
-    <nav class="sections" aria-label={header.navLabel}>
-      <details class={panelDisclosureLook()} data-header-panel>
-        <summary
-          class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
-          aria-current={current("/hair-patches")}
-        >
+    <nav class={typeLook("body", "sections")} aria-label={header.navLabel}>
+      <Disclosure look="link" summary={header.systems} current={current("/hair-patches")} data-header-panel="">
+        <Fragment slot="summary">
           {header.systems}
           <Icon name="selectArrow" size="xs" class="turn" />
-        </summary>
+        </Fragment>
         <div class="systems">
           <div class="systems-inner">
             <Cards />
-            <a class={textLinkLook({ className: "side-by-side" })} href="/hair-patches#side-by-side">
-              {range.more}
-            </a>
+            <div class="side-by-side">
+              <TextLink href="/hair-patches#side-by-side">{range.more}</TextLink>
+            </div>
           </div>
         </div>
-      </details>
+      </Disclosure>
       {links.map((link) => (
-        <a
-          class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
-          href={link.href}
-          aria-current={current(link.href)}
-        >
+        <TextLink quiet href={link.href} aria-current={current(link.href)}>
           {link.label}
-        </a>
+        </TextLink>
       ))}
     </nav>
   )}
   {appOrigin !== null && (
-    <a class={textLinkLook({ quiet: true, className: typeLook("body", classes(strong, "signin")) })} href={appOrigin}>
-      <Icon name="user" size="sm" class="person" />
-      {header.signIn}
-    </a>
+    <div class={typeLook("body", classes(strong, "signin"))}>
+      <TextLink quiet href={appOrigin}>
+        <Icon name="user" size="sm" class="person" />
+        {header.signIn}
+      </TextLink>
+    </div>
   )}
   {!booking && (
-    <a class={buttonLook({ variant: "secondary", size: "small", className: "book" })} href="/book">
-      <span class="wide-only">{trying ? header.bookShort : header.book}</span>
-      <span class="phone-only">{header.bookShort}</span>
-    </a>
+    <div class="book">
+      <ButtonLink variant="secondary" size="small" href="/book">
+        <span class="wide-only">{trying ? header.bookShort : header.book}</span>
+        <span class="phone-only">{header.bookShort}</span>
+      </ButtonLink>
+    </div>
   )}
   {!booking && (
-    <details class={panelDisclosureLook("menu")} data-header-panel="screen">
-      <summary class={iconButtonLook("menu-button")} aria-label={header.menu.label}>
-        <Icon name="menu" size="lg" class="when-shut" />
-        <Icon name="cross" size="lg" class="when-open" />
-      </summary>
-      <div class="menu-panel">
-        <nav class="menu-links" aria-label={header.navLabel}>
-          {[{ label: header.systems, href: "/hair-patches" }, ...links].map((link) => (
-            <a
-              class={textLinkLook({ quiet: true, className: "menu-link" })}
-              href={link.href}
-              aria-current={current(link.href)}
-            >
-              {link.label}
-            </a>
-          ))}
-          <div class="menu-more">
-            {header.menu.more.filter(isBuilt).map((link) => (
-              <a
-                class={textLinkLook({ quiet: true, className: typeLook("body", "section") })}
-                href={link.href}
-                aria-current={current(link.href)}
-              >
+    <div class="menu">
+      <Disclosure look="icon" summary="" label={header.menu.label} data-header-panel="screen">
+        <Fragment slot="summary">
+          <Icon name="menu" size="lg" class="when-shut" />
+          <Icon name="cross" size="lg" class="when-open" />
+        </Fragment>
+        <div class="menu-panel">
+          <nav class="menu-links" aria-label={header.navLabel}>
+            {[{ label: header.systems, href: "/hair-patches" }, ...links].map((link) => (
+              <TextLink quiet href={link.href} aria-current={current(link.href)}>
                 {link.label}
-              </a>
+              </TextLink>
             ))}
+            <div class={typeLook("body", "menu-more")}>
+              {header.menu.more.filter(isBuilt).map((link) => (
+                <TextLink quiet href={link.href} aria-current={current(link.href)}>
+                  {link.label}
+                </TextLink>
+              ))}
+            </div>
+          </nav>
+          <div class="menu-foot">
+            {appOrigin !== null && (
+              <div class="menu-signin">
+                <ButtonLink variant="secondary" size="action" href={appOrigin}>
+                  <Icon name="user" size="sm" />
+                  {header.signIn}
+                </ButtonLink>
+              </div>
+            )}
+            {isShown(whatsapp) && (
+              <IconButton
+                edged
+                d={BRAND_MARKS.whatsapp}
+                href={whatsappChat(whatsapp.number)}
+                label={stickyBar.whatsappLabel}
+              />
+            )}
+            {isShown(call) && <IconButton edged d={GLYPHS.phone} href={call.href} label={stickyBar.callLabel} />}
           </div>
-        </nav>
-        <div class="menu-foot">
-          {appOrigin !== null && (
-            <a class={buttonLook({ variant: "secondary", size: "action", className: "menu-signin" })} href={appOrigin}>
-              <Icon name="user" size="sm" />
-              {header.signIn}
-            </a>
-          )}
-          {isShown(whatsapp) && (
-            <a
-              class={iconButtonLook("way", true)}
-              href={whatsappChat(whatsapp.number)}
-              aria-label={stickyBar.whatsappLabel}
-            >
-              <Icon name="whatsapp" size="md" />
-            </a>
-          )}
-          {isShown(call) && (
-            <a class={iconButtonLook("way", true)} href={call.href} aria-label={stickyBar.callLabel}>
-              <Icon name="phone" size="md" />
-            </a>
-          )}
         </div>
-      </div>
-    </details>
+      </Disclosure>
+    </div>
   )}
   {flow && (
-    <a class={buttonLook({ variant: "secondary", size: "small", className: "back" })} href="/">
-      <Icon name="cross" size="md" />
-      {tryOn.backToSite}
-    </a>
+    <div class="back">
+      <ButtonLink variant="secondary" size="small" href="/">
+        <Icon name="cross" size="md" />
+        {tryOn.backToSite}
+      </ButtonLink>
+    </div>
   )}
 </header>
 
@@ -178,57 +171,51 @@ const current = (href: string) => {
     margin-right: auto;
   }
   .signin {
-    justify-content: center;
-    min-width: var(--tap);
-    gap: var(--sp-8);
-    padding: 0 var(--sp-4);
-    color: var(--site-navy);
+    --link-quiet: var(--site-navy);
+  }
+  .signin :global(a) {
+    padding-inline: var(--sp-4);
   }
   .signin :global(.person) {
     width: var(--sp-20);
     height: var(--sp-20);
   }
-  .section {
+  .sections {
+    --link-offset: var(--sp-8);
+
     font-weight: var(--weight-medium);
-    color: var(--site-text);
-    text-underline-offset: var(--sp-8);
-  }
-  .section:hover {
-    color: var(--site-navy);
   }
   /* Not drawn while shut, so a search of the page never opens one. */
-  details:not([open]) > :is(.systems, .menu-panel) {
+  :global(details:not([open])) > :is(.systems, .menu-panel) {
     display: none;
   }
   /* The page the visitor is on, and the panel while it is open. */
-  .sections [aria-current],
-  .sections [open] > summary {
+  .sections :global([aria-current]),
+  .sections :global([open] > summary) {
     color: var(--site-navy);
     text-decoration-line: underline;
     text-decoration-color: currentcolor;
   }
-  .sections [aria-current] {
+  .sections :global([aria-current]) {
     text-decoration-thickness: var(--rule-strong);
   }
-  .book {
-    position: relative;
-    min-height: var(--site-header-button);
-    margin-left: var(--sp-4);
-    padding: 0 var(--sp-12);
-    font-size: var(--fs-14);
-    font-weight: var(--weight-semibold);
+  .book,
+  .back {
+    --small-pad: calc(var(--sp-12) + var(--hairline));
+    --small-text: var(--fs-14);
+
     white-space: nowrap;
+  }
+  .book {
+    margin-left: var(--sp-4);
   }
   .back {
     display: none;
   }
 
   /* ---- A laptop's four hair systems, under the bar and as wide as it ---- */
-  [open] :global(.turn) {
+  .sections :global([open] .turn) {
     transform: rotate(180deg);
-  }
-  .sections summary {
-    gap: var(--sp-4);
   }
   .systems {
     position: absolute;
@@ -249,20 +236,17 @@ const current = (href: string) => {
     margin: 0;
   }
   .side-by-side {
+    --link-offset: var(--sp-4);
     margin-top: var(--sp-12);
   }
 
   /* ---- The menu, over the rest of the screen ---- */
-  .menu-button {
+  .menu {
     margin-right: calc(-1 * var(--sp-8));
     color: var(--site-navy);
   }
-  /* Within it, clear of Book's edge and the screen's. */
-  .menu-button:focus-visible {
-    outline-offset: var(--focus-inset);
-  }
-  .menu[open] :global(.when-shut),
-  .menu:not([open]) :global(.when-open) {
+  .menu :global([open] .when-shut),
+  .menu :global(details:not([open]) .when-open) {
     display: none;
   }
   .menu-panel {
@@ -277,6 +261,10 @@ const current = (href: string) => {
     background: var(--site-ground);
   }
   .menu-links {
+    --link-height: var(--sp-64);
+    --link-offset: var(--sp-8);
+    --link-quiet: var(--site-navy);
+
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -286,45 +274,37 @@ const current = (href: string) => {
     align-items: flex-start;
     padding: var(--sp-28) var(--site-gutter) var(--sp-16);
   }
-  .menu-link {
+  .menu-links > :global(a) {
     flex-shrink: 0;
-    min-height: var(--sp-64);
     font-size: var(--fs-30);
     font-weight: var(--weight-medium);
-    color: var(--site-navy);
-    text-underline-offset: var(--sp-8);
   }
-  .menu [aria-current] {
+  .menu :global([aria-current]) {
     text-decoration-line: underline;
     text-decoration-color: currentcolor;
   }
   .menu-more {
+    --link-height: var(--sp-48);
+    --link-quiet: var(--site-text);
+
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     margin-top: var(--sp-24);
   }
-  .menu-more .section {
-    min-height: var(--sp-48);
-    font-weight: var(--weight-regular);
-  }
   .menu-foot {
+    --icon-button-md: var(--site-button-h);
+
     display: flex;
     gap: var(--sp-8);
     padding: var(--site-bar-pad-top) var(--sp-16) calc(var(--site-bar-pad-bottom) + var(--site-safe-bottom));
     border-top: var(--hairline) solid var(--site-line);
   }
   .menu-signin {
+    --action-pad: var(--sp-8);
+
     flex: 1;
-    min-height: var(--site-button-h);
-    padding-inline: var(--sp-8);
-    font-size: var(--site-fs-button);
     white-space: nowrap;
-  }
-  .way {
-    --icon-button-size: var(--site-button-h);
-    border-color: var(--site-navy);
-    color: var(--site-navy);
   }
 
   @media (max-width: 760px) {
@@ -361,10 +341,10 @@ const current = (href: string) => {
       padding-inline: var(--site-gutter);
     }
     .book {
-      min-height: var(--site-header-button-wide);
+      --small-pad: calc(var(--sp-16) + var(--hairline));
+      --small-text: var(--fs-16);
+
       margin-left: 0;
-      padding: 0 var(--sp-16);
-      font-size: var(--fs-16);
     }
 
     /* The flow's bar: the lockup, the free consultation on /try, and the way back to the site. */
@@ -376,22 +356,12 @@ const current = (href: string) => {
     .flow .menu {
       display: none;
     }
-    .flow .book {
-      min-height: var(--tap);
-      padding: 0 var(--sp-16);
-      font-size: var(--fs-15);
+    .flow .book,
+    .flow .back {
+      --small-text: var(--fs-15);
     }
     .flow .back {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--sp-4);
-      min-height: var(--tap);
-      padding: 0 var(--sp-12);
-      border: var(--hairline) solid var(--site-line);
-      border-radius: var(--radius-control);
-      font-size: var(--fs-15);
-      font-weight: var(--weight-medium);
-      color: var(--site-navy);
+      display: block;
     }
 
     /* The try-on's first step: the site's header. */
@@ -406,8 +376,7 @@ const current = (href: string) => {
       display: block;
     }
     :global(body:has([data-first-screen])) .flow .book {
-      min-height: var(--site-header-button-wide);
-      font-size: var(--fs-16);
+      --small-text: var(--fs-16);
     }
     :global(body:has([data-first-screen])) .flow .back {
       display: none;
@@ -423,7 +392,7 @@ const current = (href: string) => {
     :global(body:has([data-first-screen])) .flow .signin {
       display: none;
     }
-    .bar:has(.menu[open]) {
+    .bar:has([data-header-panel="screen"][open]) {
       z-index: var(--z-skip);
     }
   }
