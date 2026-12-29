@@ -5423,12 +5423,25 @@
           },
           "safe": {
             "type": "boolean"
+          },
+          "handled": {
+            "type": "boolean",
+            "description": "Ops have handled it: told only of the hold asked about."
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The key of each hold it stands for, the oldest first."
           }
         },
         "required": [
           "id",
           "sent_at",
-          "safe"
+          "safe",
+          "handled",
+          "holds"
         ],
         "additionalProperties": false
       },
@@ -5462,6 +5475,30 @@
         "required": [
           "job_id",
           "position"
+        ],
+        "additionalProperties": false
+      },
+      "TechnicianSafeSaid": {
+        "type": "object",
+        "properties": {
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the SOS it is said of was raised."
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$"
+            },
+            "maxItems": 100,
+            "description": "The key of each hold said by then, the oldest first."
+          }
+        },
+        "required": [
+          "sent_at",
+          "holds"
         ],
         "additionalProperties": false
       },
@@ -15430,7 +15467,20 @@
     },
     "/api/tech/sos": {
       "get": {
-        "summary": "The technician's SOS not yet handled by ops, if any",
+        "summary": "The technician's SOS not yet handled by ops, if any; or what became of one hold of the button",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "description": "A hold's key. Answered with the SOS open and not said safe, else the one that stands for it, handled or not; null where it never reached us."
+            },
+            "required": false,
+            "description": "A hold's key. Answered with the SOS open and not said safe, else the one that stands for it, handled or not; null where it never reached us.",
+            "name": "hold",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Theirs, or null",
@@ -15438,6 +15488,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TechnicianOwnSos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
                 }
               }
             }
@@ -15486,6 +15574,18 @@
       },
       "post": {
         "summary": "Raise an SOS: ops are paged at once with the technician and the visit; the console's banner shows where they are",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The hold's key: one that came before raises nothing. One missing or malformed never refuses an SOS."
+            },
+            "required": false,
+            "description": "The hold's key: one that came before raises nothing. One missing or malformed never refuses an SOS.",
+            "name": "x-client-event-id",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -15749,6 +15849,25 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TechnicianSafeSaid"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Said"
@@ -15832,7 +15951,7 @@
             }
           },
           "404": {
-            "description": "not_found: no SOS of this technician's still open",
+            "description": "not_found: no SOS of this technician's still open, or it was raised or held again since what this was said of",
             "content": {
               "application/json": {
                 "schema": {

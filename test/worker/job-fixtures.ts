@@ -106,7 +106,8 @@ export async function working(
         headers: {
           Cookie: cookie,
           Origin: "https://maneman.test",
-          "Content-Type": "application/json",
+          // As the app sends it: with a body alone.
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           "X-Client-Event-Id": eventId,
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

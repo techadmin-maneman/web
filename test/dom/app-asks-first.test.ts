@@ -231,7 +231,7 @@ describe("a visit cancelled", () => {
     await answered();
     expect(cancels()).toBe(asked);
 
-    answers = [FAILED()];
+    answers = [FAILED(), Response.json(terms(LATE))];
     await press(change.cancel.accept);
     expect(question()?.textContent).toContain(change.failed);
     answers = [Response.json(terms({ ...LATE, cancelled: true }), { status: 202 })];
@@ -239,6 +239,39 @@ describe("a visit cancelled", () => {
     expect(document.querySelector("[role=status]")?.textContent).toContain("isn’t refunded");
     await press(change.cancel.close);
     expect(onClose).toHaveBeenCalledExactlyOnceWith("cancelled");
+  });
+
+  it("whose answer was lost, closes for the page to be read again where it went", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), refusal("not_changeable", 409)];
+    await press(change.cancel.confirm);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
+  });
+
+  it("whose answer was lost, is said not to have gone where the visit still stands", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), Response.json(terms())];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.failed);
+    await press(change.cancel.keep);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("whose answer was lost, and the question after it, has the page read again as it closes", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), FAILED()];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.failed);
+    // Pressed again, it is found gone already.
+    answers = [refusal("not_changeable", 409)];
+    await press(change.cancel.confirm);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
   });
 });
 
@@ -393,6 +426,21 @@ describe("a change of number withdrawn", () => {
     expect(onChanged).toHaveBeenCalledOnce();
     expect(document.body.textContent).toContain(copy.withdrawn);
     expect(button(SAID.undo)).toBeUndefined();
+  });
+
+  it("asked first, closes its question once a newer change stands in its place", async () => {
+    const card = (request_id: string) =>
+      createElement(NumberChangeCard, {
+        change: { ...NOW, request_id, asked_here: false } as never,
+        decided: null,
+        onChanged: vi.fn(),
+      });
+    await draw(card(CHANGE));
+    await press(copy.withdraw);
+    expect(question()).toBeDefined();
+    await draw(card("c4000000-0000-4000-8000-000000000099"));
+    expect(question()).toBeUndefined();
+    expect(sent).toEqual([]);
   });
 
   it("asked first, closes its question where ops decided it meanwhile", async () => {

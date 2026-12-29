@@ -140,3 +140,60 @@ describe("a button held to act", () => {
     expect(onHeld).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("what ends a hold", () => {
+  const onHeld = vi.fn();
+  const rest = () => {
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+  };
+  const lift = (type: string, pointerId: number) => {
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId }));
+    });
+  };
+  beforeEach(() => {
+    onHeld.mockClear();
+  });
+
+  it("is not a panel that opens over it, which takes the keyboard and the finger's capture", () => {
+    const button = held(onHeld);
+    pointer(button, "pointerdown");
+    act(() => {
+      button.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: 1 }));
+      button.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      button.dispatchEvent(new FocusEvent("blur"));
+    });
+    rest();
+    expect(onHeld).toHaveBeenCalledTimes(1);
+  });
+
+  it("is its own finger lifted, wherever it is by then, and no other", () => {
+    const button = held(onHeld);
+    pointer(button, "pointerdown");
+    lift("pointerup", 2);
+    expect(button.hasAttribute("data-holding")).toBe(true);
+    lift("pointerup", 1);
+    expect(button.hasAttribute("data-holding")).toBe(false);
+    rest();
+    expect(onHeld).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "taken by the browser",
+      () => document.body.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 1 })),
+    ],
+    ["the window left", () => window.dispatchEvent(new Event("blur"))],
+    ["the page put away", () => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("is %s", (_, end) => {
+    const button = held(onHeld);
+    pointer(button, "pointerdown");
+    act(() => {
+      end();
+    });
+    rest();
+    expect(onHeld).not.toHaveBeenCalled();
+  });
+});

@@ -22,15 +22,26 @@ import { renderHook } from "./render-hook.ts";
 
 /** 4:12 pm in India. */
 const TRIED = "2026-11-12T10:42:00.000Z";
-const RAVI = "7e000000-0000-4000-8000-000000000001";
-const SAMEER = "7e000000-0000-4000-8000-000000000002";
+/** One of their own for each test: the app remembers what it knew of the last. */
+let RAVI = "";
+let technicians = 0;
+let SAMEER = "";
 /** With no alarm of their own in any test. */
 const MANOJ = "7e000000-0000-4000-8000-000000000003";
 const VISIT = "a1000000-0000-4000-8000-000000000001";
 const PLACE = { lat: 28.3988, lng: 77.07, accuracy_m: 12, at: TRIED };
 /** The alarm as the phone keeps it. */
-const MARK = { at: TRIED, job_id: VISIT, technician_id: RAVI, place: null, read: false };
-const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: TRIED, safe: false };
+/** What the phone keeps of one, as an older build marked it too: with no key. */
+const mark = () => ({
+  key: null as string | null,
+  at: TRIED,
+  job_id: VISIT,
+  technician_id: RAVI,
+  place: null,
+  read: false,
+});
+const keyed = () => ({ ...mark(), key: expect.any(String) as string });
+const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: TRIED, safe: false, handled: false, holds: [] };
 
 let page: HTMLDivElement;
 let root: Root;
@@ -46,6 +57,9 @@ const holds = (sos: typeof OWN | null) => () => Promise.resolve(Response.json({ 
 const raised = () => Promise.resolve(Response.json(OWN, { status: 201 }));
 
 beforeEach(() => {
+  technicians += 1;
+  RAVI = `7e000000-0000-4000-8000-${String(technicians).padStart(12, "0")}`;
+  SAMEER = `7f000000-0000-4000-8000-${String(technicians).padStart(12, "0")}`;
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   // jsdom's storage: a Node with a localStorage of its own (25 on) hides it. CI's Node (.nvmrc) has none.
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
@@ -60,7 +74,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     contractChecked("tech", (url: string, init?: RequestInit) => {
-      if (!url.endsWith("/api/tech/sos")) return Promise.resolve(notTheApi());
+      if (!/\/api\/tech\/sos(\?hold=[\w-]+)?$/.test(url)) return Promise.resolve(notTheApi());
       if (init?.method !== "POST") return held();
       posts += 1;
       bodies.push(JSON.parse(init.body as string));
@@ -152,7 +166,7 @@ describe("said", () => {
     close();
     await wait();
     expect(sheets()).toHaveLength(0);
-    expect(keptUnsentSos()).toEqual({ ...MARK, read: true });
+    expect(keptUnsentSos()).toEqual({ ...keyed(), read: true });
     act(() => {
       root.render(null);
     });
@@ -164,19 +178,21 @@ describe("said", () => {
   it("as the app opens again: it is marked before it goes, with whose it is and the visit it was raised on", async () => {
     on("today");
     raise();
-    expect(keptUnsentSos()).toEqual(MARK);
+    expect(keptUnsentSos()).toEqual(keyed());
     await wait();
   });
 
   it("hours later with the time it was tried, and its day once that has gone", async () => {
-    keepUnsentSos(MARK);
+    keepUnsentSos(mark());
     vi.setSystemTime(new Date("2026-11-12T16:30:00.000Z"));
     on("today");
     await wait();
     expect(said()).toBe(NOT_SENT);
     close();
 
-    keepUnsentSos(MARK);
+    // Another's app, which knows nothing of the one before.
+    RAVI = SAMEER;
+    keepUnsentSos(mark());
     vi.setSystemTime(new Date("2026-11-13T04:00:00.000Z"));
     act(() => {
       root.render(null);
@@ -364,7 +380,7 @@ describe("said to have gone, as the API holds it", () => {
   });
 
   it("as the app opens again", async () => {
-    keepUnsentSos(MARK);
+    keepUnsentSos(mark());
     held = holds(OWN);
     on("today");
     await wait();
@@ -387,7 +403,7 @@ describe("said to have gone, as the API holds it", () => {
 });
 
 it("holds the page as the app opens, from before ops are asked what became of it until its sheet is closed", async () => {
-  keepUnsentSos(MARK);
+  keepUnsentSos(mark());
   const { promise, reject } = Promise.withResolvers<Response>();
   held = () => promise;
   on("today");
@@ -407,29 +423,27 @@ it("holds the page as the app opens, from before ops are asked what became of it
 });
 
 it("is said still where the API holds only one they said they are safe after", async () => {
-  held = holds({ ...OWN, safe: true });
+  held = holds(null);
   on("today");
   raise();
   await wait();
   expect(said()).toBe(NOT_SENT);
 });
 
-it("is said as the app opens, though one they said they are safe after is read before its question is answered", async () => {
-  keepUnsentSos(MARK);
-  const older = { ...OWN, sent_at: "2026-11-12T08:00:00.000Z", safe: true };
+it("is said as the app opens, though the shield asks before its own question is answered", async () => {
+  keepUnsentSos(mark());
   const first = Promise.withResolvers<Response>();
   held = () => first.promise;
   on("visit");
   await wait(100);
   // A write in between, as the position of a visit under way: the next question is asked by itself.
   await api.position(VISIT, PLACE);
-  held = holds(older);
+  held = holds(null);
   act(() => {
     page.querySelector("button")?.click();
   });
   await wait(100);
-  expect(sheets()[0]?.textContent).toContain(safety.safeSaid);
-  first.resolve(Response.json({ sos: older }));
+  first.resolve(Response.json({ sos: null }));
   await wait(100);
   expect(said()).toBe(NOT_SENT);
   expect(sheets()[0]?.textContent).not.toContain(safety.safeSaid);
@@ -479,7 +493,7 @@ it("keeps its alarm, put away, while another is on its way: one held from the sh
   await wait(1000);
   expect(said()).toBe(NOT_SENT);
   close();
-  expect(keptUnsentSos()).toEqual({ ...MARK, at: "2026-11-12T10:42:01.000Z" });
+  expect(keptUnsentSos()).toEqual({ ...keyed(), at: "2026-11-12T10:42:01.000Z" });
   second.reject(new TypeError("Failed to fetch"));
   await wait();
   expect(said()).toBe(NOT_SENT);
@@ -490,7 +504,7 @@ it("keeps its alarm, put away, while another is on its way: one held from the sh
 
 it("closed and read again since, one held from the sheet carries the visit and the place it was raised with", async () => {
   // Another than the tests before: the phone knows nothing of the alarm but its mark.
-  keepUnsentSos({ ...MARK, technician_id: SAMEER, place: PLACE });
+  keepUnsentSos({ ...mark(), technician_id: SAMEER, place: PLACE });
   on("today", SAMEER);
   await wait(1000);
   expect(said()).toBe(NOT_SENT);
@@ -499,11 +513,11 @@ it("closed and read again since, one held from the sheet carries the visit and t
 });
 
 it("keeps no place longer than the API does, nor an alarm that was read", () => {
-  keepUnsentSos({ ...MARK, place: PLACE });
+  keepUnsentSos({ ...mark(), place: PLACE });
   vi.setSystemTime(Date.parse(TRIED) + 13 * 60 * 60_000);
-  expect(keptUnsentSos()).toEqual(MARK);
+  expect(keptUnsentSos()).toEqual(mark());
   expect(JSON.stringify(localStorage)).not.toContain(String(PLACE.lat));
-  keepUnsentSos({ ...MARK, read: true });
+  keepUnsentSos({ ...mark(), read: true });
   expect(keptUnsentSos()).toBeNull();
 });
 
@@ -551,7 +565,7 @@ describe("saying it did not go", () => {
   );
 
   it("stays through a press on its cross made as it opens, and goes by the next", async () => {
-    keepUnsentSos(MARK);
+    keepUnsentSos(mark());
     on("today");
     await wait(400);
     expect(said()).toBe(NOT_SENT);
@@ -585,7 +599,7 @@ describe("the session ending", () => {
   });
 
   it("with the app closed since, is said over the sign-in with both calls, until its cross", async () => {
-    keepUnsentSos(MARK);
+    keepUnsentSos(mark());
     held = () => Promise.reject(new Error("asked with nobody signed in"));
     on("today", null);
     expect(said()).toBe(NOT_SENT);

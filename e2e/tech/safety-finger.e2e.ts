@@ -1,5 +1,5 @@
 // The Safety sheet under a finger (docs/decisions/0248-safety.md): in every state, at any width, language or size of text,
-// each control stands in the one place it has, no other is ever drawn there, "I'm safe" is a finger's width clear of all
+// each control stands in the one place it has, no other part is ever drawn there, "I'm safe" is a finger's width clear of all
 // of them, and what is said is whole on the screen. So no finger still down, held again or tapping one spot over and over
 // says anything to ops; and a sheet that opens by itself takes no tap meant for what was there before it.
 
@@ -8,7 +8,7 @@ import { expect, test } from "../support.ts";
 import { JOB_ID, todayInIndia } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor } from "./on-phone.ts";
-import { startedThrough } from "./steps-fixtures.ts";
+import { startedThrough, stepAction, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { toHindi } from "../../apps/tech/src/lang/hindi.ts";
 import { plain } from "../../test/node/front-ends/plain-text.ts";
@@ -142,6 +142,26 @@ async function inSight(page: Page, language: "en" | "hi"): Promise<string[]> {
   return Object.entries(OUTCOMES).flatMap(([name, words]) => (shown.includes(plain(worded(words))) ? [name] : []));
 }
 
+/** The controls of the sheet in sight that another part lies over, at their middle or by an edge: a touch there is lost. */
+const covered = (page: Page): Promise<string[]> =>
+  page.locator("dialog[open] :is(button, a)").evaluateAll((controls) =>
+    controls
+      .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+      .filter((one) => {
+        const { left, top, right, bottom } = one.getBoundingClientRect();
+        const [x, y, edge] = [(left + right) / 2, (top + bottom) / 2, 4];
+        const spots = [
+          [x, y],
+          [left + edge, y],
+          [right - edge, y],
+          [x, top + edge],
+          [x, bottom - edge],
+        ] as const;
+        return spots.some(([across, down]) => !one.contains(document.elementFromPoint(across, down)));
+      })
+      .map((one) => one.ariaLabel ?? one.textContent),
+  );
+
 const SIZES = [
   { width: 390, height: 844, zoom: 1 },
   { width: 360, height: 640, zoom: 1.3 },
@@ -153,6 +173,8 @@ const SIZES = [
   { width: 360, height: 560, zoom: 1 },
   { width: 360, height: 560, zoom: 1.3 },
   { width: 844, height: 390, zoom: 1 },
+  { width: 844, height: 390, zoom: 1.3 },
+  { width: 800, height: 360, zoom: 1.3 },
 ] as const;
 
 const enlarge = (page: Page, zoom: number) =>
@@ -166,32 +188,6 @@ const speaks = (page: Page, language: "en" | "hi") =>
   }, language);
 
 for (const language of ["en", "hi"] as const) {
-  // The location line, or "I'm safe" in its place, is scrolled to here, as on no other size.
-  test(`on its side with larger text what became of an SOS, the SOS and both calls are whole, in ${language}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 844, height: 390 });
-    await speaks(page, language);
-    const { answer } = await opened(page);
-    await enlarge(page, 1.3);
-    await page.waitForTimeout(100);
-    const says = async (...outcomes: Outcome[]) => {
-      await expect.poll(() => inSight(page, language), `in sight: ${outcomes.join()}`).toEqual(outcomes);
-      for (const control of [CROSS, `${CALLS} >> nth=0`, `${CALLS} >> nth=1`])
-        await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
-    };
-    await expect(page.locator(SOS)).toBeInViewport({ ratio: 1 });
-    await touch(page, await middleOf(page, SOS), 3400);
-    await says("sending");
-    answer("lost");
-    await says("failed");
-    await expect(page.locator(SOS)).toBeInViewport({ ratio: 1 });
-    await touch(page, await middleOf(page, SOS), 3400);
-    await says("sending");
-    answer("goes");
-    await says("sent");
-  });
-
   for (const { width, height, zoom } of SIZES) {
     const at = `${String(width)} by ${String(height)} px, text at ${String(zoom * 100)}%, in ${language}`;
     test(`every control stands in one place of its own, in every state: ${at}`, async ({ page }) => {
@@ -228,6 +224,8 @@ for (const language of ["en", "hi"] as const) {
             }).length,
         );
         expect(scrolled, "said in a part that scrolls").toBe(0);
+        // One just drawn takes no touch for half a second.
+        await expect.poll(() => covered(page), "lain over by another part").toEqual([]);
       };
       await says();
 
@@ -277,6 +275,8 @@ for (const language of ["en", "hi"] as const) {
       await watch(page);
       await says("failed");
       const signedOut = await watched(page);
+      await touch(page, await middleOf(page, CROSS), 50);
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
 
       expect([...seen.keys()].sort()).toEqual(["call 1", "call 2", "cross", "safe", "sos"]);
       expect([...signedOut.keys()].sort()).toEqual(["call 1", "call 2", "cross"]);
@@ -414,6 +414,52 @@ test("a finger still down, a second hold and a tap where the SOS stood tell ops 
   await page.mouse.click(at.x, at.y);
   await page.waitForTimeout(300);
   expect(said).toEqual([]);
+  await expect(page.getByText(safety.sentBody)).toBeVisible();
+});
+
+test("a panel that opens by itself under a finger holding the SOS does not end the hold, and lifting it does", async ({
+  page,
+}) => {
+  const { fake, answer } = await opened(page);
+  await page.locator(CROSS).click();
+  await throughTheTasks(page);
+  const land = Promise.withResolvers<undefined>();
+  await page.route("**/api/tech/jobs/**", async (route) => {
+    if (route.request().method() === "POST") await land.promise;
+    return route.fallback();
+  });
+  await stepAction(page).click();
+  await page.locator("header button:has(svg)").last().click();
+  await expect(page.locator(SOS)).toBeVisible();
+  await page.waitForTimeout(700);
+  await touch(page, await middleOf(page, SOS), 3400);
+  answer("lost");
+  const failed = page.getByRole("alert").filter({ hasText: safety.failed });
+  await expect(failed).toBeVisible();
+  await page.waitForTimeout(700);
+
+  const at = await middleOf(page, SOS);
+  const session = await page.context().newCDPSession(page);
+  const finger = (type: "touchStart" | "touchEnd") =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchStart" ? [at] : [] });
+  const holding = page.locator(`${SOS}[data-holding]`);
+  // Let go early, it is not sent.
+  await finger("touchStart");
+  await expect(holding).toBeVisible();
+  await finger("touchEnd");
+  await expect(holding).toHaveCount(0);
+
+  await finger("touchStart");
+  await expect(holding).toBeVisible();
+  // The step's answer: ops called the visit off.
+  fake.supersede = ["status"];
+  land.resolve(undefined);
+  await expect(page.getByText(techCopy.interrupted.cancelledOf("Rohit M."))).toBeAttached();
+  // Beneath the Safety sheet, which stays in front, the finger still down.
+  await expect(holding).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: safety.sending })).toBeAttached({ timeout: 4000 });
+  await finger("touchEnd");
+  answer("goes");
   await expect(page.getByText(safety.sentBody)).toBeVisible();
 });
 

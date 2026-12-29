@@ -76,15 +76,23 @@ export async function clearingTasks<T>(c: Context<AppEnv>, cleared: Clearing, wo
 
 /**
  * Does a decision on one record, as clearingTasks does, for the client whose task the record makes; how is "other"
- * unless it says, by the decider.
+ * unless it says, by the decider. Where `isDecided` says nothing was, a task gone meanwhile was not cleared by them.
  */
 export async function decidingTasks<T>(
   c: Context<AppEnv>,
-  decided: { readonly record: DecidedRecord; readonly id: string; readonly how?: TaskExitHow },
+  decided: {
+    readonly record: DecidedRecord;
+    readonly id: string;
+    readonly how?: TaskExitHow;
+    readonly isDecided?: (done: T) => boolean;
+  },
   work: () => Promise<T>,
 ): Promise<T> {
   const person = await personDecidedOn(c.env.DB, c.var.log, decided.record, decided.id);
-  return clearingTasks(c, { person, how: decided.how ?? "other" }, work);
+  const recordExits = await tasksBefore(c, { person, how: decided.how ?? "other" });
+  const done = await work();
+  if (decided.isDecided?.(done) !== false) await recordExits();
+  return done;
 }
 
 /**

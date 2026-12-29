@@ -153,7 +153,7 @@ const answered = (fate: Fate) => async () => {
   await turns();
 };
 const alarm = async () => {
-  void api.sos(null, null);
+  void api.sos(crypto.randomUUID(), null, null);
   await turns();
 };
 const decline = async () => {

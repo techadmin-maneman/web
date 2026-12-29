@@ -4972,10 +4972,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The technician's SOS not yet handled by ops, if any */
+        /** The technician's SOS not yet handled by ops, if any; or what became of one hold of the button */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description A hold's key. Answered with the SOS open and not said safe, else the one that stands for it, handled or not; null where it never reached us. */
+                    hold?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4989,6 +4992,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TechnicianOwnSos"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
@@ -5016,7 +5037,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The hold's key: one that came before raises nothing. One missing or malformed never refuses an SOS. */
+                    "x-client-event-id"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -5192,7 +5216,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TechnicianSafeSaid"] | Record<string, never>;
+                };
+            };
             responses: {
                 /** @description Said */
                 204: {
@@ -5237,7 +5265,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no SOS of this technician's still open */
+                /** @description not_found: no SOS of this technician's still open, or it was raised or held again since what this was said of */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -8252,12 +8280,25 @@ export interface components {
             /** Format: date-time */
             sent_at: string;
             safe: boolean;
+            /** @description Ops have handled it: told only of the hold asked about. */
+            handled: boolean;
+            /** @description The key of each hold it stands for, the oldest first. */
+            holds: string[];
         };
         TechnicianSosRaised: {
             /** @description The visit they are on, where there is one. */
             job_id: string | null;
             /** @description Where they are; null where the phone has none. */
             position: components["schemas"]["TechnicianPosition"] | null;
+        };
+        TechnicianSafeSaid: {
+            /**
+             * Format: date-time
+             * @description When the SOS it is said of was raised.
+             */
+            sent_at: string;
+            /** @description The key of each hold said by then, the oldest first. */
+            holds: string[];
         };
         TechnicianKit: {
             held: {

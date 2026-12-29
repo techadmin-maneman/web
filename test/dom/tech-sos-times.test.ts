@@ -12,9 +12,17 @@ import { isFree } from "../../packages/web-kit/mid-act.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
-const RAVI = "7e000000-0000-4000-8000-000000000001";
+/** One of their own for each test: the app remembers what it knew of the last. */
+let RAVI = "";
+let technicians = 0;
 const VISIT = "a1000000-0000-4000-8000-000000000001";
-const OWN = { id: "5e000000-0000-4000-8000-000000000001", sent_at: "2026-11-12T10:42:00.000Z", safe: false };
+const OWN = {
+  id: "5e000000-0000-4000-8000-000000000001",
+  sent_at: "2026-11-12T10:42:00.000Z",
+  safe: false,
+  handled: false,
+  holds: [],
+};
 
 type Call = (signal: AbortSignal | null | undefined) => Promise<Response>;
 /** No answer ever comes, until the call is given up. */
@@ -68,6 +76,8 @@ const pass = (ms: number) =>
 const since = () => Math.round((Date.now() - end) / 100) / 10;
 
 beforeEach(() => {
+  technicians += 1;
+  RAVI = `7e000000-0000-4000-8000-${String(technicians).padStart(12, "0")}`;
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
   if (jsdom !== undefined) vi.stubGlobal("localStorage", jsdom.window.localStorage);
@@ -84,7 +94,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     contractChecked("tech", (url: string, init?: RequestInit) => {
-      if (!url.endsWith("/api/tech/sos")) return Promise.resolve(notTheApi());
+      if (!/\/api\/tech\/sos(\?hold=[\w-]+)?$/.test(url)) return Promise.resolve(notTheApi());
       if (init?.method !== "POST") return ask(init?.signal);
       left.push(since());
       kept.push(init.keepalive);

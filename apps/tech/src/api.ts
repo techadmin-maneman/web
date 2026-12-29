@@ -284,14 +284,17 @@ export const api = {
   /** Where the technician is, from the visit's check-in to its close (docs/decisions/0248-safety.md). Never queued. */
   position: (jobId: string, position: Position) =>
     client.post("/api/tech/jobs/{id}/position", { path: { id: jobId }, body: position, patience: PATIENCE_MS.write }),
-  /** The technician's SOS not yet handled by ops, if any. */
-  ownSos: () => client.get("/api/tech/sos", { patience: PATIENCE_MS.read }),
+  /** The technician's SOS not yet handled by ops, if any; or what became of the hold with this key. */
+  ownSos: (hold: string | null) =>
+    client.get("/api/tech/sos", { query: { hold: hold ?? undefined }, patience: PATIENCE_MS.read }),
   /**
    * Raises an SOS, with the visit and where they are: ops are paged at once. Asked straight, never queued, and it goes
    * though the app is put away meanwhile.
    */
-  sos: (jobId: string | null, position: Position | null) =>
+  sos: (hold: string, jobId: string | null, position: Position | null) =>
     client.post("/api/tech/sos", {
+      // Not in the body, which an API older than the key would refuse.
+      headers: { [EVENT_ID_HEADER]: hold },
       body: { job_id: jobId, position },
       patience: PATIENCE_MS.sos,
       keepalive: true,
@@ -305,9 +308,9 @@ export const api = {
       patience: PATIENCE_MS.write,
       ahead: true,
     }),
-  /** The technician says they are safe after their SOS. */
-  sosSafe: (id: string) =>
-    client.post("/api/tech/sos/{id}/safe", { path: { id }, patience: PATIENCE_MS.write, ahead: true }),
+  /** The technician says they are safe after their SOS, as it was raised and held by then. */
+  sosSafe: (id: string, body: components["schemas"]["TechnicianSafeSaid"]) =>
+    client.post("/api/tech/sos/{id}/safe", { path: { id }, body, patience: PATIENCE_MS.write, ahead: true }),
 
   /** The kit: what it holds, what is coming to it, and its pieces to hand back (docs/decisions/0164-the-kit-screen.md). */
   kit: () => client.get("/api/tech/kit", { patience: PATIENCE_MS.read }),

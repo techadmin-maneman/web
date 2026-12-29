@@ -9744,7 +9744,7 @@
     "data"
    ],
    "check": "automated",
-   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that stopped it, and for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
+   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that asked for it, and only what that session stopped itself, for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
    "source": "#1220 round 1 (security)",
    "added": "2026-12-28",
    "ref": "test/worker/app/client-number-change.test.ts",
@@ -9776,6 +9776,64 @@
    "added": "2026-12-29",
    "ref": "test/node/architecture/state-tones.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M814",
+   "class": "security",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a stored column given a second meaning (who withdrew, written over who asked): every reader of the first is found and followed to what it decides, and the new fact gets its own column or empties the old, never writes over it",
+   "source": "#1220 round 2 (security, logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/app/number-change-devices.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M815",
+   "class": "async",
+   "triggers": [
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a random or property test that excuses a state (clears its count on sign-out, skips a step) hides a fault there: each excuse is a defect until a rule says otherwise, and its scripted beginnings are seen to reach what they are for with the fix out",
+   "source": "#76b round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M816",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a part placed absolutely over a head or a row takes the touches of the controls beneath it: at every size and state each control's middle and edges answer elementFromPoint with that control, not only stand in the window",
+   "source": "#76b round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M817",
+   "class": "async",
+   "triggers": [
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "an answer tells two things, what became of its own request and what stands now, and times alone cannot tell a late one from a fresh one that names an old record: each request notes a count of what was heard as it leaves; nothing heard since, its word on now is whole. A random run ends with every request answered and one read, and the screen held against what the server holds",
+   "source": "#76b rounds 1 and 2 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test",
+   "merged": [
+    "M814"
+   ]
   }
  ]
 }

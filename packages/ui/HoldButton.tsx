@@ -1,5 +1,7 @@
 // A button that acts only once held: pressed and held for --duration-hold, with a fill crossing it and the seconds left
 // counted down as it is held, and nothing done when let go sooner. A finger, a mouse or Space and Enter hold it alike.
+// The finger or the key that began it ends it, wherever it is lifted, and so does the window left: a panel that opens
+// over it does not.
 // The SOS is the one now; its words, and the line saying how to hold it, are the screen's.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -35,10 +37,13 @@ function useHold({
 }) {
   const [left, setLeft] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Hears the end of a hold, for as long as there is one. */
+  const heard = useRef<AbortController | null>(null);
 
   const letGo = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
+    heard.current?.abort();
     setLeft(null);
   };
   /** One second of the hold after another, until none is left. */
@@ -56,17 +61,29 @@ function useHold({
       count(remaining - next);
     }, next);
   };
-  const hold = () => {
+  /** Held by a pointer, by its id, or by a key, by its name. */
+  const hold = (by: number | string) => {
     if (timer.current !== null || idle) return;
+    heard.current = new AbortController();
+    const { signal } = heard.current;
+    const lifted = (event: PointerEvent | KeyboardEvent) => {
+      if (by === ("key" in event ? event.key : event.pointerId)) letGo();
+    };
+    for (const end of ["pointerup", "pointercancel", "keyup"] as const)
+      window.addEventListener(end, lifted, { capture: true, signal });
+    // The window's own: one of the button's does not come up to it.
+    window.addEventListener("blur", letGo, { signal });
+    document.addEventListener("visibilitychange", letGo, { signal });
     count(holdMs());
   };
   useEffect(
     () => () => {
       if (timer.current !== null) clearTimeout(timer.current);
+      heard.current?.abort();
     },
     [],
   );
-  return { left, hold, letGo };
+  return { left, hold };
 }
 
 export function HoldButton({
@@ -99,7 +116,7 @@ export function HoldButton({
   readonly onHeld: () => void;
 }) {
   const late = useLate(busy);
-  const { left, hold, letGo } = useHold({ idle: disabled, onTick, onHeld });
+  const { left, hold } = useHold({ idle: disabled, onTick, onHeld });
   const holding = left !== null;
   const line = holding ? (holdingSub ?? sub) : sub;
   return (
@@ -113,21 +130,14 @@ export function HoldButton({
       aria-describedby={describedBy}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        hold();
+        hold(event.pointerId);
       }}
-      onPointerUp={letGo}
-      onPointerCancel={letGo}
-      onLostPointerCapture={letGo}
       onKeyDown={(event) => {
         if ((event.key === " " || event.key === "Enter") && !event.repeat) {
           event.preventDefault();
-          hold();
+          hold(event.key);
         }
       }}
-      onKeyUp={(event) => {
-        if (event.key === " " || event.key === "Enter") letGo();
-      }}
-      onBlur={letGo}
       onContextMenu={(event) => {
         event.preventDefault();
       }}

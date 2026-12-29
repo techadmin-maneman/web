@@ -303,6 +303,19 @@ describe("ordinary work, however quick", () => {
     expect(pressed).toHaveLength(6);
   });
 
+  it.each([
+    ["opens and folds a row as its amount comes in", "Adhesive 12", "Adhesive 12 · Rs. 1,240", 2],
+    ["takes no tap on a button that comes to cost something", "Cancel", "Cancel and accept charge of Rs. 500", 1],
+  ])("%s", async (_, before, after, times) => {
+    draw(`<main>${foot(before)}</main>`);
+    await tap(X, Y);
+    await wait(90);
+    part("button").textContent = after;
+    await wait(90);
+    await tap(X, Y);
+    expect(pressed).toHaveLength(times);
+  });
+
   it("presses a label, whose box is pressed with it", async () => {
     draw(`<label ${BUTTON}>Tape<input type="checkbox"></label>`);
     const box = part("input") as HTMLInputElement;

@@ -6974,13 +6974,49 @@ Request body:
 
 ### GET /api/tech/sos
 
-The technician's SOS not yet handled by ops, if any
+The technician's SOS not yet handled by ops, if any; or what became of one hold of the button
 
 **200**: Theirs, or null
 
 ```json
 {
   "$ref": "#/components/schemas/TechnicianOwnSos"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -7244,6 +7280,23 @@ Request body:
 
 The technician says they are safe: ops are told, and mark the SOS handled
 
+Request body:
+
+```json
+{
+  "anyOf": [
+    {
+      "$ref": "#/components/schemas/TechnicianSafeSaid"
+    },
+    {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  ]
+}
+```
+
 **204**: Said
 
 **400**: invalid_request
@@ -7320,7 +7373,7 @@ The technician says they are safe: ops are told, and mark the SOS handled
 }
 ```
 
-**404**: not_found: no SOS of this technician's still open
+**404**: not_found: no SOS of this technician's still open, or it was raised or held again since what this was said of
 
 ```json
 {
@@ -15308,12 +15361,25 @@ One of the client's try-on looks, under the card's own unlock, never cached
     },
     "safe": {
       "type": "boolean"
+    },
+    "handled": {
+      "type": "boolean",
+      "description": "Ops have handled it: told only of the hold asked about."
+    },
+    "holds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The key of each hold it stands for, the oldest first."
     }
   },
   "required": [
     "id",
     "sent_at",
-    "safe"
+    "safe",
+    "handled",
+    "holds"
   ],
   "additionalProperties": false
 }
@@ -15352,6 +15418,35 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "job_id",
     "position"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianSafeSaid
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the SOS it is said of was raised."
+    },
+    "holds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{8,64}$"
+      },
+      "maxItems": 100,
+      "description": "The key of each hold said by then, the oldest first."
+    }
+  },
+  "required": [
+    "sent_at",
+    "holds"
   ],
   "additionalProperties": false
 }
