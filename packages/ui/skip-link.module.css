@@ -8,7 +8,7 @@
     top: var(--sp-8);
     left: var(--sp-8);
     z-index: var(--z-skip);
-    padding: var(--sp-8) var(--sp-16);
+    padding: var(--sp-12) var(--sp-16);
     background: var(--ui-ground);
     color: var(--ui-text);
     transform: translateY(-200%);
