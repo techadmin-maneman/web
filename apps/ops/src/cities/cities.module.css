@@ -7,3 +7,9 @@
 .rulesTitle {
   margin: 0;
 }
+
+/* A price to come's Withdraw (./CityPrices.tsx): half a page's table gives a column the least it can take, and a button
+   that can be busy lets its words shrink. */
+.withdraw {
+  width: max-content;
+}

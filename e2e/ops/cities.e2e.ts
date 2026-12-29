@@ -332,9 +332,18 @@ test("withdraws a city’s price still to come with one press, and Undo puts it 
   // counted: the head counts the one row the table lists.
   await expect(prices.getByRole("row")).toHaveCount(2);
   await expect(prices.getByText("1", { exact: true })).toBeVisible();
-  await prices
-    .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
-    .click();
+  const button = prices.getByRole("button", {
+    name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai"),
+  });
+  // The last column of half a page's table is given the least it can take: the button is as wide as its words all the same.
+  const spills = await button.evaluate((one) => {
+    const words = document.createRange();
+    words.selectNodeContents(one);
+    const [its, box] = [words.getBoundingClientRect(), one.getBoundingClientRect()];
+    return its.left < box.left || its.right > box.right;
+  });
+  expect(spills, "the button holds its words").toBe(false);
+  await button.click();
   await expect(prices.getByText(copy.prices.none)).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: SAID.removed })).toBeVisible();
   const back = page.waitForRequest((request) => request.method() === "POST");

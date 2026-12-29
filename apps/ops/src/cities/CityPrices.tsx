@@ -24,6 +24,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { useTakeOff } from "../lib/take-off.tsx";
 import form from "@maneman/ui/forms.module.css";
+import styles from "./cities.module.css";
 import type { Cities, CityPrice } from "./types.ts";
 import { citiesApi } from "./cities-api.ts";
 
@@ -99,6 +100,7 @@ function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking;
                       size="small"
                       inRow
                       words
+                      className={styles.withdraw}
                       aria-label={copy.withdrawing.label(itemName(price.item), price.city)}
                       {...pressed(keyOf(price), () => {
                         withdraw(price);

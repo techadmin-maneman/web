@@ -10198,6 +10198,20 @@
    "added": "2026-12-29",
    "ref": "e2e/header.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M845",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a button put bare in a table's cell, or one in words given a busy state: at rest, at every laptop width, its box is as wide as its words; a table short of room gives a column the least it can take, and a picture taken only once the row has gone never shows the button",
+   "source": "#1236 round 1 (found beside the owed pictures)",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/cities.e2e.ts",
+   "automate": "test"
   }
  ]
 }
