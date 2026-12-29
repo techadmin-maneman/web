@@ -132,7 +132,10 @@ td:has(.base) {
 
 /* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
 .revoke,
-.quiet,
+.quiet {
+  padding: 0 var(--sp-16);
+}
+
 .revoked,
 .signedIn {
   margin: var(--sp-8) 0 0;
