@@ -8,9 +8,11 @@ import {
   priceBook,
   priceRefusal,
   setPrice,
+  undoPriceWithdrawal,
   withdrawPrice,
   type PriceRefusal,
 } from "../../domain/money/price-book.ts";
+import { UNDO_LATE } from "./taken-off.schemas.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
@@ -72,12 +74,23 @@ const pricesRoute = opsRoute({
   },
 });
 
+/** A price set; what taking one back answers as its `undo` is one, with `before`. */
+const PriceSetSchema = z
+  .object({
+    ...PriceFields,
+    before: z.iso.date().nullable().optional().openapi({
+      description: "Given by an Undo alone: the day of the price next before it as it was taken back; null for none.",
+    }),
+  })
+  .strict()
+  .openapi("PriceChange");
+
 const setPriceRoute = opsRoute({
   method: "post",
   path: "/api/prices",
   summary: "A price from the date it applies: today for a first, else tomorrow at the earliest. Nothing sold moves",
   request: {
-    body: { required: true, ...json(z.object(PriceFields).strict().openapi("PriceChange")) },
+    body: { required: true, ...json(PriceSetSchema) },
   },
   responses: {
     200: {
@@ -98,6 +111,8 @@ const setPriceRoute = opsRoute({
         "where a price applies today; tier where no service " +
         "of the kind has it; service_retired: the service is retired by the day it would apply from",
     ),
+    404: errorResponse("not_found"),
+    409: errorResponse(UNDO_LATE),
   },
 });
 
@@ -153,7 +168,10 @@ const withdrawPriceRoute = opsRoute({
     },
   },
   responses: {
-    200: bookAnswer,
+    200: {
+      description: "The book as it now stands, and what was taken back",
+      ...json(z.object({ prices: z.array(PriceRowSchema), undo: PriceSetSchema }).strict()),
+    },
     400: errorResponse("invalid_request: fields names valid_from when the row applies today or applied before"),
     404: errorResponse("not_found: the book holds no such row"),
   },
@@ -176,11 +194,18 @@ export function registerOpsPrices(app: App): void {
   app.openapi(setPriceRoute, async (c) => {
     const now = c.var.deps.now();
     const today = indiaDate(now);
-    const price = c.req.valid("json");
+    const { before, ...price } = c.req.valid("json");
     const refusal = await priceRefusal(c.env.DB, price, today);
-    if (refusal !== null) {
+    // An Undo whose day has come is told so by the write, and not that a day is wrong.
+    if (refusal !== null && (before === undefined || price.valid_from > today)) {
       c.var.log.warn("price_refused", { item: price.item, field: refusal.field });
       return c.json(priceRefused(c.var.requestId, refusal), 400);
+    }
+    if (before !== undefined) {
+      const write = { actor: actorOf(c), requestId: c.var.requestId, now };
+      const back = await undoPriceWithdrawal(c.env.DB, { ...write, price: { ...price, before } });
+      if (back !== "restored") return refuse(c, back);
+      return c.json({ prices: await priceBook(c.env.DB, today), replaced: null }, 200);
     }
     const replaced = await setPrice(c.env.DB, { price, actor: actorOf(c), requestId: c.var.requestId, now });
     return c.json({ prices: await priceBook(c.env.DB, today), replaced }, 200);
@@ -214,6 +239,6 @@ export function registerOpsPrices(app: App): void {
       c.var.log.warn("price_withdrawal_refused", { item: row.item });
       return refuse(c, "invalid_request", ["valid_from"]);
     }
-    return c.json({ prices: await priceBook(c.env.DB, indiaDate(now)) }, 200);
+    return c.json({ prices: await priceBook(c.env.DB, indiaDate(now)), undo: result }, 200);
   });
 }

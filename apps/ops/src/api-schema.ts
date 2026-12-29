@@ -29567,6 +29567,42 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -29694,7 +29730,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The book as it now stands */
+                /** @description The book as it now stands, and what was taken back */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -29702,6 +29738,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             prices: components["schemas"]["Price"][];
+                            undo: components["schemas"]["PriceChange"];
                         };
                     };
                 };
@@ -30752,6 +30789,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -30787,11 +30842,15 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Taken back */
-                204: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            undo: components["schemas"]["CityPriceChange"];
+                        };
+                    };
                 };
                 /** @description invalid_request */
                 400: {
@@ -53276,6 +53335,11 @@ export interface components {
             gst_percent: number;
             /** Format: date */
             valid_from: string;
+            /**
+             * Format: date
+             * @description Given by an Undo alone: the day of the price next before it as it was taken back; null for none.
+             */
+            before?: string | null;
         };
         PriceCorrection: {
             /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
@@ -53434,6 +53498,11 @@ export interface components {
             gst_percent: number;
             /** Format: date */
             valid_from: string;
+            /**
+             * Format: date
+             * @description Given by an Undo alone: the day of the price next before it as it was taken back; null for none.
+             */
+            before?: string | null;
         };
         GstRegistrationChange: {
             state_code: string;

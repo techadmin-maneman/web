@@ -42414,6 +42414,14 @@
           "valid_from": {
             "type": "string",
             "format": "date"
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
           }
         },
         "required": [
@@ -43119,6 +43127,14 @@
           "valid_from": {
             "type": "string",
             "format": "date"
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
           }
         },
         "required": [
@@ -102044,6 +102060,83 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not_changeable: with undo, it has been changed since it was taken off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "taken",
+                                "not_changeable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -102218,7 +102311,7 @@
         },
         "responses": {
           "200": {
-            "description": "The book as it now stands",
+            "description": "The book as it now stands, and what was taken back",
             "content": {
               "application/json": {
                 "schema": {
@@ -102229,10 +102322,14 @@
                       "items": {
                         "$ref": "#/components/schemas/Price"
                       }
+                    },
+                    "undo": {
+                      "$ref": "#/components/schemas/PriceChange"
                     }
                   },
                   "required": [
-                    "prices"
+                    "prices",
+                    "undo"
                   ],
                   "additionalProperties": false
                 }
@@ -104074,6 +104171,45 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "not_changeable: with undo, it has been changed since it was taken off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "taken",
+                                "not_changeable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -104139,8 +104275,24 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Taken back"
+          "200": {
+            "description": "Taken back",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "undo": {
+                      "$ref": "#/components/schemas/CityPriceChange"
+                    }
+                  },
+                  "required": [
+                    "undo"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "400": {
             "description": "invalid_request",

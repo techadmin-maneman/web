@@ -100,6 +100,38 @@ const THINGS: Record<string, Thing> = {
   },
 };
 
+/** A price from a day still to come, over one from a day before it. */
+const PRICE = { item: "service", tier: "standard", amount: 300_000, gst_percent: 5, valid_from: "2026-10-10" };
+const CITY = "/api/cities/Mumbai/prices";
+const priceOf = (table: "price_book" | "city_prices") => () =>
+  rowOf(
+    `SELECT amount_ex_gst, gst_percent, amount_paise FROM ${table}
+      WHERE item = 'service' AND tier = 'standard' AND valid_from = '2026-10-10'`,
+  );
+const PRICES: Record<string, Thing & { readonly between: () => Promise<unknown> }> = {
+  "a price to come taken back": {
+    stands: priceOf("price_book"),
+    takeOff: async () =>
+      (await send("/api/prices/withdraw", { item: "service", tier: "standard", valid_from: "2026-10-10" })).body.undo,
+    putBack: (undo) => send("/api/prices", undo),
+    changed: () => send("/api/prices", { ...PRICE, amount: 310_000 }),
+    between: () => send("/api/prices", { ...PRICE, valid_from: "2026-10-05" }),
+    entries: ["price.withdraw", "price.set"],
+  },
+  "a city's price to come taken back": {
+    stands: priceOf("city_prices"),
+    takeOff: async () => (await send(`${CITY}/service/standard/2026-10-10`, undefined, "DELETE")).body.undo,
+    putBack: async (undo) => {
+      const answer = await send(CITY, undo);
+      return { ...answer, status: answer.status === 201 ? 200 : answer.status };
+    },
+    changed: () => send(CITY, { ...PRICE, amount: 310_000 }),
+    between: () => send(CITY, { ...PRICE, valid_from: "2026-10-05" }),
+    entries: ["city_price.withdraw", "city_price.set"],
+  },
+};
+Object.assign(THINGS, PRICES);
+
 const entriesOf = async ({ entries }: Thing): Promise<number[]> =>
   Promise.all(
     entries.map(async (action) => {
@@ -129,6 +161,8 @@ beforeEach(async () => {
   });
   supplier = (suppliers.body.suppliers as { id: string }[])[0]?.id ?? "";
   await send(`/api/suppliers/${supplier}/items`, ITEM);
+  for (const path of ["/api/prices", CITY])
+    for (const price of [{ ...PRICE, valid_from: "2026-09-25" }, PRICE]) await send(path, price);
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
   partner = ((await send("/api/referral-channels", terms)).body.channels as { id: string }[])[0]?.id ?? "";
 });
@@ -177,6 +211,26 @@ describe("a day of retirement set over another", () => {
     expect((await thing.putBack({ from: "2026-09-22", was: "2026-09-01" })).status).toBe(409);
     expect((await thing.putBack(undo)).status).toBe(200);
     expect(await thing.stands()).toEqual(was);
+  });
+});
+
+describe.each(Object.entries(PRICES))("%s", (_, thing) => {
+  it("stays off where a day set between since would end where it begins, and goes back beside one set later", async () => {
+    const undo = await thing.takeOff();
+    await thing.between();
+    expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
+    // One set from a day between before it was taken back is what stands before it.
+    await thing.changed();
+    const was = await thing.stands();
+    expect((await thing.putBack(await thing.takeOff())).status).toBe(200);
+    expect(await thing.stands()).toEqual(was);
+  });
+
+  it("stays off once its day has come", async () => {
+    const undo = await thing.takeOff();
+    minutes(19 * 24 * 60);
+    expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
+    expect(await thing.stands()).toBeNull();
   });
 });
 

@@ -40843,6 +40843,79 @@ Request body:
 }
 ```
 
+**404**: not_found
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/prices/correct
 
 Correct a price still to come: take it back and set its replacement, from tomorrow or later, at once
@@ -40997,7 +41070,7 @@ Request body:
 }
 ```
 
-**200**: The book as it now stands
+**200**: The book as it now stands, and what was taken back
 
 ```json
 {
@@ -41008,10 +41081,14 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/Price"
       }
+    },
+    "undo": {
+      "$ref": "#/components/schemas/PriceChange"
     }
   },
   "required": [
-    "prices"
+    "prices",
+    "undo"
   ],
   "additionalProperties": false
 }
@@ -42630,11 +42707,63 @@ Request body:
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}
 
 A city's price still to come taken back. The one in force and the spent ones stay
 
-**204**: Taken back
+**200**: Taken back
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/CityPriceChange"
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
 
 **400**: invalid_request
 
@@ -105301,6 +105430,14 @@ Request body:
     "valid_from": {
       "type": "string",
       "format": "date"
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
     }
   },
   "required": [
@@ -106066,6 +106203,14 @@ Request body:
     "valid_from": {
       "type": "string",
       "format": "date"
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Given by an Undo alone: the day of the price next before it as it was taken back; null for none."
     }
   },
   "required": [

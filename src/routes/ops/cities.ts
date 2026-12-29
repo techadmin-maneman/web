@@ -8,7 +8,14 @@ import { addCity, type CityFields } from "../../domain/cities/city-changes.ts";
 import { cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
 import { deletableCities } from "../../domain/cities/city-delete.ts";
 import { changeCitySwitching } from "../../domain/clients/city-off.ts";
-import { cityPrices, setCityPrice, withdrawCityPrice } from "../../domain/money/city-prices.ts";
+import {
+  cityPrices,
+  setCityPrice,
+  undoCityPriceWithdrawal,
+  withdrawCityPrice,
+} from "../../domain/money/city-prices.ts";
+import { priceRefusal } from "../../domain/money/price-book.ts";
+import { UNDO_LATE } from "./taken-off.schemas.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
 import { removeRegistration, setRegistration, stateRegistrations } from "../../domain/cities/gst-registrations.ts";
 import { actorOf } from "../../http/audit.ts";
@@ -189,6 +196,26 @@ const clearRuleRoute = opsRoute({
   },
 });
 
+/** A city's price set; what taking one back answers as its `undo` is one, with `before`. */
+const CityPriceSetSchema = z
+  .object({
+    item: PriceItemSchema,
+    tier: z.string().regex(PRICE_TIER),
+    amount: z
+      .number()
+      .int()
+      .min(PRICE_BOUNDS.minPaise)
+      .max(PRICE_BOUNDS.maxPaise)
+      .openapi({ description: "In paise, GST included: what the client pays." }),
+    gst_percent: z.number().int().min(PRICE_BOUNDS.minGstPercent).max(PRICE_BOUNDS.maxGstPercent),
+    valid_from: z.iso.date(),
+    before: z.iso.date().nullable().optional().openapi({
+      description: "Given by an Undo alone: the day of the price next before it as it was taken back; null for none.",
+    }),
+  })
+  .strict()
+  .openapi("CityPriceChange");
+
 const setPriceRoute = opsRoute({
   method: "post",
   path: "/api/cities/{name}/prices",
@@ -197,29 +224,14 @@ const setPriceRoute = opsRoute({
     params: NameParam,
     body: {
       required: true,
-      ...json(
-        z
-          .object({
-            item: PriceItemSchema,
-            tier: z.string().regex(PRICE_TIER),
-            amount: z
-              .number()
-              .int()
-              .min(PRICE_BOUNDS.minPaise)
-              .max(PRICE_BOUNDS.maxPaise)
-              .openapi({ description: "In paise, GST included: what the client pays." }),
-            gst_percent: z.number().int().min(PRICE_BOUNDS.minGstPercent).max(PRICE_BOUNDS.maxGstPercent),
-            valid_from: z.iso.date(),
-          })
-          .strict()
-          .openapi("CityPriceChange"),
-      ),
+      ...json(CityPriceSetSchema),
     },
   },
   responses: {
     201: { description: "The price set", ...json(z.object({ price: CityPriceSchema }).strict()) },
     400: errorResponse("invalid_request: fields names what was refused; service_retired: retired by then"),
     404: errorResponse("not_found: no such city"),
+    409: errorResponse(UNDO_LATE),
   },
 });
 
@@ -236,7 +248,7 @@ const withdrawPriceRoute = opsRoute({
     }),
   },
   responses: {
-    204: { description: "Taken back" },
+    200: { description: "Taken back", ...json(z.object({ undo: CityPriceSetSchema }).strict()) },
     404: errorResponse("not_found: the city holds no such price still to come"),
   },
 });
@@ -386,13 +398,23 @@ function registerCityPrices(app: App): void {
   app.openapi(setPriceRoute, async (c) => {
     const { name } = c.req.valid("param");
     if ((await cityNamed(c.env.DB, name)) === null) return refuse(c, "not_found");
-    const body = c.req.valid("json");
+    const { before, ...body } = c.req.valid("json");
     const now = c.var.deps.now();
     const today = indiaDate(now);
-    const refusal = await setCityPrice(c.env.DB, { ...body, city: name }, auditOf(c), { now, today });
+    const isUndo = before !== undefined;
+    // An Undo whose day has come is told so by the write, and not that a day is wrong.
+    const refusal = !isUndo
+      ? await setCityPrice(c.env.DB, { ...body, city: name }, auditOf(c), { now, today })
+      : body.valid_from > today
+        ? await priceRefusal(c.env.DB, body, today)
+        : null;
     if (refusal !== null) {
       const code = refusal.retired === true ? "service_retired" : "invalid_request";
       return c.json(errorBody(code, c.var.requestId, [refusal.field]), 400);
+    }
+    if (isUndo) {
+      const back = await undoCityPriceWithdrawal(c.env.DB, { city: name, price: { ...body, before } }, auditOf(c), now);
+      if (back !== "restored") return refuse(c, back);
     }
     const price = (await cityPrices(c.env.DB, today)).find(
       (each) =>
@@ -409,7 +431,7 @@ function registerCityPrices(app: App): void {
       now,
       today: indiaDate(now),
     });
-    return withdrawn ? c.body(null, 204) : refuse(c, "not_found");
+    return withdrawn === null ? refuse(c, "not_found") : c.json({ undo: withdrawn }, 200);
   });
 }
 
