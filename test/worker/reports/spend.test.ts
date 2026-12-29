@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { restoreSpend } from "../../../src/domain/money/spend.ts";
+import { removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
 import type { App } from "../../../src/http/context.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
@@ -158,6 +158,29 @@ describe("spend taken off, put back", () => {
     await entered({ id: "other-campaign", source: "api", campaign: "gurgaon-brand" });
     expect((await post(growth, `/api/spend/${id}/restore`)).status).toBe(204);
     expect((await listed(growth)).entries).toHaveLength(3);
+  });
+
+  it("counts a cost once where it was typed again, both taken off and both put back", async () => {
+    const growth = opsAs(person(GROWTH));
+    const change = { actor: { kind: "staff", id: GROWTH }, requestId: "r" } as const;
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    const first = await takenOff(growth, ADS);
+    await entered({ id: "again", source: "manual", campaign: "gurgaon-search" });
+    await removeSpend(env.DB, { ...change, now: at(2), id: "again" });
+    expect(await restoreSpend(env.DB, { ...change, now: at(3), id: first })).toBe("restored");
+    expect(await restoreSpend(env.DB, { ...change, now: at(4), id: "again" })).toBe("not_changeable");
+  });
+
+  it("puts back both of two costs alike that stood side by side", async () => {
+    const growth = opsAs(person(GROWTH));
+    const change = { actor: { kind: "staff", id: GROWTH }, requestId: "r" } as const;
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    const { id: first } = await (await post(growth, "/api/spend", ADS)).json<{ id: string }>();
+    await entered({ id: "beside", source: "manual", campaign: "gurgaon-search" });
+    for (const [minutes, id] of [first, "beside"].entries())
+      await removeSpend(env.DB, { ...change, now: at(minutes + 2), id });
+    expect(await restoreSpend(env.DB, { ...change, now: at(4), id: first })).toBe("restored");
+    expect(await restoreSpend(env.DB, { ...change, now: at(5), id: "beside" })).toBe("restored");
   });
 
   it("of the ad account's own goes back only where nobody typed its cost, and never where the account took it off", async () => {

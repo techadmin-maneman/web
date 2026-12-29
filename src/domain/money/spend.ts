@@ -199,7 +199,8 @@ export async function removeSpend(db: D1Database, change: Change & { readonly id
 
 /**
  * What already counts the cost of `gone`, an entry taken off: its ad account's own entry for that campaign and day, or,
- * for the account's own, any other; a file brought in since; or the same sum typed again since.
+ * for the account's own, any other; a file brought in since; or the same sum typed again since. The same sum counts too
+ * where it was off as this one was typed, and has been put back since: this one was typed in its place.
  */
 const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
   WHERE other.id <> gone.id AND other.removed_at IS NULL AND other.channel = gone.channel
@@ -207,7 +208,12 @@ const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
     AND ${SAME_CAMPAIGN("COALESCE(other.campaign, '')", "COALESCE(gone.campaign, '')")}
     AND ((other.source = 'api') <> (gone.source = 'api')
       OR (other.source <> 'api' AND other.entered_at > gone.removed_at
-        AND (other.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount))))`;
+        AND (other.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount)))
+      OR (other.source <> 'api' AND other.city IS gone.city AND other.amount = gone.amount
+        AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend' AND subject_id = other.id
+          AND action = 'spend.remove' AND at <= gone.entered_at)
+        AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend' AND subject_id = other.id
+          AND action = 'spend.restore' AND at >= gone.removed_at)))`;
 
 /** Puts an entry staff took off back on the figures, unless they count its cost already. */
 export const restoreSpend = (db: D1Database, change: Change & { readonly id: string }): Promise<PutBack> =>

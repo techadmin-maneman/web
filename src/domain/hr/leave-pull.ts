@@ -173,6 +173,8 @@ export async function applyFrappeLeave(context: PushContext, leave: HrLeave): Pr
     return leave.cancelledByUs ? heardOurCancel(context, linked, leave) : takeBack(context, linked, leave);
   }
   if (leave.byIntegration || leave.cancelled) return "ignored";
+  // The hourly pass may hold a copy read before the console cancelled it, whose link went with the cancel.
+  if ((await hr.leave(leave.id))?.cancelled === true) return "ignored";
   const employee = await hr.employee(leave.employeeId);
   const owner = employee === null ? null : await ownerOf(context, employee);
   if (owner === null) return "ignored";

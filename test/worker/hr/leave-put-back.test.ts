@@ -273,6 +273,33 @@ describe.each([
     expect(await stands(side, id)).toBe(false);
   });
 
+  it("that HR entered, cancelled here, is not recorded again from a copy read before that", async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO staff (email, active, added_by, added_at) VALUES (?1, 1, 'test', ?2)").bind(
+        NEHA,
+        NOW.toISOString(),
+      ),
+      env.DB.prepare(
+        `INSERT INTO staff_roles (email, role, geography, place, given_by, given_at)
+         VALUES (?1, 'care_agent', 'national', NULL, 'test', ?2)`,
+      ).bind(NEHA, NOW.toISOString()),
+    ]);
+    const employeeId = side.kind === "care" ? "HR-EMP-00007" : "HR-EMP-00002";
+    const entered = hr.enter({ employeeId, type: "casual", ...DAYS, halfDayOn: null });
+    const before = hr.applications.get(entered);
+    if (before === undefined) throw new Error("nothing entered");
+    expect(await applyFrappeLeave(context(), before)).toBe("recorded");
+    const id = await env.DB.prepare("SELECT leave_id FROM hr_leave_links").first<string>("leave_id");
+    await side.takeBack(id ?? "");
+    await push(side, id ?? "");
+    // The hourly pass read its list before the cancel, and comes to this one only now.
+    expect(await applyFrappeLeave(context(), before)).toBe("ignored");
+    await news(entered);
+    await pass();
+    expect(standing()).toEqual([]);
+    expect(await linked()).toEqual([]);
+  });
+
   it("where a person in Frappe cancelled it is taken off here, and goes again as new once put back", async () => {
     const id = await sent();
     cancelledInFrappe(false);

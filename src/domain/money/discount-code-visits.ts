@@ -217,7 +217,7 @@ export async function takeOffVisit(
           }),
         ]
       : [];
-  await db.batch([
+  const [taken] = await db.batch([
     db
       .prepare(
         `UPDATE discount_code_uses SET removed_at = ?2, removed_by = ?5, removed_by_id = ?3
@@ -226,6 +226,8 @@ export async function takeOffVisit(
       .bind(code.useId, now.toISOString(), by.kind === "ops" ? by.actor.id : by.id, visit.id, by.kind),
     ...audit,
   ]);
+  // Paid for, or taken off by another, since it was read.
+  if (taken?.meta.changes === 0) return (await codeOnVisit(db, visit.id)) === null ? "none" : "price_settled";
   return { use: code.useId };
 }
 

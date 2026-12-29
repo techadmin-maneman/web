@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
-import { enterOnVisit, restoreOnVisit } from "../../../src/domain/money/discount-code-visits.ts";
+import { enterOnVisit, restoreOnVisit, takeOffVisit } from "../../../src/domain/money/discount-code-visits.ts";
 import { makeCodes, type NewCodes } from "../../../src/domain/money/discount-codes.ts";
 import type { App } from "../../../src/http/context.ts";
 import { addOnsSet, DYE } from "../booking/add-on-fixtures.ts";
@@ -216,6 +216,27 @@ describe("a code staff took off a visit, put back", () => {
     const [back] = await standing();
     const { results } = await env.DB.prepare("SELECT amount, code_use_id FROM appointment_add_ons").all();
     expect(results).toEqual([{ amount: 72_000, code_use_id: back?.id }]);
+  });
+
+  it("is not said to be off where the visit is paid for as it goes", async () => {
+    const paidMeanwhile = new Proxy(env.DB, {
+      get(db, name) {
+        if (name === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            await paidFor();
+            return db.batch(statements);
+          };
+        const held: unknown = Reflect.get(db, name);
+        return typeof held === "function" ? (held.bind(db) as unknown) : held;
+      },
+    });
+    const by = { visitId: VISIT, by: OPS, requestId: "r" };
+    await make();
+    await enter("TENPC");
+    const [before] = await standing();
+    expect(before).toBeDefined();
+    expect(await takeOffVisit(paidMeanwhile, by as never, NOW)).toBe("price_settled");
+    expect(await standing()).toEqual([before]);
   });
 });
 
