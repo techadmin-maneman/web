@@ -63,6 +63,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--ink-900", ground: "--red-wash", where: "a problem card’s title" },
   { text: "--ink-500", ground: "--red-wash", where: "a problem card’s words" },
   { text: "--ink-900", ground: "--cool-200", where: "a quiet button’s words, pressed" },
+  { text: "--ink", ground: "--cool-200", where: "a tab’s words, pressed" },
   { text: "--red-700", ground: "--cool-100", where: "the icon of what did not load" },
   { text: "--red-700", ground: "--cool-200", where: "an action that takes something away, pressed" },
   { text: "--ink-900", ground: "--disabled", where: "a person’s initials" },

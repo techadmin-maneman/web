@@ -320,7 +320,7 @@
     columns: 2;
   }
   .tabs {
-    column-gap: var(--sp-20);
+    --tabs-gap: var(--sp-20);
   }
   .why :is(th, td).after,
   .agree :is(th, td).after {

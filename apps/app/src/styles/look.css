@@ -13,23 +13,12 @@
 
   --screen-gutter: var(--sp-20);
 
-  /* The tab bar on white: its current tab in navy under a 2 px navy mark; a sheet's panel on white. */
-  --nav-ground: var(--ui-raised);
-  --nav-rule: var(--ui-line);
-  --nav-text: var(--ui-text-muted);
-  --nav-text-current: var(--ui-title);
-  --nav-label: var(--ui-text-muted);
-  --tab-mark: var(--ui-strong);
-  --tab-mark-inset: 30%;
   /* A toast, over the tab bar, as the design sets it. */
-  --toast-lift: calc(var(--sp-72) + var(--sp-12) + env(safe-area-inset-bottom));
-  /* A tab's count boxed in navy, as the bell's is. */
-  --nav-count-ground: var(--ui-strong);
-  --nav-count-text: var(--ui-on-strong);
-  --nav-count-weight: var(--weight-semibold);
+  --toast-lift: calc(var(--tab-bar-height) + var(--sp-12) + env(safe-area-inset-bottom));
   /* A choice of views, as Visits' Upcoming, Past and Issues: as wide as the page. */
   --segmented-display: grid;
   --segmented-pad: var(--sp-8);
+  /* A sheet's panel on white. */
   --sheet-ground: var(--ui-raised);
   --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, ruled above the first and below the last as the design

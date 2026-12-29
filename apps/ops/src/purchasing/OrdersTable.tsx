@@ -219,6 +219,10 @@ function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOp
   );
 }
 
+/** As a phone's line has it, its date free to go to the next: kept with it, the two leave the dot after them no room. */
+const expectedLoose = (order: Order): string =>
+  expectedOf(order).replace(`${copy.columns.expected}\u00a0`, `${copy.columns.expected} `);
+
 /** A phone's line for an order: who it is from, where it goes, what is awaited of it, and what it costs. */
 const metaOf = ({ order, supplier, place }: Named): string =>
   dotted(
@@ -226,7 +230,7 @@ const metaOf = ({ order, supplier, place }: Named): string =>
     place.replaceAll(" ", "\u00a0"),
     customOf(order),
     order.state === "part_received" ? copy.receivedOf(itemsIn(order)) : null,
-    isOpen(order) ? expectedOf(order) : null,
+    isOpen(order) ? expectedLoose(order) : null,
     inCurrencyWhole(order.total, order.currency),
   );
 

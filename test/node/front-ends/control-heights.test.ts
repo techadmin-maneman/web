@@ -55,7 +55,6 @@ describe("how tall a control stands", () => {
       "pill",
       "popover",
       "stepper",
-      "tabs",
       "text-link",
       "time-choice",
     ]) {
@@ -63,6 +62,8 @@ describe("how tall a control stands", () => {
         /::after \{[^}]*inset-block: var\(--reach-y\);\s*inset-inline: var\(--reach-x\);/,
       );
     }
+    // A tab is drawn that high.
+    expect(readFileSync("packages/ui/tabs.module.css", "utf8")).toMatch(/\.tab \{[^}]*min-height: var\(--sp-48\);/);
     // A star is drawn as large as it answers.
     expect(readFileSync("packages/ui/star-rating.module.css", "utf8")).toMatch(
       /\.star \{[^}]*width: var\(--touch\);\s*height: var\(--touch\);/,

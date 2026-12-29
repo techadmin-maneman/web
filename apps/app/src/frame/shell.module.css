@@ -134,11 +134,6 @@
   flex-shrink: 0;
 }
 
-/* Each tab the design's full 60 px target. */
-.tabs a {
-  min-height: calc(var(--sp-28) * 2 + var(--sp-4));
-}
-
 /* Drawn inside, since each sits against the frame's edge, where a ring outside would be cut. */
 .initials:focus-visible,
 .back:focus-visible {
@@ -183,7 +178,7 @@
     grid-area: footer;
   }
 
-  /* The shared bar stood on end: its tabs one under another, each icon with its name beside it, the mark at the left. */
+  /* The shared bar stood on end: its tabs one under another, each icon with its name beside it. */
   .withTabs .tabs {
     grid-area: tabs;
     padding: var(--sp-24) var(--sp-12);
@@ -201,16 +196,9 @@
     flex-direction: row;
     justify-content: flex-start;
     min-height: var(--tap);
-    /* The icon's count stands past its corner, clear of the name. */
-    gap: var(--sp-20);
-    padding: 0 var(--sp-16);
+    gap: var(--sp-12);
+    padding: 0 var(--sp-8);
     font-size: var(--fs-15);
-  }
-
-  .withTabs .tabs a[aria-current="page"]::before {
-    inset: var(--sp-8) auto var(--sp-8) 0;
-    border-top: 0;
-    border-left: var(--rule-strong) solid var(--tab-mark);
   }
 
   /* A page with no tabs keeps the phone's column, centred, its head and its action with it, rather than running the

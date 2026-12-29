@@ -65,7 +65,7 @@ async function openDone(page: Page): Promise<string[]> {
       return json(DONE)(route);
     },
   });
-  await page.getByRole("button", { name: views.done, exact: true }).click();
+  await page.getByRole("tab", { name: views.done, exact: true }).click();
   await expect(panel(page)).toBeVisible();
   return asked;
 }

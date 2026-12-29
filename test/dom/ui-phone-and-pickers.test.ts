@@ -65,7 +65,7 @@ describe("the tab bar", () => {
           current: false,
           count: 0,
         }),
-        createElement(TabBarItem, { key: "more", to: "/more", icon: "M0 0", name: "More", current: false, count: 3 }),
+        createElement(TabBarItem, { key: "more", to: "/more", icon: "M0 0", name: "More", current: false, count: 128 }),
       ],
     }),
   );
@@ -77,13 +77,13 @@ describe("the tab bar", () => {
   });
 
   it("shows how many wait, and nothing where none do, in another look where some are overdue", () => {
-    const counts = [...bar.matchAll(/<span class="([^"]*)">(\d+)<\/span>/g)].map((match) => [match[1], match[2]]);
-    expect(counts.map(([, count]) => count)).toEqual(["8", "3"]);
+    const counts = [...bar.matchAll(/<span class="([^"]*)">([\d+]+)<\/span>/g)].map((match) => [match[1], match[2]]);
+    expect(counts.map(([, count]) => count)).toEqual(["8", "99+"]);
     expect(counts[0]?.[0]).not.toBe(counts[1]?.[0]);
   });
 
-  it("gives every tab a finger's height and keeps clear of the home indicator", () => {
-    expect(css("tab-bar.module.css")).toMatch(/\.tab \{[^}]*min-height: var\(--tap\)/);
+  it("is as tall as what stands clear of it is told, and keeps clear of the home indicator", () => {
+    expect(css("tab-bar.module.css")).toMatch(/\.tab \{[^}]*min-height: calc\(var\(--tab-bar-height\)/);
     expect(css("tab-bar.module.css")).toMatch(/padding-bottom: env\(safe-area-inset-bottom\)/);
   });
 });

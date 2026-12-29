@@ -98,7 +98,7 @@ const openKindFiles = async (page: Page) => {
   });
   await page.goto(`/settings/kinds-of-call/${DEMO_BOOKING.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(DEMO_BOOKING.name);
-  const knows = page.getByRole("button", { name: callKinds.tabs.knows, exact: true });
+  const knows = page.getByRole("tab", { name: callKinds.tabs.knows, exact: true });
   if ((page.viewportSize()?.width ?? 0) < 600) await knows.click();
   await page.getByRole("button", { name: callKinds.library.title, exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("checkbox").first()).toBeVisible();

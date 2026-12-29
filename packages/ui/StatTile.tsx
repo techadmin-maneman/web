@@ -22,6 +22,7 @@ export function StatTile({
   tone = "plain",
   note,
   to,
+  onOpen,
   size,
   className,
 }: {
@@ -36,10 +37,17 @@ export function StatTile({
   | {
       /** Where the figure is acted on; a tile without one is not a link. */
       readonly to?: string;
+      readonly onOpen?: undefined;
+      readonly size?: undefined;
+    }
+  | {
+      /** Opens the list it counts, on the same page. */
+      readonly onOpen: () => void;
+      readonly to?: undefined;
       readonly size?: undefined;
     }
   /** In a small StatTiles, a term and its figure: it opens nothing. */
-  | { readonly size: "small"; readonly to?: undefined }
+  | { readonly size: "small"; readonly to?: undefined; readonly onOpen?: undefined }
 )) {
   const small = size === "small";
   const Name = small ? "dt" : "span";
@@ -48,7 +56,7 @@ export function StatTile({
     <>
       <Name className={typeLook("secondary", styles.label)}>
         {label}
-        {to !== undefined && <Icon className={styles.opens} d={ACTION_ICONS.arrowRight} size="xs" />}
+        {(to ?? onOpen) !== undefined && <Icon className={styles.opens} d={ACTION_ICONS.arrowRight} size="xs" />}
       </Name>
       <Value className={classes(typeLook("figure", styles.value), styles[tone])}>
         {(typeof value === "number" ? quantity(value) : value) ?? (
@@ -65,6 +73,13 @@ export function StatTile({
       )}
     </>
   );
+  if (onOpen !== undefined) {
+    return (
+      <button type="button" className={classes(styles.tile, styles.link, styles.button, className)} onClick={onOpen}>
+        {body}
+      </button>
+    );
+  }
   if (to === undefined) return <div className={classes(styles.tile, small && styles.small, className)}>{body}</div>;
   return (
     <Link className={classes(styles.tile, styles.link, className)} to={to}>

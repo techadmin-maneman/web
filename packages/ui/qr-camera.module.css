@@ -17,7 +17,7 @@
   /* Brought into view, they stand clear of a phone's tab bar and what is beneath it. */
   .note,
   .retry {
-    scroll-margin-block: var(--sp-64) calc(var(--sp-64) + var(--sp-16) + env(safe-area-inset-bottom));
+    scroll-margin-block: var(--sp-64) calc(var(--tab-bar-height) + var(--sp-16) + env(safe-area-inset-bottom));
   }
 
   .view {

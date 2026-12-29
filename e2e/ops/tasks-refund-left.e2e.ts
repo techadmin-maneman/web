@@ -330,7 +330,7 @@ test("shows on Done that it was closed, and why", async ({ page }) => {
       staff: ["asha.rao@maneman.test"],
     }),
   });
-  await page.getByRole("button", { name: needsAHand.views.done, exact: true }).click();
+  await page.getByRole("tab", { name: needsAHand.views.done, exact: true }).click();
   const closed = page.getByRole("region", { name: tasks.done.title }).getByRole("row").filter({ hasText: SUBJECT });
   await expect(closed).toContainText(tasks.done.closed(copy.agreed));
   await expect(closed).toContainText("Asha Rao");

@@ -8,6 +8,7 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useRef } from "react";
 import { sumOf } from "@maneman/web-kit/figures";
 import { roundRupees } from "@maneman/web-kit/money";
 import { usage as copy } from "../content/usage.ts";
@@ -21,7 +22,8 @@ import { STATE_TONES } from "../lib/state-tones.ts";
 const loadUsage = () => usageApi.usage();
 
 /** The page's answers at a glance. */
-function Figures({ usage: { technicians, places } }: { usage: Usage }) {
+function Figures(props: { usage: Usage; onPeople: () => void; onPlaces: () => void }) {
+  const { technicians, places } = props.usage;
   const over = sumOf(technicians, overBy);
   const share = overShare(technicians);
   const shrinkage = lostShare(places);
@@ -46,6 +48,7 @@ function Figures({ usage: { technicians, places } }: { usage: Usage }) {
         value={people + kits}
         tone={people + kits > 0 ? STATE_TONES.limit.over : "plain"}
         note={words.flagged(people, kits)}
+        onOpen={people === 0 && kits > 0 ? props.onPlaces : props.onPeople}
       />
     </StatTiles>
   );
@@ -53,17 +56,19 @@ function Figures({ usage: { technicians, places } }: { usage: Usage }) {
 
 function UsageLoaded({ usage }: { usage: Usage }) {
   const { technicians, places } = usage;
+  const people = useRef<HTMLHeadingElement>(null);
+  const kits = useRef<HTMLHeadingElement>(null);
   return (
     <div className={form.screen}>
-      <Figures usage={usage} />
-      <Panel titleId="usage-technicians" title={copy.technicians}>
+      <Figures usage={usage} onPeople={() => people.current?.focus()} onPlaces={() => kits.current?.focus()} />
+      <Panel titleId="usage-technicians" title={copy.technicians} headingRef={people}>
         {technicians.length === 0 ? (
           <EmptyState look="panel" line={copy.noTechnicians} />
         ) : (
           <Technicians technicians={technicians} />
         )}
       </Panel>
-      <Panel titleId="usage-places" title={copy.places}>
+      <Panel titleId="usage-places" title={copy.places} headingRef={kits}>
         {places.length === 0 ? <EmptyState look="panel" line={copy.noPlaces} /> : <Places places={places} />}
       </Panel>
     </div>

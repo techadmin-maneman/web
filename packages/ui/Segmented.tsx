@@ -11,17 +11,9 @@ import { quantity } from "@maneman/web-kit/figures";
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { classes } from "./classes.ts";
 import { strong, typeLook } from "./type.ts";
+import { slideFrom } from "./slide.ts";
 import { useRadioKeys } from "./useRadioKeys.ts";
 import styles from "./segmented.module.css";
-
-/** Where the box of `left` stands from the edges of `chosen`: the tile's own box as it sets out. */
-function insetTo(left: HTMLElement, chosen: HTMLElement): string {
-  const across = left.offsetLeft - chosen.offsetLeft;
-  const down = left.offsetTop - chosen.offsetTop;
-  const right = chosen.offsetWidth - left.offsetWidth - across;
-  const foot = chosen.offsetHeight - left.offsetHeight - down;
-  return [down, right, foot, across].map((px) => `${String(px)}px`).join(" ");
-}
 
 /** The tile slides from the option left to the one chosen, taking its width as it goes: options on two rows differ in it. */
 function useSlide(track: RefObject<HTMLDivElement | null>, value: string | null) {
@@ -30,13 +22,7 @@ function useSlide(track: RefObject<HTMLDivElement | null>, value: string | null)
     const chosen = track.current?.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]') ?? null;
     const left = last.current;
     last.current = chosen;
-    if (left === chosen || !left?.isConnected || typeof chosen?.animate !== "function") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    chosen.animate([{ inset: insetTo(left, chosen) }, { inset: "0px" }], {
-      duration: 160,
-      easing: "ease-out",
-      pseudoElement: "::before",
-    });
+    slideFrom(left, chosen);
   }, [track, value]);
 }
 

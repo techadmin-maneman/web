@@ -117,7 +117,6 @@ export const visit = localised({
   task: (at: number, total: number) => `Task ${String(at)} of ${String(total)}`,
   nextTask: "Next task",
   watchFor: "Watch for",
-  taskDone: (title: string) => `Done: ${title}`,
   plan: {
     /** The plan's list, as a screen reader hears it; the head names the client and the visit. */
     title: "Visit plan",
@@ -151,6 +150,8 @@ export const session = localised({
   checking: "Loading…",
   /** From the tap on Sign out until the phone is cleared. */
   signingOut: "Signing out…",
+  /** The first thing a keyboard reaches. */
+  skip: "Skip to content",
 } as const);
 
 /** Each language by its own name, never said in the other (./lang/Language.tsx). */

@@ -411,8 +411,8 @@ test("keeps the alerts in a tab of their own, a kind's together, and sends a fai
   const dues: string[] = TASKS.groups.flatMap((group) => group.tasks.map((task: { due: string }) => task.due));
   const overdue = dues.filter((due) => new Date(due) < midnight).length;
   await expect(needsAHand).toBeHidden();
-  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(2) }).click();
-  await expect(page.getByRole("button", { name: opsCopy.needsAHand.views.tasks(listed) })).toBeVisible();
+  await page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(2) }).click();
+  await expect(page.getByRole("tab", { name: opsCopy.needsAHand.views.tasks(listed) })).toBeVisible();
   await expect(needsAHand.getByRole("listitem")).toHaveCount(2);
   await expect(needsAHand.getByRole("heading", { level: 3 })).toHaveText(["WhatsApp message failed", "Stock low"]);
   await expect(needsAHand.getByRole("listitem").first()).toContainText("Rohit Malhotra's visit on 20 Sep 2027");
@@ -468,7 +468,7 @@ test("leaves no empty row beneath an alert with no link, for one who may only vi
     }),
     "GET /api/alerts": json({ ...rest, alerts: alerts.map((each) => ({ ...each, link: null })) }),
   });
-  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(1) }).click();
   const alert = page.getByRole("region", { name: opsCopy.needsAHand.title }).getByRole("listitem");
   await expect(alert).toHaveCount(1);
   await expect(alert.getByRole("button")).toHaveCount(0);
@@ -485,7 +485,7 @@ test("opens the tasks once the last alert is done, and leaves them open when ano
     "GET /api/tasks": board.read,
     "PUT /api/tasks/{group}/{id}/owner": (route) => waiting.to(oneAlert(2), board.owned)(route),
   });
-  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(1) }).click();
   await expect(list(page)).toBeHidden();
   await page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` }).click();
   await expect(page.getByRole("heading", { level: 2, name: opsCopy.tasks.title })).toBeFocused();
@@ -494,7 +494,7 @@ test("opens the tasks once the last alert is done, and leaves them open when ano
   await deepak.getByRole("button", { name: "Take · Deepak Rao" }).click();
   await expect(deepak).toContainText(new RegExp(`${opsCopy.tasks.columns.owner}\\s*Ops`));
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) })).toBeVisible();
+  await expect(page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(1) })).toBeVisible();
   await expect(list(page)).toBeVisible();
 });
 
@@ -522,7 +522,7 @@ test("keeps Alerts where they could not be read again, saying so there, with a w
   const failed = page.waitForResponse((reply) => reply.url().includes("/api/alerts") && reply.status() === 503);
   await page.keyboard.press("Escape");
   await failed;
-  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  await page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(1) }).click();
   await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
   down = false;
   // Nothing stood there while they were read again.
@@ -539,13 +539,13 @@ test("keeps the Alerts tab where they were never read, with no count, until they
     "GET /api/alerts": (route) => (down ? fails(503, "unavailable") : json(oneAlert(1)))(route),
   });
   const views = opsCopy.needsAHand.views;
-  const tab = page.getByRole("button", { name: views.alerts(null), exact: true });
+  const tab = page.getByRole("tab", { name: views.alerts(null), exact: true });
   await tab.click();
   await expect(page.getByRole("alert").filter({ hasText: opsCopy.states.failed })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   down = false;
   await page.getByRole("button", { name: opsCopy.states.retry }).click();
-  await expect(page.getByRole("button", { name: views.alerts(1) })).toBeVisible();
+  await expect(page.getByRole("tab", { name: views.alerts(1) })).toBeVisible();
   await expect(page.getByRole("button", { name: `${opsCopy.needsAHand.done} · Stock low` })).toBeVisible();
 });
 
@@ -573,18 +573,18 @@ for (const count of [8, 21]) {
     await page.goto("/tasks");
     const { views } = opsCopy.needsAHand;
     const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
-    const uncounted = page.getByRole("button", { name: views.tasks(null), exact: true });
+    const uncounted = page.getByRole("tab", { name: views.tasks(null), exact: true });
     await expect(uncounted).toBeVisible();
     const before = await title.boundingBox();
     // The tab beside it, too, stays where it was.
-    const beside = page.getByRole("button", { name: views.alerts(1) });
+    const beside = page.getByRole("tab", { name: views.alerts(1) });
     const left = (await beside.boundingBox())?.x ?? 0;
     letGo(undefined);
     const retry = page.getByRole("button", { name: opsCopy.states.retry }).filter({ visible: true });
     await expect(retry).toBeVisible();
     await expect(uncounted).toBeVisible();
     await retry.click();
-    await expect(page.getByRole("button", { name: views.tasks(count), exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: views.tasks(count), exact: true })).toBeVisible();
     expect(await title.boundingBox()).toEqual(before);
     expect((await beside.boundingBox())?.x).toBeCloseTo(left, 0);
   });
@@ -611,7 +611,7 @@ test("ends no line of an alert on no or not, at a phone's width or a laptop's", 
     unanswered: false,
   }));
   await open(page, TASKS, { count: alerts.length, alerts });
-  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(alerts.length) }).click();
+  await page.getByRole("tab", { name: opsCopy.needsAHand.views.alerts(alerts.length) }).click();
   const list = page.getByRole("region", { name: opsCopy.needsAHand.title });
   await expect(list.getByRole("listitem")).toHaveCount(alerts.length);
   for (const details of await list.getByText(opsCopy.needsAHand.details, { exact: true }).all()) await details.click();

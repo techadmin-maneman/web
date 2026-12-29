@@ -102,7 +102,7 @@ export const FRAME = {
   items: [
     { name: "Today", count: 0 },
     { name: "Tasks", count: 4, urgent: true },
-    { name: "Messages", count: 2 },
+    { name: "Messages", count: 128 },
     { name: "Clients", count: 0 },
   ],
   people: ["Chats", "Care team"],

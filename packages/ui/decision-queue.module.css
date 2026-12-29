@@ -7,12 +7,17 @@
   .rows {
     margin: 0;
     padding: 0;
+    overflow-x: clip;
     list-style: none;
   }
   .row,
   .targeted {
     padding: var(--sp-16) var(--sp-20);
     border-bottom: var(--hairline) solid var(--ui-line);
+  } /* Decided: cut at its foot as those beneath close up. */
+  .row[inert],
+  .targeted[inert] {
+    overflow-y: clip;
   }
 
   /* Ending the panel, which runs to them: the panel's edge is the last row's rule. */

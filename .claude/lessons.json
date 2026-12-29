@@ -9837,6 +9837,20 @@
   },
   {
    "id": "M818",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a place measured against the window is wrong where a box inside it scrolls, or a bar lies over its top: what is brought into view is measured against the box that scrolls it, less what covers that box, and seen there whole",
+   "source": "#1223 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-decision-queue.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M819",
    "class": "tests",
    "triggers": [
     "shared",

@@ -79,12 +79,12 @@ test.describe("the service area", () => {
 
   test("lists one city at a time, since 198 pincodes is not a page", async ({ page }) => {
     await open(page, "/settings/areas");
-    await expect(page.getByRole("button", { name: "Delhi · 1 of 2" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Delhi · 1 of 2" })).toBeVisible();
     await expect(row(page, "110017")).toContainText("Saket");
     // Gurgaon's pincode is not drawn until its city is chosen.
     await expect(row(page, "122018")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Gurgaon · 0 of 1" }).click();
+    await page.getByRole("tab", { name: "Gurgaon · 0 of 1" }).click();
     await expect(row(page, "122018")).toContainText("Sec65");
   });
 
@@ -114,7 +114,7 @@ test.describe("the service area", () => {
     await expect(page.getByRole("dialog").getByRole("button", { name: deleting.label("110024") })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Gurgaon · 0 of 1" }).click();
+    await page.getByRole("tab", { name: "Gurgaon · 0 of 1" }).click();
     await page.getByRole("button", { name: served.editLabel("122018") }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByRole("button", { name: deleting.label("122018") }).click();
@@ -126,7 +126,7 @@ test.describe("the service area", () => {
     await expect(page.getByRole("status").filter({ hasText: served.deleted("122018") })).toBeVisible();
     await expect(row(page, "122018")).toHaveCount(0);
     // It was Gurgaon's only one, so its tab is gone: Delhi's are shown, not an empty table under no tab.
-    await expect(page.getByRole("button", { name: "Delhi · 1 of 2" })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("tab", { name: "Delhi · 1 of 2" })).toHaveAttribute("aria-selected", "true");
     await expect(row(page, "110017")).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: served.title })).toBeFocused();
   });
@@ -182,7 +182,7 @@ test.describe("the service area", () => {
     await open(page, "/settings/areas", {
       "POST /api/service-area": json({ changed: 1, served: 1, alerted: 0 }),
     });
-    await page.getByRole("button", { name: "Gurgaon · 0 of 1" }).click();
+    await page.getByRole("tab", { name: "Gurgaon · 0 of 1" }).click();
     await change(page, "122018", { area: "=Sector 65" });
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByRole("alert")).toContainText("122018: 2–40 characters");
@@ -251,7 +251,7 @@ test.describe("the service area", () => {
     expect((await sent).postDataJSON()).toEqual({
       changes: [{ pincode: "110017", served: false, launch_on: "2026-09-01" }],
     });
-    await expect(page.getByRole("button", { name: "Delhi · 0 of 2" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Delhi · 0 of 2" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: served.chosen.one("110017") })).not.toBeChecked();
   });
 
@@ -414,7 +414,7 @@ test.describe("the service area", () => {
     };
     const area = changedBy(before, after, json({ changed: 1, served: 3, alerted: 3 }));
     await open(page, "/settings/areas", { "GET /api/service-area": area.read, "POST /api/service-area": area.write });
-    await page.getByRole("button", { name: /^Mumbai · / }).click();
+    await page.getByRole("tab", { name: /^Mumbai · / }).click();
     await change(page, "400050", { served: true });
 
     const check = page.getByRole("dialog", { name: "Mark 400050 live" });
@@ -557,7 +557,7 @@ test.describe("the service area", () => {
     );
     await expect(form).toBeHidden();
     expect(adds).toBe(1);
-    await expect(page.getByRole("button", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("tab", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-selected", "true");
     await expect(row(page, "400050")).toContainText("Bandra West");
   });
 
@@ -605,7 +605,7 @@ test.describe("the service area", () => {
       pincodes: [{ pincode: "400050", area: "Bandra West" }],
     });
     await expect(page.getByRole("status").filter({ hasText: directory.added(1, "Mumbai", 0) })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("tab", { name: "Mumbai · 0 of 1" })).toHaveAttribute("aria-selected", "true");
     await expect(row(page, "400050")).toContainText("Bandra West");
   });
 
@@ -697,7 +697,7 @@ test.describe("the service area", () => {
     );
     await page.getByRole("button", { name: words.add(2) }).click();
     await expect(page.getByText(words.added(2, []))).toBeVisible();
-    await expect(page.getByRole("button", { name: served.city("Mumbai", 0, 1) })).toBeVisible();
+    await expect(page.getByRole("tab", { name: served.city("Mumbai", 0, 1) })).toBeVisible();
     await expect(row(page, "400050")).toHaveCount(1);
   });
 
@@ -710,7 +710,7 @@ test.describe("the service area", () => {
     const apply = page.getByRole("button", { name: served.upload.apply });
     await expect(apply).toBeVisible();
     // Read again after a pincode is deleted here.
-    await page.getByRole("button", { name: served.city("Gurgaon", 0, 1) }).click();
+    await page.getByRole("tab", { name: served.city("Gurgaon", 0, 1) }).click();
     await page.getByRole("button", { name: served.editLabel("122018") }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByRole("button", { name: deleting.label("122018") }).click();
@@ -731,14 +731,14 @@ test.describe("the service area", () => {
       "GET /api/service-area": area.read,
       "POST /api/service-area": (route) => area.to(writes.shift(), json({ changed: 1, served: 2, alerted: 0 }))(route),
     });
-    const tab = (city: string) => page.getByRole("button", { name: new RegExp(`^${city}`) });
+    const tab = (city: string) => page.getByRole("tab", { name: new RegExp(`^${city}`) });
     await tab("Mumbai").click();
     await change(page, "400050", { area: "Bandra" });
     await expect(tab("Mumbai")).toHaveCount(0);
     await change(page, "110017", { area: "Malviya" });
     await expect(tab("Mumbai")).toBeVisible();
     await expect(row(page, "110017")).toBeVisible();
-    await expect(tab("Delhi")).toHaveAttribute("aria-current", "true");
+    await expect(tab("Delhi")).toHaveAttribute("aria-selected", "true");
   });
 
   test("refuses a pincode the API could not hold before it is sent", async ({ page }) => {

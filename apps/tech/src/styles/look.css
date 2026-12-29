@@ -22,16 +22,9 @@
   --choice-rule-top: 0;
   --choice-weight: var(--weight-medium);
 
-  /* The tab bar on white: its current tab in navy, under a 2 px navy mark; and a sheet's panel on white. */
-  --nav-ground: var(--ui-raised);
-  --nav-rule: var(--ui-line);
-  --nav-text: var(--ui-text-muted);
-  --nav-text-current: var(--ui-title);
-  --nav-label: var(--ui-text-muted);
-  --tab-mark: var(--ui-strong);
-  --tab-mark-inset: 30%;
-  /* Its tabs under the one column, on a screen wider than a phone's. */
+  /* The tab bar's tabs under the one column, on a screen wider than a phone's. */
   --tab-bar-max: var(--app-column-max);
+  /* A sheet's panel on white. */
   --sheet-ground: var(--ui-raised);
   --sheet-text: var(--ui-text);
   /* Rows run the column's width under hairlines, with no box, their words on the gutter's line; Today's list keeps its

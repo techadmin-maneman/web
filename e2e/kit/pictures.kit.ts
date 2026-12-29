@@ -43,7 +43,7 @@ const TOO_WIDE = [
   ["ChooseRow", "At rest"],
   ["ChosenActions", "At rest"],
   ["TabBar", "Chosen"],
-  ["TabBarItem", "At rest"],
+  ["TabBarItem", "Pressed"],
   ["TabBarItem", "Keyboard focus"],
   ["NavAccount", "At rest"],
   ["NavAccount", "Keyboard focus"],

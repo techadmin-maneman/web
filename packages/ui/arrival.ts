@@ -21,14 +21,15 @@ export function isFocusFree(): boolean {
   return on === null || on === document.body || on === meanwhile;
 }
 
+/** On nothing, or on the page's <main>, which is as good: Safari gives a button pressed no focus, and leaves it there. */
+export const isFocusLost = (): boolean => isFocusFree() || document.activeElement?.tagName === "MAIN";
+
 /**
  * Moves focus to `heading` when focus is on nothing: the control that changed the screen has gone with the last one.
- * A screen that has put focus in a field of its own, such as the code's, keeps it there. The page's <main> counts as
- * nothing: Safari gives a button pressed no focus, and leaves it there.
+ * A screen that has put focus in a field of its own, such as the code's, keeps it there.
  */
 export function focusIfLost(heading: HTMLElement | null, options?: FocusOptions): void {
-  const lost = isFocusFree() || document.activeElement?.tagName === "MAIN";
-  if (!lost || heading === null) return;
+  if (!isFocusLost() || heading === null) return;
   meanwhile = null;
   // A heading takes focus only when asked; -1 keeps it out of the tab order.
   heading.tabIndex = -1;

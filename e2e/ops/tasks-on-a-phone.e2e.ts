@@ -39,7 +39,7 @@ for (const size of [
 
     test("holds a snoozed task of every kind in its row", async ({ page }) => {
       await open(page, ASLEEP, NO_ALERTS, SIGNED_IN);
-      await page.getByRole("button", { name: needsAHand.views.snoozed(KINDS) }).click();
+      await page.getByRole("tab", { name: needsAHand.views.snoozed(KINDS) }).click();
       await expect(page.getByRole("region", { name: tasks.snooze.title }).getByRole("listitem")).toHaveCount(KINDS);
       await holds(page, size, "Snoozed", "main");
     });

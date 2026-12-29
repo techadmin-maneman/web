@@ -4,6 +4,7 @@
 // What only a signed-in phone draws is a part of its own (./SignedIn.tsx); the SOS and its sheet are here, in the first
 // script, so no part that does not load ever stands in front of them.
 
+import { SkipLink } from "@maneman/ui/SkipLink";
 import { UnsentSos } from "./frame/Safety.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
 import { session as sessionCopy } from "./content/first.ts";
@@ -39,6 +40,7 @@ function Inside({ session, path }: { readonly session: Session; readonly path: s
   return (
     <SessionContext value={session}>
       <OutboxContext value={waiting}>
+        <SkipLink>{sessionCopy.skip}</SkipLink>
         {/* An SOS that did not reach ops, or is slow to, said over anything (ADR 0248). */}
         <UnsentSos technician={session.me.id} />
         <ErrorBoundary>

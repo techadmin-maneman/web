@@ -1,4 +1,4 @@
-// The navigation on a phone: a bar on the ink across the foot of the window, a tab each, an icon over its name with
+// The navigation on a phone: a white bar across the foot of the window, a tab each, an icon over its name with
 // how many wait there, as SideNav's entries carry. The app draws it where SideNav is off the page.
 //
 //   <TabBar label={copy.title}>
@@ -11,7 +11,6 @@ import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
 import { typeLook } from "./type.ts";
 import styles from "./tab-bar.module.css";
-import { quantity } from "@maneman/web-kit/figures";
 
 export function TabBar({
   label,
@@ -42,7 +41,7 @@ export function TabBarItem({
   readonly icon: string;
   readonly name: string;
   readonly current: boolean;
-  /** How many wait there; none for a tab nothing waits in. */
+  /** How many wait there; none for a tab nothing waits in. Over 99 it is short of the whole, which `label` says. */
   readonly count?: number | undefined;
   /** Some of them are overdue. */
   readonly urgent?: boolean;
@@ -55,7 +54,7 @@ export function TabBarItem({
         <span className={styles.icon}>
           <Icon d={icon} size="md" />
           {count !== undefined && count > 0 && (
-            <span className={urgent ? styles.urgent : styles.count}>{quantity(count)}</span>
+            <span className={urgent ? styles.urgent : styles.count}>{count > 99 ? "99+" : count}</span>
           )}
         </span>
         <span className={styles.name}>{name}</span>

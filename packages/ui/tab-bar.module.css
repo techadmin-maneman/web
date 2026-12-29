@@ -1,5 +1,5 @@
-/* The navigation on a phone (./TabBar.tsx): a bar on the ink at the window's foot, its tabs sharing the width, each
-   a target at least --tap tall, clear of the home indicator. */
+/* The navigation on a phone (./TabBar.tsx): a white bar at the window's foot, --tab-bar-height tall with its hairline,
+   clear of the home indicator, its tabs sharing the width. */
 
 @layer base, ui;
 
@@ -9,8 +9,8 @@
     inset: auto 0 0;
     z-index: var(--z-bar);
     padding-bottom: env(safe-area-inset-bottom);
-    border-top: var(--hairline) solid var(--nav-rule);
-    background: var(--nav-ground);
+    border-top: var(--hairline) solid var(--ui-line);
+    background: var(--ui-raised);
   }
 
   .tabs {
@@ -27,75 +27,73 @@
     min-width: 0;
   }
 
+  /* Its words grow with a reader's text as far as its share of the bar holds the longest name whole. */
   .tab {
-    position: relative;
+    composes: held from "./pressed.module.css";
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--sp-4);
-    min-height: var(--tap);
-    padding: var(--sp-8) var(--sp-4);
-    color: var(--nav-text);
-    line-height: var(--lh-115);
+    min-height: calc(var(--tab-bar-height) - var(--hairline));
+    font-size: min(var(--fs-12), var(--type-tab-max));
+    font-weight: var(--weight-medium);
+    color: var(--ui-text-muted);
     text-decoration: none;
   }
 
   .tab[aria-current="page"] {
-    color: var(--nav-text-current);
-    font-weight: var(--weight-medium);
-  }
-
-  /* The current tab's mark along its top, in the app's own colour for it; none unless the app sets one. */
-  .tab[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    inset: 0 var(--tab-mark-inset) auto;
-    border-top: var(--rule-strong) solid var(--tab-mark);
+    font-weight: var(--weight-semibold);
+    color: var(--ui-title);
   }
 
   .tab:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline: var(--focus-width) solid var(--nav-text-current);
+    outline: var(--focus-width) solid var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 
+  /* A pill behind the icon, filled for the current tab, and at once for one pressed. */
   .icon {
     position: relative;
-    display: flex;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--sp-56);
+    height: calc(var(--sp-28) + var(--sp-2));
+    border-radius: var(--radius-pill);
   }
 
-  /* It grows with a reader's text as far as its share of the bar holds the longest name whole. */
+  .tab:is([aria-current="page"], :active) .icon {
+    background: var(--ui-pressed);
+  }
+
   .name {
     max-width: 100%;
-    font-size: min(var(--type-caption-size), var(--type-tab-max));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* How many wait, over the icon's corner: in the label's tone, or filled where some are overdue. */
+  /* How many wait, over the icon's corner, growing away from it: navy, or red where some are overdue. */
   .count,
   .urgent {
     position: absolute;
-    bottom: 50%;
-    left: 75%;
-    min-width: var(--sp-20);
+    top: calc(-1 * var(--sp-4));
+    left: calc(50% + var(--sp-4) + var(--sp-2));
+    min-width: calc(var(--sp-16) + var(--sp-2));
     padding: 0 var(--sp-4);
-    /* It grows no further than the name, so it never covers the next tab. */
-    font-size: min(var(--fs-13), var(--type-tab-max));
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-145);
+    font-size: min(var(--fs-11), var(--type-tab-max));
+    font-weight: var(--weight-semibold);
+    line-height: calc(var(--sp-16) + var(--sp-2));
     text-align: center;
     border-radius: var(--radius-pill);
   }
 
-  /* An app may box the count, as the client app does in its navy and the console in its phone design's coral. */
   .count {
-    background: var(--nav-count-ground);
-    color: var(--tab-count-text);
-    font-weight: var(--nav-count-weight);
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
   }
 
   .urgent {

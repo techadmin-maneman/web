@@ -18,7 +18,8 @@ import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { states } from "@maneman/ui/words";
 import { roundRupees } from "@maneman/web-kit/money";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -143,15 +144,20 @@ function Figure<T>(props: {
   readonly label: string;
   readonly loaded: Loaded<T>;
   readonly figure: (value: T) => Pick<Parameters<typeof StatTile>[0], "value" | "tone" | "note">;
+  /** Opens the list it counts. */
+  readonly onOpen?: () => void;
 }) {
   const { label, loaded } = props;
-  if (loaded.state === "loading") return <StatTile label={label} value={null} note="" />;
-  if (loaded.state === "failed") return <StatTile label={label} value={<NoValue />} note={states.failed} />;
-  return <StatTile label={label} {...props.figure(loaded.value)} />;
+  const opens = props.onOpen === undefined ? {} : { onOpen: props.onOpen };
+  if (loaded.state === "loading") return <StatTile label={label} value={null} note="" {...opens} />;
+  if (loaded.state === "failed") {
+    return <StatTile label={label} value={<NoValue />} note={states.failed} {...opens} />;
+  }
+  return <StatTile label={label} {...props.figure(loaded.value)} {...opens} />;
 }
 
 /** The page's three answers at a glance: what will expire unused, how often fits fail, and the recalls still open. */
-function Figures({ risk, rates, recalls }: Reads) {
+function Figures({ risk, rates, recalls, onRecalls }: Reads & { readonly onRecalls: () => void }) {
   const words = copy.figures;
   return (
     <StatTiles>
@@ -180,6 +186,7 @@ function Figures({ risk, rates, recalls }: Reads) {
       <Figure
         label={words.recalls}
         loaded={recalls.loaded}
+        onOpen={onRecalls}
         figure={({ recalls: all }) => {
           const open = all.filter(isOpen).length;
           return {
@@ -258,12 +265,13 @@ function StartRecall(props: {
 
 function RecallsPanel(props: {
   readonly recalls: PageRead<Quality>;
+  readonly heading: RefObject<HTMLHeadingElement | null>;
   readonly opener: RowOpener;
   readonly onOpen: (id: string) => void;
 }) {
   const { loaded, retry } = props.recalls;
   return (
-    <Panel titleId="quality-recalls" title={copy.recalls}>
+    <Panel titleId="quality-recalls" title={copy.recalls} headingRef={props.heading}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {loaded.state === "loaded" && <Recalls quality={loaded.value} opener={props.opener} onOpen={props.onOpen} />}
@@ -282,6 +290,14 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const access = useAccess();
+  const recallsTitle = useRef<HTMLHeadingElement>(null);
+  const openRecalls = () => {
+    // Drawn before its title takes the keyboard.
+    flushSync(() => {
+      setView("recalls");
+    });
+    recallsTitle.current?.focus();
+  };
   const quality = valueOfLoad(recalls.loaded);
   const opened = quality?.recalls.find((recall) => recall.id === open);
   return (
@@ -297,11 +313,11 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
           }}
         />
       )}
-      <Figures {...reads} />
+      <Figures {...reads} onRecalls={openRecalls} />
       <Views reads={reads} view={view} onView={setView} />
       {view === "risk" && <ExpiryRiskPanel loaded={risk.loaded} onRetry={risk.retry} />}
       {view === "failures" && <FailuresPanel loaded={rates.loaded} onRetry={rates.retry} />}
-      {view === "recalls" && <RecallsPanel recalls={recalls} opener={opener} onOpen={setOpen} />}
+      {view === "recalls" && <RecallsPanel recalls={recalls} heading={recallsTitle} opener={opener} onOpen={setOpen} />}
       {opened !== undefined && (
         <OpenRecall
           key={opened.id}
