@@ -64,7 +64,7 @@
 
   .ringed:has(> .scroll[tabindex]:focus-visible)::after {
     position: absolute;
-    z-index: var(--z-sticky);
+    z-index: var(--z-sticky-corner);
     border: var(--focus-width) solid var(--focus-colour);
     border-radius: inherit;
     inset: 0;
@@ -79,6 +79,12 @@
 
     outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
+  }
+
+  /* The arrow of the order a head would give (./table.module.css) reaches into the room of the next, whose ground would
+   cover half of it; the last head, held at the edge, stays over any that scrolls beneath it. */
+  [data-cards] thead th:is(:hover, :focus-within, :last-child) {
+    z-index: var(--z-sticky-corner);
   }
 
   /*
