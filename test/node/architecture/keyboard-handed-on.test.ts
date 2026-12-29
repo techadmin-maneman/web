@@ -64,6 +64,8 @@ const READS = [
   "packages/ui/QuestionDrawer.tsx",
   "packages/ui/States.tsx",
   "packages/ui/arrival.ts",
+  // Whether the box itself has it, so it stays a stop until the keyboard leaves; it moves nothing.
+  "packages/ui/table-box.ts",
 ].sort();
 
 const ASKS = new Set(["focusIfLost", "focusMeanwhile", "isFocusFree"]);
