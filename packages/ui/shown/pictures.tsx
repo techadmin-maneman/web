@@ -14,6 +14,7 @@ import { LineChart } from "../LineChart.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { Photo, type PhotoProps } from "../Photo.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
+import { PhotoFrame } from "../PhotoFrame.tsx";
 import { PhotoLabel } from "../PhotoLabel.tsx";
 import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
@@ -321,6 +322,25 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => photo({ label: PICTURES.aside })],
     ["Made by AI", () => photo({ label: "illustration" })],
     [STATES.lines, () => photo({ label: PICTURES.camera.title, labelAt: "end" })],
+  ]),
+  ...shown("PhotoFrame", [
+    [
+      STATES.rest,
+      () => (
+        <Faces>
+          {(_, { src, alt, name }) => (
+            <div className={classes(styles.photo, styles.framed)}>
+              <PhotoFrame>
+                <picture>
+                  <img src={src} alt={alt} />
+                </picture>
+                <PhotoLabel at="start">{name}</PhotoLabel>
+              </PhotoFrame>
+            </div>
+          )}
+        </Faces>
+      ),
+    ],
   ]),
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],

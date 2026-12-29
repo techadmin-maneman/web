@@ -4,12 +4,13 @@ import { useState, type ReactNode } from "react";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "../Badge.tsx";
 import { Button, RowButton } from "../Button.tsx";
+import { classes } from "../classes.ts";
 import { DecisionQueue } from "../DecisionQueue.tsx";
 import { ExpandListRow } from "../ExpandRows.tsx";
 import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
 import { NoValue } from "../NoValue.tsx";
-import { NumberedSteps } from "../NumberedSteps.tsx";
+import { NumberedSteps, StepTile } from "../NumberedSteps.tsx";
 import { Photo } from "../Photo.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
@@ -50,6 +51,19 @@ function Titled() {
   const photo = <Photo src={src} alt={LISTS.stand} shape="4/3" corner="small" />;
   const picture = <div className={styles.photo}>{photo}</div>;
   return <NumberedSteps items={LISTS.titled.map((each) => ({ ...each, picture }))} />;
+}
+
+/** One step of a few side by side, in the list its page draws, as wide as a phone gives it. */
+function Tile({ number }: { number?: string }) {
+  const [src] = useState(faceWithHair);
+  const [step] = LISTS.titled;
+  return (
+    <ol role="list" className={classes(styles.phone, styles.tiles)}>
+      <StepTile {...step} {...(number === undefined ? {} : { number })} note={LISTS.tile.note}>
+        {number !== undefined && <Photo src={src} alt={LISTS.stand} shape="4/3" />}
+      </StepTile>
+    </ol>
+  );
 }
 
 /** A table in the box it scrolls in, named by the line above it. */
@@ -251,6 +265,10 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
     ["Dots", () => <NumberedSteps mark="dot" steps={LISTS.points} />],
     ["Ticks", () => <NumberedSteps mark="tick" steps={LISTS.points} />],
     ["Titles and a picture", () => <Titled />],
+  ]),
+  ...shown("StepTile", [
+    ["Numbered, with a picture", () => <Tile number={LISTS.tile.number} />],
+    ["Words alone", () => <Tile />],
   ]),
   ...shown("WholeWords", [
     [
