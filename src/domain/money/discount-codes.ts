@@ -26,6 +26,7 @@ import {
   type AuditActor,
   type AuditEntry,
 } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 import { keepingItsTime } from "../booking/hold-stages.ts";
 import { paidAtVisit, PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { netOf } from "./net-revenue.ts";
@@ -396,4 +397,28 @@ export async function switchOff(
     auditStatementIfStamped(db, entry, change.now, { table: "discount_codes", column: "switched_off_at", id }),
   ]);
   return "switched_off";
+}
+
+/** Switches a code back on, its limits and its last day as they were. */
+export async function switchOn(db: D1Database, id: string, change: Change): Promise<PutBack> {
+  const off = db.prepare("SELECT code FROM discount_codes WHERE id = ?1 AND switched_off_at IS NOT NULL").bind(id);
+  const code = await off.first<string>("code");
+  if (code === null) return "not_found";
+  return putBack(db, {
+    update: db
+      .prepare(
+        "UPDATE discount_codes SET switched_off_by = NULL, switched_off_at = NULL WHERE id = ?1 AND switched_off_at IS NOT NULL",
+      )
+      .bind(id),
+    takenOff: off,
+    entry: {
+      surface: "ops",
+      actor: change.actor,
+      action: "discount_code.switch_on",
+      subject: { kind: "discount_code", id },
+      requestId: change.requestId,
+      detail: { code },
+    },
+    now: change.now,
+  });
 }

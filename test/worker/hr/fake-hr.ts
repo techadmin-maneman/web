@@ -138,6 +138,7 @@ export function fakeHr(): FakeHr {
         id,
         cancelled: false,
         byIntegration: false,
+        cancelledByUs: false,
         marker: null,
         modified: `2026-09-21 12:00:${String(made).padStart(2, "0")}.000000`,
         submitted: leave,
@@ -224,6 +225,7 @@ export function fakeHr(): FakeHr {
         halfDayOn: leave.halfDayOn,
         cancelled: false,
         byIntegration: true,
+        cancelledByUs: false,
         marker,
         modified: `2026-09-21 12:00:${String(made).padStart(2, "0")}.000000`,
         submitted,
@@ -234,7 +236,7 @@ export function fakeHr(): FakeHr {
       await record("cancelLeave", [applicationId]);
       const held = applications.get(applicationId);
       if (held === undefined) return null;
-      applications.set(applicationId, { ...held, cancelled: true });
+      applications.set(applicationId, { ...held, cancelled: true, cancelledByUs: true });
       return held;
     },
     async logCheckin(checkin) {

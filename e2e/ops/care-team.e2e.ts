@@ -114,7 +114,9 @@ test("keeps the keyboard in a member's drawer once their leave is taken back", a
     "GET /api/care-team": read,
     "POST /api/care-team/leave/{id}/delete": (route) => {
       takenBack = true;
-      return json({ ok: true })(route);
+      return json({ ok: true, leave: { email: member.email, from: leave.from, to: leave.to, leave_type: null } })(
+        route,
+      );
     },
   });
   await page.goto("/settings/care-team");

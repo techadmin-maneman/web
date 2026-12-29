@@ -387,6 +387,47 @@ describe("leave recorded over jobs already booked", () => {
     await env.DB.prepare("UPDATE appointments SET technician_id = ?1 WHERE id = ?2").bind(IMRAN, A).run();
     expect(await tasksOf("leave_conflict")).toEqual([]);
   });
+
+  const leaveRow = (id: string) =>
+    env.DB.prepare(
+      `SELECT from_date, to_date, note, leave_type, actor, cancelled_at, cancelled_by, hr_queued_at, hr_synced_at
+       FROM technician_leave WHERE id = ?1`,
+    )
+      .bind(id)
+      .first();
+
+  it("puts leave taken back back as it was, once, naming the jobs booked on its days since", async () => {
+    const path = `/api/technicians/${SAMEER}/leave`;
+    const asked = { from: WEDNESDAY, to: WEDNESDAY, leave_type: "sick", note: "Fever" };
+    const { id } = await (await opsPost(path, asked)).json<LeaveAnswer>();
+    const before = await leaveRow(id);
+    expect((await opsPost(`${path}/${id}/restore`, {})).status).toBe(404);
+    await opsPost(`${path}/${id}/cancel`, {});
+    await insertJob(A, { type: "service", start: WEDNESDAY_MORNING, technician: SAMEER });
+
+    const back = await opsPost(`${path}/${id}/restore`, {});
+    expect(back.status).toBe(200);
+    expect((await back.json<Pick<LeaveAnswer, "jobs">>()).jobs.map((each) => each.appointment_id)).toEqual([A]);
+    expect(await leaveRow(id)).toEqual(before);
+    expect(await tasksOf("leave_conflict")).toHaveLength(1);
+    expect((await opsPost(`${path}/${id}/restore`, {})).status).toBe(404);
+    const { results } = await env.DB.prepare(
+      "SELECT subject_id, detail FROM audit_log WHERE action = 'technician.leave_restored'",
+    ).all();
+    expect(results).toEqual([{ subject_id: SAMEER, detail: JSON.stringify({ leave_id: id }) }]);
+  });
+
+  it("puts back no leave of a technician switched off since, nor under another's name", async () => {
+    const path = `/api/technicians/${SAMEER}/leave`;
+    const { id } = await (await opsPost(path, { from: WEDNESDAY, to: WEDNESDAY })).json<LeaveAnswer>();
+    await opsPost(`${path}/${id}/cancel`, {});
+    expect((await opsPost(`/api/technicians/${IMRAN}/leave/${id}/restore`, {})).status).toBe(404);
+    await env.DB.prepare("UPDATE technicians SET active = 0 WHERE id = ?1").bind(SAMEER).run();
+    const refused = await opsPost(`${path}/${id}/restore`, {});
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
+    expect(await leaveRow(id)).toMatchObject({ cancelled_by: "ops@localhost" });
+  });
 });
 
 // A visit goes only to a technician in its own city; one with no city takes none (ADR 0117).

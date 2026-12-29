@@ -4,7 +4,7 @@
 // ask. A write no press began waits in the app's client (packages/web-kit/putting-back.ts).
 
 import { onWriteSent, writesOut } from "./hold-open.ts";
-import { hush, saidNow, say, type Said, type Saying } from "./say.ts";
+import { hush, saidNow, say, type Said, type Saying, type Undo } from "./say.ts";
 import { forgetUndos, isUndoOut, onQuestion, undoBegun, worksRunning } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
@@ -57,9 +57,9 @@ export type PutBack = () => Promise<string | null>;
 
 /**
  * Asked as a save begins, in its own work: what it gives back says the save is kept, with Undo where `back` is given and
- * nothing else was under way. A refusal is said by `label`.
+ * nothing else was under way. A refusal is said by `label`, and one offered again keeps to the same minute.
  */
-export function sayKept(label: string, words: string = EDITING.saved): (back: PutBack | null) => void {
+export function sayKept(label: string, words: string = EDITING.saved): (back: Undo | null) => void {
   const mayUndo = nothingElse();
   return (back) => {
     if (back === null || !mayUndo()) {
@@ -67,12 +67,16 @@ export function sayKept(label: string, words: string = EDITING.saved): (back: Pu
       return;
     }
     const until = Date.now() + UNDO_MS;
-    const undo = async () => {
-      // A computer asleep runs no clock: the time is read again.
-      const refused = Date.now() > until ? TOO_LATE : await back();
-      return refused === null ? null : `${label}: ${refused}`;
-    };
-    const said = say({ words, undo, passing: true });
+    const inTime =
+      (undo: Undo): Undo =>
+      async () => {
+        // A computer asleep runs no clock: the time is read again.
+        const refused = Date.now() > until ? TOO_LATE : await undo();
+        if (refused === null) return null;
+        if (typeof refused === "string") return `${label}: ${refused}`;
+        return { words: `${label}: ${refused.words}`, undo: inTime(refused.undo) };
+      };
+    const said = say({ words, undo: inTime(back), passing: true });
     window.setTimeout(() => {
       if (!isUndoOut()) hush(said);
     }, UNDO_MS);

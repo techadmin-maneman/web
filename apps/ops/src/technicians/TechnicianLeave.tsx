@@ -28,13 +28,15 @@ import { technicians } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { dispatchPath } from "../route.ts";
-import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./technicians.module.css";
 import styles from "./technician-leave.module.css";
 import form from "@maneman/ui/forms.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { sayKept } from "@maneman/ui/one-undo";
+import { SAID } from "@maneman/ui/words";
+import { undoOf } from "../lib/put-back.ts";
 import { techniciansApi } from "./technicians-api.ts";
 import { TimeField } from "./TechnicianHours.tsx";
 import { LeaveKindField, type LeaveKind } from "../lib/LeaveKind.tsx";
@@ -86,8 +88,6 @@ function Stranded({ jobs, technician }: { jobs: readonly JobOnLeave[]; technicia
   );
 }
 
-type TakingBack = "listed" | "checking" | "sending";
-
 function Period({
   leave,
   technician,
@@ -97,22 +97,29 @@ function Period({
   technician: TechnicianSummary;
   onTakenBack: () => Promise<void>;
 }) {
-  const [step, setStep] = useState<TakingBack>("listed");
   const [failed, setFailed] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
   const mayTakeBack = useAccess().mayCall("POST /api/technicians/{id}/leave/{leave}/cancel");
   const period = periodOf(leave);
 
-  const takeBack = async () => {
-    setStep("sending");
-    setFailed(null);
-    const answer = await techniciansApi.cancelLeave(technician.id, leave.id);
-    if (!answer.ok) {
-      setStep("checking");
-      setFailed(refusal(answer.code));
-      return;
-    }
-    await onTakenBack();
-  };
+  const takeBack = () =>
+    once(async () => {
+      setFailed(null);
+      const gone = sayKept(period, SAID.removed);
+      const answer = await techniciansApi.cancelLeave(technician.id, leave.id);
+      if (!answer.ok) {
+        setFailed(refusal(answer.code));
+        return;
+      }
+      gone(
+        undoOf(
+          () => techniciansApi.restoreLeave(technician.id, leave.id),
+          () => techniciansApi.standingLeave(technician.id),
+          (read) => read.leave.some(({ id }) => id === leave.id),
+        ),
+      );
+      await onTakenBack();
+    });
 
   return (
     <li className={styles.period}>
@@ -125,27 +132,15 @@ function Period({
             variant="secondary"
             size="small"
             className={shared.quiet}
+            busy={busy}
             aria-label={copy.takeLabel(period, technician.name)}
-            onClick={() => {
-              setStep("checking");
-            }}
+            onClick={() => void takeBack()}
           >
             {copy.take}
           </Button>
         )}
       </div>
-      {step !== "listed" && (
-        <CheckPanel
-          question={copy.check.title(period)}
-          busy={step === "sending"}
-          refused={failed}
-          onSend={() => void takeBack()}
-          onBack={() => {
-            setStep("listed");
-            setFailed(null);
-          }}
-        />
-      )}
+      <RefusedPress row={period} said={failed} again={() => void takeBack()} />
       {leave.jobs.length > 0 && <Stranded jobs={leave.jobs} technician={technician} />}
     </li>
   );

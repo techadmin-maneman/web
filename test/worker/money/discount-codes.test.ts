@@ -262,7 +262,7 @@ describe("a code on a client's visit, in the console", () => {
 
   it("takes it off again, audited, and the use stays on record, marked removed", async () => {
     await post(`/api/visits/${VISIT}/discount-code`, { code: "TENPC" });
-    expect((await post(`/api/visits/${VISIT}/discount-code/remove`)).status).toBe(204);
+    expect((await post(`/api/visits/${VISIT}/discount-code/remove`)).status).toBe(200);
     expect(await clientVisit()).toMatchObject({ discount_code: null });
     const use = await env.DB.prepare("SELECT removed_by, removed_by_id FROM discount_code_uses").first();
     expect(use).toEqual({ removed_by: "ops", removed_by_id: "ops@localhost" });

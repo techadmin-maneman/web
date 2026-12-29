@@ -76,6 +76,38 @@ describe("staff's notes on a client", () => {
     expect(notes.map((note) => note.body)).toEqual(["Sensitive scalp; no glue."]);
   });
 
+  it("puts one taken off back as it was, once, audited without its words", async () => {
+    const path = `/api/clients/${client}/notes`;
+    const { notes } = await (await send(path, { body: "Prefers mornings.", replaces: null })).json<Notes>();
+    const note = `${path}/${notes[0]?.id ?? ""}`;
+    expect((await send(`${note}/restore`, {})).status).toBe(404);
+    await send(`${note}/take-off`, {});
+    const back = await send(`${note}/restore`, {});
+    expect(back.status).toBe(200);
+    expect((await back.json<Notes>()).notes).toEqual(notes);
+    expect((await send(`${note}/restore`, {})).status).toBe(404);
+    const { results } = await env.DB.prepare(
+      "SELECT subject_id, detail FROM audit_log WHERE action = 'staff_note.restore'",
+    ).all();
+    expect(results).toEqual([{ subject_id: client, detail: JSON.stringify({ note: notes[0]?.id }) }]);
+  });
+
+  it("puts back no note another took the place of, and none under another client", async () => {
+    const path = `/api/clients/${client}/notes`;
+    const [first] = (await (await send(path, { body: "Sensitive scalp.", replaces: null })).json<Notes>()).notes;
+    const [second] = (await (await send(path, { body: "No glue.", replaces: first?.id })).json<Notes>()).notes;
+    await send(`${path}/${second?.id ?? ""}/take-off`, {});
+    const refused = await send(`${path}/${first?.id ?? ""}/restore`, {});
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
+
+    const other = crypto.randomUUID();
+    await aPerson({ id: other, mobile_e164: "+919810000077" });
+    await anAddress(other);
+    expect((await send(`/api/clients/${other}/notes/${second?.id ?? ""}/restore`, {})).status).toBe(404);
+    expect((await (await send(path)).json<Notes>()).notes).toEqual([]);
+  });
+
   it("refuses an empty note, and a note on no client", async () => {
     expect((await send(`/api/clients/${client}/notes`, { body: "  ", replaces: null })).status).toBe(400);
     const nobody = "99999999-9999-4999-8999-999999999999";

@@ -9,7 +9,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { actorOf, staffMemberOf } from "../../http/audit.ts";
 import { careTeam, moveAllClients, setCareName } from "../../domain/care/care-people.ts";
-import { addLeave, deleteLeave, setOnShift, setWeeklyOff } from "../../domain/care/cover.ts";
+import { addLeave, deleteLeave, restoreLeave, setOnShift, setWeeklyOff } from "../../domain/care/cover.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { assignWeeklyOffSoon, pushLeaveSoon } from "../../http/hr-push.ts";
 import { HR_LEAVE_TYPES } from "../../providers/hr/index.ts";
@@ -67,12 +67,35 @@ const leaveRoute = opsRoute({
   },
 });
 
+const LeaveGoneSchema = z
+  .object({ email: z.email(), from: DATE, to: DATE, leave_type: z.enum(HR_LEAVE_TYPES).nullable() })
+  .strict()
+  .openapi("CareLeaveTakenBack");
+
 const deleteRoute = opsRoute({
   method: "post",
   path: "/api/care-team/leave/{id}/delete",
   summary: "Leave taken back",
   request: { params: z.object({ id: z.uuid() }) },
-  responses: { 200: done, 404: errorResponse("not_found") },
+  responses: {
+    200: {
+      description: "Taken back, and the leave as it was, to put it back by",
+      ...json(z.object({ ok: z.literal(true), leave: LeaveGoneSchema }).strict()),
+    },
+    404: errorResponse("not_found"),
+  },
+});
+
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/care-team/leave/{id}/restore",
+  summary: "Leave taken back put back, as its taking back gave it",
+  request: { params: z.object({ id: z.uuid() }), body: { required: true, ...json(LeaveGoneSchema) } },
+  responses: {
+    204: { description: "Back" },
+    404: errorResponse("not_found: no such leave was taken back, or it is back already"),
+    409: errorResponse("not_changeable: they are no longer one of the Care team"),
+  },
 });
 
 const nameRoute = opsRoute({
@@ -166,8 +189,18 @@ export function registerOpsCareRota(app: App): void {
   app.openapi(deleteRoute, async (c) => {
     const { id } = c.req.valid("param");
     const deleted = await deleteLeave(c.env.DB, { ...changeOf(c), id });
-    if (!deleted) return refuse(c, "not_found");
+    if (deleted === null) return refuse(c, "not_found");
     await pushLeaveSoon(c, "care", id);
-    return c.json({ ok: true as const }, 200);
+    return c.json({ ok: true as const, leave: deleted }, 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const leave = c.req.valid("json");
+    if (!(await onTheTeam(c, leave.email))) return refuse(c, "not_changeable");
+    const back = await restoreLeave(c.env.DB, { ...changeOf(c), ...leave, id });
+    if (back !== "restored") return refuse(c, back);
+    await pushLeaveSoon(c, "care", id);
+    return c.body(null, 204);
   });
 }

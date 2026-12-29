@@ -6,6 +6,7 @@
 import type { Sent, Success } from "@maneman/web-kit/api";
 import {
   client,
+  type Answer,
   type ClientListQuery,
   type VisitToBook,
   type CancelTerms,
@@ -168,6 +169,8 @@ export const clientsApi = {
     client.post("/api/clients/{id}/notes", { path: { id }, body: { body, replaces } }),
   takeOffStaffNote: (id: string, note: string) =>
     client.post("/api/clients/{id}/notes/{note_id}/take-off", { path: { id, note_id: note } }),
+  restoreStaffNote: (id: string, note: string) =>
+    client.post("/api/clients/{id}/notes/{note_id}/restore", { path: { id, note_id: note } }),
   /** The patch they wear that we did not supply, and whether they may be called about it; the answer is it as it stands. */
   setCurrentPatch: (id: string, patch: components["schemas"]["CurrentPatchSave"]) =>
     client.post("/api/clients/{id}/current-patch", { path: { id }, body: patch }),
@@ -177,6 +180,8 @@ export const clientsApi = {
     client.post("/api/clients/{id}/alerts", { path: { id }, body: { body } }),
   takeOffClientAlert: (id: string, alert: string) =>
     client.post("/api/clients/{id}/alerts/{alert_id}/take-off", { path: { id, alert_id: alert } }),
+  restoreClientAlert: (id: string, alert: string) =>
+    client.post("/api/clients/{id}/alerts/{alert_id}/restore", { path: { id, alert_id: alert } }),
   /** The board from a day on, for the visits already on each technician's day a booking is chosen on. */
   board: (from: string) => client.get("/api/dispatch", { query: { from } }),
   /** What waits on ops for one client alone, for the head of their page. */
@@ -194,5 +199,9 @@ export const clientsApi = {
   /** Only on a visit not yet paid for, linked or invoiced; one code a visit. */
   enterVisitCode: (visitId: string, code: string) =>
     client.post("/api/visits/{id}/discount-code", { path: { id: visitId }, body: { code } }),
-  removeVisitCode: (visitId: string) => client.post("/api/visits/{id}/discount-code/remove", { path: { id: visitId } }),
+  /** Answers with the use taken off, to put back; an API a release behind the console names none. */
+  removeVisitCode: (visitId: string): Promise<Answer<{ readonly use: string } | undefined>> =>
+    client.post("/api/visits/{id}/discount-code/remove", { path: { id: visitId } }),
+  restoreVisitCode: (visitId: string, use: string) =>
+    client.post("/api/visits/{id}/discount-code/restore", { path: { id: visitId }, body: { use } }),
 };

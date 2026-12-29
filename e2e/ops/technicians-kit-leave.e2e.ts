@@ -1,7 +1,18 @@
 import { expect, test } from "../support.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, json, LEAVE_RECORDED, NO_LEAVE, STOCK, type OpsReply } from "./fixtures.ts";
+import {
+  answer,
+  fails,
+  json,
+  keeping,
+  LEAVE_CANCELLED,
+  LEAVE_RECORDED,
+  NO_LEAVE,
+  STOCK,
+  type OpsReply,
+} from "./fixtures.ts";
+import { SANDEEP_LEAVE } from "./fixtures/technicians.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
 import {
   IMRAN,
@@ -19,7 +30,7 @@ import {
   backToRoster,
 } from "./technicians-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { review, WAITING_FOR } from "../../apps/ops/src/content/common.ts";
+import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { pressTwice } from "./twice.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { chooseDays, daysButton } from "./period.ts";
@@ -242,31 +253,32 @@ test("keeps whole days chosen by the press that leaves the day of a part", async
   await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue(/^Tue 12 Oct/);
 });
 
-// Taking leave back put a technician into the booking pool at once, with no check, unlike every other change.
-test("takes leave back only once asked", async ({ page }) => {
+test("takes leave back with one press, and puts it back with Undo", async ({ page }) => {
   await open(page);
   const main = await pageOf(page, "Sandeep Yadav", "Leave");
-  const posted: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST") posted.push(request.url());
-  });
+  const leave = keeping(SANDEEP_LEAVE);
+  const restored = json({ jobs: [] } satisfies OpsReply<"/api/technicians/{id}/leave/{leave}/restore", "post">);
+  await answer(
+    page,
+    answersWith({
+      [SANDEEPS_LEAVE]: leave.read,
+      [`POST ${CANCEL}`]: leave.to(NO_LEAVE, json(LEAVE_CANCELLED)),
+      [`POST ${CANCEL.replace(/cancel$/, "restore")}`]: leave.to(SANDEEP_LEAVE, restored),
+    }),
+  );
 
-  await main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
-  const check = page.getByRole("dialog", { name: "Cancel leave, 2 to 6 Oct?" });
-  await expect(check).toBeVisible();
-  await check.getByRole("button", { name: DISMISS.cancel }).click();
-  await expect(check).toBeHidden();
-  expect(posted).toEqual([]);
-
-  await main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
-  await answer(page, answersWith({ [SANDEEPS_LEAVE]: json(NO_LEAVE) }));
-  const sent = page.waitForRequest((request) => request.url().endsWith(CANCEL) && request.method() === "POST");
-  await check.getByRole("button", { name: review.send }).click();
-  await sent;
+  const takeBack = main.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" });
+  await takeBack.click();
   await expect(main.getByText(opsCopy.technicians.leave.none)).toBeVisible();
+  const said = page.locator("[data-messages]");
+  await expect(said).toContainText(SAID.removed);
+  expect(await axeViolations(page)).toEqual([]);
+  await said.getByRole("button", { name: SAID.undo }).click();
+  await expect(takeBack).toBeVisible();
+  await expect(said.getByRole("button", { name: SAID.undo })).toHaveCount(0);
 });
 
-test("meets WCAG 2.2 AA, no box in a table, on the roster and the page, with a revoke, the leave form and its check open", async ({
+test("meets WCAG 2.2 AA, no box in a table, on the roster and the page, with a revoke and the leave form open", async ({
   page,
 }) => {
   await open(page);
@@ -281,10 +293,5 @@ test("meets WCAG 2.2 AA, no box in a table, on the roster and the page, with a r
   await main.getByRole("link", { name: opsCopy.technicians.tabs.leave, exact: true }).click();
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
   await expectNoBoxInATable(page, "Record leave");
-  expect(await axeViolations(page)).toEqual([]);
-
-  await backToRoster(page);
-  const sandeep = await pageOf(page, "Sandeep Yadav", "Leave");
-  await sandeep.getByRole("button", { name: "Cancel Sandeep Yadav’s leave, 2 to 6 Oct" }).click();
   expect(await axeViolations(page)).toEqual([]);
 });
