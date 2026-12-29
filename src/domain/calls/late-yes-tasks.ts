@@ -49,7 +49,7 @@ export const PUT_RIGHT = `(${HAVE_IT} OR ${SINCE})`;
 const LIVE = `a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_LIVE)}`;
 const AHEAD = `FROM appointments a WHERE a.person_id = y.person_id AND ${LIVE} AND a.window_start > ?1`;
 /** The visit a move was of: the one read as they asked, else the one they have to come. */
-const VISIT = `COALESCE((SELECT a.id FROM appointments a WHERE a.id = y.visit_id AND ${LIVE}),
+const VISIT = `COALESCE((SELECT a.id FROM appointments a WHERE a.id = y.visit_id AND a.person_id = y.person_id AND ${LIVE}),
     (SELECT IIF(COUNT(*) = 1, MIN(a.id), NULL) ${AHEAD}))`;
 
 const bool = (condition: string): string => `json(IIF(${condition}, 'true', 'false'))`;
@@ -79,7 +79,7 @@ export const TOLD_BOOKED = told("told_booked", "demo", {
 /** Told a visit is moved, and it is not: due before the visit it was to leave. `?1`: now; `?2`: the lapse days ago. */
 export const TOLD_MOVED = told("told_moved", "move", {
   facts: `'visit_id', v.id, 'still', v.window_start,
-           'kind', COALESCE(v.type, (SELECT was.type FROM appointments was WHERE was.id = y.visit_id)),
+           'kind', COALESCE(v.type, (SELECT was.type FROM appointments was WHERE was.id = y.visit_id AND was.person_id = y.person_id)),
            'has_visits', ${bool(`v.id IS NOT NULL OR EXISTS (SELECT 1 ${AHEAD})`)}`,
   dueBy: "COALESCE(v.window_start, y.was_start)",
   visit: VISIT,
