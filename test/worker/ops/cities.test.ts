@@ -257,7 +257,7 @@ describe("a city's own prices", () => {
     expect(await priceOf(env.DB, "service", { on: "2026-09-24", tier: "standard", city: "Mumbai" })).toEqual(book);
     expect(await priceOf(env.DB, "service", { on: "2026-09-30", tier: "standard", city: "Delhi" })).toEqual(book);
 
-    expect((await send("DELETE", "/api/cities/Mumbai/prices/service/standard/2026-09-25")).status).toBe(200);
+    expect((await send("DELETE", "/api/cities/Mumbai/prices/service/standard/2026-09-25")).status).toBe(204);
     expect(await priceOf(env.DB, "service", { on: "2026-09-30", tier: "standard", city: "Mumbai" })).toEqual(book);
   });
 

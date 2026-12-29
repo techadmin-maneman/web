@@ -30815,6 +30815,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cities/{name}/prices/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    name: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>]). */
+                        item: ("consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement") | string;
+                        tier: string;
+                        /** Format: date */
+                        valid_from: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Taken back */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            undo: components["schemas"]["CityPriceChange"];
+                        };
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: the city holds no such price still to come */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cities/{name}/prices/{item}/{tier}/{valid_from}": {
         parameters: {
             query?: never;
@@ -30825,7 +30929,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** A city's price still to come taken back. The one in force and the spent ones stay */
+        /** The same, with no Undo */
         delete: {
             parameters: {
                 query?: never;
@@ -30842,15 +30946,11 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Taken back */
-                200: {
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": {
-                            undo: components["schemas"]["CityPriceChange"];
-                        };
-                    };
+                    content?: never;
                 };
                 /** @description invalid_request */
                 400: {

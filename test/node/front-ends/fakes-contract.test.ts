@@ -87,7 +87,7 @@ const OPS_FIXTURES: readonly [method: string, path: string, name: string, body: 
   ["GET", "/api/number-changes", "NUMBER_CHANGES", ops.NUMBER_CHANGES],
   ["GET", "/api/settings", "SETTINGS", ops.SETTINGS],
   ["GET", "/api/services", "SERVICES", ops.SERVICES],
-  ["POST", "/api/prices/withdraw", "PRICE_ROWS", { prices: ops.PRICE_ROWS }],
+  ["POST", "/api/prices/correct", "PRICE_ROWS", { prices: ops.PRICE_ROWS }],
   ["GET", "/api/service-area", "SERVICE_AREA", ops.SERVICE_AREA],
   ["GET", "/api/discount-codes", "DISCOUNT_CODES", ops.DISCOUNT_CODES],
   ["GET", "/api/consumables", "CONSUMABLES", ops.CONSUMABLES],

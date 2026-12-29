@@ -98,7 +98,8 @@ const PRICES: Record<string, Thing & { readonly between: () => Promise<unknown> 
   },
   "a city's price to come taken back": {
     stands: priceOf("city_prices"),
-    takeOff: async () => (await send(`${CITY}/service/standard/2026-10-10`, undefined, "DELETE")).body.undo,
+    takeOff: async () =>
+      (await send(`${CITY}/withdraw`, { item: "service", tier: "standard", valid_from: "2026-10-10" })).body.undo,
     putBack: async (undo) => {
       const answer = await send(CITY, undo);
       return { ...answer, status: answer.status === 201 ? 200 : answer.status };

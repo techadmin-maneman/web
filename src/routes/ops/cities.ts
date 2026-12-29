@@ -3,6 +3,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { GSTIN_FORMAT, STATE_CODE_FORMAT } from "../../config/gst.ts";
 import { addCity, type CityFields } from "../../domain/cities/city-changes.ts";
 import { cityNamed, techniciansByCity } from "../../domain/cities/cities.ts";
@@ -19,7 +20,7 @@ import { UNDO_LATE } from "./taken-off.schemas.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
 import { removeRegistration, setRegistration, stateRegistrations } from "../../domain/cities/gst-registrations.ts";
 import { actorOf } from "../../http/audit.ts";
-import type { App } from "../../http/context.ts";
+import type { App, AppEnv } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -236,9 +237,24 @@ const setPriceRoute = opsRoute({
 });
 
 const withdrawPriceRoute = opsRoute({
+  method: "post",
+  path: "/api/cities/{name}/prices/withdraw",
+  summary:
+    "A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay",
+  request: {
+    params: NameParam,
+    body: { required: true, ...json(CityPriceSetSchema.pick({ item: true, tier: true, valid_from: true }).strict()) },
+  },
+  responses: {
+    200: { description: "Taken back", ...json(z.object({ undo: CityPriceSetSchema }).strict()) },
+    404: errorResponse("not_found: the city holds no such price still to come"),
+  },
+});
+
+const deletePriceRoute = opsRoute({
   method: "delete",
   path: "/api/cities/{name}/prices/{item}/{tier}/{valid_from}",
-  summary: "A city's price still to come taken back. The one in force and the spent ones stay",
+  summary: "The same, with no Undo",
   request: {
     params: z.object({
       name: z.string().min(1).max(60),
@@ -248,7 +264,7 @@ const withdrawPriceRoute = opsRoute({
     }),
   },
   responses: {
-    200: { description: "Taken back", ...json(z.object({ undo: CityPriceSetSchema }).strict()) },
+    204: { description: "Taken back" },
     404: errorResponse("not_found: the city holds no such price still to come"),
   },
 });
@@ -424,14 +440,17 @@ function registerCityPrices(app: App): void {
     return c.json({ price }, 201);
   });
 
-  app.openapi(withdrawPriceRoute, async (c) => {
-    const { name, item, tier, valid_from } = c.req.valid("param");
+  const withdraw = (c: Context<AppEnv>, price: Parameters<typeof withdrawCityPrice>[1]) => {
     const now = c.var.deps.now();
-    const withdrawn = await withdrawCityPrice(c.env.DB, { city: name, item, tier, valid_from }, auditOf(c), {
-      now,
-      today: indiaDate(now),
-    });
-    return withdrawn === null ? refuse(c, "not_found") : c.json({ undo: withdrawn }, 200);
+    return withdrawCityPrice(c.env.DB, price, auditOf(c), { now, today: indiaDate(now) });
+  };
+  app.openapi(withdrawPriceRoute, async (c) => {
+    const undo = await withdraw(c, { ...c.req.valid("json"), city: c.req.valid("param").name });
+    return undo === null ? refuse(c, "not_found") : c.json({ undo }, 200);
+  });
+  app.openapi(deletePriceRoute, async (c) => {
+    const { name, ...price } = c.req.valid("param");
+    return (await withdraw(c, { ...price, city: name })) === null ? refuse(c, "not_found") : c.body(null, 204);
   });
 }
 

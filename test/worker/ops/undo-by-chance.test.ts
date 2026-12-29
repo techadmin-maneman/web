@@ -158,7 +158,7 @@ const thingsOf = (supplier: string, partner: string): Readonly<Record<string, Th
     rule: priced,
     reads: `${daysOf("city_prices")} AND city = 'Mumbai'`,
     call: (one) => {
-      if (one.act === "off") return [`${CITY}/service/standard/${one.day}`, undefined, "DELETE"];
+      if (one.act === "off") return [`${CITY}/withdraw`, { item: PRICE.item, tier: PRICE.tier, valid_from: one.day }];
       if (one.act === "back") return [CITY, one.undo];
       return [CITY, one.act === "set" ? { ...PRICE, valid_from: one.day, amount: one.amount } : {}];
     },

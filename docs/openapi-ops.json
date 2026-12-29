@@ -104187,9 +104187,209 @@
         }
       }
     },
+    "/api/cities/{name}/prices/withdraw": {
+      "post": {
+        "summary": "A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "consultation",
+                          "first_fit",
+                          "service",
+                          "replacement",
+                          "hair_system",
+                          "late_fee_first_fit",
+                          "late_fee_replacement"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+                      }
+                    ],
+                    "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
+                  },
+                  "tier": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                  },
+                  "valid_from": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "item",
+                  "tier",
+                  "valid_from"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Taken back",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "undo": {
+                      "$ref": "#/components/schemas/CityPriceChange"
+                    }
+                  },
+                  "required": [
+                    "undo"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: the city holds no such price still to come",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cities/{name}/prices/{item}/{tier}/{valid_from}": {
       "delete": {
-        "summary": "A city's price still to come taken back. The one in force and the spent ones stay",
+        "summary": "The same, with no Undo",
         "parameters": [
           {
             "schema": {
@@ -104248,24 +104448,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Taken back",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "undo": {
-                      "$ref": "#/components/schemas/CityPriceChange"
-                    }
-                  },
-                  "required": [
-                    "undo"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
+          "204": {
+            "description": "Taken back"
           },
           "400": {
             "description": "invalid_request",

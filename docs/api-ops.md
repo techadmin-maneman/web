@@ -42744,9 +42744,54 @@ Request body:
 }
 ```
 
-### DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}
+### POST /api/cities/{name}/prices/withdraw
 
-A city's price still to come taken back. The one in force and the spent ones stay
+A city's price still to come taken back, answering what its Undo sends. The one in force and the spent ones stay
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "item": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
+    },
+    "tier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "valid_from": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "item",
+    "tier",
+    "valid_from"
+  ],
+  "additionalProperties": false
+}
+```
 
 **200**: Taken back
 
@@ -42764,6 +42809,121 @@ A city's price still to come taken back. The one in force and the spent ones sta
   "additionalProperties": false
 }
 ```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: the city holds no such price still to come
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}
+
+The same, with no Undo
+
+**204**: Taken back
 
 **400**: invalid_request
 

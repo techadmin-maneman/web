@@ -324,8 +324,8 @@ test("withdraws a city’s price still to come with one press, and Undo puts it 
   const withdrawing = changedBy(BOOK, { ...BOOK, prices: BOOK.prices.slice(0, 1) }, json({ undo }));
   await open(page, {
     "GET /api/cities": withdrawing.read,
-    "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": withdrawing.write,
-    "POST /api/cities/{name}/prices": empty(),
+    "POST /api/cities/{name}/prices/withdraw": withdrawing.write,
+    "POST /api/cities/{name}/prices": json({ price: BOOK.prices[1] }, 201),
   });
   const prices = page.getByRole("region", { name: copy.prices.panel });
   // A replacement's own row is priced by its hair system now (ADR 0348) and read by nothing, so it is not listed or

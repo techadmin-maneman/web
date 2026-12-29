@@ -224,7 +224,7 @@ const CASES: readonly Case[] = [
       ),
     press: citiesCopy.prices.withdrawing.label(citiesCopy.prices.items.service, "Mumbai"),
     ...{ says: SAID.removed, named: "Mumbai", list: "/api/cities", listed: cities },
-    ...{ off: "/api/cities/Mumbai/prices/service/standard/2027-10-01", answers: {}, took: { undo: CITY_PRICE } },
+    ...{ off: "/api/cities/Mumbai/prices/withdraw", answers: {}, took: { undo: CITY_PRICE } },
     ...{ back: "/api/cities/Mumbai/prices", sends: CITY_PRICE, backStatus: 201 },
     backAnswers: { price: { ...TO_COME, item: "service", city: "Mumbai" } },
   },

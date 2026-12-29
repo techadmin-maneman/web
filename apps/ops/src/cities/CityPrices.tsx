@@ -54,12 +54,12 @@ const listed = (cities: Cities) => cities.prices.filter((price) => (ITEMS as rea
 type Taking = Pick<ReturnType<typeof useTakeOff>, "busy" | "take">;
 
 function PriceTable({ cities, taking, shows }: { cities: Cities; taking: Taking; shows: (now: Cities) => void }) {
-  const mayWithdraw = useAccess().mayCall("DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}");
+  const mayWithdraw = useAccess().mayCall("POST /api/cities/{name}/prices/withdraw");
   const pressed = usePressed(taking.busy);
   const withdraw = ({ city, item, tier, valid_from }: CityPrice) => {
     taking.take({
       name: `${city} · ${serviceOf({ item, tier })}`,
-      send: () => citiesApi.removePrice(city, item, tier, valid_from),
+      send: () => citiesApi.withdrawPrice(city, { item, tier, valid_from }),
       took: ({ undo }) => undo,
       putBack: (undo) => citiesApi.addPrice(city, undo),
       read: citiesApi.cities,

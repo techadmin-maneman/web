@@ -5,8 +5,6 @@ import type { Sent } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
-/** A price's place in the book, as its route names it. */
-type PricePath = paths["/api/cities/{name}/prices/{item}/{tier}/{valid_from}"]["delete"]["parameters"]["path"];
 /** A rule a city sets for itself. */
 type CityRule = paths["/api/cities/{name}/rules/{rule}"]["delete"]["parameters"]["path"]["rule"];
 
@@ -28,10 +26,9 @@ export const citiesApi = {
   cities: () => client.get("/api/cities"),
   removeGstRegistration: (stateCode: string) =>
     client.delete("/api/gst-registrations/{state_code}", { path: { state_code: stateCode } }),
-  removePrice: (name: string, item: PricePath["item"], tier: string, validFrom: string) =>
-    client.delete("/api/cities/{name}/prices/{item}/{tier}/{valid_from}", {
-      path: { name, item, tier, valid_from: validFrom },
-    }),
+  /** Answers what it took, which its Undo sends to `addPrice` as it is. */
+  withdrawPrice: (name: string, body: Sent<paths["/api/cities/{name}/prices/withdraw"]["post"]>) =>
+    client.post("/api/cities/{name}/prices/withdraw", { path: { name }, body }),
   removeRule: (name: string, rule: CityRule) =>
     client.delete("/api/cities/{name}/rules/{rule}", { path: { name, rule } }),
   setRule: (name: string, rule: CityRule, body: Sent<paths["/api/cities/{name}/rules/{rule}"]["patch"]>) =>
