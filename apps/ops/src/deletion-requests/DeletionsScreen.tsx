@@ -5,6 +5,7 @@
 
 import { errorText } from "@maneman/web-kit/refusal";
 import { textLinkLook } from "@maneman/ui/TextLink";
+import { CaseHead } from "@maneman/ui/CaseHead";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -32,7 +33,6 @@ import { phoneWords } from "../lib/phone.ts";
 import { forgetClient } from "../lib/client-search.ts";
 import { clientPath } from "../route.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
-import { typeLook } from "@maneman/ui/type";
 import shared from "./erasure.module.css";
 import styles from "./deletions-screen.module.css";
 import { Choices, RejectReason, type Choice } from "./DeletionDecision.tsx";
@@ -67,14 +67,10 @@ interface RequestProps {
 function Asked({ request }: { request: DeletionRequest }) {
   return (
     <>
-      <p className={typeLook("body", shared.who)}>
-        {copy.requested(phoneWords(request.mobile), plainDay(indiaDate(request.requested_at)))}
-      </p>
-      {request.booked_since !== null && (
-        <p className={typeLook("body", shared.who)}>{copy.bookedSince(longDate(request.booked_since))}</p>
-      )}
+      <p>{copy.requested(phoneWords(request.mobile), plainDay(indiaDate(request.requested_at)))}</p>
+      {request.booked_since !== null && <p>{copy.bookedSince(longDate(request.booked_since))}</p>}
       {request.settle_first !== null && (
-        <p className={typeLook("body", shared.who)}>
+        <p>
           {copy.errors[request.settle_first]}
           <SettleOn personId={request.person_id} code={request.settle_first} />
         </p>
@@ -120,13 +116,11 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
 
   return (
     <>
-      <div className={shared.head}>
-        <OpsLink className={typeLook("body", shared.name)} to={clientPath(request.person_id, "consents")}>
-          {request.name}
-        </OpsLink>
-        <Left due={request.due} now={now} />
-      </div>
-      <Asked request={request} />
+      <CaseHead
+        title={<OpsLink to={clientPath(request.person_id, "consents")}>{request.name}</OpsLink>}
+        end={<Left due={request.due} now={now} />}
+        sub={<Asked request={request} />}
+      />
       <Reach name={request.name} mobile={request.mobile} />
       {asking === "delete" && (
         <EraseQuestion

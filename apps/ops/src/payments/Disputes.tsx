@@ -3,6 +3,7 @@
 // (docs/decisions/0096-a-no-shows-charge-and-its-dispute.md). The client is told the ruling, never the note.
 
 import { Field, TextArea } from "@maneman/ui/Field";
+import { CaseHead } from "@maneman/ui/CaseHead";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
@@ -40,10 +41,7 @@ function Title({ person }: { person: NoShowDispute["person"] }) {
   if (person === null) return copy.erased;
   return (
     <>
-      <OpsLink className={styles.disputeName} to={clientPath(person.id, "visits")}>
-        {person.name}
-      </OpsLink>{" "}
-      {copy.title}
+      <OpsLink to={clientPath(person.id, "visits")}>{person.name}</OpsLink> {copy.title}
     </>
   );
 }
@@ -133,13 +131,12 @@ function Dispute({ each, now, may, onRuled }: DisputeProps) {
   const titleId = `dispute-title-${each.id}`;
   return (
     <section aria-labelledby={titleId}>
-      <div className={shared.caseHead}>
-        <p className={typeLook("body", styles.disputeLabel)}>{copy.label}</p>
-        <Left due={each.due} now={now} />
-      </div>
-      <h3 className={typeLook("section", styles.disputeTitle)} id={titleId}>
-        <Title person={each.person} />
-      </h3>
+      <CaseHead
+        lead={copy.label}
+        title={<Title person={each.person} />}
+        titleId={titleId}
+        end={<Left due={each.due} now={now} />}
+      />
       {each.person !== null && <Reach name={each.person.name} mobile={each.person.mobile} />}
       {each.reason === null ? (
         <p className={typeLook("body", styles.disputeWords)}>{copy.wordsErased}</p>

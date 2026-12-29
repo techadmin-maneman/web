@@ -5,6 +5,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Field, TextArea } from "@maneman/ui/Field";
+import { CaseHead } from "@maneman/ui/CaseHead";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -65,13 +66,11 @@ interface ChangeProps {
 function ChangeFacts({ change, now }: { change: ChangeProps["change"]; now: Date }) {
   return (
     <>
-      <div className={styles.head}>
-        <OpsLink className={typeLook("body", styles.name)} to={personPath(change.person_id)}>
-          {change.name}
-        </OpsLink>
-        <Left due={change.due} now={now} />
-      </div>
-      <p className={typeLook("body", styles.when)}>{copy.requested(plainDay(indiaDate(change.requested_at)))}</p>
+      <CaseHead
+        title={<OpsLink to={personPath(change.person_id)}>{change.name}</OpsLink>}
+        end={<Left due={change.due} now={now} />}
+        sub={copy.requested(plainDay(indiaDate(change.requested_at)))}
+      />
       <p className={styles.move}>{copy.move(phoneWords(change.old_mobile), phoneWords(change.new_mobile))}</p>
       {/* Ops confirm the change with the client on the new number. */}
       <Reach name={change.name} mobile={change.new_mobile} />
