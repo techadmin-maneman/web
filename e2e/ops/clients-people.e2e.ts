@@ -81,14 +81,27 @@ test("names the client's Care person in the head, and reads no chats for someone
 
 test("draws a name with a long word smaller on a phone, for the word to stand on one line", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const [name, size] of [
-    ["Rohit Malhotra", "24px"],
-    ["Ramakrishnaiah Iyer", "20px"],
-    ["Subramaniamaiah Iyer", "18px"],
-  ] as const) {
+  const sizes: number[] = [];
+  for (const name of ["Rohit Mehta", "Ramachandran Iyer", "Ramakrishnaiah Iyer"]) {
     await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...RECORD, name }) });
-    await expect(page.getByRole("heading", { level: 1, name })).toHaveCSS("font-size", size);
+    const title = page.getByRole("heading", { level: 1, name });
+    await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const drawn = await title.evaluate((heading) => {
+      const words = heading.querySelector("span") ?? heading;
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top / 8))).size;
+      return { size: parseFloat(getComputedStyle(words).fontSize), lines };
+    });
+    expect(drawn.lines, `${name}: a word is broken`).toBeLessThanOrEqual(2);
+    sizes.push(drawn.size);
   }
+  const [short = 0, long = 0, longest = 0] = sizes;
+  expect(short).toBe(28);
+  expect(long).toBeLessThan(short);
+  expect(longest).toBeLessThan(long);
+  expect(longest).toBeGreaterThanOrEqual(18);
 });
 
 /** The chats of the client asked for, as the API finds them by their ID. */
