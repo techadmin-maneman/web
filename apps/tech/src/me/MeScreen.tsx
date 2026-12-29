@@ -145,7 +145,7 @@ export function MeScreen() {
       <Quality />
       <Incentives />
 
-      <SectionHead ruled title={copy.account} size="card" className={styles.section} />
+      <SectionHead title={copy.account} size="card" className={styles.section} />
       <Account
         onContact={() => {
           setContact(true);

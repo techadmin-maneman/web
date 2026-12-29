@@ -9,4 +9,9 @@
     gap: var(--sp-12);
     min-width: 0;
   }
+
+  .count {
+    margin-left: var(--sp-8);
+    color: var(--ui-text-muted);
+  }
 }

@@ -4,9 +4,10 @@
 //   <Section title={copy.visits} count={visits.length}>{rows}</Section>
 
 import { quantity } from "@maneman/web-kit/figures";
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SectionHead } from "./SectionHead.tsx";
 import styles from "./section.module.css";
+import { typeLook } from "./type.ts";
 
 export function Section({
   title,
@@ -24,10 +25,19 @@ export function Section({
   readonly end?: ReactNode;
   readonly children: ReactNode;
 }) {
-  const id = useId();
   return (
-    <section className={styles.section} aria-labelledby={id}>
-      <SectionHead id={id} title={title} level={level} count={count > 0 ? quantity(count) : undefined} end={end} />
+    <section className={styles.section} aria-label={title}>
+      <SectionHead
+        plain
+        title={
+          <>
+            {title}
+            {count > 0 && <span className={typeLook("body", styles.count)}>{quantity(count)}</span>}
+          </>
+        }
+        level={level}
+        end={end}
+      />
       {children}
     </section>
   );

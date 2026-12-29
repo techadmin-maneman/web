@@ -141,7 +141,7 @@ export function FitToday({ job }: { readonly job: Job }) {
   if (ending !== null) {
     return (
       <section className={styles.section} aria-labelledby="closed-fit-today">
-        <SectionHead ruled id="closed-fit-today" size="card" title={copy.title} />
+        <SectionHead id="closed-fit-today" size="card" title={copy.title} />
         <Ended ending={ending} focus={ended} />
       </section>
     );
@@ -157,7 +157,7 @@ export function FitToday({ job }: { readonly job: Job }) {
   );
   return (
     <section className={styles.section} aria-labelledby="closed-fit-today">
-      <SectionHead ruled id="closed-fit-today" size="card" title={copy.title} />
+      <SectionHead id="closed-fit-today" size="card" title={copy.title} />
       {offered}
       <Button
         variant="secondary"

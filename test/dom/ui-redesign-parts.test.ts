@@ -328,7 +328,6 @@ describe("a section's head", () => {
         title: "Later today",
         level: 3,
         size: "card",
-        ruled: true,
         end: "Day view",
         id: "later",
       }),

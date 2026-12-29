@@ -350,7 +350,6 @@ export function Arriving(props: {
   return (
     <section className={styles.section} aria-labelledby="kit-coming">
       <SectionHead
-        ruled
         id="kit-coming"
         size="card"
         title={copy.coming.title}

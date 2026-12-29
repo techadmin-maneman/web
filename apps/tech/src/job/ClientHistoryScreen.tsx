@@ -88,7 +88,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
           <>
             {loaded.value.alerts.length > 0 && (
               <section className={styles.section} aria-labelledby="history-alerts">
-                <SectionHead ruled id="history-alerts" title={copy.clientAlerts} size="card" />
+                <SectionHead id="history-alerts" title={copy.clientAlerts} size="card" />
                 {loaded.value.alerts.map((alert) => (
                   <p key={alert.id} className={typeLook("secondary", styles.alert)}>
                     {alert.body}
@@ -97,7 +97,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
               </section>
             )}
             <section className={styles.section} aria-labelledby="history-visits">
-              <SectionHead ruled id="history-visits" title={copy.visits} size="card" />
+              <SectionHead id="history-visits" title={copy.visits} size="card" />
               {loaded.value.visits.length === 0 ? (
                 <p className={typeLook("secondary", styles.none)}>{copy.none}</p>
               ) : (

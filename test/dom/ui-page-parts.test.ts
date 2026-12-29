@@ -82,10 +82,8 @@ describe("a section of a page", () => {
 
   it("is named by its title alone, how many it holds beside it", () => {
     const page = section(1200);
-    const named = page.querySelector("section")?.getAttribute("aria-labelledby") ?? "";
-    const heading = page.querySelector("h2");
-    expect(heading?.id).toBe(named);
-    expect(heading?.textContent).toBe("Visits");
+    expect(page.querySelector("section")?.getAttribute("aria-label")).toBe("Visits");
+    expect(page.querySelector("h2 > span")?.textContent).toBe("1,200");
     expect(page.textContent).toBe("Visits1,200Sat 26 Dec");
   });
 

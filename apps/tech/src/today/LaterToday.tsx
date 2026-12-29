@@ -93,7 +93,6 @@ export function LaterToday(props: {
   return (
     <section className={styles.later} aria-labelledby="today-later">
       <SectionHead
-        ruled
         title={props.allDone ? copy.title : copy.later}
         size="card"
         id="today-later"

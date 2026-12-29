@@ -29,7 +29,7 @@
 
   .end {
     flex-shrink: 0;
-    color: var(--ui-text-muted);
+    letter-spacing: normal;
   }
 
   /* An action holds the title's first line, however many lines the title takes. */
@@ -37,51 +37,27 @@
     flex-wrap: nowrap;
   }
 
-  .held:has(> .end > :is(a, button)) > .title {
+  .held > .title {
     min-width: 0;
-    overflow-wrap: break-word;
   }
 
-  /* A control taller than the line stands across it, and the head grows no taller for it. */
+  /* A control taller than the line stands across it, and the head, in its title's type, grows no taller for it. */
   .held > .end:has(> [data-tip]) {
     display: flex;
     align-items: center;
     align-self: flex-start;
-    height: var(--local-line);
-  }
-
-  .section {
-    --local-line: calc(var(--type-section-size) * var(--type-section-line));
-  }
-
-  .card {
-    --local-line: calc(var(--type-card-size) * var(--type-card-line));
+    height: 1lh;
+    font: inherit;
   }
 
   /* Set in as the rows' names. */
   .group {
-    --local-line: calc(var(--type-secondary-size) * var(--type-secondary-line));
-
     padding: var(--sp-16) var(--row-inset) var(--sp-4);
-  }
-
-  .group > .title {
-    color: var(--ui-text-muted);
   }
 
   /* First in a drawer, whose own room stands above it. */
   [data-drawer-body] > .group:first-child,
   [data-drawer-body] > :first-child > .group:first-child {
     padding-top: 0;
-  }
-
-  .inLine {
-    display: inline;
-    margin: 0;
-  }
-
-  .count {
-    margin-left: var(--sp-8);
-    color: var(--ui-text-muted);
   }
 }
