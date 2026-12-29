@@ -10,6 +10,8 @@ import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { indiaDate } from "../../../src/lib/india-time.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { IMRAN, technician, visit } from "../booking/client-booking-fixtures.ts";
+import { aHold } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { KEPT, merge, MERGED, twoRecords } from "../merging/merged.ts";
 import { post } from "../ops/staff-fixtures.ts";
@@ -115,6 +117,33 @@ describe("on their page", () => {
     );
     const left = await (await request(ops(), `/api/conversations/${CHAT}`)).json<{ items: Told[] }>();
     expect([items[1]?.led_to, left.items[1]?.led_to]).toEqual([[], [{ group: "asked_for_person", open: true }]]);
+  });
+
+  it("says in the chat which visit it booked and what they were told late, as the Timeline does", async () => {
+    await technician(IMRAN, "Imran Qureshi", "IQ");
+    await keptToUs(FIRST, { answers: "{}", kind_version: version });
+    await run(
+      `INSERT INTO conversations (id, person_id, mobile_e164, opened_at, last_message_at, created_at, updated_at)
+       VALUES (?4, ?1, ?2, ?3, ?3, ?3, ?3)`,
+      ...[PERSON, MOBILE, after(0).toISOString(), CHAT],
+    );
+    const [had, asked] = ["2026-10-09T06:00:00.000Z", "2026-10-10T06:00:00.000Z"];
+    const id = await visit(PERSON, "consultation", "scheduled", had, IMRAN);
+    const hold = { person_id: PERSON, technician_id: IMRAN, starts_at: had, confirmed_at: after(1).toISOString() };
+    await aHold({ ...hold, state: "booked", appointment_id: id, call_id: FIRST });
+    await run(
+      "INSERT INTO late_yeses (call_id, what, starts_at, asked_at) VALUES (?1, 'demo', ?2, ?3)",
+      ...[FIRST, asked, after(2).toISOString()],
+    );
+    const came = {
+      led_to: [{ group: "told_booked", open: true }],
+      visit: { did: "booked", type: "consultation", starts_at: had, cancelled: false },
+    };
+    const callIn = (lines: readonly Told[]) => lines.find(({ kind }) => kind === "call_to_us");
+    const chat = await (await request(ops(30), `/api/conversations/${CHAT}`)).json<{ items: Told[] }>();
+    const page = await (await request(ops(30), `/api/clients/${PERSON}/timeline`)).json<{ lines: Told[] }>();
+    expect(callIn(chat.items)).toMatchObject(came);
+    expect(callIn(page.lines)).toMatchObject(came);
   });
 });
 
