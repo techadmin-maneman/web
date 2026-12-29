@@ -69,9 +69,9 @@ it("draws no screen in a colour of the palette, only in roles", () => {
   ).toEqual([]);
 });
 
-/** Looks a part's own class wears beside another that has its corner, and the drive's swatch, too small for one. */
+/** Looks a part's own class wears beside another that has its corner, and a key's mark, too small for one. */
 const WORN_WITH_A_CORNER = new Set([
-  "day-timeline.module.css .swatch.drive",
+  "legend.module.css .mark",
   ...[".done", ".now", ".todo", ".fix"].map((state) => `step-mark.module.css ${state}`),
 ]);
 

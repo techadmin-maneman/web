@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import type { Block, BoardRow } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { dayKey, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
-import { windowWord, type Job } from "./job.ts";
+import { standOf, windowWord, type Job } from "./job.ts";
 import { kindOfBlock } from "./kinds.ts";
 import styles from "./phone.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -49,18 +49,12 @@ interface State {
   readonly tone: "muted" | "attention" | "error";
 }
 
-/** How a visit stands: done or not, begun, asked to move, or past its start with nobody there. */
+/** How a visit stands, at its row's end: quiet unless it waits on someone or has gone wrong. */
 function stateOf(block: Block, now: number): State | null {
-  const { chips } = dispatch;
-  if (block.status === "completed" || block.begun === "closed") return { words: chips.completed, tone: "muted" };
-  if (block.status === "terminated") return { words: chips.terminated, tone: STATE_TONES.visit.terminated };
-  if (block.begun === "arrived" || block.begun === "started")
-    return { words: dispatch.board.begun[block.begun], tone: "muted" };
-  if (block.proposal !== null) return { words: chips.proposal, tone: STATE_TONES.visit.move_asked };
-  const waiting = block.status === "scheduled" || block.status === "dispatched";
-  return waiting && Date.parse(block.starts_at) < now
-    ? { words: dispatch.day.late, tone: STATE_TONES.visit.late }
-    : null;
+  const stands = standOf(block, now);
+  if (stands === null) return null;
+  const { words, tone } = stands;
+  return { words, tone: tone === "attention" || tone === "error" ? tone : "muted" };
 }
 
 /** The rule down a row's edge: pressing where nobody is there yet or it was not done, or the one a search found. */

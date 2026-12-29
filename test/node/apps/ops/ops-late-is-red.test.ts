@@ -7,8 +7,8 @@ import { expect, it } from "vitest";
 const SCREENS = "apps/ops/src";
 
 it("draws the shared parts' late marks in the error's red", () => {
-  const css = readFileSync("packages/ui/day-timeline.module.css", "utf8");
-  expect(css).toMatch(/\.late\.replacement \{\s*border-left-color: var\(--status-error\)/);
+  const css = readFileSync("packages/ui/visit-block.module.css", "utf8");
+  expect(css).toMatch(/\.error \{\s*color: var\(--visit-stands, var\(--status-error\)\)/);
   expect(readFileSync(`${SCREENS}/lib/left.module.css`, "utf8")).toMatch(/\.late \{[^}]*var\(--status-error\)/);
 });
 

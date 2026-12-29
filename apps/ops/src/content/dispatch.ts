@@ -80,11 +80,12 @@ export const dispatch = {
     choose: "Day",
     /** The timeline's name for a screen reader: "Visits on Thu 24 Sep". */
     label: (date: string) => keptWhole(`Visits on ${date}`),
-    /** Where the technician last got to, from their phone: "Arrived at Rohit Malhotra", or "Arrived" for no client. */
+    /** Where the technician last got to: "Arrived at Rohit Malhotra", or "Arrived" for no client. */
     at: {
       arrived: (client: string | null) => keptWhole(client === null ? "Arrived" : `Arrived at ${client}`),
-      started: (client: string | null) => keptWhole(client === null ? "Started" : `Started at ${client}`),
-      closed: (client: string | null) => keptWhole(client === null ? "Done" : `Done at ${client}`),
+      under_way: (client: string | null) => keptWhole(client === null ? "Under way" : `Under way at ${client}`),
+      done: (client: string | null) => keptWhole(client === null ? "Done" : `Done at ${client}`),
+      not_done: (client: string | null) => keptWhole(client === null ? "Not done" : `Not done at ${client}`),
     },
     /** A start the job in hand could take, which places it there: "Place at 11:30 am with Imran". */
     placeLabel: (time: string, technician: string) => keptWhole(`Place at ${time} with ${technician}`),
@@ -101,8 +102,10 @@ export const dispatch = {
       ),
     /** The drive to a visit, from the technician's visit before or their home: "24 min drive". */
     drive: (minutes: number) => keptWhole(driveWords(minutes, null)),
+    /** What a screen reader hears of the line at now: "Now, 12:30 pm". */
+    now: (time: string) => keptWhole(`Now, ${time}`),
     /** A visit past its start with nobody there yet. */
-    late: "Running late",
+    late: "Late",
     /** On a phone, over one technician's visits: "Imran Qureshi · 4 visits". */
     phoneHead: (name: string, visits: number) =>
       keptWhole(`${name} · ${String(visits)} ${visits === 1 ? "visit" : "visits"}`),
@@ -117,16 +120,12 @@ export const dispatch = {
       ].join(" · "),
   },
   board: {
-    /** A block, for whoever is reading with a screen reader or moving by keyboard. */
-    block: (job: string, date: string, time: string) => keptWhole(`${job}, ${date}, ${time}`),
+    /** A block, for whoever is reading with a screen reader or moving by keyboard: all it shows, and how it stands. */
+    block: (...parts: readonly (string | null)[]) => keptWhole(parts.filter((part) => part !== null).join(", ")),
     /** What a block's outline says while the search finds it. */
     found: (block: string) => keptWhole(`${block}, matches the search`),
-    /** A block for a visit already done, which stays where it was worked and cannot be moved. */
-    doneBlock: (job: string, date: string, time: string) => keptWhole(`${job}, ${date}, ${time}, done`),
-    /** How far the technician has got, from their phone. A visit they have begun stays where it is. */
-    begun: { arrived: "Arrived", started: "Started", closed: "Closed" },
-    begunBlock: (job: string, date: string, time: string, begun: string) =>
-      keptWhole(`${job}, ${date}, ${time}, ${begun.toLowerCase()}`),
+    /** How far the technician has got, on Today's list. */
+    begun: { arrived: "Arrived", started: "Under way", closed: "Done" },
     /** Where a proposed move would take a visit, until the client answers. */
     ghost: (job: string, date: string, time: string) => keptWhole(`${job}, proposed for ${date}, ${time}`),
     /** The board draws no board without technicians. */

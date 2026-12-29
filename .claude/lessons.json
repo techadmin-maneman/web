@@ -10121,6 +10121,21 @@
   },
   {
    "id": "M838",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a part drawn inside a board with held names or hours: scroll the board both ways and ask what lies on top at each point of what is held, at 1024 and at 1920; words given a z-index stay in their own stack (isolation), and a held row's ground is sized by its columns, never a fixed width",
+   "source": "#1233 round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/dispatch-day-board.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M840",
    "class": "ui",
    "triggers": [
     "ui",
@@ -10134,7 +10149,7 @@
    "automate": "test"
   },
   {
-   "id": "M840",
+   "id": "M841",
    "class": "security",
    "triggers": [
     "person"
@@ -10147,7 +10162,7 @@
    "automate": "test"
   },
   {
-   "id": "M841",
+   "id": "M842",
    "class": "security",
    "triggers": [
     "person"
@@ -10160,7 +10175,7 @@
    "automate": "test"
   },
   {
-   "id": "M842",
+   "id": "M843",
    "class": "data",
    "triggers": [
     "person",

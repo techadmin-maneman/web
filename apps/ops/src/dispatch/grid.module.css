@@ -3,7 +3,8 @@
 .grid {
   --local-tech: 104px; /* the column the technician and their zone stand in */
   width: 100%;
-  min-width: calc(var(--local-tech) + 7 * var(--ops-column));
+  /* A day 96 px at a browser's own text size, and wider with its words. */
+  min-width: calc(var(--local-tech) + 7 * 6 * var(--fs-16));
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -115,24 +116,10 @@
   color: var(--status-warning);
 }
 
+/* A visit's place in its day, which its block fills. */
 .block {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  width: 100%;
-  margin-bottom: var(--sp-2);
-  padding: var(--sp-4) var(--sp-4);
-  border: 0;
-  border-left: var(--rule-strong) solid transparent;
-  font: inherit;
-  font-size: var(--fs-13);
-  text-align: left;
-  cursor: grab;
-}
-
-/* A visit done, or one the technician has begun, stays where it is: its drawer offers no move. */
-.finished {
-  cursor: pointer;
+  margin-bottom: var(--sp-4);
 }
 
 /* As tall as its slots, about 42, 63 and 84 px (open point 67): a slot's size reads from the block's height. */
@@ -146,103 +133,6 @@
 
 .slots2 {
   min-height: calc(2 * var(--ops-slot));
-}
-
-/* Each kind's edge and fill (packages/ui/base.css's visit roles, which the console sets to the redesign's). */
-.svc {
-  border-left-color: var(--visit-service-edge);
-  background: var(--visit-service-ground);
-  color: var(--ui-text);
-}
-
-.con {
-  border-left-color: var(--visit-consultation-edge);
-  background: var(--visit-consultation-ground);
-  color: var(--ui-text);
-}
-
-.repl {
-  border-left-color: var(--visit-replacement-edge);
-  background: var(--visit-replacement-ground);
-  color: var(--ui-text);
-}
-
-/* The board's rule is gilt; gold marks only the one primary action (ADR 0025, item 59), so it is the ink's own line.
-   A consultation and fit in one visit is the same, on an edge of its own. */
-.fit,
-.oneVisit {
-  border-left-color: var(--visit-fit-edge);
-  background: var(--week-fit-ground);
-  color: var(--week-fit-text);
-}
-
-.oneVisit {
-  border-left-color: var(--visit-one-visit-edge, var(--visit-consultation-edge));
-}
-
-.who,
-.what {
-  display: block;
-  line-height: var(--lh-115);
-  overflow-wrap: anywhere;
-}
-
-/* The client's name and the block's start share one line, or the start goes beneath, so the name is never cut for it. */
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-4);
-}
-
-.name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.at {
-  flex: none;
-}
-
-.svc .what,
-.con .what,
-.repl .what {
-  color: var(--ui-text-muted);
-}
-
-.fit .what,
-.oneVisit .what {
-  color: var(--week-fit-soft);
-}
-
-/* Where a proposed move would take a visit, until the client answers: the same block, dashed and unfilled. */
-.ghost {
-  border: var(--hairline) dashed var(--ui-line-control);
-  color: var(--ui-text);
-}
-
-.ghost .what {
-  color: var(--ui-text-muted);
-}
-
-/* A block the search found. */
-.block[data-match] {
-  outline: var(--rule-strong) solid var(--focus-colour);
-  outline-offset: calc(-1 * var(--rule-strong));
-}
-
-.block:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline: var(--focus-width) solid var(--focus-colour);
-  outline-offset: var(--focus-inset);
-}
-
-.fit:focus-visible,
-.oneVisit:focus-visible {
-  outline-color: var(--week-fit-text);
 }
 
 .dayMap {
@@ -270,42 +160,8 @@
   text-align: left;
 }
 
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-8) var(--sp-12);
-}
-
 /* Beneath the day's board, as the week's caption sits beneath its table, whose last row is ruled off from it. */
 .dayLegend {
   margin: 0;
   border-top: var(--hairline) solid var(--ui-line);
-}
-
-/* The day's key draws a first fit in the fill the day's board does, which turns with the theme. */
-.dayLegend .fit,
-.dayLegend .oneVisit {
-  background: var(--visit-fit-ground);
-  color: var(--visit-fit-text);
-}
-
-/* The day's drives, as the board hatches them. */
-.driveKey {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-8);
-  color: inherit;
-}
-
-/* Its left edge is its kind's colour (.svc and the rest), so the key sets only that edge's width and style. */
-.key {
-  padding: var(--sp-2) var(--sp-8);
-  border-left-width: var(--sp-4);
-  border-left-style: solid;
-}
-
-/* In the words around it, but where its kind has a colour of its own. */
-:where(.key) {
-  color: inherit;
 }

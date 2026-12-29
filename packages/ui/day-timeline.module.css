@@ -19,8 +19,9 @@
     width: var(--timeline-names);
   }
 
+  /* 48 px at a browser's own text size, and wider with the words a half hour holds. */
   .hours {
-    width: var(--sp-48);
+    width: calc(var(--fs-16) * 3);
   }
 
   /* Ruled off from the hours that slide beneath, over the first hour's own line where none has. */
@@ -62,13 +63,15 @@
     color: var(--ui-text-muted);
   }
 
-  /* How much of the day is booked: a thin bar in the accent beneath the name. */
+  /* How much of the day is booked: a line beneath the name. */
   .load {
     display: block;
     width: 100%;
-    height: var(--rule-strong);
+    height: calc(var(--sp-4) + var(--sp-2));
     margin-top: var(--sp-8);
+    overflow: hidden;
     border: 0;
+    border-radius: calc((var(--sp-4) + var(--sp-2)) / 2);
     background: var(--ui-line);
     appearance: none;
   }
@@ -78,24 +81,25 @@
   }
 
   .load::-webkit-progress-value {
-    background: var(--ui-accent);
+    border-radius: inherit;
+    background: var(--ui-strong);
   }
 
   .load::-moz-progress-bar {
-    background: var(--ui-accent);
+    background: var(--ui-strong);
   }
 
-  /* The row of visits nobody is on, pinned at the top: its name in the error's tone. */
-  .error .name {
-    color: var(--status-error);
+  /* The row of visits nobody is on, pinned at the top: its name in the warning's tone. */
+  .warning .name {
+    color: var(--status-warning);
   }
 
-  /* The hours' row on a band of the page's ground, the corner over the names with it. */
+  /* The hours' row, the words at its top and the time it is now at its foot. */
   thead .corner,
   .step {
-    height: var(--sp-40);
+    height: calc(var(--fs-16) * 2.75);
     border-bottom: var(--hairline) solid var(--ui-line);
-    background: var(--ui-ground);
+    vertical-align: top;
   }
 
   /* The hours' own rule stands over the first row. */
@@ -105,7 +109,7 @@
 
   thead .corner {
     top: 0;
-    z-index: var(--z-sticky-corner);
+    z-index: calc(var(--z-sticky-corner) + 1);
   }
 
   /* The hours stay at the top as the rows scroll, the corner over the names with them. */
@@ -120,125 +124,76 @@
     white-space: nowrap;
   }
 
-  /* An hour's words run on over its half hours, which would paint over them. */
-  .step:empty {
+  /* An hour's words run on over its half hour, so the hour lays the ground of both, however wide; a day that begins on a
+     half hour lays its own. */
+  .onHour,
+  .corner + .step {
+    background: var(--ui-raised);
+  }
+
+  .onHour:has(+ .step:not(.onHour))::before {
+    content: "";
+    position: absolute;
+    inset: 0 -100% 0 0;
+    z-index: calc(-1 * var(--z-raised));
+    background: inherit;
+  }
+
+  .step:not(.onHour) {
     z-index: var(--z-raised);
   }
 
+  /* Over the steps on either side of it, and under the names as the hours slide beneath them. */
+  .step.holdsNow {
+    z-index: var(--z-sticky-corner);
+  }
+
+  .nowTime {
+    --local-at: 0%;
+
+    position: absolute;
+    bottom: 0;
+    left: var(--local-at);
+    padding: var(--hairline) calc(var(--sp-4) + var(--sp-2));
+    border-radius: var(--radius-pill);
+    background: var(--red-700);
+    color: var(--white);
+    font-size: var(--fs-11);
+    font-weight: var(--weight-semibold);
+    line-height: calc(16 / 11);
+    transform: translateX(-50%);
+  }
+
+  .nowTime.first {
+    transform: none;
+  }
+
+  .nowTime.last {
+    transform: translateX(-100%);
+  }
+
+  /* Its visits' words stand over its line at now, and never over the hours held above it. */
   .cell {
     position: relative;
-    height: var(--sp-48);
-    padding: var(--sp-2);
+    isolation: isolate;
+    height: calc(var(--fs-16) * 3.75);
+    padding: var(--sp-8) 0;
     border-top: var(--hairline) solid var(--ui-line);
     vertical-align: middle;
     overflow-wrap: anywhere;
   }
 
-  .busy,
-  .done,
-  .underway,
-  .late {
-    padding: var(--sp-4) var(--sp-8);
-    border-left: var(--rule-strong) solid var(--ui-strong);
-    background: var(--ui-shade);
+  /* A stretch's visits, one beneath another, each as tall as its share of the row. */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    height: 100%;
   }
 
-  .done {
-    border-left-color: var(--status-done);
-    color: var(--ui-text-muted);
-  }
-
-  .underway {
-    border-left-color: var(--status-attention);
-  }
-
-  .late {
-    border-left-color: var(--status-error);
-  }
-
-  /* Where a proposed move would take a visit, until the client answers: dashed and unfilled. */
-  .proposed {
-    padding: var(--sp-4) var(--sp-8);
-    outline: var(--hairline) dashed var(--ui-line-control);
-    outline-offset: calc(var(--hairline) * -1);
-  }
-
-  /* A visit by its kind, each its edge and its fill (./base.css's visit roles, which the console sets to the
-     redesign's): a first fit in the strong fill, and a consultation and fit in one visit the same on the
-     consultation's edge. */
-  .consultation {
-    border-left-color: var(--visit-consultation-edge);
-    background: var(--visit-consultation-ground);
-  }
-
-  .service {
-    border-left-color: var(--visit-service-edge);
-    background: var(--visit-service-ground);
-  }
-
-  /* On the page's own white, edged all round, so it ends where it ends and not at the next hour's line. */
-  .cell.service:not(.done) {
-    box-shadow: inset 0 0 0 var(--hairline) var(--ui-line-control);
-  }
-
-  .replacement {
-    border-left-color: var(--visit-replacement-edge);
-    background: var(--visit-replacement-ground);
-  }
-
-  .fit,
-  .oneVisit {
-    border-left-color: var(--visit-fit-edge);
-    background: var(--visit-fit-ground);
-    color: var(--visit-fit-text);
-  }
-
-  .oneVisit {
-    border-left-color: var(--visit-one-visit-edge, var(--visit-consultation-edge));
-  }
-
-  /* What a visit holds is drawn in the page's words; on the strong fill, in the fill's own: the client's name, and
-     the line beneath it softer, as the redesign draws a first fit. */
-  .cell.fit:not(.done),
-  .cell.oneVisit:not(.done) {
-    --ui-text: var(--visit-fit-text);
-    --ui-title: var(--visit-fit-text);
-    --ui-text-muted: var(--ui-on-strong-soft);
-    --visit-warning: var(--ui-on-strong-warning);
-    --focus-colour: var(--visit-fit-text);
-  }
-
-  /* Done, whatever its kind: set back. A late one keeps its kind's fill on the error's rule. */
-  .done.consultation,
-  .done.service,
-  .done.replacement,
-  .done.fit,
-  .done.oneVisit {
-    border-left-color: var(--status-done);
-    background: var(--ui-ground);
-    color: var(--ui-text-muted);
-  }
-
-  .late.consultation,
-  .late.service,
-  .late.replacement {
-    border-left-color: var(--status-error);
-  }
-
-  /* Late on the strong fill: its rule and its time in the red that reads on it. */
-  .cell.late.fit,
-  .cell.late.oneVisit {
-    border-left-color: var(--ui-on-strong-warning);
-    --ui-text-muted: var(--ui-on-strong-warning);
-    /* Its other words, as on the strong fill of one not late. */
-    --visit-aside: var(--ui-on-strong-soft);
-  }
-
-  /* A visit nobody is on: its edge dashed, in the error's tone. */
-  .unassigned {
-    padding: var(--sp-4) var(--sp-8);
-    outline: var(--hairline) dashed var(--status-error);
-    outline-offset: calc(var(--hairline) * -1);
+  /* The line at now breaks round a visit's words, on the block's own fill (./visit-block.module.css). */
+  .crossed {
+    --visit-halo: calc(var(--sp-4) + var(--hairline));
   }
 
   /* Leave, across the hours it takes: a hatched band, its word held beside the names however far along the day is
@@ -290,18 +245,6 @@
     shape-rendering: crispedges;
   }
 
-  /* Across a visit's edge too, so it falls where it does in the rows above and beneath. */
-  :is(.busy, .done, .underway, .late) > .now {
-    left: calc(var(--rule-strong) * -1);
-    width: calc(100% + var(--rule-strong));
-  }
-
-  /* On the strong fill, in the red that reads on it. */
-  .fit:not(.done) > .now,
-  .oneVisit:not(.done) > .now {
-    stroke: var(--ui-on-strong-warning);
-  }
-
   .free,
   .chosen {
     text-align: center;
@@ -310,47 +253,6 @@
   /* A start stands over the drive hatched through its half hour. */
   :is(.free, .chosen) > button {
     position: relative;
-  }
-
-  /* The key: a swatch of each kind's look beside its name, on one line where it fits. */
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8) var(--sp-16);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--ui-text-soft);
-  }
-
-  .key {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-8);
-  }
-
-  /* Its left edge is its kind's colour (the kind rules above), so the swatch sets only that edge's width and style. */
-  .swatch {
-    width: var(--sp-12);
-    height: var(--sp-12);
-    padding: 0;
-    border-top: var(--hairline) solid var(--ui-line);
-    border-right: var(--hairline) solid var(--ui-line);
-    border-bottom: var(--hairline) solid var(--ui-line);
-    border-left-width: var(--rule-strong);
-    border-left-style: solid;
-  }
-
-  .swatch.unassigned {
-    padding: 0;
-    border: 0;
-  }
-
-  .swatch.drive {
-    position: static;
-    width: var(--sp-12);
-    height: var(--sp-12);
-    border: var(--hairline) solid var(--ui-line);
   }
 
   .chosen {
