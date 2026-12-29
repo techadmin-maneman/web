@@ -10104,6 +10104,33 @@
    "added": "2026-12-29",
    "ref": "test/dom/ui-compare-random.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M838",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a rule that changes who is messaged: the flow page that draws it is read path by path against the new rule, its questions and Otherwise words too, not only its Consent row",
+   "source": "#1232 round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "test/node/apps/ops/flow-tree.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M839",
+   "class": "security",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule widened from a yes to no-no: list who the yes had kept out for another reason, a number found to be somebody else's by staff or on a call among them, and hold each out in the new rule",
+   "source": "#1232 round 1 (security)",
+   "added": "2026-12-29",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
   }
  ]
 }
