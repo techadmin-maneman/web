@@ -298,6 +298,13 @@
   width: 100%;
 }
 
+/* A sheet's own actions, one beneath the other, why the last press failed over them. */
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
 .noteForm {
   display: flex;
   flex-direction: column;

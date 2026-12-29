@@ -18,7 +18,9 @@ import { useState, type ReactNode } from "react";
 import { api, type ConsentPurpose, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
 import { noticeUrl } from "../lib/notices.ts";
+import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
+import { SAID } from "@maneman/ui/words";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -110,6 +112,7 @@ export function ConsentList({ consents, onSwitched, after }: ConsentListProps) {
       setFailed((now) => (now === purpose ? null : now));
       setConfirming((now) => (now === purpose ? null : now));
       onSwitched({ purpose, granted: answer.body.granted, since: answer.body.since });
+      say({ words: SAID.saved });
     });
 
   const row = (consent: Consent) => {

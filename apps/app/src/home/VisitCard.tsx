@@ -125,7 +125,7 @@ export function AddNote(props: {
   noting: NotingVisit | null;
   onNoted?: (note: string) => void;
 }) {
-  const { me, offline } = useSession();
+  const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
   const message = messages.note(props.what, props.date);
   const noting = me.booking.self_serve_kinds.length > 0 ? props.noting : null;
@@ -152,7 +152,10 @@ export function AddNote(props: {
           technician={noting.technician}
           initial={noting.note}
           message={message}
-          onSaved={props.onNoted}
+          onSaved={(note) => {
+            props.onNoted?.(note);
+            refresh();
+          }}
           onClose={() => {
             setOpen(false);
           }}

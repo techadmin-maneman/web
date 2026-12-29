@@ -57,10 +57,10 @@ export function ChoiceStep({ flow, onClose }: StepProps) {
   return (
     <div className={referSheet.screen}>
       <div className={referSheet.screenHead}>
-        <IconButton className={referSheet.back} d={ICONS.back} label={refer.close} onClick={onClose} />
         <h2 className={referSheet.screenTitle} id={TITLE_ID}>
           {refer.card.title}
         </h2>
+        <IconButton className={referSheet.close} d={ICONS.cross} label={refer.close} onClick={onClose} />
       </div>
       <div className={referSheet.screenBody}>
         <div className={referSheet.choices} role="radiogroup" aria-labelledby={TITLE_ID}>
@@ -234,7 +234,7 @@ export function ShareStep({ flow, onClose }: StepProps) {
               onClick={() => void flow.sharing(flow.copyLink)}
             >
               <Icon d={GLYPHS.copy} size="md" />
-              <span>{flow.copied ? refer.preview.copied : refer.preview.copy}</span>
+              <span>{refer.preview.copy}</span>
             </Button>
           </div>
         </section>

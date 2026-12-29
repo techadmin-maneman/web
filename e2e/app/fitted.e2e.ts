@@ -7,6 +7,7 @@ import { CHANGE_SHEET } from "./picking.ts";
 import { logIn } from "./signed-in.ts";
 import { opensTheFile, tab } from "./fitted-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { holdOpen } from "./one-tap.ts";
 
 test("Home shows a fitted client’s next visit, with the technician, and Reschedule", async ({ page }) => {
@@ -95,11 +96,11 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   const save = sheet.locator("button[type=submit]");
   await save.click();
   await save.click({ force: true });
-  await expect(sheet.getByRole("heading", { name: /^Saved\./ })).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: SAID.saved })).toBeVisible();
   expect(held.asked()).toBe(1);
 
   // And shown back: on the card, and in the sheet when it opens again.
-  await sheet.getByRole("button", { name: appCopy.booking.close }).first().click();
   await expect(page.getByText("Your note: “The lift is out”")).toBeVisible();
   await page.getByRole("button", { name: appCopy.home.note }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: /^Your note for / })).toBeVisible();
@@ -117,6 +118,7 @@ test("an open note sheet keeps its words through a dropped signal, and Back clos
   await page.getByRole("main").getByRole("link").first().click();
   const visitPage = page.getByRole("heading", { level: 1, name: appCopy.VISIT_TYPES.service });
   await expect(visitPage).toBeVisible();
+  const onThePage = await page.evaluate(() => window.history.state as unknown);
 
   await page.getByRole("button", { name: appCopy.home.note }).click();
   const sheet = page.getByRole("dialog");
@@ -138,7 +140,7 @@ test("an open note sheet keeps its words through a dropped signal, and Back clos
   await page.getByRole("button", { name: appCopy.home.note }).click();
   await sheet.getByRole("button", { name: appCopy.booking.close }).click();
   await expect(sheet).toBeHidden();
-  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toEqual(onThePage);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.visits })).toBeVisible();
 });

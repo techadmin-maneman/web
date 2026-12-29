@@ -10,7 +10,9 @@ import { api } from "../api.ts";
 import { profile } from "../content.ts";
 import { resumeUsage, stopUsage } from "@maneman/web-kit/usage";
 import { usage } from "../lib/usage.ts";
+import { say, type Undo } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
+import { SAID } from "@maneman/ui/words";
 import shared from "./profile.module.css";
 import styles from "./consent-list.module.css";
 
@@ -41,25 +43,34 @@ export function UsageLine({ measured, onSwitched }: { measured: boolean; onSwitc
   }, [measured]);
   const now = kept ?? measured;
 
+  /** Sends the choice, and measures by what the API kept: whether it did. */
+  const choose = async (next: boolean): Promise<boolean> => {
+    // The switch shows off from the press, so nothing they do while it is sent is measured.
+    if (!next) stopUsage();
+    const answer = await api.measureUsage(next);
+    if (!answer.ok) {
+      // With no answer, or a failure of the API's, it may have been kept: nothing is measured, and the session tells.
+      if (answer.status === 0 || answer.status >= 500) {
+        unsure.current = true;
+        onSwitched();
+      } else if (!next && !unsure.current) resumeUsage();
+      return false;
+    }
+    unsure.current = false;
+    setKept(answer.body.measured);
+    followChoice(answer.body.measured);
+    onSwitched();
+    return true;
+  };
+  const putBack =
+    (to: boolean): Undo =>
+    async () =>
+      (await choose(to)) ? null : { words: profile.switchFailed, undo: putBack(to) };
   const switchTo = (next: boolean) =>
     once(async () => {
       setFailed(false);
-      // The switch shows off from the press, so nothing they do while it is sent is measured.
-      if (!next) stopUsage();
-      const answer = await api.measureUsage(next);
-      if (!answer.ok) {
-        setFailed(true);
-        // With no answer, or a failure of the API's, it may have been kept: nothing is measured, and the session tells.
-        if (answer.status === 0 || answer.status >= 500) {
-          unsure.current = true;
-          onSwitched();
-        } else if (!next && !unsure.current) resumeUsage();
-        return;
-      }
-      unsure.current = false;
-      setKept(answer.body.measured);
-      followChoice(answer.body.measured);
-      onSwitched();
+      if (await choose(next)) say({ words: SAID.saved, undo: putBack(!next) });
+      else setFailed(true);
     });
 
   return (

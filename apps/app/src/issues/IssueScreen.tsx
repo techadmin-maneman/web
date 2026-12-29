@@ -7,6 +7,7 @@ import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Loading } from "@maneman/ui/States";
 import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { dayTime } from "@maneman/web-kit/plain-date";
@@ -62,11 +63,7 @@ function IssueBody({ issue, onChanged }: { issue: Issue; onChanged: () => void }
           <ListRow icon={CLIENT_ICONS.calendar} title={issues.page.theVisit} to={`/visits/${issue.visit_id}`} />
         </ListRows>
       )}
-      {photosFailed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {issues.raise.photoFailed}
-        </p>
-      )}
+      {photosFailed && <InlineMessage tone="error">{issues.raise.photoFailed}</InlineMessage>}
       <section aria-labelledby="log">
         <SectionHead size="group" stands="plain" id="log" title={issues.page.log} />
         <Timeline items={logOf(issue, waiting)} />

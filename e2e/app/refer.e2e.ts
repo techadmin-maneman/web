@@ -92,7 +92,7 @@ test("Rewards copies the invite's link itself, and opens the sheet where the pho
 }) => {
   await toRefer(page);
   await page.getByRole("main").getByRole("button", { name: appCopy.refer.preview.copy }).click();
-  await expect(page.getByRole("main").getByRole("button", { name: appCopy.refer.preview.copied })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: appCopy.refer.preview.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/r\/[A-Z0-9]{8}$/);
   await expectUsage(usage, ["invite_shared"]);
 
@@ -135,7 +135,7 @@ test("Refer: the invite, the house card, the preview, and the empty tracker", as
     /^https:\/\/wa\.me\/\?text=/,
   );
   await preview.getByRole("button", { name: appCopy.refer.preview.copy }).click();
-  await expect(preview.getByRole("button", { name: appCopy.refer.preview.copied })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: appCopy.refer.preview.copied })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/\/r\/[A-Z0-9]{8}$/);
   await scan(page);
@@ -171,7 +171,7 @@ test("says when the link could not be shared, and tries again", async ({ page })
   await sheet.getByRole("button", { name: appCopy.refer.preview.copy }).click();
   await expect(sheet.getByRole("alert")).toContainText(appCopy.refer.preview.failed.line);
   await sheet.getByRole("button", { name: appCopy.refer.preview.failed.retry }).click();
-  await expect(sheet.getByRole("button", { name: appCopy.refer.preview.copied })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: appCopy.refer.preview.copied })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

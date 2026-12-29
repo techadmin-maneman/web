@@ -209,13 +209,14 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-.back {
-  margin-left: calc(-1 * var(--sp-12));
+.close {
+  margin-right: calc(-1 * var(--sp-12));
   color: var(--ui-text);
 }
 
 /* A title of two lines makes the bar taller, never out of it. */
 .screenTitle {
+  flex: 1;
   margin: 0;
   padding: var(--sp-8) 0;
   font-size: var(--fs-22);

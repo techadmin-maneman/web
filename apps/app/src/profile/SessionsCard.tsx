@@ -11,7 +11,9 @@ import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { api, type SignedIn } from "../api.ts";
 import { errors, profile } from "../content.ts";
+import { say } from "@maneman/ui/say";
 import { typeLook } from "@maneman/ui/type";
+import { SAID } from "@maneman/ui/words";
 import styles from "./profile.module.css";
 
 /** How often the list is read again while the profile is open, and as soon as it comes back into view. */
@@ -29,7 +31,9 @@ export function SessionsCard() {
     once(async () => {
       const answer = await request();
       setFailed(!answer.ok);
-      if (answer.ok) refresh();
+      if (!answer.ok) return;
+      refresh();
+      say({ words: SAID.removed });
     });
 
   // The list is a convenience beside the profile: while it loads, the card is not drawn.
@@ -111,6 +115,7 @@ function Others(props: { readonly busy: boolean; readonly onDone: () => void }) 
     if (!answer.ok) return copy.failed;
     setIsAsking(false);
     props.onDone();
+    say({ words: SAID.removed });
     return null;
   };
   return (

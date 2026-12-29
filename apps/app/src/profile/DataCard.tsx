@@ -1,7 +1,6 @@
 // The account's data card: a copy of the client's data, and a concern raised and answered
 // (docs/decisions/0049-dpdp.md).
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { GRIEVANCE_MAX_CHARS } from "@rules/policy/grievances.ts";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
@@ -10,7 +9,9 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState, type ReactNode } from "react";
 import { api, EXPORT_URL, type Profile } from "../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { useMissing } from "@maneman/ui/useMissing";
 import { missing, profile } from "../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -47,18 +48,18 @@ function sendProblem(code: string): "limited" | "failed" {
 }
 
 /** What the client writes to us: a grievance, up to the most it may be. */
-function GrievanceField({ text, onText }: { text: string; onText: (text: string) => void }) {
+function GrievanceField(props: { text: string; error: string | null; onText: (text: string) => void }) {
   return (
-    <Field className={styles.formField} label={profile.data.field}>
+    <Field className={styles.formField} label={profile.data.field} error={props.error}>
       {(control) => (
         <TextArea
           {...control}
           count
           required
           maxLength={GRIEVANCE_MAX_CHARS}
-          value={text}
+          value={props.text}
           onChange={(event) => {
-            onText(event.target.value);
+            props.onText(event.target.value);
           }}
         />
       )}
@@ -66,28 +67,17 @@ function GrievanceField({ text, onText }: { text: string; onText: (text: string)
   );
 }
 
-/** Send the concern, or put it away; what is missing beneath. */
-function ConcernButtons({ busy, empty, onCancel }: { busy: boolean; empty: boolean; onCancel: () => void }) {
+/** Send the concern, or put it away. */
+function ConcernButtons({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   return (
-    <>
-      <div className={styles.row}>
-        <Button
-          variant="primary"
-          size="control"
-          className={styles.primary}
-          type="submit"
-          busy={busy}
-          disabled={empty}
-          aria-describedby={describedBy("concern-words", empty)}
-        >
-          {profile.data.send}
-        </Button>
-        <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
-          {profile.data.cancel}
-        </Button>
-      </div>
-      <Missing id="concern-words" what={empty ? missing.concernWords : null} />
-    </>
+    <div className={styles.row}>
+      <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
+        {profile.data.send}
+      </Button>
+      <Button variant="secondary" size="control" className={styles.secondary} onClick={onCancel}>
+        {profile.data.cancel}
+      </Button>
+    </div>
   );
 }
 
@@ -103,7 +93,8 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
   const copy = profile.data;
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
-  const [state, setState] = useState<"idle" | "sent" | "failed" | "limited">("idle");
+  const [state, setState] = useState<"idle" | "failed" | "limited">("idle");
+  const needs = useMissing({ text: text.trim() === "" ? missing.concernWords : null });
   // One concern per intent: every grievance ops see carries its own answer-time clock, and two
   // rows would be one client's one concern counted twice.
   const [busy, once] = useOneAtATime();
@@ -115,39 +106,29 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
         setState(sendProblem(answer.code));
         return;
       }
-      setState("sent");
+      setText("");
       setWriting(false);
       onRaised();
+      say({ words: copy.sent(answerDays) });
     });
 
-  /** A concern: sent, being written, or the way to raise one. */
+  /** A concern being written. */
   function concern(): ReactNode {
-    if (state === "sent") {
-      return (
-        <p className={typeLook("secondary", styles.cardHint)} role="status">
-          {copy.sent(answerDays)}
-        </p>
-      );
-    }
     if (!writing) return null;
     return (
       <form
         className={styles.confirm}
         aria-busy={busy}
+        noValidate
         onSubmit={(event) => {
-          event.preventDefault();
-          void send();
+          setState("idle");
+          needs.press(send)(event);
         }}
       >
-        <GrievanceField text={text} onText={setText} />
-        {(state === "failed" || state === "limited") && (
-          <InlineMessage tone="error" className={styles.error}>
-            {state === "limited" ? copy.limited : copy.failed}
-          </InlineMessage>
-        )}
+        <GrievanceField text={text} error={needs.at("text")} onText={setText} />
+        {state !== "idle" && <Refusal said={copy[state]} />}
         <ConcernButtons
           busy={busy}
-          empty={text.trim() === ""}
           onCancel={() => {
             setWriting(false);
           }}
@@ -163,7 +144,7 @@ export function DataCard({ grievances, answerDays, onRaised }: DataCardProps) {
       </h2>
       <ListRows className={styles.rows}>
         <ListRow icon={ICONS.download} title={copy.download} href={EXPORT_URL} download />
-        {state !== "sent" && !writing && (
+        {!writing && (
           <ListRow
             icon={CLIENT_ICONS.concern}
             title={copy.raise}
