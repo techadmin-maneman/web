@@ -10,12 +10,13 @@
 // sees the error state, since their visit may still be booked.
 
 import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { api, forgetHome, keptHome, onSessionEnded, type Me } from "./api.ts";
+import { api, forgetHome, keptHome, onSessionEnded, putBack, type Me } from "./api.ts";
 import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Messages } from "@maneman/ui/Messages";
 import { UpdateReady } from "@maneman/ui/UpdateReady";
 import { lazyScreen, sayPartsIn } from "@maneman/ui/lazyScreen";
+import { oneUndo } from "@maneman/ui/one-undo";
 import { titled } from "./lib/arrival.ts";
 import { useScreenTitle } from "@maneman/ui/useScreenTitle";
 import { forgetSignedOut, rememberSignedOut, signedOutHere } from "./lib/signed-out.ts";
@@ -35,6 +36,7 @@ import styles from "./app.module.css";
 // Every page the client opens once signed in loads when first opened, so the sign-in screen, the first thing a new
 // phone draws, carries none of them; the service worker keeps them all, so they open offline too.
 sayPartsIn(() => errors.load);
+const undoes = oneUndo(putBack);
 
 const HomeScreen = lazyScreen(() => import("./home/HomeScreen.tsx").then((module) => module.HomeScreen));
 const HairSystemScreen = lazyScreen(() =>
@@ -262,7 +264,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
           <ErrorBoundary key={path}>
             <Suspense fallback={<PageLoading route={routeOf(path)} />}>{pageFor(routeOf(path))}</Suspense>
           </ErrorBoundary>
-          <Messages />
+          <Messages undoes={undoes} />
         </SessionContext>
       );
   }

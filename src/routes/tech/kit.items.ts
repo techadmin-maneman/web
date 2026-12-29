@@ -5,7 +5,7 @@ import { z } from "@hono/zod-openapi";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { asksWhatIsLeft, MAX_REQUEST_NOTE, MAX_SKUS_SENT, REQUEST_REASONS } from "../../config/kit-requests.ts";
 import { receiveDelivery } from "../../domain/inventory/kit-deliveries.ts";
-import { askForItems, cancelRequest } from "../../domain/inventory/kit-requests.ts";
+import { askForItems, cancelRequest, restoreRequest } from "../../domain/inventory/kit-requests.ts";
 import { tellOfLowStock } from "../../domain/inventory/stock.ts";
 import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
 import { checkTools } from "../../domain/inventory/tool-changes.ts";
@@ -111,7 +111,24 @@ const cancelRoute = techRoute({
   path: "/api/tech/kit/requests/{id}/cancel",
   summary: "The technician's own request taken back; one ops settled first stays settled",
   request: { params: z.object({ id: z.uuid() }) },
-  responses: { 200: KIT, 401: SIGNED_IN },
+  responses: {
+    200: KIT,
+    401: SIGNED_IN,
+    409: errorResponse("not_changeable: ops settled it first, or it is not theirs"),
+  },
+});
+
+const restoreRoute = techRoute({
+  method: "post",
+  path: "/api/tech/kit/requests/{id}/restore",
+  summary: "The technician's own request, taken back, open again as it was",
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    200: KIT,
+    401: SIGNED_IN,
+    404: errorResponse("not_found: no request of theirs that they took back"),
+    409: errorResponse("not_changeable: they have asked for something since"),
+  },
 });
 
 const ToolLabels = z.array(z.string().min(1).max(32)).max(MAX_LABELLED);
@@ -171,7 +188,17 @@ export function registerTechKitItems(app: App): void {
 
   app.openapi(cancelRoute, async (c) => {
     const { technicianId } = technicianOf(c);
-    await cancelRequest(c.env.DB, { id: c.req.valid("param").id, technicianId }, writtenBy(c, technicianId));
+    const request = { id: c.req.valid("param").id, technicianId };
+    const cancelled = await cancelRequest(c.env.DB, request, writtenBy(c, technicianId));
+    if (!cancelled.ok) return refuse(c, cancelled.code);
+    return c.json(await kitAnswer(c, technicianId), 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { technicianId } = technicianOf(c);
+    const request = { id: c.req.valid("param").id, technicianId };
+    const restored = await restoreRequest(c.env.DB, request, writtenBy(c, technicianId));
+    if (!restored.ok) return refuse(c, restored.code);
     return c.json(await kitAnswer(c, technicianId), 200);
   });
 

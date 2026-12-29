@@ -10,7 +10,7 @@ import { card, JOB_ID, ONE_VISIT_CHECKLIST, SECOND_JOB_ID, todayInIndia } from "
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { atTheDoor, heldOnPhone, keepPhotographs, keepPhotographsThatWillNotGoUp, keptOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
-import { askToSignOut, openPending } from "./tabs.ts";
+import { signOut, openPending } from "./tabs.ts";
 import { ago, holding, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 /**
@@ -439,7 +439,7 @@ test("counts a set as sent only as its photographs go up", async ({ page, contex
   await page.getByRole("button", { name: techCopy.queue.back }).click();
 
   // The set is one upload wherever it is counted, beside the start that waits with it: its own write is not another.
-  await askToSignOut(page);
+  await signOut(page);
   await expect(page.getByRole("dialog")).toContainText(techCopy.me.sheet.lost(2));
   await page.getByRole("dialog").getByRole("button", { name: techCopy.me.sheet.cancel }).click();
   await expect(page.getByText(techCopy.today.sync.offline(2))).toBeVisible();
@@ -622,7 +622,7 @@ test("asks before a sign-out would lose unsent work, keeps it on Cancel, and sig
   await expect(page.getByText(techCopy.today.sync.offline(1))).toBeVisible();
 
   // One tap on Sign out no longer wipes the phone: it says what would be lost, as the prototype does.
-  await askToSignOut(page);
+  await signOut(page);
   await expect(page.getByRole("dialog")).toContainText(techCopy.me.sheet.lost(1));
   expect(await axeViolations(page)).toEqual([]);
 
@@ -642,6 +642,5 @@ test("asks before a sign-out would lose unsent work, keeps it on Cancel, and sig
   await expect(page.getByText(techCopy.today.sync.synced)).toBeVisible();
   expect(fake.writes.at(-1)?.path).toBe(`/api/tech/jobs/${JOB_ID}/start`);
   await page.getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
 });

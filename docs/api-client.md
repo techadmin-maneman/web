@@ -2408,9 +2408,45 @@ Request body:
 
 ### DELETE /api/number-change
 
-Withdraw the number change under way, before ops decide it. With none under way, nothing happens
+Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens
 
-**204**: Withdrawn, or there was none
+**204**: Withdrawn, or none was named and there was none
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
 
 **401**: session_required
 
@@ -2430,6 +2466,200 @@ Withdraw the number change under way, before ops decide it. With none under way,
               "type": "string",
               "enum": [
                 "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: ops have decided the change named, or it is not theirs
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/number-change/restore
+
+Put back the number change withdrawn, where it was
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NumberChangeRestore"
+}
+```
+
+**204**: Under way again
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no change of theirs that they withdrew
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
               ]
             }
           },
@@ -2487,6 +2717,10 @@ Request body:
     "new_verified": {
       "type": "boolean"
     },
+    "asked_here": {
+      "type": "boolean",
+      "description": "Whether this device asked: it alone may put the change back."
+    },
     "attempts_left": {
       "type": [
         "integer",
@@ -2500,6 +2734,7 @@ Request body:
     "new_mobile",
     "old_verified",
     "new_verified",
+    "asked_here",
     "attempts_left"
   ],
   "additionalProperties": false
@@ -13186,6 +13421,10 @@ Request body:
     },
     "new_verified": {
       "type": "boolean"
+    },
+    "asked_here": {
+      "type": "boolean",
+      "description": "Whether this device asked: it alone may put the change back."
     }
   },
   "required": [
@@ -13193,7 +13432,8 @@ Request body:
     "state",
     "new_mobile",
     "old_verified",
-    "new_verified"
+    "new_verified",
+    "asked_here"
   ],
   "additionalProperties": false
 }
@@ -13464,6 +13704,24 @@ Request body:
   },
   "required": [
     "new_mobile"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NumberChangeRestore
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "request_id"
   ],
   "additionalProperties": false
 }

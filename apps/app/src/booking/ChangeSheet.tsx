@@ -3,11 +3,11 @@
 // sheet's date and window, then pays whatever the move costs. Cancelling is confirmed on the terms shown; if the
 // 24 hours ran out meanwhile, the new terms are shown instead.
 
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { refundDestination } from "../payments/index.ts";
 import { fullDate, indiaDate, weekdayName } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { Button, ButtonLink } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Sheet } from "@maneman/ui/Sheet";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -111,22 +111,17 @@ function MoveStep(props: { terms: MoveTerms; onPick: () => void; onCancelInstead
 }
 
 /** What cancelling costs, said before anything is cancelled. */
-function CancelStep(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"]; problem: string | null }) {
+function CancelCost(props: { terms: CancelTerms; changed: boolean; credits: Me["credits"] }) {
   const { terms } = props;
   return (
-    <>
+    <div className={styles.sheet}>
       {props.changed && (
         <p className={typeLook("secondary", styles.problem)} role="alert">
           {change.termsChanged}
         </p>
       )}
       <p className={termsClass(terms.kept > 0 || terms.credit === "lost")}>{cancelLine(terms, props.credits)}</p>
-      {props.problem !== null && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {props.problem}
-        </p>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -151,15 +146,12 @@ export function ChangeSheet(props: {
   const { me } = useSession();
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<Step>({ kind: "loading" });
-  const [busy, once] = useOneAtATime();
-  const [problem, setProblem] = useState<string | null>(null);
   const changed = useRef<VisitChange>(null);
   const name = change.visit(weekdayName(visit.date));
 
   const show = useCallback(
     async (what: "move" | "cancel") => {
       setStep({ kind: "loading" });
-      setProblem(null);
       if (what === "move") {
         const answer = await api.moveTerms(visit.id);
         setStep(answer.ok ? { kind: "move", terms: answer.body } : stepOfRefusal(answer.code));
@@ -175,25 +167,40 @@ export function ChangeSheet(props: {
     void show(props.start);
   }, [show, props.start]);
 
-  const cancel = (terms: CancelTerms) =>
-    once(async () => {
-      setProblem(null);
-      const answer = await cancelVisit(visit.id, terms.notice);
-      if (answer.ok) {
-        changed.current = "cancelled";
-        setStep({ kind: "cancelled", terms: answer.body });
-      } else if (answer.code === "terms_changed") {
-        const fresh = await api.cancelTerms(visit.id);
-        if (fresh.ok) setStep({ kind: "cancel", terms: fresh.body, changed: true });
-        else setStep({ kind: "broken" });
-      } else if (answer.code === "not_changeable") setStep({ kind: "unchangeable" });
-      else setProblem(change.failed);
-    });
+  /** Null once another step has taken the question's place, or why it was not done. */
+  const cancel = async (terms: CancelTerms) => {
+    const answer = await cancelVisit(visit.id, terms.notice);
+    if (answer.ok) {
+      changed.current = "cancelled";
+      setStep({ kind: "cancelled", terms: answer.body });
+    } else if (answer.code === "terms_changed") {
+      const fresh = await api.cancelTerms(visit.id);
+      setStep(fresh.ok ? { kind: "cancel", terms: fresh.body, changed: true } : { kind: "broken" });
+    } else if (answer.code === "not_changeable") setStep({ kind: "unchangeable" });
+    else return change.failed;
+    return null;
+  };
 
   if (step.kind === "picking") return <PickAnother type={visit.type} terms={step.terms} onClose={onClose} />;
+  if (step.kind === "cancel") {
+    return (
+      <ConfirmSheet
+        key={JSON.stringify(step)} // changed terms are a new question: a second tap does not answer it
+        act="visit.cancel"
+        title={change.cancel.title(name)}
+        body={<CancelCost terms={step.terms} changed={step.changed} credits={me.credits} />}
+        yes={cancelButton(step.terms)}
+        no={change.cancel.keep}
+        onYes={() => cancel(step.terms)}
+        onNo={() => {
+          onClose(null);
+        }}
+      />
+    );
+  }
 
   const closeButton = (label: string) => (
-    <Button variant="secondary" size="control" disabled={busy} onClick={() => dialog.current?.close()}>
+    <Button variant="secondary" size="control" onClick={() => dialog.current?.close()}>
       {label}
     </Button>
   );
@@ -212,19 +219,6 @@ export function ChangeSheet(props: {
               }}
               onCancelInstead={() => void show("cancel")}
             />
-          ),
-        };
-      case "cancel":
-        return {
-          title: change.cancel.title(name),
-          body: <CancelStep terms={step.terms} changed={step.changed} credits={me.credits} problem={problem} />,
-          foot: (
-            <>
-              <Button variant="primary" size="control" busy={busy} onClick={() => void cancel(step.terms)}>
-                {cancelButton(step.terms)}
-              </Button>
-              {closeButton(change.cancel.keep)}
-            </>
           ),
         };
       case "cancelled":
@@ -256,7 +250,6 @@ export function ChangeSheet(props: {
       ref={dialog}
       title={shown.title}
       closeLabel={booking.close}
-      held={busy}
       says={JSON.stringify(step)} // a second tap on the way here is no answer to what it costs
       foot={shown.foot}
       onClose={() => {

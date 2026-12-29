@@ -290,9 +290,55 @@ test.describe("items asked for", () => {
 
     fake.kitAfter = { ...fake.kit, asked: null };
     await requested.getByRole("button", { name: copy.requested.cancel }).click();
-    await expect(page.getByRole("status").filter({ hasText: copy.requested.cancelled })).toBeFocused();
+    const message = page.locator("[data-messages]");
+    await expect(message).toContainText(copy.requested.cancelled);
     await expect(requested).toHaveCount(0);
     expect(writesTo(fake, `requests/${ASKED}/cancel`)).toHaveLength(1);
+
+    // Undo puts it back, and Kit shows it again.
+    fake.kitAfter = { ...fake.kit, asked };
+    await message.getByRole("button", { name: copy.arriving.undo }).click();
+    await expect(requested).toContainText(copy.requested.withOps);
+    await expect(message).toBeEmpty();
+    expect(writesTo(fake, `requests/${ASKED}/restore`)).toHaveLength(1);
+  });
+
+  test("put back after another was asked say so; with the answer lost, are put back by their own id or tried again", async ({
+    page,
+  }) => {
+    const fake = await fakeTech(page);
+    withItems(fake);
+    let answers: "changed" | "lost" = "changed";
+    let restores = 0;
+    await page.route(`**/api/tech/kit/requests/${ASKED}/restore`, (route) => {
+      restores += 1;
+      return answers === "lost"
+        ? route.abort()
+        : route.fulfill({ status: 409, json: { error: { code: "not_changeable", request_id: "req-1" } } });
+    });
+    const requested = region(page, copy.requested.title);
+    const message = page.locator("[data-messages]");
+    const cancelAndUndo = async () => {
+      fake.kit = { ...fake.kit, asked };
+      fake.kitAfter = { ...fake.kit, asked: null };
+      await page.goto("/kit");
+      await requested.getByRole("button", { name: copy.requested.cancel }).click();
+      await message.getByRole("button", { name: copy.arriving.undo }).click();
+    };
+    await cancelAndUndo();
+    await expect(message).toContainText(copy.request.changed);
+    await expect(message.getByRole("button")).toHaveCount(0);
+
+    answers = "lost";
+    await cancelAndUndo();
+    await expect(message).toContainText(copy.notDone);
+    await expect(requested).toHaveCount(0);
+    // It had landed after all: the kit shows that same request open.
+    fake.kit = { ...fake.kit, asked };
+    await message.getByRole("button", { name: techCopy.today.retry }).click();
+    await expect(requested).toContainText(copy.requested.withOps);
+    await expect(message).toBeEmpty();
+    expect(restores).toBe(3);
   });
 
   test("say where ops answered the last request meanwhile, and go on the next tap", async ({ page }) => {

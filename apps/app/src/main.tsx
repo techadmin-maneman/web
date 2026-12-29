@@ -1,13 +1,15 @@
 import { takeSignInMark } from "@maneman/web-kit/access";
 import { reportUncaughtErrors } from "@maneman/web-kit/client-errors";
 import { keepUpToDate } from "@maneman/web-kit/sw-update";
-import { StrictMode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { carriesLogin, mobileInLink, signInInLink, type LinkedLogin } from "./login/linked-mobile.ts";
 import { ActionTips } from "@maneman/ui/ActionTips";
+import { UndoOut } from "@maneman/ui/icon-actions";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { refuseSecondTaps } from "@maneman/ui/second-tap";
+import { useUndoOut } from "@maneman/ui/undo-out";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import "./styles/global.css";
 
@@ -27,13 +29,20 @@ function takeLinkedLogin(): LinkedLogin {
   return { mobile: mobileInLink(hash), signIn: signInInLink(hash) };
 }
 
+/** Every button waits while an Undo is on its way, but the ways out. */
+function WaitsForUndo({ children }: { readonly children: ReactNode }) {
+  return <UndoOut value={useUndoOut()}>{children}</UndoOut>;
+}
+
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
 const linked = takeLinkedLogin();
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App linked={linked} />
+      <WaitsForUndo>
+        <App linked={linked} />
+      </WaitsForUndo>
       <ActionTips held={false} />
     </ErrorBoundary>
   </StrictMode>,

@@ -331,6 +331,8 @@ export const booking = {
   heldTooOften: "Too many tries this hour. Try again later.",
   creditGone: "Free service visit already used. This visit is charged.",
   close: "Close",
+  /** Asked before a time held and not paid for is closed on. */
+  letGo: { title: "Let this time go?", yes: "Let it go", no: "Keep it" },
 } as const;
 
 /**

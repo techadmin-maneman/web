@@ -3,8 +3,8 @@
 
 import type { PlacesReached } from "../../policy/access.ts";
 import { DECISION_SHOWN_DAYS } from "../../policy/decision-reasons.ts";
-import { newLoginCode } from "../../policy/one-time-code.ts";
-import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { CODE_TTL_MS, newLoginCode } from "../../policy/one-time-code.ts";
+import { auditStatement, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { verifyCode, type Verification } from "../sign-in/login.ts";
 import { createChallenge, type Challenge, type ChallengePurpose } from "../sign-in/one-time-codes.ts";
 import { oweContactUpdate } from "./contact-updates.ts";
@@ -12,7 +12,7 @@ import { notAClientStatements } from "./not-a-client.ts";
 import { signInWithSecond } from "./people.ts";
 import { reachBinding, withinReach } from "./places.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import { failedUniqueOn } from "../../lib/d1-errors.ts";
+import { failedNotNullOn, failedUniqueOn } from "../../lib/d1-errors.ts";
 import { revokeOthersStatement } from "../sign-in/sessions.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
@@ -168,26 +168,100 @@ export async function startNumberChange(
   return { change, codes: { old: await codeFor("old"), new: await codeFor("new") } };
 }
 
+/** The client's change under way, or else the last they withdrew. */
+const openOrWithdrawn = (db: D1Database, personId: string): Promise<string | null> =>
+  db
+    .prepare(
+      `SELECT id FROM number_change_requests WHERE person_id = ?1 AND state IN ('verifying', 'awaiting_ops', 'withdrawn')
+       ORDER BY rowid DESC LIMIT 1`,
+    )
+    .bind(personId)
+    .first<string>("id");
+
 /**
- * The client withdraws the change they have under way, before ops decide it.
- * Audited only when there was one: a second withdrawal finds nothing and
- * records nothing.
+ * The client withdraws the change they have under way, before ops decide it: the one named, or, with none named, whichever
+ * it is. Whether it stands withdrawn, by this or before: not where ops have decided it. Withdrawn from any session but
+ * the one that asked, first or after it, it is final: the row forgets who asked, and nobody can put it back.
  */
 export async function withdrawNumberChange(
   db: D1Database,
-  options: { personId: string; audit: AuditEntry; now: Date },
-): Promise<void> {
-  const open = await openNumberChange(db, options.personId);
-  if (open === null) return;
+  options: { id: string | undefined; personId: string; sessionId: string; audit: AuditEntry; now: Date },
+): Promise<boolean> {
+  const { personId, sessionId, now } = options;
+  const id = options.id ?? (await openOrWithdrawn(db, personId));
+  if (id === null) return true;
+  const isOpen = (of: string, person: string) =>
+    `EXISTS (SELECT 1 FROM number_change_requests
+       WHERE id = ${of} AND person_id = ${person} AND state IN ('verifying', 'awaiting_ops'))`;
+  // The entry first, while the change is still under way.
   await db.batch([
-    auditStatement(db, { ...options.audit, subject: { kind: "number_change", id: open.id } }, options.now),
+    auditStatementWhen(db, { ...options.audit, subject: { kind: "number_change", id } }, now, {
+      sql: isOpen("?10", "?11"),
+      binds: [id, personId],
+    }),
     db
       .prepare(
-        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?2
-         WHERE id = ?1 AND state IN ('verifying', 'awaiting_ops')`,
+        `UPDATE number_change_requests SET state = 'withdrawn', decided_at = ?3
+         WHERE id = ?1 AND ${isOpen("?1", "?2")}`,
       )
-      .bind(open.id, options.now.toISOString()),
+      .bind(id, personId, now.toISOString()),
+    db
+      .prepare(
+        `UPDATE number_change_requests SET session_id = NULL
+         WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn' AND session_id <> ?3`,
+      )
+      .bind(id, personId, sessionId),
   ]);
+  return isWithdrawn(db, id, personId);
+}
+
+/** Whether change `id` is this client's and stands withdrawn. */
+async function isWithdrawn(db: D1Database, id: string, personId: string): Promise<boolean> {
+  const found = await db
+    .prepare("SELECT 1 AS found FROM number_change_requests WHERE id = ?1 AND person_id = ?2 AND state = 'withdrawn'")
+    .bind(id, personId)
+    .first<number>("found");
+  return found !== null;
+}
+
+/**
+ * Whether change `id` is one `person` asked for and withdrew in this very `session`, with none asked for since, that can
+ * go on: both numbers proven and withdrawn after `since`, or its codes still good, begun after it. Another device signed
+ * in to the account may not bring back what the client stopped. Rows are kept in the order they were asked.
+ */
+const backInReach = (id: string, person: string, since: string, session: string) =>
+  `EXISTS (SELECT 1 FROM number_change_requests r WHERE r.id = ${id} AND r.person_id = ${person} AND r.state = 'withdrawn'
+     AND r.session_id = ${session}
+     AND ((r.old_verified_at IS NOT NULL AND r.new_verified_at IS NOT NULL AND r.decided_at > ${since}) OR r.created_at > ${since})
+     AND NOT EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = r.person_id AND n.rowid > r.rowid))`;
+
+/**
+ * The client's own change, withdrawn, under way again where it was. Refused where they had not withdrawn it (not_found),
+ * or have begun another since, asked for it or withdrew it on another device, withdrew it too long ago, or its codes have
+ * run out (not_changeable).
+ */
+export async function restoreNumberChange(
+  db: D1Database,
+  options: { id: string; personId: string; sessionId: string; audit: AuditEntry; now: Date },
+): Promise<"restored" | "not_found" | "not_changeable"> {
+  const { id, personId, sessionId, now } = options;
+  const since = new Date(now.getTime() - CODE_TTL_MS).toISOString();
+  // The entry first, while the change still stands withdrawn: a second try finds it under way and writes neither.
+  const [, restored] = await db.batch([
+    auditStatementWhen(db, { ...options.audit, subject: { kind: "number_change", id } }, now, {
+      sql: backInReach("?10", "?11", "?12", "?13"),
+      binds: [id, personId, since, sessionId],
+    }),
+    db
+      .prepare(
+        `UPDATE number_change_requests SET decided_at = NULL, state =
+           CASE WHEN old_verified_at IS NOT NULL AND new_verified_at IS NOT NULL THEN 'awaiting_ops' ELSE 'verifying' END
+         WHERE id = ?1 AND ${backInReach("?1", "?2", "?3", "?4")}`,
+      )
+      .bind(id, personId, since, sessionId),
+  ]);
+  if (restored?.meta.changes === 1) return "restored";
+  return (await isWithdrawn(db, id, personId)) ? "not_changeable" : "not_found";
 }
 
 /**
@@ -288,7 +362,7 @@ type Decision = "confirm" | "reject";
  * referral fraud rules compare (src/domain/referrals/referral-grants.ts). It signs out
  * every session of theirs but the one that asked, so a phone that went with the
  * old number is signed in no longer. Only a change waiting for ops can be
- * decided. The caller sends a confirmed number on to the client's Books
+ * decided: one withdrawn or replaced as they decide leaves nothing of the decision written. The caller sends a confirmed number on to the client's Books
  * customer and the CRM lead.
  *
  * A second number of another client's (docs/decisions/0397-merging-two-clients.md) is in use as their own is.
@@ -318,17 +392,16 @@ export async function decideNumberChange(
   const at = options.now.toISOString();
   const decide = db
     .prepare(
-      `UPDATE number_change_requests SET state = ?2, decided_at = ?3, decided_by = ?4, reason = ?5
-       WHERE id = ?1 AND state = 'awaiting_ops'`,
+      // One no longer waiting is left with no state, which fails the batch whole.
+      `UPDATE number_change_requests SET state = CASE WHEN state = 'awaiting_ops' THEN ?2 END, decided_at = ?3,
+         decided_by = ?4, reason = ?5
+       WHERE id = ?1`,
     )
     .bind(change.id, options.decision === "confirm" ? "confirmed" : "rejected", at, options.staff, options.reason);
   // The decision's audit entry goes in the same batch as the decision (src/domain/platform/audit.ts).
   const audit = auditStatement(db, options.audit, options.now);
   const decided = { personId: change.personId };
-  if (options.decision === "reject") {
-    await db.batch([decide, audit]);
-    return decided;
-  }
+  if (options.decision === "reject") return (await notWritten(db, [decide, audit])) ?? decided;
 
   const holder = await db
     .prepare(
@@ -342,8 +415,8 @@ export async function decideNumberChange(
   const client = { kind: "client", id: change.personId } as const;
   const released = holder === null ? [] : releaseNumber(db, holder, options);
   const decision = holder === null ? audit : auditStatement(db, releasedIn(options.audit, holder.id), options.now);
-  try {
-    await db.batch([
+  return (
+    (await notWritten(db, [
       ...released,
       decide,
       // Read before the next statements move the person off the one, and make the other second no more.
@@ -367,13 +440,23 @@ export async function decideNumberChange(
         .bind(change.personId, change.newMobileE164),
       revokeOthersStatement(db, client, change.sessionId, options.now),
       decision,
-    ]);
+    ])) ?? decided
+  );
+}
+
+/** The decision written whole, or why none of it was: withdrawn, or its number taken, since either was read. */
+async function notWritten(
+  db: D1Database,
+  statements: D1PreparedStatement[],
+): Promise<"not_waiting" | "number_in_use" | null> {
+  try {
+    await db.batch(statements);
+    return null;
   } catch (error) {
-    // Someone took the number between the check and the batch: the batch wrote nothing.
+    if (failedNotNullOn(error, "number_change_requests.state")) return "not_waiting";
     if (failedUniqueOn(error, "people")) return "number_in_use";
     throw error;
   }
-  return decided;
 }
 
 /** Whoever else the number asked for is a number of. */

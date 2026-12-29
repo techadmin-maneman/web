@@ -288,6 +288,22 @@ describe("a keyed write", () => {
     expect([await undo, await isNew(), await isNew(), sent.length]).toEqual([true, true, false, 6]);
   });
 
+  it("waits for one that puts a value back, but for a call sent ahead, as an SOS is", async () => {
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+      sent.push(typeof init.body === "string" ? init.body : "");
+      return sent.length === 1 ? new Promise(() => undefined) : Promise.resolve(new Response("{}", { status: 200 }));
+    });
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ turns: back });
+    const call = (mobile: string, ahead?: true) => api.post("/api/auth/otp", { body: { mobile }, ahead });
+    void back.anew(() => call("9810000001"));
+    void call("9810000002");
+    await call("9810000003", true);
+    expect(sent.map((body) => body.includes("9810000002"))).toEqual([false, false]);
+    expect(sent[1]).toContain("9810000003");
+  });
+
   it("waits for one that puts a value back to be answered, which its own second does not, nor a call that only looks", async () => {
     const sent: string[] = [];
     const answers: (() => void)[] = [];

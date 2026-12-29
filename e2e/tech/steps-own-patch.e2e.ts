@@ -54,6 +54,15 @@ const tasks = (page: Page) => page.getByText(/^Task \d+\sof \d+$/);
 const sheetOf = (page: Page) => page.getByRole("dialog", { name: copy.title });
 const closeOf = (page: Page) => sheetOf(page).getByRole("button", { name: copy.close.prepaid });
 
+/** The refund's own question, over the sheet. */
+const yes = (page: Page) => sheetOf(page).last().getByRole("button", { name: copy.close.prepaid });
+
+/** Closes the visit from the sheet, and says yes to the refund. */
+async function closeIt(page: Page): Promise<void> {
+  await closeOf(page).click();
+  await yes(page).click();
+}
+
 async function takeIt(page: Page): Promise<void> {
   await sheetOf(page).getByRole("button", { name: copy.take, exact: true }).click();
   const camera = page.getByRole("dialog", { name: copy.camera.title });
@@ -140,7 +149,7 @@ test.describe("waiting for the client to accept", () => {
     const fake = await onTheService(page, ASKED);
     await page.getByRole("button", { name: copy.action }).click();
     await takeIt(page);
-    await closeOf(page).click();
+    await closeIt(page);
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
     await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
   });
@@ -167,6 +176,13 @@ test.describe("a patch that can’t be serviced", () => {
     await takeIt(page);
     await expect(sheetOf(page).getByText(copy.photoFirst)).toHaveCount(0);
     await closeOf(page).click();
+    const question = sheetOf(page).last();
+    await expect(question).toContainText(copy.body.prepaid);
+    expect(await axeViolations(page)).toEqual([]);
+    await question.getByRole("button", { name: steps.cancel, exact: true }).click();
+    await expect(sheetOf(page)).toHaveCount(1);
+    expect(writesTo(fake, "outcome")).toEqual([]);
+    await closeIt(page);
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
     await expect(page.getByText(closeOut.givenBack.prepaid, { exact: true })).toBeVisible();
     await expect
@@ -201,8 +217,12 @@ test.describe("a patch that can’t be serviced", () => {
       spot,
     );
     expect(under).toBe(true);
-    // Another tap, now the sheet can be read, is the one that closes the visit.
+    // Another tap, now the sheet can be read, asks; and only its own answer closes the visit.
     await page.mouse.click(...spot);
+    await expect(sheetOf(page)).toHaveCount(2);
+    await page.waitForTimeout(600);
+    expect(writesTo(fake, "outcome")).toEqual([]);
+    await yes(page).click();
     await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
   });
 
@@ -217,6 +237,11 @@ test.describe("a patch that can’t be serviced", () => {
       await expect(sheetOf(page).locator("p")).toHaveText([...back, copy.photoFirst]);
       await takeIt(page);
       await sheetOf(page).getByRole("button", { name: copy.close[badge] }).click();
+      // What they get back is asked first; free, there is nothing to ask.
+      if (badge === "credit") {
+        await expect(sheetOf(page).last()).toContainText(copy.body.credit);
+        await sheetOf(page).last().getByRole("button", { name: copy.close[badge] }).click();
+      }
       await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
       const payment = page.getByText(closeOut.paymentRow, { exact: true });
       const givenBack = closeOut.givenBack[badge];
@@ -303,7 +328,7 @@ test.describe("a close whose photograph the API would not take", () => {
     fake.refusedPhoto = "after-hair";
     await page.getByRole("button", { name: copy.action }).click();
     await takeIt(page);
-    await closeOf(page).click();
+    await closeIt(page);
     await page.getByRole("link", { name: changed.open }).click();
     // Its photograph goes with the close: one thing to put right, and no set of five half taken.
     await expect(page.getByText(queue.states.failed)).toHaveCount(1);
@@ -322,7 +347,7 @@ test.describe("a close whose photograph the API would not take", () => {
     await takeIt(page);
     // Said of the photograph before, never of this one.
     await expect(sheetOf(page).getByText(REFUSED)).toHaveCount(0);
-    await closeOf(page).click();
+    await closeIt(page);
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
     await expect.poll(() => writesTo(fake, "outcome").length).toBe(1);
   });
@@ -383,7 +408,7 @@ for (const recorded of [false, true]) {
     });
     await page.getByRole("button", { name: copy.action }).click();
     await takeIt(page);
-    await closeOf(page).click();
+    await closeIt(page);
     await expect.poll(() => sent.length).toBe(1);
     // A day on the phone, and it stops.
     await page.clock.fastForward(25 * 60 * 60_000);
@@ -415,7 +440,7 @@ for (const recorded of [false, true]) {
         if (document.body.textContent.includes(words)) document.documentElement.dataset.asked = "again";
       }).observe(document.body, { subtree: true, childList: true, characterData: true });
     }, copy.notTaken);
-    await closeOf(page).click();
+    await closeIt(page);
     await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.not_serviced })).toBeVisible();
     await expect(page.locator("html")).not.toHaveAttribute("data-asked");
     await expect.poll(() => writesTo(fake, "outcome").map((write) => write.eventId)).toEqual([sent[0]]);

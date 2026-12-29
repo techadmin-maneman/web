@@ -22,6 +22,7 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from "react";
+import type { Act } from "./asks.ts";
 import { Button } from "./Button.tsx";
 import { Field, TextInput } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
@@ -42,6 +43,8 @@ export interface Change {
 }
 
 export interface QuestionProps {
+  /** Which act this asks of (./asks.ts); the console's do not all say yet. */
+  readonly act?: Act | undefined;
   /** The act and its object: "Refund Rs. 2,000". */
   readonly yes: string;
   /** The act with a question mark, where none is given. */

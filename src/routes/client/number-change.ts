@@ -1,10 +1,11 @@
 // A number change (./profile.ts): a code to each number, one number's code checked, and the change withdrawn before
-// ops decide. Each step is audited as it is made; the change itself comes with ops' decision
+// ops decide, or put back after. Each step is audited as it is made; the change itself comes with ops' decision
 // (src/routes/ops/profile.ts).
 
 import { z } from "@hono/zod-openapi";
 import {
   openNumberChange,
+  restoreNumberChange,
   startNumberChange,
   verifyNumberChange,
   withdrawNumberChange,
@@ -53,8 +54,39 @@ const numberChangeRoute = clientRoute({
 const numberChangeWithdrawRoute = clientRoute({
   method: "delete",
   path: "/api/number-change",
-  summary: "Withdraw the number change under way, before ops decide it. With none under way, nothing happens",
-  responses: { 204: { description: "Withdrawn, or there was none" }, ...signedIn },
+  summary: "Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens",
+  request: {
+    query: z
+      .object({
+        request_id: z.uuid().optional().openapi({ description: "The change shown, so no other is withdrawn." }),
+      })
+      .strict(),
+  },
+  responses: {
+    204: { description: "Withdrawn, or none was named and there was none" },
+    409: errorResponse("not_changeable: ops have decided the change named, or it is not theirs"),
+    ...signedIn,
+  },
+});
+
+const numberChangeRestoreRoute = clientRoute({
+  method: "post",
+  path: "/api/number-change/restore",
+  summary: "Put back the number change withdrawn, where it was",
+  request: {
+    body: {
+      required: true,
+      ...json(z.object({ request_id: z.uuid() }).strict().openapi("NumberChangeRestore")),
+    },
+  },
+  responses: {
+    204: { description: "Under way again" },
+    404: errorResponse("not_found: no change of theirs that they withdrew"),
+    409: errorResponse(
+      "not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out",
+    ),
+    ...signedIn,
+  },
 });
 
 const numberChangeVerifyRoute = clientRoute({
@@ -81,6 +113,29 @@ const numberChangeVerifyRoute = clientRoute({
     ...signedIn,
   },
 });
+
+/** Withdrawing the change under way, and putting it back. */
+function registerWithdrawing(app: App): void {
+  app.openapi(numberChangeWithdrawRoute, async (c) => {
+    const { subjectId: personId, id: sessionId } = clientOf(c);
+    const isWithdrawn = await withdrawNumberChange(c.env.DB, {
+      ...{ id: c.req.valid("query").request_id, personId, sessionId },
+      audit: clientAudit(personId, c.var.requestId, { action: "number_change.withdraw" }),
+      now: c.var.deps.now(),
+    });
+    return isWithdrawn ? c.body(null, 204) : refuse(c, "not_changeable");
+  });
+
+  app.openapi(numberChangeRestoreRoute, async (c) => {
+    const { subjectId: personId, id: sessionId } = clientOf(c);
+    const restored = await restoreNumberChange(c.env.DB, {
+      ...{ id: c.req.valid("json").request_id, personId, sessionId },
+      audit: clientAudit(personId, c.var.requestId, { action: "number_change.restore" }),
+      now: c.var.deps.now(),
+    });
+    return restored === "restored" ? c.body(null, 204) : refuse(c, restored);
+  });
+}
 
 export function registerClientNumberChange(app: App): void {
   app.openapi(numberChangeRoute, async (c) => {
@@ -131,19 +186,11 @@ export function registerClientNumberChange(app: App): void {
     return c.json({ request_id: started.change.id, expires_in_s: expiresIn }, 202);
   });
 
-  app.openapi(numberChangeWithdrawRoute, async (c) => {
-    const personId = clientOf(c).subjectId;
-    await withdrawNumberChange(c.env.DB, {
-      personId,
-      audit: clientAudit(personId, c.var.requestId, { action: "number_change.withdraw" }),
-      now: c.var.deps.now(),
-    });
-    return c.body(null, 204);
-  });
+  registerWithdrawing(app);
 
   app.openapi(numberChangeVerifyRoute, async (c) => {
     const { deps, config } = c.var;
-    const personId = clientOf(c).subjectId;
+    const { subjectId: personId, id: sessionId } = clientOf(c);
     const { request_id: id, number, code } = c.req.valid("json");
     const change = await openNumberChange(c.env.DB, personId);
     if (change?.id !== id) return refuse(c, "code_expired");
@@ -162,6 +209,6 @@ export function registerClientNumberChange(app: App): void {
     if (contact !== null)
       await keepNumberProved(c.env.DB, { mobile: contact.mobileE164, now: deps.now(), log: c.var.log });
     const attemptsLeft = result.verification.outcome === "mismatch" ? result.verification.attemptsLeft : null;
-    return c.json({ ...numberChangeBody(result.change), attempts_left: attemptsLeft }, 200);
+    return c.json({ ...numberChangeBody(result.change, sessionId), attempts_left: attemptsLeft }, 200);
   });
 }

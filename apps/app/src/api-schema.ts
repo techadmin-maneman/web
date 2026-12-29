@@ -1818,22 +1818,43 @@ export interface paths {
                 };
             };
         };
-        /** Withdraw the number change under way, before ops decide it. With none under way, nothing happens */
+        /** Withdraw the number change under way, before ops decide it. With none named or under way, nothing happens */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The change shown, so no other is withdrawn. */
+                    request_id?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Withdrawn, or there was none */
+                /** @description Withdrawn, or none was named and there was none */
                 204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
                 };
                 /** @description session_required */
                 401: {
@@ -1853,8 +1874,136 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: ops have decided the change named, or it is not theirs */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/number-change/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put back the number change withdrawn, where it was */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NumberChangeRestore"];
+                };
+            };
+            responses: {
+                /** @description Under way again */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no change of theirs that they withdrew */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: another was begun since, another device asked for it or withdrew it, or its time has run out */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1898,6 +2047,8 @@ export interface paths {
                             new_mobile: string;
                             old_verified: boolean;
                             new_verified: boolean;
+                            /** @description Whether this device asked: it alone may put the change back. */
+                            asked_here: boolean;
                             attempts_left: number | null;
                         };
                     };
@@ -8109,6 +8260,8 @@ export interface components {
             new_mobile: string;
             old_verified: boolean;
             new_verified: boolean;
+            /** @description Whether this device asked: it alone may put the change back. */
+            asked_here: boolean;
         };
         AddressSuggestions: {
             suggestions: {
@@ -8163,6 +8316,10 @@ export interface components {
         };
         NumberChangeStart: {
             new_mobile: string;
+        };
+        NumberChangeRestore: {
+            /** Format: uuid */
+            request_id: string;
         };
         NumberChangeVerify: {
             /** Format: uuid */

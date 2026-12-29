@@ -42,6 +42,7 @@ export const ROUTES: readonly TechRoute[] = [
   { method: "POST", path: "/tech/kit/deliveries/{id}/receive" },
   { method: "POST", path: "/tech/kit/requests" },
   { method: "POST", path: "/tech/kit/requests/{id}/cancel" },
+  { method: "POST", path: "/tech/kit/requests/{id}/restore" },
   { method: "POST", path: "/tech/kit/tools/check" },
 ];
 

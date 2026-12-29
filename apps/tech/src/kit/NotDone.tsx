@@ -14,12 +14,21 @@ export interface Problem {
   readonly requestId: string | null;
 }
 
+const Reference = ({ requestId }: { readonly requestId: string | null }) =>
+  requestId !== null && <ErrorRef requestId={requestId} words={reference} />;
+
+/** The same said in the question that asked (packages/ui/ConfirmSheet.tsx). */
+export const inQuestion = (problem: Problem | null) => ({
+  refused: problem?.words,
+  settle: <Reference requestId={problem?.requestId ?? null} />,
+});
+
 export function NotDone({ problem }: { readonly problem: Problem | null }) {
   if (problem === null) return null;
   return (
     <div role="alert">
       <p className={typeLook("secondary", styles.problem)}>{problem.words}</p>
-      {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
+      <Reference requestId={problem.requestId} />
     </div>
   );
 }

@@ -1,12 +1,14 @@
 // The account's change of mobile number: both numbers proved by a code each, then ops decide, each state in the
 // same card.
 
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Field } from "@maneman/ui/Field";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
+import { say, type Undo } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { mobileDigits } from "@maneman/web-kit/mobile";
@@ -51,22 +53,54 @@ function Decided({ decided }: { decided: NonNullable<Profile["number_change_deci
   );
 }
 
-/** Until ops decide it, the client can take the change back; why it could not be is said beside its own button. */
+/**
+ * Puts back the change taken back. One tried again may have landed the first time, and is refused then: it is put back
+ * where the change under way now is that same one. With no answer at all, it is tried again.
+ */
+const putBack =
+  (id: string): Undo =>
+  async () => {
+    const answer = await api.restoreNumberChange(id);
+    if (answer.ok) return null;
+    if (answer.status === 409) return copy.tooLate;
+    const now = await api.profile();
+    if (now.ok && now.body.number_change?.request_id === id) return null;
+    return now.ok && answer.status === 404 ? copy.tooLate : { words: copy.failed, undo: putBack(id) };
+  };
+
+/**
+ * Until ops decide it, the client can take the change back; why it could not be is said beside its own button. The device
+ * that asked for it takes it back at once, with Undo. On any other it cannot be put back, so it is asked first.
+ */
 function Withdrawal(props: {
+  change: NumberChange;
   busy: boolean;
   /** The codes are on their way, and this waits for them. */
   checking: boolean;
   once: (work: () => Promise<void>) => Promise<void>;
   onChanged: () => void;
 }) {
-  const { busy, checking, once, onChanged } = props;
+  const { change, busy, checking, once, onChanged } = props;
+  const id = change.request_id;
   const [problem, setProblem] = useState<string | null>(null);
-  const withdraw = () =>
-    once(async () => {
-      const answer = await api.withdrawNumberChange();
-      setProblem(answer.ok ? null : copy.failed);
-      if (answer.ok) onChanged();
-    });
+  const [isAsking, setIsAsking] = useState(false);
+  const withdraw = async () => {
+    const answer = await api.withdrawNumberChange(id);
+    // Ops decided it first: the card says what, once read again.
+    const isDecided = !answer.ok && answer.status === 409;
+    if (!answer.ok && !isDecided) return copy.failed;
+    setIsAsking(false);
+    onChanged();
+    if (answer.ok) say(change.asked_here ? { words: copy.withdrawn, undo: putBack(id) } : { words: copy.withdrawn });
+    return null;
+  };
+  const press = () => {
+    if (change.asked_here)
+      void once(async () => {
+        setProblem(await withdraw());
+      });
+    else setIsAsking(true);
+  };
   return (
     <>
       {problem !== null && (
@@ -81,10 +115,22 @@ function Withdrawal(props: {
         className={styles.withdraw}
         busy={busy && !checking}
         settling={checking}
-        onClick={() => void withdraw()}
+        onClick={press}
       >
         {copy.withdraw}
       </Button>
+      {isAsking && (
+        <ConfirmSheet
+          act="number-change.withdraw"
+          yes={copy.withdraw}
+          no={copy.keep}
+          tone="danger"
+          onYes={withdraw}
+          onNo={() => {
+            setIsAsking(false);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -279,7 +325,9 @@ export function NumberChangeCard({
       onChanged();
     });
 
-  const withdrawal = <Withdrawal busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />;
+  const withdrawal = change !== null && (
+    <Withdrawal change={change} busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />
+  );
 
   return (
     <section className={styles.card} aria-labelledby="change">

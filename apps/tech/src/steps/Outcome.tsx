@@ -25,6 +25,7 @@ import { OptionsList } from "./OptionsList.tsx";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
+import { linkNote, useAskedFirst } from "./sends-link.tsx";
 import { stoppedOf } from "./stopped.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
@@ -58,13 +59,6 @@ function stillToChoose(
 /** The code already on the one visit, in place of the box to type one in. */
 function codeSaid(code: NonNullable<Job["discount_code"]>): string {
   return code.given_by === "technician" ? oneVisit.code.applied(code.code) : oneVisit.code.appliedAtBooking(code.code);
-}
-
-/** The payment link's line: for the product the client chose, by name, or in general where the phone has no choice. */
-function linkNote(job: Job, chosen: Extract<ClientChoice, { product: string }> | null): string {
-  if (chosen === null) return oneVisit.closeNote;
-  const product = job.products.find((one) => one.tier === chosen.product);
-  return oneVisit.linkFor(theirs(product?.name ?? oneVisit.chosenProduct));
 }
 
 /** Whether a one visit's client booked the fit for another day, which closes it with nothing to pay now. */
@@ -233,12 +227,16 @@ function GoingAhead(props: { answer: boolean | null; pickedName: string | null; 
   );
 }
 
-/** What the close is: one closing a one visit, a fit the client declined, and whether Done asks why not. */
+/**
+ * What the close is: one closing a one visit, a fit the client declined, whether Done asks why not, and whether it sends
+ * the client their payment link.
+ */
 function closeShape(job: Job, choice: Choice, clientChoice: ClientChoice | null) {
   const closesOneVisit = job.one_visit && choice === "done";
   const declined = clientChoice !== null && "declined" in clientChoice;
   const asksWhy = job.lost_reasons.length > 0 && choice === "done" && (!job.one_visit || declined);
-  return { closesOneVisit, declined, asksWhy };
+  const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
+  return { closesOneVisit, declined, asksWhy, sendsLink };
 }
 
 /**
@@ -288,13 +286,13 @@ function Choosing({
   // A consultation closes done: what it asks is whether the client goes ahead.
   const consultation = job.type === "consultation" && !job.one_visit;
   const [choice, setChoice] = useState<Choice>(consultation ? "done" : (sent?.choice ?? null));
-  const [reason, setReason] = useState<PartialReason["id"] | null>(sent?.reason ?? null);
+  const [reason, setReason] = useState<PartialReason["id"] | null>(consultation ? null : (sent?.reason ?? null));
   const [codeChecking, setCodeChecking] = useState(false);
   const [goingAhead, setGoingAhead] = useState<boolean | null>(null);
   const [lost, setLost] = useState<string | null>(null);
   const [patch, setPatch, patchToSend] = usePatchPicked(job, sent?.patch ?? null);
 
-  const { closesOneVisit, declined, asksWhy } = closeShape(job, choice, clientChoice);
+  const { closesOneVisit, declined, asksWhy, sendsLink } = closeShape(job, choice, clientChoice);
   const notGoingAhead = asksWhy && (declined || goingAhead === false);
   // Whoever leaves without one of ours is asked what they wear.
   const notes = useCloseNotes(job, refused, sent, notGoingAhead ? patchToSend : null);
@@ -305,8 +303,9 @@ function Choosing({
   const unanswered = asksWhy && !job.one_visit && goingAhead === null;
   const ready = readyToClose({ choice, reason, codeChecking, signOffWaits, unanswered, mustSayWhy, lost, patchWaits });
   const waits = { unanswered, signOffWaits, whyWaits: mustSayWhy && lost === null, wearsUnsaid: patch.wears === null };
-  // The words follow the choice: a one visit closed as done sends the client its payment link.
-  const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
+  const partial = reason === null ? null : ({ outcome: "partial", reason } as const);
+  const body = partial ?? doneOf(asksWhy, notGoingAhead, lost, clientChoice);
+  const [finish, question] = useAskedFirst({ job, clientChoice, sendsLink, onFinish });
   return (
     <StepFrame
       job={job}
@@ -315,11 +314,7 @@ function Choosing({
       {...notes.held(ready, stillToChoose(choice, waits))}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
-      onAction={() =>
-        choice === "partial" && reason !== null
-          ? onFinish(notes.add({ outcome: "partial", reason }))
-          : onFinish(notes.add(doneOf(asksWhy, notGoingAhead, lost, clientChoice)))
-      }
+      onAction={() => finish(notes.add(body))}
     >
       {!consultation && (
         <Result
@@ -349,6 +344,7 @@ function Choosing({
       {notes.nextService}
       {!consultation && <Summary job={job} />}
       {notes.fields}
+      {question}
     </StepFrame>
   );
 }

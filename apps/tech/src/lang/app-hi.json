@@ -501,7 +501,9 @@
     "Requested": "मँगवाया",
     "On its way": "रास्ते में",
     "Cancel request": "रिक्वेस्ट रद्द करें",
-    "Request cancelled.": "रिक्वेस्ट रद्द हुई।",
+    "Request cancelled": "रिक्वेस्ट रद्द की गई",
+    "Photo removed": "फ़ोटो हटाई गई",
+    "Send link and close?": "लिंक भेजकर बंद करें?",
     "Kit arriving": "किट आ रही है",
     "Items arriving": "आइटम आ रहे हैं",
     "Not received": "नहीं मिला",
@@ -567,6 +569,9 @@
     "Out · hand back the expired stock": "खत्म · एक्सपायर हुआ सामान लौटाएँ"
   },
   "templates": {
+    "Hand back {n} items?": "{n} आइटम लौटाएँ?",
+    "Hand back {n} of {item}?": "{n} {item} लौटाएँ?",
+    "Report {n} missing?": "{n} नहीं मिल रहे। रिपोर्ट करें?",
     "Between {first} and {last}": "{first} से {last} के बीच",
     "Running over · finish by {finishBy}": "देर हो रही है · {finishBy} तक पूरा करें",
     "{who} doesn’t take WhatsApp updates.": "{who} WhatsApp पर अपडेट नहीं लेते।",

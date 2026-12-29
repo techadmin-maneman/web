@@ -11,7 +11,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
-import { anglesOnPhone, heldOnPhone } from "./on-phone.ts";
+import { anglesOnPhone, closedOnPhone, heldOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { shots } from "./steps-fixtures.ts";
 
@@ -110,6 +110,35 @@ test("Retake drops the last frame from the phone", async ({ page }) => {
 
   await page.getByRole("button", { name: techCopy.capture.retake }).click();
   await expect(page.getByText(shots(0), { exact: true })).toBeVisible();
+  expect((await heldOnPhone(page)).frames).toBe(0);
+});
+
+test("Undo puts a photograph taken off back, with no signal, and nothing says a screen did not load", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.goto(BEFORE);
+  const capture = page.getByRole("button", { name: techCopy.capture.take });
+  await expect(capture).toBeEnabled();
+  await capture.click();
+  await expect(page.getByText(shots(1), { exact: true })).toBeVisible();
+
+  fake.online = false;
+  await page.getByRole("button", { name: techCopy.capture.retake }).click();
+  const message = page.locator("[data-messages]");
+  await expect(message).toContainText(techCopy.capture.removed);
+  await message.getByRole("button", { name: techCopy.kit.arriving.undo }).click();
+  await expect(page.getByText(shots(1), { exact: true })).toBeVisible();
+  await expect(page.locator("li img")).toHaveCount(1);
+  await expect(message).toBeEmpty();
+  expect((await heldOnPhone(page)).frames).toBe(1);
+
+  // Closed on the phone while the message stood: the photograph stays off it, and the message says why.
+  await page.getByRole("button", { name: techCopy.capture.retake }).click();
+  await expect(message).toContainText(techCopy.capture.removed);
+  await closedOnPhone(page);
+  await message.getByRole("button", { name: techCopy.kit.arriving.undo }).click();
+  await expect(message).toContainText(techCopy.job.changed.title);
   expect((await heldOnPhone(page)).frames).toBe(0);
 });
 

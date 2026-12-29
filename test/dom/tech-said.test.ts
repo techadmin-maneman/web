@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { answered } from "./render-hook.ts";
 
-const PART = "../../packages/ui/Messages.tsx";
+const PART = "../../apps/tech/src/frame/said-parts.ts";
 
 let page: HTMLElement;
 let root: Root;
@@ -51,6 +51,34 @@ it("draws what was said before they were here", async () => {
   });
 });
 
+it("puts back what a message offers to, in one press", async () => {
+  const say = await opened();
+  let undone = 0;
+  act(() => {
+    say({
+      words: "Request cancelled",
+      undo: () => {
+        undone += 1;
+        return Promise.resolve(null);
+      },
+    });
+  });
+  const undo = () => document.querySelector<HTMLButtonElement>("[data-messages] button");
+  await vi.waitFor(async () => {
+    await answered();
+    expect(undo()?.textContent).toBe("Undo");
+  });
+  await act(async () => {
+    undo()?.click();
+    await answered();
+  });
+  expect(undone).toBe(1);
+  await vi.waitFor(async () => {
+    await answered();
+    expect(document.body.textContent).not.toContain("Request cancelled");
+  });
+});
+
 it("leaves the screen as it is where they cannot be fetched and nothing is said, and asks again once something is", async () => {
   let asked = 0;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -59,7 +87,7 @@ it("leaves the screen as it is where they cannot be fetched and nothing is said,
   vi.doMock(PART, () => {
     asked += 1;
     if (asked === 1) throw new Error("no signal");
-    return { Messages: () => "drawn" };
+    return { messagesWith: () => () => "drawn" };
   });
   const say = await opened();
   await vi.waitFor(() => {

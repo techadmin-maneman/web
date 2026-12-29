@@ -5,6 +5,7 @@
 // a minute until it has. Each ask starts afresh: Home keys the panel by the ask.
 
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { during } from "@maneman/web-kit/mid-act";
 import { rupees } from "@maneman/web-kit/money";
@@ -108,16 +109,15 @@ function Answer({ answered, technician }: { answered: Answered; technician: stri
   );
 }
 
-/** Approve and pay, through Checkout where there is anything to pay, and Not this one: one at a time. */
+/** Approve and pay, through Checkout where there is anything to pay, and Not this one, once its question is answered. */
 function useAnswers(visitId: string) {
   const { refresh } = useSession();
   const [busy, once] = useOneAtATime();
-  const [tapped, setTapped] = useState<"approve" | "not_this_one">("approve");
   const [failed, setFailed] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
   const [answered, setAnswered] = useState<Answered | null>(null);
   useReadWhilePaying(answered === "paid");
   const askAndPay = async () => {
-    setTapped("approve");
     setFailed(false);
     const answer = await api.payForFit(visitId);
     if (!answer.ok) {
@@ -139,17 +139,18 @@ function useAnswers(visitId: string) {
     setFailed(outcome === "failed");
   };
   const approve = () => once(() => during("paying", askAndPay));
-  const notThisOne = () =>
-    once(async () => {
-      setTapped("not_this_one");
-      setFailed(false);
-      const answer = await api.fitNotThisOne(visitId);
-      setFailed(!answer.ok);
-      if (!answer.ok) return;
-      setAnswered("sent");
-      refresh();
-    });
-  return { busy, tapped, failed, answered, approve, notThisOne };
+  /** Refused, the visit may have moved on: Home says how it stands. */
+  const notThisOne = async () => {
+    const answer = await api.fitNotThisOne(visitId);
+    if (answer.ok) setAnswered("sent");
+    refresh();
+    return answer.ok ? null : copy.failed;
+  };
+  const ask = (asks: boolean) => {
+    setFailed(false);
+    setIsAsking(asks);
+  };
+  return { busy, failed, answered, approve, isAsking, ask, notThisOne };
 }
 
 /**
@@ -177,7 +178,7 @@ function Parts({ parts, addOns }: { parts: PriceParts; addOns: Approval["add_ons
 /** Asked: the code, Approve and pay, and Not this one; then what came of the answer. */
 function Asked({ visit, approval, technician }: { visit: VisitSummary; approval: Approval; technician: string }) {
   const { refresh } = useSession();
-  const { busy, tapped, failed, answered, approve, notThisOne } = useAnswers(visit.id);
+  const { busy, failed, answered, approve, isAsking, ask, notThisOne } = useAnswers(visit.id);
   const [codeSending, setCodeSending] = useState(false);
   const [shown, show] = useShown(approval);
   // Home keys the panel by the ask, so each ask's quote is opened once.
@@ -188,9 +189,6 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   const price = shown.price;
   // What Approve and pay charges: the price less the paid advance, as the order is made.
   const due = price === null ? 0 : Math.max(0, price.amount - (shown.advance ?? 0));
-  const held = busy || codeSending;
-  // The one tapped is drawn working and the other does nothing meanwhile, so the client sees which is under way.
-  const working = (answer: typeof tapped) => busy && tapped === answer;
   return (
     <div className={styles.panel} data-ground="card">
       {price !== null && (
@@ -213,8 +211,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         <Button
           variant="primary"
           size="action"
-          settling={held && !working("approve")}
-          busy={working("approve")}
+          settling={codeSending && !busy}
+          busy={busy}
           onClick={() => void approve()}
         >
           {due === 0 ? copy.approve : copy.pay(rupees(due))}
@@ -224,12 +222,24 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       <Button
         variant="secondary"
         size="control"
-        settling={held && !working("not_this_one")}
-        busy={working("not_this_one")}
-        onClick={() => void notThisOne()}
+        settling={busy || codeSending}
+        onClick={() => {
+          ask(true);
+        }}
       >
         {copy.notThisOne}
       </Button>
+      {isAsking && (
+        <ConfirmSheet
+          act="fit.not-this-one"
+          yes={copy.notThisOne}
+          body={copy.sent(technician)}
+          onYes={notThisOne}
+          onNo={() => {
+            ask(false);
+          }}
+        />
+      )}
       {failed && (
         <p className={typeLook("secondary", styles.problem)} role="alert">
           {copy.failed}

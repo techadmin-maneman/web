@@ -1,8 +1,9 @@
 // The items the technician asked ops for, until ops send them or decline (docs/decisions/0378-tools-and-kits.md), and
-// the way to take the request back.
+// the way to take the request back, with Undo.
 
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Button } from "@maneman/ui/Button";
+import { say, type Undo } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { skusFor, skusOf } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -23,11 +24,27 @@ const copy = kitCopy.requested;
 const askedAt = (at: string, today: string): string =>
   indiaDate(at) === today ? copy.today(clock(at)) : sayNow(stamp(at));
 
+/**
+ * Puts back the request taken back. One tried again may have landed the first time, and is refused then: it is put back
+ * where the request open now is that same one. With no answer at all, it is tried again.
+ */
+const putBack =
+  (id: string): Undo =>
+  async () => {
+    const answer = await api.restoreRequest(id);
+    if (answer.ok) return null;
+    if (answer.status === 409) return kitCopy.request.changed;
+    const kit = await api.kit();
+    if (kit.ok && kit.body.asked?.id === id) return null;
+    return kit.ok && answer.status === 404 ? kitCopy.request.changed : { words: kitCopy.notDone, undo: putBack(id) };
+  };
+
 export function Requested(props: {
   readonly asked: NonNullable<Kit["asked"]>;
   readonly today: string;
   readonly offline: boolean;
-  readonly onCancelled: (kit: Kit) => void;
+  /** The kit without it; with what to say, where ops had settled it first. */
+  readonly onCancelled: (kit: Kit, words?: string) => void;
 }) {
   const { asked, offline } = props;
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -35,7 +52,13 @@ export function Requested(props: {
   const cancel = () =>
     once(async () => {
       const answer = await api.cancelRequest(asked.id);
-      if (answer.ok) props.onCancelled(answer.body);
+      if (answer.ok) {
+        props.onCancelled(answer.body);
+        say({ words: copy.cancelled, undo: putBack(asked.id) });
+        return;
+      }
+      const kit = answer.status === 409 ? await api.kit() : null;
+      if (kit?.ok === true) props.onCancelled(kit.body, kitCopy.request.changed);
       else setProblem({ words: kitCopy.notDone, requestId: answer.requestId });
     });
   return (

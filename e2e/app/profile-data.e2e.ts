@@ -76,6 +76,9 @@ test("asks before requesting deletion, then says it is requested", async ({ page
     page.getByText(appCopy.profile.deletion.body({ days: DELETION_DECIDED_WITHIN_DAYS, years: INVOICE_KEPT_YEARS })),
   ).toBeVisible();
   await page.getByRole("button", { name: appCopy.profile.deletion.request }).click();
+  await expect(page.getByRole("dialog", { name: appCopy.profile.deletion.asks })).toContainText(
+    appCopy.profile.deletion.confirm,
+  );
   await page.getByRole("button", { name: appCopy.profile.deletion.no }).click();
   await expect(page.getByRole("button", { name: appCopy.profile.deletion.request })).toBeVisible();
 

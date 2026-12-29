@@ -13,6 +13,7 @@ export const AUDIT_ACTIONS = [
   "consent.switch",
   "number_change.request",
   "number_change.withdraw",
+  "number_change.restore",
   "number_change.decide",
   "deletion.request",
   "deletion.decide",
@@ -301,6 +302,7 @@ export const AUDIT_ACTIONS = [
   "items.lost",
   "items.request",
   "items.cancel",
+  "items.restore",
   "items.decline",
   // Suppliers and what each supplies (docs/decisions/0165-suppliers.md).
   "supplier.add",

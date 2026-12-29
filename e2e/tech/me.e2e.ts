@@ -73,11 +73,11 @@ test("signs out once, however often Sign out is tapped while it goes", async ({ 
   await page.goto("/me");
   const signOut = page.getByRole("button", { name: techCopy.me.signOut, exact: true });
   await signOut.click();
-  await page.getByRole("dialog").getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Nothing is unsent, so nothing is asked.
   await expect.poll(() => logouts.length).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Tapped again while the first is on its way, still on Me: no second question.
+  // Tapped again while the first is on its way, still on Me: no second one.
   await signOut.click();
   await page.waitForTimeout(300);
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 0 });

@@ -84,7 +84,6 @@ test("the language chosen outlasts a sign-out, which wipes the phone", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "प्रोफ़ाइल" })).toBeVisible();
 
   await page.getByRole("button", { name: "साइन आउट", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "साइन आउट", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "साइन इन" })).toBeVisible();
 
   // Opened again, signed out as the server has it, the app reads the phone's choice before it draws.

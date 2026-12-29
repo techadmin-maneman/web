@@ -20,6 +20,7 @@ import { AlertsScreen } from "../../apps/tech/src/alerts/AlertsScreen.tsx";
 import { signIn } from "../../apps/tech/src/content.ts";
 import { SignIn } from "../../apps/tech/src/login/SignIn.tsx";
 import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered, renderHook } from "./render-hook.ts";
 
@@ -50,6 +51,7 @@ let out: { path: string; answer: (response: Response) => void }[];
 drawMessages();
 
 beforeEach(() => {
+  openDialogsAsJsdomCan();
   out = [];
   vi.stubGlobal(
     "fetch",
@@ -153,7 +155,10 @@ it("leaves the question about every other phone open as one is signed out", asyn
 
 it("does not say a withdrawal's refusal at the box for a new number", async () => {
   type Change = NonNullable<Parameters<typeof NumberChangeCard>[0]["change"]>;
-  const change = { state: "awaiting_ops", request_id: "r-1", new_mobile: "+919800000002" } as unknown as Change;
+  const change = {
+    ...{ state: "awaiting_ops", request_id: "r-1", new_mobile: "+919800000002" },
+    asked_here: true,
+  } as unknown as Change;
   const card = (now: Change | null) =>
     createElement(NumberChangeCard, { change: now, decided: null, onChanged: () => undefined });
   await show(card(change));

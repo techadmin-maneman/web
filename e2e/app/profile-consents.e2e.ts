@@ -3,6 +3,7 @@ import { holdOpen } from "./one-tap.ts";
 import { CODE } from "./signed-in.ts";
 import { loggedIn } from "./profile-fixtures.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { CLIENT_WORDS } from "../../packages/web-kit/client-words.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../src/policy/grievances.ts";
 
@@ -99,6 +100,12 @@ test("changes the number: a code to each, then it waits for us", async ({ page }
   await page.getByRole("button", { name: appCopy.profile.change.withdraw }).click();
   await expect(page.getByRole("button", { name: appCopy.profile.change.start })).toBeVisible();
   await expect(waiting).toHaveCount(0);
+
+  // At once, with Undo, which puts back the change with both its codes accepted.
+  await expect(page.getByText(appCopy.profile.change.withdrawn)).toBeVisible();
+  await page.getByRole("button", { name: SAID.undo }).click();
+  await expect(waiting).toBeVisible();
+  await expect(page.getByText(appCopy.profile.change.withdrawn)).toHaveCount(0);
 });
 
 test("a wrong code of a number change is said beneath its own boxes, until it is typed again", async ({ page }) => {

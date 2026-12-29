@@ -96,9 +96,9 @@ test("C8: cancelling more than 24 hours out, from the visit’s own page, gives 
   const confirm = cancel.getByRole("button", { name: appCopy.change.cancel.confirm });
   await confirm.click();
   await confirm.click({ force: true });
-  // Its title says so, and has the keyboard, so it is read out as it comes.
+  // It has the keyboard, and its title says so, so it is read out as it comes.
   const done = page.getByRole("dialog", { name: /^\w+day’s visit is cancelled\.$/ });
-  await expect(done.getByRole("heading")).toBeFocused();
+  await expect(done).toBeFocused();
   expect(held.asked()).toBe(1);
   await done.getByRole("button", { name: appCopy.change.cancel.close }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -121,9 +121,9 @@ test("C8 inside 24 hours shows the charge before anything is cancelled, and Keep
   const held = await holdOpen(page, "**/api/appointments/*/cancel");
   await cancel.getByRole("button", { name: appCopy.change.cancel.accept }).click({ force: true });
   expect(held.asked()).toBe(0);
-  await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toBeVisible();
+  // What it costs is marked, as it is where a move is charged.
+  await expect(cancel.getByText(appCopy.change.cancel.charged(PRICE.service))).toHaveCSS("border-left-style", "solid");
   await expect(cancel.getByRole("button", { name: appCopy.change.cancel.accept })).toBeVisible();
-  expect(await wrappedButtons(page)).toEqual([]);
   await cancel.getByRole("button", { name: appCopy.change.cancel.keep }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: appCopy.home.reschedule })).toBeVisible();

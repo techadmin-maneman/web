@@ -8,7 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { heldOnPhone, storeOnPhone } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
-import { askToSignOut, signOut } from "./tabs.ts";
+import { signOut } from "./tabs.ts";
 
 test("opens on the sign-in: the number first, the code once it is sent, and the way to ops", async ({ page }) => {
   await page.goto("/");
@@ -62,12 +62,7 @@ test("signs the phone out and forgets everything it held", async ({ page }) => {
   const before = await page.evaluate(() => indexedDB.databases().then((each) => each.map((one) => one.name)));
   expect(before).toContain("mm-tech");
 
-  // Signing out takes the jobs off the phone, so it asks first, from Me, even with nothing waiting to be sent.
-  await askToSignOut(page);
-  await expect(page.getByRole("dialog", { name: techCopy.me.sheet.title })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: techCopy.me.sheet.cancel }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();
+  // With nothing waiting to be sent, it asks nothing.
   await signOut(page);
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
   const after = await page.evaluate(() => indexedDB.databases().then((each) => each.map((one) => one.name)));

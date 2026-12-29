@@ -63,6 +63,7 @@ export function CardFrame({
       <header className={styles.head}>
         <IconButton
           className={styles.back}
+          data-leaves=""
           d={ICONS.back}
           label={copy.back}
           onClick={() => {

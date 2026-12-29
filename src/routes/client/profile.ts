@@ -205,7 +205,7 @@ export function registerClientProfile(app: App): void {
         address_given_to_ops: address?.givenToOps?.at ?? null,
         address_pinned: address?.pinned ?? false,
         consents,
-        number_change: change === null ? null : numberChangeBody(change),
+        number_change: change === null ? null : numberChangeBody(change, clientOf(c).id),
         number_change_decided:
           change !== null || decided === null
             ? null

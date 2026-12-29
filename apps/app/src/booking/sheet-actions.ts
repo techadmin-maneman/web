@@ -1,5 +1,6 @@
-// The booking sheet's own actions (./BookingSheet.tsx): holding the start chosen, and stepping back.
+// The booking sheet's own actions (./BookingSheet.tsx): holding the start chosen, stepping back, and closing over a time held.
 
+import { useState, type RefObject } from "react";
 import { api, type Hold, type Wanted } from "../api.ts";
 import { booking } from "../content.ts";
 import type { BookingEvent } from "./flow.ts";
@@ -56,6 +57,54 @@ export function stepsBack(sheet: {
     stepBack: () => {
       sheet.setProblem(null);
       sheet.dispatch({ kind: "back" });
+    },
+  };
+}
+
+/**
+ * Closing the sheet over a time held and not paid for, which lets that time go and so is asked first. The question is of
+ * that one hold: it goes as its time runs out. Escape, Back and a tap outside ask too, but not as a payment starts, when
+ * the sheet makes way for Checkout.
+ */
+export function useLeaving(context: {
+  readonly dialog: RefObject<HTMLDialogElement | null>;
+  readonly unpaid: Hold | null;
+  readonly busy: boolean;
+  /** The sheet's paying (./usePay.ts). */
+  readonly pays: {
+    readonly letGo: (hold: Hold) => void;
+    readonly losesTime: (hold: Hold) => boolean;
+    readonly paying: { readonly current: boolean };
+    readonly changed: { readonly current: boolean };
+  };
+  readonly onClose: (changed: boolean) => void;
+}) {
+  const { dialog, unpaid, pays } = context;
+  const [asked, setAsked] = useState<string | null>(null);
+  const shut = () => dialog.current?.close();
+  const close = () => {
+    if (unpaid !== null && pays.losesTime(unpaid)) setAsked(unpaid.id);
+    else shut();
+  };
+  return {
+    close,
+    ways: {
+      ...(unpaid === null || context.busy ? {} : { onCancel: close, onBack: close }),
+      onClose: () => {
+        // Stepping out of Checkout's way is not the client closing the sheet (Sheet ignores that close's event if it
+        // arrives after the sheet has risen again).
+        if (pays.paying.current) return;
+        // Closed before it was paid for, the hold is let go for someone else.
+        if (unpaid !== null) pays.letGo(unpaid);
+        context.onClose(pays.changed.current);
+      },
+    },
+    asks: unpaid !== null && asked === unpaid.id,
+    answers: {
+      onYes: shut,
+      onNo: () => {
+        setAsked(null);
+      },
     },
   };
 }
