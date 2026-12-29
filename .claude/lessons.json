@@ -9993,6 +9993,19 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/table-heads.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M830",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words meant for one line in a table's column on a phone keep 8 px past them, measured, not only one line counted: a line count passes here at 1 px to spare and breaks in CI, whose letters are wider",
+   "source": "PR 85a CI: how an item stands in the technician's forecast had 1 px to spare at 360 px",
+   "added": "2026-12-29",
+   "ref": "e2e/tech/kit-items.e2e.ts",
+   "automate": "test"
   }
  ]
 }

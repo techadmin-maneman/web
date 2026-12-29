@@ -99,6 +99,13 @@
   container-type: inline-size;
 }
 
+/* A small phone: the figures give up room, so how an item stands keeps to its line where letters are drawn wider. */
+@container (width < 21rem) {
+  .figureHead {
+    width: var(--tech-column-figure-small);
+  }
+}
+
 /* A small phone whose text is drawn larger: every column stays on the screen. */
 @container (width < 15.5rem) {
   .forecast :is(th, td) {
