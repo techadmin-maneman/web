@@ -40,6 +40,9 @@ it("opens its terms in a step named for them, and Back shows the record", () => 
   press(copy.change);
   expect(part()?.querySelector("h2")?.textContent).toBe(copy.changeTitle(CODE.code));
   expect(document.querySelector("[data-drawer-part][hidden]")?.textContent).toContain("10%");
+  // A cap that is no number would be sent as none, a code with no limit: a number box can hold no such thing.
+  const label = [...(part()?.querySelectorAll("label") ?? [])].find((each) => each.textContent === copy.cap);
+  expect(document.getElementById(label?.htmlFor ?? "")?.getAttribute("type")).toBe("number");
   press(DISMISS.back);
   expect(part()?.querySelector("h2")?.textContent).toBe(CODE.code);
   act(() => {

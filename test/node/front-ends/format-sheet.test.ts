@@ -259,6 +259,8 @@ describe("any figure", () => {
       const read = BigInt(whole + part) * (written.startsWith("−") ? -1n : 1n);
       expect(read).toBe(BigInt(paise));
       expect(paiseFromRupees(rupeesTyped(paise))).toBe(paise);
+      expect(["9,000", "1,20,000", "1,234.50"].map(paiseFromRupees)).toEqual([900_000, 12_000_000, 123_450]);
+      expect(["1,50", "2,30", ",500"].map(paiseFromRupees)).toEqual([NaN, NaN, NaN]);
     }
   });
 

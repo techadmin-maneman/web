@@ -98,6 +98,9 @@ export async function saveBoth(
     const box = typed.rupees.trim() === "" ? "amount" : "gst_percent";
     return { refused: { box, words: errors[box] } };
   }
+  // Before the length is sent: a price that is no number would be refused with the length already changed.
+  const amount = paiseFromRupees(typed.rupees);
+  if (Number.isNaN(amount)) return { refused: { box: "amount", words: errors.amount } };
   const { kind, tier } = service;
   const minutes = lengthToSend(typed, step);
   if (minutes !== undefined) {
@@ -108,7 +111,7 @@ export async function saveBoth(
   const price = priceToSend(
     {
       ...{ item: addOnItem(code, kind), tier, valid_from: typed.from },
-      ...{ amount: paiseFromRupees(typed.rupees), gst_percent: Number(typed.gst) },
+      ...{ amount, gst_percent: Number(typed.gst) },
     },
     step,
   );
