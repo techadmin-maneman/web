@@ -3,16 +3,21 @@
 // technician as the real one does. After every step no two opposite things are said and no request carried another's visit
 // or place, and while one is on its way that is in sight and nothing says ops know they are safe; at the end nothing is
 // still sending, and what became of each has been said to whoever raised it: that one went within 20 seconds of reaching
-// ops, though they never look. An app opened again has a reload waiting, as a new build's or a missing file's does, which
-// never comes while one is unsaid. A failure names its seed: put it alone in SEEDS to run it again.
+// ops, though they never look, and that one did not, though ops had another then and handled it. Once ops are said to know
+// they are safe, that SOS is never said to be open again; nor is it said while ops have one open from a hold before it.
+// An app opened again has a reload waiting, as a new build's or a missing file's does, which never comes while one is
+// unsaid. A failure names its seed: put it alone in SEEDS to run it again.
 
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { components } from "../../apps/tech/src/api-schema.ts";
 import { safety } from "../../apps/tech/src/content.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan, wordsInSight } from "./dialogs.ts";
 import { FakeSos } from "./fake-sos.ts";
+
+type OwnSos = components["schemas"]["TechnicianSos"];
 
 const SEEDS = [...Array(300).keys()];
 const STEPS = 14;
@@ -42,7 +47,8 @@ const LONG: readonly Begin[] = Array.from({ length: 4 }, () => ["nothing", 7_000
 /**
  * What a seed begins with, before its own steps: an app closed on an unsent SOS, an "I'm safe" whose answer is lost, a
  * sheet closed while an SOS is on its way, the signal back before its answer, and an app closed on an unsent SOS whose
- * sheet is opened, and reads one from earlier in the day, before the question of what became of it is answered.
+ * sheet is opened, and reads one from earlier in the day, before the question of what became of it is answered. Then a
+ * second hold whose answer comes after they have said they are safe; and one lost beside an SOS that ops then handle.
  */
 const BEGINS: readonly (readonly Begin[])[] = [
   [],
@@ -50,6 +56,8 @@ const BEGINS: readonly (readonly Begin[])[] = [
   ["good", "raise", "bad", "safe", "good", "online"],
   [["good", 0], ["look", 2_000], ["late", 0], ["raise", 0], ["shut", 2_000], ["online", 100], "front", ...LONG],
   [["bad", 0], ["raise", 0], ["good", 0], ["late", 0], ["reopen", 100], ["share", 2_000], "look", ...LONG],
+  [["good", 0], ["raise", 7_000], ["late", 0], ["raise", 600], ["safe", 2_000], ...LONG],
+  [["good", 0], ["raise", 7_000], ["bad", 0], ["raise", 0], ["handled", 0], ...LONG],
 ];
 
 /** The app's modules, read afresh as the app is opened. */
@@ -135,8 +143,20 @@ async function run(seed: number): Promise<void> {
   const begins = BEGINS[seed % BEGINS.length] ?? [];
   const here = () => signedIn;
   let signedIn = true;
-  /** One raised while ops had none open, that neither they nor its technician are known to have heard of: whose. */
-  let unknown: string | null = null;
+  /** The key of every hold, in order. */
+  const keys: string[] = [];
+  /** Those of whoever holds the phone that did not reach ops, and that nothing said or answered since has settled. */
+  let unsaid: string[] = [];
+  const settledTo = (key: string | null) => {
+    unsaid = unsaid.filter((each) => keys.indexOf(each) > keys.indexOf(key ?? ""));
+  };
+  /** Who has been answered that ops have one open: signed out, a hold lost after that is not said. */
+  const knewOpen = new Set<string>();
+  /** The holds this opening of the app knows of, and those "I'm safe" was last said after. */
+  let known: string[] = [];
+  let safeAfter: string[] = [];
+  /** When the SOS was sent that ops were last said to know they are safe after. */
+  let toldSafe: string | null = null;
   /** Since when one is with ops, or its app open, and its technician not told so. */
   let went: number | null = null;
   // One they said they are safe after, from earlier in the day.
@@ -162,15 +182,27 @@ async function run(seed: number): Promise<void> {
       const { job_id, position } = JSON.parse(body) as { job_id: string | null; position: { lat: number } | null };
       if (job_id !== null && job_id !== by.visit) wrong.push("another's visit");
       if (position !== null && position.lat !== by.lat) wrong.push("another's place");
+      const key = new Headers(init?.headers).get("X-Client-Event-Id");
+      const isNew = api.open?.safe !== false;
       const answer = api.raised(init);
-      if (unknown === by.id) {
-        unknown = null;
-        went = Date.now();
+      if (key !== null && unsaid.includes(key)) {
+        if (isNew) went = Date.now();
+        settledTo(key);
       }
       return answer;
     }
     if (path.endsWith("/safe")) return api.safe(init);
     return path === "/api/tech/sos" ? api.asked(url) : notTheApi();
+  };
+  /** An answer the phone has: one ops have open settles the hold it was asked with, and those before it. */
+  const told = async (url: string, init: RequestInit | undefined, answer: Response, by: Person) => {
+    const { pathname, searchParams } = new URL(url, "https://tech.test");
+    if (pathname !== "/api/tech/sos" || !answer.ok) return;
+    const body = (await answer.json()) as OwnSos | { sos: OwnSos | null };
+    const sos = "sos" in body ? body.sos : body;
+    if (sos === null || sos.safe || sos.handled) return;
+    knewOpen.add(by.id);
+    if (by === person) settledTo(searchParams.get("hold") ?? new Headers(init?.headers).get("X-Client-Event-Id"));
   };
   /** What left the phone and has not reached ops: it does, though the app is closed. */
   const left = new Map<() => void, number>();
@@ -192,7 +224,9 @@ async function run(seed: number): Promise<void> {
       const lost = chance(good ? 0.05 : 0.7) && !last;
       const [there, back] = [oneOf([0, 0, 1_500, 6_000]), last ? 7_000 : oneOf([0, 0, 1_500, 6_000])];
       return new Promise<Response>((resolve, reject) => {
+        let gaveUp = false;
         init?.signal?.addEventListener("abort", () => {
+          gaveUp = true;
           reject(new DOMException("Aborted", "AbortError"));
         });
         arrives(Date.now() + there, () => {
@@ -200,7 +234,10 @@ async function run(seed: number): Promise<void> {
           setTimeout(() => {
             if (mine !== opening) return;
             if (answer === null || lost) reject(new TypeError("Failed to fetch"));
-            else resolve(answer);
+            else {
+              if (!gaveUp) void told(url, init, answer.clone(), by);
+              resolve(answer);
+            }
           }, back);
         });
       });
@@ -244,17 +281,21 @@ async function run(seed: number): Promise<void> {
       const button = sheet()?.querySelector("button[aria-describedby]");
       if (button === null || button === undefined) return;
       const byItself = button.closest('[data-look="light"]') !== null;
-      if (heldOf(person.id).open?.safe !== false) unknown = person.id;
+      const made = vi.spyOn(crypto, "randomUUID");
       act(() => {
         void app.raiseSos(byItself ? { on: "alarm", jobId: null } : { on: "visit", jobId: person.visit });
       });
+      const key = made.mock.results[0]?.value as string;
+      made.mockRestore();
+      for (const list of [keys, unsaid, known]) list.push(key);
     },
     safe: async () => {
       await rest();
       if (sheet()?.querySelector("button[data-unhurried]") === null || sheet() === null) return;
       press("dialog[open] button[data-unhurried]");
       // They have said so: what is still on its way for it is let go.
-      unknown = null;
+      safeAfter = [...known];
+      unsaid = [];
       went = null;
     },
     good: () => {
@@ -289,6 +330,7 @@ async function run(seed: number): Promise<void> {
     },
     out: () => {
       signedIn = false;
+      if (knewOpen.has(person.id)) unsaid = [];
       act(app.signedOutSos);
       draw();
     },
@@ -303,7 +345,8 @@ async function run(seed: number): Promise<void> {
       signedIn = true;
       person = person === first ? second : first;
       // What the one before them raised is not theirs to be told.
-      unknown = null;
+      unsaid = [];
+      known = [];
       went = null;
       draw();
     },
@@ -314,6 +357,8 @@ async function run(seed: number): Promise<void> {
         root.unmount();
       });
       opening += 1;
+      // It has the key of the last alone, in its mark.
+      known = known.slice(-1);
       if (went !== null) went = Date.now();
       // A closed app does nothing more: it asks the API for nothing, and no timer of it is left.
       for (const call of Object.keys(app.api)) Reflect.set(app.api, call, () => new Promise(() => undefined));
@@ -336,13 +381,21 @@ async function run(seed: number): Promise<void> {
   const check = () => {
     const story = `seed ${String(seed)}: ${done.join(", ")}`;
     const sending = document.querySelector('dialog[open] button[aria-describedby][aria-busy="true"]') !== null;
-    if (saysFailed()) unknown = null;
+    if (saysFailed()) unsaid = [];
     // Told that it did not go, they know to call; told that it went, they know.
     if (saysFailed() || said().includes(safety.sentBody)) went = null;
-    const unsaid = went !== null && here() && Date.now() - went > TOLD_MS;
-    expect(unsaid, `${story}: one that went was never said`).toBe(false);
+    const isLate = went !== null && here() && Date.now() - went > TOLD_MS;
+    expect(isLate, `${story}: one that went was never said`).toBe(false);
     expect(sending && said().includes(safety.safeSaid), `${story}: safe, with one on its way`).toBe(false);
     if (sending && !saysFailed()) expect(wordsInSight(sheet()), story).toContain(safety.sending);
+    const { open } = heldOf(person.id);
+    if (said().includes(safety.safeSaid) && open !== null) {
+      if (open.safe) toldSafe = open.sent_at;
+      const isBefore = !open.safe && open.holds.every((hold) => safeAfter.includes(hold));
+      expect(isBefore, `${story}: safe, with one open from before it was said`).toBe(false);
+    }
+    const isAgain = said().includes(safety.sentBody) && open?.safe === true && open.sent_at === toldSafe;
+    expect(isAgain, `${story}: open again, once ops knew they are safe`).toBe(false);
     const opposite = [safety.safeSaid, safety.safeFailed, safety.failed].filter((words) => said().includes(words));
     expect(opposite.length, `${story}: ${opposite.join(" / ")}`).toBeLessThan(2);
     expect(said().includes(safety.sentBody) && (said().includes(safety.safeSaid) || saysFailed()), story).toBe(false);
@@ -369,7 +422,7 @@ async function run(seed: number): Promise<void> {
   const story = `seed ${String(seed)}: ${done.join(", ")}`;
   expect(said(), story).not.toContain(safety.sending);
   expect(document.querySelector('dialog[open] [aria-busy="true"]'), story).toBeNull();
-  expect(unknown, `${story}: one that did not go was never said`).toBeNull();
+  expect(unsaid, `${story}: one that did not go was never said`).toEqual([]);
   act(() => {
     root.render(null);
   });
