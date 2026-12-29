@@ -218,7 +218,16 @@ export const page: readonly Sample[] = [
     [STATES.waiting, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames, [null, null])],
   ]),
   ...shown("TabList", [[STATES.chosen, () => tabs]]),
-  ...shown("TabPanel", [[STATES.chosen, () => tabs]]),
+  ...shown("TabPanel", [
+    [
+      STATES.chosen,
+      () => (
+        <TabPanel name="library-panel" tab={FRAME.tabNames[0]}>
+          {FRAME.tabNames[0]}
+        </TabPanel>
+      ),
+    ],
+  ]),
   ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
   ...shown("TabBarItem", [pressed(() => tabBar), reached(() => tabBar)]),
   ...shown("ActionBar", [
