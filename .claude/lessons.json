@@ -9928,6 +9928,45 @@
    "added": "2026-12-29",
    "ref": "test/node/front-ends/row-grounds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M825",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part made to fill its cell keeps inside it where a screen sets it in: an indent is padding, never a margin, measured with a long name nested",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/stock-places.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M826",
+   "class": "correctness",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a state worked out from a size that the state itself changes, a scroll bar come or gone, is run for many frames and settles: its changes are counted",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-table-box.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M827",
+   "class": "test-coverage",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "each way a press is told apart, a middle one and one with Shift, has its test on a row whose name is a link as well as one whose name is a button",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-row-press.test.ts",
+   "automate": "test"
   }
  ]
 }

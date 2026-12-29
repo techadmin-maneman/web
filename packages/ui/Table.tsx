@@ -10,6 +10,7 @@ import { typeLook } from "./type.ts";
 import styles from "./table.module.css";
 import type { ColumnWidth, GivesWay } from "./useTableView.ts";
 
+export { SortButton } from "./sort-button.tsx";
 export { TableScroll } from "./table-scroll.tsx";
 
 /** What a cell's head says aloud: its words, less any hidden from a screen reader, as a sort's arrow is. */
@@ -295,30 +296,3 @@ const rules = (): Readonly<Record<RuleTone, string | undefined>> => ({
 /** A body row's class for its rule: `<tr className={rowRule(tone)}>`. */
 export const rowRule = (tone: RuleTone | undefined): string | undefined =>
   tone === undefined ? undefined : rules()[tone];
-
-const ARROWS = { ascending: "↑", descending: "↓" } as const;
-
-/**
- * A column head's name as the button that sorts by it, with the arrow of the order it sorts in. Its `th` carries
- * aria-sort, which a screen reader reads.
- */
-export function SortButton({
-  direction,
-  onSort,
-  children,
-}: {
-  readonly direction: "ascending" | "descending" | undefined;
-  readonly onSort: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button type="button" className={styles.sort} onClick={onSort}>
-      {children}
-      {direction !== undefined && (
-        <span className={styles.arrow} aria-hidden="true">
-          {ARROWS[direction]}
-        </span>
-      )}
-    </button>
-  );
-}

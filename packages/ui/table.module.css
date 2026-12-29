@@ -540,48 +540,6 @@
   .chooseAllWords {
     display: none;
   }
-
-  /* A column head that sorts: its name, in the head's own look, and the arrow of its order, a target 24 px tall at a desk. */
-  .sort {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-4);
-    min-height: var(--sp-24);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .arrow,
-  .sort::after {
-    font-size: var(--fs-14);
-  }
-
-  /* One not sorted by shows on the pointer or the keyboard which way it would sort, in the room between two columns. */
-  .sort:not(:has(.arrow))::after {
-    position: absolute;
-    left: calc(100% + var(--sp-2));
-    color: var(--ui-line-control);
-    content: "↑" / "";
-    opacity: 0;
-  }
-
-  .sort:focus-visible::after {
-    opacity: 1;
-  }
-
-  @media (hover: hover) {
-    .sort:hover {
-      color: var(--ui-text);
-    }
-
-    .sort:hover::after {
-      opacity: 1;
-    }
-  }
 }
 
 /*
@@ -591,11 +549,6 @@
  * Outside the layer and named closely, so a screen's column widths, room and unbroken lines give way to the card's.
  */
 @media (max-width: 600px) {
-  /* On a phone a column's sort takes a thumb's tap, as the rest of the page's controls do. */
-  .sort {
-    min-height: var(--tap);
-  }
-
   .table[data-cards] thead,
   .table[data-cards] tr {
     display: block;
@@ -656,11 +609,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /* A head's sort is not shown, so the keys pass it by: the bar's Sort by orders the cards (TableTools). */
-  .table[data-cards] thead .sort {
-    visibility: hidden;
   }
 
   .table[data-cards] :is(tbody tr, tfoot) {

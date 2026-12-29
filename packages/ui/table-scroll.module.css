@@ -81,9 +81,8 @@
     outline-offset: var(--focus-inset);
   }
 
-  /* The arrow of the order a head would give (./table.module.css) reaches into the room of the next, whose ground would
-   cover half of it; the last head, held at the edge, stays over any that scrolls beneath it. */
-  [data-cards] thead th:is(:hover, :focus-within, :last-child) {
+  /* The last head, held at the edge, stays over one the pointer is on that has scrolled beneath it (./sort-button.module.css). */
+  .scroll thead th:last-child {
     z-index: var(--z-sticky-corner);
   }
 
