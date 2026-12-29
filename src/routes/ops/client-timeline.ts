@@ -3,8 +3,6 @@
 
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
-import { LED_TO } from "../../domain/calls/call-tasks.ts";
-import { TOLD_LATE } from "../../domain/calls/came-of-calls.ts";
 import { callTranscript } from "../../domain/timeline/call-lines.ts";
 import { LEAD_SOURCES, ORDER_EVENTS, STAGE_EVENTS, TIMELINE_SIDES, VISIT_EVENTS } from "../../domain/timeline/lines.ts";
 import { REFUND_REASONS } from "../../domain/money/custom-order-refunds.ts";
@@ -84,17 +82,6 @@ const TimelineLineSchema = z
         kind: z.literal("call_to_us"),
         ...toldToUsFields,
         found,
-        led_to: z.array(z.object({ group: z.enum([...LED_TO, ...TOLD_LATE]), open: z.boolean() }).strict()).openapi({
-          description: "The tasks it left Care, each open while what the call asked for is still to be done.",
-        }),
-        visit: z
-          .union([
-            z
-              .object({ did: z.enum(["booked", "moved"]), type: visitType, starts_at: instant, cancelled: z.boolean() })
-              .strict(),
-            z.null(),
-          ])
-          .openapi({ description: "The visit it booked, else the one it moved, as it stands now; null for neither." }),
       })
       .strict(),
     z

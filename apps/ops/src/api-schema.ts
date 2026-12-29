@@ -44380,13 +44380,6 @@ export interface components {
             told_problem: boolean;
             /** @description The call made them a lead. */
             new_lead: boolean;
-            /** @description What the call was to find out, with each answer; null for one not known. */
-            found: {
-                name: string;
-                /** @enum {string} */
-                type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
-                answer: boolean | number | string | null;
-            }[];
             /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
             led_to: {
                 /** @enum {string} */
@@ -44403,6 +44396,13 @@ export interface components {
                 starts_at: string;
                 cancelled: boolean;
             } | null;
+            /** @description What the call was to find out, with each answer; null for one not known. */
+            found: {
+                name: string;
+                /** @enum {string} */
+                type: "yes_no" | "day" | "number" | "words" | "one_of" | "time";
+                answer: boolean | number | string | null;
+            }[];
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -46824,6 +46824,22 @@ export interface components {
             told_problem: boolean;
             /** @description The call made them a lead. */
             new_lead: boolean;
+            /** @description The tasks it left Care, each open while what the call asked for is still to be done. */
+            led_to: {
+                /** @enum {string} */
+                group: "told_problem" | "asked_for_person" | "call_not_known" | "told_booked" | "told_moved";
+                open: boolean;
+            }[];
+            /** @description The visit it booked, else the one it moved, as it stands now; null for neither. */
+            visit: {
+                /** @enum {string} */
+                did: "booked" | "moved";
+                /** @enum {string} */
+                type: "consultation" | "first_fit" | "service" | "replacement";
+                /** Format: date-time */
+                starts_at: string;
+                cancelled: boolean;
+            } | null;
         };
         ChatReply: {
             /** @description The words; with a photograph, its caption of at most 1024 characters, "" for none. */
