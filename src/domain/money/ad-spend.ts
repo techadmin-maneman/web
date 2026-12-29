@@ -22,8 +22,6 @@ const DAYS_READ = 30;
 /** An account that cannot be read is told of once it has failed this many hours running. */
 const FAILURES_BEFORE_ALERT = 6;
 
-/** Who the entries are added by, and taken off by, where it was not staff. */
-
 /** As long as a campaign's name may be on an entry (src/routes/ops/spend.ts). */
 const CAMPAIGN_MAX = 120;
 
