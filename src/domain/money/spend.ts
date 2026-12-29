@@ -197,25 +197,28 @@ export async function removeSpend(db: D1Database, change: Change & { readonly id
   return true;
 }
 
-/** Whether staff had the entry `id` off the figures at `at`, by the last thing done to it by then. */
-const OFF_AT = (id: string, at: string) =>
-  `(SELECT action FROM audit_log WHERE subject_kind = 'spend' AND subject_id = ${id}
-      AND action IN ('spend.remove', 'spend.restore') AND at <= ${at} ORDER BY at DESC, id DESC LIMIT 1) IS 'spend.remove'`;
+/**
+ * Whether `later` was entered in `earlier`'s place, and so counts the same cost: staff had `earlier` off just then, by the
+ * last thing done to it, and `later` is a file's, whatever its sum, or typed at the same sum. It holds for good, whatever
+ * is taken off or put back after.
+ */
+const IN_PLACE_OF = (later: string, earlier: string) =>
+  `(${later}.source <> 'api' AND (${later}.source = 'csv'
+      OR (${later}.city IS ${earlier}.city AND ${later}.amount = ${earlier}.amount))
+    AND (SELECT action FROM audit_log WHERE subject_kind = 'spend' AND subject_id = ${earlier}.id
+      AND action IN ('spend.remove', 'spend.restore') AND at <= ${later}.entered_at
+      ORDER BY at DESC, id DESC LIMIT 1) IS 'spend.remove')`;
 
 /**
  * What already counts the cost of `gone`, an entry taken off: its ad account's own entry for that campaign and day, or,
- * for the account's own, any other; or whichever of the two was entered while the other was off, as it was entered in
- * its place: a file's whatever its sum, a typed one of the same sum.
+ * for the account's own, any other; or an entry one of the two was entered in place of.
  */
 const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
   WHERE other.id <> gone.id AND other.removed_at IS NULL AND other.channel = gone.channel
     AND other.spent_date IS gone.spent_date
     AND ${SAME_CAMPAIGN("COALESCE(other.campaign, '')", "COALESCE(gone.campaign, '')")}
     AND ((other.source = 'api') <> (gone.source = 'api')
-      OR (other.source <> 'api' AND ${OFF_AT("gone.id", "other.entered_at")}
-        AND (other.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount)))
-      OR (other.source <> 'api' AND ${OFF_AT("other.id", "gone.entered_at")}
-        AND (gone.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount))))`;
+      OR ${IN_PLACE_OF("other", "gone")} OR ${IN_PLACE_OF("gone", "other")})`;
 
 /** Whether `gone` is off because a later file took its place, not because staff took it off: its removal has no entry. */
 const REPLACED = `gone.source = 'csv' AND NOT EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend'

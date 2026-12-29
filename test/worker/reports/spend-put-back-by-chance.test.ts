@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { importSpend } from "../../../src/domain/money/spend-import.ts";
 import { addSpend, removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 
 const SEEDS = 120;
 const STEPS = 14;
