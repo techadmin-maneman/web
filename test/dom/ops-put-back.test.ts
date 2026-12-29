@@ -1,5 +1,5 @@
 // The eight things the console takes off with a press and puts back with Undo (apps/ops/src/lib/put-back.ts;
-// docs/decisions/0474-one-undo-at-a-time.md): what each Undo sends, and what is said where it can't be put back or
+// docs/decisions/0478-what-is-taken-off-is-put-back.md): what each Undo sends, and what is said where it can't be put back or
 // nothing answered. The API here keeps whether the thing is on, as the real one does. Every name and number is made up.
 
 import { act, createElement, useState, type ReactElement } from "react";

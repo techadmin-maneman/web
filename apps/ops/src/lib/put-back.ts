@@ -1,4 +1,4 @@
-// The Undo of a thing taken off (docs/decisions/0474-one-undo-at-a-time.md): its restore sent once a press, and what a
+// The Undo of a thing taken off (docs/decisions/0478-what-is-taken-off-is-put-back.md): its restore sent once a press, and what a
 // refusal says. One whose answer never came is offered again; that try may find the first went through, so what the page
 // lists is read before it is said that the thing can't be put back.
 

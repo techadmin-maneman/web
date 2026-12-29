@@ -1,5 +1,6 @@
-// What staff took off put back by Undo: one update and its audit entry, in one batch. The update holds every reason the
-// thing may not go back in its own WHERE, so what lands between a read and the write cannot slip past it.
+// What staff took off put back by Undo (docs/decisions/0478-what-is-taken-off-is-put-back.md): one update and its audit
+// entry, in one batch. The update holds every reason the thing may not go back in its own WHERE, so what lands between
+// a read and the write cannot slip past it.
 
 import { auditStatementWhen, type AuditEntry } from "./audit.ts";
 

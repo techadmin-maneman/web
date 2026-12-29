@@ -1,0 +1,42 @@
+# 0478. What is taken off is put back by Undo
+
+- Status: accepted
+- Date: 2026-12-29
+- Topic: The ops console
+- Extends [0474](0474-one-undo-at-a-time.md) and [0477](0477-a-value-changes-in-a-step-with-undo.md) from values to things
+
+## Context
+
+An entry of spend, an event, a note, an alert, a visit's discount code, leave and a code switched off went with a press or a
+question, and only typing it again brought one back.
+
+## Decision
+
+1. **Each has a route that puts it back,** asking the removal's own permission and reach: 404 where nothing is taken off by that
+   ID, 409 where it can no longer go back.
+2. **Every reason to refuse stands in the write's own `WHERE`** (`src/domain/platform/put-back.ts`), and its audit entry is written
+   only where a row changed: two people at once leave one of each.
+3. **Nothing is counted twice.** Spend stays off where its ad account, a later file or the same sum typed since counts it; an event,
+   where the same one has been added again.
+4. **A visit's code is entered again as a new use,** by the checks of entering it and in the name of whoever first gave it: a use is
+   kept as it was written (migration 0279). The visit's add-ons under the old use move to it, so its one limit covers both.
+5. **A Care member's leave is written again only as the entry of its deletion holds it,** by ID, person and days. The log does not
+   say its kind, which may say someone is ill.
+6. **A link to a Frappe application is let go only once the application is known to be cancelled.** A push that takes leave back ends by
+   queuing it again if it stands by then, and Frappe's news of our own cancel (`modified_by` our user) takes no leave off.
+7. **Taking off asks nothing first:** one press, then Undo (`apps/ops/src/lib/put-back.ts`). An Undo with no answer is offered again
+   within its minute; that try, told there is nothing to put back, reads the list before it says so.
+
+## Alternatives
+
+- **Clearing the mark on a code's use:** the database refuses it, and an order made meanwhile at the full price would stand.
+- **Leave's links let go as it is put back:** the cancel reaches Frappe through them alone, so an application could stand for good.
+
+## Consequences
+
+- Leave put back once Frappe has cancelled it is a new application there.
+- A code a late move carried past its limits may be refused where it stood before.
+- For the minute of a release, a visit's code and Care leave go with no Undo where the API is the old one.
+- Several taken off together still ask first, and have no Undo.
+- Tests: `test/worker/money/discount-code-put-back.test.ts`, `test/worker/hr/leave-put-back.test.ts`,
+  `test/dom/ops-put-back.test.ts`, and each thing's own.

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0478. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0479. 0090 and 0091 and 0356 and 0447 and 0452 and 0456 and 0458 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -505,6 +505,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0450](0450-one-design-standard.md) One design standard
 - [0460](0460-the-main-act-in-words.md) The main act in words, the rest one icon a verb
 - [0477](0477-a-value-changes-in-a-step-with-undo.md) A value changes in a step, with Undo
+- [0478](0478-what-is-taken-off-is-put-back.md) What is taken off is put back by Undo
 
 ## Every decision, oldest first
 
@@ -980,3 +981,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0475](0475-a-demo-booked-on-a-call.md) | A demo booked on a call | 2026-12-28 | accepted |  |
 | [0476](0476-a-visit-moved-on-a-call.md) | A visit moved on a call | 2026-12-28 | accepted |  |
 | [0477](0477-a-value-changes-in-a-step-with-undo.md) | A value changes in a step, with Undo | 2026-12-28 | accepted |  |
+| [0478](0478-what-is-taken-off-is-put-back.md) | What is taken off is put back by Undo | 2026-12-29 | accepted |  |
