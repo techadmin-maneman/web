@@ -211,8 +211,8 @@ test("asks once more before it charges, with what it keeps, and sends the reason
     reason: "Delivered the evening before; nobody came down",
   });
   await expect(page.getByText(FIRST)).toBeHidden();
-  // The case is gone, so the keyboard goes to the queue's heading and not to the top of the page.
-  await expect(page.getByRole("heading", { name: QUEUE })).toBeFocused();
+  // The case is gone with its question, so the keyboard goes to the next one and not to the top of the page.
+  await expect(caseOf(page, SECOND)).toBeFocused();
 });
 
 test("says what a charge keeps and what it refunds, and what it keeps of a credit", async ({ page }) => {
