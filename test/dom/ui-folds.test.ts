@@ -130,3 +130,44 @@ describe("rows that unfold side by side", () => {
     expect(button("PO-118").getAttribute("aria-expanded")).toBe("true");
   });
 });
+
+describe("the site's folds, drawn on a page with no script", () => {
+  const drawn = (what: ReactNode) => {
+    page.innerHTML = renderToStaticMarkup(what);
+    const [fold, summary] = [page.querySelector("details"), page.querySelector("summary")];
+    if (fold === null || summary === null) throw new Error("no fold drawn");
+    return { fold, summary };
+  };
+
+  it("hand the details element its own attributes, in every look", () => {
+    for (const look of ["box", "site", "ruled", "link", "icon"] as const) {
+      const { fold } = drawn(
+        createElement(Disclosure, { look, name: "faq", open: true, summary: "How long?" }, "A year."),
+      );
+      expect([fold.getAttribute("name"), fold.open], look).toEqual(["faq", true]);
+    }
+  });
+
+  it("open what lies under the header by a link that says it is the page shown", () => {
+    const { fold, summary } = drawn(
+      createElement(
+        Disclosure,
+        { look: "link", summary: "Hair patches", current: "page" },
+        createElement("p", {}, "Four"),
+      ),
+    );
+    expect([fold.open, summary.textContent, summary.getAttribute("aria-current")]).toEqual([
+      false,
+      "Hair patches",
+      "page",
+    ]);
+    expect(fold.lastElementChild?.textContent).toBe("Four");
+  });
+
+  it("open it by an icon that has a name", () => {
+    const { summary } = drawn(
+      createElement(Disclosure, { look: "icon", summary: createElement("svg"), label: "Menu" }),
+    );
+    expect([summary.getAttribute("aria-label"), summary.textContent]).toEqual(["Menu", ""]);
+  });
+});

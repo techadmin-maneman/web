@@ -1,4 +1,6 @@
-/* Words that go somewhere, or a record's name that opens it (./TextLink.tsx): underlined in the tone of their ground. */
+/* Words that go somewhere, or a record's name that opens it (./TextLink.tsx): underlined in the tone of their ground.
+   What holds a link may set its height, how far its line stands beneath it and a quiet one's colour (--link-height,
+   --link-offset, --link-quiet). */
 
 @layer base, ui;
 
@@ -7,14 +9,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--sp-8);
-    min-height: var(--tap);
+    min-height: var(--link-height, var(--tap));
     padding: 0;
     border: 0;
     background: none;
     text-align: inherit;
     text-decoration: underline;
     text-decoration-thickness: var(--hairline);
-    text-underline-offset: var(--sp-4);
+    text-underline-offset: var(--link-offset, var(--sp-4));
     cursor: pointer;
   }
 
@@ -116,13 +118,28 @@
   }
 
   .plain.quiet {
-    color: var(--ui-text);
+    color: var(--link-quiet, var(--ui-text));
+  }
+
+  .onNavy.quiet {
+    color: var(--link-quiet, var(--ink-soft));
   }
 
   @media (hover: hover) {
     .quiet:hover {
       text-decoration-line: underline;
     }
+  }
+
+  /* A row or a card that is one link: what holds it says which of its words are underlined. */
+  .block {
+    display: block;
+    width: 100%;
+  }
+
+  .words.block,
+  .words.block:hover {
+    text-decoration-line: none;
   }
 
   /* As high as its words, where a finger's square would have centred them, and pressed in a finger's height about

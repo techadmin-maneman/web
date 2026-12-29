@@ -182,7 +182,9 @@
     align-content: center;
     align-items: start;
     gap: var(--sp-20);
-    padding: var(--sp-24) 0;
+    /* A list may set its rows' height and the room in them. */
+    min-height: var(--ruled-height, 0);
+    padding: var(--ruled-pad, var(--sp-24)) 0;
     list-style: none;
     cursor: pointer;
   }
@@ -214,5 +216,14 @@
 
   .panel > summary::-webkit-details-marker {
     display: none;
+  }
+
+  .panel > .linkSummary {
+    gap: var(--sp-4);
+  }
+
+  /* Within the icon, clear of what stands beside it and of the screen's edge. */
+  .panel > .iconSummary:focus-visible {
+    outline-offset: var(--focus-inset);
   }
 }
