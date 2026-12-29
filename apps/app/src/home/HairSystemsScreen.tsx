@@ -43,7 +43,7 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
       {offered.description !== null && (
         <p className={typeLook("secondary", styles.description)}>{offered.description}</p>
       )}
-      {facts !== null && <NumberedSteps mark="dot" steps={copy.points(facts)} />}
+      {facts !== null && <NumberedSteps className={styles.points} mark="dot" steps={copy.points(facts)} />}
       <PackageFacts
         priceTerm={fitted ? copy.replacementPrice : copy.firstFit}
         price={price}
