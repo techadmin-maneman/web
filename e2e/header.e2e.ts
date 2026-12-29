@@ -273,7 +273,7 @@ test.describe("the menu", () => {
   for (const width of [277, 320, 340, 360, 768, 1023]) {
     test(`leaves the lockup and Book clear of each other at ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      const parts = await page.locator("header > :visible, header > .menu > summary").evaluateAll((all) =>
+      const parts = await page.locator("header > :visible, header > .menu > details > summary").evaluateAll((all) =>
         all
           .filter((part) => !part.matches(".menu"))
           .map((part) => part.getBoundingClientRect())
