@@ -140,9 +140,11 @@
   }
 
   .nowTime {
+    --local-at: 0%;
+
     position: absolute;
     bottom: 0;
-    left: var(--at);
+    left: var(--local-at);
     padding: var(--hairline) calc(var(--sp-4) + var(--sp-2));
     border-radius: var(--radius-pill);
     background: var(--red-700);
@@ -180,7 +182,7 @@
 
   /* The line at now breaks round a visit's words, on the block's own fill (./visit-block.module.css). */
   .crossed {
-    --visit-halo: 5px;
+    --visit-halo: calc(var(--sp-4) + var(--hairline));
   }
 
   /* Leave, across the hours it takes: a hatched band, its word held beside the names however far along the day is

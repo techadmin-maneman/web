@@ -52,7 +52,7 @@ describe("a day along the hours", () => {
   });
 
   it("warns by the name of a row nobody is on", () => {
-    const nobody = draw([{ key: "none", head: "No technician", tone: "warning", cells: [] }]);
+    const nobody = draw([{ key: "none", head: "No technician", warns: true, cells: [] }]);
     expect(nobody).toMatch(/<th scope="row" class="[^" ]+ [^"]+">/);
     expect(draw([IMRAN])).toMatch(/<th scope="row" class="[^" ]+">/);
   });

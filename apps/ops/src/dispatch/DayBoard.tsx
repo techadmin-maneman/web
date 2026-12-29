@@ -199,7 +199,7 @@ function nobodyRow(props: Props, steps: readonly number[], jobs: readonly Unassi
       </span>
     ),
     meta: copy.nobodyMeta(jobs.length),
-    tone: "warning",
+    warns: true,
     cells: cellsOf(steps, spans, []).map((cell): TimelineCell => {
       const key = `nobody/${String(cell.from)}`;
       if (cell.kind !== "busy") return { key, span: cell.span, look: "idle" };

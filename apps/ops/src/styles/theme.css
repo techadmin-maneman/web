@@ -29,7 +29,6 @@
   --ui-strong: var(--gilt);
   --ui-on-strong: var(--ink);
   --ui-on-strong-soft: var(--ink);
-  --ui-on-strong-warning: var(--red-700);
   --ui-strong-pressed: var(--gilt-pressed);
   --strong-quiet: var(--words-whole);
   --ui-accent: var(--gilt);
@@ -98,7 +97,6 @@
     --ui-strong: var(--gilt);
     --ui-on-strong: var(--ink);
     --ui-on-strong-soft: var(--ink);
-    --ui-on-strong-warning: var(--red-700);
     --ui-strong-pressed: var(--gilt-pressed);
     --strong-quiet: var(--words-whole);
     --ui-accent: var(--gilt);

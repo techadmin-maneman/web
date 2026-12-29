@@ -40,7 +40,7 @@ export interface TimelineRow {
   /** How much of the day shown is booked, 0 to 1, as a bar beneath. */
   readonly load?: number | undefined;
   /** A row that warns, as the visits with nobody on them, pinned at the top. */
-  readonly tone?: "warning" | undefined;
+  readonly warns?: boolean;
   readonly cells: readonly TimelineCell[];
 }
 
@@ -125,7 +125,7 @@ function NowTime({ now, step, steps }: { readonly now: TimelineNow; readonly ste
   return (
     <span
       ref={(time) => {
-        time?.style.setProperty("--at", `${String((now.at - step) * 100)}%`);
+        time?.style.setProperty("--local-at", `${String((now.at - step) * 100)}%`);
       }}
       className={classes(styles.nowTime, now.at < 1 && styles.first, now.at > steps - 1 && styles.last)}
       aria-hidden="true"
@@ -137,7 +137,7 @@ function NowTime({ now, step, steps }: { readonly now: TimelineNow; readonly ste
 
 function RowHead({ row }: { readonly row: TimelineRow }) {
   return (
-    <th scope="row" className={classes(styles.head, row.tone === "warning" && styles.warning)}>
+    <th scope="row" className={classes(styles.head, row.warns === true && styles.warning)}>
       <span className={styles.who}>
         {row.mark}
         <span className={styles.words}>

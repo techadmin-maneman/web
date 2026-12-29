@@ -27,7 +27,7 @@
     height: var(--sp-12);
     overflow: hidden;
     border: var(--hairline) solid var(--ui-line);
-    border-left: var(--rule-strong) solid var(--visit-bar, var(--ui-line));
+    border-left: var(--rule-strong) solid var(--visit-bar);
   }
 
   .hatch {

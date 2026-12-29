@@ -139,7 +139,7 @@
   .head,
   .line,
   .stateWords {
-    -webkit-text-stroke: var(--visit-halo, 0) var(--visit-fill);
+    -webkit-text-stroke: var(--visit-halo) var(--visit-fill);
     paint-order: stroke fill;
   }
 
