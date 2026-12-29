@@ -33,6 +33,15 @@
     clip-path: inset(0 calc(100% - var(--at)) 0 0);
   }
 
+  /* Where a side did not come its words keep to its own half, so the divider in the middle never cuts them. */
+  .stage > .before [data-lost] {
+    right: 50%;
+  }
+
+  .stage > :not(.before) [data-lost] {
+    left: 50%;
+  }
+
   .divider {
     position: absolute;
     top: 0;

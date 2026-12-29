@@ -117,7 +117,7 @@ function useDrawn({ src, srcSet, failed = false, onFailed }: PhotoProps) {
 /** In the picture's place: the mark, and what is said of it. */
 function Failed({ alt, small, words }: { alt: string; small: boolean; words: string | undefined }) {
   return (
-    <span className={typeLook("caption", styles.failed)}>
+    <span className={typeLook("caption", styles.failed)} data-lost="">
       <Icon d={ACTION_ICONS.image} size="lg" />
       {small ? (
         <VisuallyHidden>{words ?? `${alt}. ${states.failed}`}</VisuallyHidden>
