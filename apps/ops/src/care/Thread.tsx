@@ -40,6 +40,7 @@ import { ThreadItems } from "./ThreadItems.tsx";
 import styles from "./thread.module.css";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const thread = copy.thread;
 
@@ -121,7 +122,7 @@ function Head(props: {
           {conversation.priority !== null && (
             <>
               {" "}
-              <Badge tone="error">{copy.why[conversation.priority]}</Badge>
+              <Badge tone={STATE_TONES.chat.first}>{copy.why[conversation.priority]}</Badge>
             </>
           )}
           {conversation.not_a_client === true && (

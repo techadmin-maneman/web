@@ -17,6 +17,7 @@ import type { Editing } from "./KindEdits.tsx";
 import { filesOf } from "./kind-files.ts";
 import type { KindFile, Shape } from "./kinds-api.ts";
 import styles from "./kind-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** Opens what changes a part of the kind; null where the reader may not. */
 type OnEdit = ((what: Editing) => void) | null;
@@ -68,7 +69,7 @@ function Rows({ id, heads, rows, onEdit }: RowsProps) {
                 {isNew && (
                   <>
                     {" "}
-                    <Badge tone="attention">{copy.new}</Badge>
+                    <Badge tone={STATE_TONES.kind.new}>{copy.new}</Badge>
                   </>
                 )}
               </th>

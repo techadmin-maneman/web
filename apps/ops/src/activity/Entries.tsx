@@ -22,6 +22,7 @@ import { recordNamed, type Named } from "./record-names.ts";
 import { actionWords, routeOf, sentenceOf } from "./sentence.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./activity-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = activity;
 
@@ -61,7 +62,7 @@ function Sentence({ entry }: { entry: ActivityEntry }) {
         <>
           {/* A space the line may break at, so the badge starts a second line at its edge. */}
           {" "}
-          <Badge tone="error">{copy.columns.refused}</Badge>
+          <Badge tone={STATE_TONES.activity.refused}>{copy.columns.refused}</Badge>
         </>
       )}
     </span>

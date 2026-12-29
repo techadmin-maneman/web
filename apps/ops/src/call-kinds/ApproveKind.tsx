@@ -31,6 +31,7 @@ import { retiredOf } from "./kind-files.ts";
 import { FileLinks } from "./KindFiles.tsx";
 import { kindsApi, type Kind, type Shape, type Tries } from "./kinds-api.ts";
 import { saysFirstOverPage, sendOver, triesOver, wasMine, whoDid, type Tried } from "./sending.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Changed = Extract<CameFirst, { what: "changed" }>;
 
@@ -247,6 +248,8 @@ function Foot(
   );
 }
 
+const NotTested = ({ children }: { children: string }) => <Badge tone={STATE_TONES.kind.not_tested}>{children}</Badge>;
+
 /** One drawer from its opening on. Its tries are read as it opens, as one may have ended since the page was. */
 export function ApproveKind(props: Props) {
   const { kind } = props;
@@ -308,7 +311,7 @@ export function ApproveKind(props: Props) {
         <section className={form.group}>
           <h3 className={typeLook("card", form.ruleTitle)}>{copy.test.button}</h3>
           <p className={styles.tested}>
-            <Badge tone="attention">{before === null ? copy.approve.neverTested : copy.approve.notTested}</Badge>
+            <NotTested>{before === null ? copy.approve.neverTested : copy.approve.notTested}</NotTested>
           </p>
         </section>
       )}

@@ -23,7 +23,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import type { Success } from "@maneman/web-kit/api";
 import type { paths } from "../api-schema.ts";
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { Button, RowButton } from "@maneman/ui/Button";
@@ -49,6 +49,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { api } from "../api.ts";
 import { careApi, type RemedyReason } from "./care-api.ts";
 import styles from "./care.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = care.remedy;
 
@@ -175,9 +176,6 @@ export function RemedyForm({ personId }: { readonly personId: string }) {
 }
 
 /** Given is done; awaiting a manager is to act on; declined is quiet. */
-const STATE_TONES = { given: "done", awaiting: "attention", declined: "neutral" } as const satisfies Readonly<
-  Record<string, BadgeTone>
->;
 
 type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
@@ -288,7 +286,7 @@ function RemediesTable({ view, decide }: { view: TableView<Remedy>; decide: Deci
               </td>
               <td className={givesWay(VISITS_AND_DAY)}>{plainDay(indiaDate(remedy.given_at))}</td>
               <td>
-                <Badge tone={STATE_TONES[remedy.state]}>{copy.states[remedy.state]}</Badge>
+                <Badge tone={STATE_TONES.remedy[remedy.state]}>{copy.states[remedy.state]}</Badge>
                 <CellDetail once={VISITS_AND_DAY}>{plainDay(indiaDate(remedy.given_at))}</CellDetail>
               </td>
               <td className={givesWay(NOTE)}>{remedy.note ?? <NoValue />}</td>

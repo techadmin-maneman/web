@@ -15,6 +15,7 @@ import { kindPath } from "../lib/task-links.ts";
 import { clientPath } from "../route.ts";
 import { FoundOut, Transcript } from "./CallDrawer.tsx";
 import { momentOf, noteToUs, type About, type Of } from "./timeline-words.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = timeline.callToUs;
 const { rows, length } = timeline.call;
@@ -44,14 +45,17 @@ function VisitLedTo({ visit, clientId }: { readonly visit: NonNullable<Call["vis
   );
 }
 
-const OF_VISIT = { told_booked: "error", told_moved: "error", booked: "done", moved: "done" } as const;
+const OF_VISIT = {
+  ...{ told_booked: STATE_TONES.call.told_wrong, told_moved: STATE_TONES.call.told_wrong },
+  ...{ booked: STATE_TONES.call.done, moved: STATE_TONES.call.done },
+};
 
 function toneOf(call: Call): BadgeTone {
   const { told_problem, new_lead, result } = call;
   const came = copy.ofVisit(call);
   if (came !== null) return OF_VISIT[came];
-  if (told_problem && result !== "asked_not_to_be_called") return "attention";
-  return result === "done" || (new_lead && result === "call_later") ? "done" : "neutral";
+  if (told_problem && result !== "asked_not_to_be_called") return STATE_TONES.call.problem;
+  return result === "done" || (new_lead && result === "call_later") ? STATE_TONES.call.done : STATE_TONES.call.other;
 }
 
 export function CallToUsDrawer(props: { readonly call: Call; readonly about: About; readonly onClose: () => void }) {

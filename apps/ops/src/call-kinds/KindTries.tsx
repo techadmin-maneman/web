@@ -3,7 +3,7 @@
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
@@ -26,18 +26,12 @@ import page from "./kind-screen.module.css";
 import type { Kind, Tries } from "./kinds-api.ts";
 import { holdsItUp } from "./trying.ts";
 import styles from "./tries.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = callKinds.tries;
 type Caller = Tries["callers"][number];
 
-const TONES = {
-  better: "done",
-  worse: "error",
-  same: "neutral",
-  rung: "done",
-  not_rung: "neutral",
-} as const satisfies Record<Compared, BadgeTone>;
-const State = ({ is }: Pick<Caller, "is">) => <Badge tone={TONES[is]}>{copy.is[is]}</Badge>;
+const State = ({ is }: Pick<Caller, "is">) => <Badge tone={STATE_TONES.tried[is]}>{copy.is[is]}</Badge>;
 
 /** What holds the draft up first, then as they did; each in the order the kind has them. */
 const PLACES: readonly Compared[] = ["worse", "same", "better", "rung", "not_rung"];

@@ -39,6 +39,7 @@ import { LinkRecord } from "./LinkRecord.tsx";
 import { LinkPeople, OtherPeople, ReferredPeople } from "./PeopleDrawer.tsx";
 import styles from "./campaign-links.module.css";
 import { WaitingAction } from "../lib/PanelWaits.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
 
@@ -61,7 +62,7 @@ function Address({ link }: { link: CampaignLink }) {
   );
 }
 
-const STATE_TONES = { live: "done", retired: "neutral" } as const;
+const TONES = { live: STATE_TONES.offer.on, retired: STATE_TONES.offer.off };
 
 /** As the table narrows: its kind goes beneath the link's name, its discount beneath its address, its people beneath its
  * visits and the day it was made beneath where it stands; then its code beneath its address too, which loses its host. */
@@ -223,7 +224,7 @@ function LinkCells({ link, onPeople }: { link: CampaignLink; onPeople: OpenPeopl
   return (
     <>
       <td>
-        <Badge tone={STATE_TONES[stateOf(link)]}>{copy.states[stateOf(link)]}</Badge>
+        <Badge tone={TONES[stateOf(link)]}>{copy.states[stateOf(link)]}</Badge>
         <CellDetail once={MADE} name={copy.columns.made}>
           {madeOn(link)}
         </CellDetail>
