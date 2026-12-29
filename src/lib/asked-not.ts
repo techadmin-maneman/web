@@ -45,27 +45,22 @@ export const stoppedOnCallSql = (person: string): string => `EXISTS (SELECT 1 FR
     AND (NOT ${cameBackSinceSql(person, "told.at")} OR EXISTS (SELECT 1 FROM consents ever WHERE ever.person_id = ${person}
       AND ever.purpose = 'whatsapp_visits' AND ever.granted = 1)))`;
 
-/** That the call `rung` was one of ours, and found the number the person still has to be somebody else's. */
-const foundWrongSql = (person: string): string => `rung.person_id = ${person} AND rung.made_to_us = 0
-    AND rung.state = 'ended' AND rung.result = 'wrong_number' AND rung.number_left_at IS NULL`;
-
 /**
  * That a call of ours found the number of the person whose ID `person` is to be somebody else's, until it changes. Who says
  * so on a call to us had rung a wrong number themselves.
  */
-export const wrongOnCallSql = (person: string): string =>
-  `EXISTS (SELECT 1 FROM calls rung WHERE ${foundWrongSql(person)})`;
+export const wrongOnCallSql = (person: string): string => `EXISTS (SELECT 1 FROM calls rung
+  WHERE rung.person_id = ${person} AND rung.made_to_us = 0 AND rung.state = 'ended' AND rung.result = 'wrong_number'
+    AND rung.number_left_at IS NULL)`;
 
 /**
  * That the number of the person whose ID `person` is was found to be somebody else's, so that no message goes to it for want
  * of a no: by a call of ours, or by staff, whose note is kept apart from why a lead is lost (lostStatements). Either ends as
- * the number changes, or they agree since (agreedSinceSql); staff may take theirs back too. Words from the number lift
- * neither: whoever holds it may have written them.
+ * the number changes, and staff may take theirs back; nothing else ends it, a proof of a number or a booking included.
  */
-export const numberFoundWrongSql = (person: string): string => `(EXISTS (SELECT 1 FROM calls rung
-    WHERE ${foundWrongSql(person)} AND NOT ${agreedSinceSql(person, "rung.ended_at")})
-  OR EXISTS (SELECT 1 FROM person_attribution wrong WHERE wrong.person_id = ${person} AND wrong.number_wrong_at IS NOT NULL
-    AND NOT ${agreedSinceSql(person, "wrong.number_wrong_at")}))`;
+export const numberFoundWrongSql = (person: string): string => `(${wrongOnCallSql(person)}
+  OR EXISTS (SELECT 1 FROM person_attribution wrong
+    WHERE wrong.person_id = ${person} AND wrong.number_wrong_at IS NOT NULL))`;
 
 /** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
 const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop

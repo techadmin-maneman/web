@@ -8,12 +8,13 @@ import { contactableOnceBooked } from "../../../src/domain/clients/people.ts";
 import { lostWhoWrote } from "../../../src/domain/attribution/lost-again.ts";
 import { setLost } from "../../../src/domain/leads/lead-stages.ts";
 import { stopOfLead } from "../../../src/domain/leads/stopped.ts";
+import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { stopByReply, toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { recordConsent } from "../../../src/domain/privacy/consents.ts";
 import { hearsOfTheirOwn, saidNoToVisits } from "../../../src/domain/privacy/own-visit-messages.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { chanceOf } from "../calls/agents-by-chance.ts";
-import { aCustomOrder, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aCustomOrder, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 /** Whoever the test is about: the ledger only gains rows, so each of the 300 is somebody new. */
 let person = "p";
@@ -34,6 +35,28 @@ const staffSay = (reason: string | null, at: Date) =>
     ...({ personId: person, actor: { kind: "staff", id: "care@example.com" }, requestId: "r", now: at } as const),
     lost: reason === null ? null : { reason, objection: null, tryOn: null, noContact: false },
   });
+
+const booksInTheApp = async (id: string, at: Date) => {
+  const hold = crypto.randomUUID();
+  await aHold({
+    ...{ id: hold, person_id: id, technician_id: "t1", state: "booked", booked_from: "app" },
+    confirmed_at: at.toISOString(),
+  });
+  await contactableOnceBooked(env.DB, hold).run();
+};
+
+/** Another record of theirs, on a number of its own. */
+const anotherRecord = async () => {
+  numbers += 1;
+  const other = { id: `other${String(numbers)}`, mobile_e164: `+9198300${String(10_000 + numbers)}` };
+  await aPerson(other);
+  return other;
+};
+
+const merges = async (kept: string, merged: string, now: Date) => {
+  const by = { actor: { kind: "staff", id: "care@example.com" }, requestId: "r" } as const;
+  expect(await mergeClients(env.DB, { ...by, kept, merged, now })).toBe("merged");
+};
 
 /** What somebody may do, each as the code itself writes it. */
 const DOES = {
@@ -71,25 +94,37 @@ const DOES = {
     )
       .bind(crypto.randomUUID(), person, at.toISOString())
       .run(),
-  books: async (at: Date) => {
-    const id = crypto.randomUUID();
-    await aHold({
-      ...{ id, person_id: person, technician_id: "t1", state: "booked", booked_from: "app" },
-      confirmed_at: at.toISOString(),
-    });
-    await contactableOnceBooked(env.DB, id).run();
+  provesNumber: (at: Date) =>
+    aLead(person, { source: "form", created_at: at.toISOString(), number_proved_at: at.toISOString() }),
+  books: (at: Date) => booksInTheApp(person, at),
+  gainsARecordThatProvedItsNumber: async (at: Date) => {
+    const { id } = await anotherRecord();
+    await aLead(id, { source: "form", created_at: at.toISOString(), number_proved_at: at.toISOString() });
+    await merges(person, id, at);
+  },
+  gainsARecordThatBooked: async (at: Date) => {
+    const { id } = await anotherRecord();
+    await booksInTheApp(id, at);
+    await merges(person, id, at);
+  },
+  isMergedIntoAnother: async (at: Date) => {
+    const other = await anotherRecord();
+    await merges(other.id, person, at);
+    [person, mobile] = [other.id, other.mobile_e164];
   },
 } as const;
 type Does = keyof typeof DOES;
 
 /**
- * The rule in a few words: the last answer decides; with none, a stop or a number found wrong does, until they book in the
- * app themselves. A number found wrong ends as it changes too, and staff's note of one as they take back that very loss, or
- * give it another reason: not as somebody writes from the number, who may be anybody, though the lead is lost no more.
+ * The rule in a few words: the last answer decides; with none, a stop does, until they book in the app themselves, or a number
+ * found wrong. That ends only as they have another number, and staff's note of one as they take back that very loss, or give
+ * it another reason. What makes the lead lost no more, a proof of a number and a booking end neither, on their own record or
+ * on one merged in.
  */
 function modelOf(done: readonly Does[]) {
   let word: "yes" | "no" | null = null;
   let isStopped = false;
+  let asksNoCalls = false;
   let isBooked = false;
   let isWrongByCall = false;
   let isWrongByStaff = false;
@@ -97,7 +132,10 @@ function modelOf(done: readonly Does[]) {
   for (const each of done) {
     if (each === "yes") word = "yes";
     else if (each === "no" || each === "stop" || each === "tellsStaff") word = "no";
-    else if (each === "books") [isStopped, isWrongByCall, isWrongByStaff, isBooked] = [false, false, false, true];
+    else if (each === "books") [isStopped, asksNoCalls, isBooked] = [false, false, true];
+    else if (each === "gainsARecordThatBooked") [isStopped, isBooked] = [false, true];
+    else if (each === "provesNumber" || each === "gainsARecordThatProvedItsNumber") lostFor = null;
+    else if (each === "isMergedIntoAnother") [isWrongByCall, isWrongByStaff, lostFor] = [false, false, null];
     else if (each === "changesNumber") [isWrongByCall, isWrongByStaff] = [false, false];
     else if (each === "isAWrongNumberOnACall") isWrongByCall = true;
     else if (each === "isAWrongNumberToStaff") [isWrongByStaff, lostFor] = [true, "wrong"];
@@ -105,9 +143,12 @@ function modelOf(done: readonly Does[]) {
     else if (each === "isLostForAnotherReason" || each === "isLostNoMoreToStaff") {
       if (lostFor === "wrong") isWrongByStaff = false;
       lostFor = each === "isLostNoMoreToStaff" ? null : "other";
-    } else isStopped = true;
+    } else {
+      isStopped = true;
+      asksNoCalls ||= each === "stopsOnACallAsALead";
+    }
   }
-  const saidNo = word === "no" || (word === null && (isStopped || isWrongByCall || isWrongByStaff));
+  const saidNo = word === "no" || (word === null && (isStopped || asksNoCalls || isWrongByCall || isWrongByStaff));
   return { saidNo, hears: word === "yes" || (!saidNo && isBooked) };
 }
 
@@ -149,7 +190,7 @@ describe("a message about their own visit", () => {
     expect(await bookingUnderWay(env.DB, person)).toMatchObject({ paid: false, told: false });
   });
 
-  it("agrees with the rule for 300 people of mixed answers", async () => {
+  it("agrees with the rule for 300 people of mixed answers, records merged among them", async () => {
     const all = Object.keys(DOES) as Does[];
     const wrong: string[] = [];
     for (let seed = 1; seed <= 300; seed += 1) {

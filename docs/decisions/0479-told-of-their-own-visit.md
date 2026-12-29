@@ -27,9 +27,9 @@ about moves the client could have read, and a technician could not say they were
    `test/node/architecture/own-visit-rule.test.ts` fails where another file reads the record for itself.
 2. **A no is** a yes taken back, a no said to us, a STOP, or an ask not to be contacted. Their latest word decides. No answer
    is not a no, nor is a box left empty. Where they never answered, a number that staff, or a call of ours, found to be somebody
-   else's counts as a no, until the number changes, they prove it is theirs, or they book in the app themselves; staff may take
-   their note back too. Hearing from them does not end it, as it may be whoever holds the number. Staff's note is kept apart
-   from why a lead is lost (migration 0345), which hearing from them does end. A stop said on a call is one where they had never
+   else's counts as a no until the number changes; staff may take their note back too. Nothing else ends it: not hearing from
+   them, as it may be whoever holds the number, nor a number proved, a booking, or another record merged in. Staff's note is
+   kept apart from why a lead is lost (migration 0345), which much of that does end. A stop said on a call is one where they had never
    answered; it ends where they book in the app themselves, or agree in the form inside WhatsApp, after it. A sign-in alone
    does not end it.
 3. **A message that names no visit asks for something of theirs too**: a visit that stands or was done, a booking, or a hair
@@ -54,6 +54,8 @@ about moves the client could have read, and a technician could not say they were
 - Nothing goes out because of the release. A message already skipped stays skipped, and a move already waiting for a call
   stays one.
 - Calls kept before migration 0344 do not count for point 10.
+- Somebody whose number was rightly theirs after all, and who never answered, hears from us again once staff take the note
+  back or they turn the switch on in Profile. Where the lead is lost no more, staff mark it so again first.
 - Someone who said no and then books in the app gets receipts and refunds alone, until they turn the switch on in Profile.
 - With the Worker rolled back, people never asked are skipped again, and nothing is sent twice. Somebody who joined the
   waitlist without its second box is not told of a launch made in that time.

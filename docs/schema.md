@@ -3873,7 +3873,7 @@ Indexes:
 - `person_attribution_by_tagged_link`: on (`tagged_link_id`), where `tagged_link_id IS NOT NULL`
 - `person_attribution_to_try`: on (`lost_try_on`), where `lost_try_on IS NOT NULL`
 
-Triggers: `flow_events_person_lost`, `flow_events_person_lost_changed`.
+Triggers: `a_number_noted_wrong_at_first`, `a_number_noted_wrong_by_reason`, `flow_events_person_lost`, `flow_events_person_lost_changed`.
 
 ## photo_sets
 

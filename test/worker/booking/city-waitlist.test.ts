@@ -22,7 +22,7 @@ import { consentOfMessage } from "../../../src/policy/consents.ts";
 import { aCallTo } from "../calls/someone-to-call.ts";
 import { writes } from "../care/whatsapp-writer.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
-import { aConsent, aLead, anAddress, aPerson, aVisit } from "../fixtures/index.ts";
+import { aConsent, aHold, aLead, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person as staff, post } from "../ops/staff-fixtures.ts";
@@ -456,11 +456,37 @@ describe("a launch, to those who gave only its city", () => {
   });
 
   const since = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
-  const change = { actor: { kind: "staff", id: "asha@maneman.test" }, requestId: "r", now: since(1) } as const;
   const mobileOf = (id: string) =>
     env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(id).first<string>("mobile_e164");
 
-  /** What may follow staff's note that a number is somebody else's. */
+  /** A code entered on the site for the number they have. */
+  const proves = async (id: string) => {
+    await aLead(id, { source: "form", created_at: since(1).toISOString() });
+    const deps = fakeDependencies({ now: () => since(1) });
+    const typed = { mobile: await mobileOf(id), turnstile_token: "token", name: "Asha" };
+    const asked = await post(appFor("local", deps), "/api/number-code", typed);
+    const { code_id } = await asked.json<{ code_id: string }>();
+    const entered = { code_id, code: deps.sentCodes.at(-1)?.code, mobile: typed.mobile };
+    const answer = await post(appFor("local", deps), "/api/number-code/verify", entered);
+    expect(await answer.json()).toMatchObject({ verified: true });
+    const proved = env.DB.prepare("SELECT 1 AS yes FROM leads WHERE person_id = ?1 AND number_proved_at IS NOT NULL");
+    expect(await proved.bind(id).first("yes")).toBe(1);
+  };
+  const booksInTheApp = async (id: string) => {
+    await aTechnician({ id: "t-books" });
+    const booked = { state: "booked", booked_from: "app", confirmed_at: since(1).toISOString() } as const;
+    await aHold({ person_id: id, technician_id: "t-books", ...booked });
+  };
+  /** Another record, on a number of its own, once `has` is done on it, merged into the record `id`. */
+  const mergedIn = async (id: string, has: (other: string) => Promise<unknown>) => {
+    const other = await lead("Asha R", null);
+    await has(other);
+    const later = appFor("local", fakeDependencies({ now: () => since(2) }), {}, "ops");
+    const answer = await post(later, `/api/clients/${id}/merge`, { other, spoke_to_client: true });
+    expect(answer.status).toBe(200);
+  };
+
+  /** What may follow a number found to be somebody else's, by staff or by a call of ours. */
   const FOLLOWS = {
     writes: async (id: string) => {
       const answer = await writes("Wrong number", { from: (await mobileOf(id)) ?? "", at: since(1) });
@@ -473,15 +499,14 @@ describe("a launch, to those who gave only its city", () => {
       const lead = { personId: id, at: since(168).toISOString(), today: "2026-09-28" };
       await env.DB.batch(tryAgainStatements(env.DB, lead, since(168)));
     },
-    isMerged: async (id: string) => {
-      const other = await lead("Asha R", null);
-      await aLead(other, { source: "form", created_at: since(1).toISOString() });
-      expect(await mergeClients(env.DB, { ...change, kept: id, merged: other })).toBe("merged");
-    },
+    isMerged: (id: string) =>
+      mergedIn(id, (other) => aLead(other, { source: "form", created_at: since(1).toISOString() })),
+    isMergedWithOneProved: (id: string) => mergedIn(id, proves),
+    isMergedWithOneBooked: (id: string) => mergedIn(id, booksInTheApp),
     changesNumber: (id: string) =>
       env.DB.prepare("UPDATE people SET mobile_e164 = '+919876500003' WHERE id = ?1").bind(id).run(),
-    provesNumber: (id: string) =>
-      aLead(id, { source: "form", created_at: since(1).toISOString(), number_proved_at: since(1).toISOString() }),
+    provesNumber: (id: string) => proves(id),
+    books: (id: string) => booksInTheApp(id),
     isTakenBack: (id: string) => post(ops, `/api/clients/${id}/lost`, { lost_reason: null }),
   } as const;
 
@@ -491,19 +516,37 @@ describe("a launch, to those who gave only its city", () => {
     ["their details are left on the site again", "leavesDetails", 0],
     ["the day to try them again comes", "comesDue", 0],
     ["another record of theirs is merged in", "isMerged", 0],
+    ["another record of theirs, whose number was proved, is merged in", "isMergedWithOneProved", 0],
+    ["another record of theirs, which booked in the app, is merged in", "isMergedWithOneBooked", 0],
+    ["a number of theirs is proved", "provesNumber", 0],
+    ["they book in the app", "books", 0],
     ["their number changes", "changesNumber", 1],
-    ["they prove the number theirs", "provesNumber", 1],
     ["staff take the note back", "isTakenBack", 1],
   ] as const)("somebody never asked, noted by staff to have a wrong number, once %s", async (_, follows, alerts) => {
     const asha = await lead("Asha Rao", null);
     await setCity(asha, "Mumbai");
     await notedWrong(asha);
     await FOLLOWS[follows](asha);
-    // Lost no more, whatever ended it, but where the number changed alone.
+    // Lost no more, whatever ended it, but where the number changed alone, or a hold is not yet a visit.
     const lost = env.DB.prepare("SELECT lost_reason FROM person_attribution WHERE person_id = ?1").bind(asha);
-    expect(await lost.first("lost_reason")).toBe(follows === "changesNumber" ? "wrong_number" : null);
+    const isStillLost = ["changesNumber", "books", "isMergedWithOneBooked"].includes(follows);
+    expect(await lost.first("lost_reason")).toBe(isStillLost ? "wrong_number" : null);
     expect(await (await launch("400050")).json()).toMatchObject({ in_city: 1, alerts });
     expect(await told(asha)).toHaveLength(alerts);
+  });
+
+  it.each([
+    ["another record of theirs, whose number was proved, is merged in", "isMergedWithOneProved"],
+    ["another record of theirs, which booked in the app, is merged in", "isMergedWithOneBooked"],
+    ["a number of theirs is proved", "provesNumber"],
+    ["they book in the app", "books"],
+  ] as const)("somebody never asked, whose number a call of ours found wrong, once %s", async (_, follows) => {
+    const asha = await lead("Asha Rao", null);
+    await setCity(asha, "Mumbai");
+    await aCallTo(asha, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    await FOLLOWS[follows](asha);
+    expect(await (await launch("400050")).json()).toMatchObject({ in_city: 1, alerts: 0 });
+    expect(await told(asha)).toEqual([]);
   });
 
   it("is not for someone who left the launch box empty, until they agree", async () => {
