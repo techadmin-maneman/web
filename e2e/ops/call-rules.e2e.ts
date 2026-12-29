@@ -103,6 +103,8 @@ test("shows what somebody else set first, and leaves it where the change is give
   kept.setBySomeoneElse("away_en", "Care will be back at nine, and will call you then.");
   await give(page, ENGLISH, "Care will call you back.");
   await expect(page.getByText(copy.errors.superseded)).toBeVisible();
+  await expect(rules(page).getByText("Care will be back at nine, and will call you then.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: ENGLISH, exact: true })).toHaveValue("Care will call you back.");
   await page.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
   await expect(rules(page).getByText("Care will be back at nine, and will call you then.")).toBeVisible();
 });

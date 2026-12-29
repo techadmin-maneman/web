@@ -5,6 +5,7 @@ import { Stack } from "@maneman/ui/Layout";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { ReadRow } from "@maneman/ui/RecordRows";
+import { PageRefresh } from "@maneman/ui/refresh";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -21,6 +22,8 @@ import styles from "./call-rules.module.css";
 
 const NUMBERS = ["care_number", "line_number"] as const;
 const WORDS = ["away_en", "away_hi"] as const;
+/** A rule somebody else set first is read again behind its step (./setting.ts), which stays open with what was typed. */
+const PAGE_STAYS = () => undefined;
 
 function CareHours({ opens, closes }: Rules["care_hours"]) {
   const hours = hoursFromTo(clockText(opens), clockText(closes));
@@ -65,26 +68,28 @@ export function CallRules() {
           ))}
         </Stack>
       )}
-      <SettingPairs>
-        {NUMBERS.map((key) => {
-          const number = rules[key] === null ? "" : phoneWords(rules[key]);
-          return (
-            <ValueRow
-              key={key}
-              kind="words"
-              {...row(key)}
-              type="tel"
-              maxLength={20}
-              value={number}
-              shown={number === "" ? copy.notSet : undefined}
-            />
-          );
-        })}
-        <CareHours {...hours} />
-        {WORDS.map((key) => (
-          <ValueRow key={key} kind="lines" {...row(key)} maxLength={LONGEST_AWAY} value={rules[key]} />
-        ))}
-      </SettingPairs>
+      <PageRefresh value={PAGE_STAYS}>
+        <SettingPairs>
+          {NUMBERS.map((key) => {
+            const number = rules[key] === null ? "" : phoneWords(rules[key]);
+            return (
+              <ValueRow
+                key={key}
+                kind="words"
+                {...row(key)}
+                type="tel"
+                maxLength={20}
+                value={number}
+                shown={number === "" ? copy.notSet : undefined}
+              />
+            );
+          })}
+          <CareHours {...hours} />
+          {WORDS.map((key) => (
+            <ValueRow key={key} kind="lines" {...row(key)} maxLength={LONGEST_AWAY} value={rules[key]} />
+          ))}
+        </SettingPairs>
+      </PageRefresh>
     </Panel>
   );
 }

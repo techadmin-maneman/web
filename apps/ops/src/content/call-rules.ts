@@ -2,7 +2,7 @@
 
 import type { CallRuleRefusal } from "@rules/policy/call-rules.ts";
 import { callSaid } from "./call-said.ts";
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { settings } from "./settings.ts";
 
 const { errors } = callSaid;
@@ -40,7 +40,7 @@ export const callRules = {
     ends_on_detail: FAILED,
   } satisfies Record<Exclude<CallRuleRefusal, "our_number">, string>,
   errors: {
-    superseded: changed("Someone changed this first."),
+    superseded: "Someone changed this first.",
     not_permitted: NOT_PERMITTED,
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,
