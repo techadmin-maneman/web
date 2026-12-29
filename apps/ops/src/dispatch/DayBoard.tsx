@@ -14,7 +14,7 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 import type { Block, Board, BoardRow, Unassigned } from "../api.ts";
 import { dispatch, tasks } from "../content.ts";
 import { cellsOf, hourLabel, minuteOfDay, stepsOf } from "../lib/day-cells.ts";
-import { nameOf, standOf, type Job, type Target } from "./job.ts";
+import { blockSaid, nameOf, standOf, type Job, type Target } from "./job.ts";
 import type { InHand } from "./MoveBar.tsx";
 import styles from "./dispatch.module.css";
 import { Initials } from "@maneman/ui/Initials";
@@ -171,14 +171,12 @@ function DayVisit(props: {
       title={block.client ?? <NoValue />}
       lines={narrow ? [at] : whole}
       state={isDone ? null : stands}
-      label={dispatch.board.block(
-        nameOf(job),
-        plainDay(ghostOf === undefined ? job.date : board.date),
+      label={blockSaid(job, {
+        date: ghostOf === undefined ? job.date : board.date,
         at,
-        what,
-        driveSaid,
-        stands?.words ?? null,
-      )}
+        drive: driveSaid,
+        state: stands?.words ?? null,
+      })}
       onOpen={(from) => {
         board.onOpen(job, from);
       }}

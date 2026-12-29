@@ -21,7 +21,7 @@ import { dispatch } from "../content.ts";
 import { dayKey, daysOf, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./grid.module.css";
-import { nameOf, standOf, windowWord, type Job, type Standing } from "./job.ts";
+import { blockSaid, nameOf, standOf, windowWord, type Job, type Standing } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -65,21 +65,11 @@ interface BlockButtonProps {
   readonly onOpen: (job: Job, from: HTMLElement) => void;
 }
 
-/** The block as a screen reader names it: all it shows, its day, and how it stands. */
-const blockLabel = (job: Job & { readonly kind: "block" }, state: string | null): string =>
-  dispatch.board.block(
-    nameOf(job),
-    plainDay(job.date),
-    clockOf(job.block.starts_at),
-    job.block.sector,
-    job.block.drive_minutes === null ? null : dispatch.day.drive(job.block.drive_minutes),
-    state,
-  );
-
 /** One visit on a technician's day, which opens its drawer. */
 const BlockButton = memo(function BlockButton({ block, technician, date, matched, state, onOpen }: BlockButtonProps) {
   const job = { kind: "block", block, technician, date } as const;
-  const label = blockLabel(job, state?.words ?? null);
+  const drive = block.drive_minutes === null ? null : dispatch.day.drive(block.drive_minutes);
+  const label = blockSaid(job, { date, at: startOf(block), area: true, drive, state: state?.words ?? null });
   return (
     <span className={classes(styles.block, sizeOf(block))}>
       <VisitBlock

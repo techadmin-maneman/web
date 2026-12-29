@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Block, BoardRow, Unassigned } from "../../../../../apps/ops/src/api.ts";
 import {
+  blockSaid,
   standOf,
   blockOn,
   changeOf,
@@ -156,6 +157,19 @@ describe("where a job stands, and what a move changes", () => {
     expect(movesIfCheckInCleared(block({ status: "scheduled", begun: null }))).toBe(false);
     expect(movesIfCheckInCleared(block({ status: "dispatched", begun: "started" }))).toBe(false);
     expect(movesIfCheckInCleared(block({ status: "in_progress", begun: "arrived" }))).toBe(false);
+  });
+
+  it("is read out with its kind once, by its client or by what it is", () => {
+    const said = (client: string | null) => {
+      const visit = block({ client, person: null, type: "service", one_visit: false, sector: "Sec 65" });
+      const job = { kind: "block", block: visit, technician: {} as never, date: "2026-09-22" } as const;
+      return blockSaid(job, { date: job.date, at: "9:00 am", area: true, drive: null, state: "Late" }).replaceAll(
+        /\u00a0/g,
+        " ",
+      );
+    };
+    expect(said("Rohit M.")).toMatch(/^Rohit M\., Tue 22 Sep.*, 9:00 am, Sec 65, Service visit, Late$/);
+    expect(said(null)).toMatch(/^Service visit · Sec 65, Tue 22 Sep.*, 9:00 am, Late$/);
   });
 
   it("stands one way wherever it is drawn, and not done before done", () => {
