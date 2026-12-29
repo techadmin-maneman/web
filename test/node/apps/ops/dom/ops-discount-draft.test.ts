@@ -57,11 +57,15 @@ describe("a discount code being made", () => {
     [{ cap: "-5" }, ["cap"]],
     [{ maxUses: "2.5" }, ["max_uses"]],
     [{ cap: "e", maxUses: "e" }, ["cap", "max_uses"]],
-    [{ cap: "499.50", maxUses: " 20 " }, []],
+    [{ cap: "499.50" }, ["cap"]],
+    [{ cap: "0" }, ["cap"]],
+    [{ cap: "000" }, ["cap"]],
+    [{ maxUses: "0" }, ["max_uses"]],
+    [{ cap: "0500", maxUses: " 20 " }, []],
     [{ cap: "", maxUses: "" }, []],
     [{ kind: "amount" as const, cap: "e" }, []],
     [{ how: "generated" as const, count: "25", maxUses: "e" }, []],
-  ])("holds back a limit that is no figure, which would be sent as none: %j", (typed, unread) => {
+  ])("holds back a limit that is no whole number of at least one: %j", (typed, unread) => {
     const draft = { ...EMPTY, code: "DIWALI10", value: "10", covers: ["service" as const], ...typed };
     expect(unreadLimits(draft)).toEqual(unread);
     expect(isReady(draft)).toBe(unread.length === 0);

@@ -148,7 +148,7 @@ function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
           <NumberInput
             {...control}
             type="text"
-            inputMode="decimal"
+            inputMode="numeric"
             width="amount"
             // A cap limits a percentage; an amount off is its own limit, so the box is in view but cannot be filled.
             disabled={draft.kind !== "percent"}
