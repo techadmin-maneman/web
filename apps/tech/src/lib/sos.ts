@@ -217,15 +217,15 @@ function settle(by: string | null, hold: Hold | undefined): void {
   if (isSettled(theirs, theirs.holds.at(-1)) && keptUnsentSos()?.technician_id === by) forgetUnsentSos();
 }
 
-/** An SOS known to be over: an answer from before then, that ops have it open, is not said. */
+/** An SOS known to be over: an answer from before then, that ops have it open, is not said. One since keeps its alarm. */
 function isOver(theirs: Theirs, at: string): void {
   if (at > theirs.overAt) theirs.overAt = at;
-  if (theirs.alarm !== null && isSettled(theirs, theirs.holds.at(-1))) theirs.alarm.over = true;
+  if (theirs.alarm !== null && at >= theirs.openAt && isSettled(theirs, theirs.holds.at(-1))) theirs.alarm.over = true;
 }
 
-/** Nothing of ops' stands now: the sheet starts afresh. */
-function afresh(): void {
-  set({ sos: account.sos.state === "sent" ? NONE : account.sos });
+/** Nothing of ops' stands now: the sheet starts afresh, but for one lost that is still to be said. */
+function afresh(theirs: Theirs): void {
+  set({ sos: account.sos.state === "failed" && lostOf(theirs) !== undefined ? account.sos : NONE });
 }
 
 /**
@@ -244,9 +244,11 @@ function heard(by: string | null, own: OwnSos, hold: Hold | undefined): void {
   // A read that set out before now answers from before it.
   turn += 1;
   if (isOpen || (handled !== undefined && hold?.key !== null)) settle(by, hold);
+  // Ops have had another since: this answer is late, and says nothing of that one.
+  if (!isOpen && own.sent_at < theirs.openAt) return;
   if (!isOpen) isOver(theirs, own.sent_at);
   if (handled === true) {
-    afresh();
+    afresh(theirs);
     return;
   }
   // One they said they are safe after, and one held since that is not known of.
@@ -279,7 +281,7 @@ export async function readSos(): Promise<void> {
   if (answer.body.sos !== null) heard(by, answer.body.sos, hold);
   else {
     isOver(theirsOf(by), theirsOf(by).openAt);
-    afresh();
+    afresh(theirsOf(by));
   }
 }
 
@@ -311,8 +313,6 @@ async function askAfter(by: string | null, hold: Hold): Promise<void> {
   hold.isGoing = false;
   if (who !== by && who !== null) return;
   if (answer?.ok === true && answer.body.sos !== null) heard(by, answer.body.sos, hold);
-  // Signed out, nothing can be asked: what ops were last known to have stands.
-  if (who === null && theirs.openAt > theirs.overAt) settle(by, hold);
   if (isSettled(theirs, hold) || hold.isRead) return;
   if (account.sos.state === "failed" && account.sos.at >= hold.at) return;
   set({
@@ -369,8 +369,8 @@ export async function raiseSos(heldOn: HeldOn): Promise<void> {
     hold.isGoing = true;
     await askAfter(by, hold);
   }
-  if (!isTheirs()) return;
   set({});
+  if (!isTheirs()) return;
   if (withOps() && isSettled(theirs, hold) && hold.number > theirs.safeTo) void reached(alarm, isTheirs);
 }
 

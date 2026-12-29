@@ -22,10 +22,11 @@ let api: FakeSos;
 let ids: number;
 let page: HTMLDivElement;
 let root: Root;
-/** Each hold as it left: let it reach the API, and its answer the phone. */
-let left: { reaches: () => void; answers: () => void; isLost: () => void }[];
+/** Each hold as it left, and the visit it named: let it reach the API, and its answer the phone. */
+let left: { visit: string | null; reaches: () => void; answers: () => void; isLost: () => void }[];
 /** "I'm safe" and the questions reach the API and are answered at once, but where these say. */
 let safeWaits: PromiseWithResolvers<undefined> | null;
+let answerOfSafeWaits: PromiseWithResolvers<undefined> | null;
 let isAnswerOfSafeLost: boolean;
 let isUnasked: boolean;
 
@@ -33,7 +34,9 @@ const gone = () => Promise.reject(new TypeError("Failed to fetch"));
 function fake(url: string, init: RequestInit | undefined): Promise<Response> {
   const path = new URL(url, "https://tech.test").pathname;
   if (path.endsWith("/safe")) {
-    const said = (safeWaits?.promise ?? Promise.resolve()).then(() => api.safe(init));
+    const reached = (safeWaits?.promise ?? Promise.resolve()).then(() => api.safe(init));
+    const answered = answerOfSafeWaits?.promise;
+    const said = reached.then((answer) => answered?.then(() => answer) ?? answer);
     return isAnswerOfSafeLost ? said.then(gone) : said;
   }
   if (path !== "/api/tech/sos") return Promise.resolve(notTheApi());
@@ -48,6 +51,7 @@ function fake(url: string, init: RequestInit | undefined): Promise<Response> {
     request.resolve(answer as unknown as Response);
   };
   left.push({
+    visit: (JSON.parse(init.body as string) as { job_id: string | null }).job_id,
     reaches,
     answers,
     isLost: () => {
@@ -126,6 +130,7 @@ beforeEach(async () => {
   api = new FakeSos(() => `5e000000-0000-4000-8000-${String((ids += 1)).padStart(12, "0")}`);
   left = [];
   safeWaits = null;
+  answerOfSafeWaits = null;
   isAnswerOfSafeLost = false;
   isUnasked = false;
   vi.stubGlobal("fetch", contractChecked("tech", fake));
@@ -232,6 +237,80 @@ it('held after an "I\'m safe" still on its way keeps ops called, and they are to
   await pressSafe();
   expect(api.open?.safe).toBe(true);
   expect(said()).toContain(safety.safeSaid);
+});
+
+it.each(["safe", "handled"])("held again is not hidden by a slow answer that one before it is %s", async (how) => {
+  const one = await hold();
+  const two = await hold();
+  await then(two.answers);
+  await pressSafe();
+  if (how === "handled") api.handled();
+  one.reaches();
+  const three = await hold();
+  await then(three.answers);
+  expect(said()).toContain(safety.sentBody);
+  await then(one.answers);
+  expect(api.open?.safe).toBe(false);
+  expect(said()).toContain(safety.sentBody);
+  expect(said()).not.toContain(safety.safeSaid);
+  await pressSafe();
+  expect(api.open?.safe).toBe(true);
+});
+
+it('held again before "I\'m safe" is answered keeps its visit for the next', async () => {
+  const one = await hold();
+  await then(one.answers);
+  answerOfSafeWaits = Promise.withResolvers();
+  await pressSafe();
+  const two = await hold();
+  await then(two.answers);
+  answerOfSafeWaits.resolve(undefined);
+  await pass(100);
+  expect(said()).toContain(safety.sentBody);
+  act(() => {
+    void raiseSos({ on: "alarm", jobId: null });
+  });
+  await pass(100);
+  expect(left).toHaveLength(3);
+  expect(left.at(-1)?.visit).toBe(VISIT);
+});
+
+it("lost over a sign-out is said, though ops were last known to have one open", async () => {
+  const one = await hold();
+  await then(one.answers);
+  api.handled();
+  const two = await hold();
+  act(signedOutSos);
+  draw(null, null);
+  await then(two.isLost);
+  await pass(6_000);
+  expect(said()).toContain(safety.failed);
+  expect(keptUnsentSos()).not.toBeNull();
+});
+
+it("lost with another over a sign-out, the later first, is not still said to be on its way", async () => {
+  const one = await hold();
+  const two = await hold();
+  act(signedOutSos);
+  draw(null, null);
+  await then(two.isLost);
+  await then(one.isLost);
+  await pass(6_000);
+  expect(said()).toContain(safety.failed);
+  expect(said()).not.toContain(safety.sending);
+});
+
+it("said not to have gone is said no more once ops are known to have had it, and handled it", async () => {
+  const one = await hold();
+  one.reaches();
+  isUnasked = true;
+  await then(one.isLost);
+  expect(said()).toContain(safety.failed);
+  api.handled();
+  isUnasked = false;
+  await pass(5_000);
+  expect(said()).not.toContain(safety.failed);
+  expect(said()).not.toContain(safety.sentBody);
 });
 
 it('"I\'m safe" that ops have, its answer and the question lost, is known with nobody pressing', async () => {
