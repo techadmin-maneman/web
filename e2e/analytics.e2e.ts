@@ -177,6 +177,38 @@ test.describe("the cookie bar", () => {
     await expect(bar).toBeHidden();
     expect(await analyticsCommands(page)).toContainEqual(["consent", "default", DENIED]);
   });
+
+  // The bar's Privacy link opens a tab of its own, which asks too, over a page still asking.
+  for (const { answer, button, told } of [
+    { answer: "a decline", button: consentBar.decline, told: DENIED },
+    { answer: "an accept", button: consentBar.accept, told: GRANTED },
+  ]) {
+    test(`takes ${answer} given in another tab, tells the tags here, and goes`, async ({ page, context }) => {
+      await page.goto("/guides");
+      const bar = page.getByRole("region", { name: consentBar.label });
+      await expect(bar).toBeVisible();
+      const opened = context.waitForEvent("page");
+      await bar.getByRole("link", { name: consentBar.privacy }).click();
+      const other = await opened;
+      await other.getByRole("button", { name: button, exact: true }).click();
+
+      await expect(bar).toBeHidden();
+      await expect(page).toHaveURL(/\/guides$/);
+      expect(await analyticsCommands(page)).toContainEqual(["consent", "update", told]);
+    });
+  }
+
+  test("takes an accept given in another tab on /stop, and starts no tag there", async ({ page, context }) => {
+    await page.goto("/stop#a-stop-token");
+    const bar = page.getByRole("region", { name: consentBar.label });
+    await expect(bar).toBeVisible();
+    const other = await context.newPage();
+    await other.goto("/guides");
+    await other.getByRole("button", { name: consentBar.accept, exact: true }).click();
+
+    await expect(bar).toBeHidden();
+    expect(await analyticsCommands(page)).toEqual([]);
+  });
 });
 
 test("starts every tag with consent denied, and gives none an address’s fragment", async ({ page }) => {

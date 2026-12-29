@@ -71,6 +71,19 @@ test.describe("under a finger", () => {
   });
 });
 
+test("plays a film from a click on its poster", async ({ page }) => {
+  await page.goto("/areas/gurgaon");
+  const story = gurgaonFilms.films[1];
+  if (story === undefined) throw new Error("the Gurgaon page has a second film");
+  const play = page.getByRole("button", { name: story.play, exact: true });
+  await play.scrollIntoViewIfNeeded();
+  const button = await play.boundingBox();
+  if (button === null) throw new Error("Play is not on screen");
+  await page.mouse.click(button.x + button.width / 2, button.y - 120);
+  await expect(page.locator(`video[aria-label="${story.name}"]`)).toBeFocused();
+  await expect(play).toHaveCount(0);
+});
+
 // The wide cut stands its people at the right, its heads at its top, so a screen narrower than the film crops about
 // them and a wider one only its foot (ADRs 0353, 0360); a screen that crosses a phone's width takes the other cut,
 // framed as itself, whichever way it turns.

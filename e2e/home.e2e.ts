@@ -582,7 +582,16 @@ test.describe("home sections", () => {
     }
     const tops = await cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(narrow(page.viewportSize()?.width) ? 2 : 1);
-    await cards.filter({ hasText: "Natural" }).click();
+    // Each card is one link, as wide as its place; pointed at, its name alone is underlined.
+    const natural = cards.filter({ hasText: "Natural" });
+    await natural.hover();
+    const drawn = await natural.evaluate((card) => {
+      const line = (element: Element | null) => element && getComputedStyle(element).textDecorationLine;
+      const short = (card.parentElement?.getBoundingClientRect().width ?? 0) - card.getBoundingClientRect().width;
+      return { short: Math.round(short), card: line(card), name: line(card.querySelector(".name")) };
+    });
+    expect(drawn).toEqual({ short: 0, card: "none", name: "underline" });
+    await natural.click();
     await expect(page).toHaveURL(/\/hair-patches\/natural$/);
   });
 
