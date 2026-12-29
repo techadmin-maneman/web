@@ -10,12 +10,6 @@
   color: var(--status-error);
 }
 
-.sent:focus {
-  --focus-ring: var(--no-ring);
-
-  outline: none;
-}
-
 /* Send, the width of the page. */
 .send {
   width: 100%;

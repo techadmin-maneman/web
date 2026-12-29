@@ -44,8 +44,11 @@ const stage = (page: Page, name: string | RegExp) =>
 const remedy = (page: Page, name: string) =>
   page.getByRole("group", { name: copy.remedies }).getByRole("button", { name, exact: true });
 const send = (page: Page) => page.getByRole("button", { name: copy.send });
-/** That they were sent, which takes the keyboard. */
-const thanked = (page: Page) => expect(page.locator("div:focus")).toHaveText(copy.sent.join(""));
+/** That they were sent, said over the Home it opens. */
+const thanked = async (page: Page) => {
+  await expect(page.getByRole("status").filter({ hasText: copy.sent[0] })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+};
 const row = (page: Page) => page.getByRole("link", { name: copy.row });
 
 // A request still passing through when a test ends is let go, rather than failing the test it outlived.
@@ -84,7 +87,6 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   expect(sent).toEqual([
     { norwood_stage: "IV", remedies: ["transplant", "other_systems"], skin_and_allergies: "Allergic to latex" },
   ]);
-  await page.getByRole("button", { name: copy.done }).click();
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
   await expect(row(page)).toHaveCount(0);
 });

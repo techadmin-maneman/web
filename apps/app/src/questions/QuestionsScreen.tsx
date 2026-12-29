@@ -3,10 +3,9 @@
 // their skin conditions and allergies. With nothing to ask, as a message's link opened late finds, it is Home.
 
 import { Button } from "@maneman/ui/Button";
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { HairQuestions } from "@maneman/ui/HairQuestions";
 import { describedBy, Missing } from "@maneman/ui/Missing";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
+import { say } from "@maneman/ui/say";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { answersSent, NO_ANSWERS, unanswered } from "@maneman/web-kit/hair-questions";
@@ -15,7 +14,8 @@ import { api, type Me } from "../api.ts";
 import { missing, questions as copy, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { questionsOf } from "../lib/counts.ts";
-import { go, redirect } from "../route.ts";
+import { useStillDrawn } from "../lib/still-drawn.ts";
+import { leaveFor } from "../route.ts";
 import { useSession } from "../session.ts";
 import { NO_PATCH_ANSWERS, PatchQuestions, patchAnswersSent } from "./PatchQuestions.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -27,39 +27,12 @@ const header = { kind: "back", title: titles.questions, to: "/" } as const;
 
 function Home() {
   useEffect(() => {
-    redirect("/");
+    leaveFor("/");
   }, []);
   return null;
 }
 
-/** Sent: the line that says so takes the keyboard, where Send was. */
-function Sent() {
-  const line = useFocusOnMount<HTMLDivElement>();
-  return (
-    <Shell
-      header={header}
-      tab={null}
-      footer={
-        <Button
-          variant="primary"
-          size="action"
-          className={styles.send}
-          onClick={() => {
-            go("/");
-          }}
-        >
-          {copy.done}
-        </Button>
-      }
-    >
-      <div ref={line} className={styles.sent} tabIndex={-1}>
-        <EmptyState look="page" lines={copy.sent} />
-      </div>
-    </Shell>
-  );
-}
-
-function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
+function Questions({ asked }: { asked: Asked }) {
   const { refresh } = useSession();
   const [answers, setAnswers] = useState(NO_ANSWERS);
   const [patch, setPatch] = useState(NO_PATCH_ANSWERS);
@@ -67,6 +40,7 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const patchAsked = (asked as Partial<Asked>).hair_patch ?? null;
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
+  const stillDrawn = useStillDrawn();
   // What is missing is said beside Send; a day typed that is none holds it too.
   const unread = useMissing({});
   const left = unanswered(asked, answers);
@@ -80,11 +54,13 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
         ...(patchAsked === null ? {} : { hair_patch: patchAnswersSent(patch) }),
       });
       if (!answer.ok) {
-        setFailed(true);
+        if (stillDrawn.current) setFailed(true);
+        else say({ words: copy.failed, tone: "failed" });
         return;
       }
-      onSent();
+      say({ words: copy.sent[0] });
       refresh();
+      if (stillDrawn.current) leaveFor("/");
     });
 
   return (
@@ -126,15 +102,6 @@ export function QuestionsScreen() {
   const { me } = useSession();
   // As they stood when the page opened: Home read again meanwhile must not take it away half filled in.
   const [asked] = useState(questionsOf(me));
-  const [sent, setSent] = useState(false);
-  if (sent) return <Sent />;
   if (asked === null) return <Home />;
-  return (
-    <Questions
-      asked={asked}
-      onSent={() => {
-        setSent(true);
-      }}
-    />
-  );
+  return <Questions asked={asked} />;
 }
