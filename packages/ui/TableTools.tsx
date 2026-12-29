@@ -411,18 +411,23 @@ function PagedEnd({ from, to, total, words, onPrevious, onNext }: Foot) {
   );
 }
 
-/** The way to the next rows, and what is then shown, read out. It takes the keyboard once the last of them is shown. */
+/** A press on Show more: how many were shown before it, and of how many; "past" once what it brought is no longer so. */
+type Pressed = Readonly<{ from: number; among: number }> | "past";
+
+/** The way to the next rows, and what a press then shows, read out. The keyboard goes to that line as the way goes. */
 function MoreRows<Row>({ view, className }: { view: TableView<Row>; className: string | undefined }) {
   const { more, matching } = view;
   const shown = view.shown.length;
   const line = useRef<HTMLParagraphElement>(null);
-  const pressed = useRef(false);
-  const [among, setAmong] = useState<number | null>(null);
+  const [pressed, setPressed] = useState<Pressed | null>(null);
+  const isEnd = more === null;
   useEffect(() => {
-    if (pressed.current && more === null) line.current?.focus({ preventScroll: true });
-    pressed.current = false;
-  }, [shown, more]);
-  if (more === null && among !== matching) return null;
+    // Left with the button gone, it is on what holds the line: the page, its <main>, or the drawer the list stands in.
+    if (isEnd && document.activeElement?.contains(line.current) !== false) line.current?.focus({ preventScroll: true });
+  }, [isEnd]);
+  const isSo = pressed !== null && pressed !== "past" && pressed.among === matching && shown > pressed.from;
+  if (pressed !== null && pressed !== "past" && !isSo) setPressed("past");
+  if (isEnd && pressed === null) return null;
   return (
     <>
       {more !== null && (
@@ -432,8 +437,7 @@ function MoreRows<Row>({ view, className }: { view: TableView<Row>; className: s
             size="control"
             icon={VERBS.showMore}
             onClick={() => {
-              pressed.current = true;
-              setAmong(matching);
+              setPressed({ from: shown, among: matching });
               more();
             }}
           >
@@ -442,7 +446,7 @@ function MoreRows<Row>({ view, className }: { view: TableView<Row>; className: s
         </p>
       )}
       <p ref={line} className={hiddenLook} role="status" tabIndex={-1}>
-        {among === matching ? pages.range(1, shown, matching) : ""}
+        {isSo ? pages.range(1, shown, matching) : ""}
       </p>
     </>
   );

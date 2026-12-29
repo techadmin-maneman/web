@@ -250,7 +250,10 @@ test("keeps the items ticked as a search hides them, and says how many may be ad
   await all.check();
   for (const to of [100, 150, 200, 201]) {
     await picker.getByRole("button", { name: tables.more }).click();
-    await expect(picker.getByText(LIST_TOOLS.pages.range(1, to, 201))).toBeAttached();
+    const said = picker.getByText(LIST_TOOLS.pages.range(1, to, 201));
+    await expect(said).toBeAttached();
+    // The way gone, the keyboard is on the line that says so, not lost to the page beneath the drawer.
+    if (to === 201) await expect(said).toBeFocused();
     await all.check();
   }
   await expect(picker.getByRole("button", { name: tables.more })).toHaveCount(0);
