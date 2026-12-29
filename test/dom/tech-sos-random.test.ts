@@ -498,7 +498,7 @@ async function run(seed: number): Promise<void> {
   expect(said(), story).not.toContain(safety.sending);
   expect(document.querySelector('dialog[open] [aria-busy="true"]'), story).toBeNull();
   expect(unsaid, `${story}: one that did not go was never said`).toEqual([]);
-  if (!signedIn) await steps.in?.();
+  if (!here()) await steps.in?.();
   [good, quick, late, slow, stray] = [true, true, false, false, false];
   await pass(20_000);
   if (sheet() === null) press("button");

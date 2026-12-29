@@ -169,7 +169,7 @@ function alarmOf(theirs: Theirs, jobId: string | null): Alarm {
   return theirs.alarm;
 }
 
-/** Counts what changes where it stands, so a read that set out before never undoes it. */
+/** Counts what is heard of where it stands: a request notes it as it leaves, so its answer is known to be late. */
 let turn = 0;
 
 /** Lets the page go again; null while none holds it. */
@@ -217,10 +217,11 @@ function settle(by: string | null, hold: Hold | undefined): void {
   if (isSettled(theirs, theirs.holds.at(-1)) && keptUnsentSos()?.technician_id === by) forgetUnsentSos();
 }
 
-/** An SOS known to be over: an answer from before then, that ops have it open, is not said. One since keeps its alarm. */
+/** Every SOS up to then is over: a late answer that ops have one of them open is not said. One since keeps its alarm. */
 function isOver(theirs: Theirs, at: string): void {
   if (at > theirs.overAt) theirs.overAt = at;
-  if (theirs.alarm !== null && at >= theirs.openAt && isSettled(theirs, theirs.holds.at(-1))) theirs.alarm.over = true;
+  if (theirs.alarm !== null && theirs.overAt >= theirs.openAt && isSettled(theirs, theirs.holds.at(-1)))
+    theirs.alarm.over = true;
 }
 
 /** Nothing of ops' stands now: the sheet starts afresh, but for one lost that is still to be said. */
@@ -229,38 +230,42 @@ function afresh(theirs: Theirs): void {
 }
 
 /**
- * What the API holds, asked with `hold` or answering it. One ops have open is said, by whichever answer it comes, and a
- * sheet opens to say so where it is news. One that is over settles the hold only where it was found by its key, which an
- * older API does not say; else it is an earlier one.
+ * What the API holds, null for nothing, asked with `hold` or answering it when `turn` was `asked`. It settles that hold,
+ * but for one that is over and was not found by its key, as an older API does not say. One ops have open is said unless a
+ * later is known, and a sheet opens to say so where it is news. Any other answer means that none was open: none known by
+ * then is, or, where more was heard since it was asked, none up to the one it names.
  */
-function heard(by: string | null, own: OwnSos, hold: Hold | undefined): void {
+function heard(by: string | null, asked: number, own: OwnSos | null, hold: Hold | undefined): void {
   const theirs = theirsOf(by);
   const { sos } = account;
   const wasSettled = isSettled(theirs, hold);
   // An older API's answer has neither of the two.
-  const { handled, holds } = own as Partial<OwnSos>;
-  const isOpen = !own.safe && handled !== true;
-  if (isOpen && own.sent_at <= theirs.overAt) return;
-  // A read that set out before now answers from before it.
-  turn += 1;
+  const { sent_at: at = "", safe: isSafe = false, handled, holds } = (own ?? {}) as Partial<OwnSos>;
+  const isOpen = own !== null && !isSafe && handled !== true;
   if (isOpen || (handled !== undefined && hold?.key !== null)) settle(by, hold);
-  // Ops have had another since: this answer is late, and says nothing of that one.
-  if (!isOpen && own.sent_at < theirs.openAt) return;
-  if (!isOpen) isOver(theirs, own.sent_at);
-  if (handled === true) {
+  const { openAt, overAt } = theirs;
+  if (!isOpen) isOver(theirs, turn === asked && openAt > at ? openAt : at);
+  if (isOpen ? at < openAt || at <= overAt : turn !== asked && (at < openAt || at < overAt)) {
+    // It is late. One not sent that it settles is said no more, and another may stand.
+    if (sos.state !== "failed" || lostOf(theirs) !== undefined) return;
+    set({ sos: NONE });
+    if (who !== null) void readSos();
+    return;
+  }
+  turn += 1;
+  // One they said they are safe after is said, but not over one held since that is not known of.
+  if (own === null || handled === true || (isSafe && !isSettled(theirs, theirs.holds.at(-1)))) {
     afresh(theirs);
     return;
   }
-  // One they said they are safe after, and one held since that is not known of.
-  if (!isOpen && !isSettled(theirs, theirs.holds.at(-1))) return;
-  const isSame = sos.state === "sent" && sos.at === own.sent_at && sos.safe !== "said";
-  const isNews = isOpen && (!wasSettled || (theirs.overAt !== "" && own.sent_at > theirs.openAt));
-  if (isOpen) theirs.openAt = own.sent_at;
+  const isSame = sos.state === "sent" && sos.at === at && sos.safe !== "said";
+  const isNews = isOpen && (!wasSettled || (overAt !== "" && at > openAt));
+  if (isOpen) theirs.openAt = at;
   const known = isSame ? sos.safe : "unsaid";
-  const safe = own.safe ? "said" : known;
+  const safe = isSafe ? "said" : known;
   set({
     ...(who === null ? { by, jobId: theirs.alarm?.visit ?? null } : {}),
-    sos: { state: "sent", id: own.id, at: own.sent_at, safe, holds: holds ?? [] },
+    sos: { state: "sent", id: own.id, at, safe, holds: holds ?? [] },
     untold: account.untold || (isNews && account.sheets === 0),
   });
   const lost = lostOf(theirs);
@@ -277,12 +282,8 @@ export async function readSos(): Promise<void> {
   const by = who;
   const hold = theirsOf(by).holds.at(-1);
   const answer = await api.ownSos(hold?.key ?? null);
-  if (!answer.ok || turn !== asked) return;
-  if (answer.body.sos !== null) heard(by, answer.body.sos, hold);
-  else {
-    isOver(theirsOf(by), theirsOf(by).openAt);
-    afresh(theirsOf(by));
-  }
+  // Whoever asked may have signed out meanwhile.
+  if (answer.ok && who === by) heard(by, asked, answer.body.sos, hold);
 }
 
 /** Asks again what is not known: of one said not to have gone, or of an "I'm safe" that is. */
@@ -309,10 +310,11 @@ export async function backInFront(): Promise<void> {
  */
 async function askAfter(by: string | null, hold: Hold): Promise<void> {
   const theirs = theirsOf(by);
+  const asked = turn;
   const answer = who === by && by !== null ? await api.ownSos(hold.key) : null;
   hold.isGoing = false;
   if (who !== by && who !== null) return;
-  if (answer?.ok === true && answer.body.sos !== null) heard(by, answer.body.sos, hold);
+  if (answer?.ok === true) heard(by, asked, answer.body.sos, hold);
   if (isSettled(theirs, hold) || hold.isRead) return;
   if (account.sos.state === "failed" && account.sos.at >= hold.at) return;
   set({
@@ -357,13 +359,14 @@ export async function raiseSos(heldOn: HeldOn): Promise<void> {
   if (marked !== null && marked.technician_id === by) keepUnsentSos({ ...marked, place: alarm.place });
   // One that reached ops after "I'm safe" would call them again; one sent once another is signed in would be theirs.
   const mayGo = hold.number > theirs.safeTo && (who === null || isTheirs());
+  const asked = turn;
   const answer = mayGo ? await api.sos(key, jobId, alarm.place) : null;
   hold.isGoing = false;
   if (who !== null && !isTheirs()) {
     if (answer?.ok === true) settle(by, hold);
     return;
   }
-  if (answer?.ok === true) heard(by, answer.body, hold);
+  if (answer?.ok === true) heard(by, asked, answer.body, hold);
   else if (!isSettled(theirs, hold)) {
     // On its way still, as far as anybody can tell, until the question after it is answered.
     hold.isGoing = true;
