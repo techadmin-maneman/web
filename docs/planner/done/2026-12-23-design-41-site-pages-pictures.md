@@ -165,6 +165,6 @@ Build it in three groups of commits, each leaving the site whole: **a** steps 1 
 
 ## Open
 
-- A page where a boxed button in place of a link moves its line or the section below it: set `Status: question` with today's
-  and the new pictures side by side, and stop.
-- Anything a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and stop.
+- Step 7, the headings, is not built here: the pull request reached its size. It goes in the next one that touches the site, and nothing on
+  screen changes with it.
+- The booking, try-on and stop forms still pass classes to a part, until row 40.
