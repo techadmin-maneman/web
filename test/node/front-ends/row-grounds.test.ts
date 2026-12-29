@@ -165,11 +165,17 @@ it("paints a row in a state from --row-ground alone, its last column in view too
   expect(own).toEqual([]);
 });
 
+const partsOf = (selectors: string) => selectors.split(/,(?![^(]*\))/).map((selector) => selector.trim());
+/** What a selector is of, without what it stands in. */
+const lastOf = (selector: string) => selector.split(/[\s>+~]+(?![^(]*\))/).at(-1) ?? "";
+
 it("leaves a table's heads the ground the shared table gives them, on every screen", () => {
   const own = STYLES.filter((sheet) => !sheet.startsWith("packages/ui/")).flatMap((sheet) =>
     rulesOf(sheet)
-      .filter(([selector, body]) => /\bthead\b/.test(selector) && /(?:^|[;\s])background(?:-color)?\s*:/.test(body))
-      .map(([selector]) => `${sheet} ${selector}`),
+      .filter(([, body]) => /(?:^|[;\s])background(?:-color)?\s*:/.test(body))
+      .flatMap(([selectors]) => partsOf(selectors))
+      .filter((selector) => /\bthead\b/.test(selector) && /^(?:\*|t(?:head|r|h)\b|:is\()/.test(lastOf(selector)))
+      .map((selector) => `${sheet} ${selector}`),
   );
   expect(own).toEqual([]);
 });
@@ -207,9 +213,9 @@ it("has no other screen paint a table's row or cell itself, a head's apart", () 
   const own = SCREENS.filter((file) => file.endsWith(".module.css")).flatMap((sheet) =>
     rulesOf(sheet)
       .filter(([, body]) => /(?:^|[;\s])background(?:-color)?\s*:(?!\s*var\(--row-ground\))/.test(body))
-      .flatMap(([selectors]) => selectors.split(/,(?![^(]*\))/).map((selector) => selector.trim()))
+      .flatMap(([selectors]) => partsOf(selectors))
       .filter((selector) => {
-        const last = selector.split(/[\s>+~]+(?![^(]*\))/).at(-1) ?? "";
+        const last = lastOf(selector);
         const named = [...last.matchAll(/\.([\w-]+)/g)].some(([, each = ""]) => given.get(sheet)?.has(each) === true);
         return !selector.includes("thead") && (named || /^(?:\*|t[rdh]\b|:is\([^)]*\bt[rdh]\b)/.test(last));
       })

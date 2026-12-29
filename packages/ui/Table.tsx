@@ -75,9 +75,9 @@ function nameCells(table: HTMLTableElement): void {
  * `plain` keeps a table's meaning and none of the console's look, for a table that is a drawing of its own: the
  * dispatch board's week, or a sheet printed for a supplier. `controls` is for rows that hold boxes and buttons, which
  * make the row's height: its cells have no room above or below, and the first and last sit in from the panel's edge.
- * `fixed` keeps the widths the caller's class gives the head's cells, whatever the rows hold: a list and the one set
- * apart beneath it (./Apart.tsx), given the same class, line up column for column. `cards` is false for a table of a
- * few short columns that a phone draws as a table too.
+ * `fixed` keeps the widths the caller's class gives the head's cells, whatever the rows hold: a list and the
+ * folded one beneath it (./Panel.tsx), given the same class, line up column for column. `cards` is false for a table of
+ * a few short columns that a phone draws as a table too.
  */
 export function Table({
   className,

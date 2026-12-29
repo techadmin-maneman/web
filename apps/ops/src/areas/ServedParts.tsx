@@ -30,7 +30,7 @@ import type { CsvRow } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
 import type { Went } from "./useAreaSaves.ts";
 import { Refusal } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { PincodeDrawer } from "./PincodeDrawer.tsx";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { plainDay } from "@maneman/web-kit/plain-date";
@@ -228,12 +228,11 @@ function FilePreview({
           ))}
         </tbody>
       </Table>
-      <FormActions>
-        <CancelButton disabled={held} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={held} onClick={onCancel} />}>
         <Button variant="primary" busy={busy} busyLabel={copy.saving} settling={held && !busy} onClick={onApply}>
           {copy.upload.apply}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }
@@ -275,12 +274,11 @@ function FileAdds({
           ))}
         </tbody>
       </Table>
-      <FormActions>
-        <CancelButton disabled={busy} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
         <Button variant="primary" busy={busy} busyLabel={copy.upload.adding} onClick={onAdd}>
           {copy.upload.add(adds.length)}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelButton } from "../../packages/ui/CancelButton.tsx";
 import { DrawerButton } from "../../packages/ui/DrawerButton.tsx";
-import { FormActions } from "../../packages/ui/FormActions.tsx";
+import { ActionBar } from "../../packages/ui/ActionBar.tsx";
 import { CLOSE, DISMISS } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -24,7 +24,7 @@ beforeEach(() => {
     root.render(
       createElement(DrawerButton, {
         label: "Add a supplier",
-        children: () => createElement(FormActions, null, createElement(CancelButton)),
+        children: () => createElement(ActionBar, { cancel: createElement(CancelButton), children: null }),
       }),
     );
   });

@@ -6,6 +6,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { type ReactNode, useState } from "react";
 import { type ServedPincode } from "../api.ts";
@@ -149,12 +150,11 @@ export function AddPincode({ pincode, cities, onAdded, onCancel }: Props) {
         <CityChoice cities={cities} city={city} error={missing.at("city")} onCity={setCity} />
       </div>
       {code !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code })} />}
-      <div className={shared.actions}>
-        {cancel}
+      <ActionBar cancel={cancel}>
         <Button variant="primary" busy={busy} busyLabel={copy.adding} onClick={send}>
           {copy.add}
         </Button>
-      </div>
+      </ActionBar>
     </div>
   );
 }

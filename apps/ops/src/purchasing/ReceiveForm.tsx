@@ -19,7 +19,7 @@ import { lineName } from "./order-words.ts";
 import type { Order, Orders } from "./types.ts";
 import styles from "./purchasing.module.css";
 import { Refused } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { purchasingApi } from "./purchasing-api.ts";
 
 interface LineDraft {
@@ -401,8 +401,7 @@ export function ReceiveForm(props: ReceiveProps) {
         </div>
       </div>
       <Refused errors={ERRORS} failed={failure} boxes={boxesOf(order, checks)} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button
           variant="primary"
           busy={busy}
@@ -411,7 +410,7 @@ export function ReceiveForm(props: ReceiveProps) {
         >
           {copy.receive.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

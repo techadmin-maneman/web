@@ -18,12 +18,7 @@ export function OptionsScreen({ id }: { id: string }) {
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
   const job = loaded.value;
   return (
-    <CardFrame
-      title={copy.title}
-      sub={visit.whoAndWhat(nameOf(job), kindNameLower(job))}
-      back={`/jobs/${job.id}`}
-      foot={null}
-    >
+    <CardFrame title={copy.title} sub={visit.whoAndWhat(nameOf(job), kindNameLower(job))} back={`/jobs/${job.id}`}>
       <OptionsList job={job} />
     </CardFrame>
   );

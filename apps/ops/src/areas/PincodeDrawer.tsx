@@ -15,7 +15,7 @@ import form from "@maneman/ui/forms.module.css";
 import { rowOf, type Row } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
 import { Refusal } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { useMissing } from "@maneman/ui/useMissing";
 
@@ -92,23 +92,27 @@ export function PincodeDrawer({
   const id = pincode.pincode;
   const mayDelete = useAccess().mayCall("DELETE /api/pincodes/{pin}");
   const [next, setNext] = useState(row);
-  const [refused, setRefused] = useState<string | null>(null);
+  /** Why the last press was refused, and which press it was: the next may be refused in the same words. */
+  const [refused, setRefused] = useState<{ readonly said: string | null; readonly nth: number }>({
+    said: null,
+    nth: 0,
+  });
   const missing = useMissing({});
   return (
     <Drawer title={copy.editTitle(id, row.area)} onClose={onClose}>
       <PincodeBoxes next={next} onChange={setNext} />
-      {refused !== null && <Refusal className={form.error} said={refused} />}
-      <FormActions>
-        <CancelButton onClick={onClose} />
+      {refused.said !== null && <Refusal key={refused.nth} className={form.error} said={refused.said} />}
+      <ActionBar cancel={<CancelButton onClick={onClose} />}>
         <Button
           variant="primary"
           onClick={missing.press(() => {
-            setRefused(onSave(next, opened));
+            const said = onSave(next, opened);
+            setRefused(({ nth }) => ({ said, nth: nth + 1 }));
           })}
         >
           {copy.save}
         </Button>
-      </FormActions>
+      </ActionBar>
       {pincode.deletable && !pincode.served && mayDelete && (
         <div className={form.recordFoot}>
           <DeleteAction

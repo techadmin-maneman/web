@@ -3,7 +3,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -215,12 +215,11 @@ function SendForm({ kits, kit, ...props }: Props & { readonly kits: Kits; readon
       <Lines kits={kits} kit={kit} from={from} lines={lines} onLines={setLines} missing={missing.at} />
       {count > 0 && <Note>{words.toSend(count)}</Note>}
       <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {words.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

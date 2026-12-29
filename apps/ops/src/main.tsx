@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { applyTheme, keptTheme } from "./lib/theme.ts";
 import { AppBoundary } from "./frame/ErrorBoundary.tsx";
+import { BarPlace } from "@maneman/ui/bar-place";
+import { UnderForm } from "@maneman/ui/form-bar";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { pressRows } from "@maneman/ui/row-press";
@@ -44,7 +46,9 @@ createRoot(root).render(
     <IconActions.Provider value>
       <AppBoundary>
         <WaitsForUndo>
-          <App />
+          <BarPlace value={UnderForm}>
+            <App />
+          </BarPlace>
         </WaitsForUndo>
         <Suspense fallback={null}>
           <ActionTips late />

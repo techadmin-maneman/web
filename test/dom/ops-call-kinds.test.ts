@@ -13,6 +13,8 @@ import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { said } from "../../apps/ops/src/content/said.ts";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
+import { BarPlace } from "../../packages/ui/bar-place.ts";
+import { UnderForm } from "../../packages/ui/form-bar.tsx";
 import { CLOSE } from "../../packages/ui/words.ts";
 import { changesBetween, newKind, type CallKindShape } from "../../src/policy/call-kinds.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
@@ -275,6 +277,18 @@ describe("the kinds of call", () => {
     });
     expect(page.textContent).toContain(copy.scorecard.title);
     expect(page.textContent).not.toContain(copy.latestTest);
+
+    // On a phone its buttons are the screen's foot, though a form's on these pages would be under the form.
+    vi.stubGlobal("matchMedia", () => ({
+      ...{ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined },
+    }));
+    const onPhone = { key: "phone", kind, onKind: () => undefined, rereadKind: () => Promise.resolve() };
+    act(() => {
+      root.render(createElement(BarPlace, { value: UnderForm }, createElement(KindPage, onPhone)));
+    });
+    const foot = [...page.querySelectorAll("[data-page-foot] button")].map((each) => each.textContent);
+    expect(foot).toContain(copy.approve.button);
+    expect(page.querySelector("[data-panel-foot]")).toBeNull();
   });
 });
 

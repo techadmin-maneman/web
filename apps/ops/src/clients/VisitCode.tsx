@@ -18,7 +18,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import type { ClientRecord, ClientVisit, VisitDiscountCode } from "../api.ts";
 import { clients } from "../content.ts";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { useAccess } from "../lib/access.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -142,12 +142,11 @@ export function EnterCode({ visit, onCode, onClose }: OnVisit & { readonly onClo
             />
           )}
         </Field>
-        <FormActions>
-          <CancelButton disabled={busy} onClick={onClose} />
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={onClose} />}>
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.applying}>
             {copy.apply}
           </Button>
-        </FormActions>
+        </ActionBar>
       </form>
     </Drawer>
   );

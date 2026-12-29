@@ -115,7 +115,7 @@ describe("a panel", () => {
   });
 
   it("folded, is closed until it is opened, its head saying how many", () => {
-    const folded = { folded: true, titleId: "gone", title: "Retired", count: 2, line: "No longer stocked" };
+    const folded = { folded: true as const, titleId: "gone", title: "Retired", count: 2, line: "No longer stocked" };
     const drawn = renderToStaticMarkup(createElement(Panel, { ...folded, children: createElement("p", null, "x") }));
     expect(drawn).toMatch(/^<section[^>]* aria-labelledby="gone"[^>]*><details><summary/);
     expect(drawn).toMatch(/<summary.*>2<.*No longer stocked.*<\/summary><p>x<\/p><\/details>/);

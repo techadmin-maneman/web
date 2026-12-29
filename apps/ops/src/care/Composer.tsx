@@ -23,7 +23,7 @@ import { Refused } from "@maneman/ui/Refusal";
 import { QuickReplyPick } from "./QuickReplies.tsx";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./care.module.css";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { AtFault } from "../clients/index.ts";
 
 const { compose } = copy;
@@ -377,11 +377,11 @@ function CloseForm(props: {
         />
       )}
       <Refused failed={failure} errors={copy.errors} boxes={["reason", "failure_reason"]} />
-      <FormActions>
+      <ActionBar>
         <Button variant="primary" busy={busy} onClick={() => void shut()}>
           {compose.closeChat}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

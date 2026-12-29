@@ -27,7 +27,7 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
   const day = schedule.day(weekdayName(date).slice(0, 3), plainDate(date));
   if (loaded.state !== "loaded") {
     return (
-      <CardFrame title={schedule.title} sub={day} back={back} foot={null}>
+      <CardFrame title={schedule.title} sub={day} back={back}>
         {loaded.state === "loading" ? (
           <Loading onPaper />
         ) : (
@@ -39,14 +39,14 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
   const job = loaded.value.jobs.find((each) => each.id === id);
   if (job === undefined) {
     return (
-      <CardFrame title={schedule.title} sub={day} back={back} foot={null}>
+      <CardFrame title={schedule.title} sub={day} back={back}>
         <p className={styles.page}>{copy.gone}</p>
       </CardFrame>
     );
   }
   const length = lengthOf(job);
   return (
-    <CardFrame title={kindName(job)} sub={copy.sub(day, clock(job.starts_at))} back={back} foot={null}>
+    <CardFrame title={kindName(job)} sub={copy.sub(day, clock(job.starts_at))} back={back}>
       <div className={styles.page}>
         <DescriptionList
           className={styles.facts}

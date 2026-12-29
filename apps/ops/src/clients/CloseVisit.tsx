@@ -18,7 +18,7 @@ import { clients } from "../content.ts";
 import { WAITING_FOR } from "../content/common.ts";
 import { typeLook } from "@maneman/ui/type";
 import shared from "./visit-dialog.module.css";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
 import { Refused, Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
@@ -220,12 +220,11 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
         </Field>
       </div>
       <Refused className={shared.error} errors={ERRORS} failed={failure} boxes={BOXES} />
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing}>
           {copy.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

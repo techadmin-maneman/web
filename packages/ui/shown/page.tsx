@@ -1,10 +1,15 @@
 // The library page's parts of a page: its heads, panels, tabs, menus and foot bar (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ActionBar } from "../ActionBar.tsx";
+import { GLYPHS } from "@maneman/brand/icons";
+import { useEffect, useRef, type ReactNode } from "react";
+import { ActionBar, HELPER } from "../ActionBar.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
+import { classes } from "../classes.ts";
+import { BackButton, CancelButton } from "../CancelButton.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
+import { IconButton } from "../IconButton.tsx";
 import { Initials } from "../Initials.tsx";
 import { Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
@@ -13,6 +18,7 @@ import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
 import { Link } from "../router.tsx";
+import { ScreenHead } from "../ScreenHead.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TAB, TabCount, TabList, TabPanel, Tabs } from "../Tabs.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
@@ -33,6 +39,7 @@ import {
   Stage,
   touched,
   type Sample,
+  underForm,
 } from "./sample.tsx";
 import { ACTS, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
@@ -123,7 +130,36 @@ const twoPanels = (look: string) => (
   </>
 );
 
+const bell = <IconButton d={GLYPHS.bell} label={ACTS.alerts} />;
+
+/** In what scrolls, its title gone from sight. */
+function ScrolledAway() {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at.current !== null) at.current.scrollTop = at.current.scrollHeight;
+  }, []);
+  return (
+    <div ref={at} className={classes(styles.scrolls, styles.screen)}>
+      <ScreenHead size="page" title={LONG_NAME} back={nothing} end={bell} />
+      <div className={styles.tall} />
+    </div>
+  );
+}
+
+const save = <Button variant="primary">{ACTS.save}</Button>;
+
+const onScreen = (head: ReactNode) => () => <div className={styles.screen}>{head}</div>;
+
 export const page: readonly Sample[] = [
+  ...shown("ScreenHead", [
+    ["A tab’s", onScreen(<ScreenHead size="tab" title={LISTS.payments} line={FRAME.hairLine} end={bell} />)],
+    [
+      "A page’s",
+      onScreen(<ScreenHead size="page" title={LISTS.payments} line={FRAME.hairLine} back={nothing} end={bell} />),
+    ],
+    [STATES.long, onScreen(<ScreenHead size="page" title={LONG_NAME} back={nothing} end={bell} />)],
+    ["Scrolled away", () => <ScrolledAway />],
+  ]),
   ...shown("PageHeader", [
     [
       "Every part of it",
@@ -179,15 +215,41 @@ export const page: readonly Sample[] = [
       STATES.off,
       () => (
         <ActionBar helper={SAID.waits}>
-          {(helperId) => (
-            <Button disabled variant="primary" size="action" aria-describedby={helperId}>
-              {ACTS.next}
-            </Button>
-          )}
+          <Button disabled variant="primary" size="action" aria-describedby={HELPER}>
+            {ACTS.next}
+          </Button>
         </ActionBar>
       ),
     ],
   ]),
+  ...shown(
+    "UnderForm",
+    [
+      ["Under a form", underForm(<ActionBar cancel={<CancelButton onClick={nothing} />}>{save}</ActionBar>)],
+      ["Under a form, alone", underForm(<ActionBar>{save}</ActionBar>)],
+      [
+        "Under a form, all four",
+        underForm(
+          <ActionBar
+            cancel={<BackButton onClick={nothing} />}
+            danger={
+              <Button words variant="secondary" tone="danger">
+                {ACTS.remove}
+              </Button>
+            }
+            second={
+              <Button words variant="secondary">
+                {ACTS.change}
+              </Button>
+            }
+          >
+            <Button variant="primary">{ACTS.yes}</Button>
+          </ActionBar>,
+        ),
+      ],
+    ],
+    ["card"],
+  ),
   ...shown("SideNav", [
     [STATES.open, () => nav(false)],
     [STATES.folded, () => nav(true)],

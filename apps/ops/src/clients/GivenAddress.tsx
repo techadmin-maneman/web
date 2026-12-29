@@ -3,6 +3,7 @@
 // (apps/app/src/profile/AddressForm.tsx), its building search one session token for every keystroke and the save
 // (docs/decisions/0054-address-capture.md); an address typed without the search saves with no pin.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { errorText } from "@maneman/web-kit/refusal";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -138,15 +139,13 @@ function FormTitle({ id }: { id: string }) {
   );
 }
 
-/** Cancel, then Save. */
-function FormFoot({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
+function CancelOrSave({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   return (
-    <div className={styles.actions}>
-      <CancelButton disabled={busy} onClick={onCancel} />
+    <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
       <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
         {copy.save}
       </Button>
-    </div>
+    </ActionBar>
   );
 }
 
@@ -192,6 +191,7 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>("[aria-invalid]")?.focus());
         return;
       }
+      setProblem(null);
       const answer = await clientsApi.saveGivenAddress(clientId, { ...cleaned(sent), session_token: sessionToken });
       if (!answer.ok) {
         setProblem(errorText({ not_permitted: NOT_PERMITTED, offline: OFFLINE, unknown: copy.failed }, answer));
@@ -251,8 +251,8 @@ export function GivenAddressForm({ clientId, address, onSaved, onCancel }: Given
         />
         {ADDRESS_FIELDS.filter(({ part }) => part !== "line1").map(field)}
       </SaidByForm>
-      <FormFoot busy={busy} onCancel={onCancel} />
       {problem !== null && <Refusal className={styles.error} said={problem} />}
+      <CancelOrSave busy={busy} onCancel={onCancel} />
     </form>
   );
 }

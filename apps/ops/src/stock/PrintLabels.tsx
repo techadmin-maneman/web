@@ -7,7 +7,7 @@ import { typeLook } from "@maneman/ui/type";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
@@ -184,12 +184,11 @@ function PrintForm(props: {
         ))}
       </Fieldset>
       {failed && <Refusal className={form.error} said={copy.noLabel} />}
-      <FormActions>
-        <CancelButton onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton onClick={props.onCancel} />}>
         <Button variant="primary" busy={busy} busyLabel={copy.printing} onClick={missing.press(print)}>
           {copy.print(sumOf(counts, (count) => count ?? 0))}
         </Button>
-      </FormActions>
+      </ActionBar>
       {rows.length === 1 && first.units.length > 1 && <PrintOneAgain batch={first} onMade={props.onMade} />}
     </>
   );

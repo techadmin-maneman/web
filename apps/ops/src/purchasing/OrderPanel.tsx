@@ -30,7 +30,7 @@ import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
 import { Refused } from "@maneman/ui/Refusal";
 import { ValueRow } from "@maneman/ui/ValueRow";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { purchasingApi } from "./purchasing-api.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -91,12 +91,11 @@ function CancelOrder({
         </Field>
       </Fieldset>
       <Refused errors={copy.errors} failed={failure} boxes={["reason"]} />
-      <FormActions>
-        <CancelButton keep onClick={onKeep} />
+      <ActionBar cancel={<CancelButton keep onClick={onKeep} />}>
         <Button variant="destructive" busy={busy} onClick={missing.press(cancel)}>
           {copy.order.confirmCancel}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }
@@ -128,7 +127,7 @@ function Steps({
   return (
     <>
       <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
-      <FormActions>
+      <div className={form.actions}>
         <OrderActs order={order} supplier={supplier} approvable={approvable} onAnswer={onAnswer} />
         {receive}
         {cancellable && (
@@ -144,7 +143,7 @@ function Steps({
           </Button>
         )}
         {children}
-      </FormActions>
+      </div>
       {firstWasMine && <Note>{copy.order.yoursFirst}</Note>}
       {/* Gone once the order is cancelled, or anything else leaves it past cancelling. */}
       {cancelling && cancellable && (

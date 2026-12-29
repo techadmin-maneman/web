@@ -73,12 +73,7 @@ export function ClientHistoryScreen({ id }: { id: string }) {
   const card = valueOr(useAsync(readCard)[0], null);
   const sub = card === null ? null : visitsOf(card);
   return (
-    <CardFrame
-      title={card?.client?.name ?? copy.title}
-      {...(sub === null ? {} : { sub })}
-      back={`/jobs/${id}`}
-      foot={null}
-    >
+    <CardFrame title={card?.client?.name ?? copy.title} {...(sub === null ? {} : { sub })} back={`/jobs/${id}`}>
       <div className={styles.page}>
         {loaded.state === "loading" && <Loading onPaper />}
         {loaded.state === "failed" && (

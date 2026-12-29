@@ -103,7 +103,7 @@ const APP_ACTS_ALONE: Readonly<Record<string, string>> = {
 };
 
 /** What only closes, marked where it is drawn, and the two that ask before typed words are lost. */
-const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "Sheet", "drawer-inside"].map(
+const MARKS_LEAVING = ["CancelButton", "ConfirmSheet", "PanelHead", "ScreenHead", "Sheet", "drawer-inside"].map(
   (part) => `packages/ui/${part}.tsx`,
 );
 /** The technician's ways to the SOS: out of the camera, a step or a card to the visit's page, and "I'm safe". */

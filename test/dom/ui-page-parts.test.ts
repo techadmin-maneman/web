@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 // A page's own parts: a figure's tile while it is read, once read and where it opens something, and the small ones a
-// record's panel holds (packages/ui/StatTile.tsx); a named section of a page, and who a request is about.
+// record's panel holds (packages/ui/StatTile.tsx); a named section of a page, who a request is about, and
+// the head of a screen in the two apps.
 
-import { createElement, type ReactElement } from "react";
+import { act, createElement, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CaseHead } from "../../packages/ui/CaseHead.tsx";
 import { NoValue } from "../../packages/ui/NoValue.tsx";
+import { ScreenHead } from "../../packages/ui/ScreenHead.tsx";
 import { Section } from "../../packages/ui/Section.tsx";
 import { StatTile, StatTiles } from "../../packages/ui/StatTile.tsx";
 import { states } from "../../packages/ui/words.ts";
@@ -107,5 +110,50 @@ describe("who a request is about", () => {
     );
     expect(page.querySelector("h3")?.id).toBe("case-title");
     expect(page.textContent).toBe("Dispute2 days leftRohan Mehta");
+  });
+});
+
+describe("the head of a screen in an app", () => {
+  it("has one title and one Back, though the title is drawn again, small, as it scrolls away", () => {
+    const page = drawn(createElement(ScreenHead, { size: "page", title: "Payments", line: "2 to pay", back: "/me" }));
+    expect([...page.querySelectorAll("h1")].map((each) => each.textContent)).toEqual(["Payments"]);
+    expect([...page.querySelectorAll("a, button")].map((each) => each.getAttribute("href"))).toEqual(["/me"]);
+    const again = [...page.querySelectorAll("span")].filter((each) => each.textContent === "Payments");
+    expect(again.map((each) => each.getAttribute("aria-hidden"))).toEqual(["true"]);
+  });
+
+  it("has no Back on a tab's own page", () => {
+    expect(drawn(createElement(ScreenHead, { size: "tab", title: "Visits" })).querySelector("a, button")).toBeNull();
+  });
+
+  it("draws its bar once the title is above it, and not where the title is only out of sight below", () => {
+    let tell: (entries: readonly object[]) => void = () => undefined;
+    class Seen {
+      constructor(told: typeof tell) {
+        tell = told;
+      }
+      readonly observe = vi.fn();
+      readonly disconnect = vi.fn();
+    }
+    vi.stubGlobal("IntersectionObserver", Seen);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const page = document.createElement("div");
+    const root = createRoot(page);
+    act(() => {
+      root.render(createElement(ScreenHead, { size: "tab", title: "Visits" }));
+    });
+    const isDrawnWith = (isIntersecting: boolean, bottom: number) => {
+      act(() => {
+        tell([{ isIntersecting, boundingClientRect: { bottom } }]);
+      });
+      return page.querySelector("[data-away]") !== null;
+    };
+    expect(isDrawnWith(false, -20)).toBe(true);
+    expect(isDrawnWith(true, 40)).toBe(false);
+    expect(isDrawnWith(false, 900)).toBe(false);
+    act(() => {
+      root.unmount();
+    });
+    vi.unstubAllGlobals();
   });
 });

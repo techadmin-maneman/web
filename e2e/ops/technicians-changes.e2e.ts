@@ -32,6 +32,7 @@ import { shortDate } from "../../packages/web-kit/dates.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { drawerNamed } from "./form-drawer.ts";
 import { spokenOn } from "./spoken.ts";
+import { standLevel } from "./stand-level.ts";
 
 // ---- Adding, changing and switching off a technician ---------------------------------------------------------
 
@@ -284,7 +285,9 @@ test("switches a technician off only once asked, and lists the visits they no lo
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
   // Said before it is confirmed: the visits it leaves with nobody.
   await expect(main.getByText(opsCopy.technicians.switchOff.warning(2))).toBeVisible();
-  await main.getByRole("button", { name: DISMISS.cancel }).click();
+  const no = main.getByRole("button", { name: DISMISS.cancel });
+  await standLevel(no, main.getByRole("button", { name: opsCopy.technicians.switchOff.open }));
+  await no.click();
   await main.getByRole("button", { name: "Switch off Imran Qureshi" }).click();
 
   roster.current = {
@@ -387,7 +390,9 @@ test("deletes a technician added by mistake, once asked, and goes back to the ro
   await openWith(page, { [DELETE_IT]: json({ deleted: true }) }, reply);
   const main = await detailsOf(page, "Imran Qureshi");
 
-  await main.getByRole("button", { name: "Delete Imran Qureshi" }).click();
+  const erase = main.getByRole("button", { name: "Delete Imran Qureshi" });
+  await standLevel(erase, main.getByRole("button", { name: "Switch off Imran Qureshi" }));
+  await erase.click();
   for (const said of ["Delete Imran Qureshi?", "This can’t be undone."])
     await expect(main.locator("[data-question]")).toContainText(said);
   roster.current = { ...TECHNICIANS, technicians: TECHNICIANS.technicians.filter((each) => each.id !== IMRAN) };

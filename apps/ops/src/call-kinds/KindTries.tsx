@@ -3,6 +3,7 @@
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
+import { BarPlace } from "@maneman/ui/bar-place";
 import { Badge } from "@maneman/ui/Badge";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -181,7 +182,12 @@ function TriesButtons({ kind, tries, acts }: { readonly kind: Kind; readonly tri
       )}
     </>
   );
-  return phone ? <ActionBar className={page.foot}>{buttons}</ActionBar> : <PageActions>{buttons}</PageActions>;
+  if (!phone) return <PageActions>{buttons}</PageActions>;
+  return (
+    <BarPlace value={null}>
+      <ActionBar className={page.foot}>{buttons}</ActionBar>
+    </BarPlace>
+  );
 }
 
 /** How they did in a line, and beneath it the averages, for whoever may ring one while there is more to do. */

@@ -16,7 +16,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { SAID } from "@maneman/ui/words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { Success } from "@maneman/web-kit/api";
@@ -115,12 +115,11 @@ function MarkForm(props: {
           </Field>
         </div>
         <Refused failed={failure} errors={copy.errors} boxes={BOXES} />
-        <FormActions>
-          <CancelButton disabled={busy} onClick={props.onCancel} />
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.marking}>
             {copy.mark}
           </Button>
-        </FormActions>
+        </ActionBar>
       </form>
     </Drawer>
   );

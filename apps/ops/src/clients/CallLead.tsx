@@ -10,7 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field, SelectField, TextField } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Refused } from "@maneman/ui/Refusal";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -156,12 +156,11 @@ function CallForm(props: { onTaken: (taken: { personId: string; known: boolean }
         <ChannelPick value={channel} error={missing.at("channel")} onChange={setChannel} />
       </div>
       <Refused failed={failure} errors={foundUs.errors} boxes={["name", "mobile", "pincode", "city"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

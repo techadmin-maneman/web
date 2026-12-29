@@ -10,7 +10,7 @@ import type { Failure } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Fact } from "@maneman/ui/DescriptionList";
@@ -99,12 +99,11 @@ function Reject(props: {
         </Field>
       </div>
       <Refused errors={copy.errors} failed={failure} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onKeep} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onKeep} />}>
         <Button type="submit" variant="secondary" words busy={busy}>
           {copy.confirmReject}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }
@@ -157,20 +156,23 @@ function Approve(props: {
         </Field>
       </div>
       <Refused errors={copy.errors} failed={failure} />
-      <FormActions>
-        <Button
-          ref={props.rejectButton}
-          icon={VERBS.decline}
-          variant="secondary"
-          disabled={busy}
-          onClick={props.onReject}
-        >
-          {copy.reject}
-        </Button>
+      <ActionBar
+        cancel={
+          <Button
+            ref={props.rejectButton}
+            icon={VERBS.decline}
+            variant="secondary"
+            disabled={busy}
+            onClick={props.onReject}
+          >
+            {copy.reject}
+          </Button>
+        }
+      >
         <Button type="submit" variant="primary" busy={busy}>
           {copy.approve}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

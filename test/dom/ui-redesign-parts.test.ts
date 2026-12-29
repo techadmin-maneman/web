@@ -5,7 +5,7 @@
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActionBar } from "../../packages/ui/ActionBar.tsx";
+import { ActionBar, HELPER } from "../../packages/ui/ActionBar.tsx";
 import { Radio } from "../../packages/ui/Field.tsx";
 import { ProblemCard } from "../../packages/ui/ProblemCard.tsx";
 import { ProgressLine, StepProgress, stepStates } from "../../packages/ui/Progress.tsx";
@@ -298,8 +298,7 @@ describe("the action bar", () => {
     draw(
       createElement(ActionBar, {
         helper: "2 left",
-        children: (helperId: string | undefined) =>
-          createElement("button", { type: "button", disabled: true, "aria-describedby": helperId }, "Next"),
+        children: createElement("button", { type: "button", disabled: true, "aria-describedby": HELPER }, "Next"),
       }),
     );
     const helper = page.querySelector("p");
@@ -308,16 +307,15 @@ describe("the action bar", () => {
   });
 
   it("draws no line, and describes nothing, once nothing is missing", () => {
-    for (const helper of [false, "", null, undefined]) {
+    for (const helper of [false, "", null, undefined] as const) {
       draw(
         createElement(ActionBar, {
           helper,
-          children: (helperId: string | undefined) =>
-            createElement("button", { type: "button", "aria-describedby": helperId }, "Next"),
+          children: createElement("button", { type: "button", "aria-describedby": HELPER }, "Next"),
         }),
       );
       expect(page.querySelector("p")).toBeNull();
-      expect(page.querySelector("button")?.hasAttribute("aria-describedby")).toBe(false);
+      expect(document.getElementById(HELPER)).toBeNull();
     }
   });
 });

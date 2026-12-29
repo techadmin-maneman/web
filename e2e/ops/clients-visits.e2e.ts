@@ -517,7 +517,7 @@ test("records an address the client gives on the phone, with the building found,
   await form.getByLabel(givenAddress.city).fill("Gurgaon");
   await form.getByLabel(givenAddress.pincode).fill("122018");
   expect(await axeViolations(page)).toEqual([]);
-  await form.getByRole("button", { name: givenAddress.save }).click();
+  await page.getByRole("dialog").getByRole("button", { name: givenAddress.save }).click();
 
   await expect(page.getByText("Flat 1203, Tower C, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();
   await expect(page.getByText("To ops@localhost, 22 Sep 2027")).toBeVisible();
@@ -545,7 +545,7 @@ test("asks for what an address cannot do without before it sends one", async ({ 
   });
   await page.getByRole("button", { name: givenAddress.open }).click();
   const form = page.getByRole("form", { name: givenAddress.title });
-  await form.getByRole("button", { name: givenAddress.save }).click();
+  await page.getByRole("dialog").getByRole("button", { name: givenAddress.save }).click();
   await expect(form.getByRole("alert")).toContainText(givenAddress.invalid);
   // The building search is the one building box, and it leads the form, so it takes the keyboard first.
   const building = form.getByRole("combobox", { name: givenAddress.building.label });
@@ -553,7 +553,7 @@ test("asks for what an address cannot do without before it sends one", async ({ 
   await expect(building).toHaveAttribute("aria-invalid", "true");
   await expect(form.getByLabel(givenAddress.flat)).toHaveAttribute("required", "");
   expect(sent).toBe(0);
-  await form.getByRole("button", { name: DISMISS.cancel }).click();
+  await page.getByRole("dialog").getByRole("button", { name: DISMISS.cancel }).click();
   await expect(page.getByRole("button", { name: givenAddress.open })).toBeFocused();
 });
 

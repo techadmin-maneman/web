@@ -60,8 +60,8 @@
     padding-right: var(--sp-20);
   }
 
-  /* The column heads on the card's own ground, a hairline under, the names in the muted ink. They stay in view as the
-     rows scroll under them. */
+  /* The column heads on their panel's own ground, a hairline under, the names in the muted ink. They stay in view as the
+     rows scroll under them, a wide table's inside its own box. */
   .table thead th {
     position: sticky;
     top: var(--heads-top);
