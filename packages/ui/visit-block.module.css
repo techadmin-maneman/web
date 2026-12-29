@@ -245,6 +245,12 @@
     padding: var(--sp-4) var(--sp-2) var(--sp-4) var(--sp-8);
   }
 
+  /* No line at now crosses these: their words stay in the block, beneath a name held beside it. */
+  .week,
+  .row {
+    isolation: isolate;
+  }
+
   .week {
     padding: calc(var(--sp-4) + var(--hairline)) var(--sp-8) calc(var(--sp-4) + var(--sp-2)) var(--sp-12);
     font-size: var(--fs-13);

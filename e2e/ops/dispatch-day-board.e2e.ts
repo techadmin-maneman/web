@@ -2,7 +2,7 @@
 // picture of who was free when. The board now opens on the day: each technician's visits across the hours, a visit
 // opening its drawer, and, with a job in hand, each start it could take there a button that places it.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, BOARD, json, type OpsReply, ROOM } from "./fixtures.ts";
 import { press, READ_BOARD, READ_ROOM } from "./dispatch-fixtures.ts";
@@ -145,6 +145,84 @@ test("shows each hour's words whole over the half hour after it", async ({ page 
     return document.elementFromPoint(right - 1, top + height / 2)?.closest("th") !== head;
   });
   expect(covered).toBe(false);
+});
+
+/** Where the board shows through what is held over it, with the board scrolled to a place: none, or each point. */
+async function throughHeld(held: Locator, to: { readonly left?: number; readonly top?: number }) {
+  return held.evaluate((each, place) => {
+    let box = each.parentElement;
+    while (box !== null && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    box?.scrollTo(place);
+    if (box === null || box.scrollLeft + box.scrollTop < 40) return ["the board did not scroll"];
+    const seen: string[] = [];
+    // A row's cells are what is held, one by one: the row itself scrolls away.
+    for (const cell of each.matches("th") ? [each] : each.querySelectorAll("th")) {
+      const { left, right, top, bottom } = cell.getBoundingClientRect();
+      for (let x = left + 1; x < right; x += 3)
+        for (let y = top + 1; y < bottom - 1; y += 3) {
+          const over = document.elementFromPoint(x, y);
+          if (over?.closest("tbody") && !each.contains(over))
+            seen.push(`${String(x)}, ${String(y)}: ${over.textContent}`);
+        }
+    }
+    return seen;
+  }, to);
+}
+
+/** The half hours of the head with no ground: neither their own, nor that of the hour whose words run over them. */
+const groundless = (head: Locator) =>
+  head.evaluate((row) =>
+    [...row.querySelectorAll<HTMLElement>("th")]
+      .filter((step) => {
+        if (getComputedStyle(step).backgroundColor !== "rgba(0, 0, 0, 0)") return false;
+        const { left, right, top, height } = step.getBoundingClientRect();
+        if (right > innerWidth) return false;
+        step.style.pointerEvents = "none";
+        const under = [left + 1, right - 1].map((x) => document.elementFromPoint(x, top + height / 2)?.closest("th"));
+        step.style.pointerEvents = "";
+        return under.some((other) => other !== step.previousElementSibling);
+      })
+      .map((step) => step.dataset.step),
+  );
+
+/** Twelve technicians, so the day is taller than its room, each with what is made of a visit at nine. */
+const crowd = (made: (visit: Block) => Block) => ({
+  ...BOARD,
+  technicians: Array.from({ length: 12 }, (_, which) => {
+    const [row] = BOARD.technicians;
+    const [friday, ...week] = row?.days ?? [];
+    const [visit] = friday?.blocks ?? [];
+    if (row === undefined || friday === undefined || visit === undefined) throw new Error("the board has no visit");
+    const own = String(which).padStart(12, "0");
+    const block = { ...made(visit), appointment_id: `77000000-0000-4000-8000-${own}` };
+    return { ...row, technician_id: `78000000-0000-4000-8000-${own}`, days: [{ ...friday, blocks: [block] }, ...week] };
+  }),
+});
+
+// On a wide screen a half hour is wider than its 48 px, and one that begins the day has no hour before it.
+for (const [begins, made] of [
+  ["on the hour", (visit: Block): Block => visit],
+  ["on a half hour", (visit: Block): Block => ({ ...visit, starts_at: minutesAfter(visit.starts_at, -90) })],
+] as const) {
+  test(`shows nothing of the visits through the hours above them, a day that begins ${begins}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await answer(page, { [READ_BOARD]: json(crowd(made)), [READ_ROOM]: json(ROOM) });
+    await page.goto("/dispatch");
+    const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+    await expect(day.getByRole("rowheader")).toHaveCount(12);
+    const head = day.locator("thead");
+    expect(await groundless(head)).toEqual([]);
+    for (const top of [60, 75, 90, 105]) expect(await throughHeld(head, { top })).toEqual([]);
+  });
+}
+
+test("keeps a visit's words beneath the technicians' names as the week slides", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await answer(page, { [READ_BOARD]: json(crowd((visit) => visit)), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch?view=week");
+  const name = page.getByRole("rowheader").first();
+  await expect(page.getByRole("button", { name: "Rohit M., " }).first()).toBeVisible();
+  for (const left of [60, 100]) expect(await throughHeld(name, { left })).toEqual([]);
 });
 
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.

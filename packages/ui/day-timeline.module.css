@@ -124,10 +124,19 @@
     white-space: nowrap;
   }
 
-  /* An hour's words run on over its half hour, so the hour lays the ground of both. */
-  .onHour {
+  /* An hour's words run on over its half hour, so the hour lays the ground of both, however wide; a day that begins on a
+     half hour lays its own. */
+  .onHour,
+  .corner + .step {
     background: var(--ui-raised);
-    box-shadow: calc(var(--fs-16) * 3) calc(-1 * var(--hairline)) 0 var(--ui-raised);
+  }
+
+  .onHour:has(+ .step:not(.onHour))::before {
+    content: "";
+    position: absolute;
+    inset: 0 -100% 0 0;
+    z-index: -1;
+    background: inherit;
   }
 
   .step:not(.onHour) {
@@ -163,8 +172,10 @@
     transform: translateX(-100%);
   }
 
+  /* Its visits' words stand over its line at now, and never over the hours held above it. */
   .cell {
     position: relative;
+    isolation: isolate;
     height: calc(var(--fs-16) * 3.75);
     padding: var(--sp-8) 0;
     border-top: var(--hairline) solid var(--ui-line);
