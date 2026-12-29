@@ -17,24 +17,33 @@ export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM pe
     AND (asked.lost_no_contact = 1 OR asked.calls_stopped_at IS NOT NULL))`;
 
 /**
- * That the person whose ID `person` is has agreed to be contacted since `at`, by what stands over a stop: a form that
- * proves the number, a code for it, or a visit they booked in the app themselves.
+ * That the person whose ID `person` is came back to us since `at`: by our form inside WhatsApp, which proves the number, or
+ * by a visit they booked in the app themselves.
  */
-export const agreedSinceSql = (person: string, at: string): string => `(EXISTS (SELECT 1 FROM consents again
+export const cameBackSinceSql = (person: string, at: string): string => `(EXISTS (SELECT 1 FROM consents again
     WHERE again.person_id = ${person} AND again.granted = 1 AND again.source = 'whatsapp_booking' AND again.created_at > ${at})
-  OR EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${person} AND proved.number_proved_at > ${at})
   OR EXISTS (SELECT 1 FROM slot_holds booked WHERE booked.person_id = ${person} AND booked.confirmed_at > ${at}
     AND booked.state <> 'released' AND booked.moves_appointment_id IS NULL AND booked.booked_from = 'app'))`;
 
 /**
+ * That the person whose ID `person` is has agreed to be contacted since `at`, by what stands over a stop: they came back,
+ * or a code proved their number.
+ */
+export const agreedSinceSql = (person: string, at: string): string => `(${cameBackSinceSql(person, at)}
+  OR EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${person} AND proved.number_proved_at > ${at}))`;
+
+/**
  * That a stop the person whose ID `person` is said on a call stands over their yes to messages about their visits, given
  * before it: all but what is about a visit booked, or that they are owed, is stopped (src/config/message-kinds.ts). A yes
- * typed with a number nobody had proved is not theirs to go by, as anyone may type it.
+ * typed with a number nobody had proved is not theirs to go by, as anyone may type it. Where they never gave one, it
+ * stands until they come back.
  */
 export const stoppedOnCallSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops told
   WHERE told.person_id = ${person} AND told.source = 'on_call' AND told.at >= COALESCE(
     (SELECT MAX(given.created_at) FROM consents given WHERE given.person_id = ${person}
-      AND given.purpose = 'whatsapp_visits' AND given.granted = 1 AND given.typed = 0), ''))`;
+      AND given.purpose = 'whatsapp_visits' AND given.granted = 1 AND given.typed = 0), '')
+    AND (NOT ${cameBackSinceSql(person, "told.at")} OR EXISTS (SELECT 1 FROM consents ever WHERE ever.person_id = ${person}
+      AND ever.purpose = 'whatsapp_visits' AND ever.granted = 1)))`;
 
 /**
  * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever
