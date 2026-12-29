@@ -20,8 +20,11 @@ function idIn(path: string, route: string): string | null {
  */
 async function clientNamed(c: Context<AppEnv>): Promise<string | null> {
   if (c.req.method === "GET") return c.req.query("client") ?? null;
-  // Kept by Hono, so the route reads it again.
-  const body: unknown = await c.req.json().catch(() => null);
+  // Read from a copy, so the key its write is kept under (./idempotency.ts), and the route, read the body as it was sent.
+  const body: unknown = await c.req.raw
+    .clone()
+    .json()
+    .catch(() => null);
   const client = typeof body === "object" && body !== null && "client" in body ? body.client : null;
   return typeof client === "string" ? client : null;
 }
