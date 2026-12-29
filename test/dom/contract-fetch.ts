@@ -21,6 +21,12 @@ export function notTheApi(): Response {
   return reply;
 }
 
+/** What an API older than the contract answers, which it no longer describes. */
+export function olderApi(reply: Response): Response {
+  NOT_THE_API.add(reply);
+  return reply;
+}
+
 /**
  * The fake, its every reply checked; the test fails once it ends, naming each reply the API could not have given. A
  * test of two apps' screens names each call's surface by its path.

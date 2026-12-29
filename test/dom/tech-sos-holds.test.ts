@@ -289,7 +289,6 @@ it("sent as they signed out can be said safe once they are in again, though ops 
 });
 
 it("lost over one they are safe after, is still said by an API from before holds had keys", async () => {
-  vi.stubGlobal("fetch", fake);
   api.isOlder = true;
   const one = await hold();
   await then(one.answers);
@@ -302,7 +301,6 @@ it("lost over one they are safe after, is still said by an API from before holds
 });
 
 it("that calls ops again after they were safe, as on such an API, is said to be with ops", async () => {
-  vi.stubGlobal("fetch", fake);
   api.isOlder = true;
   const one = await hold();
   const two = await hold();

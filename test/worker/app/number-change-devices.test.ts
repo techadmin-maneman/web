@@ -198,11 +198,12 @@ describe("a change of number, on two devices", () => {
     async (decision) => {
       const change = await oldPhone.ask();
       await oldPhone.prove(change);
-      const next = await env.DB.prepare("SELECT new_mobile_e164 FROM number_change_requests").first("new_mobile_e164");
+      const asked = await env.DB.prepare("SELECT new_mobile_e164 FROM number_change_requests").first<string>(
+        "new_mobile_e164",
+      );
+      const next = asked ?? "";
       // A lead with that number, who would give it up to the client.
-      await env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('lead', ?2, ?1, 'Dev Rao')")
-        .bind(next, NOW.toISOString())
-        .run();
+      await aPerson({ id: "lead", name: "Dev Rao", mobile_e164: next });
       const meanwhile = {
         prepare: (sql: string) => env.DB.prepare(sql),
         batch: async (statements: D1PreparedStatement[]) => {

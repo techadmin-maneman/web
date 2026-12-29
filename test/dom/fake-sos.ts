@@ -3,6 +3,7 @@
 // none, and raises again at each that comes after "I'm safe".
 
 import type { components } from "../../apps/tech/src/api-schema.ts";
+import { olderApi } from "./contract-fetch.ts";
 
 type OwnSos = components["schemas"]["TechnicianSos"];
 type SafeSaid = components["schemas"]["TechnicianSafeSaid"];
@@ -21,9 +22,9 @@ export class FakeSos {
     return this.all.find((sos) => !sos.handled) ?? null;
   }
 
-  private told(sos: OwnSos | null): object | null {
-    if (sos === null || !this.isOlder) return sos;
-    return { id: sos.id, sent_at: sos.sent_at, safe: sos.safe };
+  private told(sos: OwnSos | null, as: (sos: object | null) => object | null, status: number): Response {
+    if (sos === null || !this.isOlder) return Response.json(as(sos), { status });
+    return olderApi(Response.json(as({ id: sos.id, sent_at: sos.sent_at, safe: sos.safe }), { status }));
   }
 
   private standsFor = (hold: string | null): OwnSos | null =>
@@ -47,7 +48,7 @@ export class FakeSos {
     const hold = this.isOlder ? null : new URL(url, "https://tech.test").searchParams.get("hold");
     const { open } = this;
     const sos = hold === null || open?.safe === false ? open : this.standsFor(hold);
-    return Response.json({ sos: this.told(sos) });
+    return this.told(sos, (told) => ({ sos: told }), 200);
   }
 
   /** `POST /api/tech/sos` */
@@ -68,7 +69,7 @@ export class FakeSos {
       else this.change({ holds: [...this.open.holds, hold] });
     }
     const sos = this.open?.safe === false ? this.open : (known ?? this.open);
-    return Response.json(this.told(sos), { status: 201 });
+    return this.told(sos, (told) => told, 201);
   }
 
   /** `POST /api/tech/sos/{id}/safe` */
