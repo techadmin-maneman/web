@@ -49,7 +49,6 @@ test("books and pays for a service visit through Razorpay Checkout", async ({ pa
   await expect(pay.getByText(FREE_UNTIL)).toBeVisible();
   // Checkout lists the ways to pay, so the sheet offers no choice Checkout would ignore.
   await expect(pay.getByRole("radiogroup")).toHaveCount(0);
-  // Already switched on, so the sheet does not ask again.
   // Booking agrees to no photograph consent, whatever the client decided.
   await expect(pay.getByText(/^By booking this visit/)).toHaveCount(0);
 
