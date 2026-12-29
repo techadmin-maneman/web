@@ -10,18 +10,28 @@ function rowInSight(box: HTMLElement): Element | null {
   return at > 0 ? (rows[at] ?? null) : null;
 }
 
+/** Asked of the box's outer width, so a scroll bar down its side never makes a table that fits look wider. */
+const isOver = (box: HTMLElement) => box.scrollWidth > box.offsetWidth;
+
 /**
- * Says on the box whether its table is wider, and whether that has changed. It is asked of the box's outer width, so a
- * scroll bar down its side never makes a table that fits look wider. The row in sight stays there across a change.
+ * Says on the box whether its table is wider, and whether that has changed. The row in sight stays there across a
+ * change.
  */
 function measure(box: HTMLElement): boolean {
-  const wide = box.scrollWidth > box.offsetWidth;
-  const changed = wide !== box.hasAttribute("data-wide");
-  if (changed) {
+  const was = box.hasAttribute("data-wide");
+  let wide = isOver(box);
+  if (wide !== was) {
     const row = rowInSight(box);
+    const { scrollLeft, scrollTop } = box;
     box.toggleAttribute("data-wide", wide);
-    row?.scrollIntoView({ block: "start" });
+    // At its full height it can bring a scroll bar beside the box, and no longer fit: then it stays wide.
+    wide ||= isOver(box);
+    if (wide && was) {
+      box.toggleAttribute("data-wide", true);
+      Object.assign(box, { scrollLeft, scrollTop });
+    } else row?.scrollIntoView({ block: "start" });
   }
+  const changed = wide !== was;
   // One that fits again keeps its stop while the keyboard is on it.
   if (wide) box.tabIndex = 0;
   else if (document.activeElement !== box) box.removeAttribute("tabindex");
