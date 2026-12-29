@@ -90,6 +90,7 @@
     "./ScanField": "./ScanField.tsx",
     "./scanned": "./scanned.ts",
     "./say": "./say.ts",
+    "./scroller": "./scroller.ts",
     "./second-tap": "./second-tap.ts",
     "./SectionHead": "./SectionHead.tsx",
     "./SearchInput": "./SearchInput.tsx",
