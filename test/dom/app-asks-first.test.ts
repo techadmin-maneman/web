@@ -231,7 +231,7 @@ describe("a visit cancelled", () => {
     await answered();
     expect(cancels()).toBe(asked);
 
-    answers = [FAILED()];
+    answers = [FAILED(), Response.json(terms(LATE))];
     await press(change.cancel.accept);
     expect(question()?.textContent).toContain(change.failed);
     answers = [Response.json(terms({ ...LATE, cancelled: true }), { status: 202 })];
@@ -239,6 +239,39 @@ describe("a visit cancelled", () => {
     expect(document.querySelector("[role=status]")?.textContent).toContain("isn’t refunded");
     await press(change.cancel.close);
     expect(onClose).toHaveBeenCalledExactlyOnceWith("cancelled");
+  });
+
+  it("whose answer was lost, closes for the page to be read again where it went", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), refusal("not_changeable", 409)];
+    await press(change.cancel.confirm);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
+  });
+
+  it("whose answer was lost, is said not to have gone where the visit still stands", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), Response.json(terms())];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.failed);
+    await press(change.cancel.keep);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("whose answer was lost, and the question after it, has the page read again as it closes", async () => {
+    const onClose = vi.fn();
+    answers = [Response.json(terms())];
+    await draw(sheet(onClose));
+    answers = [FAILED(), FAILED()];
+    await press(change.cancel.confirm);
+    expect(question()?.textContent).toContain(change.failed);
+    // Pressed again, it is found gone already.
+    answers = [refusal("not_changeable", 409)];
+    await press(change.cancel.confirm);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("unsure");
   });
 });
 

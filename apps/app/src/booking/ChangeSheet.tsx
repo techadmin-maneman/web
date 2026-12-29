@@ -81,8 +81,11 @@ function cancelledLine(terms: CancelTerms, credits: Me["credits"]): string {
   return cancelLine(terms, credits);
 }
 
-/** What a change sheet did to the visit, once it closes; null when nothing changed. */
-export type VisitChange = "moved" | "cancelled" | null;
+/**
+ * What a change sheet did to the visit, once it closes; null when nothing changed, and "unsure" where a cancel was sent
+ * and nothing said what became of it, so the page is read again.
+ */
+export type VisitChange = "moved" | "cancelled" | "unsure" | null;
 
 /** Picking the new time is the booking sheet's, in its own dialog. */
 function PickAnother(props: { type: ChangingVisit["type"]; terms: MoveTerms; onClose: (change: VisitChange) => void }) {
@@ -137,6 +140,29 @@ async function cancelVisit(id: string, notice: CancelTerms["notice"]) {
   return answer;
 }
 
+/**
+ * Cancels the visit, and what follows: another step, the question again as not done, or the sheet closed. `before` is
+ * what was known of it as this was pressed. An answer that was lost may be of a cancel that landed: a visit that still
+ * has terms was not cancelled, and of one that has none, or cannot be asked after, the page read again shows what is so.
+ */
+async function cancelled(
+  id: string,
+  terms: CancelTerms,
+  before: VisitChange,
+): Promise<{ readonly did: VisitChange; readonly then: Step | "failed" | "close" }> {
+  const answer = await cancelVisit(id, terms.notice);
+  if (answer.ok) return { did: "cancelled", then: { kind: "cancelled", terms: answer.body } };
+  if (answer.code === "not_changeable") {
+    return { did: before, then: before === "unsure" ? "close" : { kind: "unchangeable" } };
+  }
+  const still = await api.cancelTerms(id);
+  if (answer.code === "terms_changed") {
+    return { did: before, then: still.ok ? { kind: "cancel", terms: still.body, changed: true } : { kind: "broken" } };
+  }
+  if (still.ok) return { did: null, then: "failed" };
+  return { did: "unsure", then: still.code === "not_changeable" ? "close" : "failed" };
+}
+
 export function ChangeSheet(props: {
   visit: ChangingVisit;
   start: "move" | "cancel";
@@ -167,17 +193,16 @@ export function ChangeSheet(props: {
     void show(props.start);
   }, [show, props.start]);
 
+  const close = () => {
+    onClose(changed.current);
+  };
   /** Null once another step has taken the question's place, or why it was not done. */
   const cancel = async (terms: CancelTerms) => {
-    const answer = await cancelVisit(visit.id, terms.notice);
-    if (answer.ok) {
-      changed.current = "cancelled";
-      setStep({ kind: "cancelled", terms: answer.body });
-    } else if (answer.code === "terms_changed") {
-      const fresh = await api.cancelTerms(visit.id);
-      setStep(fresh.ok ? { kind: "cancel", terms: fresh.body, changed: true } : { kind: "broken" });
-    } else if (answer.code === "not_changeable") setStep({ kind: "unchangeable" });
-    else return change.failed;
+    const { did, then } = await cancelled(visit.id, terms, changed.current);
+    changed.current = did;
+    if (then === "failed") return change.failed;
+    if (then === "close") close();
+    else setStep(then);
     return null;
   };
 
@@ -192,9 +217,7 @@ export function ChangeSheet(props: {
         yes={cancelButton(step.terms)}
         no={change.cancel.keep}
         onYes={() => cancel(step.terms)}
-        onNo={() => {
-          onClose(null);
-        }}
+        onNo={close}
       />
     );
   }
@@ -252,9 +275,7 @@ export function ChangeSheet(props: {
       closeLabel={booking.close}
       says={JSON.stringify(step)} // a second tap on the way here is no answer to what it costs
       foot={shown.foot}
-      onClose={() => {
-        onClose(changed.current);
-      }}
+      onClose={close}
     >
       {shown.body !== undefined && <div className={styles.sheet}>{shown.body}</div>}
     </Sheet>
