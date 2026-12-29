@@ -108,8 +108,11 @@
   padding-top: var(--sp-24);
 }
 
-/* The login's two buttons (packages/ui/Button.tsx), their icon a little further from the words. */
-.primary,
+/* The login's main button (packages/ui/Button.tsx), its icon a little further from the words. */
+.primary {
+  gap: var(--sp-12);
+}
+
 /* On a laptop the sign-in keeps the phone's column, centred, its action under its field rather than at the window's
    foot, where the field ran the width of the frame and the button sat half a screen below it. */
 @media (min-width: 1024px) {
