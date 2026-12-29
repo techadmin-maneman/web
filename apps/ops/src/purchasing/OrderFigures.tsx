@@ -27,8 +27,10 @@ function Figure({ show, count, note = "" }: { readonly show: Show; readonly coun
 
 function ClaimsFigure({ claims }: { readonly claims: Loaded<SupplierClaims> }) {
   const label = copy.figures.claims;
-  if (claims.state === "loading") return <StatTile label={label} value={null} note="" />;
-  if (claims.state === "failed") return <StatTile label={label} value={<NoValue />} note={states.failed} />;
+  if (claims.state === "loading") return <StatTile label={label} value={null} note="" to={showPath("claims")} />;
+  if (claims.state === "failed") {
+    return <StatTile label={label} value={<NoValue />} note={states.failed} to={showPath("claims")} />;
+  }
   const { claims: all, returns } = claims.value;
   return (
     <Figure
