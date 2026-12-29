@@ -9915,6 +9915,19 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/text-grows.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M824",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part's ground or line changed: a screen's own stylesheet that copied the old one is found by the selector it paints, across every app, and the screen is measured in both schemes",
+   "source": "PR 74b round 2",
+   "added": "2026-12-29",
+   "ref": "test/node/front-ends/row-grounds.test.ts",
+   "automate": "test"
   }
  ]
 }
