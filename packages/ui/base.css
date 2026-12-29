@@ -314,10 +314,12 @@
     --choice-rule-top: var(--hairline) solid var(--ui-text);
     /* A before and after (./Compare.tsx): the ink, its gilt line and handle, unless the app's look sets its own. */
     --compare-ground: var(--ink-frame);
-    --compare-line: var(--gilt);
-    --compare-knob: var(--ink-deep);
-    --compare-knob-edge: var(--gilt);
-    --compare-knob-text: var(--gilt);
+    --compare-line: var(--white);
+    --compare-line-width: var(--rule-strong);
+    --compare-knob: var(--white);
+    --compare-knob-edge: var(--white);
+    --compare-knob-text: var(--ink);
+    --compare-knob-shadow: 0 1px 6px color-mix(in srgb, var(--ink-night) 28%, transparent);
     /* A short list's numbers (./NumberedSteps.tsx): muted, unless the app's look marks them. */
     --steps-number: var(--ui-text-muted);
     /* A day or a time to choose (./DateStrip.tsx, ./TimeChoice.tsx): its ground, its words and its quieter words, and a
