@@ -27,21 +27,32 @@ const folded = (id: string) => (
 
 export const sections: readonly Sample[] = [
   ...shown("SectionHead", [
-    [STATES.rest, () => <SectionHead plain title={LISTS.visits} />],
-    ["In a card", () => <SectionHead plain size="card" title={LISTS.visits} />],
+    [STATES.rest, () => <SectionHead stands="plain" size="section" title={LISTS.visits} />],
+    ["In a card", () => <SectionHead stands="plain" title={LISTS.visits} />],
     ["Over a group of rows", () => <SectionHead size="group" level={3} title={LISTS.visits} />],
-    ["With a link", () => <SectionHead plain title={LISTS.visits} end={<TextLink to={here}>{ACTS.all}</TextLink>} />],
+    [
+      "With a link",
+      () => (
+        <SectionHead
+          stands="plain"
+          size="section"
+          title={LISTS.visits}
+          end={<TextLink to={here}>{ACTS.all}</TextLink>}
+        />
+      ),
+    ],
     [
       "With an icon button",
       () => (
         <SectionHead
-          plain
+          stands="plain"
+          size="section"
           title={LONG_LINE}
           end={<IconButton d={VERBS.change} label={ACTS.change} onClick={nothing} />}
         />
       ),
     ],
-    ["With a few words", () => <SectionHead plain size="card" title={LISTS.visits} end={FRAME.meta} />],
+    ["With a few words", () => <SectionHead stands="plain" title={LISTS.visits} end={FRAME.meta} />],
     ["Under the rule", () => <SectionHead size="card" title={LISTS.visits} end={FRAME.meta} />],
   ]),
   ...shown("Section", [
@@ -76,7 +87,7 @@ export const sections: readonly Sample[] = [
       "A phone’s width, white",
       () => (
         <Page width="app" ground="card">
-          <SectionHead plain title={LISTS.visits} />
+          <SectionHead stands="plain" size="section" title={LISTS.visits} />
           <Card>{FRAME.hairLine}</Card>
         </Page>
       ),

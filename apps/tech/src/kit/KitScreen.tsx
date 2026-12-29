@@ -93,7 +93,7 @@ function InKit({ kit }: { readonly kit: Kit }) {
   const coming = new Set([...kit.coming, ...kit.deliveries.flatMap((each) => each.lines)].map((each) => each.code));
   return (
     <section className={styles.section} aria-labelledby="kit-held">
-      <SectionHead id="kit-held" size="card" title={copy.held.title} />
+      <SectionHead id="kit-held" title={copy.held.title} />
       {kit.held.length === 0 ? (
         <p className={typeLook("secondary", styles.note)}>{copy.held.none}</p>
       ) : (
@@ -201,7 +201,7 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
   };
   return (
     <section className={styles.section} aria-labelledby="kit-returned">
-      <SectionHead id="kit-returned" size="card" title={copy.returned.title} />
+      <SectionHead id="kit-returned" title={copy.returned.title} />
       <ul className={styles.rows}>
         {kit.returned.map((piece) => (
           <li key={piece.piece_code} className={styles.row}>

@@ -339,7 +339,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
     >
       <Timer job={job} wait={wait} who={who} known={known} />
       <section className={styles.section} aria-labelledby="door-needed">
-        <SectionHead title={copy.door.needed} size="card" id="door-needed" />
+        <SectionHead title={copy.door.needed} id="door-needed" />
         <NeededList
           key={known}
           job={job}

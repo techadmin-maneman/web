@@ -28,7 +28,8 @@ export function Section({
   return (
     <section className={styles.section} aria-label={title}>
       <SectionHead
-        plain
+        stands="plain"
+        size="section"
         title={
           <>
             {title}
