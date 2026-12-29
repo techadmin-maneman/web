@@ -205,6 +205,7 @@ function BoardBody(props: {
           board={boardOfKind(board, kind)}
           rows={rowsOfKind(rows, kind)}
           found={search.found}
+          now={now}
           onOpen={onOpen}
           onRoutes={props.onRoutes}
         />

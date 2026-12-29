@@ -2,7 +2,7 @@
 // picture of who was free when. The board now opens on the day: each technician's visits across the hours, a visit
 // opening its drawer, and, with a job in hand, each start it could take there a button that places it.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, BOARD, json, type OpsReply, ROOM } from "./fixtures.ts";
 import { press, READ_BOARD, READ_ROOM } from "./dispatch-fixtures.ts";
@@ -24,7 +24,7 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
   await expect(day.getByRole("rowheader")).toHaveCount(BOARD.technicians.length);
   expect(await axeViolations(page)).toEqual([]);
 
-  await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
+  await day.getByRole("button", { name: "Rohit M., " }).click();
   await press(page, "Move visit");
   const place = day.getByRole("button", { name: copy.day.placeLabel("4:00 pm", "Sandeep Yadav") });
   // The hour is said once, over the day.
@@ -56,12 +56,12 @@ test("says the drive to each visit, in its drawer too, and none to one with no d
   await expect(day.getByText(drive)).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
 
-  await day.getByRole("button", { name: "Vikram S.", exact: true }).click();
+  await day.getByRole("button", { name: "Vikram S., " }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toBeVisible();
   await expect(drawer.getByText(copy.drawer.drive(24), { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
+  await day.getByRole("button", { name: "Rohit M., " }).click();
   await expect(drawer.getByText(copy.drawer.rows.area, { exact: true })).toBeVisible();
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toHaveCount(0);
 });
@@ -147,6 +147,84 @@ test("shows each hour's words whole over the half hour after it", async ({ page 
   expect(covered).toBe(false);
 });
 
+/** Where the board shows through what is held over it, with the board scrolled to a place: none, or each point. */
+async function throughHeld(held: Locator, to: { readonly left?: number; readonly top?: number }) {
+  return held.evaluate((each, place) => {
+    let box = each.parentElement;
+    while (box !== null && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    box?.scrollTo(place);
+    if (box === null || box.scrollLeft + box.scrollTop < 40) return ["the board did not scroll"];
+    const seen: string[] = [];
+    // A row's cells are what is held, one by one: the row itself scrolls away.
+    for (const cell of each.matches("th") ? [each] : each.querySelectorAll("th")) {
+      const { left, right, top, bottom } = cell.getBoundingClientRect();
+      for (let x = left + 1; x < right; x += 3)
+        for (let y = top + 1; y < bottom - 1; y += 3) {
+          const over = document.elementFromPoint(x, y);
+          if (over?.closest("tbody") && !each.contains(over))
+            seen.push(`${String(x)}, ${String(y)}: ${over.textContent}`);
+        }
+    }
+    return seen;
+  }, to);
+}
+
+/** The half hours of the head with no ground: neither their own, nor that of the hour whose words run over them. */
+const groundless = (head: Locator) =>
+  head.evaluate((row) =>
+    [...row.querySelectorAll<HTMLElement>("th")]
+      .filter((step) => {
+        if (getComputedStyle(step).backgroundColor !== "rgba(0, 0, 0, 0)") return false;
+        const { left, right, top, height } = step.getBoundingClientRect();
+        if (right > innerWidth) return false;
+        step.style.pointerEvents = "none";
+        const under = [left + 1, right - 1].map((x) => document.elementFromPoint(x, top + height / 2)?.closest("th"));
+        step.style.pointerEvents = "";
+        return under.some((other) => other !== step.previousElementSibling);
+      })
+      .map((step) => step.dataset.step),
+  );
+
+/** Twelve technicians, so the day is taller than its room, each with what is made of a visit at nine. */
+const crowd = (made: (visit: Block) => Block) => ({
+  ...BOARD,
+  technicians: Array.from({ length: 12 }, (_, which) => {
+    const [row] = BOARD.technicians;
+    const [friday, ...week] = row?.days ?? [];
+    const [visit] = friday?.blocks ?? [];
+    if (row === undefined || friday === undefined || visit === undefined) throw new Error("the board has no visit");
+    const own = String(which).padStart(12, "0");
+    const block = { ...made(visit), appointment_id: `77000000-0000-4000-8000-${own}` };
+    return { ...row, technician_id: `78000000-0000-4000-8000-${own}`, days: [{ ...friday, blocks: [block] }, ...week] };
+  }),
+});
+
+// On a wide screen a half hour is wider than its 48 px, and one that begins the day has no hour before it.
+for (const [begins, made] of [
+  ["on the hour", (visit: Block): Block => visit],
+  ["on a half hour", (visit: Block): Block => ({ ...visit, starts_at: minutesAfter(visit.starts_at, -90) })],
+] as const) {
+  test(`shows nothing of the visits through the hours above them, a day that begins ${begins}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await answer(page, { [READ_BOARD]: json(crowd(made)), [READ_ROOM]: json(ROOM) });
+    await page.goto("/dispatch");
+    const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+    await expect(day.getByRole("rowheader")).toHaveCount(12);
+    const head = day.locator("thead");
+    expect(await groundless(head)).toEqual([]);
+    for (const top of [60, 75, 90, 105]) expect(await throughHeld(head, { top })).toEqual([]);
+  });
+}
+
+test("keeps a visit's words beneath the technicians' names as the week slides", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await answer(page, { [READ_BOARD]: json(crowd((visit) => visit)), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch?view=week");
+  const name = page.getByRole("rowheader").first();
+  await expect(page.getByRole("button", { name: "Rohit M., " }).first()).toBeVisible();
+  for (const left of [60, 100]) expect(await throughHeld(name, { left })).toEqual([]);
+});
+
 // A visit late in the day was pinned to the board's right edge, over the afternoon, as a table keeps its buttons in view.
 test("keeps the day's last hours where they fall when the hours scroll", async ({ page }) => {
   const [imran, ...others] = BOARD.technicians;
@@ -197,11 +275,11 @@ test("draws a proposed move on the day it would go to, dashed, opening the visit
   await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
   await page.goto("/dispatch");
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
-  const ghost = day.getByRole("button", { name: new RegExp(`^Rohit M\\. ?, ${copy.chips.proposed}$`) });
+  const ghost = day.getByRole("button", { name: new RegExp(`^Rohit M\\., .*, ${copy.chips.proposed}$`) });
   await expect(ghost).toBeVisible();
   const row = ghost.locator("xpath=ancestor::tr");
   await expect(row).toContainText("Sandeep Yadav");
-  await expect(row).toContainText(`4:00 pm · ${copy.chips.proposed}`);
+  await expect(row).toContainText(copy.chips.proposed);
   // The drive is to the visit as booked, so it is said there alone.
   await expect(row).not.toContainText(copy.day.drive(24));
   await expect(day.getByText(copy.day.drive(24))).toHaveCount(1);
@@ -220,7 +298,7 @@ test("pins the visits nobody is on at the top, and assigns one to a technician f
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
   await expect(day.getByRole("rowheader").first()).toContainText(opsCopy.tasks.groups.unassigned_visit);
   const nobody = day.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /^No technician/ }) });
-  await nobody.getByRole("button", { name: today.client ?? "", exact: true }).click();
+  await nobody.getByRole("button", { name: `${today.client ?? ""}, ` }).click();
 
   const drawer = page.getByRole("dialog");
   const free = drawer.getByRole("region", { name: copy.drawer.suggest.title });
@@ -259,19 +337,19 @@ for (const theme of ["light", "dark"] as const) {
     await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
     await page.goto("/dispatch");
     const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
-    await expect(day.getByRole("button", { name: "Fit Due F.", exact: true })).toBeVisible();
+    await expect(day.getByRole("button", { name: "Fit Due F., " })).toBeVisible();
     await expect(day.getByRole("button", { name: "Late Fit L." }).first()).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
-    // The time beneath the name: soft on a first fit to come, in the warning that reads on the fill on a late one.
+    // The time beneath the name: soft on a first fit, late or not, as its state is what warns.
     const colours = (client: string, token: string) =>
       day
-        .getByRole("button", { name: client, exact: true })
+        .getByRole("button", { name: `${client}, ` })
         .first()
         .locator("xpath=ancestor::td[1]")
         .evaluate((cell, name) => {
           const time = [...cell.querySelectorAll("span")].find(
-            (span) => span.children.length === 0 && span.textContent.includes(" · "),
+            (span) => span.children.length === 0 && span.textContent.includes("·"),
           );
           const probe = document.createElement("span");
           probe.style.color = `var(${name})`;
@@ -280,9 +358,37 @@ for (const theme of ["light", "dark"] as const) {
           probe.remove();
           return { time: time === undefined ? null : getComputedStyle(time).color, wanted };
         }, token);
-    const due = await colours("Fit Due F.", "--ui-on-strong-soft");
+    const due = await colours("Fit Due F.", "--visit-fit-soft");
     expect(due.time).toBe(due.wanted);
-    const late = await colours("Late Fit L.", "--ui-on-strong-warning");
+    const late = await colours("Late Fit L.", "--visit-fit-soft");
     expect(late.time).toBe(late.wanted);
   });
 }
+
+test("keeps a visit's words clear and its block edged in a reader's own colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.clock.setFixedTime(new Date("2025-09-19T04:00:00.000Z"));
+  await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
+  const visit = day.getByRole("button", { name: "Fit Due F., " });
+  await expect(visit).toHaveCSS("border-top-style", "solid");
+  await expect(visit.getByText("Fit Due F.", { exact: true })).toHaveCSS("-webkit-text-stroke-width", "0px");
+});
+
+test("rings a first fit inside its fill, where the ring is seen", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2025-09-19T04:00:00.000Z"));
+  await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
+  await page.goto("/dispatch");
+  const visit = page.getByRole("table").getByRole("button", { name: "Fit Due F., " });
+  await visit.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(visit).toBeFocused();
+  const { width, offset } = await visit.evaluate((block) => {
+    const { outlineWidth, outlineOffset } = getComputedStyle(block);
+    return { width: parseFloat(outlineWidth), offset: parseFloat(outlineOffset) };
+  });
+  expect(width).toBeGreaterThan(0);
+  expect(-offset).toBeGreaterThan(width);
+});

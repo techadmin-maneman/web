@@ -74,13 +74,9 @@ const PAIRS = [
     (words) => [words, `${words}-wash`] as const,
   ),
   ["--ui-on-strong", "--ui-strong"] as const,
-  // A first fit's time on the dispatch day, and a late one's (packages/ui/day-timeline.module.css).
+  // A first fit on the dispatch board, day and week, and the lines beneath its name (packages/ui/visit-block.module.css).
   ["--visit-fit-text", "--visit-fit-ground"] as const,
-  ["--ui-on-strong-soft", "--visit-fit-ground"] as const,
-  ["--ui-on-strong-warning", "--visit-fit-ground"] as const,
-  // A first fit on the week's board, and the line beneath its name (apps/ops/src/dispatch/grid.module.css).
-  ["--week-fit-text", "--week-fit-ground"] as const,
-  ["--week-fit-soft", "--week-fit-ground"] as const,
+  ["--visit-fit-soft", "--visit-fit-ground"] as const,
   ["--nav-text", "--nav-ground"] as const,
   ["--nav-label", "--nav-ground"] as const,
   ["--nav-text-current", "--nav-current"] as const,
@@ -90,12 +86,17 @@ const PAIRS = [
   // The product's name beside the lockup, and a count with some overdue on its pill, in the frame and on the tab bar.
   ["--nav-product", "--nav-ground"] as const,
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
-  // A visit's words on its kind's fill on the board (packages/ui/day-timeline.module.css, dispatch/grid.module.css).
+  // A visit's words on its kind's fill on the board (packages/ui/visit-block.module.css).
   ...["--visit-consultation-ground", "--visit-replacement-ground", "--visit-service-ground"].flatMap((ground) => [
     ["--ui-text", ground] as const,
     ["--ui-text-muted", ground] as const,
     ["--status-warning", ground] as const,
+    ["--status-error", ground] as const,
   ]),
+  // Its state's badge, which a dark theme lays on the card's own ground.
+  ...["--status-error", "--status-attention", "--status-done", "--status-note"].map(
+    (words) => [words, "--ui-raised"] as const,
+  ),
   // A chosen day, and a time's name beside its slot (packages/ui/date-strip.module.css, time-choice.module.css).
   ["--pick-on-text", "--pick-on"] as const,
   ["--pick-on-muted", "--pick-on"] as const,
@@ -200,16 +201,10 @@ describe("the dark theme", () => {
     expect(naming).toEqual(["apps/ops/src/styles/tokens.css"]);
   });
 
-  // White blocks would be the brightest thing on the dark week; the day's board and its key draw them light.
-  it("keeps a first fit navy on the week's board, and light on the day's", () => {
-    const grid = readFileSync("apps/ops/src/dispatch/grid.module.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const fill = (rule: RegExp) => rule.exec(grid)?.[1] ?? "";
-    const week = fill(/\n\.fit,\n\.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
-    const day = fill(/\n\.dayLegend \.fit,\n\.dayLegend \.oneVisit \{[^}]*background: var\((--[\w-]+)\)/);
-    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, week));
-    expect(hexOf(DARK, week)).toBe(hexOf(LIGHT, "--ink"));
-    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--visit-fit-ground"));
-    expect(hexOf(DARK, day)).toBe(hexOf(DARK, "--ui-text"));
+  // White blocks would be the brightest thing on the dark board, and navy ones the least seen.
+  it("fills a first fit with navy in the light and one mid blue in the dark", () => {
+    expect(hexOf(LIGHT, "--visit-fit-ground")).toBe(hexOf(LIGHT, "--ink"));
+    expect(hexOf(DARK, "--visit-fit-ground")).toBe("#5470a3");
   });
 
   it("turns every paper look's role to the ink's", () => {

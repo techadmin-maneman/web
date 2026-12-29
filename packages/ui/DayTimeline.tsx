@@ -1,36 +1,31 @@
 // A day along the hours, a row for each person down: a column for each step of the day, what fills a stretch spanning
 // the steps it holds, and a start someone may take a step of its own. A line down the day marks each hour, behind the
 // visits. A row's name may carry a line and how much of its day is booked; a row may warn, as the visits with nobody on
-// them do; a visit wears its kind, the drive to it hatched before it; leave is a band; and a line down the day stands at
-// the minute it is now. Every step is as wide as the next, so the line falls at its time in each row, whatever the row
-// holds there.
+// them do; a visit is its caller's VisitBlock, the drive to it hatched before it; leave is a band; and a line down the day
+// stands at the minute it is now, its time at its head. Every step is as wide as the next, so the line falls at its time
+// in each row, whatever the row holds there.
 //
 //   <DayTimeline label="Thursday's visits" labelledBy="day-title" steps={steps} rows={rows} />
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { Hatch, type Stretch } from "./Hatch.tsx";
 import { TableScroll } from "./Table.tsx";
 import { typeLook } from "./type.ts";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
 import styles from "./day-timeline.module.css";
 
-/**
- * How a stretch of the day reads: nothing in it, a visit, one done, one under way, one running late, a start free, or
- * the start chosen.
- */
-export type TimelineLook =
-  "idle" | "busy" | "done" | "underway" | "late" | "proposed" | "free" | "chosen" | "unassigned" | "leave";
-
-/** A visit's kind, which its fill and its edge show: the dispatch board's own. */
-export type TimelineKind = "consultation" | "service" | "replacement" | "fit" | "one_visit";
+/** What a stretch of the day holds: nothing, visits, a start free, the start chosen, or leave. */
+export type TimelineLook = "idle" | "visits" | "free" | "chosen" | "leave";
 
 export interface TimelineCell {
   readonly key: string;
   /** How many of the day's steps it covers. */
   readonly span: number;
   readonly look: TimelineLook;
-  readonly kind?: TimelineKind | undefined;
   /** The drive to a visit, in steps of the day, part of one counted: hatched before it, as far back as the day is clear. */
   readonly drive?: number | undefined;
+  /** A stretch of visits holds a VisitBlock for each, one beneath another. */
   readonly children?: ReactNode;
 }
 
@@ -45,21 +40,17 @@ export interface TimelineRow {
   /** How much of the day shown is booked, 0 to 1, as a bar beneath. */
   readonly load?: number | undefined;
   /** A row that warns, as the visits with nobody on them, pinned at the top. */
-  readonly tone?: "error" | undefined;
+  readonly warns?: boolean;
   readonly cells: readonly TimelineCell[];
 }
 
-const KINDS: Readonly<Record<TimelineKind, string | undefined>> = {
-  consultation: styles.consultation,
-  service: styles.service,
-  replacement: styles.replacement,
-  fit: styles.fit,
-  one_visit: styles.oneVisit,
-};
-
-/** A kind's look in small, as the key draws it, for a choice or a line that names the kind. */
-export function KindSwatch({ kind }: { readonly kind: TimelineKind }) {
-  return <span className={classes(styles.swatch, KINDS[kind])} aria-hidden="true" />;
+/** The minute it is now, on the day drawn. */
+export interface TimelineNow {
+  /** How many steps into the day, part of one counted, as 5.5. */
+  readonly at: number;
+  /** Its time, at the head of its line, and what a screen reader hears once: "Now, 12:30 pm". */
+  readonly time: string;
+  readonly said: string;
 }
 
 interface Step {
@@ -69,11 +60,6 @@ interface Step {
 
 /** A stretch with nothing drawn over it, which the hours' lines run through. */
 const isOpen = ({ look }: TimelineCell) => look === "idle" || look === "free" || look === "chosen";
-
-interface Stretch {
-  readonly from: number;
-  readonly to: number;
-}
 
 /** The drives along a row, in steps from the day's first: each up to its visit, and never over the visit before. */
 function drivesOf(cells: readonly TimelineCell[]): Stretch[] {
@@ -121,24 +107,6 @@ function placed(cells: readonly TimelineCell[], steps: readonly Step[], now: num
   });
 }
 
-/** A drive, hatched, from one percent across its box to another. */
-function Hatch({ className, from, to }: Stretch & { readonly className: string | undefined }) {
-  const hatch = useId();
-  return (
-    <svg className={className} data-line="drive" aria-hidden="true" focusable="false">
-      <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="3" height="6" />
-      </pattern>
-      <rect x={`${String(from)}%`} width={`${String(to - from)}%`} height="100%" fill={`url(#${hatch})`} />
-    </svg>
-  );
-}
-
-/** A drive's look in small, for the key that names it. */
-export function DriveSwatch() {
-  return <Hatch className={classes(styles.swatch, styles.drive)} from={0} to={100} />;
-}
-
 /** Lines down a cell, each `at` percent across it, in the way of no tap: the hours', or the minute it is now. */
 function Lines({ at, of }: { readonly at: readonly number[]; readonly of: "hour" | "now" }) {
   if (at.length === 0) return null;
@@ -152,35 +120,24 @@ function Lines({ at, of }: { readonly at: readonly number[]; readonly of: "hour"
   );
 }
 
-/** The key to a day's visits: each kind's look beside its name, and the look of one nobody is on. */
-export function TimelineLegend({
-  label,
-  kinds,
-  nobody,
-}: {
-  readonly label: string;
-  readonly kinds: readonly { readonly kind: TimelineKind; readonly name: string }[];
-  readonly nobody: string;
-}) {
+/** The time it is now, at the head of its line, in the step it falls in; whole inside the day at either end of it. */
+function NowTime({ now, step, steps }: { readonly now: TimelineNow; readonly step: number; readonly steps: number }) {
   return (
-    <ul className={typeLook("secondary", styles.legend)} aria-label={label}>
-      {kinds.map(({ kind, name }) => (
-        <li key={kind} className={styles.key}>
-          <KindSwatch kind={kind} />
-          {name}
-        </li>
-      ))}
-      <li className={styles.key}>
-        <span className={classes(styles.swatch, styles.unassigned)} aria-hidden="true" />
-        {nobody}
-      </li>
-    </ul>
+    <span
+      ref={(time) => {
+        time?.style.setProperty("--local-at", `${String((now.at - step) * 100)}%`);
+      }}
+      className={classes(styles.nowTime, now.at < 1 && styles.first, now.at > steps - 1 && styles.last)}
+      aria-hidden="true"
+    >
+      {now.time}
+    </span>
   );
 }
 
 function RowHead({ row }: { readonly row: TimelineRow }) {
   return (
-    <th scope="row" className={classes(styles.head, row.tone === "error" && styles.error)}>
+    <th scope="row" className={classes(styles.head, row.warns === true && styles.warning)}>
       <span className={styles.who}>
         {row.mark}
         <span className={styles.words}>
@@ -200,6 +157,30 @@ function RowHead({ row }: { readonly row: TimelineRow }) {
   );
 }
 
+/** The hours along the top, each over its line, and the time it is now. */
+function Hours({ steps, now }: { readonly steps: readonly Step[]; readonly now: TimelineNow | null }) {
+  const nowIn = now === null ? null : Math.floor(now.at);
+  return (
+    <thead>
+      <tr>
+        <td className={styles.corner} />
+        {steps.map((step, index) => (
+          <th
+            key={step.key}
+            scope="col"
+            className={classes(styles.step, step.label !== "" && styles.onHour, index === nowIn && styles.holdsNow)}
+            data-step={step.key}
+          >
+            {step.label}
+            {step.label !== "" && <Lines at={[0]} of="hour" />}
+            {now !== null && index === nowIn && <NowTime now={now} step={index} steps={steps.length} />}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 export function DayTimeline({
   label,
   labelledBy,
@@ -216,8 +197,8 @@ export function DayTimeline({
   readonly rows: readonly TimelineRow[];
   /** The step to bring into view along the day, as the start chosen; the chosen cell's own where none is given. */
   readonly at?: string | null;
-  /** How many steps into the day it is now, part of one counted, as 5.5; null on another day, or outside its hours. */
-  readonly now?: number | null;
+  /** Null on another day, or outside its hours. */
+  readonly now?: TimelineNow | null;
 }) {
   const table = useRef<HTMLTableElement>(null);
   const chosen =
@@ -243,34 +224,31 @@ export function DayTimeline({
   return (
     <TableScroll labelledBy={labelledBy}>
       <table ref={table} className={typeLook("secondary", styles.timeline)} aria-label={label}>
+        {now !== null && (
+          <caption>
+            <VisuallyHidden>{now.said}</VisuallyHidden>
+          </caption>
+        )}
         <colgroup>
           <col className={styles.names} />
           <col className={styles.hours} span={steps.length} />
         </colgroup>
-        <thead>
-          <tr>
-            <td className={styles.corner} />
-            {steps.map((step) => (
-              <th key={step.key} scope="col" className={styles.step} data-step={step.key}>
-                {step.label}
-                {step.label !== "" && <Lines at={[0]} of="hour" />}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <Hours steps={steps} now={now} />
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>
               <RowHead row={row} />
-              {placed(row.cells, steps, now).map(({ cell, nowAt, hoursAt, driveAt }) => (
+              {placed(row.cells, steps, now === null ? null : now.at).map(({ cell, nowAt, hoursAt, driveAt }) => (
                 <td
                   key={cell.key}
                   colSpan={cell.span}
-                  className={classes(styles.cell, styles[cell.look], cell.kind !== undefined && KINDS[cell.kind])}
+                  className={classes(styles.cell, styles[cell.look], nowAt !== null && styles.crossed)}
                 >
                   <Lines at={hoursAt} of="hour" />
                   {driveAt !== null && <Hatch className={styles.drive} {...driveAt} />}
-                  {cell.look === "leave" ? <span className={styles.away}>{cell.children}</span> : cell.children}
+                  {cell.look === "leave" && <span className={styles.away}>{cell.children}</span>}
+                  {cell.look === "visits" && <div className={styles.stack}>{cell.children}</div>}
+                  {isOpen(cell) && cell.children}
                   <Lines at={nowAt === null ? [] : [nowAt]} of="now" />
                 </td>
               ))}

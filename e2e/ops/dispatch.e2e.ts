@@ -72,7 +72,7 @@ test("says when the board has no visits of the kind chosen", async ({ page }) =>
   await expect(page.getByText(opsCopy.dispatch.kinds.none)).toHaveCount(0);
 });
 
-// "Block heights follow their slots, about 42, 63 and 84 px".
+// "Block heights follow their slots, about 42, 63 and 84 px", and one slot's grows to hold its two lines.
 test("draws each job as tall as the slots it takes, so its size reads from its height", async ({ page }) => {
   await open(page);
   const heightOf = async (name: string) => (await page.getByRole("button", { name }).boundingBox())?.height ?? 0;
@@ -81,20 +81,30 @@ test("draws each job as tall as the slots it takes, so its size reads from its h
   const slotAndAHalf = await heightOf("Kunal M., Tue 23 Sep, 12:00 pm");
   const twoSlots = await heightOf("Sanjay B., Sat 20 Sep, 9:00 am");
 
-  expect(Math.abs(oneSlot - 42)).toBeLessThanOrEqual(1);
+  expect(Math.abs(oneSlot - 46)).toBeLessThanOrEqual(1);
   expect(Math.abs(slotAndAHalf - 63)).toBeLessThanOrEqual(1);
   expect(Math.abs(twoSlots - 84)).toBeLessThanOrEqual(1);
 });
 
 // A name and its time share a line where both fit, and the time goes beneath where they do not.
-for (const width of [1280, 1366, 1440]) {
-  test(`shows each client's name whole on the week at ${String(width)}, clear of its time`, async ({ page }) => {
+for (const [width, text] of [
+  [1280, 100],
+  [1366, 100],
+  [1440, 100],
+  [1024, 130],
+] as const) {
+  test(`shows each client's name whole on the week at ${String(width)} and ${String(text)}% text, clear of its time`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${String(size)}%`;
+    }, text);
     await page.evaluate(() => document.fonts.ready);
     const names = await page
       .getByRole("table")
-      .locator("td button span[title]")
+      .locator("td button > span:first-child > span:first-child")
       .evaluateAll((all) =>
         all.map((name) => {
           const time = name.nextElementSibling?.getBoundingClientRect();
@@ -399,13 +409,29 @@ test("marks each block done, not done, or with a move proposed, and keys the boa
     technicians: [{ ...imran, days: [{ ...day, blocks: [{ ...rohit, status }, ...blocks] }, ...days] }, ...others],
   });
   await open(page, { [READ_BOARD]: json(marked("completed")) });
-  const rohitDone = page.getByRole("button", { name: `${ROHIT_BLOCK}, done`, exact: true });
+  const rohitDone = page.getByRole("button", {
+    name: `${ROHIT_BLOCK}, ${opsCopy.dispatch.chips.completed}`,
+    exact: true,
+  });
   await expect(rohitDone).toContainText(opsCopy.dispatch.chips.completed);
   await expect(page.getByRole("table").locator("caption")).toContainText(opsCopy.dispatch.legend.replacement);
 
   await open(page, { [READ_BOARD]: json(marked("terminated")) });
-  const rohitNotDone = page.getByRole("button", { name: ROHIT_BLOCK, exact: true });
+  const rohitNotDone = page.getByRole("button", {
+    name: `${ROHIT_BLOCK}, ${opsCopy.dispatch.chips.terminated}`,
+    exact: true,
+  });
   await expect(rohitNotDone).toContainText(opsCopy.dispatch.chips.terminated);
+});
+
+test("says Late on the week of a visit past its start with nobody there, and nothing of one to come", async ({
+  page,
+}) => {
+  await open(page, {}, new Date("2025-09-19T05:00:00Z"));
+  const { late } = opsCopy.dispatch.day;
+  const rohit = page.getByRole("button", { name: `${ROHIT_BLOCK}, ${late}`, exact: true });
+  await expect(rohit.getByText(late, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Vikram S\., Fri 19 Sep/ })).not.toContainText(late);
 });
 
 // A landed step goes back to the technician with what to fix (docs/decisions/0246-closed-and-sent-back.md).

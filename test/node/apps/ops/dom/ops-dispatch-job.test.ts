@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import type { Block, BoardRow, Unassigned } from "../../../../../apps/ops/src/api.ts";
 import {
-  begunWord,
+  blockSaid,
+  standOf,
   blockOn,
   changeOf,
   changesTime,
@@ -158,10 +159,34 @@ describe("where a job stands, and what a move changes", () => {
     expect(movesIfCheckInCleared(block({ status: "in_progress", begun: "arrived" }))).toBe(false);
   });
 
-  it("says how far the technician has got on a visit not yet done, from their phone", () => {
-    expect(begunWord(block({ begun: "started" }))).toBe("Started");
-    expect(begunWord(block({ begun: null }))).toBeNull();
-    expect(begunWord(block({ status: "completed", begun: "closed" }))).toBeNull();
+  it("is read out with its kind once, by its client or by what it is", () => {
+    const said = (client: string | null) => {
+      const visit = block({ client, person: null, type: "service", one_visit: false, sector: "Sec 65" });
+      const job = { kind: "block", block: visit, technician: {} as never, date: "2026-09-22" } as const;
+      return blockSaid(job, { date: job.date, at: "9:00 am", area: true, drive: null, state: "Late" }).replaceAll(
+        /\u00a0/g,
+        " ",
+      );
+    };
+    expect(said("Rohit M.")).toMatch(/^Rohit M\., Tue 22 Sep.*, 9:00 am, Sec 65, Service visit, Late$/);
+    expect(said(null)).toMatch(/^Service visit · Sec 65, Tue 22 Sep.*, 9:00 am, Late$/);
+  });
+
+  it("stands one way wherever it is drawn, and not done before done", () => {
+    const starts_at = "2026-09-22T06:00:00Z";
+    const at = Date.parse(starts_at);
+    const stands = (some: Parameters<typeof block>[0], now = at + 60_000) =>
+      standOf(block({ status: "scheduled", begun: null, proposal: null, starts_at, ...some }), now)?.key ?? null;
+    const proposal = { date: "2026-09-23", window: "morning", starts_at: null, technician_id: null } as never;
+    expect(stands({ status: "terminated", begun: "closed" })).toBe("not_done");
+    expect(stands({ status: "completed" })).toBe("done");
+    expect(stands({ begun: "closed" })).toBe("done");
+    expect(stands({ begun: "started" })).toBe("under_way");
+    expect(stands({ status: "in_progress" })).toBe("under_way");
+    expect(stands({ begun: "arrived" })).toBe("arrived");
+    expect(stands({ proposal })).toBe("late");
+    expect(stands({ proposal }, at - 60_000)).toBe("move_asked");
+    expect(stands({}, at - 60_000)).toBeNull();
   });
 
   it("offers a cancel while the visit is ahead and not begun, and a close by hand once its time has come", () => {

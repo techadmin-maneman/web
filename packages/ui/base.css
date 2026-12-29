@@ -84,12 +84,6 @@
     --link-text: initial;
     --link-weight: initial;
     --link-mark: initial;
-    /* A consultation and fit in one visit's edge (./DayTimeline.tsx): unset, so it is a consultation's, unless the
-       app's look gives the kind its own. */
-    --visit-one-visit-edge: initial;
-    /* A visit's words that keep their colour where its time takes the warning's (./day-timeline.module.css): unset, so
-       they are the page's muted words. */
-    --visit-aside: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
     /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
@@ -155,17 +149,23 @@
     --toggle-radius: initial;
     /* A figure's tile (./StatTile.tsx): the narrowest a tile in a strip goes. */
     --stat-min: calc(var(--sp-8) * 17);
-    /* A visit's edge and fill by its kind, on the dispatch board's day and week (./DayTimeline.tsx): a consultation
+    /* A visit's edge and fill by its kind, on the dispatch board's day and week (./VisitBlock.tsx): a consultation
        raised on a line, a service visit set back on the control's line, a replacement shaded on the accent. */
     --visit-fit-edge: var(--ink-line-strong);
     --visit-fit-ground: var(--ui-strong);
     --visit-fit-text: var(--ui-on-strong);
+    --visit-fit-soft: var(--ui-on-strong-soft);
     --visit-consultation-edge: var(--ui-line);
     --visit-consultation-ground: var(--ui-raised);
     --visit-service-edge: var(--ui-line-control);
     --visit-service-ground: var(--ui-box-off);
     --visit-replacement-edge: var(--ui-accent);
     --visit-replacement-ground: var(--ui-shade);
+    /* Over the wash of a state's badge on a kind's fill: a dark theme lays the card's own ground there. */
+    --visit-state-ground: transparent;
+    /* What a look sets (./visit-block.module.css), and how far a block's words clear the line at now, in its cell alone. */
+    --visit-bar: var(--ui-line);
+    --visit-halo: 0;
     --badge-height: calc(var(--sp-24) + var(--sp-2)); /* a state's badge (./Badge.tsx) */
     --radio-size: var(--sp-16);
     /* A screen's words from the phone's edge, where a part reaches the edge itself, as the action bar does
