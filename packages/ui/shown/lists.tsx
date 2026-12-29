@@ -52,7 +52,7 @@ const scrolled = (name: string) => (
 
 /** The same, its columns wider together than the box. */
 const wider = (name: string) => (
-  <div className={styles.narrowTable}>
+  <div className={styles.wideTable}>
     <p id={name}>{LISTS.payments}</p>
     <TableScroll labelledBy={name}>
       <WithView>{paymentsTable}</WithView>

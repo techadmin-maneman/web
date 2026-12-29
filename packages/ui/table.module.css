@@ -301,16 +301,7 @@
   }
 
   @media (min-width: 601px) {
-    .holder:has(
-      .givesEarly,
-      .givesFirst,
-      .givesSecond,
-      .givesThird,
-      .widthCount,
-      .widthShort,
-      .widthAmount,
-      .widthState
-    ) {
+    .holder:has(.givesEarly, .givesFirst, .givesSecond, .givesThird, .sized) {
       container: table / inline-size;
     }
   }
@@ -414,48 +405,41 @@
   /* A column's least width by what it holds (./Table.tsx's ColumnWidth), each the app's own (./base.css), on its head's
      cell: a longer value widens it. The column given none, a row's name or its free words, takes the room it needs of
      what is left; past that, the spare is shared out between them all by what each holds. */
+  .sized {
+    min-width: var(--column-width);
+  }
+
   .widthCount {
-    min-width: var(--table-column-count);
+    --column-width: var(--table-column-count);
+    composes: sized;
   }
 
   .widthShort {
-    min-width: var(--table-column-short);
+    --column-width: var(--table-column-short);
+    composes: sized;
   }
 
   .widthAmount {
-    min-width: var(--table-column-amount);
+    --column-width: var(--table-column-amount);
+    composes: sized;
   }
 
   .widthState {
-    min-width: var(--table-column-state);
+    --column-width: var(--table-column-state);
+    composes: sized;
   }
 
   /* Short of a whole page's width there is nothing spare: each is as narrow as what it holds, so the table keeps to its
      panel for longer. */
   @container table (width < 69rem) {
-    .widthCount,
-    .widthShort,
-    .widthAmount,
-    .widthState {
+    .sized {
       min-width: 0;
     }
   }
 
   /* Where the heads alone set the widths, whatever the rows hold, each is exactly its kind's. */
-  .fixed .widthCount {
-    width: var(--table-column-count);
-  }
-
-  .fixed .widthShort {
-    width: var(--table-column-short);
-  }
-
-  .fixed .widthAmount {
-    width: var(--table-column-amount);
-  }
-
-  .fixed .widthState {
-    width: var(--table-column-state);
+  .fixed .sized {
+    width: var(--column-width);
   }
 
   .widthFit {
@@ -467,64 +451,26 @@
      longer than its kind's width the column grows to it, and the name column gives up the room. A column of free words
      is given no width and wraps. Not in a drawer, below. Of no weight, so a screen's own rule and a phone's card come
      first. */
-  :where(:not(dialog *)):where(
-    .table:has(> thead > tr > :nth-child(1):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(1):not([colspan]),
-    .table:has(> thead > tr > :nth-child(2):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(2):not([colspan]),
-    .table:has(> thead > tr > :nth-child(3):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(3):not([colspan]),
-    .table:has(> thead > tr > :nth-child(4):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(4):not([colspan]),
-    .table:has(> thead > tr > :nth-child(5):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(5):not([colspan]),
-    .table:has(> thead > tr > :nth-child(6):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(6):not([colspan]),
-    .table:has(> thead > tr > :nth-child(7):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(7):not([colspan]),
-    .table:has(> thead > tr > :nth-child(8):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(8):not([colspan]),
-    .table:has(> thead > tr > :nth-child(9):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(9):not([colspan]),
-    .table:has(> thead > tr > :nth-child(10):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(10):not([colspan]),
-    .table:has(> thead > tr > :nth-child(11):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(11):not([colspan]),
-    .table:has(> thead > tr > :nth-child(12):is(.widthCount, .widthShort, .widthAmount, .widthState))
-      > tbody
-      > tr
-      > :nth-child(12):not([colspan])
+  :where(:not(dialog *, [colspan])):where(
+    .table:has(> thead > tr > :nth-child(1).sized) tr > :nth-child(1),
+    .table:has(> thead > tr > :nth-child(2).sized) tr > :nth-child(2),
+    .table:has(> thead > tr > :nth-child(3).sized) tr > :nth-child(3),
+    .table:has(> thead > tr > :nth-child(4).sized) tr > :nth-child(4),
+    .table:has(> thead > tr > :nth-child(5).sized) tr > :nth-child(5),
+    .table:has(> thead > tr > :nth-child(6).sized) tr > :nth-child(6),
+    .table:has(> thead > tr > :nth-child(7).sized) tr > :nth-child(7),
+    .table:has(> thead > tr > :nth-child(8).sized) tr > :nth-child(8),
+    .table:has(> thead > tr > :nth-child(9).sized) tr > :nth-child(9),
+    .table:has(> thead > tr > :nth-child(10).sized) tr > :nth-child(10),
+    .table:has(> thead > tr > :nth-child(11).sized) tr > :nth-child(11),
+    .table:has(> thead > tr > :nth-child(12).sized) tr > :nth-child(12)
   ) {
     white-space: nowrap;
   }
 
   /* The row's name, given no width, takes what is left but never less than its least, so the columns given widths
      cannot press it to a word a line; past that the table scrolls in its region. */
-  .table:not(.fixed)
-    thead
-    th:is(:first-child, .choose + th):not(.widthCount, .widthShort, .widthAmount, .widthState, .widthFit, .choose) {
+  .table:not(.fixed) thead th:is(:first-child, .choose + th):not(.sized, .widthFit, .choose) {
     min-width: var(--table-column-name);
   }
 
@@ -538,12 +484,10 @@
 
   /* A drawer is narrower than those widths together, so its tables take none of them but a row's buttons': their columns
      share the drawer's width by what they hold. */
-  dialog .table {
-    --table-column-count: auto;
-    --table-column-short: auto;
-    --table-column-amount: auto;
-    --table-column-state: auto;
+  dialog .table,
+  dialog .table .sized {
     --table-column-name: auto;
+    --column-width: auto;
   }
 
   /* On one line, so the column is as wide as its buttons; on a phone's card they run on where they must. */

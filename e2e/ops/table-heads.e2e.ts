@@ -98,6 +98,20 @@ test("holds the heads and the sideways bar of a wider table in its own box", asy
   });
   expect(Math.abs(seen.held)).toBeLessThanOrEqual(1);
   expect(seen.tall).toBeLessThanOrEqual(800 - 160);
+  // The keyboard on the box: its ring stands over the heads held at its top edge.
+  await page.keyboard.press("Shift");
+  await box.focus();
+  await expect(box).toBeFocused();
+  const ring = await box.evaluate((each) => {
+    const drawn = getComputedStyle(each.parentElement ?? each, "::after");
+    const heads = getComputedStyle(each.querySelector("thead th") ?? each);
+    return {
+      edge: drawn.borderTopStyle,
+      wide: drawn.borderTopWidth,
+      over: Number(drawn.zIndex) >= Number(heads.zIndex),
+    };
+  });
+  expect(ring).toEqual({ edge: "solid", wide: "2px", over: true });
 });
 
 test("opens a row from a word in it, in a tab of its own with Ctrl, and never while its words are selected", async ({

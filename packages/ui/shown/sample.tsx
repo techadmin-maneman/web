@@ -56,13 +56,13 @@ type Forced = "hover" | "active" | "focus-visible";
 const CONTROLS = "button, a, input, select, textarea, summary, [tabindex], [role=option]";
 
 /**
- * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. A pointer over a
- * control is over the row and the card that hold it, too: they are marked with it.
+ * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them, counted from their
+ * end below 0. A pointer over a control is over the row and the card that hold it, too: they are marked with it.
  */
 export function Force({ as, at = 0, children }: { as: Forced; at?: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const control = box.current?.querySelectorAll<HTMLElement>(CONTROLS)[at];
+    const control = [...(box.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])].at(at);
     // One that cannot be used is never pressed or reached.
     if (control?.matches(":not(:disabled)") !== true) throw new Error(`no control ${String(at)} to mark ${as}`);
     control.dataset.force = as;

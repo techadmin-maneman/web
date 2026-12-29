@@ -50,12 +50,26 @@
         var(--sp-12) 100% no-repeat scroll;
   }
 
-  /* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. */
-  .scroll:focus-visible {
+  /* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. What
+     holds the box draws it, over the heads and the last column held at the box's own edges. */
+  .scroll[tabindex]:focus-visible {
     --focus-ring: var(--no-ring);
 
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
+    outline: none;
+  }
+
+  .ringed:has(> .scroll[tabindex]:focus-visible) {
+    position: relative;
+  }
+
+  .ringed:has(> .scroll[tabindex]:focus-visible)::after {
+    position: absolute;
+    z-index: var(--z-sticky);
+    border: var(--focus-width) solid var(--focus-colour);
+    border-radius: inherit;
+    inset: 0;
+    content: "";
+    pointer-events: none;
   }
 
   /* So is every control's in it: a head's sort at its top edge, or a row's last button at its side, would lose a ring

@@ -40,6 +40,7 @@ export const KNOWN: readonly Known[] = [
   ...known(DESKS, "folded, it hides its names, which a tip says", 'SideNav: Folded: "'),
   ...known(PHONES, "one column on a phone", "Split: Look: side = Look: even"),
   ...known(PHONES, "a phone's table has no heads", "SortButton: "),
+  ...known(PHONES, "a phone's table is cards, whose box never scrolls", "TableScroll: Keyboard focus (card) = "),
   ...known(
     PHONES,
     "on a phone the sort always shows, a box with its words",
