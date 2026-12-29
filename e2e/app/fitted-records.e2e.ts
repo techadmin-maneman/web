@@ -142,7 +142,7 @@ test.describe("under a finger", () => {
   }) => {
     const client = fittedClient();
     await logIn(page, client.mobile);
-    await page.goto("/photos");
+    await tab(page, "Photos").click();
     const divider = page
       .getByRole("region", { name: appCopy.photos.compare })
       .getByRole("slider", { name: appCopy.photos.divider });
@@ -150,9 +150,13 @@ test.describe("under a finger", () => {
     const stage = divider.locator("..");
     await stage.scrollIntoViewIfNeeded();
     const touch = await page.context().newCDPSession(page);
-    const drag = async (across: number, down: number) => {
+    const standing = async () => {
       const box = await stage.boundingBox();
       if (box === null) throw new Error("the compare has no stage");
+      return box;
+    };
+    const drag = async (across: number, down: number) => {
+      const box = await standing();
       const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
       for (let step = 1; step <= 10; step += 1) {
@@ -160,21 +164,28 @@ test.describe("under a finger", () => {
         await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at] });
       }
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      return box.width;
     };
-    const scrolled = () => page.evaluate(() => window.scrollY);
 
-    const before = await scrolled();
+    // The app's frame scrolls, not the window: the picture moves up with the page.
+    const before = await standing();
     await drag(0, -150);
-    await expect.poll(scrolled).toBeGreaterThan(before + 50);
+    await expect.poll(async () => before.y - (await standing()).y).toBeGreaterThan(50);
     await expect(divider).toHaveValue("50");
 
-    const rested = await scrolled();
-    const width = await drag(-90, 0);
+    // Come to rest, the page stays there while the divider is moved.
+    let last = Number.NaN;
     await expect
-      .poll(async () => Math.abs(Number(await divider.inputValue()) - (50 - (90 / width) * 100)))
-      .toBeLessThanOrEqual(3);
-    expect(await scrolled()).toBe(rested);
+      .poll(async () => {
+        const { y } = await standing();
+        const isStill = y === last;
+        last = y;
+        return isStill;
+      })
+      .toBe(true);
+    await drag(-90, 0);
+    const across = 50 - (90 / before.width) * 100;
+    await expect.poll(async () => Math.abs(Number(await divider.inputValue()) - across)).toBeLessThanOrEqual(3);
+    expect((await standing()).y).toBe(last);
   });
 });
 
