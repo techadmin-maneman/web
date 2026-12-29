@@ -79,7 +79,6 @@
     --border-subtle
   ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
   --ops-nav-folded: var(--sp-64); /* the navigation folded to its icons, each 44 px wide */
-  --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
   --ops-pair: 420px; /* the narrowest one of two parts side by side on Today goes */
   --ops-compare: 320px; /* the narrowest a try-on's before and after go beside another's, or one test call beside another */
   --ops-tile-phone: calc(var(--fs-16) * 8.75); /* a figure's tile on a phone, two to a row */

@@ -32,7 +32,7 @@ export function History({ clientId, history }: { clientId: string; history: Clie
   const mayReadLog = useAccess().mayCall("GET /api/activity");
   return (
     <section aria-label={copy.title}>
-      <Split look="even">
+      <Split look="pair">
         <Panel titleId="client-summary" title={copy.summary}>
           <dl className={styles.historyList} data-roomed="">
             <HistoryRow

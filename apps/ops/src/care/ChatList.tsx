@@ -4,7 +4,7 @@
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import type { RuleTone } from "@maneman/ui/Table";
 import { rowId } from "@maneman/ui/target";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -109,11 +109,15 @@ export function ChatList(props: {
   return (
     <>
       <div className={styles.part}>
-        <RowGroupTitle>{copy.part(copy.parts.priority, priority.length)}</RowGroupTitle>
+        <SectionHead size="group" level={3} title={copy.part(copy.parts.priority, priority.length)} />
         {rows(priority, copy.parts.priority)}
       </div>
       <div className={styles.part}>
-        <RowGroupTitle>{more ? copy.parts.others : copy.part(copy.parts.others, others.length)}</RowGroupTitle>
+        <SectionHead
+          size="group"
+          level={3}
+          title={more ? copy.parts.others : copy.part(copy.parts.others, others.length)}
+        />
         {rows(others, copy.parts.others)}
       </div>
     </>

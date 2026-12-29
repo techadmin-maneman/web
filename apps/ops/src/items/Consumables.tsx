@@ -5,7 +5,6 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
-import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -161,9 +160,9 @@ function ItemPanel(props: {
         {props.children}
       </Panel>
       {retired.length > 0 && (
-        <Apart id={`${props.titleId}-retired`} title={props.retiredTitle} count={retired.length}>
+        <Panel folded titleId={`${props.titleId}-retired`} title={props.retiredTitle} count={retired.length}>
           <ConsumableTable rows={retired} first={props.first} none="" onOpen={props.onOpen} />
-        </Apart>
+        </Panel>
       )}
     </>
   );

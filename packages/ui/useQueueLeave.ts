@@ -4,16 +4,17 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { isFocusLost } from "./arrival.ts";
+import { scrollerOf } from "./scroller.ts";
 import { wantsLessMotion } from "./slide.ts";
 
 interface Item {
   readonly id: string;
 }
 
-/** An item on its way out, as it was when decided, and its place among those drawn. */
+/** An item on its way out, as it was when decided, and those drawn ahead of it then, the nearest last. */
 interface Leaving<T> {
   readonly item: T;
-  readonly at: number;
+  readonly ahead: readonly string[];
 }
 
 /** The one after `id` still waiting, else the one before it. */
@@ -23,18 +24,21 @@ function nextTo(id: string, before: readonly string[], waiting: readonly string[
   return before.slice(at + 1).find(waits) ?? before.slice(0, at).findLast(waits);
 }
 
-function withoutOne<T extends Item>(leaving: readonly Leaving<T>[], id: string): readonly Leaving<T>[] {
-  const gone = leaving.find(({ item }) => item.id === id);
-  if (gone === undefined) return leaving;
-  return leaving
-    .filter((each) => each !== gone)
-    .map((each) => (each.at > gone.at ? { ...each, at: each.at - 1 } : each));
-}
+const withoutOne = <T extends Item>(leaving: readonly Leaving<T>[], id: string): readonly Leaving<T>[] =>
+  leaving.filter(({ item }) => item.id !== id);
 
-/** Those waiting, with each one leaving still in its place. */
+/** Those waiting, with each one leaving still beneath its neighbour, whatever joined or left the list meanwhile. */
 function drawnOf<T extends Item>(waiting: readonly T[], leaving: readonly Leaving<T>[]): readonly T[] {
   const drawn = [...waiting];
-  for (const { item, at } of leaving.toSorted((one, other) => one.at - other.at)) drawn.splice(at, 0, item);
+  const rest = [...leaving];
+  while (rest.length > 0) {
+    // One beneath another that is leaving too stands after it.
+    const at = rest.findIndex(({ ahead }) => !rest.some(({ item }) => ahead.includes(item.id)));
+    for (const { item, ahead } of rest.splice(Math.max(at, 0), 1)) {
+      const beneath = ahead.findLast((id) => drawn.some((each) => each.id === id));
+      drawn.splice(drawn.findIndex((each) => each.id === beneath) + 1, 0, item);
+    }
+  }
   return drawn;
 }
 
@@ -63,12 +67,8 @@ function slideOut(row: HTMLElement | null, gone: () => void): void {
 }
 
 /** Where the page around it is seen: what scrolls it, which can stand beneath a bar, or the window. */
-function seenIn(at: HTMLElement): { readonly top: number; readonly bottom: number } {
-  for (let box = at.parentElement; box !== null; box = box.parentElement) {
-    if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box.getBoundingClientRect();
-  }
-  return { top: 0, bottom: window.innerHeight };
-}
+const seenIn = (at: HTMLElement): { readonly top: number; readonly bottom: number } =>
+  scrollerOf(at, "down")?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
 
 /** Its top in view: an item can be taller than the screen, and the one it follows was scrolled through. */
 function showTop(at: HTMLElement): void {
@@ -96,10 +96,12 @@ export function useQueueLeave<T extends Item>(
   const given = useRef<HTMLElement | null>(null);
 
   const decide = useCallback((id: string) => {
-    const at = shown.current.drawn.findIndex((each) => each.id === id);
-    const item = shown.current.drawn[at];
+    const { drawn: before } = shown.current;
+    const at = before.findIndex((each) => each.id === id);
+    const item = before[at];
+    const ahead = before.slice(0, at).map((each) => each.id);
     setDecided((already) => (already.includes(id) ? already : [...already, id]));
-    if (item !== undefined) setLeaving((others) => [...others.filter((each) => each.item.id !== id), { item, at }]);
+    if (item !== undefined) setLeaving((others) => [...others.filter((each) => each.item.id !== id), { item, ahead }]);
   }, []);
 
   useLayoutEffect(() => {
@@ -107,8 +109,8 @@ export function useQueueLeave<T extends Item>(
     const now = waiting.map(({ id }) => id);
     shown.current = { waiting: now, drawn, decided: decided.length };
     const gone = before.waiting.filter((id) => !now.includes(id));
-    const isDecided = decided.length > before.decided;
-    const from = isDecided ? decided.at(-1) : gone.find((id) => id === keyboard.current);
+    // Two can be decided in one paint: the one the keyboard was in, else the last.
+    const from = gone.find((id) => id === keyboard.current) ?? decided.slice(before.decided).at(-1);
     if (from !== undefined && gone.includes(from)) {
       const row = rowOf(from);
       if (isFocusLost() || row?.contains(document.activeElement) === true) {

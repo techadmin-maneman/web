@@ -6,7 +6,6 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { isCodeText } from "@rules/policy/discount-codes.ts";
 import type { DiscountCode, DiscountCodesNew } from "../api.ts";
 import { settings } from "../content/settings.ts";
-import { notWhole } from "../lib/whole.ts";
 
 const copy = settings.discountCodes;
 
@@ -49,13 +48,13 @@ const optional = (text: string): string | null => (text.trim() === "" ? null : t
 
 /** The limits that can be left out, whose box says so where what it holds is no figure. */
 export type Limit = "cap" | "max_uses";
-/** Rupees may have paise; a count of bookings has no part. */
-const FIGURE = /^\d*(\.\d{1,2})?$/;
+/** Whole and at least one, as the server takes both: no paise in a cap, and a code nobody could use is none. */
+const isLimit = (typed: string): boolean => /^(0*[1-9]\d*)?$/.test(typed.trim());
 
-/** The limits typed as no figure, which would be sent as none: a code with no limit at all. */
+/** The limits typed as no whole number, which would be sent as none, a code with no limit at all, or come back refused. */
 export function unreadLimits(draft: Draft): readonly Limit[] {
-  const isCapRead = draft.kind !== "percent" || FIGURE.test(draft.cap.trim());
-  const isUsesRead = isBatch(draft) || notWhole(draft.maxUses) === null;
+  const isCapRead = draft.kind !== "percent" || isLimit(draft.cap);
+  const isUsesRead = isBatch(draft) || isLimit(draft.maxUses);
   return [...(isCapRead ? [] : ["cap" as const]), ...(isUsesRead ? [] : ["max_uses" as const])];
 }
 

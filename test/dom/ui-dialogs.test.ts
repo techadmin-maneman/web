@@ -103,11 +103,28 @@ describe("a panel", () => {
   });
 
   it("says how many it holds beside its title", () => {
-    expect(markup).toMatch(/<\/h2><span[^>]*>3<\/span>/);
+    expect(markup).toMatch(/<\/h2>\u00a0<span[^>]*>3<\/span>/);
+  });
+
+  it("says its count beside its title and not in it, or at the head's end where its page titles it", () => {
+    expect(markup).toMatch(/Grievances<\/h2>\u00a0<span class="[^"]*many[^"]*">3<\/span>/);
+    const hidden = { titleId: "all", title: "All", titleHidden: true, count: 3, children: "x" };
+    const named = renderToStaticMarkup(createElement(Panel, { ...hidden, actions: "Add" }));
+    expect(named).toMatch(/All<\/h2><\/span><span class="[^"]*count[^"]*">3<\/span>/);
+    expect(renderToStaticMarkup(createElement(Panel, hidden))).not.toContain(">3<");
+  });
+
+  it("folded, is closed until it is opened, its head saying how many", () => {
+    const folded = { folded: true, titleId: "gone", title: "Retired", count: 2, line: "No longer stocked" };
+    const drawn = renderToStaticMarkup(createElement(Panel, { ...folded, children: createElement("p", null, "x") }));
+    expect(drawn).toMatch(/^<section[^>]* aria-labelledby="gone"[^>]*><details><summary/);
+    expect(drawn).toMatch(/<summary.*>2<.*No longer stocked.*<\/summary><p>x<\/p><\/details>/);
+    // The head is named by all its words, so what is read aloud is not "Retired2".
+    expect(drawn).toMatch(/Retired<\/h2>\u00a0<span[^>]*>2</);
   });
 
   it("draws no count when it has none to give", () => {
     const bare = renderToStaticMarkup(createElement(Panel, { titleId: "t", title: "Settings", children: "x" }));
-    expect(bare).not.toContain("<span");
+    expect(bare).toMatch(/Settings<\/h2><\/span><\/div>/);
   });
 });

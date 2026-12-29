@@ -182,7 +182,10 @@ const short = (page: Page) =>
     });
   });
 
-/** Each box with words of its own, by its place: its size in px, and whether that is a role's most, a share of the screen. */
+/**
+ * Each box with words of its own, by its place: its size in px, whether that is a role's most, a share of the screen, and
+ * whether it is a console page's title as large as its line lets it be: its longest word takes three quarters of it.
+ */
 const sized = (page: Page) =>
   page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement("i"));
@@ -191,9 +194,28 @@ const sized = (page: Page) =>
       return parseFloat(getComputedStyle(probe).fontSize);
     });
     probe.remove();
-    /** In the head every console page shares, which its container names. */
-    const inHead = (node: Element | null): boolean =>
-      node !== null && (getComputedStyle(node).containerName === "page-heading" || inHead(node.parentElement));
+    /** The head every console page shares, which its container names. */
+    const headOf = (node: Element | null): Element | null =>
+      node === null || getComputedStyle(node).containerName === "page-heading" ? node : headOf(node.parentElement);
+    const longest = (box: Element): number =>
+      Math.max(
+        0,
+        ...[...box.childNodes].flatMap((node) =>
+          [...(node.nodeType === Node.TEXT_NODE ? (node.nodeValue ?? "") : "").matchAll(/\S+/g)].map((word) => {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            return range.getBoundingClientRect().width;
+          }),
+        ),
+      );
+    const fillsLine = (box: Element): boolean => {
+      const title = box.closest("h1");
+      const head = title === null ? null : headOf(title);
+      if (title === null || head === null) return false;
+      // Where the title is laid out on the row's own grid its head has no box, and the title's is its line.
+      return longest(box) >= 0.75 * (head.getBoundingClientRect().width || title.getBoundingClientRect().width);
+    };
     const place = (node: Element): string =>
       node.parentElement === null
         ? ""
@@ -207,13 +229,13 @@ const sized = (page: Page) =>
       const px = parseFloat(getComputedStyle(box).fontSize);
       const says = `${box.tagName.toLowerCase()} "${words.join("").trim().slice(0, 40)}"`;
       const full = most.some((each) => Math.abs(each - px) < 0.1);
-      return [{ at: place(box), says, px, full, title: box.closest("h1") !== null && inHead(box) }];
+      return [{ at: place(box), says, px, full, fills: fillsLine(box) }];
     });
   });
 
 /**
  * The screen with a browser's text size set to `size.text`: every word is bigger, but one already at its role's most, and
- * a console page's title on a short line, whose smaller step may leave it as it was, give or take 1 px
+ * a console page's title whose longest word fills its line, which is shorter beside bigger buttons
  * (packages/ui/page-header.module.css); nothing spills, nothing scrolls sideways, and no box cuts or lets fall words it
  * holds at the ordinary size. A line cut short on purpose is cut at both.
  */
@@ -232,7 +254,7 @@ export async function growsWith(page: Page, size: TextSize, what: string) {
   const was = new Map((await sized(page)).map(({ at, px }) => [at, px]));
   await text(size.text);
   const still = (await sized(page))
-    .filter(({ at, px, full, title }) => !full && px <= (was.get(at) ?? 0) - (title ? 1 : 0))
+    .filter(({ at, px, full, fills }) => !full && !fills && px <= (was.get(at) ?? 0))
     .map(({ says }) => says);
   const cut = (await short(page)).filter(({ at }) => !before.has(at)).map(({ says }) => says);
   expect({ ...(await spills(page, "body")), cut, still }, what).toEqual({

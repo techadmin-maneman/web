@@ -48,14 +48,12 @@ export const CONTAINER = {
   chatWaiting: "(width < 30rem)",
   /** Under it the forecast's four columns run past a small phone whose text is drawn larger: smaller words, then. */
   forecastColumns: "(width < 15.5rem)",
-  /** Under it a page's title at a phone's size cuts a phone number, or breaks a word of eleven letters or more, as "Ramachandran": a smaller title, then. */
-  pageTitle: "(width < 10.5rem)",
-  /** Under each it breaks its longest word, by that word's letters: ten, as "Purchasing"; eight or nine, as "Packages"; or fewer. */
-  pageTitleTen: "(width < 7.75rem)",
-  pageTitleEight: "(width < 6.9rem)",
-  pageTitleShort: "(width < 5.25rem)",
-  /** Under it, on the smallest phones, a title of several short words takes three lines: a smaller title, then. */
-  pageTitleSmallPhone: "(width < 7rem)",
+  /** From it two short lists stand side by side; then two parts of a console page, at a laptop's width; then two of which one is the wider. */
+  pairBeside: "(width >= 600px)",
+  partsBeside: "(width >= 960px)",
+  widerBeside: "(width >= 1100px)",
+  /** Under it a record's badges have no room beside its title: a line of their own, then. */
+  titleBeside: "(width < 7rem)",
   /** Under it a calendar's longest month, "September 2026", no longer fits a line between its arrows: every year beneath, then. */
   monthName: "(width < 13.8rem)",
   /** Under it a day with its year, or a time with how long it is, does not fit its box: nearer its edges, then, or beneath. */

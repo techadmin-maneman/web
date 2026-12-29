@@ -73,7 +73,11 @@ test.describe("the service area", () => {
     const drawer = page.getByRole("dialog");
     if (to.area !== undefined) await drawer.getByLabel(served.columns[1]).fill(to.area);
     if (to.served !== undefined) await drawer.getByLabel(served.columns[2]).setChecked(to.served);
-    if (to.launchOn !== undefined) await drawer.getByLabel(served.columns[3]).fill(to.launchOn);
+    if (to.launchOn !== undefined) {
+      await drawer.getByLabel(served.columns[3]).fill(to.launchOn);
+      // Shuts its calendar, which would lie over Save.
+      await drawer.getByLabel(served.columns[3]).press("Tab");
+    }
     await drawer.getByRole("button", { name: served.save }).click();
   }
 

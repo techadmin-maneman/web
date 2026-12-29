@@ -523,6 +523,21 @@ for (const width of [1024, 1280]) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const)
+  test(`stands every head on its panel's ground, those kept in view too, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page);
+    for (const title of [copy.google.title, copy.meta.title]) {
+      const panel = page.getByRole("region", { name: title });
+      const heads = panel.locator("table").first().locator("thead th");
+      await expect(heads.last()).toBeVisible();
+      const ground = await panel.evaluate((card) => getComputedStyle(card).backgroundColor);
+      const those = await heads.evaluateAll((all) => all.map((head) => getComputedStyle(head).backgroundColor));
+      expect(new Set(those), title).toEqual(new Set([ground]));
+    }
+  });
+
 test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({
   page,
 }) => {

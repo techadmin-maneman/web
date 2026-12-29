@@ -67,6 +67,15 @@ test("lists every open concern a row each, says how many beside the title, and o
   await expect(drawer.getByText(FIRST?.text ?? "")).toBeVisible();
 });
 
+test("draws the client's name as its line's words, no taller than what is left beside it", async ({ page }) => {
+  await open(page);
+  const drawer = await opened(page, "Rohit Malhotra");
+  const name = drawer.getByRole("link", { name: "Rohit Malhotra", exact: true });
+  await expect(name).toHaveCSS("font-weight", "400");
+  const line = await name.evaluate((link) => link.parentElement?.parentElement?.getBoundingClientRect().height);
+  expect(line).toBeLessThanOrEqual(24);
+});
+
 test("says how long is left of the answer time, and marks one that has run over", async ({ page }) => {
   await open(page);
   await expect(row(page, "Rohit Malhotra")).toContainText("22 days left");

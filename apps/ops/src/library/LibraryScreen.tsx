@@ -3,7 +3,6 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { typeLook } from "@maneman/ui/type";
-import { Apart } from "@maneman/ui/Apart";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -232,7 +231,7 @@ function Library({ list }: { list: LibraryList }) {
         )}
       </Panel>
       {retired.length > 0 && (
-        <Apart id="library-retired" title={copy.retiredTitle} count={retired.length}>
+        <Panel folded titleId="library-retired" title={copy.retiredTitle} count={retired.length}>
           <Items
             items={retired}
             labelledBy="library-retired"
@@ -241,7 +240,7 @@ function Library({ list }: { list: LibraryList }) {
             kinds={null}
             onOpen={setOpen}
           />
-        </Apart>
+        </Panel>
       )}
       {toast.times > 0 && <Toast key={toast.times}>{toast.words}</Toast>}
       {open === ADDING && (

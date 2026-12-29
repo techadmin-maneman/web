@@ -1,0 +1,50 @@
+/* Who a request is about (./CaseHead.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-16);
+  }
+
+  .title,
+  .lead {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .lead,
+  .sub {
+    color: var(--ui-text-muted);
+  }
+
+  .end {
+    flex-shrink: 0;
+  }
+
+  .heading {
+    margin: var(--sp-16) 0 0;
+  }
+
+  /* The name, which reaches their record: the line's own words, underlined. */
+  .name {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: var(--sp-4);
+  }
+
+  .sub {
+    margin-top: var(--sp-4);
+  }
+
+  .sub > p {
+    margin: 0;
+  }
+
+  .sub > p + p {
+    margin-top: var(--sp-4);
+  }
+}

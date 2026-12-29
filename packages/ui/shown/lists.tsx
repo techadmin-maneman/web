@@ -10,7 +10,6 @@ import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
-import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
@@ -19,6 +18,7 @@ import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
+import { sections } from "./sections.tsx";
 import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
@@ -122,10 +122,10 @@ const IN_PANELS = [
   "ChooseRow",
   "ChosenActions",
   "ChosenPlace",
-  "RowGroupTitle",
 ];
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
+  ...sections,
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing })),
     ["With its time", () => row({ lead: LISTS.first.lead, end: undefined, onClick: nothing })],
@@ -222,7 +222,6 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
   ...shown("NumberedSteps", [
     [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
     [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],

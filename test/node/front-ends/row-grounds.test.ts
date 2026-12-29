@@ -165,6 +165,15 @@ it("paints a row in a state from --row-ground alone, its last column in view too
   expect(own).toEqual([]);
 });
 
+it("leaves a table's heads the ground the shared table gives them, on every screen", () => {
+  const own = STYLES.filter((sheet) => !sheet.startsWith("packages/ui/")).flatMap((sheet) =>
+    rulesOf(sheet)
+      .filter(([selector, body]) => /\bthead\b/.test(selector) && /(?:^|[;\s])background(?:-color)?\s*:/.test(body))
+      .map(([selector]) => `${sheet} ${selector}`),
+  );
+  expect(own).toEqual([]);
+});
+
 const SCREENS = ["apps/app/src", "apps/ops/src", "apps/tech/src", "site/src"].flatMap((root) =>
   readdirSync(root, { recursive: true, encoding: "utf8" }).map((file) => `${root}/${file.replaceAll("\\", "/")}`),
 );

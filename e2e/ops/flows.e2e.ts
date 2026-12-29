@@ -445,7 +445,7 @@ test("keeps a name's longest word whole on a phone at text a third larger", asyn
   await page.setViewportSize({ width: 300, height: 650 });
   await open(page, { "GET /api/flows/{id}": json({ flow: { ...AFTER_THE_DEMO, name: LONG_NAME } }) });
   const title = page.getByRole("heading", { level: 1, name: LONG_NAME });
-  const lines = await title.evaluate((drawn) => {
+  const lines = await title.locator("> span").evaluate((drawn) => {
     const words = document.createRange();
     words.selectNodeContents(drawn);
     return new Set([...words.getClientRects()].map(({ top }) => top)).size;
@@ -458,7 +458,7 @@ test("draws a flow's name at its full size on a phone, over two lines", async ({
   await page.setViewportSize({ width: 375, height: 844 });
   await open(page, { "GET /api/flows/{id}": json({ flow: AFTER_THE_DEMO }) });
   const title = page.getByRole("heading", { level: 1, name: AFTER_THE_DEMO.name });
-  await expect(title).toHaveCSS("font-size", "24px");
+  await expect(title.locator("> span")).toHaveCSS("font-size", "28px");
 });
 
 test("lists the flows on a phone, each opening its page", async ({ page }) => {

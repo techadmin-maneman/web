@@ -167,6 +167,7 @@ test("adds a technician in training till a day", async ({ page }) => {
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.name }).fill("Naveen Rao");
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.mobile }).fill("9810000007");
   await form.getByLabel(opsCopy.technicians.training.optional).fill("2026-10-20");
+  await form.getByLabel(opsCopy.technicians.training.optional).press("Tab");
   const sent = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/technicians"));
   await form.getByRole("button", { name: opsCopy.technicians.add.save }).click();
 
@@ -182,6 +183,7 @@ test("adds a technician with the day they started, said in their head, and chang
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.name }).fill("Naveen Rao");
   await form.getByRole("textbox", { name: opsCopy.technicians.fields.mobile }).fill("9810000007");
   await form.getByLabel(opsCopy.technicians.started.optional).fill("2026-03-03");
+  await form.getByLabel(opsCopy.technicians.started.optional).press("Tab");
   const added = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/technicians"));
   await form.getByRole("button", { name: opsCopy.technicians.add.save }).click();
   expect((await added).postDataJSON()).toMatchObject({ name: "Naveen Rao", start_date: "2026-03-03" });
@@ -206,6 +208,7 @@ test("says in a technician's head the day they started, and changes it on their 
   const day = main.getByLabel(words.label, { exact: true });
   await expect(day).toHaveValue("Tue 3 Mar 2026");
   await day.fill("2026-04-01");
+  await day.press("Tab");
   const sent = page.waitForRequest((request) => request.method() === "PATCH");
   roster.current = {
     ...TECHNICIANS,

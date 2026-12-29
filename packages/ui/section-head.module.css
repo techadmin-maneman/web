@@ -1,4 +1,4 @@
-/* A section's head (./SectionHead.tsx): its title in the strong ink, under a rule of it. */
+/* A section's head (./SectionHead.tsx): its title, and what stands at the line's end. */
 
 @layer base, ui;
 
@@ -17,7 +17,7 @@
     border-top: var(--rule-strong) solid var(--ui-title);
   }
 
-  .bare {
+  .first {
     padding-top: var(--sp-20);
   }
 
@@ -25,10 +25,41 @@
   .title {
     flex: 1 1 calc(var(--fs-16) * 6);
     margin: 0;
+    font: inherit;
   }
 
   .end {
     flex-shrink: 0;
-    color: var(--ui-text-muted);
+  }
+
+  /* An action holds the title's first line, however many lines the title takes. */
+  .plain:has(> .end > :is(a, button)) {
+    flex-wrap: nowrap;
+  }
+
+  .plain > .title {
+    min-width: 0;
+  }
+
+  /* A control taller than the line stands across it, and the head, in its title's type, grows no taller for it. */
+  .plain > .end:has(> [data-tip]) {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    height: 1lh;
+    font: inherit;
+  }
+
+  /* Set in as the rows' names, under no rule. */
+  .group {
+    margin: 0;
+    border: 0;
+    padding: var(--sp-16) var(--row-inset) var(--sp-4);
+  }
+
+  /* First in a drawer, whose own room stands above it. */
+  [data-drawer-body] > .group:first-child,
+  [data-drawer-body] > :first-child > .group:first-child {
+    padding-top: 0;
   }
 }

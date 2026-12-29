@@ -107,22 +107,6 @@
   color: var(--ui-text-muted);
 }
 
-/* ---- One case, with its three facts --------------------------------------- */
-
-.caseHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-16);
-}
-
-/* The client, whose page is where their visit and their number are. */
-.client {
-  color: var(--ui-text);
-  text-decoration: underline;
-  text-underline-offset: var(--sp-4);
-}
-
 .caseSub {
   margin: var(--sp-4) 0 0;
   color: var(--ui-text-muted);

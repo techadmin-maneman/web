@@ -129,7 +129,8 @@ Exports after this ticket: `Badge`, `StateWords` (from `Badge`), `Dot`, `StatTil
 
 - **Built:** steps 1 to 6, and 24 for their parts: the four state colours and their map, `Badge`, `StateWords`, `Dot`, `StatTile` with its small size, `Left`, and the colour of each count. "Cancelled" is grey whoever cancelled, as the API does not say who. The menu's counts and More's (`apps/ops/src/frame/`) load before the map, so they keep their own red.
 - **Built after it:** steps 19 to 23 and 24 for them. `Tabs` are links and `TabList` changes a page in place; `TabCount` is a tab's count, and the Kit tab's stays the red small badge until row 87. A decided item gives the keyboard to the next: `ui-decision-queue.test.ts`, not `ui-states.test.ts`.
-- **Next:** steps 7 to 18, `CaseHead` with them, and 24 for them.
+- **Built after that:** steps 7 to 11, 14, 15, 24 for them, and `PageHeader` of step 12. `Panel` with `folded` is the browser's own details and summary, so find still opens it. `SectionHead` keeps the technician app's strong rule until rows 82 to 84 put its sections on cards; a head on any other ground says `plain`. The console's headings keep its own sizes (18/24, 15/20). `Caps` is off Dispatch's board; its other places go as rows 40 and 41 reach them.
+- **Next:** `ScreenHead` of step 12, and steps 16 to 18: the one foot bar, and the 64 files that give up `FormActions`.
 - Anything a person would notice that no approved change covers: do not build it. Set `Status: question` with today's and the new pictures side by side, and stop.
 - `packages/ui/package.json` changes, so the pull request waits for the `reviewed` label.
 - A state that fits no line of the table in step 2: ask which of the four it is, with the screen's picture.

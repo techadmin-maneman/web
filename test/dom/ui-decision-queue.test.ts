@@ -103,6 +103,37 @@ describe("an item decided", () => {
     expect(document.activeElement).toBe(row(next));
   });
 
+  it("hands it on from the one it was in where two are decided in one paint", () => {
+    draw("A B C D");
+    act(() => {
+      button("A")?.focus();
+      decides.get("A")?.();
+      decides.get("D")?.();
+    });
+    expect(document.activeElement).toBe(row("B"));
+  });
+
+  it.each([
+    ["one joins ahead of it", "N A B C", "N A B C"],
+    ["the one ahead of it goes", "B C", "B C"],
+    ["both, so it has none and stands first", "N B C", "B N C"],
+  ])("stays beneath its neighbour on its way out as the list is read again: %s", (_, read, shown) => {
+    slidesTakeTime();
+    draw("A B C");
+    press("B");
+    draw(read);
+    expect(words()).toEqual(shown.split(" "));
+  });
+
+  it("keeps two on their way out in their order, whichever was decided first", () => {
+    slidesTakeTime();
+    draw("A B C D");
+    press("C");
+    press("B");
+    draw("N A D");
+    expect(words()).toEqual(["N", "A", "B", "C", "D"]);
+  });
+
   it("hands it to the title where none is left, and the line for none is said", () => {
     draw("A");
     press("A");
@@ -201,6 +232,7 @@ describe("where the page stands", () => {
   it("brings it out from under a bar the page scrolls beneath", () => {
     slidesTakeTime();
     host.style.overflowY = "auto";
+    vi.spyOn(host, "scrollHeight", "get").mockReturnValue(2000);
     vi.spyOn(host, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 56, 300, 700));
     draw("A B C");
     isAt(30);

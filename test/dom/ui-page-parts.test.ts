@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // A page's own parts: a figure's tile while it is read, once read and where it opens something, and the small ones a
-// record's panel holds (packages/ui/StatTile.tsx).
+// record's panel holds (packages/ui/StatTile.tsx); a named section of a page, and who a request is about.
 
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { CaseHead } from "../../packages/ui/CaseHead.tsx";
 import { NoValue } from "../../packages/ui/NoValue.tsx";
+import { Section } from "../../packages/ui/Section.tsx";
 import { StatTile, StatTiles } from "../../packages/ui/StatTile.tsx";
 import { states } from "../../packages/ui/words.ts";
 
@@ -71,5 +73,39 @@ describe("a record's small figures", () => {
       "DT Visits done",
       "DD 1,693",
     ]);
+  });
+});
+
+describe("a section of a page", () => {
+  const section = (count: number) =>
+    drawn(createElement(Section, { title: "Visits", count, children: createElement("p", null, "Sat 26 Dec") }));
+
+  it("is named by its title alone, how many it holds beside it", () => {
+    const page = section(1200);
+    expect(page.querySelector("section")?.getAttribute("aria-label")).toBe("Visits");
+    expect(page.querySelector("h2 > span")?.textContent).toBe("1,200");
+    expect(page.textContent).toBe("Visits\u00a01,200Sat 26 Dec");
+  });
+
+  it("says no nought", () => {
+    expect(section(0).textContent).toBe("VisitsSat 26 Dec");
+  });
+});
+
+describe("who a request is about", () => {
+  const name = createElement("a", { href: "/clients/1" }, "Rohan Mehta");
+
+  it("is their name and what is left on one line, with no heading of its own", () => {
+    const page = drawn(createElement(CaseHead, { title: name, end: "2 days left", sub: "Asked on 26 Dec" }));
+    expect(page.querySelector("h1, h2, h3")).toBeNull();
+    expect(page.textContent).toBe("Rohan Mehta2 days leftAsked on 26 Dec");
+  });
+
+  it("is a heading that names the case where its kind stands over it", () => {
+    const page = drawn(
+      createElement(CaseHead, { lead: "Dispute", title: name, titleId: "case-title", end: "2 days left" }),
+    );
+    expect(page.querySelector("h3")?.id).toBe("case-title");
+    expect(page.textContent).toBe("Dispute2 days leftRohan Mehta");
   });
 });

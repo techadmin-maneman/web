@@ -51,6 +51,7 @@ test("lists what is due a check first, then our own, the last checked next, and 
     `Care at homeKnowledge${copy.uses.none}12 Dec, Arjun Rao`,
   ]);
   await expect(button(page, copy.open(OLD_OFFER.name))).toBeHidden();
+  await expect(page.getByRole("main").locator("summary")).toHaveAccessibleName(`${copy.retiredTitle} 1`);
   await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
   const lefts = await page
     .getByRole("columnheader", { name: copy.columns.role, exact: true })

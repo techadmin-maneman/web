@@ -92,6 +92,9 @@ test("draws the brand's wordmark in the navigation's head, read out as the conso
   await expect(name.locator("..").getByText(shell.product, { exact: true })).toBeVisible();
 });
 
+/** A title's words, whose size is worked out from its line. */
+const wordsOf = (title: Locator) => title.locator("> span");
+
 /** How many lines a button's words, or a title's, stand on. */
 const linesOf = (at: Locator) =>
   at.evaluate((element) => {
@@ -114,22 +117,22 @@ test("keeps a page's main act on one line at 390 px, and never breaks a title's 
   await openTechnicians(page);
   const title = page.getByRole("heading", { level: 1, name: technicians.title });
   await expect(title).toBeVisible();
-  expect(await linesOf(title)).toBe(1);
+  expect(await linesOf(wordsOf(title))).toBe(1);
   expect(await linesOf(page.getByRole("button", { name: technicians.add.open, exact: true }))).toBeLessThanOrEqual(2);
 });
 
 // One size from tab to tab: a title is smaller only where its longest word is wider than the line its page's act leaves
 // it, as "Technicians" and "Packages" are; one of short words takes a second line instead, as "Kinds of call".
 for (const [path, act, size] of [
-  ["/purchasing", purchasing.draft.title, "24px"],
-  ["/suppliers", settings.suppliers.form.addTitle, "24px"],
-  ["/items", settings.consumables.add, "24px"],
-  ["/technicians", technicians.add.open, "18px"],
-  ["/settings/kinds-of-call", callKinds.add, "24px"],
-  ["/settings/cities", cities.list.add, "24px"],
-  ["/settings/packages", packagesCopy.add, "18px"],
+  ["/purchasing", purchasing.draft.title, "smaller"],
+  ["/suppliers", settings.suppliers.form.addTitle, "smaller"],
+  ["/items", settings.consumables.add, "full"],
+  ["/technicians", technicians.add.open, "smaller"],
+  ["/settings/kinds-of-call", callKinds.add, "full"],
+  ["/settings/cities", cities.list.add, "full"],
+  ["/settings/packages", packagesCopy.add, "smaller"],
 ] as const) {
-  test(`titles ${path} at ${size} on a phone, each word whole beside its page's act`, async ({ page }) => {
+  test(`titles ${path} at its ${size} size on a phone, each word whole beside its page's act`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     // A page's act comes with what it read, and takes its room from the title once its own letters have loaded.
@@ -140,9 +143,11 @@ for (const [path, act, size] of [
     // And where a window's own scroll bar takes some of the line.
     for (const width of [390, 380]) {
       await page.setViewportSize({ width, height: 844 });
-      await expect(title, `at ${String(width)} px`).toHaveCSS("font-size", size);
+      const drawn = await wordsOf(title).evaluate((words) => parseFloat(getComputedStyle(words).fontSize));
+      expect(drawn, `at ${String(width)} px`).toBeGreaterThanOrEqual(size === "full" ? 28 : 18);
+      if (size === "smaller") expect(drawn, `at ${String(width)} px`).toBeLessThan(28);
       const words = (await title.innerText()).trim().split(/\s+/).length;
-      expect(await linesOf(title), "a word of the title is broken").toBeLessThanOrEqual(words);
+      expect(await linesOf(wordsOf(title)), "a word of the title is broken").toBeLessThanOrEqual(words);
     }
   });
 }
@@ -155,7 +160,7 @@ test("keeps a client's long name whole on a phone, and Book a visit out to the l
   await page.evaluate(() => document.fonts.ready);
   for (const width of [390, 375, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await linesOf(title), `at ${String(width)} px`).toBeLessThanOrEqual(2);
+    expect(await linesOf(wordsOf(title)), `at ${String(width)} px`).toBeLessThanOrEqual(2);
     const ends = await page.getByRole("button", { name: clients.visits.book.open }).evaluate((button) => {
       let line = button.parentElement;
       // What holds the acts draws no box of its own.

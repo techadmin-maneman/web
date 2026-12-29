@@ -4,6 +4,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Notice } from "@maneman/ui/Notice";
+import { scrollerOf } from "@maneman/ui/scroller";
 import { Segmented } from "@maneman/ui/Segmented";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -38,9 +39,7 @@ const without = (all: ReadonlySet<string>, gone: readonly string[]): ReadonlySet
 
 /** Scrolls the nearest of what holds an element that scrolls: the canvas, or on a phone the console's own frame. */
 function scrollBeside(element: HTMLElement, left: number, top: number): void {
-  let holder = element.parentElement;
-  while (holder !== null && !/auto|scroll/.test(getComputedStyle(holder).overflowY)) holder = holder.parentElement;
-  (holder ?? globalThis).scrollBy({ left, top, behavior: "instant" });
+  (scrollerOf(element, "either") ?? globalThis).scrollBy({ left, top, behavior: "instant" });
 }
 
 /** Where a path's head stood as it was folded or opened, and whether the keyboard was on the card that opens it. */

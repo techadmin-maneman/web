@@ -6,6 +6,7 @@
 import { Note } from "@maneman/ui/Note";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -32,7 +33,6 @@ import { useHeadingAfter } from "../lib/heading-after.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./grievances.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { grievancesApi } from "./grievances-api.ts";
@@ -71,15 +71,15 @@ function Answer({ each, now, mayAnswer, onAnswered }: AnswerProps) {
   const sending = answering.step === "sending";
   return (
     <>
-      <div className={styles.head}>
-        <OpsLink className={typeLook("body", styles.name)} to={clientPath(each.person_id, "consents")}>
-          {each.name}
-        </OpsLink>
-        <Left due={each.due} now={now} />
-      </div>
-      <p className={typeLook("body", styles.who)}>
-        {copy.raised(phoneWords(each.mobile), plainDay(indiaDate(each.raised_at)))}
-      </p>
+      <CaseHead
+        title={
+          <OpsLink className={caseNameLook} to={clientPath(each.person_id, "consents")}>
+            {each.name}
+          </OpsLink>
+        }
+        end={<Left due={each.due} now={now} />}
+        sub={copy.raised(phoneWords(each.mobile), plainDay(indiaDate(each.raised_at)))}
+      />
       <Reach name={each.name} mobile={each.mobile} />
       {/* The client's own words, kept apart from ours so nobody answers a paraphrase. */}
       <blockquote className={styles.words}>{each.text}</blockquote>

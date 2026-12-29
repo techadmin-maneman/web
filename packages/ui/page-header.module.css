@@ -11,6 +11,9 @@
   }
 
   .row {
+    /* How wide its title's longest word is, in letters (./PageHeader.tsx). */
+    --local-letters: 11;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -58,52 +61,29 @@
   @media (max-width: 600px) {
     .title {
       min-height: var(--tap);
-      padding-top: calc((var(--tap) - 1lh) / 2);
-      /* A word longer than its line breaks, rather than run on under the search at its right. */
       min-width: 0;
+    }
+
+    /* As large as its longest word stands whole on its line, about 0.58 of the size to a letter, and no smaller than
+       18 px: past that a word breaks, rather than run on under the search. A number never does, so it goes smaller. */
+    .words {
+      display: block;
+      padding-top: calc((var(--tap) - 1lh) / 2);
+      font-size: clamp(var(--fs-18), 100cqi / (var(--local-letters) * 0.58), var(--fs-28));
+      line-height: calc(34 / 28);
       overflow-wrap: break-word;
     }
 
-    .title.number,
-    .title.small {
-      font-size: var(--fs-20);
-    }
-
-    .title.smaller {
-      font-size: var(--fs-18);
-    }
-
-    /* Beside a mark or an action a phone's line is short, and at text a third larger shorter still. A title keeps the
-       common size while its longest word stands whole at it, on two lines if it must: a name of eleven or twelve letters
-       is up to 10.3rem wide, "Purchasing" 7.6rem, "Packages" 6.5rem, "Library" 4.75rem; a phone number is 10rem. */
-    @container page-heading (width < 10.5rem) {
-      .heading .title:is(.eleven, .number) {
-        font-size: var(--fs-18);
-      }
-    }
-
-    @container page-heading (width < 7.75rem) {
-      .heading .title.ten {
-        font-size: var(--fs-18);
-      }
-    }
-
-    /* An action leaves a title 7rem at the least, less a fraction of a pixel. */
-    @container page-heading (width < 6.9rem) {
-      .heading .title:not(.short) {
-        font-size: var(--fs-18);
-      }
-    }
-
-    @container page-heading (width < 5.25rem) {
-      .heading .title {
-        font-size: var(--fs-18);
-      }
+    .number > .words {
+      font-size: min(var(--fs-28), 100cqi / (var(--local-letters) * 0.58));
     }
 
     /* Beneath a line of its own, it starts under that line, which is level with them. */
     .over + .title {
       min-height: 0;
+    }
+
+    .over + .title > .words {
       padding-top: 0;
     }
 
@@ -113,15 +93,6 @@
 
     .lead:has(.number) {
       gap: var(--sp-8);
-    }
-  }
-
-  /* On the smallest phones a title of short words would take three lines beside an action, so it is smaller there too. */
-  @media (max-width: 375px) {
-    @container page-heading (width < 7rem) {
-      .heading .title {
-        font-size: var(--fs-18);
-      }
     }
   }
 
@@ -252,8 +223,11 @@
         display: contents;
       }
 
+      /* The heading it is measured in elsewhere is not drawn here, so it is measured in itself. */
       .title {
+        container-type: inline-size;
         grid-area: 1 / 1;
+        min-width: min(100%, var(--local-letters) * 0.58 * var(--fs-28));
       }
 
       > .actions {

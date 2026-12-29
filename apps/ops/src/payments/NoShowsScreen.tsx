@@ -7,6 +7,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { WAITING_FOR } from "../content/common.ts";
 import { typeLook } from "@maneman/ui/type";
+import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -200,9 +201,9 @@ function Facts({ each }: { each: NoShowCase }) {
 
 /** The case's first line: the client, a way to their page, or why there is none. */
 function Client({ each }: { each: NoShowCase }) {
-  if (each.person === null) return <span className={typeLook("body")}>{copy.erased}</span>;
+  if (each.person === null) return copy.erased;
   return (
-    <OpsLink className={typeLook("body", styles.client)} to={clientPath(each.person.id, "visits")}>
+    <OpsLink className={caseNameLook} to={clientPath(each.person.id, "visits")}>
       {each.person.name}
     </OpsLink>
   );
@@ -254,14 +255,16 @@ function ConfirmCharge(props: { each: NoShowCase; onCharge: () => Promise<string
 function CaseFacts({ each, now }: { each: NoShowCase; now: Date }) {
   return (
     <>
-      <div className={styles.caseHead}>
-        <Client each={each} />
-        <Left due={each.due} now={now} />
-      </div>
-      <p className={typeLook("body", styles.caseSub)}>
-        {each.visit_date === null ? copy.undated : copy.visit(plainDay(each.visit_date))}
-        {each.technician !== null && ` · ${copy.attended(each.technician)}`}
-      </p>
+      <CaseHead
+        title={<Client each={each} />}
+        end={<Left due={each.due} now={now} />}
+        sub={
+          <>
+            {each.visit_date === null ? copy.undated : copy.visit(plainDay(each.visit_date))}
+            {each.technician !== null && ` · ${copy.attended(each.technician)}`}
+          </>
+        }
+      />
       <Facts each={each} />
       {each.closed_early && (
         <p className={typeLook("body", styles.closedEarly)} role="note">

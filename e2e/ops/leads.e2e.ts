@@ -313,6 +313,7 @@ test("asks why of one not interested, and marks the box the API refuses", async 
   await contact.getByLabel(copy.lost.reason).selectOption("price");
   await contact.getByLabel(copy.lost.objection).fill("Waiting for my bonus");
   await contact.getByLabel(copy.lost.again).fill("2027-03-15");
+  await contact.getByLabel(copy.lost.again).press("Tab");
   const sent = page.waitForRequest((request) => request.url().endsWith("/contacts"));
   await save.click();
   expect((await sent).postDataJSON()).toEqual({

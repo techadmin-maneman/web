@@ -94,7 +94,6 @@ export function LaterToday(props: {
     <section className={styles.later} aria-labelledby="today-later">
       <SectionHead
         title={props.allDone ? copy.title : copy.later}
-        size="list"
         id="today-later"
         end={
           <TextLink className={typeLook("secondary", styles.dayView)} to="/week">

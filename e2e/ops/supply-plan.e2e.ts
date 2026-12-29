@@ -142,10 +142,10 @@ test("says beside its title how many lines await approval, one approved not amon
 test("counts beside each panel's title the lines its search leaves", async ({ page }) => {
   await open(page);
   const headOf = (panel: string) => page.getByRole("region", { name: panel }).locator("[data-panel-head]");
-  await expect(headOf(copy.transfers)).toHaveText(`${copy.transfers}1`);
+  await expect(headOf(copy.transfers)).toHaveText(`${copy.transfers} 1`);
   await page.getByRole("searchbox", { name: copy.find }).fill(ORDER.supplier);
   await expect(headOf(copy.transfers)).toHaveText(copy.transfers);
-  await expect(headOf(copy.orders)).toHaveText(`${copy.orders}1`);
+  await expect(headOf(copy.orders)).toHaveText(`${copy.orders} 1`);
 });
 
 test("lists each transfer and order with its figures, and approves one at a changed quantity", async ({ page }) => {
