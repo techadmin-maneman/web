@@ -1,6 +1,6 @@
 # 0047. Messages about a client's visits
 
-- Status: accepted. Amended 30 September 2026 by [0097](0097-staging-logins-open-reminders-fenced.md): four of these five kinds answer the client's own booking, move or cancel, and reach any number on staging; only the reminder still checks the allowlist.
+- Status: accepted. Amended 30 September 2026 by [0097](0097-staging-logins-open-reminders-fenced.md): four of these five kinds answer the client's own booking, move or cancel, and reach any number on staging; only the reminder still checks the allowlist. Amended 29 December 2026 by [0478](0478-told-of-their-own-visit.md): a message about their own visit goes unless the client has said no.
 - Date: 2026-09-22
 - Topic: Messages and the CRM
 
