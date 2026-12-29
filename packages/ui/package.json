@@ -106,6 +106,8 @@
     "./ChosenActions": "./ChosenActions.tsx",
     "./Timeline": "./Timeline.tsx",
     "./TimelineDays": "./TimelineDays.tsx",
+    "./Photo": "./Photo.tsx",
+    "./PhotoLabel": "./PhotoLabel.tsx",
     "./PhotoPick": "./PhotoPick.tsx",
     "./PickList": "./PickList.tsx",
     "./Missing": "./Missing.tsx",
