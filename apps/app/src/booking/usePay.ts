@@ -21,8 +21,6 @@ interface Paying {
   readonly dispatch: Dispatch<BookingEvent>;
   /** The visit being moved; undefined for a new one. */
   readonly movingId: string | undefined;
-  /** What the client asked for on the pay step before the booking starts: their reminders switched on. */
-  readonly beforeStarting: () => Promise<void>;
   /** The sheet's one-tap guard (packages/ui/useOneAtATime.ts), which holding a window shares. */
   readonly once: (work: () => Promise<void>) => Promise<void>;
   readonly setProblem: (problem: string | null) => void;
@@ -48,7 +46,6 @@ async function showPriceInstead(holdId: string, context: Paying): Promise<void> 
 
 /** The booking started, and Checkout's answer; null when the API would not start it, or the price must show first. */
 async function startPaying(hold: Hold, context: Paying, refs: Refs): Promise<Paid | null> {
-  await context.beforeStarting();
   const started =
     context.movingId === undefined ? await api.book(hold.id) : await api.startMove(context.movingId, hold.id);
   if (!started.ok) {

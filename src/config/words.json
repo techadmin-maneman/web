@@ -8952,14 +8952,6 @@
     "reviewed": true
   },
   {
-    "key": "site:referral/referral.waitlist.optional",
-    "surface": "site",
-    "group": "Invite page",
-    "where": "referral",
-    "text": "Optional",
-    "reviewed": true
-  },
-  {
     "key": "site:referral/referral.waitlist.submit",
     "surface": "site",
     "group": "Invite page",

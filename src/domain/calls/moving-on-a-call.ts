@@ -15,7 +15,7 @@ import { fittingOf } from "../booking/occupancy.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { isServed, takesNewClients } from "../clients/service-area.ts";
 import { stockFitsFrom } from "../inventory/stock-gap.ts";
-import { agreedOnCall, type Messages, refusedBeforeKnown, visitMessagesAgreed } from "../messages/said-on-a-call.ts";
+import { agreedOnCall, type Messages, refusedBeforeKnown, hearsOfTheVisit } from "../messages/said-on-a-call.ts";
 import { type OpsInputs, readOpsInputs } from "../platform/ops-settings.ts";
 import { bookableDays } from "../visits/next-visit.ts";
 import { todayStartsOf, visitBegun } from "../visits/visit-begun.ts";
@@ -108,7 +108,7 @@ async function moved(asked: Moving, personId: string, to: TimeSaid, messages: Me
   const { db, now, call, requestId } = asked;
   if (messages === "yes") await db.batch(agreedOnCall(db, { callId: call.id, personId, requestId, now }));
   const [theirs] = await visitsOf(asked, personId);
-  const canGo = theirs?.by_call !== "skipped" && (await visitMessagesAgreed(db, personId));
+  const canGo = theirs?.by_call !== "skipped" && (await hearsOfTheVisit(db, personId));
   return { answer: "moved", visit: to, messages: canGo ? "yes" : "no" };
 }
 
@@ -212,7 +212,7 @@ async function held(asked: Moving, to: ToMove, at: { day: string; time: string }
   await clearing(personId, async () => {
     const hold = await holdSlot({ db, input, now, holdSeconds, graceSeconds, drives });
     if (hold === null) return;
-    const agrees = visitMessagesAgreed(db, personId).then((yes) => {
+    const agrees = hearsOfTheVisit(db, personId).then((yes) => {
       messagesKnown(yes ? "yes" : "no");
     });
     await Promise.all([bookHold(hold.id), agrees]);
@@ -226,7 +226,7 @@ export async function moveOnCall(asked: Moving, { day, time, messages }: MoveAsk
   await keepNo(asked, messages);
   const { personId } = call;
   if (personId === null) return NO_VISIT;
-  if (messages !== "no" && (await visitMessagesAgreed(db, personId))) messagesKnown("yes");
+  if (messages !== "no" && (await hearsOfTheVisit(db, personId))) messagesKnown("yes");
   const to = day && time ? indiaInstant(day, time).toISOString() : null;
   const told = (at: string) => moved(asked, personId, timeOf(new Date(at), now), messages);
   const before = await standing(asked, personId, to, told);

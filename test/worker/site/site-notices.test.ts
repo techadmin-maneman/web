@@ -9,6 +9,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
+import { aConsent } from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 
@@ -122,8 +123,10 @@ describe("a consultation still to happen", () => {
     expect(await send("consultation_exists")).toEqual({ text: null, skipped: "no such visit still to happen" });
   });
 
-  it("is not sent to a number that never agreed to WhatsApp about visits", async () => {
+  it("is sent to a client never asked, and not to one who said no to WhatsApp about visits", async () => {
     await consultationToCome();
+    expect((await send("consultation_exists")).text).not.toBeNull();
+    await aConsent(PERSON, { purpose: "whatsapp_visits", granted: 0 });
     expect(await send("consultation_exists")).toEqual({
       text: null,
       skipped: "no consent to WhatsApp about visits",

@@ -26,6 +26,7 @@
 // piece card and for the profile step to start from
 // (docs/decisions/0106-a-clients-hair-profile.md).
 
+import { saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
@@ -149,7 +150,7 @@ export interface JobRow {
   client_name: string | null;
   client_mobile: string | null;
   /** 1 while the client takes messages about their visits on WhatsApp (src/policy/consents.ts). */
-  client_whatsapp: number | null;
+  client_whatsapp: number;
   line1: string | null;
   line2: string | null;
   building: string | null;
@@ -183,8 +184,7 @@ export const SELECT_JOB = `
     a.client_note,
     sp.area AS pincode_area,
     p.name AS client_name, p.mobile_e164 AS client_mobile,
-    (SELECT cs.granted FROM consents cs WHERE cs.person_id = p.id AND cs.purpose = 'whatsapp_visits'
-      ORDER BY cs.created_at DESC, cs.rowid DESC LIMIT 1) AS client_whatsapp,
+    NOT ${saidNoToVisitsSql("p.id")} AS client_whatsapp,
     d.line1, d.line2, d.building, d.tower, d.floor, d.flat, d.landmark, d.locality, d.city, d.pincode,
     d.access_notes, d.lat, d.lng, ${drivenTo("drive_lat", "drive_lng")}, ${creditSpentOn("a.id")} AS on_credit, (EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked')
       OR ${changedUnpaidSql("a.id")}) AS pay_at_visit,

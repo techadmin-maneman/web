@@ -10,12 +10,14 @@ import { alertStatement } from "../clients/app-alerts.ts";
 import { waitEndsAt } from "../flows/wait-ends.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { agreedToVisitMessages, moveJob, planMove, type MoveInput } from "./dispatch.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
+import { moveJob, planMove, type MoveInput } from "./dispatch.ts";
 
 type Refusal = Exclude<Awaited<ReturnType<typeof planMove>>, { readonly kind: "planned" }>;
 
 /**
- * messaged: the client was sent the proposal on WhatsApp; call: they have not agreed to it, so ops call them.
+ * messaged: the client was sent the proposal on WhatsApp; call: they said no to WhatsApp about
+ * their visits, so ops call them.
  * same_day: the move keeps the visit's day, so the board makes it.
  */
 type ProposeOutcome =
@@ -59,7 +61,7 @@ export async function proposeMove(
   const closesBy = wasAt > now.getTime() ? wasAt : move.start.getTime();
   const expiresAt = new Date(Math.min(openUntil, closesBy)).toISOString();
   const personId = job.person_id;
-  const messageId = (await agreedToVisitMessages(db, job.id)) ? crypto.randomUUID() : null;
+  const messageId = (await saidNoToVisits(db, personId)) ? null : crypto.randomUUID();
   await db.batch([
     db
       .prepare(
@@ -87,7 +89,7 @@ export async function proposeMove(
         messageId,
         move.start.toISOString(),
       ),
-    // A client who agreed to no WhatsApp about visits is asked in their app alone (ADR 0255).
+    // A client who said no to WhatsApp about their visits is asked in their app alone (ADR 0255).
     messageId === null
       ? alertStatement(db, {
           personId,

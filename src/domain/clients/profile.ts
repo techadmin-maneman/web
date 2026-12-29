@@ -326,11 +326,6 @@ export async function standingConsentsOf(db: D1Database, personId: string): Prom
   );
 }
 
-export async function consentsOf(db: D1Database, personId: string): Promise<ConsentState[]> {
-  const records = await standingConsentsOf(db, personId);
-  return records.map(({ purpose, granted, since }) => ({ purpose, granted, since }));
-}
-
 /** "+91 98xxx x4417", as the design shows a number. */
 export function maskedMobile(mobileE164: string): string {
   const digits = mobileE164.replace(/^\+91/, "");

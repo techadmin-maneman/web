@@ -20,7 +20,7 @@ import {
   type Messages,
   refusedBeforeKnown,
   refusedOnCall,
-  visitMessagesAgreed,
+  hearsOfTheVisit,
 } from "../messages/said-on-a-call.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { noToMessages } from "./calls-heard.ts";
@@ -96,7 +96,7 @@ async function already(booking: Booking, personId: string, asked: DemoAsked): Pr
   if (isYes) await db.batch(agreedOnCall(db, { callId: call.id, personId, requestId, now }));
   // Read again after the yes: its confirmation may have been skipped just before it.
   const own = isYes ? await ownDemo(db, call.id, startsAt) : found;
-  const canGo = own?.unsaid === 0 && (await visitMessagesAgreed(db, personId));
+  const canGo = own?.unsaid === 0 && (await hearsOfTheVisit(db, personId));
   return { answer: "booked", visit: said(day, time, now), messages: canGo ? "yes" : "no" };
 }
 
@@ -174,7 +174,7 @@ async function held(
     const terms = { closesAt: null, graceSeconds: inputs.paymentHold.grace * 60, by, drives, onCall };
     const hold = await holdForSale({ db, asked, sale: sold.sale, hold: terms, now });
     if (hold === null) return;
-    const agrees = visitMessagesAgreed(db, personId).then((yes) => {
+    const agrees = hearsOfTheVisit(db, personId).then((yes) => {
       messagesKnown(yes ? "yes" : "no");
     });
     await Promise.all([bookHold(hold.id), agrees]);
@@ -207,7 +207,7 @@ export async function bookOnCall(booking: Booking, asked: DemoAsked): Promise<Bo
   if (call.personId !== null) {
     const [has, agrees] = await Promise.all([
       already(booking, call.personId, asked),
-      visitMessagesAgreed(db, call.personId),
+      hearsOfTheVisit(db, call.personId),
     ]);
     if (agrees && asked.messages !== "no") messagesKnown("yes");
     if (has !== null) return has;

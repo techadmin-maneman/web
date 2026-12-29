@@ -309,7 +309,7 @@ test("records a call about a move from its drawer, and opens each of the board�
 
   const vikram = row(page, "Vikram Sethi");
   // The row says why they were not told, so the call starts from the right place.
-  await expect(vikram).toContainText(" · not opted in to WhatsApp");
+  await expect(vikram).toContainText(" · doesn’t take WhatsApp updates");
   await expect(vikram.getByRole("link", { name: "Open in Dispatch · Vikram Sethi" })).toHaveAttribute(
     "href",
     `/dispatch?from=2027-09-24&visit=${MOVED_VISIT}`,

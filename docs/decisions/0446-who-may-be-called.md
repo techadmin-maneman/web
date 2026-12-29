@@ -1,6 +1,6 @@
 # 0446. Who our assistant may call
 
-- Status: accepted
+- Status: accepted. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): points 1 and 2: somebody we have already spoken to is called without asking Growth.
 - Date: 2026-12-24
 - Topic: Messages and the CRM
 - Amends [0441](0441-calls-in-the-flows.md): whom a call step rings, and what a call that never went comes to.

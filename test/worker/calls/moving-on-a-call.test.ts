@@ -250,6 +250,6 @@ it("says not yet, and moves it all the same", async () => {
   setTimeout(() => {
     slow.letGo(undefined);
   }, 2200);
-  expect(await asked).toEqual({ answer: "not_yet", messages: "no" });
+  expect(await asked).toEqual({ answer: "not_yet", messages: "yes" });
   await expect.poll(starts, { timeout: 5000 }).toEqual([SATURDAY_AT]);
 });

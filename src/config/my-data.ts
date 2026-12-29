@@ -37,7 +37,10 @@ export const MY_DATA = {
         package_name: text("Your package"),
       },
     },
-    second_numbers: { title: "Your other numbers", fields: { mobile: text("Mobile"), added_at: time("Since") } },
+    second_numbers: {
+      title: "Your other numbers",
+      fields: { mobile: text("Mobile"), added_at: time("Since"), number_wrong_at: time("Your number noted as wrong") },
+    },
     addresses: {
       title: "Your addresses",
       fields: {

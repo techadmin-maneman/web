@@ -15,7 +15,6 @@ const copy = booking.pay;
 let page: HTMLElement;
 let root: Root;
 let paid: number;
-let reminded: boolean[];
 let tapped: string[];
 
 beforeEach(() => {
@@ -26,7 +25,6 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   paid = 0;
-  reminded = [];
   tapped = [];
 });
 
@@ -51,7 +49,6 @@ const draw = (
   over: {
     busy?: boolean;
     problem?: string | null;
-    askToRemind?: boolean;
     failed?: boolean;
     unfinished?: boolean;
     leavable?: boolean;
@@ -72,9 +69,6 @@ const draw = (
         onChangeAddress: over.leavable === false ? undefined : () => tapped.push("address"),
         busy: over.busy ?? false,
         problem: over.problem ?? null,
-        askToRemind: over.askToRemind ?? false,
-        remind: false,
-        onRemind: (remind: boolean) => reminded.push(remind),
         onPay: () => (paid += 1),
         onHold: () => undefined,
       }),
@@ -155,17 +149,6 @@ describe("the review", () => {
   it("says a change is free at any time where ops sold it so", () => {
     draw(holdOf({ late_change_charge: "nothing" }));
     expect(page.textContent).toContain(copy.freeAnyTime);
-  });
-
-  it("asks to remind the client on WhatsApp, with the notice a link away, and passes on the tick", () => {
-    draw(holdOf(), { askToRemind: true });
-    const box = page.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    expect(box?.closest("label")?.textContent).toContain(copy.remind);
-    expect([...page.querySelectorAll("a")].some((link) => link.href.endsWith("#whatsapp"))).toBe(true);
-    act(() => {
-      box?.click();
-    });
-    expect(reminded).toEqual([true]);
   });
 
   it("shows the problem it was given, as an alert", () => {

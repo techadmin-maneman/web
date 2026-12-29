@@ -384,7 +384,6 @@ test("the list's confirmation reaches PostHog with nothing of where the visitor 
   await leaveDetails(page);
   await checkPincode(page, UNSERVED.pincode);
   await page.getByText(referral.waitlist.contactConsent.says).click();
-  await page.getByText(referral.waitlist.launchAlert.says).click();
   await page.getByRole("button", { name: referral.waitlist.submit }).click();
   await expect(page.getByRole("heading", { name: `You are on the ${UNSERVED.area} list` })).toBeVisible();
 

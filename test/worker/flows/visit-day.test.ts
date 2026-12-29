@@ -158,9 +158,10 @@ describe("the senders of the release before", () => {
 });
 
 describe("a reminder", () => {
-  it("is written for a client who has not agreed, for the queue to pass by", async () => {
+  it("is written for a client who said no, for the queue to pass by", async () => {
     const other = "22222222-2222-4222-8222-222222222222";
     await aPerson({ id: other });
+    await aConsent(other, { granted: 0 });
     const id = await booked(after(24));
     await run("UPDATE appointments SET person_id = ?2 WHERE id = ?1", id, other);
     expect(await remindOfTomorrow(EVENING)).toHaveLength(1);

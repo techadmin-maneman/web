@@ -12,14 +12,20 @@ import { cityServedWith } from "../cities/cities.ts";
 import { namedArea } from "../clients/area-names.ts";
 import { placesNamed } from "../clients/india-cities.ts";
 import { auditStatementCountingAlerts, type AuditEntry } from "../platform/audit.ts";
-import { consentGiven, latestConsentSql } from "../privacy/consents.ts";
+import { consentGiven } from "../privacy/consents.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { hindiPlace } from "../../policy/hindi-messages.ts";
 import { cityOfDistrict } from "../../policy/india-cities.ts";
-import { hearsOfLaunches, launchConsentAtSql, stillWaitsSql, toldOfItsCitySql } from "./city-waitlist.ts";
+import {
+  hearsByTheirEntrySql,
+  hearsOfCityLaunchSql,
+  hearsOfLaunches,
+  stillWaitsSql,
+  toldOfItsCitySql,
+} from "./city-waitlist.ts";
 
 interface WaitlistArea {
   /** Null for those who gave a city and no pincode, one row for each city (./city-waitlist.ts). */
@@ -36,12 +42,12 @@ interface WaitlistArea {
   readonly oldest: string | null;
   /** How many of them came through an invite. */
   readonly referred: number;
-  /** How many asked to be told when we launch, or of those who gave a city alone, have agreed to hear from us. */
+  /** How many of them hear of its launch. */
   readonly alerts: number;
 }
 
-/** Whether a waitlist entry `w` by city is of one who has agreed to hear of a launch there. */
-const CITY_HEARS = `${launchConsentAtSql("w.person_id")} IS NOT NULL`;
+/** Whether the person of a waitlist entry `w` hears of the launch it waits for. */
+const HEARS = `iif(w.pincode IS NULL, ${hearsOfCityLaunchSql("w.person_id")}, ${hearsByTheirEntrySql("w")})`;
 
 /**
  * The pincodes with someone waiting within reach, and the cities with someone who gave no pincode, the longest wait
@@ -59,7 +65,7 @@ export async function waitlistByPincode(
          MAX(w.city) AS joined_city, d.district, d.state,
          p.served, p.launched_at, COUNT(*) AS waiting, MIN(w.created_at) AS oldest,
          SUM(CASE WHEN w.referral_code IS NOT NULL THEN 1 ELSE 0 END) AS referred,
-         SUM(iif(w.pincode IS NULL, ${CITY_HEARS}, w.launch_alert)) AS alerts
+         SUM(${HEARS}) AS alerts
        FROM waitlist_entries w LEFT JOIN serviceable_pincodes p ON p.pincode = w.pincode
          LEFT JOIN pincode_directory d ON d.pincode = w.pincode
        WHERE ${withinReach("waitlist_entry", "w", "?2")}
@@ -109,12 +115,9 @@ export async function waitlistByPincode(
 
 /**
  * Whose entry a launch answers, as a condition on a waitlist entry `w` and its
- * person `p`: they asked to be told, have not been yet, are not erased, and
- * still consent to launch alerts; of those who gave a city alone, they have
- * agreed to hear from us.
+ * person `p`: they hear of it, have not been told yet, and are not erased.
  */
-const ANSWERED_ON_LAUNCH = `w.alerted_at IS NULL AND p.erased_at IS NULL AND iif(w.pincode IS NULL, ${CITY_HEARS},
-  w.launch_alert = 1 AND ${latestConsentSql("w.person_id", "whatsapp_launches")} = 1)`;
+const ANSWERED_ON_LAUNCH = `w.alerted_at IS NULL AND p.erased_at IS NULL AND ${HEARS}`;
 
 /**
  * Who a launch tells: those it answers, but one already told of the city by
@@ -388,8 +391,7 @@ export function waitlistConfirmation(
 const waitedFor = (area: string | null, pincode: string): string => area ?? `pincode ${pincode}`;
 
 /**
- * What the confirmation says: the place they wait for, and that they will hear of its launch only if they asked
- * to and still consent to it. Sent only while they consent to being contacted about the request, which joining
+ * What the confirmation says: the place they wait for, and that they will hear of its launch only where they will. Sent only while they consent to being contacted about the request, which joining
  * the list asks for (the landing's notice `waitlist-v1`).
  */
 export async function composeWaitlistConfirmation(
@@ -400,17 +402,16 @@ export async function composeWaitlistConfirmation(
   if (!(await consentGiven(db, personId, "contact"))) return { skip: "no consent to be contacted about the request" };
   const row = await db
     .prepare(
-      `SELECT p.name, w.pincode, w.launch_alert, ${namedArea("s")} AS area
+      `SELECT p.name, w.pincode, ${hearsByTheirEntrySql("w")} AS hears, ${namedArea("s")} AS area
        FROM waitlist_entries w JOIN people p ON p.id = w.person_id
        LEFT JOIN serviceable_pincodes s ON s.pincode = w.pincode
        WHERE w.id = ?1 AND w.person_id = ?2 AND w.pincode IS NOT NULL`,
     )
     .bind(entryId, personId)
-    .first<{ name: string; pincode: string; launch_alert: number; area: string | null }>();
+    .first<{ name: string; pincode: string; hears: number; area: string | null }>();
   if (row === null) return { skip: "no longer on the waitlist" };
-  const told = row.launch_alert === 1 && (await consentGiven(db, personId, "whatsapp_launches"));
   return {
-    template: told ? "waitlist_listed_alert_v1" : "waitlist_listed_v1",
+    template: row.hears === 1 ? "waitlist_listed_alert_v1" : "waitlist_listed_v1",
     params: [firstNameOf(row.name), waitedFor(row.area, row.pincode)],
     hindi: { 2: hindiPlace(row.area, row.pincode) },
   };

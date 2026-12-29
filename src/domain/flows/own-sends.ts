@@ -6,7 +6,7 @@
 import { shortDate } from "@maneman/web-kit/dates";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
-import { askedNotSql } from "../../lib/asked-not.ts";
+import { askedNotSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
@@ -19,6 +19,7 @@ import type { UntrueNow } from "../../policy/time-words.ts";
 import { isTimed } from "../../policy/timed-messages.ts";
 import { visitAheadSql } from "../messages/calls-that-hold.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
+import { hearsOfTheirOwnSql } from "../privacy/own-visit-messages.ts";
 import { isOfReplacedSql, isOfStandingSql } from "./made-facts.ts";
 import { versionOf } from "./runs.ts";
 import { definitionOf } from "./sharing.ts";
@@ -209,7 +210,7 @@ function untrueOfVisit(start: Date, { written, now }: { readonly written: string
 /**
  * What the words of ops' own may say to a person, by the numbers `OWN_DETAILS` gives: their first name, the day of the
  * visit, though it was cancelled, and the booking page. One there is nothing for is left empty, and words that say it do
- * not go. None is composed for someone who does not agree to its kind, whose latest word is read here again.
+ * not go. None is composed for someone who does not hear of its kind, which is read here again.
  */
 export async function composeOwnMessage(
   db: D1Database,
@@ -220,9 +221,11 @@ export async function composeOwnMessage(
     ...at
   }: { readonly personId: string; readonly origin: string; readonly written: string; readonly now: Date },
 ): Promise<Composed | Skip> {
+  const ofVisits = visitId === null ? hearsOfTheirOwnSql("p.id") : `NOT ${saidNoToVisitsSql("p.id")}`;
+  const agreed = kind === "visit" ? ofVisits : `COALESCE(${latestConsentSql("p.id", consentOfOwn(kind))}, 0)`;
   const person = await db
     .prepare(
-      `SELECT p.name, COALESCE(${latestConsentSql("p.id", consentOfOwn(kind))}, 0) AS agreed, ${askedNotSql("p.id")} AS asked_not,
+      `SELECT p.name, ${agreed} AS agreed, ${askedNotSql("p.id")} AS asked_not,
          a.window_start AS visit_at, COALESCE(${statusNotIn("a.status", VISIT_CALLED_OFF)}, 0) AS stands
        FROM people p LEFT JOIN appointments a ON a.id = ?2 AND a.person_id = p.id AND a.deleted_at IS NULL
        WHERE p.id = ?1 AND p.erased_at IS NULL`,

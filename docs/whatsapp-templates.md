@@ -97,8 +97,8 @@ The next batch goes the same way:
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
 `https://maneman.in/{{1}}`, sample `https://maneman.in/stop`; "Open the Mane Man app" a static URL button to
-`https://app.maneman.in`. The reminder goes to clients who agreed to WhatsApp about their visits, and its stop button
-withdraws that. The four nudges go only to clients who agreed to hear of our launches (the waitlist's "Tell me when you
+`https://app.maneman.in`. The reminder goes to every client but one who said no to WhatsApp about their visits, which
+its stop button records. The four nudges go only to clients who agreed to hear of our launches (the waitlist's "Tell me when you
 launch in my area"), and their stop button withdraws that alone, never a visit's messages.
 
 ## `consultation_soon_v1`: two hours before a demo

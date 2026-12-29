@@ -404,6 +404,7 @@ export interface Rows {
     readonly told_problem: number;
     readonly settled_at: string | null;
     readonly call_back_at: string | null;
+    readonly spoken_to: number;
   };
   readonly calls_to_us: {
     readonly id: string;
@@ -1827,6 +1828,7 @@ export interface Rows {
     readonly tagged_channel: string | null;
     readonly tagged_by: string | null;
     readonly tagged_at: string | null;
+    readonly number_wrong_at: string | null;
   };
   readonly photo_sets: {
     readonly id: string;
@@ -2218,6 +2220,7 @@ export interface Rows {
     readonly mobile_e164: string;
     readonly person_id: string;
     readonly added_at: string;
+    readonly number_wrong_at: string | null;
   };
   readonly serviceable_pincodes: {
     readonly pincode: string;

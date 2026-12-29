@@ -83,8 +83,8 @@ const untoldTasks = async () => {
   return body.groups.find((group) => group.group === "untold_move")?.tasks ?? [];
 };
 
-// "The client has been messaged" was shown after every move, while the
-// message went only to a client who had agreed to WhatsApp about their visits.
+// Every client is messaged but one who said no to WhatsApp about their visits, whom ops call
+// (docs/decisions/0479-told-of-their-own-visit.md).
 describe("telling the client of a move", () => {
   beforeEach(async () => {
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
@@ -100,7 +100,7 @@ describe("telling the client of a move", () => {
     expect(await untoldTasks()).toEqual([]);
   });
 
-  it("messages nobody who has not agreed, says ops must call, and keeps a task until they have", async () => {
+  it("messages nobody who said no, says ops must call, and keeps a task until they have", async () => {
     await agreeToVisitMessages(true);
     await agreeToVisitMessages(false);
 
@@ -111,7 +111,7 @@ describe("telling the client of a move", () => {
     expect(messageQueue.sent).toEqual([]);
     const messages = await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages").first<{ n: number }>();
     expect(messages?.n).toBe(0);
-    // Told in their app alone, as they agreed to no WhatsApp (docs/decisions/0255-client-alerts-and-push.md).
+    // Told in their app alone, as they said no to WhatsApp (docs/decisions/0255-client-alerts-and-push.md).
     const alerts = await env.DB.prepare("SELECT kind, subject_kind, subject_id FROM client_app_alerts").all();
     expect(alerts.results).toEqual([{ kind: "visit_moved", subject_kind: "appointment", subject_id: A }]);
     // The task carries the number to call and the visit, so it is settled from the task itself.
@@ -133,9 +133,11 @@ describe("telling the client of a move", () => {
     expect(audit?.subject_id).toBe(moveId);
   });
 
-  it("treats a client who never answered the question as one who has not agreed", async () => {
+  it("messages a client never asked, whom ops need not call", async () => {
     const answer = await move(askedForWednesdayMorning(A));
-    expect(await answer.json()).toMatchObject({ client_notice: "call" });
+    expect(await answer.json()).toMatchObject({ client_notice: "messaged" });
+    expect(messageQueue.sent).toHaveLength(1);
+    expect(await untoldTasks()).toEqual([]);
   });
 
   it("counts a message that was never sent as the client not told", async () => {
@@ -152,8 +154,7 @@ describe("telling the client of a move", () => {
     ]);
   });
 
-  // A WhatsApp that failed read as "not on WhatsApp", for a client who had agreed to it.
-  it("says the WhatsApp did not go, not that the client never agreed, where it failed", async () => {
+  it("says the WhatsApp did not go, not that the client said no, where it failed", async () => {
     await agreeToVisitMessages(true);
     const { move_id: moveId } = await (await move(askedForWednesdayMorning(A))).json<{ move_id: string }>();
 
@@ -167,6 +168,7 @@ describe("telling the client of a move", () => {
   });
 
   it("drops the task when a later move tells the client, or the visit has gone", async () => {
+    await agreeToVisitMessages(false);
     const { move_id: first } = await (await move(askedForWednesdayMorning(A))).json<{ move_id: string }>();
     expect((await untoldTasks()).map((task) => task.id)).toEqual([first]);
 

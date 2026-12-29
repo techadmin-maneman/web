@@ -3,7 +3,7 @@
 // client. NOW is Monday 21 September 2026, 12 noon in India. Everyone here is
 // made up.
 
-import { aHold, aPackage } from "../fixtures/index.ts";
+import { aConsent, aHold, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
@@ -95,6 +95,14 @@ const get = (path: string, as: string = cookie) => request(tech, path, { headers
 async function card(id: string): Promise<Record<string, unknown>> {
   return (await get(`/api/tech/jobs/${id}`)).json<Record<string, unknown>>();
 }
+
+describe("whether the technician may message the client", () => {
+  it("is so of a client never asked, and not of one who said no", async () => {
+    expect(await card(TODAY_JOB)).toMatchObject({ client: { whatsapp: true } });
+    await aConsent(PERSON, { granted: 0 });
+    expect(await card(TODAY_JOB)).toMatchObject({ client: { whatsapp: false } });
+  });
+});
 
 describe("the day's list", () => {
   it("says how many slots each visit takes, as the job row writes beneath the time", async () => {

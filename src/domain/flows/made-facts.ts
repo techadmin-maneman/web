@@ -13,6 +13,7 @@ import { stageSql } from "../clients/client-stage.ts";
 import { hasHairQuestionsSql } from "../clients/hair-profiles.ts";
 import { wearsTheirOwnSql } from "../clients/own-patch-list.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
+import { hearsOfRunSql } from "../privacy/own-visit-messages.ts";
 import { onOrderSql } from "../visits/nudges.ts";
 import { firstOwnPatchSql, ownPatchWelcomedSql, visitBookedOrServicedSql } from "../visits/own-patch-messages.ts";
 import { IS_SECOND_SERVICE } from "./after-visit.ts";
@@ -49,7 +50,7 @@ const STANDS = statusNotIn("o.status", VISIT_CALLED_OFF);
 
 export const madeFacts = ({ now }: Pick<Pass, "now">): Readonly<Record<MadeFact, string>> => ({
   agreed_to_launches: `COALESCE(${latestConsentSql("p.id", "whatsapp_launches")}, 0) = 1`,
-  agreed_to_visits: `COALESCE(${latestConsentSql("p.id", "whatsapp_visits")}, 0) = 1`,
+  agreed_to_visits: hearsOfRunSql("r", "p.id"),
   booked_since: `(${anotherVisit(STANDS)}
     OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = r.person_id AND ${paidNotBooked("h")}))`,
   fit_booked: anotherVisit(`o.type = 'first_fit' AND ${STANDS}`),

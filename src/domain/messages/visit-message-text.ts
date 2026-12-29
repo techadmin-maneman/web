@@ -19,7 +19,7 @@ import { creditSpentOn } from "../visits/visit-facts.ts";
 import { latestArrival } from "../visits/check-ins.ts";
 import { askedInReminder, hasHairQuestions } from "../visits/hair-questions.ts";
 import { firstOwnPatchSql } from "../visits/own-patch-messages.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { codeOnVisit } from "../money/discount-code-uses.ts";
 import type { SlotSchedule } from "../booking/slot-times.ts";
@@ -110,14 +110,14 @@ export type Composed =
   | { readonly skip: string };
 /** What a visit's message says before its Hindi, which `composeVisitText` gives every one alike. */
 type VisitText = { readonly template: TemplateName; readonly params: string[] } | { readonly skip: string };
-/** Why a message about a visit was skipped when the client never agreed to them; the no-show queue reads it back. */
+/** Why a message about a visit was skipped when the client said no to them; the no-show queue and the board read it back. */
 export const NO_VISITS_CONSENT = "no consent to WhatsApp about visits";
 /**
- * A composed message as it may go: as it is with the client's consent to WhatsApp about visits, or without it when it
- * is a receipt or a refund. Anything else without that consent is skipped for the want of it.
+ * A composed message about a client's own visit as it may go: as it is unless they said no
+ * (../privacy/own-visit-messages.ts), and after a no when it is a receipt or a refund.
  */
-export async function underVisitsConsent(db: D1Database, personId: string, composed: Composed): Promise<Composed> {
-  if (await consentGiven(db, personId, "whatsapp_visits")) return composed;
+export async function unlessSaidNo(db: D1Database, personId: string, composed: Composed): Promise<Composed> {
+  if (!(await saidNoToVisits(db, personId))) return composed;
   if ("template" in composed && isTransactional(composed.template)) return composed;
   return { skip: NO_VISITS_CONSENT };
 }
@@ -153,7 +153,7 @@ export async function composeVisitMessage(
   appointmentId: string,
   personId: string,
 ): Promise<Composed> {
-  return underVisitsConsent(db, personId, await composeVisitText(db, kind, appointmentId, personId));
+  return unlessSaidNo(db, personId, await composeVisitText(db, kind, appointmentId, personId));
 }
 
 /**
@@ -256,8 +256,8 @@ async function textOf(
       .first<{ amount: number; reference: string | null }>();
     if (payment === null) return bookedWithNothingPaid(db, appointmentId, params);
     if (payment.reference === null) return { skip: "the payment has no reference yet" };
-    // Without their consent to messages about visits only a receipt may go, which those words are not.
-    if (visit.own_patch === 1 && (await consentGiven(db, visit.personId, "whatsapp_visits")))
+    // After a no to messages about their visits only a receipt may go, which those words are not.
+    if (visit.own_patch === 1 && !(await saidNoToVisits(db, visit.personId)))
       return { template: "own_patch_booked_v1", params };
     params[5] = rupees(payment.amount);
     params[6] = payment.reference;

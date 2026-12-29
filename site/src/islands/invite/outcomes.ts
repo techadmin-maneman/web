@@ -30,9 +30,8 @@ export const questionsOf = (result: Booking["result"]): BookedQuestions | null =
 
 /**
  * The waitlist's answer, the landing's or /book's: /book's carries the invite this browser remembered, if any. With it,
- * the pincode the person gave and whether they asked to be told when we come, which alone earns a promise of a message.
+ * the pincode the person gave, whose launch they will hear of.
  */
 export type Listing = Pick<ReferralWaitlist, "area" | "credits" | "invite"> & {
   readonly pincode: string;
-  readonly alerted: boolean;
 };

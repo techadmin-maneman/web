@@ -991,7 +991,7 @@ Indexes:
 
 Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`, `0344_whether_we_have_spoken_to_them.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1036,6 +1036,7 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.s
 | `told_problem` | INTEGER | no | `0` |  | 1 where they told us, on a call to us, of something wrong with their hair patch. |
 | `settled_at` | TEXT | yes |  |  | When a call to us was read and kept, some time after it ended; NULL for one we placed. |
 | `call_back_at` | TEXT | yes |  |  | When Care are to call them about a call to us: when it ended, for no time that can be used. NULL where nothing was asked for, or a follow-up has it. |
+| `spoken_to` | INTEGER | no | `0` |  | Whether a flow may call them without asking Growth, as we have spoken to them; 0 for every call before this one. |
 
 Indexes:
 
@@ -1050,7 +1051,7 @@ Indexes:
 - `calls_told_problem`: on (`ended_at`), where `told_problem = 1`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
-Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
+Triggers: `a_number_found_wrong_since_merged`, `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
 
 ## calls_to_us
 
@@ -3775,7 +3776,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0328_flow_starts.sql`, `0330_call_asks.sql`, `0338_calls_to_us.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`, `0317_flow_places.sql`, `0328_flow_starts.sql`, `0330_call_asks.sql`, `0338_calls_to_us.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3830,13 +3831,13 @@ Indexes:
 - `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `call_asks_left_their_number`, `calls_left_their_number`, `calls_to_us_number_changed`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
+Triggers: `a_number_found_wrong_is_merged`, `a_number_noted_wrong_changes`, `call_asks_left_their_number`, `calls_left_their_number`, `calls_to_us_number_changed`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
 Each person's first and last touch and their channels, what they told ops of how they heard of us, whether they asked us to stop sharing with Google and Meta (ADR 0288), and, of a lead, whether we may call (ADR 0413, 0416).
 
-Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for_growth.sql`, `0286_calls_stopped.sql`, `0289_link_tags.sql`, `0317_flow_places.sql`.
+Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for_growth.sql`, `0286_calls_stopped.sql`, `0289_link_tags.sql`, `0317_flow_places.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3863,6 +3864,7 @@ Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for
 | `tagged_channel` | TEXT | yes |  |  | The channel that link's visitors come by: the client's while they are tagged, over attributed_channel, which stays. |
 | `tagged_by` | TEXT | yes |  |  | The member of staff who tagged them, and when. |
 | `tagged_at` | TEXT | yes |  |  |  |
+| `number_wrong_at` | TEXT | yes |  |  | When staff last noted that the person's number is somebody else's; NULL for none. It is kept apart from why a lead is lost, which ends as soon as we hear from them: the note ends as the number changes, or as staff take it back. |
 
 Indexes:
 
@@ -3871,7 +3873,7 @@ Indexes:
 - `person_attribution_by_tagged_link`: on (`tagged_link_id`), where `tagged_link_id IS NOT NULL`
 - `person_attribution_to_try`: on (`lost_try_on`), where `lost_try_on IS NOT NULL`
 
-Triggers: `flow_events_person_lost`, `flow_events_person_lost_changed`.
+Triggers: `a_number_noted_wrong_at_first`, `a_number_noted_wrong_by_reason`, `flow_events_person_lost`, `flow_events_person_lost_changed`.
 
 ## photo_sets
 
@@ -4657,19 +4659,20 @@ Made by `0297_ad_level.sql`.
 
 The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 
-Made by `0279_two_records_one_client.sql`; changed by `0338_calls_to_us.sql`.
+Made by `0279_two_records_one_client.sql`; changed by `0338_calls_to_us.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `mobile_e164` | TEXT | no |  | primary key |  |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `added_at` | TEXT | no |  |  |  |
+| `number_wrong_at` | TEXT | yes |  |  | The same of a number they have beside the one they sign in with: found wrong while a record since merged into theirs had it. |
 
 Indexes:
 
 - `second_numbers_by_person`: on (`person_id`)
 
-Triggers: `calls_to_us_second_number_gone`.
+Triggers: `a_number_noted_wrong_is_second`, `calls_to_us_second_number_gone`.
 
 ## serviceable_pincodes
 

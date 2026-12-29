@@ -35,7 +35,7 @@ import {
 } from "../../policy/next-visit.ts";
 import { countsOnce, WORN_DUE_ON } from "../booking/availability.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { serviceToOffer } from "../booking/services.ts";
 import { FITTED, theirsDueOnSql } from "../clients/fitted.ts";
 import { recommendedProduct } from "../clients/hair-profiles.ts";
@@ -277,7 +277,7 @@ export async function composeNextServiceReminder(
   personId: string,
   now: Date,
 ): Promise<Composed> {
-  if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, personId)) return { skip: NO_VISITS_CONSENT };
   const row = await db
     .prepare(
       `SELECT a.window_start, p.name,

@@ -8,6 +8,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, request } from "../helpers.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { insertPerson } from "../tryon-fixtures.ts";
 
 const TOKEN = "a-webhook-token-of-at-least-thirty-two-chars";
@@ -341,6 +342,26 @@ describe("a STOP reply (messages.upsert)", () => {
       { purpose: "whatsapp_launches", granted: 0, source: "whatsapp_stop" },
       { purpose: "whatsapp_visits", granted: 0, source: "whatsapp_stop" },
     ]);
+  });
+
+  it.each([
+    ["a visit booked for them", () => aVisit({ id: "v2", person_id: "p2", status: "scheduled" })],
+    [
+      "a place on the waitlist",
+      () =>
+        env.DB.prepare(
+          "INSERT INTO waitlist_entries (id, person_id, contact_consent_at, created_at, city) VALUES ('w', 'p2', ?1, ?1, 'Jaipur')",
+        )
+          .bind("2026-09-20T00:00:00Z")
+          .run(),
+    ],
+  ])("answers a STOP once from somebody never asked, whom we message for %s", async (_what, theirs) => {
+    await insertPerson("p2", "+919810000002");
+    await theirs();
+    const stop = (id: string) => postWithQueue(incoming("STOP", { remoteJid: "919810000002@s.whatsapp.net", id }));
+    await stop("3EB0FIRST");
+    await stop("3EB0SECOND");
+    expect(await answers()).toEqual([{ state: "queued" }]);
   });
 
   it("withdraws what they gave, records their no to what they had not answered, and answers once", async () => {
