@@ -7,6 +7,9 @@ import { slideFrom, wantsLessMotion } from "./slide.ts";
 
 const CURRENT = '[aria-current="page"], [aria-selected="true"]';
 
+/** The least a tab is wide, in px (`.tab`, ./tabs.module.css): a row narrower than that is not drawn, or not yet. */
+const LEAST = 24;
+
 /** Says on the row which of its edges has more past it, for its styles to fade. A pixel's part is a rounding. */
 function sayMore(row: HTMLElement): void {
   const past = row.scrollWidth - row.clientWidth - row.scrollLeft;
@@ -49,13 +52,15 @@ export function useTabRow(row: RefObject<HTMLElement | null>, list: RefObject<HT
   useEffect(() => {
     const shown = row.current;
     if (shown === null || list.current === null) return undefined;
-    let wasInView = shown.clientWidth > 0;
+    const isDrawn = () => shown.clientWidth >= LEAST;
+    let wasInView = isDrawn();
     const look = () => {
       sayMore(shown);
-      wasInView = shown.clientWidth === 0 || last.current === null || isInView(shown, last.current);
+      wasInView = !isDrawn() || last.current === null || isInView(shown, last.current);
     };
     const fit = () => {
-      if (wasInView && last.current !== null && !isInView(shown, last.current)) toMiddle(shown, last.current, false);
+      if (isDrawn() && wasInView && last.current !== null && !isInView(shown, last.current))
+        toMiddle(shown, last.current, false);
       look();
     };
     // A browser leaves a tab partly in sight where it is. A press moves nothing, or it would land on the tab beside it.

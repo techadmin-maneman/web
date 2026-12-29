@@ -180,7 +180,11 @@ describe("tabs that are pages", () => {
     act(() => {
       root.render(links("Photos"));
     });
-    for (width of [1, 100]) sized();
+    for (width of [50, 100]) sized();
+    expect(row()?.scrollLeft).toBe(40);
+    // Too narrow for any tab, as a browser makes the page for a moment to draw it whole: nothing moves.
+    width = 1;
+    sized();
     expect(row()?.scrollLeft).toBe(40);
   });
 });
