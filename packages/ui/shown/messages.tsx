@@ -116,9 +116,15 @@ function Says({ press = false, ...saying }: Saying & { readonly press?: boolean 
   useEffect(() => {
     say(saying);
     if (!press) return undefined;
-    const drawn = setTimeout(() => document.querySelector<HTMLElement>("[data-messages] button")?.click());
+    // Looked for until it is there: a busy computer may draw the message later than the next moment.
+    const looking = setInterval(() => {
+      const button = document.querySelector<HTMLElement>("[data-messages] button");
+      if (button === null) return;
+      clearInterval(looking);
+      button.click();
+    }, 16);
     return () => {
-      clearTimeout(drawn);
+      clearInterval(looking);
     };
     // Said once, as the sample is drawn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
