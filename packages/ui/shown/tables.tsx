@@ -247,12 +247,12 @@ export const headed = (head: ReactNode) => (
 );
 
 /** A head that sorts its column. */
-export const sorted = (direction: "ascending" | "descending") => (
+export const sorted = (direction?: "ascending" | "descending") => (
   <Table>
     <thead>
       <tr>
         <th scope="col">{LISTS.client}</th>
-        <th scope="col" aria-sort={direction} className={classes(FIGURE, columnWidth("amount"))}>
+        <th scope="col" aria-sort={direction ?? "none"} className={classes(FIGURE, columnWidth("amount"))}>
           <SortButton direction={direction} onSort={nothing}>
             {LISTS.amount}
           </SortButton>

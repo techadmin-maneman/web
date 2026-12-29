@@ -339,7 +339,7 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("SortButton", [
     ["Smallest first", () => sorted("ascending")],
     ["Largest first", () => sorted("descending")],
-    over(() => sorted("ascending")),
+    over(() => sorted()),
     reached(() => sorted("ascending")),
   ]),
   ...shown("SortHeads", [[STATES.rest, () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>]]),

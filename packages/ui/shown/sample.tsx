@@ -2,6 +2,7 @@
 // part with its states, a state only a mouse or a keyboard makes, a value the sample keeps, and one pressed open.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { pressRows } from "../row-press.ts";
 import styles from "./library-page.module.css";
 import { STATES } from "./words.ts";
 
@@ -69,6 +70,11 @@ export function Force({ as, at = 0, children }: { as: Forced; at?: number; child
     for (let held = control.parentElement; held !== null && held !== box.current; held = held.parentElement) {
       held.dataset.force = as;
     }
+    if (box.current === null) return;
+    // A row that opens is marked as the pointer comes over it.
+    const stop = pressRows(box.current);
+    control.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    return stop;
   }, [as, at]);
   return (
     <div className={styles.within} ref={box}>
