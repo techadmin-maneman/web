@@ -59,7 +59,8 @@
   }
 
   /* The column heads on their panel's own ground, as the design draws them: centred in their row, a hairline under, the
-     names in the muted ink. The head stays in view as a long table scrolls under it. */
+     names in the muted ink. The head stays in view as a long table scrolls under it, but for one in TableScroll, whose
+     own box holds its head. */
   .table thead th {
     position: sticky;
     top: var(--heads-top);
