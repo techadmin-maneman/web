@@ -391,7 +391,7 @@ test.describe("the service area", () => {
     const check = page.getByRole("dialog", { name: "Mark 110024 live" });
     await expect(check.getByRole("button", { name: DISMISS.cancel })).toBeFocused();
     await expect(check).toContainText("Messages 3 people");
-    await expect(check).toContainText("110024, Lajpat Nagar: 3 opted in.");
+    await expect(check).toContainText("110024, Lajpat Nagar: 3 to message.");
     await expect(check).toContainText(areasCopy.areas.launch.note(2));
 
     const sent = posted(page, "/api/service-area");

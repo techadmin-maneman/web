@@ -49,9 +49,9 @@ export const areas = {
     },
     /** One line a pincode, for a save on Served. */
     line: (pincode: string, area: string, people: number) =>
-      keptWhole(`${pincode}, ${area}: ${String(people)} opted in.`),
+      keptWhole(`${pincode}, ${area}: ${String(people)} to message.`),
     /** And one a city, for those who gave it and no pincode. */
-    cityLine: (city: string, people: number) => keptWhole(`${city}, no pincode: ${String(people)} opted in.`),
+    cityLine: (city: string, people: number) => keptWhole(`${city}, no pincode: ${String(people)} to message.`),
     /**
      * What each of them gets. The words are those of the launch alert the
      * queue sends (`inForce`, src/config/template-versions.ts);
@@ -68,7 +68,7 @@ export const areas = {
     saveAndSend: (alerts: number) => keptWhole(`Save and send to ${String(alerts)}`),
     sending: "Sending…",
     /** The board's note beneath the panel, with the figures filled in. */
-    note: (quiet: number) => keptWhole(`${String(quiet)} not opted in.`),
+    note: (quiet: number) => keptWhole(`${String(quiet)} not to message.`),
     /** The messages leave in a paced line, so they are on their way, not sent. */
     done: (alerts: number) => {
       if (alerts === 0) return "Live.";
@@ -418,7 +418,7 @@ export const waitlist = {
   people: {
     sub: "No pincode given",
     added: (isLead: boolean, day: string) => `${isLead ? "Lead" : "Client"} · Added ${day}`,
-    optedIn: "Opted in",
+    optedIn: "Gets a message at launch",
     noConsent: "No consent",
   },
   /** A pincode we already come to. Our words: the board draws only those waiting. */
