@@ -8,6 +8,7 @@ import type { ServedPincode } from "../../apps/ops/src/api.ts";
 import { PincodeDrawer } from "../../apps/ops/src/areas/PincodeDrawer.tsx";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { AddTechnician } from "../../apps/ops/src/technicians/TechnicianForms.tsx";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -31,7 +32,10 @@ const seen = vi.fn();
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   openDialogsAsJsdomCan();
-  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("not asked here")));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => Promise.reject(new TypeError("not asked here"))),
+  );
   HTMLElement.prototype.scrollIntoView = seen;
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);

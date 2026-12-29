@@ -136,7 +136,7 @@ const bell = <IconButton d={GLYPHS.bell} label={ACTS.alerts} />;
 function ScrolledAway() {
   const at = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    at.current?.scrollTo({ top: at.current.scrollHeight });
+    if (at.current !== null) at.current.scrollTop = at.current.scrollHeight;
   }, []);
   return (
     <div ref={at} className={styles.scrolls}>
@@ -222,7 +222,7 @@ export const page: readonly Sample[] = [
     ],
   ]),
   ...shown(
-    "ActionBar",
+    "UnderForm",
     [
       ["Under a form", underForm(<ActionBar cancel={<CancelButton onClick={nothing} />}>{save}</ActionBar>)],
       ["Under a form, alone", underForm(<ActionBar>{save}</ActionBar>)],

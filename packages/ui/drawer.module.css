@@ -114,11 +114,13 @@
     border-top: var(--hairline) solid var(--ui-line);
   }
 
-  .acts {
+  .acts,
+  .ofForm {
     flex: 1;
   }
 
-  .acts[hidden] {
+  .acts[hidden],
+  .ofForm[hidden] {
     display: none;
   }
 

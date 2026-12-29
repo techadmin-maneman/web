@@ -17,6 +17,4 @@ export const UnderForm = ({ children }: { readonly children: ReactNode }) => (
 );
 
 /** On a line of its own in the foot of the drawer it is written in. */
-export const WithinFoot = ({ children }: { readonly children: ReactNode }) => (
-  <div className={classes(styles.bar, styles.within)}>{children}</div>
-);
+export const withinLook = classes(styles.bar, styles.within);

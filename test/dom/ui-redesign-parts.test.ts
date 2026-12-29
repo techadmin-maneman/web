@@ -307,7 +307,7 @@ describe("the action bar", () => {
   });
 
   it("draws no line, and describes nothing, once nothing is missing", () => {
-    for (const helper of [false, "", null, undefined]) {
+    for (const helper of [false, "", null, undefined] as const) {
       draw(
         createElement(ActionBar, {
           helper,

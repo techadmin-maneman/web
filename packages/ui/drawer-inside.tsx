@@ -18,7 +18,7 @@ import {
 import { createPortal } from "react-dom";
 import { BarPlace } from "./bar-place.ts";
 import { classes } from "./classes.ts";
-import { barLook, WithinFoot } from "./form-bar.tsx";
+import { barLook, withinLook } from "./form-bar.tsx";
 import { IconButton } from "./IconButton.tsx";
 import type { touches, Ways } from "./leave-first.tsx";
 import { markScrolled, PANEL } from "./PanelHead.tsx";
@@ -58,6 +58,8 @@ function useFoot() {
   const given = useMemo(() => ({ element, stand, take, bars }), [element, stand, take, bars]);
   return { given, setElement, asked };
 }
+
+const WithinFoot = ({ children }: { readonly children: ReactNode }) => <div className={withinLook}>{children}</div>;
 
 /** What the drawer holds beneath its head: the body, which alone scrolls, and the foot, in the form where it is one. */
 export function Body(props: {
@@ -135,7 +137,7 @@ function InFoot({ children }: { readonly children: ReactNode }) {
       <span ref={written} hidden />
       {element !== null &&
         createPortal(
-          <div ref={drawn} className={classes(styles.acts, styles.ofForm, barLook)} hidden={isUnder}>
+          <div ref={drawn} className={classes(styles.ofForm, barLook)} hidden={isUnder}>
             {children}
           </div>,
           element,
