@@ -49,6 +49,8 @@ const TOO_WIDE = [
   ["NavAccount", "At rest"],
   ["NavAccount", "Keyboard focus"],
   ["TimelineKinds", "Chosen"],
+  // Wider than its box by design, as the hours beneath are.
+  ["TableScroll", "Plain: Keyboard focus"],
   ["DayTimeline", "At rest"],
   ["DayTimeline", "Pointer over"],
   ["DayTimeline", "Keyboard focus"],

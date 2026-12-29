@@ -71,9 +71,9 @@ export function Force({ as, at = 0, children }: { as: Forced; at?: number; child
       held.dataset.force = as;
     }
     if (box.current === null) return;
-    // A row that opens is marked as the pointer comes over it.
+    // A row that opens is marked as the pointer comes over it: told of the row, never its button, whose tip would open.
     const stop = pressRows(box.current);
-    control.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    control.closest("tr")?.dispatchEvent(new Event("pointerover", { bubbles: true }));
     return stop;
   }, [as, at]);
   return (

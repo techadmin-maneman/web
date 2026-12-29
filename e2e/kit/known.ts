@@ -30,17 +30,16 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known(ALL, "its screen gives a link its look (router.tsx)", "Link: At rest = Chosen"),
   ...known(CONSOLE, "the console draws a Delete as its icon, given one or not", "DeleteAction: At rest = With an icon"),
-  ...known(
-    [...PHONES, "site-1440"],
-    "a table's row is lit in the console alone, whose cards are not its ground's colour",
-    "RowOpener: Pointer over (card) = ",
-    "RowOpener: Pressed (card) = ",
-    "ExpandRows: Pointer over (card) = ",
-  ),
   ...known(DESKS, "folded, it hides its names, which a tip says", 'SideNav: Folded: "'),
   ...known(PHONES, "one column on a phone", "Split: Look: side = Look: even"),
   ...known(PHONES, "a phone's table has no heads", "SortButton: "),
   ...known(PHONES, "a phone's table is cards, whose box never scrolls", "TableScroll: Keyboard focus (card) = "),
+  ...known(
+    DESKS,
+    "a wide table's last column is past its box's edge until it is scrolled to",
+    "TableScroll: Wider than its panel: ",
+    "TableScroll: Keyboard focus: ",
+  ),
   ...known(
     PHONES,
     "on a phone the sort always shows, a box with its words",

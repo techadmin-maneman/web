@@ -1,5 +1,6 @@
 // The library page's lists and tables (./LibraryPage.tsx).
 
+import type { ReactNode } from "react";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "../Badge.tsx";
 import { BulletList } from "../BulletList.tsx";
@@ -51,13 +52,25 @@ const scrolled = (name: string) => (
 );
 
 /** The same, its columns wider together than the box. */
-const wider = (name: string) => (
+const wider = (name: string, table: ReactNode = <WithView>{paymentsTable}</WithView>) => (
   <div className={styles.wideTable}>
     <p id={name}>{LISTS.payments}</p>
-    <TableScroll labelledBy={name}>
-      <WithView>{paymentsTable}</WithView>
-    </TableScroll>
+    <TableScroll labelledBy={name}>{table}</TableScroll>
   </div>
+);
+
+/** A table that is a drawing, no phone's cards: its box scrolls there too, as the Day view's hours do. */
+const drawing = (
+  <Table plain className={styles.plainTable}>
+    <tbody>
+      <tr>
+        <th scope="row">
+          <RowButton>{ACTS.change}</RowButton>
+        </th>
+        <td />
+      </tr>
+    </tbody>
+  </Table>
 );
 
 /** A table's rows as a phone lists them. */
@@ -275,6 +288,7 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.rest, () => scrolled("library-scroll")],
     ["Wider than its panel", () => wider("library-scroll-wide")],
     reached(() => wider("library-scroll-reached")),
+    ...named("Plain", [reached(() => wider("library-scroll-plain", drawing))]),
   ]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
