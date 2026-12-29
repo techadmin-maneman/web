@@ -83,12 +83,12 @@ describe("an advance in the list", () => {
 // After a refund the list showed two rows, both "Payment" and both "Refunded Rs. 30,000", which read as a charge
 // made twice.
 describe("a refund in the list", () => {
-  it("is titled a refund, says what it gave back, and shows money coming back, done once it lands", () => {
+  it("is titled a refund, says what it gave back, and shows money coming back, grey once it lands", () => {
     const entry = refund({});
     expect(entryTitle(entry)).toBe("Refund");
     expect(entryMeta(entry, 2030)).toBe("14 Sep · First fit");
     expect(plain(entryAmount(entry))).toBe("+ Rs. 30,000");
-    expect(entryTone(entry)).toBe("done");
+    expect(entryTone(entry)).toBe("neutral");
     expect(entryTone(refund({ status: "created" }))).toBe("attention");
     expect(entryTone(refund({ status: "failed" }))).toBe("error");
     // "Back to your …": a bank account, never net banking.

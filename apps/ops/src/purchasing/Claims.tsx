@@ -40,6 +40,7 @@ import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { BooksSaid, BooksState, booksWords } from "../lib/BooksBadge.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** What a hair patch's pieces failed, where the claim names it: "Colour against the ring, Density". */
 const failedOn = (claim: Claim): string => (claim.failed_points ?? []).map(keptWhole).join(", ");
@@ -216,7 +217,7 @@ function ClaimsTable({
             title: copy.claims.number(claim.number),
             meta: metaOf(claim, supplierOf(claim.supplier_id)),
             end: standingOf(claim),
-            endTone: isOpenClaim(claim) ? "attention" : "muted",
+            endTone: isOpenClaim(claim) ? STATE_TONES.claim.open : "muted",
             label: copy.claims.open(copy.claims.number(claim.number)),
             onClick: () => {
               onOpen(claim.id);

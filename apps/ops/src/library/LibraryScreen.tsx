@@ -32,8 +32,9 @@ import { whoDid } from "./changing.ts";
 import { ItemDrawer } from "./ItemDrawer.tsx";
 import { libraryApi, type LibraryList, type Listed } from "./library-api.ts";
 import styles from "./library.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
-const Due = () => <Badge tone="attention">{copy.due}</Badge>;
+const Due = () => <Badge tone={STATE_TONES.words.waiting}>{copy.due}</Badge>;
 
 /** Who last checked an item and when, or retired it: "19 Dec, Neha Kapoor". */
 function lastOf({ checked, retired }: Listed): string {

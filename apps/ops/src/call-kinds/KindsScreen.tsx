@@ -27,14 +27,15 @@ import { AddKind } from "./AddKind.tsx";
 import { agentBadge, agentToDo } from "./agent-state.ts";
 import { kindsApi, type KindList, type KindListed } from "./kinds-api.ts";
 import styles from "./kinds-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** An agent on its way is brought in step by a job every few minutes (src/scheduled/call-agent-jobs.ts). */
 const READ_EVERY_MS = 60_000;
 
 /** Why calls do not go by what a kind says; nothing where they do. */
 function statusOf({ retired, approved, agent }: KindListed): ReactNode {
-  if (retired) return <Badge tone="neutral">{copy.status.retired}</Badge>;
-  if (!approved) return <Badge tone="neutral">{copy.status.notApproved}</Badge>;
+  if (retired) return <Badge tone={STATE_TONES.kind.retired}>{copy.status.retired}</Badge>;
+  if (!approved) return <Badge tone={STATE_TONES.kind.not_approved}>{copy.status.notApproved}</Badge>;
   const its = agent === null ? null : agentBadge(agent.state);
   return its === null ? undefined : <Badge tone={its.tone}>{its.words}</Badge>;
 }

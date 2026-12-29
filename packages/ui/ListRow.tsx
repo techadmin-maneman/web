@@ -3,7 +3,7 @@
 // table's row opens. Rows are never stacks of a column's name beside its value.
 //
 //   <ListRows label={copy.tasks}>
-//     <ListRow title={task.kind} meta={task.client} end={task.due} endTone="warning" rule="warning" onClick={open} />
+//     <ListRow title={task.kind} meta={task.client} end={task.due} endTone="attention" rule="attention" onClick={open} />
 //   </ListRows>
 
 import { ARROW_OUT, GLYPHS } from "@maneman/brand/icons";
@@ -18,13 +18,12 @@ import { NEW_TAB } from "./words.ts";
 import styles from "./list-row.module.css";
 
 /** The figure or state's colour: muted unless it says something is due, late or wrong. */
-export type EndTone = "muted" | "plain" | "attention" | "warning" | "error";
+export type EndTone = "muted" | "plain" | "attention" | "error";
 
 const END_TONES: Readonly<Record<EndTone, string | undefined>> = {
   muted: styles.endMuted,
   plain: styles.endPlain,
   attention: styles.endAttention,
-  warning: styles.endWarning,
   error: styles.endError,
 };
 

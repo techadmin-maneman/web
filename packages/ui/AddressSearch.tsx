@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode,
 import { GLYPHS } from "@maneman/brand/icons";
 import { NOT_RECORDED } from "@maneman/web-kit/usage";
 import { Field, TextInput } from "./Field.tsx";
+import { describedBy } from "./field-frame.tsx";
 import { Icon } from "./Icon.tsx";
 import { Spinner } from "./Spinner.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -234,6 +235,8 @@ export function AddressSearch(props: {
   readonly className?: string | undefined;
   /** Why its form refused the building, beneath it; none while nothing is wrong. */
   readonly error?: string | null;
+  /** The ids of what else says something of the box, as a row that says why it was refused beneath itself. */
+  readonly describedBy?: string | undefined;
 }) {
   const { words } = props;
   const listId = useId();
@@ -251,6 +254,7 @@ export function AddressSearch(props: {
           <div className={styles.search}>
             <TextInput
               {...control}
+              aria-describedby={describedBy(control["aria-describedby"] ?? null, props.describedBy ?? null)}
               role="combobox"
               autoComplete="off"
               className={styles.input}

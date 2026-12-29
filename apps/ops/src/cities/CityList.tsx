@@ -25,15 +25,16 @@ import { AddCity } from "./CityForm.tsx";
 import { CityRecord } from "./CityRecord.tsx";
 import type { KeptCity } from "./kept-city.ts";
 import type { Cities, City } from "./types.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = words.list;
 
 /** A city's standing in its tone: served is done; served with nobody to send is to act on; the rest are quiet. */
 function Status({ city }: { city: City }) {
-  if (!city.active) return <Badge tone="neutral">{copy.hidden}</Badge>;
-  if (!city.served) return <Badge tone="neutral">{copy.notServed}</Badge>;
-  if (city.technicians === 0) return <Badge tone="warning">{copy.noTechnician}</Badge>;
-  return <Badge tone="done">{copy.served}</Badge>;
+  if (!city.active) return <Badge tone={STATE_TONES.offer.off}>{copy.hidden}</Badge>;
+  if (!city.served) return <Badge tone={STATE_TONES.offer.off}>{copy.notServed}</Badge>;
+  if (city.technicians === 0) return <Badge tone={STATE_TONES.offer.no_technician}>{copy.noTechnician}</Badge>;
+  return <Badge tone={STATE_TONES.offer.on}>{copy.served}</Badge>;
 }
 
 /** A city's standing in words, as its badge says it: the list sorts and narrows by it. */
@@ -99,7 +100,7 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
             title: city.name,
             meta: dotted(city.state ?? copy.noState, city.zone ?? copy.noZone),
             end: standingOf(city),
-            endTone: city.served && city.active && city.technicians === 0 ? "warning" : "muted",
+            endTone: city.served && city.active && city.technicians === 0 ? STATE_TONES.offer.no_technician : "muted",
             label: copy.open(city.name),
             onClick: () => {
               onOpen(city.name);

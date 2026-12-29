@@ -47,7 +47,6 @@ const TOO_WIDE = [
   ["TabBarItem", "Keyboard focus"],
   ["NavAccount", "At rest"],
   ["NavAccount", "Keyboard focus"],
-  ["Badge", "A long name"],
   ["TimelineKinds", "Chosen"],
   ["DayTimeline", "At rest"],
   ["DayTimeline", "Pointer over"],

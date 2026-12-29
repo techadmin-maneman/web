@@ -19,6 +19,7 @@ import { useTaskBoard } from "../lib/waiting.ts";
 import { kindPath } from "../lib/task-links.ts";
 import { ledgerApi } from "./ledger-api.ts";
 import styles from "./ledger.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const words = noShows.money.figures;
 
@@ -51,7 +52,7 @@ export function MoneyFigures() {
         <StatTile
           label={tasks.groups.payment_owed}
           value={owed}
-          tone={(owed ?? 0) > 0 ? "attention" : "plain"}
+          tone={(owed ?? 0) > 0 ? STATE_TONES.payment.owed : "plain"}
           note=""
           to={kindPath("payment_owed")}
         />
@@ -61,7 +62,7 @@ export function MoneyFigures() {
         <StatTile
           label={today.tiles.upi}
           value={upi}
-          tone={(upi ?? 0) > 0 ? "attention" : "plain"}
+          tone={(upi ?? 0) > 0 ? STATE_TONES.payment.upi_due : "plain"}
           note={words.upiNote}
           to={kindPath("upi_due")}
         />

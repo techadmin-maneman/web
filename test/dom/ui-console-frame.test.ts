@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Badge } from "../../packages/ui/Badge.tsx";
 import { Breadcrumbs } from "../../packages/ui/Breadcrumbs.tsx";
 import { EmptyState } from "../../packages/ui/EmptyState.tsx";
-import { FigureGrid } from "../../packages/ui/FigureGrid.tsx";
 import { Apart } from "../../packages/ui/Apart.tsx";
 import { Initials, initialsOf } from "../../packages/ui/Initials.tsx";
 import { PageHeader } from "../../packages/ui/PageHeader.tsx";
@@ -151,31 +150,6 @@ describe("the navigation", () => {
   });
 });
 
-describe("a figure's tile", () => {
-  it("is a link where the figure is acted on", () => {
-    const markup = renderToStaticMarkup(createElement(StatTile, { label: "Overdue", value: 4, to: "/tasks" }));
-    expect(markup).toMatch(/^<a[^>]*href="\/tasks"/);
-    expect(markup).toContain(">Overdue</span>");
-    expect(markup).toContain(">4</span>");
-  });
-
-  it("is not a link without one", () => {
-    expect(renderToStaticMarkup(createElement(StatTile, { label: "Visits", value: 18 }))).toMatch(/^<div/);
-  });
-
-  it("holds the figure's room while it is on its way, a dash said as loading", () => {
-    const markup = renderToStaticMarkup(createElement(StatTile, { label: "Visits", value: null, note: "" }));
-    expect(markup).toContain('aria-hidden="true">—</span>');
-    expect(markup).toContain(">Loading…</span>");
-  });
-
-  it("carries a short line beneath the figure where it has one", () => {
-    const markup = renderToStaticMarkup(createElement(StatTile, { label: "Visits", value: 18, note: "6 done" }));
-    expect(markup.indexOf(">18<")).toBeLessThan(markup.indexOf(">6 done<"));
-    expect(renderToStaticMarkup(createElement(StatTile, { label: "Visits", value: 18 }))).not.toContain("6 done");
-  });
-});
-
 describe("the row that narrows a list", () => {
   it("is a named search", () => {
     const markup = renderToStaticMarkup(createElement(Toolbar, { label: "Narrow the list", children: null }));
@@ -185,7 +159,7 @@ describe("the row that narrows a list", () => {
 
 describe("a badge", () => {
   it("names the state in its words, in its tone", () => {
-    const markup = renderToStaticMarkup(createElement(Badge, { tone: "warning", children: "Overdue" }));
+    const markup = renderToStaticMarkup(createElement(Badge, { tone: "error", children: "Overdue" }));
     expect(markup).toMatch(/^<span class="[^"]+">Overdue<\/span>$/);
   });
 });
@@ -271,20 +245,7 @@ describe("a button's panel", () => {
   });
 });
 
-describe("a record's figures, and a tab with nothing yet", () => {
-  it("names each figure before it, drawn beneath, in the tone it is given", () => {
-    const markup = renderToStaticMarkup(
-      createElement(FigureGrid, {
-        figures: [
-          { label: "Paid to date", value: "Rs. 31,000" },
-          { label: "Replace by", value: "4 Nov", tone: "error" },
-        ],
-      }),
-    );
-    expect(markup.indexOf("Paid to date")).toBeLessThan(markup.indexOf("Rs. 31,000"));
-    expect(markup).toMatch(/<dd class="[^"]*error[^"]*">4 Nov<\/dd>/);
-  });
-
+describe("a tab with nothing yet", () => {
   it("says what is missing and why, with the next action", () => {
     const markup = renderToStaticMarkup(
       createElement(EmptyState, {

@@ -5,23 +5,39 @@
 
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./badge.module.css";
 
 /**
- * neutral: nothing to do; done: finished; attention: to look at; warning: waiting or running low; error: late, failed,
- * expired or run out.
+ * neutral: nothing to do; done: finished; attention: waiting on someone, or running low; error: late, failed, expired or
+ * run out.
  */
-export type BadgeTone = "neutral" | "done" | "attention" | "warning" | "error";
+export type BadgeTone = "neutral" | "done" | "attention" | "error";
 
 export function Badge({
   tone = "neutral",
+  small = false,
   className,
   children,
 }: {
   readonly tone?: BadgeTone;
+  /** The size it takes by itself in a table's cell, for a row as close as one. */
+  readonly small?: boolean;
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
-  return <span className={classes(typeLook("caption", styles.badge), styles[tone], className)}>{children}</span>;
+  return (
+    <span
+      className={classes(typeLook("caption", styles.badge), strong, small && styles.small, styles[tone], className)}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** A state as words with no pill, for a phone's row: waiting is grey, good is navy, and what needs the person is red. */
+export type WordsTone = "waiting" | "good" | "needs";
+
+export function StateWords({ tone, children }: { readonly tone: WordsTone; readonly children: ReactNode }) {
+  return <span className={typeLook("secondary", classes(strong, styles[tone]))}>{children}</span>;
 }

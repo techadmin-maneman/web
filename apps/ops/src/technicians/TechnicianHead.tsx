@@ -24,6 +24,7 @@ import { weekLines } from "./TechnicianHours.tsx";
 import { techniciansApi } from "./technicians-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = technicians.head;
 const figures = technicians.figures;
@@ -32,10 +33,12 @@ const DAY_MS = 86_400_000;
 
 /** Working, on leave today, or switched off. */
 function standingOf(active: Technician | null): RecordHead["badges"][number] {
-  if (active === null) return { words: copy.off, tone: "neutral" };
+  if (active === null) return { words: copy.off, tone: STATE_TONES.technician.off };
   const today = todayInIndia(apiNow());
   const away = active.leave.some((leave) => leave.from <= today && today <= leave.to);
-  return away ? { words: copy.onLeave, tone: "attention" } : { words: copy.working, tone: "done" };
+  return away
+    ? { words: copy.onLeave, tone: STATE_TONES.technician.away }
+    : { words: copy.working, tone: STATE_TONES.technician.working };
 }
 
 /** Where their day starts, by its area: the address up to their city, "Sector 45", or all of it without the city. */
@@ -58,7 +61,7 @@ function headOf(summary: TechnicianSummary, active: Technician | null, grade: st
       // In training, no visits of any kind, through the day it ends (ADR 0278).
       ...(summary.training_end_date === null || !inTraining(summary.training_end_date, todayInIndia(apiNow()))
         ? []
-        : [{ words: copy.inTraining(plainDay(summary.training_end_date)), tone: "attention" as const }]),
+        : [{ words: copy.inTraining(plainDay(summary.training_end_date)), tone: STATE_TONES.technician.training }]),
     ],
     facts: [
       ...(summary.mobile === null ? [] : [phoneWords(summary.mobile)]),
@@ -140,7 +143,7 @@ function KitShortTile({ technicianId }: { technicianId: string }) {
     <StatTile
       label={figures.kitShort}
       value={items === null ? null : figures.items(items)}
-      tone={items !== null && items > 0 ? "warning" : "plain"}
+      tone={items !== null && items > 0 ? STATE_TONES.technician.kit_short : "plain"}
       to={technicianPath(technicianId, "kit")}
     />
   );

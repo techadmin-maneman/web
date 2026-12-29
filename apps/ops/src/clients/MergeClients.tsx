@@ -37,10 +37,10 @@ import { clientEdit } from "../content/client-edit.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { searchable, type useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
 import { clientsApi, type RecordToMerge } from "./clients-api.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./edit-client.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clientEdit.merge;
 
@@ -88,7 +88,7 @@ export function FindOther(props: {
                   client.not_a_client ? (
                     <Badge>{clients.notAClient}</Badge>
                   ) : (
-                    <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
+                    <Badge tone={STATE_TONES.stage[client.stage]}>{clients.stages[client.stage]}</Badge>
                   )
                 }
                 chevron

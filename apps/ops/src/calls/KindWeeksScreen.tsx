@@ -22,6 +22,7 @@ import { staffFirstName } from "../lib/who.ts";
 import { weeksApi, type KindWeeks } from "./calls-api.ts";
 import styles from "./calls-screen.module.css";
 import { useWeekAsked, useWeekOf, WeekTurn } from "./WeekStepper.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: boolean }) {
   const { figures, was: before, low_below: low } = kind;
@@ -47,7 +48,7 @@ function Figures({ kind, isNow }: { readonly kind: KindWeeks; readonly isNow: bo
       <StatTile
         label={copy.columns.score}
         value={score ?? <NoValue />}
-        tone={score !== null && score < low ? "error" : "plain"}
+        tone={score !== null && score < low ? STATE_TONES.call.low : "plain"}
         note={kind.is_first && !isNow ? copy.first : note(was?.score?.toString() ?? null)}
       />
       <StatTile

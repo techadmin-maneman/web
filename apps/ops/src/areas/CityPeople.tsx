@@ -14,6 +14,7 @@ import { waitlist } from "../content/areas.ts";
 import { calledOf } from "../lib/called.ts";
 import { personPath } from "../route.ts";
 import { areasApi } from "./areas-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = waitlist.people;
 
@@ -41,7 +42,7 @@ export function CityPeople(props: {
               key={person.id}
               title={calledOf(person.name, person.mobile)}
               meta={copy.added(person.is_lead, listDate(indiaDate(person.added_at), thisYear))}
-              end={person.hears ? copy.optedIn : <Badge tone="attention">{copy.noConsent}</Badge>}
+              end={person.hears ? copy.optedIn : <Badge tone={STATE_TONES.client.no_consent}>{copy.noConsent}</Badge>}
               to={personPath(person.id)}
             />
           ))}

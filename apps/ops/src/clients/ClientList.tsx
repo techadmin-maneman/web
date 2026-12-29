@@ -38,12 +38,12 @@ import { ClientFilters } from "./ClientFilters.tsx";
 import { OwnPatchList } from "./OwnPatchList.tsx";
 import { clientsApi } from "./clients-api.ts";
 import { clientQueryOf, keepClientQuery } from "./clients-asked.ts";
-import { STAGE_TONES } from "../lib/client-states.ts";
 import { filtersOn, ListNarrowing } from "../lib/ListNarrowing.tsx";
 import { ListPages, useListPages } from "../lib/list-pages.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clients.list;
 
@@ -124,7 +124,7 @@ const stageOf = (client: Listed["clients"][number]): string => dotted(clients.st
 function Stage({ client }: { client: Listed["clients"][number] }) {
   return (
     <>
-      <Badge tone={STAGE_TONES[client.stage]}>{clients.stages[client.stage]}</Badge>
+      <Badge tone={STATE_TONES.stage[client.stage]}>{clients.stages[client.stage]}</Badge>
       {client.package !== null && <span className={typeLook("secondary", styles.listPackage)}>{client.package}</span>}
     </>
   );
@@ -142,8 +142,8 @@ function ruleOf(client: Listed["clients"][number], need: Need | undefined, now: 
 
 /** A row's end on a phone: late in the error's red, a task in amber, a next visit muted. */
 function endToneOf(rule: RuleTone | undefined, need: Need | undefined): EndTone {
-  if (rule === "error") return "error";
-  return need === undefined ? "muted" : "attention";
+  if (rule === "error") return STATE_TONES.due.overdue;
+  return need === undefined ? "muted" : STATE_TONES.due.open;
 }
 
 /** On a phone, a row each: their name over where they stand and their city, and what waits for them or when next. */
@@ -229,7 +229,9 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
                 <td className={styles.nextVisit}>{nextVisitOf(client, today)}</td>
                 <td>
                   {need !== undefined && (
-                    <Badge tone={rule === "error" ? "error" : "attention"}>{tasks.groups[need.group]}</Badge>
+                    <Badge tone={rule === "error" ? STATE_TONES.due.overdue : STATE_TONES.due.open}>
+                      {tasks.groups[need.group]}
+                    </Badge>
                   )}
                 </td>
                 <td className={styles.listPaid}>{client.paid === 0 ? <NoValue /> : keptWhole(rupees(client.paid))}</td>

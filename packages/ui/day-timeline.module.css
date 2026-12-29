@@ -85,9 +85,9 @@
     background: var(--ui-accent);
   }
 
-  /* The row of visits nobody is on, pinned at the top: its name in the warning's tone. */
-  .warning .name {
-    color: var(--status-warning);
+  /* The row of visits nobody is on, pinned at the top: its name in the error's tone. */
+  .error .name {
+    color: var(--status-error);
   }
 
   /* The hours' row on the band a table's heads stand on, the corner over the names with it. */
@@ -234,12 +234,12 @@
     --visit-aside: var(--ui-on-strong-soft);
   }
 
-  /* A visit nobody is on: dashed, in the warning's tone. */
+  /* A visit nobody is on: dashed, in the error's tone. */
   .unassigned {
     padding: var(--sp-4) var(--sp-8);
-    outline: var(--hairline) dashed var(--status-warning);
+    outline: var(--hairline) dashed var(--status-error);
     outline-offset: calc(var(--hairline) * -1);
-    color: var(--status-warning);
+    color: var(--status-error);
   }
 
   /* Leave, across the hours it takes: a hatched band, its word held beside the names however far along the day is

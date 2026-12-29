@@ -15,6 +15,7 @@ import { usage as copy } from "../content/usage.ts";
 import { useIsPhone } from "../lib/media.ts";
 import styles from "./usage.module.css";
 import { expectedBy, overBy, overOf, overShare, SortedHead, type Item, type Technician } from "./usage-shares.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** As the table narrows, how many visits goes beneath the technician's name. */
 const VISITS = "third";
@@ -69,7 +70,7 @@ function TechnicianCells({ technician }: { technician: Technician }) {
       <td className={FIGURE}>{roundRupees(technician.expected_value)}</td>
       <td className={FIGURE}>{roundRupees(technician.used_value)}</td>
       <td className={FIGURE}>{copy.overValue(overBy(technician))}</td>
-      <td className={FIGURE}>{technician.flagged ? <Badge tone="warning">{share}</Badge> : share}</td>
+      <td className={FIGURE}>{technician.flagged ? <Badge tone={STATE_TONES.limit.over}>{share}</Badge> : share}</td>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { type Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { holdingOf } from "./holdings.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 export type Consumable = Stock["consumables"][number];
 
@@ -22,11 +23,11 @@ export interface State {
 export function stateOf(stock: Stock, consumable: Consumable, placeId: string): State | null {
   const holding = holdingOf(stock, consumable.code, placeId);
   const quantity = holding?.quantity ?? 0;
-  if (quantity < 0) return { tone: "error", word: copy.belowZero, need: "below" };
+  if (quantity < 0) return { tone: STATE_TONES.stock.below, word: copy.belowZero, need: "below" };
   const place = stock.places.find((each) => each.id === placeId);
   if (consumable.retired || place?.active === false) return null;
-  if (quantity === 0) return { tone: "error", word: copy.out, need: "out" };
-  return holding?.low === true ? { tone: "warning", word: copy.low, need: "low" } : null;
+  if (quantity === 0) return { tone: STATE_TONES.stock.out, word: copy.out, need: "out" };
+  return holding?.low === true ? { tone: STATE_TONES.stock.low, word: copy.low, need: "low" } : null;
 }
 
 export const StateBadge = ({ state }: { state: State | null }) =>

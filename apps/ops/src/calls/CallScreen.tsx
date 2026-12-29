@@ -36,14 +36,16 @@ import { useAgree, useMet, type Held } from "./reviewing.ts";
 import { ScorePanel, type Open } from "./ScorePanel.tsx";
 import scored from "../lib/scored.module.css";
 import styles from "./call-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = calls.page;
 const NONE: readonly CallListed[] = [];
 
 /** `isRead` is a call somebody reviewed, but for one reviewed while it was being read, which still waits here. */
 function badgesOf({ standing }: Call, isRead: boolean): RecordHead["badges"] {
-  if (isRead) return [{ words: copy.badges.reviewed, tone: "done" }];
-  if (standing === "rule_broken" || standing === "low") return [{ words: copy.badges[standing], tone: "error" }];
+  if (isRead) return [{ words: copy.badges.reviewed, tone: STATE_TONES.call.reviewed }];
+  if (standing === "rule_broken" || standing === "low")
+    return [{ words: copy.badges[standing], tone: STATE_TONES.call[standing] }];
   return [];
 }
 

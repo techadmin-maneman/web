@@ -86,8 +86,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    about a label, which is the owner's; where one is not true, set `Status: question` or `stuck`. Do not build what a person would notice and the ticket does not give, a new word on screen
    included: set `Status: question` with today's and the new side by side, and stop. Where the ticket's Open says the
    owner looks first, set `Status: question` with the paths of today's and the new pictures, side by side, and wait
-   for the yes before opening. Open it ready, not as a draft, and only once the three reviewers have passed: it
-   merges itself once CI has passed on that head too, and goes to staging (`CONTRIBUTING.md`, "Mark it ready").
+   for the yes before opening. Open it ready, not as a draft, and before the review, so CI runs beside it: it
+   merges itself once the three reviewers and CI have passed that head, and goes to staging (`CONTRIBUTING.md`, "Mark it ready").
    Never merge it yourself, add the `reviewed` label or take `hold-for-review` off: the labels are the owner's. Once
    the pull request is open, set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same

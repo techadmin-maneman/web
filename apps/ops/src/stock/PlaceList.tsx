@@ -16,6 +16,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { statesOf, type Kept, type Place } from "./kept-stock.ts";
 import { named } from "./StockForm.tsx";
 import styles from "./places-panel.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const INDENT = [undefined, styles.depth1, styles.depth2, styles.depth3];
 
@@ -135,7 +136,7 @@ function phoneRow({ stock, onOpen }: Listed, row: PlaceRow): ViewRow {
       ? {}
       : {
           end: stockWords.standing([{ word: first.state.word, count: first.count }]),
-          endTone: first.state.tone === "error" ? ("error" as const) : ("warning" as const),
+          endTone: STATE_TONES.stock[first.state.need],
         }),
     onClick: () => {
       onOpen(place.id);

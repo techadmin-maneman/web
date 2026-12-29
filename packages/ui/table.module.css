@@ -373,16 +373,12 @@
     }
   }
 
-  .table tbody tr:is(.ruleAttention, .ruleWarning, .ruleError) > :first-child {
+  .table tbody tr:is(.ruleAttention, .ruleError) > :first-child {
     box-shadow: inset var(--rule-strong) 0 0 0 var(--rule);
   }
 
   .ruleAttention {
     --rule: var(--status-attention);
-  }
-
-  .ruleWarning {
-    --rule: var(--status-warning);
   }
 
   .ruleError {

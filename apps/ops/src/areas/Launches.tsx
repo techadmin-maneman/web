@@ -34,6 +34,7 @@ import shared from "./areas.module.css";
 import { areasApi } from "./areas-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = areas.launches;
 
@@ -47,7 +48,8 @@ const FIX_AT: Readonly<Partial<Record<LaunchReadiness["check"], string>>> = {
   gst: "/settings/cities",
 };
 
-const STATE_TONE = { scheduled: "attention", live: "done", cancelled: "neutral" } as const;
+const { on, off, planned } = STATE_TONES.offer;
+const STATE_TONE = { scheduled: planned, live: on, cancelled: off };
 
 /** The checks that stop a launch (src/domain/clients/service-area.ts). */
 const STOPS: ReadonlySet<LaunchReadiness["check"]> = new Set(["technicians", "fitters", "stockroom"]);

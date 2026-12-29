@@ -2,7 +2,7 @@
 // how many wait and when the first is due; it opens Tasks on that kind, where each task's step is.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
@@ -17,6 +17,7 @@ import { kindPath } from "../lib/task-links.ts";
 import { sectionOf } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Group = TaskGroup["group"];
 type Due = keyof typeof taskWords.due;
@@ -32,13 +33,6 @@ function dueOf(first: string, now: Date): Due {
   if (indiaDate(first) === indiaDate(now.toISOString())) return "today";
   return at - now.getTime() < WEEK_MS ? "week" : "later";
 }
-
-const TONES: Readonly<Record<Due, BadgeTone>> = {
-  overdue: "error",
-  today: "attention",
-  week: "neutral",
-  later: "neutral",
-};
 
 interface Kind {
   readonly group: Group;
@@ -66,7 +60,7 @@ function KindRow({ kind, now }: { readonly kind: Kind; readonly now: Date }) {
       end={
         <span className={styles.kindEnd}>
           <span className={styles.kindCount}>{quantity(kind.count)}</span>
-          <Badge tone={TONES[due]}>{taskWords.due[due]}</Badge>
+          <Badge tone={STATE_TONES.due[due]}>{taskWords.due[due]}</Badge>
         </span>
       }
       to={kindPath(kind.group)}

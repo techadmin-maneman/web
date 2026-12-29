@@ -50,6 +50,7 @@ import { ledgerApi, type Ledger } from "./ledger-api.ts";
 import { PaymentDrawer } from "./PaymentDrawer.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { WaitingAction } from "../lib/PanelWaits.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Payment = Ledger["payments"][number];
 type Link = Ledger["unpaid_links"][number];
@@ -141,14 +142,8 @@ const METHOD = 4;
 /** The Status column, a state in its tone, and In the books, the reason Books does not have it yet in its own. */
 const STATUS = 7;
 const BOOKS = 8;
-
-const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
-  authorized: "attention",
-  captured: "done",
-  failed: "error",
-  refunded: "neutral",
-  partially_refunded: "neutral",
-};
+/** The API gives a state as words, so one it adds is grey until the map has it. */
+const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = STATE_TONES.payment;
 
 /** A cell as the table shows it: a state as a badge, a gap as NoValue, the rest as the CSV words it. */
 function shown(row: Payment, at: number, words: string): ReactNode {
@@ -157,7 +152,7 @@ function shown(row: Payment, at: number, words: string): ReactNode {
   if (at === STATUS && onItsWay(row) > 0) {
     return (
       <>
-        <Badge tone="attention">{words}</Badge>
+        <Badge tone={STATE_TONES.refund.created}>{words}</Badge>
         <CellDetail>{rupees(onItsWay(row))}</CellDetail>
       </>
     );

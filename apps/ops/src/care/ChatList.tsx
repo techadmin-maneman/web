@@ -19,6 +19,7 @@ import { isByAccount, nameIn } from "../lib/chat-called.ts";
 import { InstagramMark } from "./chat-names.tsx";
 import { isOnTheirOwn, SecondNumber } from "./SecondNumber.tsx";
 import styles from "./messages-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** Who the chat is with, as the list names them: the client, one of our technicians, or, with no name, the number. */
 const nameOf = (conversation: Conversation): string =>
@@ -69,13 +70,14 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
                 <InstagramMark chat={conversation} />
               </span>
             )}
-            <SecondNumber chat={conversation} /> {priority !== null && <Badge tone="error">{copy.why[priority]}</Badge>}
+            <SecondNumber chat={conversation} />{" "}
+            {priority !== null && <Badge tone={STATE_TONES.chat.first}>{copy.why[priority]}</Badge>}
           </span>
         )
       }
       meta={<span className={styles.said}>{lineOf(conversation)}</span>}
       end={endOf(conversation, now)}
-      endTone={rule === "error" ? "error" : "muted"}
+      endTone={rule === "error" ? STATE_TONES.due.overdue : "muted"}
       rule={rule}
       current={open}
       onClick={() => {

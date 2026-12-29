@@ -19,6 +19,7 @@ import { countOf } from "./homes.ts";
 import { useReadState, type Read } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** Since when the chat has waited on us; one that has not waited, from its last message. */
 const waitedSince = (chat: Conversation): string => chat.waiting_since ?? chat.last_message_at;
@@ -43,7 +44,7 @@ function waiting(chats: readonly Conversation[]): AsideRow[] {
         title: nameIn(chat),
         ...(chat.last_line === null ? {} : { meta: chat.last_line }),
         ...(overdue && chat.reply_by !== null
-          ? { state: { words: care.overdue(clockOf(chat.reply_by)), tone: "error" as const } }
+          ? { state: { words: care.overdue(clockOf(chat.reply_by)), tone: STATE_TONES.due.overdue } }
           : {}),
         to: messages,
       };
@@ -59,7 +60,7 @@ function numberFigures(read: Read<CareNumbers>): readonly [Shown, Shown] {
   }
   const median = numbers.replies.median_minutes;
   return [
-    { label: care.overdueNow, value: numbers.backlog.overdue, tone: "error", page: "messages" },
+    { label: care.overdueNow, value: numbers.backlog.overdue, tone: STATE_TONES.due.overdue, page: "messages" },
     {
       label: copy.care.median,
       value: median === null ? <NoValue /> : copy.care.minutes(median),
@@ -89,7 +90,7 @@ export function CareHome({ board, needs }: { readonly board: Tasks; readonly nee
     {
       label: copy.tiles.chats,
       value: toAnswer,
-      tone: "attention",
+      tone: STATE_TONES.chat.waits_reply,
       note: oldestNote(oldest, chatsRead.pending),
       page: "messages",
     },
@@ -98,7 +99,7 @@ export function CareHome({ board, needs }: { readonly board: Tasks; readonly nee
     {
       label: taskWords.groups.remedy_approval,
       value: countOf(board, "remedy_approval"),
-      tone: "attention",
+      tone: STATE_TONES.remedy.awaiting,
       page: "tasks",
     },
   ];

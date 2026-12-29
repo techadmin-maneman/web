@@ -24,6 +24,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { NoValue } from "@maneman/ui/NoValue";
 import { seesEveryPlace } from "./Recall.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 export type Rates = Success<paths["/api/quality/failures"]["get"]>;
 type Way = "code" | "lot" | "supplier" | "technician" | "reason";
@@ -123,7 +124,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
             title: codeWhole(dotsKept(keptWhole(group.name))),
             meta: copy.failedOf(group.failed, group.fitted),
             end: rateOf(group.rate_percent),
-            endTone: isAbove(group) ? "warning" : "plain",
+            endTone: isAbove(group) ? STATE_TONES.limit.over : "plain",
             endFigure: true,
           })}
         />
@@ -148,7 +149,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
               <td className={FIGURE}>{group.failed}</td>
               <td className={FIGURE}>
                 {isAbove(group) ? (
-                  <Badge tone="warning">{rateOf(group.rate_percent)}</Badge>
+                  <Badge tone={STATE_TONES.limit.over}>{rateOf(group.rate_percent)}</Badge>
                 ) : (
                   rateOf(group.rate_percent)
                 )}

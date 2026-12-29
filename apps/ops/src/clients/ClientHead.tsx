@@ -18,12 +18,13 @@ import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf, markOf } from "../lib/called.ts";
-import { STAGE_TONES, stageWords } from "../lib/client-states.ts";
+import { stageWords } from "../lib/client-states.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
 import type { Booking } from "./BookOne.tsx";
 import { LogCall } from "./LogCall.tsx";
 import styles from "./client-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /**
  * The day they first booked, or, until they do, the day they became a lead: their record's first, where nothing else
@@ -52,11 +53,13 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
     under: record.is_lead ? "leads" : "clients",
     badges: [
       record.not_a_client
-        ? { words: clients.notAClient, tone: "neutral" as const }
-        : { words: stageWords(record), tone: STAGE_TONES[record.stage] },
-      ...(wearsTheirs(record) ? [{ words: clients.ownHairPatch, tone: "neutral" as const }] : []),
-      ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
-      ...(record.number_checked ? [] : [{ words: clients.head.numberUnchecked, tone: "warning" as const }]),
+        ? { words: clients.notAClient, tone: STATE_TONES.client.not_a_client }
+        : { words: stageWords(record), tone: STATE_TONES.stage[record.stage] },
+      ...(wearsTheirs(record) ? [{ words: clients.ownHairPatch, tone: STATE_TONES.client.own_patch }] : []),
+      ...(late ? [{ words: clients.head.replacementLate, tone: STATE_TONES.client.replacement_late }] : []),
+      ...(record.number_checked
+        ? []
+        : [{ words: clients.head.numberUnchecked, tone: STATE_TONES.client.number_unchecked }]),
     ],
     facts: [
       // The number, or that there is none, stands for a name they have not given, so it is not said twice.

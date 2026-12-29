@@ -138,6 +138,7 @@ export const technicians = {
       not_permitted: NOT_PERMITTED,
       invalid_request: "The end must be after the start.",
       no_days: "Pick at least one day.",
+      place: "Pick a place.",
       ends: "The end must be after the start.",
       reach: "Enter 1–60 km, or leave it empty.",
       not_found: changed("No longer exists."),

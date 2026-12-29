@@ -1,8 +1,10 @@
 // The page group's tiles, badges, steps and marks (./page.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Badge, type BadgeTone } from "../Badge.tsx";
-import { badgeLook, Caps } from "../Caps.tsx";
+import type { ReactElement } from "react";
+import { Badge, type BadgeTone, StateWords } from "../Badge.tsx";
+import { Dot } from "../Dot.tsx";
+import { Caps } from "../Caps.tsx";
 import { Initials, LeadMark } from "../Initials.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NamedSteps, ProgressLine, StepProgress, stepStates } from "../Progress.tsx";
@@ -11,11 +13,11 @@ import { StepMark } from "../StepMark.tsx";
 import { Tile, TileLink } from "../Tile.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, focused, over, reached, shown, type Sample } from "./sample.tsx";
+import { EVERY_GROUND, focused, over, pressed, reached, shown, type Sample } from "./sample.tsx";
 import { DAYS, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 const here = "#library";
-const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "warning", "error"];
+const TONES: readonly BadgeTone[] = ["neutral", "done", "attention", "error"];
 
 type Figure = (typeof FRAME.tiles)[number];
 
@@ -34,13 +36,30 @@ const strip = (tiles: readonly Figure[]) => (
   </StatTiles>
 );
 
+/** A dot is only ever beside its word. */
+const dotted = (dot: ReactElement, words: string) => (
+  <span>
+    {dot} {words}
+  </span>
+);
+
 const tile = () => strip(FRAME.tiles.slice(0, 1));
 
 export const marks: readonly Sample[] = [
   ...shown("StatTile", [
     ...FRAME.tiles.map((each) => [each.label, () => strip([each])] as const),
     over(tile),
+    pressed(tile),
     reached(tile),
+    [
+      STATES.waiting,
+      () => (
+        <StatTiles>
+          <StatTile label={LISTS.payments} value={null} />
+        </StatTiles>
+      ),
+    ],
+    ["Opens nothing", () => <StatTile label={LISTS.payments} value={14} />],
     [
       STATES.empty,
       () => (
@@ -50,7 +69,19 @@ export const marks: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("StatTiles", [[STATES.rest, () => strip(FRAME.tiles)]]),
+  ...shown("StatTiles", [
+    [STATES.rest, () => strip(FRAME.tiles)],
+    [
+      STATES.small,
+      () => (
+        <StatTiles size="small">
+          {FRAME.tiles.map(({ label, value }) => (
+            <StatTile key={label} size="small" label={label} value={value} />
+          ))}
+        </StatTiles>
+      ),
+    ],
+  ]),
   ...shown(
     "Tile",
     focused(() => <Tile>{DAYS.service}</Tile>),
@@ -59,22 +90,20 @@ export const marks: readonly Sample[] = [
   ...shown("Badge", [
     ...TONES.map((tone) => [FRAME.badges[tone], () => <Badge tone={tone}>{FRAME.badges[tone]}</Badge>] as const),
     [STATES.long, () => <Badge>{LONG_NAME}</Badge>],
+    ["Small", () => <Badge small>{FRAME.badges.neutral}</Badge>],
   ]),
-  ...shown(
-    "Caps",
-    [
-      [
-        STATES.rest,
-        (ground) => (
-          <div className={styles.row}>
-            <Caps>{FRAME.caps}</Caps>
-            <span className={badgeLook(ground === "ink" ? "onInk" : "brass")}>{FRAME.badges.done}</span>
-          </div>
-        ),
-      ],
-    ],
-    EVERY_GROUND,
-  ),
+  ...shown("StateWords", [
+    ["Waiting", () => <StateWords tone="waiting">{FRAME.badges.attention}</StateWords>],
+    ["Good", () => <StateWords tone="good">{FRAME.badges.done}</StateWords>],
+    ["Needs you", () => <StateWords tone="needs">{FRAME.badges.error}</StateWords>],
+  ]),
+  ...shown("Dot", [
+    ...TONES.map((tone) => [FRAME.badges[tone], () => dotted(<Dot tone={tone} />, FRAME.badges[tone])] as const),
+    ["First fit", () => dotted(<Dot kind="fit" />, "First fit")],
+    ["Service", () => dotted(<Dot kind="service" />, DAYS.service)],
+    ["Demo", () => dotted(<Dot kind="consultation" />, "Demo")],
+  ]),
+  ...shown("Caps", [[STATES.rest, () => <Caps>{FRAME.caps}</Caps>]], EVERY_GROUND),
   ...shown("Initials", [
     [STATES.rest, () => <Initials name={PEOPLE.rohan} />],
     [STATES.small, () => <Initials small name={PEOPLE.rohan} />],

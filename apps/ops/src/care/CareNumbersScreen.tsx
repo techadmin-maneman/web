@@ -23,6 +23,7 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { NoValue } from "@maneman/ui/NoValue";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = care.numbers;
 const PERIODS: readonly CarePeriod[] = ["7", "30", "90"];
@@ -42,7 +43,7 @@ function Figures({ numbers }: { numbers: CareNumbers }) {
       <StatTile label={copy.withinTarget} value={shareOf(numbers.replies.within_target)} />
       <StatTile label={copy.sameDay} value={shareOf(numbers.same_day)} />
       <StatTile label={copy.waitingOnUs} value={numbers.backlog.waiting_on_us} />
-      <StatTile label={copy.overdue} value={overdue} tone={overdue > 0 ? "error" : "plain"} />
+      <StatTile label={copy.overdue} value={overdue} tone={overdue > 0 ? STATE_TONES.due.overdue : "plain"} />
       <StatTile label={copy.waitingOnClient} value={numbers.backlog.waiting_on_client} />
     </StatTiles>
   );

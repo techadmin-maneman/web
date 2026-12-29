@@ -3,7 +3,7 @@
 // in at moves after a warning. A visit ahead can be cancelled here, and one whose time has come closed by hand.
 
 import { VERBS } from "@maneman/brand/action-icons";
-import { badgeLook } from "@maneman/ui/Caps";
+import { Badge } from "@maneman/ui/Badge";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
@@ -23,6 +23,7 @@ import { firstNameOf } from "@rules/lib/names.ts";
 import { VisitStory } from "./VisitStory.tsx";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** Each action is null when the person's access does not let them take it. */
 interface Props {
@@ -184,7 +185,11 @@ export function BlockDrawer(props: Props) {
         timeOf(job),
         block.draft ? copy.draft(job.technician.name) : job.technician.name,
       )}
-      aside={<span className={badgeLook("brass", styles.badge)}>{copy.badges[block.badge]}</span>}
+      aside={
+        <Badge tone={STATE_TONES.pays[block.badge]} className={styles.badge}>
+          {copy.badges[block.badge]}
+        </Badge>
+      }
       onClose={onClose}
       foot={<Foot {...props} />}
     >

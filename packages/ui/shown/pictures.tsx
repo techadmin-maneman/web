@@ -160,7 +160,7 @@ const board = (id: string) => (
           head: PICTURES.nobody,
           mark: <Icon d={ACTION_ICONS.triangleExclamationPoint} size="sm" />,
           meta: PICTURES.oneJob,
-          tone: "warning",
+          tone: "error",
           cells: [
             { key: "before", span: 6, look: "idle" },
             {

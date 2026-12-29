@@ -6,7 +6,6 @@ import { AddForm } from "../AddForm.tsx";
 import { DescriptionLine, DescriptionList, Fact } from "../DescriptionList.tsx";
 import { EditableRow } from "../EditableRow.tsx";
 import { TextField, TextInput } from "../Field.tsx";
-import { FigureGrid } from "../FigureGrid.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { ReadLines, ReadRow } from "../RecordRows.tsx";
 import { SettingPairs, ValueRow } from "../ValueRow.tsx";
@@ -77,16 +76,7 @@ export const adding = (wrong: boolean) => (
 );
 
 /** The facts, figures and rows a panel holds, and the form a drawer does. */
-const IN_PANELS = [
-  "DescriptionList",
-  "FigureGrid",
-  "EditableRow",
-  "ValueRow",
-  "ReadRow",
-  "SettingPairs",
-  "ReadLines",
-  "AddForm",
-];
+const IN_PANELS = ["DescriptionList", "EditableRow", "ValueRow", "ReadRow", "SettingPairs", "ReadLines", "AddForm"];
 
 export const facts: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("DescriptionList", [
@@ -116,7 +106,6 @@ export const facts: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("FigureGrid", [[STATES.rest, () => <FigureGrid figures={FACTS.figures} />]]),
   ...shown("EditableRow", [
     ...touched(() => price(false)),
     [

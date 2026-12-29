@@ -1,22 +1,12 @@
 // How a lead reads, on the Leads page and on their own: when they were last in touch, when they are contacted next, and
 // where they came from. Where they stand is in ../lib/lead-standing.ts, which Cohorts shares.
 
-import type { BadgeTone } from "@maneman/ui/Badge";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { addDays, clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { leads as copy } from "../content/leads.ts";
 import type { Lead } from "./leads-api.ts";
-
-export const STEP_TONES: Readonly<Record<Lead["step"], BadgeTone>> = {
-  new: "attention",
-  trying: "attention",
-  talking: "neutral",
-  booked: "done",
-  deciding: "neutral",
-  lost: "neutral",
-};
 
 /** "Today", "Yesterday", "Tomorrow" or the day itself. */
 function dayTold(day: string, today: string): string {

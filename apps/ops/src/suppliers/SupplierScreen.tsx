@@ -6,11 +6,12 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { VERBS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FigureGrid } from "@maneman/ui/FigureGrid";
 import { Stack } from "@maneman/ui/Layout";
+import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { PageTitle } from "@maneman/ui/PageHeader";
 import { Panel } from "@maneman/ui/Panel";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
 import { Toast } from "@maneman/ui/Toast";
@@ -40,6 +41,7 @@ import { SupplierItems } from "./SupplierItems.tsx";
 import { SupplierRecord } from "./SupplierRecord.tsx";
 import { suppliersApi, type Supplier, type Suppliers } from "./suppliers-api.ts";
 import styles from "./supplier-screen.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = settings.suppliers;
 type Scores = Success<paths["/api/supplier-scorecard"]["get"]>;
@@ -52,7 +54,9 @@ const loadScores = () => purchasingApi.scorecard();
 function headOf(supplier: Supplier): RecordHead {
   return {
     badges: [
-      supplier.retired_at === null ? { words: copy.active, tone: "done" } : { words: copy.retired, tone: "neutral" },
+      supplier.retired_at === null
+        ? { words: copy.active, tone: STATE_TONES.offer.on }
+        : { words: copy.retired, tone: STATE_TONES.offer.off },
     ],
     facts: [
       copy.countryCurrency(countryName(supplier.country), supplier.currency),
@@ -124,7 +128,11 @@ function Glance({ score }: { score: Score | undefined }) {
   ];
   return (
     <Panel titleId="supplier-glance" title={clients.glance.title}>
-      <FigureGrid figures={figures} />
+      <StatTiles size="small">
+        {figures.map(({ label, value }) => (
+          <StatTile key={label} size="small" label={label} value={value ?? <NoValue />} />
+        ))}
+      </StatTiles>
       <Note>{po.scorecard.note}</Note>
     </Panel>
   );
