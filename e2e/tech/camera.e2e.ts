@@ -79,8 +79,8 @@ test("takes each angle with the round shutter beside Retake, over the head-shape
 
   // The shutter is the one round control, in the dock at the foot.
   const key = await shutter.boundingBox();
-  expect(key?.height).toBe(72);
-  expect(key?.width).toBe(72);
+  expect(key?.height).toBe(76);
+  expect(key?.width).toBe(76);
   await expect(page.getByRole("button", { name: techCopy.capture.retake })).toBeDisabled();
   await expect(page.getByRole("button", { name: techCopy.capture.finish })).toHaveCount(0);
   // The head's outline, the hairline and the corners, drawn over the camera and not read out.

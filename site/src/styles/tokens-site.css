@@ -24,6 +24,9 @@
   --site-text-muted: var(--ink-500);
   --site-on-navy: var(--white);
   --site-on-navy-muted: var(--mist-300);
+  /* How far along /book and the try-on are: a thinner line than the apps', on the tint. */
+  --progress-line: var(--focus-offset-wide);
+  --progress-todo: var(--ui-tint);
   --site-scrim: var(--ink-night); /* the film's ground, under its overlays */
 
   /* ---- Type ------------------------------------------------------------------------------ */

@@ -1,5 +1,5 @@
 // What the technician's step tests share (steps*.e2e.ts): a time some minutes ago, a job started through to a step, the
-// writes it sent, the checklist's lines and what is drawn in gold.
+// writes it sent, the checklist's lines and how the step bar is drawn.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import { capture, steps as stepWords, visit } from "../../apps/tech/src/content.ts";
@@ -52,15 +52,18 @@ export async function wearsNone(page: Page): Promise<object> {
   return { current_patch: { kind: "none", brand: null, fitted_month: null, last_service_date: null } };
 }
 
-/** How many things are marked in brass, the one mark a screen of the new look has: the step under way in the bar. */
-export const brassMarks = (page: Page) =>
-  page.evaluate(
+/** The step under way is the bar's one segment in that state, in the titles' navy, and nothing on the screen is brass. */
+export async function marksTheStepInNavy(page: Page): Promise<void> {
+  await expect(page.locator('[data-state="current"]')).toHaveCSS("background-color", "rgb(22, 35, 58)");
+  const brass = await page.evaluate(
     () =>
       [...document.querySelectorAll("body *")].filter((element) => {
         const style = getComputedStyle(element);
         return [style.color, style.backgroundColor, style.borderLeftColor].includes("rgb(185, 139, 69)");
       }).length,
   );
+  expect(brass).toBe(0);
+}
 
 /** A hair system in the technician's kit, held under the one label given: what a fit goes on with. */
 export const holding = (product: string, label: string): Fake["kitHairSystems"] => [

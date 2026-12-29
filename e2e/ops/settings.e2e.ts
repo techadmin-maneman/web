@@ -85,13 +85,14 @@ test("says what photos and referral cards hold, and the database, under The cons
   await open(page, "/settings/console", { "GET /api/storage": storage });
   const theConsole = page.getByRole("region", { name: settingsCopy.rules.groups.console, exact: true });
   // Each a meter, as the redesign draws them: the store, what it holds of what it may, and a line filled that far.
+  const LINE = '[style*="--local-at"]';
   const meter = (store: string) =>
     theConsole
       .getByText(store, { exact: true })
       .locator("..")
-      .filter({ has: page.locator("progress") });
+      .filter({ has: page.locator(LINE) });
   await expect(meter(settingsCopy.stores.photos)).toContainText("1.2 GB of 4 GB");
-  await expect(meter(settingsCopy.stores.photos).locator("progress")).toHaveAttribute("value", "0.31");
+  await expect(meter(settingsCopy.stores.photos).locator(LINE)).toHaveAttribute("style", /--local-at: 31%/);
   await expect(meter(settingsCopy.stores.database)).toContainText("212 MB of 10 GB");
 
   await open(page, "/settings/closed-days", { "GET /api/storage": storage });

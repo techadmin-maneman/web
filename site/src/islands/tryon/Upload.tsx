@@ -7,7 +7,7 @@ import { ConsentLine } from "@maneman/ui/ConsentLine";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
-import { PhotoCapture } from "@maneman/ui/PhotoCapture";
+import { PhotoCapture, type Take } from "@maneman/ui/PhotoCapture";
 import { lightOf } from "@maneman/web-kit/small-jpeg";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { notices, tryOn, tryOnTeaser } from "../../content/site.ts";
@@ -56,6 +56,11 @@ async function noteFor(photo: Blob): Promise<string | null> {
     return null;
   }
 }
+
+/** The one photo there is to take: the face, held in the outline. */
+const FACE: readonly Take[] = [
+  { key: "face", label: tryOn.upload.capture.title, prompt: tryOn.upload.capture.hint, guide: "head" },
+];
 
 /** What using the photo agrees to: the photo notice's one line. */
 function PhotoAgreement() {
@@ -244,9 +249,21 @@ export function Upload(props: TeaserProps & { onChoose: (file: File) => void }) 
       <FileInput ref={phoneCamera} accept="image/*" capture="user" hidden onChange={chosen("phone")} />
       {taking !== null && (
         <PhotoCapture
-          still={looking?.url ?? null}
-          note={looking?.note ?? null}
-          agreement={<PhotoAgreement />}
+          takes={FACE}
+          looking={
+            looking && {
+              src: looking.url,
+              alt: capture.still,
+              check: capture.check,
+              note: looking.note,
+              agreement: <PhotoAgreement />,
+              use: capture.use,
+              onUse: () => {
+                setTaking(null);
+                props.onChoose(looking.file);
+              },
+            }
+          }
           words={{ ...capture, again: looking?.from === "files" ? capture.another : capture.retake }}
           onTaken={(photo) => {
             look("camera", new File([photo], "camera.jpg", { type: "image/jpeg" }));
@@ -254,11 +271,6 @@ export function Upload(props: TeaserProps & { onChoose: (file: File) => void }) 
           onRefused={() => {
             setTaking(null);
             setBlocked(true);
-          }}
-          onUse={() => {
-            if (looking === null) return;
-            setTaking(null);
-            props.onChoose(looking.file);
           }}
           onAgain={again}
           onClose={() => {

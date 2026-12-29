@@ -6,7 +6,7 @@ import { states } from "../words.ts";
 
 export const LIBRARY = { title: "The library", open: "Open it", icons: "Every icon" } as const;
 
-/** The twelve groups, in the page's order. */
+/** The thirteen groups, in the page's order. */
 export const GROUPS = {
   buttons: "Buttons and links",
   sheets: "Sheets, drawers, menus",
@@ -19,6 +19,7 @@ export const GROUPS = {
   tables: "Tables",
   facts: "Facts and the edit step",
   page: "Page parts",
+  marks: "Figures, badges and steps",
   pictures: "Pictures, charts, visits",
 } as const;
 

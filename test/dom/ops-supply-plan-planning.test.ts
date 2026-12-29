@@ -152,7 +152,8 @@ describe("the forecast and the events calendar", () => {
     expect(forecast?.textContent).not.toContain("+0%");
     expect(forecast?.textContent).toContain("Gel");
     // Half a bar for a period 50% off: a full one stands for 100%, not for the furthest off.
-    expect(forecast?.querySelector("figure rect")?.getAttribute("width")).toBe("50");
+    const bar = forecast?.querySelector<HTMLElement>('figure [aria-hidden="true"] > span');
+    expect(bar?.style.getPropertyValue("--local-share")).toBe("50%");
     act(() => {
       button("Solvent")?.click();
     });

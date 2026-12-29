@@ -320,6 +320,20 @@ const inLayer = once((sheet = "") => readFileSync(sheet, "utf8").includes("@laye
 
 const elementOf = (attribute: ts.JsxAttribute | ts.JsxSpreadAttribute) => attribute.parent.parent.tagName.getText();
 
+/** What an element is given: a prop by name, or each of an object spread on it, as a button's `{...look}` is. */
+function givenBy(node: ts.Node): { readonly name: string; readonly value: ts.Expression }[] {
+  if (ts.isJsxAttribute(node)) {
+    const value = node.initializer as ts.Expression | undefined;
+    return value === undefined ? [] : [{ name: node.name.getText(), value }];
+  }
+  if (!ts.isJsxSpreadAttribute(node) || !ts.isIdentifier(node.expression)) return [];
+  const spread = setTo(node.expression);
+  if (spread === undefined || !ts.isObjectLiteralExpression(spread)) return [];
+  return spread.properties
+    .filter(ts.isPropertyAssignment)
+    .map(({ name, initializer }) => ({ name: name.getText(), value: initializer }));
+}
+
 /**
  * Every class a part puts beside the one handed to it as this prop, the parts it hands that on to among them: a set for
  * each element it can land on, as a row at rest and the same row opened are two.
@@ -340,10 +354,11 @@ function besideHanded(part: string, prop: string, file: string, seen: ReadonlySe
   };
   const visit = (node: ts.Node): void => {
     if (ts.isJsxSpreadAttribute(node) && spreads(drawn, node, prop)) handOn(elementOf(node), prop, []);
-    if (ts.isJsxAttribute(node) && node.initializer !== undefined && holds(node.initializer, prop)) {
-      const own = classesIn(node.initializer, file).filter((worn) => !forNone(worn, prop));
-      handOn(elementOf(node), node.name.getText(), own);
-    }
+    for (const { name, value } of givenBy(node))
+      if (holds(value, prop)) {
+        const own = classesIn(value, file).filter((worn) => !forNone(worn, prop));
+        handOn(elementOf(node as ts.JsxAttribute | ts.JsxSpreadAttribute), name, own);
+      }
     ts.forEachChild(node, visit);
   };
   visit(drawn);

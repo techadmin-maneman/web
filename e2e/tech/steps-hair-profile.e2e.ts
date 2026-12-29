@@ -9,7 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { ANSWERS, JOB_ID, ROHITS_PROFILE, todayInIndia, type HairProfile } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { deviceRecordOnPhone, queuedOnPhone } from "./on-phone.ts";
-import { startedThrough, writesTo, brassMarks } from "./steps-fixtures.ts";
+import { marksTheStepInNavy, startedThrough, writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
 import { FIRST_BIRTH_YEAR, lastBirthYear } from "../../src/policy/birth-year.ts";
@@ -106,7 +106,7 @@ test.describe("the client’s hair profile", () => {
     await page.getByRole("radio", { name: techCopy.profile.densities["120"] }).click();
     await page.getByRole("radio", { name: "Mane Man Natural" }).click();
     await page.getByRole("radio", { name: techCopy.profile.attachments.tape, exact: true }).click();
-    expect(await brassMarks(page)).toBe(1);
+    await marksTheStepInNavy(page);
     expect(await axeViolations(page)).toEqual([]);
     await next(page).click();
 

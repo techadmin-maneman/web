@@ -70,7 +70,10 @@ it("draws no screen in a colour of the palette, only in roles", () => {
 });
 
 /** Looks a part's own class wears beside another that has its corner, and the drive's swatch, too small for one. */
-const WORN_WITH_A_CORNER = new Set(["day-timeline.module.css .swatch.drive"]);
+const WORN_WITH_A_CORNER = new Set([
+  "day-timeline.module.css .swatch.drive",
+  ...[".done", ".now", ".todo", ".fix"].map((state) => `step-mark.module.css ${state}`),
+]);
 
 it("rounds every shared part with an edge all round it", () => {
   const classes = (selector: string) => selector.match(/\.[\w-]+/g) ?? [];

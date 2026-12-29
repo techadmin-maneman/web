@@ -4,11 +4,17 @@
 @layer base, ui;
 
 @layer ui {
-  /* Its ground and its colour weigh nothing, so a screen's own, as over a photograph, win whichever file comes first. A
-     screen outside the shared parts names its ground, so the press still shows over it. */
+  /* Its place, its ground and its colour weigh nothing, so a screen's own, as over a photograph or at a calendar's
+     corner, win whichever file comes first. A screen outside the shared parts names its ground, so the press still
+     shows over it. */
   :where(.iconButton) {
+    position: relative;
     background: var(--icon-button-ground);
     color: inherit;
+  }
+
+  :where(.edged) {
+    color: var(--ui-text);
   }
 
   .iconButton {
@@ -16,7 +22,6 @@
 
     --icon-button-size: var(--icon-button-md);
 
-    position: relative;
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -75,7 +80,6 @@
   .edged {
     border: var(--hairline) solid var(--ui-line-control);
     border-radius: var(--radius-control);
-    color: var(--ui-text);
   }
 
   /* How many wait, over its top right corner. */

@@ -148,14 +148,9 @@
   /* A person's initials: a circle on the pressed grey. */
   --initials-ground: var(--ui-pressed);
   --initials-text: var(--ui-title);
-  /* A client's way from lead to active: steps 4 px high with round ends, each reached in the brass, their names in
-     12 px. */
+  /* A client's way from lead to active: steps 4 px high with round ends, their names in 12 px. */
   --progress-line: var(--sp-4);
-  --progress-done: var(--ui-accent);
-  --progress-todo: var(--ui-line);
-  /* A meter: 6 px, its ends rounded, on the shade, amber where it is behind. */
-  --meter-height: calc(var(--sp-4) + var(--sp-2));
-  --meter-track: var(--ui-shade);
+  /* A meter, amber where it is behind. */
   --meter-accent: var(--status-warning);
   --visit-replacement-ground: var(--status-warning-wash);
   /* The frame: navy in both themes, a count in a pill of its own, red where some of it is late. */

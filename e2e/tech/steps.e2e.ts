@@ -8,7 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { dayAfter, JOB_ID, jobsToday, ONE_VISIT_CHECKLIST, ROHITS_PIECE, todayInIndia } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { atTheDoor, deviceRecordOnPhone, heldOnPhone, pageScrolls, queuedOnPhone, recordOnPhone } from "./on-phone.ts";
-import { holding, startedThrough, writesTo, brassMarks, throughTheTasks } from "./steps-fixtures.ts";
+import { holding, marksTheStepInNavy, startedThrough, writesTo, throughTheTasks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
 
@@ -238,22 +238,21 @@ test("steps a measure by five and takes a typed count, landing back on the fives
     });
 });
 
-// The brief: "brass-500, the one highlight per screen". On a step it is the step under way, in the bar.
-test("marks only the step under way in brass", async ({ page }) => {
+test("marks the step under way in navy, and nothing in brass", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos");
   await page.goto(`/jobs/${JOB_ID}/checklist`);
   await expect(page.getByText(techCopy.visit.task(1, 3))).toBeVisible();
   await throughTheTasks(page);
   await expect(stepAction(page)).toBeEnabled();
-  expect(await brassMarks(page)).toBe(1);
+  await marksTheStepInNavy(page);
   expect(await axeViolations(page)).toEqual([]);
 
   startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: techCopy.steps.outcome.partial, exact: true }).click();
   await page.getByRole("button", { name: "Client stopped it partway" }).click();
-  expect(await brassMarks(page)).toBe(1);
+  await marksTheStepInNavy(page);
   expect(await axeViolations(page)).toEqual([]);
 });
 

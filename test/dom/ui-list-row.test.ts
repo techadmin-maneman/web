@@ -68,6 +68,15 @@ describe("a list's row", () => {
     expect(row({ onClick: () => undefined, current: true })).toContain('aria-current="true"');
   });
 
+  it("says the step a list is at, and draws its row as any other", () => {
+    for (const way of [{ to: "/tasks" }, { onClick: () => undefined }]) {
+      const at = row({ ...way, current: "step" });
+      expect(at).toContain('aria-current="true"');
+      expect(classOf(at)).toBe(classOf(row(way)));
+      expect(classOf(at)).not.toBe(classOf(row({ ...way, current: true })));
+    }
+  });
+
   it("reads as what it is, who it is about, and its one figure", () => {
     const markup = row({ end: "Today", onClick: () => undefined });
     expect(
