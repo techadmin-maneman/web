@@ -224,6 +224,9 @@
 
   /* Within the icon, clear of what stands beside it and of the screen's edge. */
   .panel > .iconSummary:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
     outline-offset: var(--focus-inset);
   }
 }
