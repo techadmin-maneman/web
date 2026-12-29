@@ -35,7 +35,7 @@ const openAreas = (page: Page, off: string[], extra: Answers = {}) =>
   open(page, "/settings/areas", { "GET /api/service-area": json(areaWith(off)), ...extra });
 
 /** Gurgaon's tab: Delhi's opens first. */
-const gurgaon = (page: Page) => page.getByRole("button", { name: /^Gurgaon · / }).click();
+const gurgaon = (page: Page) => page.getByRole("tab", { name: /^Gurgaon · / }).click();
 
 /** Serves a pincode from its row's drawer. */
 async function serve(page: Page, pincode: string) {
