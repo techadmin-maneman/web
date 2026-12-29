@@ -407,7 +407,7 @@ describe("the tasks done", () => {
     const written = async () => (await doneFor(everyone(), `${WEEK}&group=staff_task_operations`)).tasks;
 
     expect(await written()).toMatchObject([{ person: rohit, detail: "Bring the walnut swatches" }]);
-    await env.DB.batch(await personalDataStatements(env.DB, ROHIT, NOW.toISOString()));
+    await env.DB.batch(personalDataStatements(env.DB, ROHIT, NOW.toISOString()));
     expect(JSON.stringify(await written())).not.toContain("walnut");
   });
 

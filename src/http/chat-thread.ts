@@ -27,4 +27,8 @@ export const changeOf = (c: Context<AppEnv>, conversationId: string) => ({
 
 /** The thread as it now stands; null for one we do not have. */
 export const threadNow = async (c: Context<AppEnv>, id: string): Promise<Thread | null> =>
-  conversationThread(c.env.DB, c.env.BACKUPS, id, await inboxContext(c));
+  conversationThread(c.env.DB, c.env.BACKUPS, id, {
+    ...(await inboxContext(c)),
+    now: c.var.deps.now(),
+    lapseDays: (await opsInputs(c)).taskLapseDays,
+  });

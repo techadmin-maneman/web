@@ -255,6 +255,38 @@ describe("alertOnce", () => {
     expect(told).toEqual(["Call them."]);
   });
 
+  it.each([
+    ["marks it told once a slow sighting lands, and tells it no second time", true, NOW.toISOString(), 1],
+    ["leaves a slow sighting untold where the chat did not take it", false, null, 2],
+  ])("%s", async (what, isTaken, toldAt, times) => {
+    // Kept at once, and answered only after its two seconds are over.
+    const answersLate = (statement: D1PreparedStatement) => ({
+      first: async () => {
+        const row = await statement.first();
+        await new Promise((resolve) => setTimeout(resolve, 2300));
+        return row;
+      },
+    });
+    const slow = {
+      prepare: (sql: string) =>
+        sql.includes("INSERT INTO alerts")
+          ? { bind: (...values: unknown[]) => answersLate(env.DB.prepare(sql).bind(...values)) }
+          : env.DB.prepare(sql),
+    } as unknown as D1Database;
+    const once = (db: D1Database) =>
+      createAlertOnce({
+        db,
+        alert: (message) => Promise.resolve(told.push(message) > 0 && isTaken),
+        now: () => NOW,
+        environment: "staging",
+        log: createLogger(),
+      });
+    await once(slow)({ key: what, message: "Call them." });
+    expect(await env.DB.prepare("SELECT told_at FROM alerts").first("told_at")).toBe(toldAt);
+    await once(env.DB)({ key: what, message: "Call them." });
+    expect(told).toHaveLength(times);
+  });
+
   it("still tells ops when the alert cannot be kept", async () => {
     const broken = {
       prepare: () => {

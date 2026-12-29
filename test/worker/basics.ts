@@ -50,6 +50,7 @@ export const LOCAL_SETTINGS: Settings = {
   razorpay: null,
   frappe: null,
   calling: null,
+  callTestToken: null,
   geocode: { apiKey: null, dailyCeiling: 200 },
   routes: { apiKey: null },
   analytics: { clientKeySecret: "a-local-analytics-key-of-thirty-two-chars" },

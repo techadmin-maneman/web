@@ -33,9 +33,9 @@ export interface CameToUs {
   readonly passed: Passed | null;
   readonly told_problem: boolean;
   readonly new_lead: boolean;
-  /** The tasks it left Care; not given where only the call itself is read, as in a chat or a review. */
+  /** The tasks it left Care; not given where only the call itself is read, as in a review. */
   readonly led_to?: readonly { readonly group: string }[];
-  /** The visit it booked or moved; not given in the same places. */
+  /** The visit it booked or moved; not given in the same place. */
   readonly visit?: { readonly did: "booked" | "moved" } | null;
 }
 
@@ -71,6 +71,14 @@ function toUs({ result, seconds, told_problem, new_lead }: CameToUs): string | n
 /** Whether Care took it, and nothing it says of itself comes before that. */
 const isWithCare = ({ result, passed, told_problem }: CameToUs): boolean =>
   passed === "taken" && !told_problem && ![HUNG_UP, "asked_not_to_be_called", "failed"].includes(result);
+
+const STOPPED = "Asked us not to call again. Calls and offers have stopped.";
+const TOLD: ReadonlySet<string> = new Set(["told_booked", "told_moved"]);
+
+interface NotedToUs extends Pick<CameToUs, "result" | "passed"> {
+  readonly text: string | null;
+  readonly led_to: readonly { readonly group: string }[];
+}
 
 const inLine = (words: string): string => `${words.charAt(0).toLowerCase()}${words.slice(1)}`;
 
@@ -116,7 +124,7 @@ export const timeline = {
       return keptWhole(rest === 0 ? lengthShort(minutes) : `${lengthShort(minutes)} ${String(rest)} sec`);
     },
     tries: (tries: number, most: number) => keptWhole(`${String(tries)} of ${String(most)}`),
-    stopped: "Asked us not to call again. Calls and offers have stopped.",
+    stopped: STOPPED,
     found: "What we found out",
     answers: { yes: "Yes", no: "No", notKnown: "Not known" },
     transcript: "Transcript",
@@ -138,8 +146,12 @@ export const timeline = {
       if (came !== null) return OF_VISIT[came].badge;
       return isWithCare(call) ? "Passed to Care" : (toUs(call) ?? (call.new_lead ? "New lead" : RESULTS.done));
     },
-    /** The call in a line or two, and that Care took it. */
-    note: (text: string | null, passed: Passed | null) => {
+    /**
+     * The call in a line or two, and that Care took it; one that asked us to stop, in our own words. One that left Care a
+     * task has stopped nothing, but for what they were told late: that is theirs to ask about.
+     */
+    note: ({ result, text, passed, led_to }: NotedToUs) => {
+      if (result === "asked_not_to_be_called" && led_to.every(({ group }) => TOLD.has(group))) return STOPPED;
       const said = (text ?? "").trim();
       if (passed !== "taken") return said;
       const whole = said === "" || /[.!?।]$/.test(said) ? said : `${said}.`;

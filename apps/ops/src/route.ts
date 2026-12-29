@@ -156,6 +156,7 @@ export const SETTINGS_PAGES = [
   { tab: "flows", group: "care", reads: "GET /api/flows" },
   { tab: "kinds-of-call", group: "calls", reads: "GET /api/call-kinds" },
   { tab: "library", group: "calls", reads: "GET /api/library" },
+  { tab: "call-rules", group: "calls", reads: "GET /api/call-rules" },
   { tab: "stock", group: "inventory", reads: "GET /api/settings", rules: ["stock"] },
   { tab: "purchasing", group: "inventory", reads: "GET /api/settings", rules: ["purchasing"] },
   { tab: "supply-plan", group: "inventory", reads: "GET /api/settings", rules: ["supply_plan"] },

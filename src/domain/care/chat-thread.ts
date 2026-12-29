@@ -13,6 +13,7 @@ import { openReportsOf } from "./issue-log.ts";
 import { CLOSE_REASON_OF, type CloseReason } from "./replies.ts";
 import { priorityColumns, visitBounds } from "./waiting-chats.ts";
 import { CHAT_PRESSES, NAMED_MESSAGES, type ChatPress, type NamedMessage } from "../../config/whatsapp-menu.ts";
+import { cameOfCall, type CameOfCall, type CameOfCallRow, cameOfCallSql, toldLateOf } from "../calls/came-of-calls.ts";
 import { toldToUs, toldToUsSql, type CallToUs, type ToldToUsRow } from "../calls/told-of-calls.ts";
 import { instagramAccountOf } from "../../lib/instagram-account.ts";
 import { read, readAll } from "../../lib/read-all.ts";
@@ -59,7 +60,7 @@ type ThreadItem =
       readonly delivered_at: string | null;
       readonly read_at: string | null;
     }
-  | (CallToUs & { readonly kind: "call_to_us"; readonly id: string; readonly at: string });
+  | (CallToUs & CameOfCall & { readonly kind: "call_to_us"; readonly id: string; readonly at: string });
 
 /** What the client wrote, our reply or a note. */
 type SaidItem = Extract<ThreadItem, { kind: "in" | "out" | "note" }>;
@@ -156,6 +157,24 @@ const wearsOne = async (db: D1Database, personId: string): Promise<boolean> =>
 /** How far back a thread reads, so a long-standing client's opens quickly. */
 const THREAD_ITEMS = 300;
 
+/** When the tasks a call led to are read, and the days one lapses after. */
+interface AsOf {
+  readonly now: Date;
+  readonly lapseDays: number;
+}
+type CallRow = ToldToUsRow & CameOfCallRow & { readonly at: string };
+
+/** The calls they made to us, each saying what the Timeline says of it. */
+async function callsSaid(db: D1Database, personId: string | null, calls: readonly CallRow[], asOf: AsOf) {
+  if (personId === null || calls.length === 0) return [];
+  const told = await toldLateOf(db, personId, asOf);
+  return calls.map((call) => ({
+    ...{ kind: "call_to_us" as const, id: call.id, at: call.at },
+    ...toldToUs(call),
+    ...cameOfCall(call, told),
+  }));
+}
+
 /**
  * A thread with its chat and our automatic messages to the client, in order; null for one we do not have. A thread
  * quiet a year has its older messages in its archive file (./chat-archive.ts), read with the rows.
@@ -164,7 +183,7 @@ export async function conversationThread(
   db: D1Database,
   archive: R2Bucket,
   id: string,
-  context: InboxContext,
+  context: InboxContext & AsOf,
 ): Promise<Thread | null> {
   const row = await db
     .prepare(
@@ -199,10 +218,10 @@ export async function conversationThread(
         // They go on WhatsApp, and stand in the chat there.
         .bind(instagramAccountOf(row.mobile_e164) === null ? row.person_id : null, THREAD_ITEMS),
     ),
-    calls: read<ToldToUsRow & { id: string; at: string }>(
+    calls: read<CallRow>(
       db
         .prepare(
-          `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")} FROM calls c
+          `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")}, ${cameOfCallSql("c")} FROM calls c
            WHERE c.person_id = ?1 AND c.made_to_us = 1 ORDER BY c.placed_at DESC LIMIT ?2`,
         )
         .bind(row.person_id, THREAD_ITEMS),
@@ -221,10 +240,7 @@ export async function conversationThread(
   // Turned to the order they were kept in: their message and our answer to it share an instant, theirs first.
   const said = chat.map(({ id: own, ...message }) => itemOf(message, photos.get(own) ?? null)).reverse();
   const automatic = auto.map((message): AutoItem => ({ ...message, buttons: buttonsOf(message.buttons) }));
-  const calledUs = calls.map((call) => ({
-    ...{ kind: "call_to_us" as const, id: call.id, at: call.at },
-    ...toldToUs(call),
-  }));
+  const calledUs = await callsSaid(db, row.person_id, calls, context);
   const items = [...archived, ...said, ...automatic, ...calledUs]
     .sort((one, other) => one.at.localeCompare(other.at))
     .slice(-THREAD_ITEMS);

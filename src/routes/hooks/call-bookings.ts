@@ -45,7 +45,7 @@ const ANSWERS = [
   "no_visit",
 ] as const;
 
-const Answer = z
+export const Answer = z
   .object({
     answer: z.enum(ANSWERS),
     times: z.array(TimeSaid).optional(),
@@ -116,10 +116,10 @@ const moveRoute = createRoute({
   },
 });
 
-const MAX_BODY_BYTES = 16 * 1024;
+export const MAX_BODY_BYTES = 16 * 1024;
 
 /** A field as it was said; null for one missing or empty, and for one the assistant left unfilled or filled with "None". */
-const given = (shape: z.ZodType<string, string>) =>
+export const given = (shape: z.ZodType<string, string>) =>
   z
     .union([z.string(), z.number()])
     .transform((value) => String(value).trim())
@@ -128,7 +128,7 @@ const given = (shape: z.ZodType<string, string>) =>
     .catch(null)
     .transform((value) => value ?? null);
 
-const TimesAsked = z.object({
+export const TimesAsked = z.object({
   reference: z.string().min(1),
   pincode: given(
     z
@@ -158,7 +158,7 @@ const DemoAsked = TimesAsked.extend({
 });
 const MoveAsked = DemoAsked.omit({ name: true, pincode: true });
 
-function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): z.infer<Shape> | null {
+export function read<Shape extends z.ZodType>(shape: Shape, bytes: Uint8Array | null): z.infer<Shape> | null {
   try {
     return bytes === null ? null : (shape.safeParse(JSON.parse(new TextDecoder().decode(bytes))).data ?? null);
   } catch {

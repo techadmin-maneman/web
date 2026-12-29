@@ -332,6 +332,19 @@ describe("validateStaticConfig: the calls of a flow", () => {
     ]);
   });
 
+  it("reads the test call's token on staging alone, whoever places calls there, and one long enough", () => {
+    const CALL_TEST_TOKEN = "t".repeat(32);
+    expect(validateStaticConfig({ ...stagingBase, CALL_TEST_TOKEN }).settings).toMatchObject({
+      calling: null,
+      callTestToken: CALL_TEST_TOKEN,
+    });
+    expect(validateStaticConfig(stagingBase).settings.callTestToken).toBeNull();
+    expect(validateStaticConfig({ ...production, CALL_TEST_TOKEN }).settings.callTestToken).toBeNull();
+    expect(problemsOf({ ...stagingBase, CALL_TEST_TOKEN: "short" })).toEqual([
+      "CALL_TEST_TOKEN must be at least 32 characters",
+    ]);
+  });
+
   it("holds nothing where nobody is called", () => {
     expect(validateStaticConfig(production).settings.calling).toBeNull();
     expect(validateStaticConfig({ ENVIRONMENT: "local", ...STUBS, ...SETTINGS }).settings.calling).toBeNull();

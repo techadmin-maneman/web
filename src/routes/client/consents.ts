@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { switchNotice } from "../../config/notices.ts";
+import { isOnRecord } from "../../domain/calls/demo-on-a-call.ts";
 import { consentsOf } from "../../domain/clients/profile.ts";
 import { auditStatementIfWritten } from "../../domain/platform/audit.ts";
 import { recordConsent } from "../../domain/privacy/consents.ts";
@@ -75,11 +76,13 @@ export function registerClientConsents(app: App): void {
         { table: "consents", id: consent.id },
       ),
     ]);
+    const written = switched?.results[0]?.created_at;
+    // Erased while this was on its way: nothing is kept, and their sessions have ended.
+    if (written === undefined && !(await isOnRecord(db, personId))) return refuse(c, "session_required");
     // "You can switch it off at any time, and new opens will show our house example instead."
     if (purpose === "photos_referral_cards" && !granted) await revokeCard(db, c.env.REFERRAL_CARDS, personId, now);
     // A request that changed nothing is answered with the date the ledger holds, not with its own
     // moment: the client is told when they agreed, which is not necessarily now.
-    const written = switched?.results[0]?.created_at;
     const since = written ?? (await consentsOf(db, personId)).find((one) => one.purpose === purpose)?.since;
     return c.json({ purpose, granted, since: since ?? now.toISOString() }, 200);
   });

@@ -140,7 +140,7 @@ describe("a client's ask for a hair system made to order", () => {
       reason: "Ordered for Rohit; fitting booked.",
     });
     const { personalDataStatements } = await import("../../../src/domain/privacy/erasure-statements.ts");
-    await env.DB.batch(await personalDataStatements(env.DB, rohit.id, NOW.toISOString()));
+    await env.DB.batch(personalDataStatements(env.DB, rohit.id, NOW.toISOString()));
     expect(
       await env.DB.prepare("SELECT reason FROM task_closures WHERE task_group = 'made_to_order_ask'").first("reason"),
     ).toBeNull();

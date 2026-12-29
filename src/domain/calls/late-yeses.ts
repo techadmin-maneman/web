@@ -29,10 +29,12 @@ const LATE_YES_TRIES = { at: [0, 5_000, 12_000], eachMs: 4_000 } as const;
 
 export const callNotKept = (callId: string): string => `call_yes_not_kept:${callId}`;
 
+/** Only where the call is still ours as it is written: an erasure may have taken it since. */
 const keep = (db: D1Database, yes: LateYes, known: KnownOfIt): D1PreparedStatement =>
   db
     .prepare(
-      `INSERT INTO late_yeses (call_id, what, starts_at, asked_at, why, visit_id, was_start) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+      `INSERT INTO late_yeses (call_id, what, starts_at, asked_at, why, visit_id, was_start) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+       WHERE EXISTS (SELECT 1 FROM calls WHERE id = ?1) OR EXISTS (SELECT 1 FROM calls_to_us WHERE id = ?1)
        ON CONFLICT (call_id) DO UPDATE SET what = excluded.what, starts_at = excluded.starts_at, asked_at = excluded.asked_at,
          why = excluded.why, visit_id = excluded.visit_id, was_start = excluded.was_start
        WHERE excluded.asked_at > asked_at`,

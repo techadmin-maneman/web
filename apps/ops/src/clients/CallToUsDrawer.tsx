@@ -14,7 +14,7 @@ import { useAccess } from "../lib/access.ts";
 import { kindPath } from "../lib/task-links.ts";
 import { clientPath } from "../route.ts";
 import { FoundOut, Transcript } from "./CallDrawer.tsx";
-import { momentOf, noteToUs, type About, type Of } from "./timeline-words.ts";
+import { momentOf, type About, type Of } from "./timeline-words.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = timeline.callToUs;
@@ -61,7 +61,7 @@ function toneOf(call: Call): BadgeTone {
 export function CallToUsDrawer(props: { readonly call: Call; readonly about: About; readonly onClose: () => void }) {
   const { call, about } = props;
   const mayRead = useAccess().mayCall("GET /api/clients/{id}/calls/{call_id}/transcript");
-  const note = noteToUs(call);
+  const note = copy.note(call);
   return (
     <Drawer title={copy.title} sub={about.name} onClose={props.onClose}>
       <div className={form.record}>

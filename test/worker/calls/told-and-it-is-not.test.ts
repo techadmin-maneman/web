@@ -157,6 +157,13 @@ describe("told a visit is moved", () => {
     ]);
   });
 
+  it("never names somebody else's visit, nor its kind", async () => {
+    const other = "55555555-5555-4555-8555-5555555555d8";
+    await insertPerson(other, "+919810000077", "Farhan Ali");
+    await says("move", SUNDAY, { of: await visit(other, "service", "scheduled", FRIDAY, SANDEEP) });
+    expect(await board()).toMatchObject([{ visit: null, facts: { visit_id: null, kind: null, has_visits: false } }]);
+  });
+
   it("whose visit was gone before keeps its kind, and says they have none", async () => {
     await says("move", SUNDAY, { of: await service("completed") });
     expect(await board()).toMatchObject([

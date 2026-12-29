@@ -24,7 +24,9 @@ const SIZES = [
 /** The pages that draw no table: a screen that is not named here must have rows. */
 const NONE = new Set<string>([
   ...["/today", "/messages", "/activity"],
-  ...["closed-days", "job-sheet", "quick-replies", "services", "window-times"].map((tab) => `/settings/${tab}`),
+  ...["call-rules", "closed-days", "job-sheet", "quick-replies", "services", "window-times"].map(
+    (tab) => `/settings/${tab}`,
+  ),
   ...["timeline", "follow-up", "messages", "referrals", "photos", "history"].map(
     (tab) => `/clients/${madeId(0)}/${tab}`,
   ),

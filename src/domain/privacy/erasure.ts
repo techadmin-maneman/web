@@ -293,7 +293,7 @@ export async function erasePerson({
       )
       .bind(personId),
     ...letGoOfBookings(db, personId, at),
-    ...(await personalDataStatements(db, personId, at)),
+    ...personalDataStatements(db, personId, at),
     // After the blanking, so a grievance the caller closes keeps the words it is closed with.
     ...alongside,
     recordEvent({

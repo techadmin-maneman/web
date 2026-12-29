@@ -118,6 +118,7 @@ const ASKS_TO_LEAVE = ["apps/ops/src/lib/Unsaved.tsx", "packages/ui/leave-first.
 
 /** What the console puts back in a way of its own, and two with a button named Undo in the page itself. */
 const OWN_UNDO = [
+  "apps/ops/src/call-rules/CallRules.tsx",
   "apps/ops/src/cities/CityRecord.tsx",
   "apps/ops/src/cities/Zones.tsx",
   "apps/ops/src/clients/HairProfile.tsx",

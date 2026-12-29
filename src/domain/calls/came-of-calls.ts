@@ -4,6 +4,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
+import { ledTo, ledToSql, type LedTo, type LedToRow } from "./call-tasks.ts";
 import { PUT_RIGHT, TOLD_BOOKED, TOLD_MOVED } from "./late-yes-tasks.ts";
 
 /** Care's two tasks for what somebody was told on a call and is not so. */
@@ -21,7 +22,7 @@ export interface VisitOfCall {
 const STANDS = `(h.state = 'booked' OR ${paidNotBooked("h")})`;
 
 /** Of the call `c`, the visit it booked, else the one it moved last, as VisitOfCall in JSON; null where it did neither. */
-export const visitOfCallSql = (c: string): string =>
+const visitOfCallSql = (c: string): string =>
   `(SELECT json_object('did', IIF(h.moves_appointment_id IS NULL, 'booked', 'moved'), 'type', COALESCE(a.type, h.type),
       'starts_at', IIF(h.state = 'booked', COALESCE(a.window_start, h.starts_at), h.starts_at),
       'cancelled', json(IIF(a.status = 'cancelled', 'true', 'false')))
@@ -62,3 +63,17 @@ export async function toldLateOf(
     results.sort((a, b) => a.open - b.open).map(({ id, group, open }) => [id, { group, open: open === 1 }]),
   );
 }
+
+/** What a call to us left behind, for its line on the Timeline and in the chat: Care's tasks, and the visit it booked or moved. */
+export interface CameOfCall {
+  readonly led_to: (LedTo | ToldLate)[];
+  readonly visit: VisitOfCall | null;
+}
+/** The same of the call `c`, but for what they were told late (toldLateOf). */
+export const cameOfCallSql = (c: string): string => `${ledToSql(c)}, ${visitOfCallSql(c)} AS visit`;
+export type CameOfCallRow = LedToRow & { readonly id: string; readonly visit: string | null };
+
+export const cameOfCall = (call: CameOfCallRow, told: ReadonlyMap<string, ToldLate>): CameOfCall => ({
+  led_to: [told.get(call.id) ?? [], ledTo(call)].flat(),
+  visit: call.visit === null ? null : (JSON.parse(call.visit) as VisitOfCall),
+});

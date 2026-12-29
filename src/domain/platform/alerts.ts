@@ -129,16 +129,23 @@ export function createAlertOnce(deps: {
     const alert = tell(key);
     const text = link === undefined ? message : `${message} ${OPS_ORIGIN[environment]}${link}`;
     const at = now();
+    const counted = countSighting(db, { key, message, link: link ?? null, unanswered }, at);
     let sighting: Sighting;
     try {
-      sighting = await within(STORED_MS, countSighting(db, { key, message, link: link ?? null, unanswered }, at));
+      sighting = await within(STORED_MS, counted);
       if (!isTellingDue(sighting, after, retellAfterMs(key), at)) return;
       if (!(await within(STORED_MS, markTold(db, sighting, at)))) return;
     } catch (error) {
       // With nothing kept there is no knowing whether ops were told already, so they are told, once in a while; but a
       // count that cannot be kept cannot reach `after`, so an alert that waits for several sightings is not told.
       log.error("alert_not_stored", { key, error });
-      if (after <= 1 && !toldUnstoredLately(key, at)) await alert(text);
+      if (after <= 1 && !toldUnstoredLately(key, at) && (await alert(text))) {
+        // A sighting only slow to be stored still lands: unmarked, it would not be on Tasks, and would be told again.
+        await within(
+          STORED_MS,
+          counted.then((late) => markTold(db, late, at)),
+        ).catch(() => undefined);
+      }
       return;
     }
 

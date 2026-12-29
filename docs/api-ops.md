@@ -64853,51 +64853,6 @@ Request body:
           "type": "boolean",
           "description": "The call made them a lead."
         },
-        "found": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "yes_no",
-                  "day",
-                  "number",
-                  "words",
-                  "one_of",
-                  "time"
-                ]
-              },
-              "answer": {
-                "anyOf": [
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "name",
-              "type",
-              "answer"
-            ],
-            "additionalProperties": false
-          },
-          "description": "What the call was to find out, with each answer; null for one not known."
-        },
         "led_to": {
           "type": "array",
           "items": {
@@ -64967,6 +64922,51 @@ Request body:
             }
           ],
           "description": "The visit it booked, else the one it moved, as it stands now; null for neither."
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "yes_no",
+                  "day",
+                  "number",
+                  "words",
+                  "one_of",
+                  "time"
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the call was to find out, with each answer; null for one not known."
         }
       },
       "required": [
@@ -64980,9 +64980,9 @@ Request body:
         "passed",
         "told_problem",
         "new_lead",
-        "found",
         "led_to",
-        "visit"
+        "visit",
+        "found"
       ],
       "additionalProperties": false
     },
@@ -75903,6 +75903,76 @@ Request body:
         "new_lead": {
           "type": "boolean",
           "description": "The call made them a lead."
+        },
+        "led_to": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "type": "string",
+                "enum": [
+                  "told_problem",
+                  "asked_for_person",
+                  "call_not_known",
+                  "told_booked",
+                  "told_moved"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "group",
+              "open"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The tasks it left Care, each open while what the call asked for is still to be done."
+        },
+        "visit": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "did": {
+                  "type": "string",
+                  "enum": [
+                    "booked",
+                    "moved"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "consultation",
+                    "first_fit",
+                    "service",
+                    "replacement"
+                  ]
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancelled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "did",
+                "type",
+                "starts_at",
+                "cancelled"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The visit it booked, else the one it moved, as it stands now; null for neither."
         }
       },
       "required": [
@@ -75914,7 +75984,9 @@ Request body:
         "seconds",
         "passed",
         "told_problem",
-        "new_lead"
+        "new_lead",
+        "led_to",
+        "visit"
       ],
       "additionalProperties": false,
       "description": "A call they made to us, in its place among what was written."

@@ -43,6 +43,7 @@ export const settingsPageNames = {
   flows: "Flows",
   "kinds-of-call": "Kinds of call",
   library: "Library",
+  "call-rules": "Call rules",
   stock: "Stock",
   purchasing: "Purchasing",
   "supply-plan": "Supply plan",

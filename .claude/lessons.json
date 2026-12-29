@@ -10047,6 +10047,20 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/table-rows.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M834",
+   "class": "logic",
+   "triggers": [
+    "ui",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a step kept open past \"Someone changed this first\", then saved over it: its Undo goes back to what was on record as Save was pressed, never to what the box opened with, or a colleague's value is lost unsaid",
+   "source": "#1228 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/ops-call-rules.test.ts",
+   "automate": "test"
   }
  ]
 }
