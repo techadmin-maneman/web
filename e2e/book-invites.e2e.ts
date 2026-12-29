@@ -223,8 +223,8 @@ test("a friend who opened an invite joins a waitlist here with it, and is told t
   await expect(page.getByRole("heading", { name: "You are on the Bandra list" })).toBeVisible();
   expect(requests[0]?.postDataJSON()).toMatchObject({ invite_code: CODE, invite_told: true });
   await expect(page.getByText(/The invite holds for 12\smonths from when we start coming to 400050\./)).toBeVisible();
-  // Nobody who left "Tell me when you launch" unticked is promised a message they will never get.
-  await expect(page.getByText(/We’ll message you on WhatsApp/)).toHaveCount(0);
+  // Joining is itself the yes to be told of the launch, so they are promised that too.
+  await expect(page.getByText(/We’ll message you on WhatsApp when we start coming to 400050\./)).toBeVisible();
   expect(await remembered(page)).toBeNull();
 });
 
