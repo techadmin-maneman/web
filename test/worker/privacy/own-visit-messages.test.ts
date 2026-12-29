@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { bookingUnderWay } from "../../../src/domain/booking/holds.ts";
 import { contactableOnceBooked } from "../../../src/domain/clients/people.ts";
 import { stopOfLead } from "../../../src/domain/leads/stopped.ts";
 import { stopByReply, toldToStop } from "../../../src/domain/messages/stop-messages.ts";
@@ -99,6 +100,13 @@ describe("a message about their own visit", () => {
     expect(await stands()).toEqual({ saidNo: false, hears: true });
     await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled'").run();
     expect(await stands()).toEqual({ saidNo: false, hears: false });
+  });
+
+  it("is what Home promises of a free visit still being booked, unless they said no", async () => {
+    await aHold({ person_id: person, technician_id: "t1", confirmed_at: NOW.toISOString() });
+    expect(await bookingUnderWay(env.DB, person)).toMatchObject({ paid: false, told: true });
+    await DOES.no(later(1));
+    expect(await bookingUnderWay(env.DB, person)).toMatchObject({ paid: false, told: false });
   });
 
   it("agrees with the rule for 300 people of mixed answers", async () => {
