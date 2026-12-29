@@ -261,6 +261,7 @@ export function PackageRecord(props: {
           chosen={chosen}
           today={packages.today}
           refresh={props.refresh}
+          onChanged={props.onChanged}
           labelledBy={`hair-systems-${chosen.code}`}
           onAdd={props.onAddHairSystem}
           unpriced={props.unpriced}

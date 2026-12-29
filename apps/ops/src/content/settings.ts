@@ -768,9 +768,6 @@ export const settings = {
     retiring: {
       open: "Retire",
       label: (name: string) => keptWhole(`Retire ${name}`),
-      warning: (name: string) => keptWhole(`Retire ${name}? Their open orders stay.`),
-      confirm: "Retire",
-      sending: "Retiring…",
     },
     added: "Added.",
     form: {

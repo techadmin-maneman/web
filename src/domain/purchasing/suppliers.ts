@@ -4,7 +4,7 @@
 // is retired, never deleted, since orders and bills will name it.
 
 import { auditStatement, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
-import { auditIfChanged, dayPutBack, type PutBack, putBackAsTaken, type TakenOff } from "../platform/put-back.ts";
+import { auditIfChanged, dayPutBack, type PutBack, type TakenOff } from "../platform/put-back.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 export interface SupplierItem {
@@ -205,108 +205,37 @@ export const undoSupplierRetirement = (
     now: written.now,
   });
 
-/** What an item's price was agreed for: its pack, by name and size, and the supplier's currency. */
-export interface PricedFor {
-  readonly sku: string;
-  readonly sku_size: number;
-  readonly currency: string;
-}
-
-/** An item's figures as they are kept. */
-interface Figures {
-  readonly their_code: string | null;
-  readonly unit_price: number | null;
-  readonly pack_size: number;
-  readonly minimum_order: number;
-  readonly lead_time_days: number | null;
-  readonly gst_percent: number;
-}
-
-const FIGURES = "i.their_code, i.unit_price, i.pack_size, i.minimum_order, i.lead_time_days, i.gst_percent";
-const PRICED_FOR = "COALESCE(c.sku, c.unit) AS sku, c.sku_size, s.currency";
-
-/** A stock code taken off a supplier's list, answering every figure it had, for its Undo; null where it was not on it. */
-export async function takeOffSupplierItem(
-  db: D1Database,
-  { supplierId, code }: { readonly supplierId: string; readonly code: string },
-  written: Written,
-): Promise<{ readonly figures: Figures; readonly pricedFor: PricedFor } | null> {
-  const [held, gone] = await db.batch<PricedFor & Figures>([
-    db
-      .prepare(
-        `SELECT ${FIGURES}, ${PRICED_FOR} FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-           JOIN consumables c ON c.code = i.consumable_code WHERE i.supplier_id = ?1 AND i.consumable_code = ?2`,
-      )
-      .bind(supplierId, code),
-    db.prepare("DELETE FROM supplier_items WHERE supplier_id = ?1 AND consumable_code = ?2").bind(supplierId, code),
-    auditIfChanged(db, entry(written, "supplier.item_remove", supplierId, { consumable: code }), written.now),
-  ]);
-  const took = held?.results[0];
-  if (gone?.meta.changes !== 1 || took === undefined) return null;
-  const { sku, sku_size, currency, ...figures } = took;
-  return { figures, pricedFor: { sku, sku_size, currency } };
-}
-
-/** An item taken off, listed again with the figures it had, where it is not listed since and they are for the same pack. */
-export function putBackSupplierItem(
-  db: D1Database,
-  back: { readonly supplierId: string; readonly item: SupplierItem; readonly for: PricedFor },
-  written: Written,
-): Promise<PutBack> {
-  const { supplierId, item, for: priced } = back;
-  const figures = [
-    item.theirCode,
-    item.unitPrice,
-    item.packSize,
-    item.minimumOrder,
-    item.leadTimeDays,
-    item.gstPercent,
-  ];
-  const same = FIGURES.split(", ").map((name, at) => `${name} IS ?${String(at + 3)}`);
-  return putBackAsTaken(db, {
-    update: db
-      .prepare(
-        `INSERT INTO supplier_items (${ITEM_COLUMNS}, updated_at)
-         SELECT s.id, c.code, ?3, ?4, ?5, ?6, ?7, ?8, ?9 FROM suppliers s JOIN consumables c
-          WHERE s.id = ?1 AND c.code = ?2 AND COALESCE(c.sku, c.unit) = ?10 AND c.sku_size = ?11 AND s.currency = ?12
-         ON CONFLICT DO NOTHING`,
-      )
-      .bind(supplierId, item.code, ...figures, written.now.toISOString(), priced.sku, priced.sku_size, priced.currency),
-    stands: db
-      .prepare(
-        `SELECT i.supplier_id IS NOT NULL AND ${same.join(" AND ")} AS same FROM suppliers s JOIN consumables c
-           LEFT JOIN supplier_items i ON i.supplier_id = s.id AND i.consumable_code = c.code
-          WHERE s.id = ?1 AND c.code = ?2`,
-      )
-      .bind(supplierId, item.code, ...figures),
-    entry: entry(written, "supplier.item_set", supplierId, {
-      consumable: item.code,
-      gst_percent: item.gstPercent,
-      ...(item.unitPrice === null ? {} : { unit_price: item.unitPrice }),
-    }),
-    now: written.now,
-  });
-}
-
 /**
- * What a supplier supplies of one stock code, set afresh. Refused, naming the field, for no such supplier or stock code.
+ * What a supplier supplies of one stock code, set afresh, or taken off its list (`item` null). Refused, naming the
+ * field, for no such supplier or stock code.
  */
 export async function setSupplierItem(
   db: D1Database,
-  set: { readonly supplierId: string; readonly code: string; readonly item: Omit<SupplierItem, "code"> },
+  set: { readonly supplierId: string; readonly code: string; readonly item: Omit<SupplierItem, "code"> | null },
   written: Written,
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {
   const supplier = await db.prepare("SELECT 1 FROM suppliers WHERE id = ?1").bind(set.supplierId).first();
   if (supplier === null) return refusal("invalid_request", ["id"]);
   const known = await db.prepare("SELECT 1 FROM consumables WHERE code = ?1").bind(set.code).first();
   if (known === null) return refusal("invalid_request", ["consumable_code"]);
-  const { item } = set;
+  const action = set.item === null ? "supplier.item_remove" : "supplier.item_set";
+  const price = set.item?.unitPrice ?? null;
   const detail = {
     consumable: set.code,
-    gst_percent: item.gstPercent,
-    ...(item.unitPrice === null ? {} : { unit_price: item.unitPrice }),
+    ...(set.item === null ? {} : { gst_percent: set.item.gstPercent }),
+    ...(price === null ? {} : { unit_price: price }),
   };
-  const audit = auditStatement(db, entry(written, "supplier.item_set", set.supplierId, detail), written.now);
+  const audit = auditStatement(db, entry(written, action, set.supplierId, detail), written.now);
+  if (set.item === null) {
+    await db.batch([
+      audit,
+      db
+        .prepare("DELETE FROM supplier_items WHERE supplier_id = ?1 AND consumable_code = ?2")
+        .bind(set.supplierId, set.code),
+    ]);
+    return { ok: true };
+  }
+  const { item } = set;
   await db.batch([
     audit,
     db

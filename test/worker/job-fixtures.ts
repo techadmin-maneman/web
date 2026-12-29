@@ -33,7 +33,7 @@ export interface Working {
   /** A removal from the technician's phone, made with signal. */
   readonly remove: (path: string) => Promise<Response>;
   /** A write from the console. */
-  readonly opsPost: (path: string, body?: unknown, method?: "PATCH" | "DELETE") => Promise<Response>;
+  readonly opsPost: (path: string, body?: unknown, method?: "POST" | "PATCH" | "DELETE") => Promise<Response>;
   /** A read from the console. */
   readonly opsGet: (path: string) => Promise<Response>;
   /** Checks in, starts, and sends the steps before the one named; a one visit's piece follows the before photos. */

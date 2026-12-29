@@ -5,9 +5,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, empty, fails, json, SERVICE_AREA, type Answers, type OpsReply } from "./fixtures.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
-import { askedIn, DISMISS, review } from "../../packages/ui/words.ts";
+import { askedIn, DISMISS, review, SAID } from "../../packages/ui/words.ts";
 import { cities as copy } from "../../apps/ops/src/content/cities.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { expectTableFits } from "./table-fits.ts";
@@ -316,8 +316,17 @@ test("opens a city's own price on the GST its kind of thing carries, theirs to c
   await expect(gst).toHaveValue("18");
 });
 
-test("withdraws a city’s price still to come, asked first", async ({ page }) => {
-  await open(page, { "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": empty() });
+test("withdraws a city’s price still to come with one press, and Undo puts it back", async ({ page }) => {
+  const undo = {
+    ...{ item: "service", tier: "standard", amount: 472_000, gst_percent: 18, valid_from: "2027-10-01" },
+    before: null,
+  };
+  const withdrawing = changedBy(BOOK, { ...BOOK, prices: BOOK.prices.slice(0, 1) }, json({ undo }));
+  await open(page, {
+    "GET /api/cities": withdrawing.read,
+    "DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}": withdrawing.write,
+    "POST /api/cities/{name}/prices": empty(),
+  });
   const prices = page.getByRole("region", { name: copy.prices.panel });
   // A replacement's own row is priced by its hair system now (ADR 0348) and read by nothing, so it is not listed or
   // counted: the head counts the one row the table lists.
@@ -326,11 +335,11 @@ test("withdraws a city’s price still to come, asked first", async ({ page }) =
   await prices
     .getByRole("button", { name: copy.prices.withdrawing.label(copy.prices.items.service, "Mumbai") })
     .click();
-  const asked = page.getByRole("dialog", {
-    name: copy.prices.withdrawing.warning(copy.prices.items.service, "Mumbai", "Fri 1 Oct 2027"),
-  });
-  await asked.getByRole("button", { name: copy.prices.withdrawing.confirm, exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: copy.prices.withdrawn })).toBeVisible();
+  await expect(prices.getByText(copy.prices.none)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: SAID.removed })).toBeVisible();
+  const back = page.waitForRequest((request) => request.method() === "POST");
+  await page.getByRole("button", { name: SAID.undo, exact: true }).click();
+  expect((await back).postDataJSON()).toEqual(undo);
 });
 
 // Only NCR came with the migrations, and a city could be put in no other zone.

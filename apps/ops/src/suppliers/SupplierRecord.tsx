@@ -7,13 +7,13 @@ import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
-import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { TakeOff } from "../lib/take-off.tsx";
 import { suppliersApi, type Supplier, type SupplierFields, type Suppliers } from "./suppliers-api.ts";
 
 const copy = settings.suppliers;
@@ -43,7 +43,7 @@ const orNull = (text: string) => (text.trim() === "" ? null : text.trim());
 const CODES = new Set(["gstin", "country", "currency"]);
 const NEEDED = new Set(["name", "country", "currency"]);
 
-/** Retiring takes it off new orders, asked once; restoring puts it back on one press. */
+/** Retiring takes it off new orders, with Undo; restoring puts it back. Each goes on one press. */
 function SupplierFoot({ supplier, onSaved }: Props) {
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
@@ -61,15 +61,20 @@ function SupplierFoot({ supplier, onSaved }: Props) {
   return (
     <div className={form.recordFoot}>
       {supplier.retired_at === null ? (
-        <DeleteAction
-          icon={VERBS.retire}
-          name={supplier.name}
-          tone="danger"
-          words={copy.retiring}
-          send={() => suppliersApi.retireSupplier(supplier.id)}
-          refusal={(code) => errorText(copy.errors, { code })}
-          onDeleted={onSaved}
-        />
+        <TakeOff
+          {...{ icon: VERBS.retire, label: copy.retiring.label(supplier.name), errors: copy.errors }}
+          removal={{
+            ...{ name: supplier.name, says: copy.retired },
+            send: () => suppliersApi.retireSupplier(supplier.id),
+            took: ({ undo }) => undo,
+            putBack: (undo) => suppliersApi.restoreSupplier(supplier.id, undo),
+            read: suppliersApi.suppliers,
+            isOn: ({ suppliers }) => suppliers.some(({ id, retired_at }) => id === supplier.id && retired_at === null),
+            shows: onSaved,
+          }}
+        >
+          {copy.retiring.open}
+        </TakeOff>
       ) : (
         <Button
           icon={VERBS.restore}

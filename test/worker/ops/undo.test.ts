@@ -39,16 +39,6 @@ interface Thing {
   readonly entries: readonly [off: string, back: string];
 }
 
-const ITEM = {
-  consumable_code: "solvent",
-  their_code: "SV-500",
-  unit_price: 1250,
-  gst_percent: 18,
-  pack_size: 12,
-  minimum_order: 24,
-  lead_time_days: 21,
-};
-
 const THINGS: Record<string, Thing> = {
   "a hair patch retired": {
     stands: () => rowOf("SELECT retired_date FROM consumables WHERE code = 'solvent'"),
@@ -85,18 +75,6 @@ const THINGS: Record<string, Thing> = {
       await send(`/api/suppliers/${supplier}/retire`);
     },
     entries: ["supplier.retire", "supplier.restore"],
-  },
-  "a supplier's item taken off": {
-    stands: () =>
-      rowOf(
-        `SELECT their_code, unit_price, gst_percent, pack_size, minimum_order, lead_time_days
-           FROM supplier_items WHERE supplier_id = ?1 AND consumable_code = 'solvent'`,
-        supplier,
-      ),
-    takeOff: async () => (await send(`/api/suppliers/${supplier}/items/solvent/remove`)).body.undo_item,
-    putBack: (undo) => send(`/api/suppliers/${supplier}/items`, undo),
-    changed: () => send(`/api/suppliers/${supplier}/items`, { ...ITEM, unit_price: 1300 }),
-    entries: ["supplier.item_remove", "supplier.item_set"],
   },
 };
 
@@ -160,7 +138,6 @@ beforeEach(async () => {
     warranty_days: 90,
   });
   supplier = (suppliers.body.suppliers as { id: string }[])[0]?.id ?? "";
-  await send(`/api/suppliers/${supplier}/items`, ITEM);
   for (const path of ["/api/prices", CITY])
     for (const price of [{ ...PRICE, valid_from: "2026-09-25" }, PRICE]) await send(path, price);
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
@@ -231,18 +208,5 @@ describe.each(Object.entries(PRICES))("%s", (_, thing) => {
     minutes(19 * 24 * 60);
     expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
     expect(await thing.stands()).toBeNull();
-  });
-});
-
-describe("a supplier's item", () => {
-  it("stays off where the pack or the currency its price was for has changed", async () => {
-    const undo = await THINGS["a supplier's item taken off"]?.takeOff();
-    await env.DB.prepare("UPDATE consumables SET sku_size = 24 WHERE code = 'solvent'").run();
-    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(409);
-    await env.DB.prepare("UPDATE consumables SET sku_size = 1 WHERE code = 'solvent'").run();
-    await env.DB.prepare("UPDATE suppliers SET currency = 'INR'").run();
-    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(409);
-    await env.DB.prepare("DELETE FROM suppliers").run();
-    expect((await send(`/api/suppliers/${supplier}/items`, undo)).status).toBe(404);
   });
 });

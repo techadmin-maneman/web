@@ -37,7 +37,7 @@ export function CitiesScreen() {
           {/* Zones and city prices side by side, as the redesign draws them. */}
           <Split look="even">
             <Zones cities={loaded.value} reread={reread} />
-            <CityPrices cities={loaded.value} reread={reread} />
+            <CityPrices cities={loaded.value} reread={reread} shows={answered} />
           </Split>
           <Registrations cities={loaded.value} reread={reread} />
         </>

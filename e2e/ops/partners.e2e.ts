@@ -4,7 +4,6 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { expect, newTabLink, test } from "../support.ts";
-import { askedIn } from "../../packages/ui/words.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { HELD, REFERRERS, TASKS_READ_ON } from "./fixtures.ts";
 import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
@@ -164,21 +163,22 @@ test("changes a partner’s commission where it reads, the other terms sent as t
   expect(sent).toEqual({ ...TERMS, commission: 200000 });
 });
 
-test("pauses a partner once it is confirmed", async ({ page }) => {
+test("pauses a partner with one press", async ({ page }) => {
+  const paused_at = "2027-09-21T06:00:00.000Z";
+  const paused = { ...PARTNERS, channels: PARTNERS.channels.map((each) => ({ ...each, paused_at })) };
   let sent: unknown = null;
   await open(page, {
+    "GET /api/referral-channels": (route: Route) => json(sent === null ? PARTNERS : paused)(route),
     "POST /api/referral-channels/{id}/pause": (route: Route) => {
       sent = route.request().postDataJSON();
-      return json(PARTNERS)(route);
+      return json({ ...paused, undo: { from: paused_at, was: null } })(route);
     },
   });
   const record = await recordOf(page);
   await record.getByRole("button", { name: copy.pausing.label(NAME) }).click();
-  for (const said of askedIn(copy.pausing.warning(NAME))) {
-    await expect(record.locator("[data-question]")).toContainText(said ?? "");
-  }
-  await record.getByRole("button", { name: copy.pausing.confirm, exact: true }).click();
   await expect.poll(() => sent).toEqual({ paused: true });
+  await expect(page.getByRole("status").filter({ hasText: copy.paused })).toBeVisible();
+  await expect(record.getByRole("button", { name: copy.resumeLabel(NAME) })).toBeVisible();
 });
 
 test("downloads a partner’s link as a QR code to print", async ({ page }) => {

@@ -54,7 +54,11 @@ describe("a price to come that can no longer be withdrawn", () => {
   ])("says it is %s, and reads the prices again", async (_why, status, error, words) => {
     vi.stubGlobal(
       "fetch",
-      contractChecked("ops", () => Response.json({ error: { ...error, request_id: "r-1" } }, { status })),
+      contractChecked("ops", (_url, init) =>
+        init.method === "POST"
+          ? Response.json({ error: { ...error, request_id: "r-1" } }, { status })
+          : Response.json({ prices: [NOW], today: "2026-09-21", max_amount: 100_000_000, max_gst_percent: 28 }),
+      ),
     );
     let reads = 0;
     const draw = (prices: readonly Price[]) => {

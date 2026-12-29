@@ -38113,7 +38113,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo */
+        /** What a supplier supplies of one stock code, set afresh */
         post: {
             parameters: {
                 query?: never;
@@ -38166,42 +38166,6 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "access_required";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_found: with priced_for, the supplier or the stock code is gone */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "not_found";
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        });
-                    };
-                };
-                /** @description not_changeable: with undo, it has been changed since it was taken off */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"] & ({
-                            error: {
-                                /** @enum {string} */
-                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -54788,28 +54752,6 @@ export interface components {
             /** @description The GST rates an item may carry, in percent. */
             gst_rates: number[];
             undo?: components["schemas"]["TakenOff"];
-            undo_item?: components["schemas"]["SupplierItem"];
-        };
-        /** @description One taken off, to be sent back as it is. */
-        SupplierItem: {
-            consumable_code: string;
-            their_code: string | null;
-            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
-            unit_price: number | null;
-            /**
-             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
-             * @default 0
-             */
-            gst_percent: number;
-            pack_size: number;
-            minimum_order: number;
-            /** @description As the supplier promises; null until filled in. */
-            lead_time_days: number | null;
-            priced_for?: {
-                sku: string;
-                sku_size: number;
-                currency: string;
-            };
         };
         SupplierFields: {
             name: string;
@@ -54826,6 +54768,21 @@ export interface components {
             payment_terms_days: number;
             /** @description How long after a piece is fitted the supplier takes it back if it fails; nought for none. */
             warranty_days: number;
+        };
+        SupplierItem: {
+            consumable_code: string;
+            their_code: string | null;
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
+            unit_price: number | null;
+            /**
+             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
+             * @default 0
+             */
+            gst_percent: number;
+            pack_size: number;
+            minimum_order: number;
+            /** @description As the supplier promises; null until filled in. */
+            lead_time_days: number | null;
         };
         SupplierItemsAdded: {
             /** @description Stock codes put on the list with their price and lead time left to fill in. */

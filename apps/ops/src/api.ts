@@ -100,6 +100,8 @@ export type BlackoutRemove = Sent<paths["/api/blackouts/remove"]["post"]>;
 /** Partners who send us clients on their own code (docs/decisions/0123-partner-referral-channels.md). */
 export type Partners = Body<paths["/api/referral-channels"]["get"]>;
 export type Partner = Partners["channels"][number];
+/** What a retirement or a pause answers it took, which its Undo sends back (./lib/take-off.tsx). */
+export type TakenOff = NonNullable<Body<paths["/api/referral-channels/{id}/pause"]["post"]>["undo"]>;
 export type PartnerTerms = Sent<paths["/api/referral-channels"]["post"]>;
 /** Partners' monthly statements, and their payments (docs/decisions/0124-partner-statements.md). */
 export type PartnerStatements = Body<paths["/api/partner-statements"]["get"]>;
