@@ -8,6 +8,7 @@ import { CHECKLIST as CHECKLISTS } from "../../src/config/job-sheet.ts";
 import { isPieceCode } from "../../src/config/pieces.ts";
 import { VISIT_TYPES } from "../../src/config/visit-types.ts";
 import { assertInContract } from "../contract.ts";
+import { type FakeSos, sosOf, sosRaised, sosSafe, sosTold } from "./fake-sos.ts";
 import {
   type VisitType,
   type Card,
@@ -165,7 +166,7 @@ export interface Fake {
   /** Each position the phone sent (docs/decisions/0248-safety.md). */
   readonly positions: unknown[];
   /** The technician's SOS not yet handled; none unless the phone raised one or a test gives one. */
-  sos: { readonly id: string; readonly sent_at: string; readonly safe: boolean } | null;
+  sos: FakeSos | null;
   /** Milliseconds the read of the technician's SOS takes, answering what was open when it was asked. */
   slowSosReadMs: number;
   /** Set to refuse an SOS and its "I'm safe", as with no signal neither reaches the API. */
@@ -534,11 +535,8 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       if (path === "/api/tech/sos") {
         if (fake.sosRefused) return route.abort("internetdisconnected");
         fake.writes.push({ path, eventId, startsAt, body: route.request().postDataJSON() as unknown });
-        // One open at a time; one raised again after "I'm safe" is the same, from now.
-        if (fake.sos === null || fake.sos.safe) {
-          fake.sos = { id: fake.sos?.id ?? randomUUID(), sent_at: new Date().toISOString(), safe: false };
-        }
-        return reply(route, 201, fake.sos);
+        fake.sos = sosRaised(fake.sos, eventId ?? randomUUID());
+        return reply(route, 201, sosTold(fake.sos));
       }
       if (fake.sos !== null && path === `/api/tech/sos/${fake.sos.id}/position`) {
         fake.writes.push({ path, eventId, startsAt, body: route.request().postDataJSON() as unknown });
@@ -546,7 +544,9 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       }
       if (fake.sos !== null && path === `/api/tech/sos/${fake.sos.id}/safe`) {
         if (fake.sosRefused) return route.abort("internetdisconnected");
-        fake.sos = { ...fake.sos, safe: true };
+        const safe = sosSafe(fake.sos, route.request().postDataJSON() as Parameters<typeof sosSafe>[1]);
+        if (safe === null) return refuse(route, 404, "not_found");
+        fake.sos = safe;
         return reply(route, 204);
       }
       if (path === "/api/tech/push-subscriptions") {
@@ -729,7 +729,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     }
     if (path === "/api/tech/kit") return reply(route, 200, { ...fake.kit, today });
     if (path === "/api/tech/sos") {
-      const open = fake.sos;
+      const open = sosOf(fake.sos, url.searchParams.get("hold"));
       if (fake.slowSosReadMs > 0) await new Promise((resolve) => setTimeout(resolve, fake.slowSosReadMs));
       return reply(route, 200, { sos: open });
     }
