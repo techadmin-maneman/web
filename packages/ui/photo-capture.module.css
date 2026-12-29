@@ -111,6 +111,10 @@
     cursor: pointer;
   }
 
+  .taken:active {
+    opacity: var(--off-opacity);
+  }
+
   .small {
     display: block;
     width: 100%;

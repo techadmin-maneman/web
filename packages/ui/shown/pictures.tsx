@@ -21,7 +21,19 @@ import { typeLook } from "../type.ts";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { focused, Kept, named, nothing, onCards, opening, over, reached, shown, type Sample } from "./sample.tsx";
+import {
+  focused,
+  Kept,
+  named,
+  nothing,
+  onCards,
+  opening,
+  over,
+  pressed,
+  reached,
+  shown,
+  type Sample,
+} from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
@@ -138,6 +150,8 @@ const several = (count: number, src: string) =>
     refused: PICTURES.noCamera,
     done: { label: PICTURES.allTaken, onDone: nothing },
   });
+
+const twoTaken = () => <Faces>{(before) => several(2, before.src)}</Faces>;
 
 const KINDS = (Object.keys(PICTURES.kindNames) as TimelineKind[]).map((kind) => ({
   kind,
@@ -320,9 +334,9 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   )),
   opening("PhotoCapture", "The camera", "camera", () => camera({})),
   opening("PhotoCapture", "The camera refused", "camera-refused", () => camera({ refused: PICTURES.noCamera })),
-  opening("PhotoCapture", "Several, two taken", "camera-several", () => (
-    <Faces>{(before) => several(2, before.src)}</Faces>
-  )),
+  opening("PhotoCapture", "Several, two taken", "camera-several", twoTaken),
+  // After the frame itself and its cross.
+  opening("PhotoCapture", "Several, a taken one pressed", "camera-pressed", pressed(twoTaken, 2)[1]),
   opening("PhotoCapture", "Several, all taken", "camera-all", () => (
     <Faces>{(before) => several(5, before.src)}</Faces>
   )),
