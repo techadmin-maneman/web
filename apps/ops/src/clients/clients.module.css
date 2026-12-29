@@ -445,19 +445,9 @@
   gap: var(--sp-8);
 }
 
-/* A photograph, on a placeholder's fill until it loads. */
-.tile {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--radius-card);
-  background: var(--ui-shade);
-  object-fit: cover;
-}
-
-.tileFailed {
-  grid-column: span 5;
-  margin: 0;
+/* Why some of a row's photographs did not come. */
+.unseen {
+  margin: var(--sp-8) 0 0;
   color: var(--status-error);
 }
 

@@ -4,12 +4,13 @@
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { Photo } from "@maneman/ui/Photo";
 import { dayTime, plainDate } from "@maneman/web-kit/plain-date";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { clockOf } from "@maneman/web-kit/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type ClientTryOn, type Photo, type PhotoView, type PhotoVisit } from "../api.ts";
+import { type ClientTryOn, type Photo as Taken, type PhotoView, type PhotoVisit } from "../api.ts";
 import { clients } from "../content.ts";
 import { whoWords } from "../lib/who.ts";
 import { PanelLoading } from "@maneman/ui/States";
@@ -27,7 +28,7 @@ const VISITS_AT_ONCE = 2;
 
 /** One photograph, once its bytes have been asked for: the image, or why it did not come. */
 interface Shown {
-  readonly photo: Photo;
+  readonly photo: Taken;
   readonly url: string | null;
   readonly code: string | null;
 }
@@ -150,21 +151,18 @@ function captionOf(visit: PhotoVisit): string {
   return copy.caption(plainDate(visit.date), type, visit.technician?.name ?? null);
 }
 
-function Tile({ shown, visit }: { shown: Shown; visit: PhotoVisit }) {
-  const angle = copy.angles[shown.photo.angle];
-  if (shown.url === null) {
-    return (
-      <p className={typeLook("body", styles.tileFailed)} role="alert">
-        {errorText(copy.errors, { code: shown.code ?? "unknown" })}
-      </p>
-    );
-  }
-  return (
-    <img
-      className={styles.tile}
-      src={shown.url}
-      alt={copy.alt(angle, copy.phases[shown.photo.phase], plainDate(visit.date))}
-    />
+/** Why a row's photographs did not come, each reason once: the room of one is too small for its words. */
+function Unseen({ shown }: { shown: readonly Shown[] }) {
+  const codes = shown.flatMap((each) => (each.url === null ? [each.code ?? "unknown"] : []));
+  const reasons = new Set(codes.map((code) => errorText(copy.errors, { code })));
+  return reasons.size === 0 ? null : (
+    <div role="alert">
+      {[...reasons].map((reason) => (
+        <p key={reason} className={typeLook("body", styles.unseen)}>
+          {reason}
+        </p>
+      ))}
+    </div>
   );
 }
 
@@ -179,9 +177,17 @@ function VisitPhotos({ visit, shown }: Visit) {
             <p className={typeLook("body", styles.phase)}>{copy.phases[phase]}</p>
             <div className={styles.grid}>
               {ofPhase.map((each) => (
-                <Tile key={each.photo.id} shown={each} visit={visit} />
+                <Photo
+                  key={each.photo.id}
+                  src={each.url}
+                  failed={each.url === null}
+                  alt={copy.alt(copy.angles[each.photo.angle], copy.phases[phase], plainDate(visit.date))}
+                  shape="3/4"
+                  small
+                />
               ))}
             </div>
+            <Unseen shown={ofPhase} />
           </div>
         );
       })}
