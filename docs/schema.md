@@ -4918,7 +4918,7 @@ Triggers: `slot_times_board_added`, `slot_times_no_delete`, `slot_times_no_updat
 
 A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
 
-Made by `0207_safety.sql`.
+Made by `0207_safety.sql`; changed by `0343_the_holds_an_sos_stands_for.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4935,6 +4935,7 @@ Made by `0207_safety.sql`.
 | `safe_paged_at` | TEXT | yes |  |  |  |
 | `handled_at` | TEXT | yes |  |  | Ops marked it handled, by their work e-mail. |
 | `handled_by` | TEXT | yes |  |  |  |
+| `holds` | TEXT | no | `'[]'` |  | The holds of the SOS button each SOS stands for (docs/decisions/0248-safety.md, item 4): the phone's random key for each, the oldest first, as a JSON list. One it stands for already never raises it again, however late or often it comes, and "I'm safe" is taken only where it names them all. A key says nothing of anyone. The Worker already deployed names the columns it writes, so its rows stand for none and it reads as before. |
 
 Indexes:
 
