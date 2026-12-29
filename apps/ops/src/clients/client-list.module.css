@@ -11,10 +11,6 @@
   flex-shrink: 0;
 }
 
-.listScroll {
-  overflow-x: auto;
-}
-
 /* The package a client is on, beneath where they stand. */
 .listPackage {
   display: block;
@@ -26,10 +22,9 @@
   white-space: normal;
 }
 
-/* What they have paid, at the right, its figures in line, as wide as an amount. */
+/* What they have paid, as wide as an amount. */
 .listPaid {
   width: var(--ops-column-wide);
-  text-align: right;
 }
 
 /* On a phone, what waits for a client or when they are next seen, on two lines rather than crowding their name. */

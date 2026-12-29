@@ -48,7 +48,7 @@ export const packagesCopy = {
     status: "Status",
   },
   /** Which of the columns are figures, set right with their heads. */
-  figureColumns: ["clients", "hairSystem", "service", "firstFit", "replacement", "cost", "margin"],
+  figureColumns: ["clients", "hairSystem", "firstFit", "cost", "margin"],
   /** A service visit's price and how often it comes: "Rs. 2,000 every 30 days". */
   serviceEvery: (price: string, days: number) => keptWhole(`${price} ${everyDays(days)}`),
   /** When a replacement falls due: "After 6 months". Its price is a first fit's (ADR 0348). */

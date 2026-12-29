@@ -12,14 +12,15 @@ import { Checkbox } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormActions } from "@maneman/ui/FormActions";
 import { Drawer } from "@maneman/ui/Drawer";
-import { ListTools } from "@maneman/ui/ListTools";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Refused } from "@maneman/ui/Refusal";
-import { CHOOSE, ChooseAll, RowOpener, Table } from "@maneman/ui/Table";
+import { CHOOSE, ChooseAll, FIGURE, RowOpener, Table } from "@maneman/ui/Table";
+import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useRowSelection, type KeptChoice } from "@maneman/ui/useRowSelection";
+import { useTableView } from "@maneman/ui/useTableView";
 import { tables } from "@maneman/ui/words";
 import { chargesGst, SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { inCurrency, paiseFromRupees, rupeesTyped } from "@maneman/web-kit/money";
@@ -174,7 +175,7 @@ function PickTable(props: {
   readonly choice: KeptChoice;
 }) {
   const { shown, busy } = props;
-  // Keyed by the codes shown, not the list itself, which ListTools draws afresh each time.
+  // Keyed by the codes shown, not the list itself, which is drawn afresh each time.
   const shownCodes = shown.map((each) => each.code).join("\n");
   const keys = useMemo(() => (shownCodes === "" ? [] : shownCodes.split("\n")), [shownCodes]);
   const selection = useRowSelection(keys, [], props.choice);
@@ -219,6 +220,9 @@ function PickTable(props: {
   );
 }
 
+/** More items than this take a search. */
+const SEARCH_FROM = 10;
+
 /** Many items put on its list at once, their price and lead time left blank to fill in. */
 function AddItems(props: {
   readonly supplier: Supplier;
@@ -230,6 +234,11 @@ function AddItems(props: {
   const choice = useState<ReadonlySet<string>>(new Set());
   const chosen = unlisted.map((each) => each.code).filter((code) => choice[0].has(code));
   const tooMany = chosen.length > SUPPLIER_BOUNDS.itemsAtOnce;
+  const view = useTableView(
+    unlisted,
+    [],
+    unlisted.length > SEARCH_FROM ? { search: (each) => sizedName(each.name, each) } : {},
+  );
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const add = () =>
@@ -265,9 +274,9 @@ function AddItems(props: {
         </>
       }
     >
-      <ListTools rows={unlisted} textOf={(each) => sizedName(each.name, each)} label={words.find}>
-        {(shown) => <PickTable shown={shown} busy={busy} choice={choice} />}
-      </ListTools>
+      {view.searchable && <Narrowing view={view} label={words.find} search={words.find} />}
+      {view.matching > 0 && <PickTable shown={view.shown} busy={busy} choice={choice} />}
+      <TableEnd view={view} />
     </Drawer>
   );
 }
@@ -304,15 +313,17 @@ function ItemTable(props: {
                   {nameOf(item.consumable_code)}
                 </RowOpener>
               </th>
-              <td>
+              <td className={FIGURE}>
                 {item.unit_price === null ? (
                   <Blank>{words.noPrice}</Blank>
                 ) : (
                   words.perSku(inCurrency(item.unit_price, supplier.currency), sku)
                 )}
               </td>
-              <td>{words.amount(item.minimum_order, sku)}</td>
-              <td>{item.lead_time_days === null ? <Blank>{words.noLead}</Blank> : words.days(item.lead_time_days)}</td>
+              <td className={FIGURE}>{words.amount(item.minimum_order, sku)}</td>
+              <td className={FIGURE}>
+                {item.lead_time_days === null ? <Blank>{words.noLead}</Blank> : words.days(item.lead_time_days)}
+              </td>
             </tr>
           );
         })}

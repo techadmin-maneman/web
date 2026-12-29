@@ -60,19 +60,26 @@
   outline: none;
 }
 
-/* The forecast: the item's name, then need, have and how it stands, the figures lined up at the right. */
+/* The forecast: the item's name, then need, have and how it stands, in the shared table's look (@maneman/ui/Table) from
+   edge to edge of its section. Its heads go with its rows, as the screen has a bar of its own. */
 .forecast {
-  width: 100%;
+  --table-row-height: calc(var(--sp-48) + var(--sp-4));
+  --table-start: 0;
+
   margin-top: var(--sp-8);
-  border-collapse: collapse;
-  font-size: var(--fs-15);
 }
 
 .forecast thead th {
-  padding: var(--sp-8) 0 var(--sp-4);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  color: var(--ui-text-soft);
+  position: relative;
+  background: none;
+}
+
+.forecast thead th::after {
+  animation: none;
+}
+
+.forecast :is(th, td):last-child {
+  padding-right: 0;
   text-align: end;
 }
 
@@ -83,26 +90,6 @@
 
 .statusHead {
   width: var(--tech-column-status);
-}
-
-.forecast tbody th,
-.forecast td {
-  padding: var(--sp-8) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
-  font-weight: var(--weight-regular);
-  text-align: end;
-}
-
-/* Room between the figures, so they stay apart at a large text size. */
-.forecast thead th + th,
-.forecast td {
-  padding-left: var(--sp-8);
-}
-
-/* The item's name, and its head, at the start. */
-.forecast thead th:first-child,
-.forecast tbody th {
-  text-align: start;
 }
 
 .forecast .short {

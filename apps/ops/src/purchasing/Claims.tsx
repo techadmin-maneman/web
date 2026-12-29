@@ -4,11 +4,11 @@
 import { Toast } from "@maneman/ui/Toast";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
-import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
@@ -137,16 +137,15 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) 
     <tr>
       <RowHead>
         {/* A link to the claim comes to this button, so the keyboard is back on it as the drawer closes. */}
-        <TextButton
-          compact
+        <RowOpener
           id={rowId("claim", claim.id)}
           aria-label={copy.claims.open(copy.claims.number(claim.number))}
-          onClick={() => {
+          onOpen={() => {
             props.onOpen(claim.id);
           }}
         >
           {copy.claims.number(claim.number)}
-        </TextButton>
+        </RowOpener>
         <CellDetail once={SUPPLIER}>
           <span className={styles.beneathClaim}>{props.supplier}</span>
         </CellDetail>

@@ -491,7 +491,7 @@ describe("a table row that opens a drawer", () => {
 
   it("is a button that says it opens a dialog, what it is over its line of detail", () => {
     expect(opener()).toMatch(
-      /^<button type="button" class="[^"]+" aria-haspopup="dialog"><span class="[^"]+">Address<\/span><span class="[^"]+">Kunal Shah · 2 days left<\/span><\/button>$/,
+      /^<button aria-haspopup="dialog" type="button" class="[^"]+" data-opener=""><span class="[^"]+">Address<\/span><span class="[^"]+">Kunal Shah · 2 days left<\/span><\/button>$/,
     );
   });
 
@@ -499,12 +499,6 @@ describe("a table row that opens a drawer", () => {
     const detail = renderToStaticMarkup(createElement(CellDetail, { children: "Draft" }));
     const meta = /<span class="([^"]+)">Kunal Shah/.exec(opener())?.[1];
     expect(detail).toBe(`<span class="${meta ?? "none"}">Draft</span>`);
-  });
-
-  it("reaches over the whole row from its head, as a row's name does", () => {
-    expect(css("table.module.css")).toMatch(
-      /\.table tbody th\[scope="row"\] :is\(a, button\):first-of-type:not\(dialog \*\)::after \{\s+position: absolute;\s+inset: 0;/,
-    );
   });
 });
 

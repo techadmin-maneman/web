@@ -1,7 +1,7 @@
 // Money › Charges, its rulings of today, or of the days chosen: each case charged or waived, the latest first, a row
 // each as the redesign draws them, so a case ops have just charged or waived can still be seen.
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { columnWidth, RowHead, Table, TableScroll } from "@maneman/ui/Table";
@@ -18,7 +18,6 @@ import { useDaysAsked } from "../lib/days-asked.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
 import { clientPath } from "../route.ts";
-import styles from "./no-shows.module.css";
 import { paymentsApi } from "./payments-api.ts";
 
 const copy = noShows.queue;
@@ -95,11 +94,7 @@ export function Decided() {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {read !== null && (asked || view.total > 0) && <DecidedRows cases={view.shown} dated={asked} />}
       {read !== null && <TableEnd view={view} empty={decided.empty} />}
-      {read?.more === true && (
-        <InlineMessage tone="note" className={styles.first}>
-          {firstShown(read.cases.length)}
-        </InlineMessage>
-      )}
+      {read?.more === true && <Note>{firstShown(read.cases.length)}</Note>}
     </Panel>
   );
 }

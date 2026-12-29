@@ -6,8 +6,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { columnWidth, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { columnWidth, FIGURE, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
 import { useState } from "react";
 import { type TechnicianPay } from "../api.ts";
@@ -46,13 +45,13 @@ function GradeRow(props: { pay: TechnicianPay; city: string | null; grade: Grade
   return (
     <tr>
       <th scope="row" className={shared.grade}>
-        <TextButton compact aria-label={copy.open(grade.name)} onClick={props.onOpen}>
+        <RowOpener aria-label={copy.open(grade.name)} onOpen={props.onOpen}>
           {grade.name}
-        </TextButton>
+        </RowOpener>
       </th>
-      <td className={shared.figure}>{grade.technicians}</td>
+      <td className={FIGURE}>{grade.technicians}</td>
       {pay.kinds.map((kind) => (
-        <td key={kind} className={shared.figure}>
+        <td key={kind} className={FIGURE}>
           <RateLines lines={rateLines(pay, { grade: grade.id, kind, city })} />
         </td>
       ))}
@@ -64,15 +63,15 @@ function RatesTable(props: { pay: TechnicianPay; city: string | null; onOpen: (i
   const { pay } = props;
   return (
     <TableScroll labelledBy="pay-rates">
-      <Table className={classes(shared.table, styles.rates)}>
+      <Table className={styles.rates}>
         <thead>
           <tr>
             <th scope="col">{copy.grade}</th>
-            <th scope="col" className={classes(shared.figure, columnWidth("count"))}>
+            <th scope="col" className={classes(FIGURE, columnWidth("count"))}>
               {copy.technicians}
             </th>
             {pay.kinds.map((kind) => (
-              <th key={kind} scope="col" className={classes(shared.figure, columnWidth("amount"))}>
+              <th key={kind} scope="col" className={classes(FIGURE, columnWidth("amount"))}>
                 {technicianPay.kinds[kind]}
               </th>
             ))}

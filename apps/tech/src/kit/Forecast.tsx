@@ -5,7 +5,7 @@
 import { buttonLook } from "@maneman/ui/Button";
 import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { amountOf, isMeasure, quantity, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -49,11 +49,11 @@ function Line(props: {
 }) {
   return (
     <tr>
-      <th scope="row">
+      <RowHead>
         <WholeWords text={keptWhole(props.name)} />
-      </th>
-      <td>{quantity(props.need)}</td>
-      <td>{quantity(props.have)}</td>
+      </RowHead>
+      <td className={FIGURE}>{quantity(props.need)}</td>
+      <td className={FIGURE}>{quantity(props.have)}</td>
       <td className={props.standing.short ? styles.short : styles.enough}>{props.standing.words}</td>
     </tr>
   );
@@ -68,7 +68,7 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
       {forecast.length === 0 && pieces.length === 0 ? (
         <p className={typeLook("secondary", styles.note)}>{copy.none}</p>
       ) : (
-        <Table plain className={styles.forecast}>
+        <Table cards={false} className={styles.forecast}>
           <thead>
             <tr>
               <th scope="col">{copy.item}</th>

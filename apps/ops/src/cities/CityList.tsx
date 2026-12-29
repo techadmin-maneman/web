@@ -6,13 +6,12 @@ import { Notice } from "@maneman/ui/Notice";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Panel } from "@maneman/ui/Panel";
-import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { Badge } from "@maneman/ui/Badge";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useState } from "react";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -126,15 +125,14 @@ function CityTable({ cities, onOpen }: { cities: Cities; onOpen: (name: string) 
             {view.shown.map((city) => (
               <tr key={city.name}>
                 <RowHead>
-                  <TextButton
-                    compact
+                  <RowOpener
                     aria-label={copy.open(city.name)}
-                    onClick={() => {
+                    onOpen={() => {
                       onOpen(city.name);
                     }}
                   >
                     {city.name}
-                  </TextButton>
+                  </RowOpener>
                   <CellDetail once={STATE}>{dotted(stateWords(city), city.zone ?? copy.noZone)}</CellDetail>
                 </RowHead>
                 <td className={givesWay(STATE)}>

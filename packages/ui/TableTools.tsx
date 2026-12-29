@@ -13,8 +13,10 @@ import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
 import { CellDetail, columnWidth, FIGURE, FOOT, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
-import type { ReactNode } from "react";
-import { tables as copy } from "./words.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CountSaid } from "./count-said.tsx";
+import { hiddenLook } from "./VisuallyHidden.tsx";
+import { LIST_TOOLS, tables as copy } from "./words.ts";
 import type { Column, GivesWay, Period, TableView } from "./useTableView.ts";
 import { typeLook } from "./type.ts";
 import styles from "./table-tools.module.css";
@@ -181,12 +183,13 @@ export function Narrowing<Row, Sorting = Row>({
   const orderLook = classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once]);
   // Of rows the API was asked for by their days, a count of them all says nothing, nor does one of none while they come.
   const counted = view.total > 0 && !(view.asked && view.matching === view.total);
+  const count = view.narrowed && counted ? copy.count(view.matching, view.total) : undefined;
   const bar = (
     <Toolbar
       label={label}
       waiting={waiting}
       className={classes(styles.bar, forDesk ? undefined : styles.phoneBar, className)}
-      end={view.narrowed && counted ? copy.count(view.matching, view.total) : undefined}
+      end={count}
       onClear={view.narrowed ? view.clear : undefined}
     >
       {finding}
@@ -223,6 +226,7 @@ export function Narrowing<Row, Sorting = Row>({
       ) : (
         <SortChoice view={sorting} inBar className={orderLook} />
       )}
+      <CountSaid words={count ?? ""} />
     </Toolbar>
   );
   return once === undefined ? bar : <div className={styles.sortRoom}>{bar}</div>;
@@ -375,28 +379,93 @@ export function ListTotal<Row>({ view, label }: { view: TableView<Row>; label?: 
   );
 }
 
+/** Where a list paged by the API stands, and the way to its other pages; a way not given is drawn switched off. */
+export interface Foot {
+  readonly from: number;
+  readonly to: number;
+  readonly total?: number | undefined;
+  /** In place of the rows shown, where how many there are is not known: "Page 3"; null for nothing. */
+  readonly words?: string | null | undefined;
+  readonly onPrevious?: (() => void) | undefined;
+  readonly onNext?: (() => void) | undefined;
+}
+
+const pages = LIST_TOOLS.pages;
+
+function PagedEnd({ from, to, total, words, onPrevious, onNext }: Foot) {
+  const stands = words === undefined && total !== undefined ? keptWhole(pages.range(from, to, total)) : words;
+  const way = { variant: "secondary", size: "control" } as const;
+  return (
+    <div className={classes(styles.end, styles.paged)}>
+      {stands !== null && stands !== undefined && (
+        <span className={typeLook("secondary", styles.stands)}>{stands}</span>
+      )}
+      <Button {...way} icon={VERBS.previous} disabled={onPrevious === undefined} onClick={onPrevious}>
+        {pages.previous}
+      </Button>
+      <Button {...way} icon={VERBS.next} disabled={onNext === undefined} onClick={onNext}>
+        {pages.next}
+      </Button>
+    </div>
+  );
+}
+
+/** The way to the next rows, and what is then shown, read out. It takes the keyboard once the last of them is shown. */
+function MoreRows<Row>({ view, className }: { view: TableView<Row>; className: string | undefined }) {
+  const { more, matching } = view;
+  const shown = view.shown.length;
+  const line = useRef<HTMLParagraphElement>(null);
+  const pressed = useRef(false);
+  const [among, setAmong] = useState<number | null>(null);
+  useEffect(() => {
+    if (pressed.current && more === null) line.current?.focus({ preventScroll: true });
+    pressed.current = false;
+  }, [shown, more]);
+  if (more === null && among !== matching) return null;
+  return (
+    <>
+      {more !== null && (
+        <p className={classes(styles.end, className)}>
+          <Button
+            variant="secondary"
+            size="control"
+            icon={VERBS.showMore}
+            onClick={() => {
+              pressed.current = true;
+              setAmong(matching);
+              more();
+            }}
+          >
+            {copy.more}
+          </Button>
+        </p>
+      )}
+      <p ref={line} className={hiddenLook} role="status" tabIndex={-1}>
+        {among === matching ? pages.range(1, shown, matching) : ""}
+      </p>
+    </>
+  );
+}
+
+type EndProps<Row> =
+  | {
+      readonly view: TableView<Row>;
+      readonly empty?: string;
+      readonly className?: string;
+      readonly foot?: undefined;
+    }
+  | { readonly foot: Foot };
+
 /**
  * Beneath a long table: what is empty, where it has no rows at all (`empty`, the page's own words, else the shared
  * ones); Nothing matches, where a search or a choice left none, a magnifier in its ring; each as the console's one
- * empty state (docs/decisions/0328-a-notice-in-its-own-wash.md). Else the way to the next rows.
+ * empty state (docs/decisions/0328-a-notice-in-its-own-wash.md). Else the way to the next rows. `foot` in place of a
+ * view, for a list the API pages.
  */
-export function TableEnd<Row>({
-  view,
-  empty,
-  className,
-}: {
-  view: TableView<Row>;
-  empty?: string;
-  className?: string;
-}) {
+export function TableEnd<Row>(props: EndProps<Row>) {
+  if (props.foot !== undefined) return <PagedEnd {...props.foot} />;
+  const { view, empty, className } = props;
   if (view.total === 0 && !view.asked) return <EmptyState look="panel" line={empty ?? copy.empty} />;
   if (view.matching === 0) return <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.none} />;
-  if (view.more === null) return null;
-  return (
-    <p className={classes(typeLook("secondary", styles.end), className)}>
-      <Button variant="secondary" size="small" icon={VERBS.showMore} onClick={view.more}>
-        {copy.more}
-      </Button>
-    </p>
-  );
+  return <MoreRows view={view} className={className} />;
 }

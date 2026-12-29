@@ -7,14 +7,14 @@ import { quantity } from "@maneman/web-kit/figures";
 /** Beneath a list that stops at its first so many. */
 export const firstShown = (count: number) => `Showing the first ${quantity(count)}`;
 
-/** A long list's search and pages (./ListTools.tsx). */
+/** What of a long list is shown, and the way to its other pages (./TableTools.tsx's TableEnd). */
 export const LIST_TOOLS = {
   matching: (count: number) => `${quantity(count)} ${count === 1 ? "match" : "matches"}`,
   none: (find: string) => `Nothing matches “${find}”.`,
   pages: {
     range: (from: number, to: number, total: number) => `${quantity(from)}–${quantity(to)} of ${quantity(total)}`,
-    previous: "Previous page",
-    next: "Next page",
+    previous: "Previous",
+    next: "Next",
   },
 } as const;
 

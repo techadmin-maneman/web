@@ -7,10 +7,9 @@ import { Toast } from "@maneman/ui/Toast";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Badge } from "@maneman/ui/Badge";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { RowHead, Table } from "@maneman/ui/Table";
+import { RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Segmented } from "@maneman/ui/Segmented";
@@ -24,7 +23,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { failedRequestId, unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
-import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
+import { useRowPanel, type RowOpener as Opener } from "@maneman/ui/useRowPanel";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
@@ -59,7 +58,7 @@ const COLUMNS: readonly Column<Recalled>[] = [
   { label: statusHead, sort: standingOf, choice: standingOf, width: "state" },
 ];
 
-function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpener; onOpen: (id: string) => void }) {
+function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: Opener; onOpen: (id: string) => void }) {
   const view = useTableView(quality.recalls, COLUMNS, {
     search: (recall) => `${copy.number(recall.number)} ${recall.name} ${recall.lot_code}`,
   });
@@ -101,9 +100,9 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
           {view.shown.map((recall) => (
             <tr key={recall.id}>
               <RowHead>
-                <TextButton compact aria-label={copy.view(copy.number(recall.number))} {...opener(recall.id)}>
+                <RowOpener aria-label={copy.view(copy.number(recall.number))} {...opener(recall.id)}>
                   {copy.number(recall.number)}
-                </TextButton>
+                </RowOpener>
               </RowHead>
               <td>{keptWhole(recall.name)}</td>
               <td>{recall.lot_code}</td>
@@ -266,7 +265,7 @@ function StartRecall(props: {
 function RecallsPanel(props: {
   readonly recalls: PageRead<Quality>;
   readonly heading: RefObject<HTMLHeadingElement | null>;
-  readonly opener: RowOpener;
+  readonly opener: Opener;
   readonly onOpen: (id: string) => void;
 }) {
   const { loaded, retry } = props.recalls;

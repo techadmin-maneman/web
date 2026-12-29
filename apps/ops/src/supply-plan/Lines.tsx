@@ -10,8 +10,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { columnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { columnWidth, FIGURE, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { tables } from "@maneman/ui/words";
 import type { ReactNode, RefObject } from "react";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
@@ -29,9 +28,9 @@ function LineRow({ line, onOpen }: { readonly line: Line; readonly onOpen: () =>
   return (
     <tr>
       <RowHead>
-        <TextButton compact aria-label={copy.openLine(line.name)} onClick={onOpen}>
+        <RowOpener aria-label={copy.openLine(line.name)} onOpen={onOpen}>
           {keptWhole(line.name)}
-        </TextButton>
+        </RowOpener>
       </RowHead>
       {line.kind === "transfer" && <td>{line.from ?? <NoValue />}</td>}
       <td className={FIGURE}>{needOf(line.need, line)}</td>

@@ -13,10 +13,18 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, columnWidth, type ColumnWidth, RowActions, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  columnWidth,
+  type ColumnWidth,
+  RowActions,
+  RowHead,
+  RowOpener,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rowId, useTargetRow } from "@maneman/ui/target";
@@ -244,15 +252,14 @@ function RequestRows({ requests, now, mayDecide, onOpen }: RowsProps) {
           {requests.map((request) => (
             <tr key={request.id} id={rowId(ROW, request.id)} tabIndex={-1}>
               <RowHead>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.openLabel(request.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(request.id, null);
                   }}
                 >
                   {request.name}
-                </TextButton>
+                </RowOpener>
               </RowHead>
               <td>{plainDay(indiaDate(request.requested_at))}</td>
               <td>

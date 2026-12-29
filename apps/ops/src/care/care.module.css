@@ -22,11 +22,6 @@
   font-weight: var(--weight-medium);
 }
 
-.figure {
-  white-space: nowrap;
-  text-align: right;
-}
-
 /* Care numbers' counts by reason, a line each, set in from their panel's edges as its note is. */
 .reasons {
   display: flex;

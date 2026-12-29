@@ -1,11 +1,13 @@
 // The ops console's table: rows of one height, the head's names small and muted over a rule and held in view as the
 // rows scroll, a row marked under the pointer, and a figure set right in figures of one width. A row opens where its
-// name does, a page or a drawer. Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
+// name does, a page or a drawer, pressed anywhere on it (./row-press.ts). Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
 // row is a card, every value beside its column's name (./table.module.css).
 
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Checkbox } from "./Field.tsx";
+import { nameOf, pressRows } from "./row-press.ts";
+import { watchBox } from "./table-box.ts";
 import { typeLook } from "./type.ts";
 import styles from "./table.module.css";
 import type { ColumnWidth, GivesWay } from "./useTableView.ts";
@@ -68,24 +70,35 @@ function nameCells(table: HTMLTableElement): void {
   alignHeads(table);
 }
 
+/** Marks each row that opens where its name does (data-opens). In a drawer only the name itself opens. */
+function markRows(table: HTMLTableElement): void {
+  const pressed = table.closest("dialog") === null;
+  for (const row of Array.from(table.tBodies).flatMap((body) => Array.from(body.rows))) {
+    row.toggleAttribute("data-opens", pressed && nameOf(row)?.matches(":disabled") === false);
+  }
+}
+
 /**
  * `plain` keeps a table's meaning and none of the console's look, for a table that is a drawing of its own: the
  * dispatch board's week, or a sheet printed for a supplier. `controls` is for rows that hold boxes and buttons, which
  * make the row's height: its cells have no room above or below, and the first and last sit in from the panel's edge.
  * `fixed` keeps the widths the caller's class gives the head's cells, whatever the rows hold: a list and the one set
- * apart beneath it (./Apart.tsx), given the same class, line up column for column.
+ * apart beneath it (./Apart.tsx), given the same class, line up column for column. `cards` is false for a table of a
+ * few short columns that a phone draws as a table too.
  */
 export function Table({
   className,
   plain = false,
   controls = false,
   fixed = false,
+  cards = !plain,
   children,
 }: {
   className?: string | undefined;
   plain?: boolean;
   controls?: boolean;
   fixed?: boolean;
+  cards?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLTableElement>(null);
@@ -93,19 +106,23 @@ export function Table({
   useEffect(() => {
     const table = ref.current;
     if (table === null || plain) return;
-    nameCells(table);
-    const watch = new MutationObserver(() => {
+    const read = () => {
       nameCells(table);
-    });
-    watch.observe(table, { childList: true, subtree: true, characterData: true });
+      markRows(table);
+    };
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(table, { childList: true, subtree: true, characterData: true, attributeFilter: ["disabled"] });
+    const stop = pressRows(table);
     return () => {
       watch.disconnect();
+      stop();
     };
   }, [plain]);
   return (
     <table
       ref={ref}
-      data-cards={plain ? undefined : ""}
+      data-cards={cards ? "" : undefined}
       className={classes(
         plain ? styles.plain : typeLook("body", styles.table),
         controls && styles.controls,
@@ -123,16 +140,21 @@ export const tableLook = ({ plain = false, className }: { plain?: boolean; class
   classes(plain ? styles.plain : typeLook("body", styles.table), className);
 
 /**
- * A table wider than its panel, scrolled sideways inside it. The keyboard can reach it, so the columns past the edge
- * can be scrolled to with the arrow keys, and it is named by its panel's title (`labelledBy`).
+ * What a table that may be wider than its panel stands in. While it fits, its heads are held at the page's top; wider,
+ * it scrolls inside its box, heads and all (./table-box.ts). The keyboard can then reach the box, so the columns past
+ * the edge can be scrolled to with the arrow keys, and it is named by its panel's title (`labelledBy`).
  */
 export function TableScroll({ labelledBy, children }: { readonly labelledBy: string; readonly children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  // After every draw, as its table may have come in place of another; before it is painted, so it never jumps.
+  useLayoutEffect(() => (box.current === null ? undefined : watchBox(box.current)));
   return (
-    // A region the keyboard must reach to scroll it (WCAG 2.1.1): it holds no control of its own to take the focus. Its
-    // panel knows it by data-table, and lets it run to its foot (./panel.module.css).
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex
-    <div className={styles.scroll} tabIndex={0} role="group" aria-labelledby={labelledBy} data-table="">
-      {children}
+    // Its panel knows it by data-table, and lets it run to its foot (./panel.module.css). The columns give way by its
+    // width, which no scroll bar in the box changes.
+    <div className={styles.holder} data-table="">
+      <div ref={box} className={styles.scroll} role="group" aria-labelledby={labelledBy}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -171,20 +193,29 @@ export function RowHead({
 }
 
 /**
- * The words in a row's head cell that open what the row is about in a drawer, what it is over a line of detail. As a
- * row's name does, it reaches over the whole row, the row's other links and buttons above it (./table.module.css).
+ * The words that name a row and open what it is about in a drawer, over a line of detail. A press anywhere on the row
+ * is theirs, but on its other links and buttons (./row-press.ts). `aria-label` says what opens: "Open Rohan's request".
  */
 export function RowOpener({
   onOpen,
   meta,
   children,
-}: {
-  readonly onOpen: () => void;
+  onClick,
+  className,
+  ...button
+}: Omit<ComponentProps<"button">, "type"> & {
+  readonly onOpen?: () => void;
   readonly meta?: ReactNode;
-  readonly children: ReactNode;
 }) {
   return (
-    <button type="button" className={styles.opener} aria-haspopup="dialog" onClick={onOpen}>
+    <button
+      aria-haspopup="dialog"
+      {...button}
+      type="button"
+      className={classes(styles.opener, className)}
+      data-opener=""
+      onClick={onOpen ?? onClick}
+    >
       <span className={styles.openerTitle}>{children}</span>
       {meta !== undefined && <span className={typeLook("secondary", styles.openerMeta)}>{meta}</span>}
     </button>
@@ -325,7 +356,11 @@ export function SortButton({
   return (
     <button type="button" className={styles.sort} onClick={onSort}>
       {children}
-      {direction !== undefined && <span aria-hidden="true">{ARROWS[direction]}</span>}
+      {direction !== undefined && (
+        <span className={styles.arrow} aria-hidden="true">
+          {ARROWS[direction]}
+        </span>
+      )}
     </button>
   );
 }

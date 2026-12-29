@@ -3,9 +3,8 @@
 
 import { clockOf } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
-import { CellDetail, givesWay, Table } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowOpener, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { care } from "../content/care.ts";
 import type { CareMember } from "./care-api.ts";
@@ -37,13 +36,13 @@ function MemberRow({ member, onOpen }: { member: CareMember; onOpen: () => void 
   return (
     <tr>
       <th scope="row" className={styles.who}>
-        <TextButton compact aria-label={copy.open(member.email)} onClick={onOpen}>
+        <RowOpener aria-label={copy.open(member.email)} onOpen={onOpen}>
           {member.email}
-        </TextButton>
+        </RowOpener>
         <CellDetail once={NAME}>{member.name ?? copy.noName}</CellDetail>
       </th>
       <td className={givesWay(NAME)}>{member.name ?? copy.noName}</td>
-      <td className={styles.figure}>{quantity(member.clients)}</td>
+      <td className={FIGURE}>{quantity(member.clients)}</td>
       <td>{days === "" ? copy.noDaysOff : days}</td>
       <td>{member.leave.length === 0 ? copy.noLeave : member.leave.map(periodOf).join(", ")}</td>
       <td>

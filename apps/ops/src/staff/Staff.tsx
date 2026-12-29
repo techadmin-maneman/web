@@ -12,12 +12,11 @@ import { PageActions } from "../frame/PageHead.tsx";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Panel } from "@maneman/ui/Panel";
-import { Table } from "@maneman/ui/Table";
+import { RowOpener, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { longDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
@@ -107,15 +106,14 @@ function PeopleTable({ people, onOpen }: { people: readonly Person[]; onOpen: (e
           {view.shown.map((each) => (
             <tr key={each.email}>
               <th scope="row">
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.open(each.email)}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(each.email);
                   }}
                 >
                   {each.email}
-                </TextButton>
+                </RowOpener>
               </th>
               <td>{rolesOf(each)}</td>
             </tr>

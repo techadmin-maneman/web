@@ -294,6 +294,7 @@ describe("the Cohorts page", () => {
   });
 
   it("scrolls a cohort's members sideways in its drawer, the scroll named by the cohort", async () => {
+    vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(900);
     await show(createElement(CohortsScreen));
     await act(async () => {
       page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open("Booked, never paid")}"]`)?.click();

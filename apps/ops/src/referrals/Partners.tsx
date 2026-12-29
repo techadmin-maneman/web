@@ -7,12 +7,12 @@ import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
-import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { TextButton, TextLink } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
@@ -51,9 +51,9 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
   return (
     <tr>
       <th scope="row" className={styles.name}>
-        <TextButton compact aria-label={copy.open(partner.name)} onClick={onOpen}>
+        <RowOpener aria-label={copy.open(partner.name)} onOpen={onOpen}>
           {areaWhole(partner.name)}
-        </TextButton>
+        </RowOpener>
         {paused && (
           <span className={givesWay(COMMISSION)}>
             <CellDetail>{copy.paused}</CellDetail>
@@ -76,21 +76,21 @@ function PartnerRow({ partner, onOpen }: { partner: Partner; onOpen: () => void 
           {quantity(partner.opens)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(OPENS))}>{quantity(partner.opens)}</td>
+      <td className={classes(FIGURE, givesWay(OPENS))}>{quantity(partner.opens)}</td>
       <td>
         {copy.friendGets(partner.friend_visits, partner.valid_days)}
         <CellDetail name={heads.discount}>{partner.discount_code ?? <NoValue />}</CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(COMMISSION))}>{rupees(partner.commission)}</td>
-      <td className={styles.figure}>
+      <td className={classes(FIGURE, givesWay(COMMISSION))}>{rupees(partner.commission)}</td>
+      <td className={FIGURE}>
         {quantity(partner.referred)}
         <CellDetail once={FITTED} name={heads.fitted}>
           {quantity(partner.fitted)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(FITTED))}>{quantity(partner.fitted)}</td>
-      <td className={styles.figure}>{rupees(partner.earned)}</td>
-      <td className={styles.figure}>{rupees(partner.owed)}</td>
+      <td className={classes(FIGURE, givesWay(FITTED))}>{quantity(partner.fitted)}</td>
+      <td className={FIGURE}>{rupees(partner.earned)}</td>
+      <td className={FIGURE}>{rupees(partner.owed)}</td>
     </tr>
   );
 }

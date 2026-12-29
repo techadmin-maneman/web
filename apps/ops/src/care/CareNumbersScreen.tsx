@@ -5,7 +5,7 @@
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { BarChart } from "@maneman/ui/BarChart";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -132,9 +132,9 @@ function PeopleTable({ numbers }: { numbers: CareNumbers }) {
               <th scope="row" className={shared.who}>
                 <span className={styles.address}>{row.email}</span>
               </th>
-              <td className={shared.figure}>{quantity(row.chats)}</td>
-              <td className={shared.figure}>{minutes(row.median_minutes)}</td>
-              <td className={shared.figure}>{shareOf(row.within_target)}</td>
+              <td className={FIGURE}>{quantity(row.chats)}</td>
+              <td className={FIGURE}>{minutes(row.median_minutes)}</td>
+              <td className={FIGURE}>{shareOf(row.within_target)}</td>
             </tr>
           ))}
         </tbody>

@@ -5,7 +5,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { FormActions } from "@maneman/ui/FormActions";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { RowHead, Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { inSkus } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -69,8 +69,8 @@ function Asked({ items }: { readonly items: readonly Item[] }) {
             <RowHead>
               <WholeWords text={keptWhole(item.name)} />
             </RowHead>
-            <td>{inSkus(item.quantity, item)}</td>
-            <td>{inSkus(item.held, item)}</td>
+            <td className={FIGURE}>{inSkus(item.quantity, item)}</td>
+            <td className={FIGURE}>{inSkus(item.held, item)}</td>
             {warehouse && <td>{inWarehouse(item)}</td>}
           </tr>
         ))}

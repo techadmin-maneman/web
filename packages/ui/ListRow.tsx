@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
+import { pressRows } from "./row-press.ts";
 import type { RuleTone } from "./Table.tsx";
 import { strong, typeLook } from "./type.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -54,32 +55,7 @@ export function ListRows({
   );
 }
 
-export function ListRow({
-  id,
-  lead,
-  icon,
-  mark,
-  title,
-  meta,
-  end,
-  endTone = "muted",
-  endFigure = endTone === "plain",
-  rule,
-  to,
-  href,
-  onClick,
-  label,
-  action,
-  current = false,
-  chevron,
-  opened,
-  leaves = false,
-  download = false,
-  wrap = false,
-  metaWraps = false,
-  disabled = false,
-  waiting = false,
-}: {
+interface ListRowProps {
   /** Before the words, in a column of its own down the list: a time, or what the row is. */
   readonly lead?: ReactNode;
   /** An icon before the words, from @maneman/brand/icons: what the row is, as the client app's rows draw it. */
@@ -122,11 +98,42 @@ export function ListRow({
   readonly wrap?: boolean;
   /** Its second line run on the same way, where its end matters as much as its start. */
   readonly metaWraps?: boolean;
+  /** Its end holds the button that opens it (data-opener), as its words hold links of their own: a press anywhere else on
+      the row is that button's (./row-press.ts). */
+  readonly opensAtEnd?: boolean;
   /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
   readonly id?: string | undefined;
   /** Its shape while what it lists is on its way: bars for its words, unread, and nothing to press. */
   readonly waiting?: boolean;
-}) {
+}
+
+export function ListRow({
+  id,
+  lead,
+  icon,
+  mark,
+  title,
+  meta,
+  end,
+  endTone = "muted",
+  endFigure = endTone === "plain",
+  rule,
+  to,
+  href,
+  onClick,
+  label,
+  action,
+  current = false,
+  chevron,
+  opened,
+  leaves = false,
+  download = false,
+  wrap = false,
+  metaWraps = false,
+  opensAtEnd = false,
+  disabled = false,
+  waiting = false,
+}: ListRowProps) {
   if (waiting) return <WaitingRow marked={mark !== undefined} />;
   const arrow = (
     <Arrow
@@ -147,14 +154,25 @@ export function ListRow({
       {!unfolds && arrow}
     </>
   );
-  const row = classes(styles.row, current === true && styles.current, rule !== undefined && styles[rule]);
+  const row = classes(
+    styles.row,
+    current === true && styles.current,
+    rule !== undefined && styles[rule],
+    opensAtEnd && styles.opens,
+  );
   return (
-    <li className={lineLook(opened, action !== undefined, rule)}>
+    <li
+      ref={opensAtEnd ? pressLine : undefined}
+      data-opens={opensAtEnd ? "" : undefined}
+      className={lineLook(opened, action !== undefined, rule)}
+    >
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
 }
+
+const pressLine = (line: HTMLLIElement | null) => (line === null ? undefined : pressRows(line));
 
 /** The look of the line round a row: one that unfolds, on the tint once open, and one with an action, on the row's rule. */
 function lineLook(opened: boolean | undefined, acting: boolean, rule: RuleTone | "done" | undefined) {

@@ -8,10 +8,8 @@ import { DecisionQueue } from "../DecisionQueue.tsx";
 import { ExpandListRow } from "../ExpandRows.tsx";
 import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
-import { ListTools } from "../ListTools.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
-import { Pager, usePages } from "../Pager.tsx";
 import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
@@ -23,7 +21,6 @@ import styles from "./library-page.module.css";
 import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
-  MANY_PAYMENTS,
   headed,
   oneRow,
   OrdersTable,
@@ -91,11 +88,6 @@ const tight = () => (
   </div>
 );
 
-function Paged() {
-  const pages = usePages(PAYMENTS, 1);
-  return <Pager pages={pages} words={LISTS.pages} />;
-}
-
 /** What a panel holds: a table and its rows, and the bars about it. */
 const IN_PANELS = [
   "ViewRows",
@@ -115,7 +107,6 @@ const IN_PANELS = [
   "TableTotal",
   "ListTotal",
   "TableEnd",
-  "ListTools",
   "ChooseHead",
   "ChooseRow",
   "ChosenActions",
@@ -268,10 +259,7 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.chosen, () => <WithChoosing>{oneToChoose}</WithChoosing>],
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
-  ...shown("TableScroll", [
-    [STATES.rest, () => scrolled("library-scroll")],
-    reached(() => scrolled("library-scroll-reached")),
-  ]),
+  ...shown("TableScroll", [[STATES.rest, () => scrolled("library-scroll")]]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
     over(() => <OrdersTable only={0} />),
@@ -375,18 +363,12 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("TableEnd", [
     ["More to show", () => <WithView page={1}>{(view) => <TableEnd view={view} />}</WithView>],
     [STATES.empty, () => <WithView rows={[]}>{(view) => <TableEnd view={view} empty={LISTS.nothing} />}</WithView>],
-  ]),
-  ...shown("ListTools", [
     [
-      STATES.rest,
-      () => (
-        <ListTools rows={MANY_PAYMENTS} textOf={(each) => each.client} label={LISTS.find}>
-          {viewRows}
-        </ListTools>
-      ),
+      "A page of many",
+      () => <TableEnd foot={{ from: 51, to: 100, total: 312, onPrevious: nothing, onNext: nothing }} />,
     ],
+    ["The last page", () => <TableEnd foot={{ from: 301, to: 312, total: 312, onPrevious: nothing }} />],
   ]),
-  ...shown("Pager", [[STATES.rest, () => <Paged />]]),
   ...choosing,
   ...shown("SelectionBar", [
     [

@@ -1,17 +1,18 @@
 /*
- * The console's table (./Table.tsx), at the boards' density: each row
- * --table-row-height high, its rule included, since the apps size boxes border-box.
- * A cell's padding above and below, with the table's own close leading, is what lets a 14 px line fit inside that, and
- * a cell with a button or a link takes less, so a row with one is no taller than a row without.
- * A row grows past its height only when its words wrap. A screen's own
- * class sets a column's width and its padding at the sides.
+ * The console's table (./Table.tsx): each row --table-row-height high, its rule included, since the apps size boxes
+ * border-box, with room in that for a name over its line of detail. A row grows past it only when its words wrap. A
+ * screen's own class sets a column's width and its padding at the sides.
  */
 
 @layer base, ui;
 
 @layer ui {
   .table {
+    composes: presses from "./pressed.module.css";
+
     width: 100%;
+    view-timeline: --rows block;
+    view-timeline-inset: 0;
     border-collapse: separate;
     border-spacing: 0;
   }
@@ -33,7 +34,8 @@
   .table th,
   .table td {
     height: var(--table-row-height);
-    padding: var(--sp-8);
+    /* 14 px between two columns. */
+    padding: var(--table-pad-y) calc((var(--sp-12) + var(--sp-2)) / 2);
     border-bottom: var(--hairline) solid var(--ui-line);
     font-weight: var(--weight-regular);
     text-align: left;
@@ -58,15 +60,15 @@
     padding-right: var(--sp-20);
   }
 
-  /* The column heads on a band of the page's ground, as the design draws them: centred in the band, a hairline under,
-     the names in the muted ink. The head stays in view as a long table scrolls under it. */
+  /* The column heads on the card's own ground, a hairline under, the names in the muted ink. They stay in view as the
+     rows scroll under them. */
   .table thead th {
     position: sticky;
     top: var(--heads-top);
     z-index: var(--z-sticky);
     height: var(--sp-40);
     border-bottom-color: transparent;
-    background: var(--ui-ground);
+    background: var(--ui-raised);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-line);
     font-weight: var(--weight-semibold);
@@ -75,16 +77,20 @@
     /* Each head's ground reaches over its neighbours' edges: at a scaled screen's part pixels, the panel would show
        between them as faint lines. */
     box-shadow:
-      var(--hairline) 0 0 var(--ui-ground),
-      calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+      var(--hairline) 0 0 var(--ui-raised),
+      calc(-1 * var(--hairline)) 0 0 var(--ui-raised);
+  }
+
+  .table thead th[aria-sort]:not([aria-sort="none"]) {
+    color: var(--ui-text);
   }
 
   .table thead th:first-child {
-    box-shadow: var(--hairline) 0 0 var(--ui-ground);
+    box-shadow: var(--hairline) 0 0 var(--ui-raised);
   }
 
   .table thead th:last-child {
-    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-raised);
   }
 
   .table thead th:only-child {
@@ -92,20 +98,32 @@
   }
 
   /* The heads' rule, in the room of their own border: a border's last pixel would lie under the next head's ground. Each
-     reaches back over the head before it, never on past its own, which would give a scrolled table more to scroll. */
+     reaches back over the head before it, never on past its own, which would give a scrolled table more to scroll. Once
+     rows have gone beneath, their shadow, on the rows alone and never on the head beside it. */
   .table thead th::after {
     position: absolute;
-    top: 100%;
+    top: 0;
     right: 0;
+    bottom: calc(-1 * var(--hairline));
     left: calc(-1 * var(--hairline));
     border-bottom: var(--hairline) solid var(--ui-line);
+    clip-path: inset(0 0 calc(-1 * var(--sp-8)));
     content: "";
+    animation: lifted linear both;
+    animation-timeline: --rows;
+    animation-range: exit-crossing 0px exit-crossing 1px;
     /* The box that chooses every row is pressed a finger's height, a little past its head. */
     pointer-events: none;
   }
 
   .table thead th:first-child::after {
     left: 0;
+  }
+
+  @keyframes lifted {
+    to {
+      box-shadow: var(--shadow-heads);
+    }
   }
 
   /* A table at its panel's edge turns the panel's corners with it (./panel.module.css): its heads, and its last row. */
@@ -193,23 +211,34 @@
     white-space: normal;
   }
 
-  /* A row pointed at is lit to its last cell, which stands on --row-ground where it is kept in view (below). */
+  /* A row that opens (Table.tsx's markRows) is lit under the pointer, and at once as it is pressed, to its last cell,
+     which stands on --row-ground where it is kept in view (below). A button pressed in it lights alone. */
+  .table tbody tr[data-opens] {
+    cursor: pointer;
+  }
+
+  .table tbody tr[data-opens]:active > * {
+    background: var(--row-ground);
+  }
+
   @media (hover: hover) {
-    .table tbody tr:hover {
-      --row-ground: var(--ui-ground);
+    :where(.table) tbody tr[data-opens]:hover {
+      --row-ground: var(--ui-tint);
+      --ui-quiet: var(--ui-raised);
     }
 
-    .table tbody tr:hover > * {
-      --ui-quiet: var(--ui-raised);
-
+    .table tbody tr[data-opens]:hover > * {
       background: var(--row-ground);
     }
   }
 
-  /* A row opens where its name does: the name's link or button in the row's head reaches over the whole row, and
-     the row's other controls sit above that reach. */
-  .table tbody tr {
-    position: relative;
+  .table tbody tr[data-opens]:active:not(:has(> td :is(a, button, label, input, select):not([data-opener]):active)) {
+    --row-ground: var(--ui-pressed);
+  }
+
+  /* A row, or a control in one, brought into view by the keyboard comes clear of the heads held over it. */
+  .table tbody :is(tr, a, button, input, select) {
+    scroll-margin-top: calc(var(--sp-40) + var(--sp-8));
   }
 
   /* Rows stand closer than a finger's reach: a cell's control answers as far as a small button is drawn. */
@@ -219,17 +248,10 @@
     }
   }
 
-  .table tbody th[scope="row"] :is(a, button):first-of-type:not(dialog *)::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-  }
-
-  /* A drawer opened from a row stands inside its cell, so none of this reaches into a dialog. A part that places its
-     own box, as a tick's does, keeps its place: no selector here outweighs it. */
+  /* What its finger's room is placed against. A drawer opened from a row stands inside its cell, so this does not reach
+     into a dialog. A part that places its own box, as a tick's does, keeps its place: no selector here outweighs it. */
   :where(.table tbody td :is(a, button, input, select, textarea, label, summary):not(dialog *)) {
     position: relative;
-    z-index: var(--z-raised);
   }
 
   /* The cell that names its row: a long name runs on between its words. */
@@ -289,7 +311,7 @@
   }
 
   @media (min-width: 601px) {
-    .scroll:has(
+    .holder:has(
       .givesEarly,
       .givesFirst,
       .givesSecond,
@@ -596,6 +618,7 @@
 
   /* A column head that sorts: its name, in the head's own look, and the arrow of its order, a target 24 px tall at a desk. */
   .sort {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--sp-4);
@@ -607,28 +630,69 @@
     cursor: pointer;
   }
 
+  .arrow {
+    font-size: var(--fs-14);
+  }
+
+  /* One not sorted by shows on the pointer or the keyboard which way it would sort, in the room between two columns. */
+  .sort:not(:has(.arrow))::after {
+    position: absolute;
+    left: calc(100% + var(--sp-2));
+    color: var(--ui-line-control);
+    font-size: var(--fs-14);
+    content: "↑" / "";
+    opacity: 0;
+  }
+
+  .sort:focus-visible::after {
+    opacity: 1;
+  }
+
   @media (hover: hover) {
     .sort:hover {
       color: var(--ui-text);
     }
+
+    .sort:hover::after {
+      opacity: 1;
+    }
   }
 }
 
+/* A table's box and what holds it take their panel's corners, for the table to turn. */
+.scroll,
+.scroll > .table {
+  border-radius: inherit;
+}
+
 /* A table wider than its panel, scrolled inside it (TableScroll). */
-.scroll {
+.scroll[data-wide] {
+  /* What is only read out in a row is placed against the box, so it scrolls with its row. */
+  position: relative;
   overflow-x: auto;
 }
 
-/* A box in a row takes a finger's tap past the row's own height: past the last row's, it would give the table a scroll
-   bar down its side. */
-.scroll:has(.choose) {
-  overflow-y: hidden;
+/* It scrolls both ways, no taller than leaves the page's head in sight, so its own heads stay at its top and its bar at
+   its foot. */
+@media (min-width: 601px) {
+  .scroll[data-wide]:has(> .table) {
+    --heads-top: 0;
+
+    max-height: max(100dvh - var(--sp-64) * 2.5, var(--sp-48) * 5);
+    overflow-y: auto;
+  }
+
+  /* A box in a row takes a finger's tap past the row's own height: past the last row's, it would give the table a scroll
+     bar down its side. */
+  .scroll[data-wide] tbody:last-of-type > tr:last-child > .choose {
+    overflow: hidden;
+  }
 }
 
 /* A shade at each edge with more beyond it, which the panel's own ground covers once that edge is reached. A table's
    alone: a drawing scrolled the same way, as the Day view's hours, fills its cells, and the shade would show through
    the empty ones. */
-.scroll:has(.table) {
+.scroll[data-wide]:has(.table) {
   /* Each edge's cover is solid over the shade's whole width, so with nothing past an edge no shade shows at all. */
   background:
     linear-gradient(to right, var(--ui-raised) 50%, transparent) left / var(--sp-24) 100% no-repeat local,
@@ -671,14 +735,9 @@
   background: var(--row-ground);
 }
 
-/* Its head keeps the heads' band. */
-.scroll .table:has(td:last-child :is(button, a)) thead th:last-child {
-  background: var(--ui-ground);
-}
-
 /*
- * On a phone a row is a card: its first cell its title, every other value on a line of its own beside its column's
- * name (Table's data-label), and the heads a line of their own above where they tick every row; other heads are read
+ * On a phone a row is a card with its own edge: its first cell its title, every other value on a line of its own beside
+ * its column's name (Table's data-label), and the heads a line above where they tick every row; other heads are read
  * aloud only, since each card names its values, and the order is chosen in the bar above (TableTools' Sort by).
  * Outside the layer and named closely, so a screen's column widths, room and unbroken lines give way to the card's.
  */
@@ -688,16 +747,23 @@
     min-height: var(--tap);
   }
 
-  .table[data-cards],
   .table[data-cards] thead,
-  .table[data-cards] tbody,
   .table[data-cards] tr {
     display: block;
   }
 
-  /* A card is the screen's width: a table's least width at a desk would push each value past the panel's edge. */
+  .table[data-cards],
+  .table[data-cards] tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-12);
+  }
+
+  /* A card is the screen's width: a table's least width at a desk would push each value past the panel's edge. A drawer
+     has its own room at the sides. */
   .table[data-cards] {
     min-width: 0;
+    padding: var(--sp-12) min(var(--row-inset), var(--sp-12));
   }
 
   .table[data-cards] .rowActions {
@@ -709,8 +775,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-4) var(--sp-16);
-    padding: var(--sp-8) var(--row-inset);
-    border-bottom: var(--hairline) solid var(--ui-line-control);
+    padding-inline: var(--sp-16);
   }
 
   .table[data-cards] thead th {
@@ -749,22 +814,16 @@
     visibility: hidden;
   }
 
+  .table[data-cards] :is(tbody tr, tfoot) {
+    border: var(--hairline) solid var(--ui-line);
+    border-radius: var(--radius-card);
+  }
+
+  /* Lit and ruled whole, its own room included. */
   .table[data-cards] tbody tr {
-    padding: var(--sp-12) var(--row-inset);
-    border-bottom: var(--hairline) solid var(--ui-line);
-  }
-
-  .table[data-cards] tbody tr:last-child {
-    border-bottom-color: transparent;
-  }
-
-  /* A card pointed at is lit whole, its own room included. */
-  @media (hover: hover) {
-    .table[data-cards] tbody tr:hover {
-      --ui-quiet: var(--ui-raised);
-
-      background: var(--row-ground);
-    }
+    padding: var(--sp-12) var(--sp-16);
+    background: var(--row-ground);
+    box-shadow: inset var(--rule-strong) 0 0 0 var(--rule, transparent);
   }
 
   /* Its name at the left and its value at the right; a value too wide for the line goes to the next, at the right. */
@@ -780,7 +839,10 @@
     height: auto;
     padding: var(--sp-4) 0;
     border: 0;
+    background: none;
     box-shadow: none;
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-line);
     overflow-wrap: anywhere;
     white-space: normal;
     text-align: right;
@@ -830,6 +892,12 @@
     text-align: left;
   }
 
+  .table[data-cards] tbody th {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    font-weight: var(--weight-medium);
+  }
+
   /* A total beneath the cards: its name at the left, its figure at the right edge as each card's figures are. */
   .table[data-cards] tfoot {
     display: block;
@@ -840,8 +908,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--sp-12);
-    padding: var(--sp-12) var(--row-inset);
-    border-top: var(--hairline) solid var(--ui-line-control);
+    padding: var(--sp-12) var(--sp-16);
   }
 
   .table[data-cards] tfoot :is(th, td) {
@@ -852,7 +919,7 @@
 
   .table[data-cards] tfoot tr.footRow {
     padding-block: var(--sp-8);
-    border-top-color: var(--ui-line);
+    border-top: var(--hairline) solid var(--ui-line);
   }
 
   .table[data-cards] .footNote {
@@ -901,11 +968,12 @@
     display: none;
   }
 
-  /* A button's words are never broken: one too wide for the line goes to the next whole. The card's title, a name
-     that opens the row, runs on as words do. */
+  /* A button too wide for its line goes to the next whole, and wraps between its words only where the card is narrower
+     still. */
   .table[data-cards] tbody :is(th, td):not(:first-child) button:not(dialog *) {
+    max-width: 100%;
     overflow-wrap: normal;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   /* A row's buttons (ACTIONS) name themselves, so they stand at the card's edge without their column's name. */
@@ -915,12 +983,5 @@
 
   .table[data-cards] tbody :is(th, td):first-child::before {
     content: none;
-  }
-}
-
-/* Nothing scrolls sideways once the rows are cards, so the scrolled table's edge shades go. */
-@media (max-width: 600px) {
-  .scroll:has(> .table[data-cards]) {
-    background: none;
   }
 }
