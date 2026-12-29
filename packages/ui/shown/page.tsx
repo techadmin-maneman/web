@@ -7,7 +7,7 @@ import { Button } from "../Button.tsx";
 import { Card } from "../Card.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
 import { Initials } from "../Initials.tsx";
-import { Columns, Split, Stack } from "../Layout.tsx";
+import { Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
 import { Panel } from "../Panel.tsx";
@@ -121,13 +121,6 @@ const tabBar = (
 
 /** The menu's own parts stand on its navy. */
 const ON_INK = ["ink"] as const;
-
-const twoTiles = (
-  <>
-    <StatTile label={FRAME.tiles[0].label} value={14} />
-    <StatTile label={FRAME.tiles[1].label} value={3} />
-  </>
-);
 
 const twoPanels = (look: string) => (
   <>
@@ -380,10 +373,9 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("Columns", [[STATES.rest, () => <Columns>{twoTiles}</Columns>]]),
   ...shown(
     "Split",
-    (["side", "wide", "even"] as const).map((look) => [
+    (["side", "wide", "even", "pair"] as const).map((look) => [
       `Look: ${look}`,
       () => <Split look={look}>{twoPanels(look)}</Split>,
     ]),
