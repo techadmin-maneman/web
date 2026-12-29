@@ -6,7 +6,9 @@ import type { Block, Board, BoardClient, BookingWindow, BoardRow, MoveReason, Sh
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { asksTheClient } from "@rules/policy/dispatch.ts";
+import type { VisitState } from "@maneman/ui/VisitBlock";
 import { dispatch } from "../content.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** A window as the board names it. */
 export const windowWord = (window: BookingWindow): string => dispatch.windows[window];
@@ -129,10 +131,37 @@ export const isMovable = (block: Block): boolean =>
 export const movesIfCheckInCleared = (block: Block): boolean =>
   block.begun === "arrived" && (block.status === "scheduled" || block.status === "dispatched");
 
-/** How far the technician has got on a visit not yet done, in the board's word; null before they arrive. */
-export function begunWord(block: Block): string | null {
-  if (block.begun === null || block.status === "completed") return null;
-  return dispatch.board.begun[block.begun];
+type Stands = "not_done" | "done" | "under_way" | "arrived" | "late" | "move_asked";
+
+/** How a visit stands, in its words and their tone. */
+export interface Standing extends VisitState {
+  readonly key: Stands;
+}
+
+const { chips } = dispatch;
+const STANDING: Readonly<Record<Stands, Standing>> = {
+  not_done: { key: "not_done", words: chips.terminated, tone: STATE_TONES.visit.terminated },
+  done: { key: "done", words: chips.completed, tone: STATE_TONES.visit.completed },
+  under_way: { key: "under_way", words: dispatch.board.begun.started, tone: STATE_TONES.visit.started },
+  arrived: { key: "arrived", words: dispatch.board.begun.arrived, tone: STATE_TONES.visit.arrived },
+  late: { key: "late", words: dispatch.day.late, tone: STATE_TONES.visit.late },
+  move_asked: { key: "move_asked", words: chips.proposal, tone: STATE_TONES.visit.move_asked },
+};
+
+function standsAs({ status, begun, starts_at, proposal }: Block, now: number): Stands | null {
+  // First: a no-show closed on the technician's phone is terminated and closed both.
+  if (status === "terminated") return "not_done";
+  if (status === "completed" || begun === "closed") return "done";
+  if (begun === "started" || (status === "in_progress" && begun === null)) return "under_way";
+  if (begun === "arrived") return "arrived";
+  if (Date.parse(starts_at) < now) return "late";
+  return proposal === null ? null : "move_asked";
+}
+
+/** How a visit stands, the same on the day, the week and a phone; null for one simply booked. */
+export function standOf(block: Block, now: number): Standing | null {
+  const stands = standsAs(block, now);
+  return stands === null ? null : STANDING[stands];
 }
 
 /** What ops may do to a visit for its client from the board, besides moving it. */

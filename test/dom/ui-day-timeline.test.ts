@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DayTimeline, type TimelineRow } from "../../packages/ui/DayTimeline.tsx";
+import { VisitBlock } from "../../packages/ui/VisitBlock.tsx";
 
 const STEPS = [
   { key: "540", label: "9 am" },
@@ -15,8 +16,16 @@ const STEPS = [
   { key: "630", label: "" },
 ];
 
-const draw = (rows: TimelineRow[], now: number | null = null) =>
-  renderToStaticMarkup(createElement(DayTimeline, { label: "Monday", labelledBy: "day", steps: STEPS, rows, now }));
+const draw = (rows: TimelineRow[], at: number | null = null) =>
+  renderToStaticMarkup(
+    createElement(DayTimeline, {
+      label: "Monday",
+      labelledBy: "day",
+      steps: STEPS,
+      rows,
+      now: at === null ? null : { at, time: "9:15 am", said: "Now, 9:15 am" },
+    }),
+  );
 
 /** Where the lines drawn in a class stand, across the cell each is in. */
 const linesOf = (markup: string, name: string) =>
@@ -30,7 +39,7 @@ const IMRAN: TimelineRow = {
   meta: "2 visits · 3 h booked",
   load: 0.5,
   cells: [
-    { key: "a", span: 2, look: "busy", kind: "fit", children: "Arjun Sethi" },
+    { key: "a", span: 2, look: "visits", children: "Arjun Sethi" },
     { key: "b", span: 2, look: "idle" },
   ],
 };
@@ -42,15 +51,24 @@ describe("a day along the hours", () => {
     expect(markup).toMatch(/<progress [^>]*max="100" value="50" aria-hidden="true"/);
   });
 
-  it("dresses a visit in its kind, and a row nobody is on in the error's tone", () => {
-    const busy = draw([IMRAN]);
-    const nobody = draw([
-      { key: "none", head: "No technician", tone: "error", cells: [{ key: "x", span: 4, look: "unassigned" }] },
-    ]);
-    const classOf = (markup: string, text: string) =>
-      new RegExp(`class="([^"]+)"[^>]*>${text}`).exec(markup)?.[1] ?? "";
-    expect(classOf(busy, "Arjun Sethi").split(" ").length).toBe(3);
+  it("warns by the name of a row nobody is on", () => {
+    const nobody = draw([{ key: "none", head: "No technician", tone: "warning", cells: [] }]);
     expect(nobody).toMatch(/<th scope="row" class="[^" ]+ [^"]+">/);
+    expect(draw([IMRAN])).toMatch(/<th scope="row" class="[^" ]+">/);
+  });
+
+  it("writes the time it is now at the head of its line, and says it once, on the day it is alone", () => {
+    const today = draw([IMRAN], 0.5);
+    expect(today).toMatch(/<caption><span[^>]*>Now, 9:15 am<\/span><\/caption>/);
+    expect(today.match(/>9:15 am</g)).toHaveLength(1);
+    expect(draw([IMRAN])).not.toMatch(/caption|9:15 am/);
+  });
+
+  it("keeps every visit of a stretch, one beneath another, each its own button", () => {
+    const visit = (title: string) =>
+      createElement(VisitBlock, { key: title, look: "service", size: "board", title, onOpen: () => undefined });
+    const cells = [{ key: "both", span: 4, look: "visits" as const, children: [visit("Rohit M."), visit("Karan B.")] }];
+    expect(draw([{ ...IMRAN, cells }]).match(/<button/g)).toHaveLength(2);
   });
 
   it("draws a line at the minute it is now, across a visit or an empty stretch, and none on another day", () => {
@@ -59,7 +77,7 @@ describe("a day along the hours", () => {
     expect(at(2)).toEqual(["0%"]);
     expect(at(3.9)).toEqual(["95%"]);
     expect(at(null)).toEqual([]);
-    expect(draw([IMRAN], 0.5)).toMatch(/Arjun Sethi<svg[^>]* aria-hidden="true"/);
+    expect(draw([IMRAN], 0.5)).toMatch(/Arjun Sethi<\/div><svg[^>]* aria-hidden="true"/);
   });
 
   it("marks each hour in its head and down the stretches nothing fills, and never across a visit", () => {
@@ -74,14 +92,14 @@ describe("a day along the hours", () => {
       [...draw([{ key: "imran", head: "Imran Qureshi", cells }]).matchAll(/<rect x="([^"]+)" width="([^"]+)"/g)].map(
         ([, x, width]) => [x, width],
       );
-    const visit = (drive?: number) => ({ key: "visit", span: 1, look: "busy" as const, drive });
+    const visit = (drive?: number) => ({ key: "visit", span: 1, look: "visits" as const, drive });
     const open = (key: string, span: number, look: "idle" | "free" = "idle") => ({ key, span, look });
     expect(hatched([open("a", 3), visit(0.75)])).toEqual([["75%", "25%"]]);
     expect(hatched([open("a", 2), open("b", 1, "free"), visit(1.5)])).toEqual([
       ["75%", "25%"],
       ["0%", "100%"],
     ]);
-    expect(hatched([open("a", 1), { key: "before", span: 1, look: "done" }, open("b", 1), visit(3)])).toEqual([
+    expect(hatched([open("a", 1), { key: "before", span: 1, look: "visits" }, open("b", 1), visit(3)])).toEqual([
       ["0%", "100%"],
     ]);
     expect(hatched([visit(1), { ...visit(1), key: "next" }, open("a", 2)])).toEqual([]);

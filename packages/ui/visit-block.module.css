@@ -1,0 +1,233 @@
+/* A visit's block (./VisitBlock.tsx): its kind's bar and fill, its words, and how it stands. */
+
+@layer base, ui;
+
+@layer ui {
+  /* Each look sets what the block and the key read: its fill, its bar and its words. */
+  .colours {
+    --visit-fill: transparent;
+    --visit-bar: var(--ui-line-control);
+
+    background: var(--visit-fill);
+    color: var(--ui-text);
+  }
+
+  .consultation {
+    --visit-fill: var(--visit-consultation-ground);
+    --visit-bar: var(--visit-consultation-edge);
+  }
+
+  /* On the page's own white, so it is ruled all round. */
+  .service {
+    --visit-fill: var(--visit-service-ground);
+    --visit-bar: var(--visit-service-edge);
+
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-line);
+  }
+
+  .replacement {
+    --visit-fill: var(--visit-replacement-ground);
+    --visit-bar: var(--visit-replacement-edge);
+  }
+
+  /* What stands on the filled looks takes the fill's own words, a warning too: its red reads on neither. */
+  .fit,
+  .strong {
+    --visit-fill: var(--visit-fit-ground);
+    --visit-bar: var(--visit-fit-edge);
+    --ui-text: var(--visit-fit-text);
+    --ui-title: var(--visit-fit-text);
+    --ui-text-muted: var(--visit-fit-soft);
+    --visit-warning: var(--visit-fit-text);
+    --visit-stands: var(--visit-fit-text);
+    --focus-colour: var(--visit-fit-text);
+  }
+
+  .oneVisit {
+    --visit-bar: var(--visit-consultation-edge);
+  }
+
+  .strong,
+  .plain {
+    --visit-bar: transparent;
+  }
+
+  .proposed,
+  .nobody {
+    --visit-bar: transparent;
+
+    outline: calc(var(--hairline) * 1.5) dashed var(--ui-line-control);
+    outline-offset: calc(var(--hairline) * -1.5);
+  }
+
+  .nobody {
+    --ui-text: var(--status-warning);
+
+    outline-color: var(--status-warning);
+  }
+
+  .block {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--sp-4) calc(var(--sp-4) + var(--sp-2)) var(--sp-4) var(--sp-12);
+    border: 0;
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    font: inherit;
+    font-size: var(--fs-12);
+    line-height: calc(16 / 12);
+    text-align: left;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .block::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--sp-4);
+    background: var(--visit-bar);
+  }
+
+  /* Over, whatever its kind: set back. */
+  .over {
+    --visit-fill: var(--ui-tint);
+    --visit-bar: var(--status-done);
+    --ui-text: var(--ui-text-muted);
+
+    box-shadow: none;
+  }
+
+  button.block {
+    cursor: pointer;
+  }
+
+  /* No filter, which would lift the words' ground over the line at now. */
+  :is(a, button).block:active {
+    background: color-mix(in srgb, var(--visit-fill) 88%, var(--ui-text));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(a, button).block:hover:not(:active) {
+      background: color-mix(in srgb, var(--visit-fill) 96%, var(--ui-text));
+    }
+  }
+
+  .marked {
+    outline: var(--rule-strong) solid var(--focus-colour);
+    outline-offset: calc(-1 * var(--rule-strong));
+  }
+
+  .block:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  /* The words stand over the line at now, which its cell draws over the fill; there they keep a thin edge of the fill. */
+  .head,
+  .line,
+  .pill,
+  .stateWords {
+    position: relative;
+    z-index: var(--z-raised);
+  }
+
+  .head,
+  .line,
+  .stateWords {
+    -webkit-text-stroke: var(--visit-halo, 0) var(--visit-fill);
+    paint-order: stroke fill;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0 var(--sp-4);
+  }
+
+  .title {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-14);
+    font-weight: var(--weight-semibold);
+    line-height: calc(20 / 14);
+  }
+
+  .time {
+    flex: none;
+  }
+
+  .line,
+  .stateWords {
+    display: block;
+  }
+
+  .line {
+    color: var(--ui-text-muted);
+  }
+
+  /* A state wider than its block wraps in its pill; its letters take no edge of the fill. */
+  .block .pill {
+    -webkit-text-stroke: 0;
+    white-space: normal;
+  }
+
+  .stateWords {
+    color: var(--visit-stands, var(--ui-text-muted));
+    font-weight: var(--weight-semibold);
+  }
+
+  .error {
+    color: var(--visit-stands, var(--status-error));
+  }
+
+  .done {
+    color: var(--visit-stands, var(--status-done));
+  }
+
+  .attention {
+    color: var(--visit-stands, var(--status-attention));
+  }
+
+  /* Along the hours: as tall as its row, or as its share of it where others stand beneath. */
+  .board {
+    flex: 1 0 auto;
+    min-height: calc(var(--fs-16) * 2.75);
+  }
+
+  .narrow {
+    padding: var(--sp-4) var(--sp-2) var(--sp-4) var(--sp-8);
+  }
+
+  .week {
+    padding: calc(var(--sp-4) + var(--hairline)) var(--sp-8) calc(var(--sp-4) + var(--sp-2)) var(--sp-12);
+    font-size: var(--fs-13);
+    line-height: calc(17 / 13);
+  }
+
+  .week .title {
+    font-size: var(--fs-13);
+    font-weight: var(--weight-medium);
+    line-height: calc(18 / 13);
+  }
+
+  .week .time {
+    font-size: var(--fs-12);
+    line-height: calc(18 / 12);
+  }
+
+  .row {
+    height: 100%;
+    font-size: var(--fs-13);
+  }
+}

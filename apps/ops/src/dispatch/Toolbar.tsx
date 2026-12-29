@@ -2,13 +2,13 @@
 // each with its look, the key to a visit nobody is on and a search for one row among many. The chips and the search
 // narrow what is drawn only: each day's figures stay the day's own.
 
-import { KindSwatch, TimelineLegend } from "@maneman/ui/DayTimeline";
+import { Legend, LegendMark } from "@maneman/ui/Legend";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { Toolbar as SharedToolbar } from "@maneman/ui/Toolbar";
 import { dispatch, tasks } from "../content.ts";
-import { BOARD_KINDS, TIMELINE_KINDS, type BoardKind } from "./kinds.ts";
+import { BOARD_KINDS, KIND_LOOKS, type BoardKind } from "./kinds.ts";
 import styles from "./toolbar.module.css";
 
 interface Props {
@@ -39,13 +39,15 @@ export function Toolbar({ day, find, onFind, kind, onKind }: Props) {
             }}
           >
             <span className={styles.kind}>
-              {each !== "all" && <KindSwatch kind={TIMELINE_KINDS[each]} />}
+              {each !== "all" && <LegendMark look={KIND_LOOKS[each]} />}
               {dispatch.kinds[each]}
             </span>
           </ToggleButton>
         ))}
       </ToggleGroup>
-      {day && <TimelineLegend label={copy.key} kinds={[]} nobody={tasks.groups.unassigned_visit} />}
+      {day && (
+        <Legend label={copy.key} items={[{ key: "nobody", look: "nobody", name: tasks.groups.unassigned_visit }]} />
+      )}
     </SharedToolbar>
   );
 }

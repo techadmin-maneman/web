@@ -35,6 +35,9 @@
   --console-dark-green-wash: #1b3527;
   --console-dark-blue: #8daad6;
   --console-dark-blue-wash: #1a2840;
+  --console-fit-edge: #55698c; /* a first fit's bar on its navy */
+  --console-dark-fit: #5470a3; /* a first fit's fill: white words at 4.97:1 */
+  --console-dark-fit-edge: #c9daf5;
   --console-dark-scrim: rgba(5, 8, 15, 0.6);
   --console-dark-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
 
@@ -139,12 +142,11 @@
   --chart-line: var(--console-blue);
   --visit-consultation-edge: var(--console-blue);
   --visit-consultation-ground: var(--console-blue-wash);
-  /* A consultation and fit in one visit: the first fit's ink, on the light blue edge that sets it apart. */
-  --visit-one-visit-edge: var(--console-dark-blue);
-  /* A first fit on the week's board and in its key: navy in both themes, where the day's turns light in the dark. */
-  --week-fit-ground: var(--ink);
-  --week-fit-text: var(--white);
-  --week-fit-soft: var(--ink-soft);
+  /* A first fit on the board, day and week alike: navy in the light, a solid mid blue in the dark (./theme.css). */
+  --visit-fit-ground: var(--ink);
+  --visit-fit-text: var(--white);
+  --visit-fit-soft: var(--ink-tag);
+  --visit-fit-edge: var(--console-fit-edge);
   /* A person's initials: a circle on the pressed grey. */
   --initials-ground: var(--ui-pressed);
   --initials-text: var(--ui-title);
