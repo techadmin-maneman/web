@@ -89,10 +89,10 @@ describe("the tab bar", () => {
 });
 
 describe("a table row's rule", () => {
-  it("is a class of its own for each tone, and none without one", () => {
+  it("is a class of its own for each tone, one for what waits however it is named, and none without one", () => {
     expect(rowRule(undefined)).toBeUndefined();
-    const rules = new Set([rowRule("attention"), rowRule("warning"), rowRule("error")]);
-    expect(rules.size).toBe(3);
+    expect(new Set([rowRule("attention"), rowRule("error")]).size).toBe(2);
+    expect(rowRule("warning")).toBe(rowRule("attention"));
     expect(css("table.module.css")).toMatch(/box-shadow: inset var\(--rule-strong\) 0 0 0 var\(--rule\)/);
   });
 });

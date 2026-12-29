@@ -9,10 +9,10 @@ import { strong, typeLook } from "./type.ts";
 import styles from "./badge.module.css";
 
 /**
- * neutral: nothing to do; done: finished; attention: to look at; warning: waiting or running low; error: late, failed,
- * expired or run out.
+ * neutral: nothing to do; done: finished; attention: waiting on someone, or running low; error: late, failed, expired or
+ * run out.
  */
-export type BadgeTone = "neutral" | "done" | "attention" | "warning" | "error";
+export type BadgeTone = "neutral" | "done" | "attention" | "error";
 
 export function Badge({
   tone = "neutral",

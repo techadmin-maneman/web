@@ -50,7 +50,6 @@
     "./Field": "./Field.tsx",
     "./field-frame": "./field-frame.tsx",
     "./Dot": "./Dot.tsx",
-    "./FigureGrid": "./FigureGrid.tsx",
     "./HairQuestions": "./HairQuestions.tsx",
     "./hold-open": "./hold-open.ts",
     "./one-undo": "./one-undo.ts",

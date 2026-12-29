@@ -58,11 +58,6 @@
     color: var(--status-attention);
   }
 
-  .warning {
-    background: var(--status-warning-wash);
-    color: var(--status-warning);
-  }
-
   .error {
     background: var(--status-error-wash);
     color: var(--status-error);

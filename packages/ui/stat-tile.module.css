@@ -8,7 +8,7 @@
     flex-direction: column;
     gap: var(--sp-8);
     min-width: 0;
-    padding: var(--sp-16) var(--sp-20);
+    padding: calc(var(--sp-12) + var(--sp-2)) var(--sp-16);
     border: var(--hairline) solid var(--ui-line);
     border-radius: var(--radius-card);
     background: var(--ui-raised);
@@ -16,8 +16,16 @@
     text-decoration: none;
   }
 
+  /* The arrow of a tile that opens something keeps to the name's first line, at its end. */
   .label {
+    display: flex;
+    gap: var(--sp-4);
     color: var(--ui-text-muted);
+  }
+
+  .opens {
+    flex: none;
+    margin-top: calc((1lh - var(--sp-16)) / 2);
   }
 
   /* At the tile's foot: a row of tiles keeps its figures on one line, however their names wrap. */
@@ -97,9 +105,48 @@
     border-radius: 0;
   }
 
-  /* A figure on its way, in the figure's room. */
+  /* A figure on its way: a block in the middle of the figure's own line, so nothing moves when it comes. */
   .pending {
-    color: var(--ui-text-muted);
+    display: block;
+    width: 70%;
+    height: min(1lh, var(--sp-24));
+    margin-block: calc((1lh - min(1lh, var(--sp-24))) / 2);
+    border-radius: var(--radius-tick);
+    background: var(--loading-ground);
+  }
+
+  /* A record's few facts in a panel (StatTiles, `small`): each tile's words as far in as the panel's own. */
+  .smallBox {
+    container: stat-small / inline-size;
+    padding: var(--sp-4) calc(var(--note-inset) - var(--sp-16));
+  }
+
+  .smallRow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+  }
+
+  @container stat-small (width < 27rem) {
+    .smallRow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .tile.small {
+    --type-figure-size: var(--fs-16);
+    --type-figure-line: calc(24 / 16);
+
+    gap: var(--sp-4);
+    padding: var(--sp-12) var(--sp-16);
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .small > .value {
+    margin: 0;
+    white-space: normal;
   }
 
   /* Beneath the figure, at the tile's foot with it. An empty line keeps its room, so the figures stand level. */
@@ -133,12 +180,12 @@
     color: var(--ui-attention);
   }
 
-  .warning {
-    color: var(--status-warning);
-  }
-
   .error {
     color: var(--status-error);
+  }
+
+  .link {
+    composes: held from "./pressed.module.css";
   }
 
   .link:focus-visible {
@@ -150,7 +197,11 @@
 
   @media (hover: hover) {
     .link:hover {
-      border-color: var(--ui-line-control);
+      background: var(--ui-tint);
     }
+  }
+
+  .link:active {
+    background: var(--ui-pressed);
   }
 }

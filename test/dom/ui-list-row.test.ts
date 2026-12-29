@@ -80,7 +80,7 @@ describe("a list's row", () => {
 
   it("carries a rule in its tone, and none where nothing presses", () => {
     const none = classOf(row({}).replace(/^<li>/, ""));
-    const late = classOf(row({ rule: "warning" }).replace(/^<li>/, ""));
+    const late = classOf(row({ rule: "error" }).replace(/^<li>/, ""));
     const today = classOf(row({ rule: "attention" }).replace(/^<li>/, ""));
     expect(late.split(" ")).toHaveLength(none.split(" ").length + 1);
     expect(late).not.toBe(today);

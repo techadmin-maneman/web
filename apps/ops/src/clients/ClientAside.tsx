@@ -2,9 +2,8 @@
 // the year they were born, the address their visits go to, staff's notes, and their Care person. Below a desk's width it
 // stands beneath the tabs.
 
-import { FigureGrid } from "@maneman/ui/FigureGrid";
-import { quantity } from "@maneman/web-kit/figures";
 import { Panel } from "@maneman/ui/Panel";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { rupees } from "@maneman/web-kit/money";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
@@ -23,13 +22,11 @@ const copy = clients.glance;
 function Glance({ record }: { record: ClientRecord }) {
   return (
     <Panel titleId="client-glance" title={copy.title}>
-      <FigureGrid
-        figures={[
-          { label: copy.paid, value: rupees(paidToDate(record.payments)) },
-          { label: copy.visits, value: quantity(record.history.visits) },
-          { label: copy.freeVisits, value: String(record.credits?.visits ?? 0) },
-        ]}
-      />
+      <StatTiles size="small">
+        <StatTile size="small" label={copy.paid} value={rupees(paidToDate(record.payments))} />
+        <StatTile size="small" label={copy.visits} value={record.history.visits} />
+        <StatTile size="small" label={copy.freeVisits} value={record.credits?.visits ?? 0} />
+      </StatTiles>
     </Panel>
   );
 }
