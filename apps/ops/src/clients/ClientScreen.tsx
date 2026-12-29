@@ -250,7 +250,7 @@ function ClientPage({
       )}
       <SameAs record={record} />
       {booking.panel}
-      <OpenTasks key={`tasks-${String(calls)}`} clientId={clientId} name={record.name} />
+      <OpenTasks key={`tasks-${String(calls)}`} clientId={clientId} tab={tab} name={record.name} />
       <TabBody
         key={`tab-${String(calls)}`}
         clientId={clientId}
