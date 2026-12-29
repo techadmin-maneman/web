@@ -48,7 +48,7 @@ export const drawers = {
   whenever: "Whenever it can go",
   consent: "Consent",
   consents: {
-    whatsapp_visits: "WhatsApp about visits, unless they said no",
+    whatsapp_visits: "Unless they said no",
     whatsapp_launches: "WhatsApp about launches",
     contact: "Said yes to being contacted",
     contact_and_launches: "On the waitlist, unless they said no to launches",
