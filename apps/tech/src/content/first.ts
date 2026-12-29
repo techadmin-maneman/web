@@ -117,7 +117,6 @@ export const visit = localised({
   task: (at: number, total: number) => `Task ${String(at)} of ${String(total)}`,
   nextTask: "Next task",
   watchFor: "Watch for",
-  taskDone: (title: string) => `Done: ${title}`,
   plan: {
     /** The plan's list, as a screen reader hears it; the head names the client and the visit. */
     title: "Visit plan",

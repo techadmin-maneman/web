@@ -11,7 +11,7 @@
 //   <TabPanel name="views" tab={view}>…</TabPanel>
 
 import { quantity } from "@maneman/web-kit/figures";
-import { useRef, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import { useRadioKeys } from "./useRadioKeys.ts";
@@ -70,7 +70,14 @@ export function TabList<T extends string>({
 }) {
   const row = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const keys = useRadioKeys(list, "tab");
+  const { ref, onKeyDown } = useRadioKeys(list, "tab", "aria-selected");
+  const keys = {
+    ref,
+    // Up and down scroll the page, as ever.
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") onKeyDown(event);
+    },
+  };
   useTabRow(row, list);
   return (
     <div className={classes(styles.tabs, className)}>

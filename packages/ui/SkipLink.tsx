@@ -26,7 +26,7 @@ export function SkipLink({
 }) {
   return (
     <a
-      className={skipLinkLook()}
+      className={styles.skip}
       href="#content"
       onClick={(event) => {
         event.preventDefault();

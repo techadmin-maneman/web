@@ -1,17 +1,13 @@
 // The keys of a few choices drawn as buttons, of which one is chosen (./ToggleGroup.tsx, ./Segmented.tsx), as a browser's
 // own radios have them: one Tab stop, on the one chosen or the first, and the arrows, Home and End move and choose. Tabs
-// (./Tabs.tsx) have the same, but for the arrows up and down, which scroll the page.
+// (./Tabs.tsx) have the same, and leave out the arrows up and down themselves: the apps, held to a size, draw none.
 
 import { createContext, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 
 /** Whether a pill stands in a group of which one is chosen, and is a radio of it. */
 export const InToggleGroup = createContext(false);
 
-/** What says a choice is the one chosen, by what the choices are. */
-const CHOSEN = { radio: "aria-checked", tab: "aria-selected" } as const;
-type Role = keyof typeof CHOSEN;
-
-const choicesIn = (group: HTMLElement, role: Role): HTMLButtonElement[] => [
+const choicesIn = (group: HTMLElement, role: string): HTMLButtonElement[] => [
   ...group.querySelectorAll<HTMLButtonElement>(`button[role="${role}"]:not(:disabled)`),
 ];
 
@@ -33,20 +29,20 @@ function movedTo(key: string, at: number, many: number): number | null {
   }
 }
 
-export function useRadioKeys(given?: RefObject<HTMLDivElement | null>, role: Role = "radio") {
+/** `chosen` is the attribute that says which of them is. */
+export function useRadioKeys(given?: RefObject<HTMLDivElement | null>, role = "radio", chosen = "aria-checked") {
   const own = useRef<HTMLDivElement>(null);
   const group = given ?? own;
   // Each time it is drawn: the one chosen, and which can be used, may have changed.
   useLayoutEffect(() => {
     if (group.current === null) return;
     const choices = choicesIn(group.current, role);
-    const stop = choices.find((each) => each.getAttribute(CHOSEN[role]) === "true") ?? choices[0];
+    const stop = choices.find((each) => each.getAttribute(chosen) === "true") ?? choices[0];
     for (const each of choices) each.tabIndex = each === stop ? 0 : -1;
   });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Alt and an arrow is the browser's Back.
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (role === "tab" && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
     const choices = choicesIn(event.currentTarget, role);
     const at = choices.findIndex((each) => each === event.target);
     const next = at === -1 ? null : movedTo(event.key, at, choices.length);
