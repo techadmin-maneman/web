@@ -36,6 +36,11 @@ describe("a visit's block", () => {
     expect(markup).toContain('aria-label="Vikram S., 12:00 pm, Late"');
   });
 
+  it("is set back alike when it is over, whatever its kind", () => {
+    expect(draw({ look: "fit", done: true })).toBe(draw({ look: "service", done: true }));
+    expect(draw({ look: "fit" })).not.toBe(draw({ look: "service" }));
+  });
+
   it("is one link where it opens a page, and neither where it opens nothing", () => {
     expect(draw({ to: "/jobs/a", onOpen: undefined })).toMatch(/^<a [^>]*href="\/jobs\/a"/);
     expect(draw({ onOpen: undefined })).toMatch(/^<span /);

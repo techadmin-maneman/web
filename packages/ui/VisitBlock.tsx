@@ -102,7 +102,9 @@ export function VisitBlock(props: Props) {
   const words = (
     <>
       <span className={styles.head}>
-        <span className={styles.title}>{title}</span>
+        <span className={styles.title} data-cut-end="">
+          {title}
+        </span>
         {time !== undefined && <span className={styles.time}>{time}</span>}
         {size === "board" && pill}
       </span>
@@ -115,8 +117,9 @@ export function VisitBlock(props: Props) {
       {stands !== null && narrow && <NarrowState {...stands} />}
     </>
   );
+  // One that is over is set back alike whatever its kind: a kind's own words and ring would not be seen on that fill.
   const className = visitLook(
-    look,
+    done ? "unknown" : look,
     classes(styles.block, styles[size], done && styles.over, narrow && styles.narrow, marked && styles.marked),
   );
   if (props.to !== undefined)
