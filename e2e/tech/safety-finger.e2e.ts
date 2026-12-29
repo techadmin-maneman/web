@@ -1,5 +1,5 @@
 // The Safety sheet under a finger (docs/decisions/0248-safety.md): in every state, at any width, language or size of text,
-// each control stands in the one place it has, no other is ever drawn there, "I'm safe" is a finger's width clear of all
+// each control stands in the one place it has, no other part is ever drawn there, "I'm safe" is a finger's width clear of all
 // of them, and what is said is whole on the screen. So no finger still down, held again or tapping one spot over and over
 // says anything to ops; and a sheet that opens by itself takes no tap meant for what was there before it.
 
@@ -142,6 +142,26 @@ async function inSight(page: Page, language: "en" | "hi"): Promise<string[]> {
   return Object.entries(OUTCOMES).flatMap(([name, words]) => (shown.includes(plain(worded(words))) ? [name] : []));
 }
 
+/** The controls of the sheet in sight that another part lies over, at their middle or by an edge: a touch there is lost. */
+const covered = (page: Page): Promise<string[]> =>
+  page.locator("dialog[open] :is(button, a)").evaluateAll((controls) =>
+    controls
+      .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+      .filter((one) => {
+        const { left, top, right, bottom } = one.getBoundingClientRect();
+        const [x, y, edge] = [(left + right) / 2, (top + bottom) / 2, 4];
+        const spots = [
+          [x, y],
+          [left + edge, y],
+          [right - edge, y],
+          [x, top + edge],
+          [x, bottom - edge],
+        ] as const;
+        return spots.some(([across, down]) => !one.contains(document.elementFromPoint(across, down)));
+      })
+      .map((one) => one.ariaLabel ?? one.textContent),
+  );
+
 const SIZES = [
   { width: 390, height: 844, zoom: 1 },
   { width: 360, height: 640, zoom: 1.3 },
@@ -204,6 +224,8 @@ for (const language of ["en", "hi"] as const) {
             }).length,
         );
         expect(scrolled, "said in a part that scrolls").toBe(0);
+        // One just drawn takes no touch for half a second.
+        await expect.poll(() => covered(page), "lain over by another part").toEqual([]);
       };
       await says();
 
@@ -253,6 +275,8 @@ for (const language of ["en", "hi"] as const) {
       await watch(page);
       await says("failed");
       const signedOut = await watched(page);
+      await touch(page, await middleOf(page, CROSS), 50);
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
 
       expect([...seen.keys()].sort()).toEqual(["call 1", "call 2", "cross", "safe", "sos"]);
       expect([...signedOut.keys()].sort()).toEqual(["call 1", "call 2", "cross"]);

@@ -143,16 +143,16 @@
     max-width: calc(10 * var(--sp-64));
   }
 
-  /* From the panel's own edges, past the body, which would cut it. */
+  /* From the panel's own edges, past the body, which would cut it, to the cross, which it would lie over. */
   .first {
     position: absolute;
-    inset: var(--sp-16) var(--sp-20) auto calc(var(--sp-20) + var(--sp-64) + var(--sp-8));
+    inset: var(--sp-16) calc(var(--sp-8) + var(--tap)) auto calc(var(--sp-20) + var(--sp-64) + var(--sp-8));
     align-items: center;
   }
 
   /* As far as a finger's width short of the SOS's column. */
   .first > .safe {
-    margin-inline-end: calc(50% + 2 * var(--sp-48) - var(--sp-8));
+    margin-inline-end: calc(50% + var(--sp-64) + var(--sp-8));
   }
 
   .foot {
