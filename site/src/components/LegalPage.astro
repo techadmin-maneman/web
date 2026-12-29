@@ -93,7 +93,8 @@ const anchorOf = (heading: string): string =>
     --fact-height: 0;
     --fact-size: var(--fs-14); /* so that each name stands on one line */
     --fact-line: var(--type-secondary-line);
-    --fact-columns: calc(var(--site-version-label) - var(--sp-8)) minmax(0, 1fr);
+    /* The date whole, so on the narrowest phone the name gives way. */
+    --fact-columns: minmax(0, calc(var(--site-version-label) - var(--sp-8))) max-content;
     --fact-weight: var(--weight-regular);
     --fact-align: start;
 
