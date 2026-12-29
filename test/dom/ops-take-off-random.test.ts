@@ -12,6 +12,7 @@ import { useTakeOff } from "../../apps/ops/src/lib/take-off.tsx";
 import { referralsApi } from "../../apps/ops/src/referrals/referrals-api.ts";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { SAID } from "../../packages/ui/words.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
@@ -36,6 +37,13 @@ function numbers(seed: number): () => number {
 
 const reached = { "said off": 0, "put back": 0, "refused to go back": 0, "stands after a replay": 0, "no Undo": 0 };
 
+const ID = "5e000000-0000-4000-8000-000000000001";
+const PARTNER = {
+  ...{ id: ID, name: "Northside Gym", code: "NSG7P2QX", friend_visits: 2, valid_days: 180, commission: 150_000 },
+  ...{ opens: 41, referred: 6, fitted: 2, earned: 300_000, owed: 150_000, discount_code: null },
+};
+const LIMITS = { max_visits: 12, min_days: 30, max_days: 1095, max_commission: 5_000_000 };
+
 /** One partner as the API keeps it: who last paused it, and under which name. */
 function world(next: () => number, did: string[]) {
   let pausedAs: string | null = null;
@@ -43,12 +51,12 @@ function world(next: () => number, did: string[]) {
   const mine = new Set<string>();
   const keys = new Map<string, object | string>();
   const isOld = next() < 0.15;
-  const list = () => ({ channels: [{ id: "p", paused_at: pausedAs }], limits: {} });
+  const list = () => ({ channels: [{ ...PARTNER, paused_at: pausedAs }], limits: LIMITS });
   /** The last list the page read; null where that read had no answer. */
   let read: boolean | null = null;
   const pause = () => {
     acts += 1;
-    pausedAs = `at-${String(acts)}`;
+    pausedAs = new Date(Date.UTC(2026, 8, 21, 6, acts)).toISOString();
     return pausedAs;
   };
   const colleague = () => {
@@ -96,7 +104,7 @@ function world(next: () => number, did: string[]) {
     if (roll < 0.4) return lost();
     return Promise.resolve(
       typeof answer === "string"
-        ? Response.json({ error: { code: answer, request_id: "r", fields: [] } }, { status: 409 })
+        ? Response.json({ error: { code: answer, request_id: "r" } }, { status: 409 })
         : Response.json(answer),
     );
   };
@@ -110,9 +118,9 @@ function Row() {
     take({
       name: "Northside Gym",
       says: SAYS,
-      send: () => referralsApi.pausePartner("p", true),
+      send: () => referralsApi.pausePartner(ID, true),
       took: ({ undo }) => undo,
-      putBack: (undo) => referralsApi.pausePartner("p", false, undo),
+      putBack: (undo) => referralsApi.pausePartner(ID, false, undo),
       read: referralsApi.partners,
       isOn: ({ channels }) => channels.some((each) => each.paused_at === null),
     });
@@ -131,7 +139,7 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))("says only what ho
   const next = numbers(seed);
   const did: string[] = [];
   const api = world(next, did);
-  vi.stubGlobal("fetch", api.fetched);
+  vi.stubGlobal("fetch", contractChecked("ops", api.fetched));
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   act(() => {

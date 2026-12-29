@@ -5,7 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { working } from "../job-fixtures.ts";
 
 const SEEDS = [...Array(8).keys()];
