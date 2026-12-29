@@ -4,7 +4,7 @@
 import { fieldDigits } from "@maneman/web-kit/mobile";
 import { Button } from "@maneman/ui/Button";
 import { Field, SelectField, TextField } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
@@ -54,11 +54,11 @@ function LinkTo({ conversationId, onThread }: LinkProps) {
       />
       <Refused failed={failure} errors={copy.errors} />
       {client !== null && (
-        <FormActions>
+        <ActionBar>
           <Button variant="primary" busy={busy} busyLabel={copy.linking} onClick={() => void link(client.id)}>
             {copy.linkTo}
           </Button>
-        </FormActions>
+        </ActionBar>
       )}
     </div>
   );
@@ -121,11 +121,11 @@ function SaveNew({ conversationId, onThread }: LinkProps) {
         />
       </div>
       <Refused failed={failure} errors={copy.errors} boxes={["name", "mobile"]} />
-      <FormActions>
+      <ActionBar>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
           {copy.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

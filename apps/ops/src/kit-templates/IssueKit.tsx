@@ -3,7 +3,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Note } from "@maneman/ui/Note";
 import { useRefreshPage } from "@maneman/ui/refresh";
@@ -222,12 +222,11 @@ function IssueForm({ kits: first, ...props }: Props & { readonly kits: Kits }) {
         </InlineMessage>
       )}
       <Refused errors={copy.sendErrors} failed={failure} boxes={["from"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {copy.send.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

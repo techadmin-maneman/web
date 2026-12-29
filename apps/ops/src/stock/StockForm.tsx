@@ -21,7 +21,7 @@ import { LotFields } from "./LotFields.tsx";
 import { PieceScans } from "./PieceScans.tsx";
 import { holdingOf, skuOf } from "./holdings.ts";
 import { Refused } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { NoteBox, Quantity, StockChoice, stockBoxes, type Refused as BoxRefused } from "./StockBoxes.tsx";
 import {
   amountIn,
@@ -436,8 +436,7 @@ export function StockForm({
           }}
         />
       ) : (
-        <FormActions>
-          <CancelButton />
+        <ActionBar cancel={<CancelButton />}>
           <Button
             variant="primary"
             onClick={missing.press(() => {
@@ -446,7 +445,7 @@ export function StockForm({
           >
             {copy.record.check}
           </Button>
-        </FormActions>
+        </ActionBar>
       )}
       {step.step === "recorded" && <Toast>{copy.recorded}</Toast>}
     </div>

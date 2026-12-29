@@ -7,7 +7,6 @@ import { Button } from "@maneman/ui/Button";
 import { ChosenPlace } from "@maneman/ui/ChosenActions";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -63,7 +62,7 @@ function Unlabelled(props: {
           <div key={code} className={form.group}>
             <Note>{dotsKept(copy.unlabelledOf(name, unlabelled))}</Note>
             {access.mayCall("POST /api/stock/units") && (
-              <FormActions>
+              <div className={form.actions}>
                 <Button
                   icon={VERBS.print}
                   variant="secondary"
@@ -75,7 +74,7 @@ function Unlabelled(props: {
                 >
                   {copy.labelThem(toLabel)}
                 </Button>
-              </FormActions>
+              </div>
             )}
             {last?.code === code && last.failed && <Refusal className={form.error} said={copy.notLabelled} />}
           </div>

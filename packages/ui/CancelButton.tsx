@@ -1,10 +1,9 @@
 // The way out of a form or a question, and the step back, drawn and said the same on every screen: first in its row, in
 // words, before the act itself. In a drawer held open as it sends (./hold-open.ts) they wait.
 //
-//   <FormActions>
-//     <CancelButton onClick={close} />
+//   <ActionBar cancel={<CancelButton onClick={close} />}>
 //     <Button type="submit" variant="primary" busyLabel={copy.saving}>{copy.save}</Button>
-//   </FormActions>
+//   </ActionBar>
 
 import { useContext } from "react";
 import { Button, type ButtonProps } from "./Button.tsx";

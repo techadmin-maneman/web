@@ -17,6 +17,7 @@ import { DateRangeField } from "@maneman/ui/DateRange";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { ChoiceGroup, Field, TextInput } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -253,12 +254,11 @@ function LeaveWhen({
 /** Record, and Cancel. */
 function LeaveActions({ sending, onCancel }: { sending: boolean; onCancel: () => void }) {
   return (
-    <div className={shared.actions}>
-      <CancelButton disabled={sending} onClick={onCancel} />
-      <Button type="submit" variant="primary" className={shared.save} busy={sending} busyLabel={copy.saving}>
+    <ActionBar cancel={<CancelButton disabled={sending} onClick={onCancel} />}>
+      <Button type="submit" variant="primary" busy={sending} busyLabel={copy.saving}>
         {copy.save}
       </Button>
-    </div>
+    </ActionBar>
   );
 }
 

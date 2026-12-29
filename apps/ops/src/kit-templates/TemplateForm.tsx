@@ -3,7 +3,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import form from "@maneman/ui/forms.module.css";
@@ -85,12 +85,11 @@ export function TemplateForm(props: {
         }}
       />
       <Refused errors={errors} failed={failure} boxes={["name"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {words.save}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

@@ -13,7 +13,7 @@ import { longDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Consumable, type Consumables } from "../api.ts";
-import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
 import { settings } from "../content/settings.ts";
 import { itemsApi } from "./items-api.ts";
@@ -111,7 +111,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       {refused !== null && <Refusal said={refused} />}
-      <FormActions>
+      <div className={form.actions}>
         <CancelButton
           onClick={() => {
             setAsking(false);
@@ -120,7 +120,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
         <Button type="submit" variant="secondary" words tone="danger" busy={busy}>
           {copy.retire}
         </Button>
-      </FormActions>
+      </div>
     </form>
   );
 }

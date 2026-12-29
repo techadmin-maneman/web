@@ -20,7 +20,7 @@ import { indiaDate } from "@maneman/web-kit/dates";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Refused } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { clientsApi } from "./clients-api.ts";
 
@@ -223,12 +223,11 @@ export function RaiseCustomOrder({
     <div>
       <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} refused={missing.at} priceBox={priceBox} />
       <Refused errors={copy.errors} failed={failure} boxes={ORDER_BOXES} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={onClose} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={onClose} />}>
         <Button variant="primary" busy={busy} busyLabel={copy.raise.raising} onClick={missing.press(raise)}>
           {sendWords}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // Switching off asks first, since it signs them out at once and hands their visits still to come back to the dispatch
 // board.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Panel } from "@maneman/ui/Panel";
@@ -170,8 +171,12 @@ export function AddTechnician({
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
 
+  /** Each press, whose refusal is brought into view though it says what the last did. */
+  const [presses, setPresses] = useState(0);
+
   const send = () =>
     once(async () => {
+      setPresses((now) => now + 1);
       const mobile = mobileDigits(typed.mobile);
       if (mobile === null) {
         setFailed(technicians.errors.unreadable_mobile);
@@ -220,13 +225,12 @@ export function AddTechnician({
           </>
         }
       />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <div className={styles.actions}>
-        <CancelButton disabled={sending} onClick={onClose} />
-        <Button type="submit" variant="primary" className={styles.save} busy={sending} busyLabel={copy.saving}>
+      {failed !== null && <Refusal key={presses} className={styles.error} said={failed} />}
+      <ActionBar cancel={<CancelButton disabled={sending} onClick={onClose} />}>
+        <Button type="submit" variant="primary" busy={sending} busyLabel={copy.saving}>
           {copy.save}
         </Button>
-      </div>
+      </ActionBar>
     </Drawer>
   );
 }

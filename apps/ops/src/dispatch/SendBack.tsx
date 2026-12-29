@@ -6,7 +6,7 @@ import { Button } from "@maneman/ui/Button";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -60,12 +60,12 @@ export function SendBackForm({
         )}
       </Field>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <FormActions>
+      <div className={form.actions}>
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
         </Button>
-      </FormActions>
+      </div>
     </form>
   );
 }

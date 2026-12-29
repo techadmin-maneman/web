@@ -35,7 +35,7 @@ import { stock } from "../content/stock.ts";
 import { type Access, useAccess } from "../lib/access.ts";
 import { AskFoot } from "../lib/AskFirst.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { qualityApi } from "./quality-api.ts";
 
 export type Quality = Success<paths["/api/recalls"]["get"]>;
@@ -202,6 +202,7 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   const [busy, once] = useOneAtATime();
   const [failure, setFailure] = useState<Failure | null>(null);
   const close = async () => {
+    setFailure(null);
     const answer = await qualityApi.closeRecall(id);
     if (answer.ok) onClosed(answer.body, copy.closedSaid);
     else setFailure({ code: answer.code, fields: answer.fields });
@@ -209,11 +210,11 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   return (
     <>
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
-      <FormActions>
+      <ActionBar>
         <Button words variant="secondary" busy={busy} onClick={() => void once(close)}>
           {copy.close}
         </Button>
-      </FormActions>
+      </ActionBar>
     </>
   );
 }
@@ -339,12 +340,11 @@ function LotAndReason(props: {
           />
         )}
       </Field>
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button words variant="secondary" tone="danger" onClick={missing.press(props.onNext)}>
           {copy.confirmRaise}
         </Button>
-      </FormActions>
+      </ActionBar>
     </div>
   );
 }

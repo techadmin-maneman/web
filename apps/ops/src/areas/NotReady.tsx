@@ -4,7 +4,6 @@
 import { WAITING_FOR } from "../content/common.ts";
 import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useState } from "react";
 import { areas } from "../content/areas.ts";
@@ -45,7 +44,7 @@ export function NotReady({
           )}
         </Field>
       </div>
-      <FormActions>
+      <div className={form.actions}>
         <Button
           words
           variant="secondary"
@@ -55,7 +54,7 @@ export function NotReady({
         >
           {copy.launch}
         </Button>
-      </FormActions>
+      </div>
     </>
   );
 }

@@ -3,7 +3,7 @@
 
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
@@ -163,12 +163,11 @@ export function CloseTask({
           )}
         </div>
         <Refused failed={failed} errors={as === "payment_to_refund" ? copy.refundLeft.errors : copy.errors} />
-        <FormActions>
-          <CancelButton disabled={busy} onClick={onClose} />
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={onClose} />}>
           <Button type="submit" variant="primary" busy={busy} busyLabel={copy.closing}>
             {copy.confirm}
           </Button>
-        </FormActions>
+        </ActionBar>
       </form>
     </Drawer>
   );

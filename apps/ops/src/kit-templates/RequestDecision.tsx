@@ -3,7 +3,7 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
-import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { RowHead, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -116,7 +116,7 @@ export function RequestDecision(props: {
   return (
     <>
       <Asked items={request.items} />
-      <FormActions>
+      <div className={form.actions} data-panel-foot="">
         {access.mayCall("POST /api/technicians/{id}/kit/requests/{request}/decline") && (
           <Button
             icon={VERBS.decline}
@@ -140,7 +140,7 @@ export function RequestDecision(props: {
             {copy.send}
           </Button>
         )}
-      </FormActions>
+      </div>
     </>
   );
 }

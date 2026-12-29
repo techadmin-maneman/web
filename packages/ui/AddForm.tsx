@@ -3,16 +3,15 @@
 // its buttons stand at the foot, it asks before it is left with something typed (./leave-first.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { ActionBar } from "./ActionBar.tsx";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { Fieldset, RefusedBoxes } from "./Field.tsx";
 import { goToUnread } from "./marked.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useId, useMemo, useState, type ReactNode } from "react";
-import { FormActions } from "./FormActions.tsx";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { InDrawer } from "./Drawer.tsx";
-import { FormFoot } from "./drawer-inside.tsx";
 import { DrawerChanged } from "./hold-open.ts";
 import { useAsksFirst } from "./leave-first.tsx";
 import { Refused } from "./Refusal.tsx";
@@ -20,28 +19,27 @@ import form from "./forms.module.css";
 
 type Answer<Body> = { readonly ok: true; readonly body: Body } | ({ readonly ok: false } & Failure);
 
-function Actions(props: {
-  readonly form: string;
+function CancelOrAdd(props: {
   readonly busy: boolean;
   readonly add: string;
   readonly onCancel: (() => void) | null;
   readonly ask: (go: () => void) => void;
 }) {
   const { onCancel, ask } = props;
+  const cancel = onCancel !== null && (
+    <CancelButton
+      disabled={props.busy}
+      onClick={() => {
+        ask(onCancel);
+      }}
+    />
+  );
   return (
-    <>
-      {onCancel !== null && (
-        <CancelButton
-          disabled={props.busy}
-          onClick={() => {
-            ask(onCancel);
-          }}
-        />
-      )}
-      <Button variant="primary" type="submit" form={props.form} busy={props.busy} icon={VERBS.add}>
+    <ActionBar cancel={cancel}>
+      <Button variant="primary" type="submit" busy={props.busy} icon={VERBS.add}>
         {props.add}
       </Button>
-    </>
+    </ActionBar>
   );
 }
 
@@ -69,7 +67,6 @@ export function AddForm<Body>(props: {
 }) {
   const { asks = "adding", onCancel } = props;
   const inDrawer = useContext(InDrawer);
-  const id = useId();
   const [busy, once] = useOneAtATime();
   const [isUnsure, setIsUnsure] = useState(false);
   const first = useAsksFirst(asks === false || !inDrawer ? null : asks, busy, isUnsure);
@@ -98,11 +95,9 @@ export function AddForm<Body>(props: {
       await Promise.resolve();
       await props.onAdded(answer.body);
     });
-  const actions = <Actions form={id} busy={busy} add={props.words.add} onCancel={onCancel} ask={first.ask} />;
   return (
     <>
       <form
-        id={id}
         noValidate
         {...first.listens}
         onSubmit={(event) => {
@@ -119,7 +114,7 @@ export function AddForm<Body>(props: {
             <DrawerChanged value={first.changed}>{props.children}</DrawerChanged>
           </RefusedBoxes.Provider>
           <Refused errors={props.errors} failed={failed} boxes={props.boxes} />
-          {inDrawer ? <FormFoot form={id}>{actions}</FormFoot> : <FormActions>{actions}</FormActions>}
+          <CancelOrAdd busy={busy} add={props.words.add} onCancel={onCancel} ask={first.ask} />
         </Fieldset>
       </form>
       {first.question}

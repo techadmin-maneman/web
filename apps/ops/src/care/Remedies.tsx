@@ -29,7 +29,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
@@ -145,12 +145,11 @@ function RemedyFields(props: { personId: string; onGiven: (said: string) => void
         </Field>
       </div>
       <Refused failed={failure} errors={copy.errors} boxes={["visits", "reason", "note"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {copy.give}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

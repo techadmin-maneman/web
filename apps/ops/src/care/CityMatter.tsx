@@ -10,7 +10,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import form from "@maneman/ui/forms.module.css";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -58,12 +58,11 @@ function MatterFields(props: { conversationId: string; onSent: (city: string) =>
         </Field>
       </div>
       <Refused failed={failure} errors={copy.errors} boxes={["note"]} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy}>
           {copy.send}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

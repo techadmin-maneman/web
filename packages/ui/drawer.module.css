@@ -151,17 +151,6 @@
       --control-height: var(--btn-client);
     }
 
-    /* A form's own two share the line, whatever their words; one beneath the other where the words have no room. */
-    .ofForm {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--fs-16) * 8)), 1fr));
-      align-items: stretch;
-    }
-
-    .ofForm > :only-child {
-      justify-self: end;
-    }
-
     .body:has(+ .foot:not(:has(a, button, p))) {
       padding-bottom: calc(var(--sp-8) + env(safe-area-inset-bottom));
     }

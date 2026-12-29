@@ -37,6 +37,12 @@ export function Refusal({
   readonly children?: ReactNode;
 }) {
   useRereadOnChange(said);
+  const id = useId();
+  // What was pressed may be at a drawer's foot, far from the end of the form where this is said.
+  useEffect(() => {
+    const line = document.getElementById(id);
+    if (line !== null && line.closest("dialog") !== null) line.scrollIntoView({ block: "nearest" });
+  }, [id, said]);
   if (inline) {
     return (
       <InlineMessage tone="error" className={className} inline>
@@ -46,7 +52,7 @@ export function Refusal({
     );
   }
   return (
-    <Notice tone="bad" live className={className}>
+    <Notice tone="bad" live className={className} id={id}>
       {said}
       {children}
     </Notice>

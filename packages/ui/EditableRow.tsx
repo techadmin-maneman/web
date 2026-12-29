@@ -16,12 +16,12 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ActionBar } from "./ActionBar.tsx";
 import { isFocusFree } from "./arrival.ts";
 import { AskFirst } from "./ask-first.ts";
 import { Button } from "./Button.tsx";
 import { CancelButton } from "./CancelButton.tsx";
 import { Fact } from "./DescriptionList.tsx";
-import { FormFoot } from "./drawer-inside.tsx";
 import { DrawerStep } from "./DrawerStep.tsx";
 import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
@@ -371,12 +371,10 @@ function EditStep<Draft>(
         <div className={typeLook("secondary", styles.now)} id={ids.now}>
           {words.now} {isEmpty(props.now) ? <NoValue /> : props.now}
         </div>
-        <FormFoot form={ids.form}>
-          <CancelButton disabled={busy} onClick={row.close} />
+        <ActionBar cancel={<CancelButton disabled={busy} onClick={row.close} />}>
           <Button
             variant="primary"
             type="submit"
-            form={ids.form}
             busy={busy}
             disabled={!mayChange}
             // Gone, its place is kept, or a second press would land on Cancel.
@@ -384,7 +382,7 @@ function EditStep<Draft>(
           >
             {words.save}
           </Button>
-        </FormFoot>
+        </ActionBar>
       </form>
       {ways.question}
     </DrawerStep>

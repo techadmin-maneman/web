@@ -9,7 +9,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Field, TextArea } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
@@ -52,12 +52,11 @@ function LetInForm({ visitId, onLetIn }: { visitId: string; onLetIn: () => void 
         )}
       </Field>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <FormActions>
-        <CancelButton />
+      <ActionBar cancel={<CancelButton />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

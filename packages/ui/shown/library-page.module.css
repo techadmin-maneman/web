@@ -158,6 +158,16 @@
   min-height: calc(var(--sp-64) * 11);
 }
 
+/* What scrolls in a box of its own, and something in it to scroll past. */
+.scrolls {
+  overflow-y: auto;
+  height: calc(var(--sp-64) * 3);
+}
+
+.tall {
+  height: calc(var(--sp-64) * 5);
+}
+
 .picture {
   display: block;
   width: 100%;

@@ -8,7 +8,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Field } from "@maneman/ui/Field";
 import { FilePick } from "@maneman/ui/FilePick";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Note } from "@maneman/ui/Note";
 import { Notice } from "@maneman/ui/Notice";
 import { Refused } from "@maneman/ui/Refusal";
@@ -228,12 +228,11 @@ function MovementsForm(props: {
         )}
       </div>
       <Refused failed={failure} errors={copy.errors} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={props.onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={words.recording}>
           {words.submit(rows?.length ?? 0)}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

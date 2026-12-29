@@ -4,6 +4,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ActionBar } from "@maneman/ui/ActionBar";
+import { BarPlace } from "@maneman/ui/bar-place";
 import { Button } from "@maneman/ui/Button";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Disclosure } from "@maneman/ui/Disclosure";
@@ -204,9 +205,11 @@ function CallPage(props: { readonly call: Call; readonly held: Held; readonly on
       )}
       <Parts call={call} score={<ScorePanel {...{ call, met, onCall, open, setOpen }} settling={busy} />} />
       {phone && (between !== null || button !== false) && (
-        <ActionBar className={styles.foot}>
-          {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}
-        </ActionBar>
+        <BarPlace value={null}>
+          <ActionBar className={styles.foot}>
+            {between === null ? button : <Between {...between}>{button === false ? <span /> : button}</Between>}
+          </ActionBar>
+        </BarPlace>
       )}
     </div>
   );

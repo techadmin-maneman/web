@@ -6,7 +6,6 @@ import { Toast } from "@maneman/ui/Toast";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
@@ -70,7 +69,7 @@ function MoveTo(props: {
         </Field>
       </div>
       <Refused failed={failure} errors={words.errors} boxes={["email"]} />
-      <FormActions>
+      <div className={form.actions}>
         <Button
           icon={VERBS.transfer}
           variant="secondary"
@@ -81,7 +80,7 @@ function MoveTo(props: {
         >
           {words.move}
         </Button>
-      </FormActions>
+      </div>
     </div>
   );
 }

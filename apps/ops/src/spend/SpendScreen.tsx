@@ -7,7 +7,7 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
@@ -180,12 +180,11 @@ function SpendForm({
         refused={missing.at}
       />
       <Refused failed={failure} errors={copy.errors} boxes={SPEND_BOXES} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={onCancel} />
+      <ActionBar cancel={<CancelButton disabled={busy} onClick={onCancel} />}>
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.adding}>
           {copy.add}
         </Button>
-      </FormActions>
+      </ActionBar>
     </form>
   );
 }

@@ -7,7 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Fieldset, NumberInput } from "@maneman/ui/Field";
-import { FormActions } from "@maneman/ui/FormActions";
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { Drawer } from "@maneman/ui/Drawer";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
@@ -358,8 +358,7 @@ function SendForm(props: {
       {read.state === "failed" && <PanelFailed onRetry={retry} requestId={read.requestId} />}
       <div className={form.inDrawer}>
         {stopped !== null && <Refusal className={form.error} said={errorText(stockWords.errors, stopped)} />}
-        <FormActions>
-          <CancelButton onClick={onClose} />
+        <ActionBar cancel={<CancelButton onClick={onClose} />}>
           {asks.length > 0 && (
             <Button
               variant="primary"
@@ -371,7 +370,7 @@ function SendForm(props: {
               {copy.send[kind]}
             </Button>
           )}
-        </FormActions>
+        </ActionBar>
       </div>
     </div>
   );
