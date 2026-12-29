@@ -17,6 +17,7 @@
     "./base.css": "./base.css",
     "./Breadcrumbs": "./Breadcrumbs.tsx",
     "./Button": "./Button.tsx",
+    "./CameraFrame": "./CameraFrame.tsx",
     "./Caps": "./Caps.tsx",
     "./ChoiceCard": "./ChoiceCard.tsx",
     "./ask-first": "./ask-first.ts",
