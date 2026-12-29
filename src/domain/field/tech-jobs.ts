@@ -52,6 +52,7 @@ import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
 import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";
+import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 
 /** The statuses of a job in the list: still live, or closed today so the technician can see what they did. */
 export const SHOWN = ["scheduled", "dispatched", "in_progress", "completed", "terminated"] as const;
@@ -149,7 +150,7 @@ export interface JobRow {
   client_name: string | null;
   client_mobile: string | null;
   /** 1 while the client takes messages about their visits on WhatsApp (src/policy/consents.ts). */
-  client_whatsapp: number | null;
+  client_whatsapp: number;
   line1: string | null;
   line2: string | null;
   building: string | null;
@@ -183,8 +184,7 @@ export const SELECT_JOB = `
     a.client_note,
     sp.area AS pincode_area,
     p.name AS client_name, p.mobile_e164 AS client_mobile,
-    (SELECT cs.granted FROM consents cs WHERE cs.person_id = p.id AND cs.purpose = 'whatsapp_visits'
-      ORDER BY cs.created_at DESC, cs.rowid DESC LIMIT 1) AS client_whatsapp,
+    NOT ${saidNoToVisitsSql("p.id")} AS client_whatsapp,
     d.line1, d.line2, d.building, d.tower, d.floor, d.flat, d.landmark, d.locality, d.city, d.pincode,
     d.access_notes, d.lat, d.lng, ${drivenTo("drive_lat", "drive_lng")}, ${creditSpentOn("a.id")} AS on_credit, (EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked')
       OR ${changedUnpaidSql("a.id")}) AS pay_at_visit,

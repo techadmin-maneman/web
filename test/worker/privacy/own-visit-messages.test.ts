@@ -10,7 +10,7 @@ import { recordConsent } from "../../../src/domain/privacy/consents.ts";
 import { hearsOfTheirOwn, saidNoToVisits } from "../../../src/domain/privacy/own-visit-messages.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { chanceOf } from "../calls/agents-by-chance.ts";
-import { aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aCustomOrder, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 
 /** Whoever the test is about: the ledger only gains rows, so each of the 300 is somebody new. */
 let person = "p";
@@ -91,6 +91,13 @@ describe("a message about their own visit", () => {
 
   it("does not count a visit called off as something of theirs, which is still no no", async () => {
     await aVisit({ id: "v", person_id: person, technician_id: "t1", status: "cancelled" });
+    expect(await stands()).toEqual({ saidNo: false, hears: false });
+  });
+
+  it("counts a hair patch being made, and not one whose order was cancelled", async () => {
+    await aCustomOrder({ person_id: person });
+    expect(await stands()).toEqual({ saidNo: false, hears: true });
+    await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled'").run();
     expect(await stands()).toEqual({ saidNo: false, hears: false });
   });
 

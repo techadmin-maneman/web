@@ -11,6 +11,7 @@ import { mayBeCalledSql } from "../messages/call-stops.ts";
 import { heldByCallSql, visitAheadSql } from "../messages/calls-that-hold.ts";
 import { reminderHourCame } from "../cities/city-rules.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
+import { hearsOfRunSql, saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 import type { Pass, Source } from "./pass.ts";
 import { lastPromotionTime } from "../../policy/promotion-times.ts";
 import { isHourTooLate } from "./promotion-hours.ts";
@@ -101,7 +102,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
   const asked = Object.keys(reads.facts) as FlowFact[];
   const consents = [
     ...(row.launches_agreed === 1 ? (["agreed_to_launches"] as const) : []),
-    ...(row.visits_agreed === 1 ? (["agreed_to_visits"] as const) : []),
+    ...(row.hears_of_visits === 1 ? (["agreed_to_visits"] as const) : []),
   ];
   // A flow that reads a consent its own way is held to that.
   const facts = [
@@ -146,7 +147,8 @@ function runOf(row: Row, reads: RunReads): OpenRun {
       mayBeCalled: row.may_be_called === 1,
       heldByCall: row.held_by_call === 1,
       visitAhead: row.visit_ahead === 1,
-      agreedToVisits: row.visits_agreed === 1,
+      hearsOfVisits: row.hears_of_visits === 1,
+      saidNoToVisits: row.said_no_to_visits === 1,
       stoppedOnCall: row.stopped_on_call === 1,
       agreedToLaunches: row.launches_agreed === 1,
       hourCame: row.hour_came === 1,
@@ -290,7 +292,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
          ${askedNotSql("p.id")} AS asked_not, ${mayBeCalledSql("p.id")} AS may_be_called,
          ${heldByCallSql("p.id")} AS held_by_call, ${stoppedOnCallSql("p.id")} AS stopped_on_call,
          ${visitAheadSql("r", bind(pass.now.toISOString()))} AS visit_ahead,
-         ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
+         ${hearsOfRunSql("r", "p.id")} AS hears_of_visits, ${saidNoToVisitsSql("p.id")} AS said_no_to_visits,
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came,
          ${tooLate} AS hour_too_late
          ${facts.join("")}

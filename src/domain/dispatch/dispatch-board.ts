@@ -18,7 +18,7 @@ import { loadSlotSchedule, type SlotSchedule } from "../booking/slot-times.ts";
 import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { reachBinding, visitCity, withinReach } from "../clients/places.ts";
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
-import { latestConsentSql } from "../privacy/consents.ts";
+import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
@@ -149,11 +149,6 @@ interface Board {
 }
 
 /**
- * The latest word on WhatsApp about their visits from the client of appointment `a`: 1, 0, or NULL where they never
- * gave one. The messaging consumer reads it the same way before it sends (src/domain/messages/visit-message-text.ts).
- */
-export const LATEST_VISITS_CONSENT = latestConsentSql("a.person_id", "whatsapp_visits");
-/**
  * A move `m` of appointment `a` whose client has not heard of it: its day or window changed, no message was
  * queued or the one queued was never sent, ops have not said they called, and it still stands, since no later
  * move changed the time and the visit is still at the time it moved to. The Tasks board reads the same
@@ -167,9 +162,8 @@ export const UNTOLD_MOVE = `m.write_state = 'written' AND m.was_start <> m.now_s
     WHERE later.appointment_id = m.appointment_id AND later.write_state = 'written'
       AND later.was_start <> later.now_start AND later.created_at > m.created_at)`;
 /**
- * Why the client of an untold move `m` has not heard of it, as UNTOLD_REASONS names it: no message was queued, since
- * they had not agreed to WhatsApp about their visits, or the one queued was skipped as they had taken that back; any other
- * message skipped or failed is not_sent. The Tasks board reads the same (src/domain/ops/tasks.ts).
+ * Why the client of an untold move `m` has not heard of it, as UNTOLD_REASONS names it: no message was queued, or the one
+ * queued was skipped, as they had said no to WhatsApp about their visits; any other message skipped or failed is not_sent. The Tasks board reads the same (src/domain/ops/tasks.ts).
  */
 export const UNTOLD_REASON = `CASE WHEN m.message_id IS NULL OR EXISTS (
     SELECT 1 FROM outbound_messages o WHERE o.id = m.message_id AND o.last_error = '${NO_VISITS_CONSENT}')
@@ -191,7 +185,7 @@ const BOARD_JOBS = `
     s.name AS service_name,
     p.name AS client_name, p.mobile_e164 AS client_mobile, p.erased_at AS client_erased_at,
     t.name AS technician_name, t.active AS technician_active,
-    ${LATEST_VISITS_CONSENT} AS whatsapp_visits,
+    NOT ${saidNoToVisitsSql("a.person_id")} AS whatsapp_visits,
     (SELECT referrer.name FROM referral_attributions r
        JOIN referral_codes code ON code.code = r.code
        JOIN people referrer ON referrer.id = code.person_id
@@ -384,7 +378,7 @@ interface BoardJobRow {
   client_name: string;
   client_mobile: string;
   client_erased_at: string | null;
-  whatsapp_visits: number | null;
+  whatsapp_visits: number;
   referred_by: string | null;
   on_credit: number;
   pay_at_visit: number;

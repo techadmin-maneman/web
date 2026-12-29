@@ -31,14 +31,14 @@ describe("dispatch", () => {
   });
 
   // A move tells the client of its new window. A WhatsApp message
-  // about a visit goes only to a client who agreed to them (whatsapp_visits), so
-  // any other is told by a call from ops, and a change of technician alone
+  // about a visit goes to every client but one who said no to them (ADR 0478), who is
+  // told by a call from ops, and a change of technician alone
   // leaves the window, and the client, as they were (ADR 0069).
-  it("tells the client of a new day or window: on WhatsApp if they agreed to it, by a call from ops if not", () => {
-    expect(clientNotice({ timeChanged: true, client: { agreedToWhatsApp: true } })).toBe("messaged");
-    expect(clientNotice({ timeChanged: true, client: { agreedToWhatsApp: false } })).toBe("call");
-    expect(clientNotice({ timeChanged: false, client: { agreedToWhatsApp: false } })).toBe("unchanged");
-    expect(clientNotice({ timeChanged: false, client: { agreedToWhatsApp: true } })).toBe("unchanged");
+  it("tells the client of a new day or window: on WhatsApp, or by a call from ops if they said no to it", () => {
+    expect(clientNotice({ timeChanged: true, client: { saidNoToWhatsApp: false } })).toBe("messaged");
+    expect(clientNotice({ timeChanged: true, client: { saidNoToWhatsApp: true } })).toBe("call");
+    expect(clientNotice({ timeChanged: false, client: { saidNoToWhatsApp: true } })).toBe("unchanged");
+    expect(clientNotice({ timeChanged: false, client: { saidNoToWhatsApp: false } })).toBe("unchanged");
   });
 
   it("takes a move's reason from the design's five, in its order", () => {

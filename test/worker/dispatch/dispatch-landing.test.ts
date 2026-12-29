@@ -229,7 +229,7 @@ describe("a move lands only at a start still ahead", () => {
     const answer = await move({ appointment_id: B, date: TODAY.date, window: "afternoon", reason: "running_over" });
 
     expect(answer.status).toBe(200);
-    expect(await answer.json()).toMatchObject({ client_notice: "call" });
+    expect(await answer.json()).toMatchObject({ client_notice: "messaged" });
     expect(await shown(B)).toEqual({ technician_id: IMRAN, window_start: TODAY["12:30"] });
   });
 

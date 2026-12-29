@@ -16,7 +16,7 @@ import {
 } from "../../policy/moving-a-visit.ts";
 import { spendableCredits } from "../money/credits.ts";
 import { holdDiscount } from "../money/discount-code-holds.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { lateFeeOn, type Price } from "../money/price-book.ts";
 import { graceEndOf, graceEnds, ownAtCheckout, type HoldState } from "./hold-stages.ts";
 import { heldMinutes, visitTimes } from "../visits/visit-times.ts";
@@ -282,8 +282,8 @@ export interface BookingUnderWay {
   /** A consultation and fit in one visit. */
   readonly one_visit: boolean;
   /**
-   * Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their
-   * consent, else only with their consent to WhatsApp about visits.
+   * Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes even after
+   * a no, else unless they said no to WhatsApp about their visits.
    */
   readonly told: boolean;
 }
@@ -311,10 +311,7 @@ export async function bookingUnderWay(db: D1Database, personId: string): Promise
     }>();
   if (row === null) return null;
   const paid = row.amount > 0 && row.use_credit !== 1;
-  const [told, schedule] = await Promise.all([
-    paid || consentGiven(db, personId, "whatsapp_visits"),
-    loadSlotSchedule(db),
-  ]);
+  const [saidNo, schedule] = await Promise.all([paid ? false : saidNoToVisits(db, personId), loadSlotSchedule(db)]);
   return {
     holdId: row.id,
     type: row.type,
@@ -323,7 +320,7 @@ export async function bookingUnderWay(db: D1Database, personId: string): Promise
     hours: windowTimesOf(schedule.on(row.date))[row.window_label],
     paid,
     one_visit: row.one_visit === 1,
-    told,
+    told: !saidNo,
   };
 }
 

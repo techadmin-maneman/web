@@ -4,7 +4,13 @@
 
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { askedNotSql, cameBackSinceSql } from "../../lib/asked-not.ts";
+import { FLOW_EVENTS } from "../../policy/flows.ts";
+import { startsAboutVisit } from "../../policy/flow-words.ts";
 import { latestConsentSql } from "./consents.ts";
+
+const VISIT_STARTS = FLOW_EVENTS.filter(startsAboutVisit)
+  .map((event) => `'${event}'`)
+  .join(", ");
 
 /** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
 const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop
@@ -23,7 +29,8 @@ const hasTheirOwnSql = (person: string): string => `(EXISTS (SELECT 1 FROM appoi
     WHERE own.person_id = ${person} AND own.deleted_at IS NULL AND ${statusNotIn("own.status", VISIT_CALLED_OFF)})
   OR EXISTS (SELECT 1 FROM slot_holds own
     WHERE own.person_id = ${person} AND own.confirmed_at IS NOT NULL AND own.state <> 'released')
-  OR EXISTS (SELECT 1 FROM custom_orders own WHERE own.person_id = ${person} AND own.refunded_at IS NULL)
+  OR EXISTS (SELECT 1 FROM custom_orders own
+    WHERE own.person_id = ${person} AND own.state <> 'cancelled' AND own.refunded_at IS NULL)
   OR EXISTS (SELECT 1 FROM made_to_order_asks own WHERE own.person_id = ${person} AND own.settled_at IS NULL))`;
 
 /**
@@ -32,6 +39,14 @@ const hasTheirOwnSql = (person: string): string => `(EXISTS (SELECT 1 FROM appoi
  */
 export const hearsOfTheirOwnSql = (person: string): string =>
   `(${latestConsentSql(person, "whatsapp_visits")} IS 1 OR (NOT ${saidNoToVisitsSql(person)} AND ${hasTheirOwnSql(person)}))`;
+
+/**
+ * The same for the flow run `r` of the person `person`: one about a visit names it, so it goes unless they said no; one
+ * about the person asks for something of theirs too.
+ */
+export const hearsOfRunSql = (r: string, person: string): string =>
+  `(CASE WHEN ${r}.subject_kind = 'appointment' AND ${r}.event IN (${VISIT_STARTS})
+    THEN NOT ${saidNoToVisitsSql(person)} ELSE ${hearsOfTheirOwnSql(person)} END)`;
 
 const isSo = async (db: D1Database, rule: string, personId: string): Promise<boolean> =>
   (await db.prepare(`SELECT 1 WHERE ${rule}`).bind(personId).first()) !== null;

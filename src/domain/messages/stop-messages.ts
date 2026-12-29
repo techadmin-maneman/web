@@ -13,6 +13,7 @@ import { isMessagePurpose, MESSAGE_PURPOSES, type ConsentSource, type MessagePur
 import { stopCalls } from "./call-stops.ts";
 import { auditStatementIfWritten, type AuditActor } from "../platform/audit.ts";
 import { type ConsentAnswer, recordConsent, WITHDRAWAL_NOTICE, type ConsentRule } from "../privacy/consents.ts";
+import { hearsOfTheirOwnSql } from "../privacy/own-visit-messages.ts";
 import { queueMessage } from "./queued-messages.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
@@ -172,12 +173,21 @@ export function toldToStop(
   return [...statementsOf([...given, ...noToUnanswered(db, no)]), stopCalls(db, told)];
 }
 
+/** Whether we message somebody without a yes of theirs: about their own visits, or by their place on a waitlist. */
+const messagedUnasked = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 WHERE ${hearsOfTheirOwnSql("?1")} OR EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = ?1)`,
+    )
+    .bind(personId)
+    .first()) !== null;
+
 /**
- * A STOP reply from a number: withdraws what its person still gives, and queues the one answer saying so; and records
- * their no to each of our WhatsApp messages they had said nothing on, answered by nothing, so no one calls them on it
- * either (docs/posthog/PLAN.md, 3.4). The flows' calls stop with them. `alsoStops` gives what else does: staff's calls, for a lead
- * (../leads/stopped.ts). Returns the answer's ID, or null for a number that is no one's, an erased person, or nothing left
- * to withdraw.
+ * A STOP reply from a number: withdraws what its person still gives, and records their no to each of our WhatsApp messages
+ * they had said nothing on, so no one calls them on it either (docs/posthog/PLAN.md, 3.4). The one answer saying so is
+ * queued where it took back a yes, or where the first no is of somebody we messaged without one. The flows' calls stop
+ * with them. `alsoStops` gives what else does: staff's calls, for a lead (../leads/stopped.ts). Returns the answer's ID, or
+ * null for a number that is no one's, an erased person, or nothing left to withdraw.
  */
 export async function stopByReply(
   db: D1Database,
@@ -188,20 +198,20 @@ export async function stopByReply(
   if (personId === null) return null;
 
   const stop = stopOf({ personId, requestId: input.requestId, now: input.now });
+  // Read before the batch, whose own no ends it.
+  const isMessaged = await messagedUnasked(db, personId);
   // One batch, as the inbox files a message once: each no to a purpose not answered reads the withdrawals before it,
   // so a purpose just withdrawn is not written twice.
   const withdrawals = stop.purposes.map((purpose) => withdrawalStatements(db, stop, purpose));
-  const withdrawn = writtenOf(
-    withdrawals,
-    await db.batch([
-      ...statementsOf(withdrawals),
-      ...statementsOf(noToUnanswered(db, stop)),
-      stopCalls(db, { personId, source: "whatsapp_stop", now: input.now }),
-      ...(await alsoStops(personId)),
-    ]),
-  );
-  const [firstWithdrawal] = withdrawn;
-  if (firstWithdrawal === undefined) return null;
+  const firstNoes = noToUnanswered(db, stop);
+  const results = await db.batch([
+    ...statementsOf(withdrawals),
+    ...statementsOf(firstNoes),
+    stopCalls(db, { personId, source: "whatsapp_stop", now: input.now }),
+    ...(await alsoStops(personId)),
+  ]);
+  const [answered] = writtenOf(isMessaged ? [...withdrawals, ...firstNoes] : withdrawals, results);
+  if (answered === undefined) return null;
 
   const messageId = crypto.randomUUID();
   const at = input.now.toISOString();
@@ -209,7 +219,7 @@ export async function stopByReply(
     id: messageId,
     personId,
     kind: "messages_stopped",
-    subject: { kind: "consent", id: firstWithdrawal },
+    subject: { kind: "consent", id: answered },
     at,
   }).run();
   return messageId;

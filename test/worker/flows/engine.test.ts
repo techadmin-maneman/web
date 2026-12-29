@@ -78,7 +78,7 @@ const SOURCE: Source = {
 
 let flown: { runId: string; step: string }[] = [];
 const pigeon: StepKind = {
-  ask: (_, reach) => (reach.askedNot || !reach.agreedToVisits ? "not" : "goes"),
+  ask: (_, reach) => (reach.askedNot || reach.saidNoToVisits ? "not" : "goes"),
   start: (_, answer) => (answer === "goes" ? "waits" : { result: "not_sent", message: null }),
   begun: ({ runId, step }) => {
     flown.push({ runId, step });
@@ -115,7 +115,7 @@ async function aClient(n: number, agreed = true): Promise<void> {
     window_start: new Date(START.getTime() + n * 1000).toISOString(),
     technician_id: "t1",
   });
-  if (agreed) await aConsent(idOf(n), { created_at: START.toISOString() });
+  await aConsent(idOf(n), { granted: agreed ? 1 : 0, created_at: START.toISOString() });
 }
 
 beforeEach(async () => {
