@@ -9862,6 +9862,20 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/targets.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M820",
+   "class": "style",
+   "triggers": [
+    "shared",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a class handed to a shared part that wears it through an object spread on its element ({...look}): the guard on the files' order must follow the spread, or no caller is checked; and after a shared sample or sheet moves, every library picture is compared, as the order the files load in can change on any of them",
+   "source": "#75c CI on aecfc1b92",
+   "added": "2026-12-29",
+   "ref": "test/node/front-ends/css-file-order.test.ts",
+   "automate": "test"
   }
  ]
 }
