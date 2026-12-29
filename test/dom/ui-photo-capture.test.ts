@@ -182,6 +182,16 @@ describe("the camera with several to take", () => {
     expect(heard.onAgain.mock.calls).toEqual([["top"], ["left"]]);
   });
 
+  it("lands a photograph under the name it was pressed for, though an earlier one is taken again meanwhile", async () => {
+    draw({ takes: TAKES, taken: { top: "blob:top" } });
+    firstFrame();
+    press("Take");
+    draw({ takes: TAKES, taken: {} });
+    const photo = new Blob(["photo"]);
+    await made(photo);
+    expect(heard.onTaken.mock.calls).toEqual([[photo, "front"]]);
+  });
+
   it("gives the shutter's place to the caller's button once all are taken", () => {
     const onDone = vi.fn();
     draw({ takes: TAKES, taken: { top: null, front: null, left: null }, done: { label: "Done", onDone } });

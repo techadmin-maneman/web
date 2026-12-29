@@ -101,7 +101,7 @@ function photoOf(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** The view and its photograph: whether it has its first frame, whether one is being made, and the press. */
-function useView(onTaken: (photo: Blob) => void, onRefused: (() => void) | undefined) {
+function useView(onTaken: (photo: Blob, key: string) => void, onRefused: (() => void) | undefined) {
   const [camera, reopen] = useCamera(openFront);
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
@@ -127,14 +127,15 @@ function useView(onTaken: (photo: Blob) => void, onRefused: (() => void) | undef
     if (camera.state === "refused" && !busy) told.current.onRefused?.();
   }, [camera, busy]);
 
-  const take = () =>
+  /** Makes the photograph `key` names: that is its name when it lands, though another is taken again meanwhile. */
+  const take = (key: string) =>
     once(async () => {
       const shown = video.current;
       if (shown === null || !ready) return;
       shown.pause();
       try {
         const photo = await photoOf(shownFrame(shown));
-        if (drawn.current) told.current.onTaken(photo);
+        if (drawn.current) told.current.onTaken(photo, key);
       } finally {
         // Taken off the page meanwhile, or its stream gone, there is nothing to play, and that is no fault.
         shown.play().catch(() => undefined);
@@ -203,9 +204,7 @@ const NONE = {};
 function Camera({ takes, taken = NONE, words, ...props }: CameraProps) {
   const now = takes.find(({ key }) => !(key in taken));
   const last = takes.findLast(({ key }) => key in taken);
-  const view = useView((photo) => {
-    if (now !== undefined) props.onTaken(photo, now.key);
-  }, props.onRefused);
+  const view = useView(props.onTaken, props.onRefused);
   const { camera, ready, busy } = view;
   const refused = camera.state === "refused" ? props.refused : undefined;
 
@@ -237,7 +236,7 @@ function Camera({ takes, taken = NONE, words, ...props }: CameraProps) {
             disabled={!ready || now === undefined}
             saving={busy}
             onTake={() => {
-              void view.take();
+              if (now !== undefined) void view.take(now.key);
             }}
           />
         )}
