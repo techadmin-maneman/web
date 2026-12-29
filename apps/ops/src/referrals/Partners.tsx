@@ -31,6 +31,7 @@ import { AddPartner } from "./PartnerForm.tsx";
 import { PartnerRecord } from "./PartnerRecord.tsx";
 import styles from "./partners.module.css";
 import { referralsApi } from "./referrals-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** The site the partner's link opens: the environment's own. */
 const SITE = new URL(BOOKING_URL[import.meta.env.MM_ENV]);
@@ -148,7 +149,7 @@ function PartnerTable({ list, onOpen }: { list: PartnerList; onOpen: (id: string
             title: titleOf(partner),
             meta: copy.phone.figures(partner.referred, partner.fitted),
             end: rupees(partner.owed),
-            endTone: partner.owed > 0 ? "attention" : "muted",
+            endTone: partner.owed > 0 ? STATE_TONES.payment.owed : "muted",
             endFigure: true,
             label: copy.open(partner.name),
             onClick: () => {

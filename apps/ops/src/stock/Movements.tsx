@@ -25,6 +25,7 @@ import { skuOf } from "./holdings.ts";
 import { stockApi } from "./stock-api.ts";
 import { placeName } from "./StockForm.tsx";
 import styles from "./stock.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const words = copy.movements;
 type Movement = Stock["movements"][number];
@@ -118,7 +119,7 @@ function PhoneList({ said, view }: Drawn) {
             title={keptWhole(dotsKept(said.item(movement)))}
             meta={dotted(said.when(movement), place, said.why(movement), movement.note, who === place ? null : who)}
             end={amountsWhole(said.change(movement))}
-            endTone={movement.quantity < 0 ? "error" : "plain"}
+            endTone={movement.quantity < 0 ? STATE_TONES.stock.taken : "plain"}
             endFigure
           />
         );
