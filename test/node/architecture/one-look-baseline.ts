@@ -37,7 +37,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/ledger": 3,
   "apps/ops/src/lib": 20,
   "apps/ops/src/library": 5,
-  "apps/ops/src/marketing": 61,
+  "apps/ops/src/marketing": 60,
   "apps/ops/src/number-changes": 6,
   "apps/ops/src/packages": 11,
   "apps/ops/src/partner-commission": 2,
