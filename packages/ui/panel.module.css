@@ -99,8 +99,9 @@
     color: var(--ui-title);
   }
 
+  /* With the space before it, 8 px from the title. */
   .many {
-    margin-left: var(--sp-8);
+    margin-left: var(--sp-4);
     color: var(--ui-text-muted);
     font-weight: var(--weight-regular);
   }

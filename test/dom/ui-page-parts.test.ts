@@ -84,7 +84,7 @@ describe("a section of a page", () => {
     const page = section(1200);
     expect(page.querySelector("section")?.getAttribute("aria-label")).toBe("Visits");
     expect(page.querySelector("h2 > span")?.textContent).toBe("1,200");
-    expect(page.textContent).toBe("Visits1,200Sat 26 Dec");
+    expect(page.textContent).toBe("Visits\u00a01,200Sat 26 Dec");
   });
 
   it("says no nought", () => {

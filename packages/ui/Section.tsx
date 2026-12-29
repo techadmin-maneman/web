@@ -32,7 +32,12 @@ export function Section({
         title={
           <>
             {title}
-            {count > 0 && <span className={typeLook("body", styles.count)}>{quantity(count)}</span>}
+            {count > 0 && (
+              <>
+                {"\u00a0"}
+                <span className={typeLook("body", styles.count)}>{quantity(count)}</span>
+              </>
+            )}
           </>
         }
         level={level}

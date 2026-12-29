@@ -105,7 +105,13 @@ export function Panel({
   // A caller may pass `cond && <Button />`: false, null or "" is no action, and draws no empty head.
   const hasActions = actions !== undefined && actions !== null && actions !== false && actions !== "";
   const isNumber = typeof count === "number";
-  const many = isNumber && count > 0 && <span className={typeLook("card", styles.many)}>{quantity(count)}</span>;
+  // The space is read as well as seen: a fold is named by its head's words, "Retired 12".
+  const many = isNumber && count > 0 && (
+    <>
+      {"\u00a0"}
+      <span className={typeLook("card", styles.many)}>{quantity(count)}</span>
+    </>
+  );
   if (folded) return <Folded {...{ id, titleId, title, many, line, className, ref, children }} />;
   const atEnd = isNumber ? repeats && hasActions && count > 0 && quantity(count) : count;
   return (

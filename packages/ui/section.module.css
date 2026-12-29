@@ -10,8 +10,9 @@
     min-width: 0;
   }
 
+  /* With the space before it, 8 px from the title. */
   .count {
-    margin-left: var(--sp-8);
+    margin-left: var(--sp-4);
     color: var(--ui-text-muted);
   }
 }
