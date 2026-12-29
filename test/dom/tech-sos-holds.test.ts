@@ -485,3 +485,76 @@ it("that calls ops again after they were safe, as on such an API, is said to be 
   expect(api.open?.safe).toBe(false);
   expect(said()).toContain(safety.sentBody);
 });
+
+/** What a question is told is as the API stood when asked, and waits; the next is told at once, unless told to wait too. */
+const askedAndWaits = async () => {
+  const waits = Promise.withResolvers<undefined>();
+  answerOfAskedWaits = waits;
+  await pass(5_000);
+  answerOfAskedWaits = null;
+  return waits;
+};
+
+it("late to say ops had it and it is over, leaves it said until what stands now is answered", async () => {
+  draw(VISIT);
+  await shield();
+  const first = await hold();
+  isUnasked = true;
+  const second = await hold();
+  second.reaches();
+  await then(second.isLost);
+  expect(said()).toContain(safety.failed);
+  // Ops handle that one. The question that says so is long on its way back, and the first hold raises another meanwhile.
+  api.handled();
+  isUnasked = false;
+  const late = await askedAndWaits();
+  await then(first.reaches);
+  isUnasked = true;
+  await then(first.answers);
+  expect(said()).toContain(safety.failed);
+  const now = Promise.withResolvers<undefined>();
+  isUnasked = false;
+  answerOfAskedWaits = now;
+  await then(() => {
+    late.resolve(undefined);
+  });
+  expect(said()).toContain(safety.failed);
+  await then(() => {
+    now.resolve(undefined);
+  });
+  expect(said()).toContain(safety.sentBody);
+  expect(said()).not.toContain(safety.failed);
+});
+
+it('held after "I’m safe" and lost, is said still, though a late answer says ops had one open', async () => {
+  draw(VISIT);
+  await shield();
+  const first = await hold();
+  await then(first.answers);
+  safeWaits = Promise.withResolvers<undefined>();
+  await pressSafe();
+  isUnasked = true;
+  const again = await hold();
+  await then(again.isLost);
+  expect(said()).toContain(safety.failed);
+  isUnasked = false;
+  const late = await askedAndWaits();
+  await then(() => {
+    safeWaits?.resolve(undefined);
+  });
+  await then(() => {
+    late.resolve(undefined);
+  });
+  await pass(20_000);
+  expect(api.open?.safe).toBe(true);
+  expect(said()).toContain(safety.failed);
+});
+
+it("is asked of afresh each time, never told what an earlier question is", async () => {
+  draw(VISIT);
+  const asks = vi.spyOn(globalThis, "fetch");
+  answerOfAskedWaits = Promise.withResolvers<undefined>();
+  await read();
+  await read();
+  expect(asks).toHaveBeenCalledTimes(2);
+});

@@ -9830,10 +9830,7 @@
    "source": "#76b rounds 1 and 2 (logic)",
    "added": "2026-12-29",
    "ref": "test/dom/tech-sos-random.test.ts",
-   "automate": "test",
-   "merged": [
-    "M814"
-   ]
+   "automate": "test"
   },
   {
    "id": "M818",

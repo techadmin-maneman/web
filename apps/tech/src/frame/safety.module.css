@@ -150,6 +150,11 @@
     align-items: center;
   }
 
+  /* It lies over the head, which a finger drags to close the sheet: with no button in it, the finger reaches that. */
+  .first:not(:has(> button)) {
+    pointer-events: none;
+  }
+
   /* As far as a finger's width short of the SOS's column. */
   .first > .safe {
     margin-inline-end: calc(50% + var(--sp-64) + var(--sp-8));

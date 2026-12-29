@@ -753,6 +753,59 @@ describe("the session ending", () => {
     expect(keptUnsentSos()).toBeNull();
   });
 
+  it("signed in again, is shown the SOS ops have open, told of before or not, once the question is answered", async () => {
+    post = raised;
+    on("visit");
+    raise();
+    await wait(100);
+    close();
+    end();
+    on("today", null);
+    held = noAnswer;
+    on("today", RAVI);
+    await wait(100);
+    expect(sheets()).toHaveLength(0);
+    held = holds(OWN);
+    await wait(5_000);
+    expect(sheets()[0]?.textContent).toContain(safety.sentBody);
+    expect(sheets()[0]?.textContent).toContain(safety.safe);
+    // Read, and closed: it is not opened over them again.
+    await wait(600);
+    close();
+    await wait();
+    expect(sheets()).toHaveLength(0);
+  });
+
+  it("answered once another's did not go, leaves that said, and is said as its own technician signs in", async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    post = () => promise;
+    on("today");
+    raise();
+    await wait(4_000);
+    end();
+    on("today", SAMEER);
+    post = noAnswer;
+    held = noAnswer;
+    await wait(100);
+    raise();
+    await wait(7_000);
+    expect(said()).toBe(NOT_SENT);
+    end();
+    on("today", null);
+    resolve(await raised());
+    await wait(100);
+    expect(said()).toBe(NOT_SENT);
+    let mayGo = false;
+    whenFree(() => {
+      mayGo = true;
+    });
+    expect(mayGo).toBe(false);
+    held = holds(OWN);
+    on("today", RAVI);
+    await wait(100);
+    expect(sheets()[0]?.textContent).toContain(safety.sentBody);
+  });
+
   it("while it goes, is said to the same technician only once it has failed", async () => {
     const fail = await signedOutAsItGoes();
     on("today", RAVI);

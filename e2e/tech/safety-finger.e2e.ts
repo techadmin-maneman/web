@@ -463,6 +463,18 @@ test("a panel that opens by itself under a finger holding the SOS does not end t
   await expect(page.getByText(safety.sentBody)).toBeVisible();
 });
 
+test("on its side, the sheet is dragged shut by its head, where the words of the location stand", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await opened(page);
+  const { x, y } = await middleOf(page, 'dialog[open] [data-panel-foot]:has(> [data-words="' + safety.safe + '"])');
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let by = 20; by <= 240; by += 20)
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + by }] });
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.locator(SOS)).toBeHidden();
+});
+
 test("I'm safe takes no tap in the half second it is drawn, and the next one", async ({ page }) => {
   const { said, answer } = await opened(page);
   await page.evaluate((safe) => {

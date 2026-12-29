@@ -13,6 +13,7 @@
 // in the foot with the SOS, which never scrolls, so no window is too short for it.
 
 import { GLYPHS } from "@maneman/brand/icons";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { Button, ButtonLink, buttonLook } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { HoldButton } from "@maneman/ui/HoldButton";
@@ -22,7 +23,7 @@ import { Sheet, UNHURRIED } from "@maneman/ui/Sheet";
 import { hiddenLook, VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
-import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ops, safety as copy } from "../content/first.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
@@ -80,11 +81,22 @@ function Sent({ sent }: { readonly sent: { readonly at: string; readonly safe: s
   );
 }
 
-/** "I'm safe", until they say it. */
+/** "I'm safe", until they say it. As it goes, a keyboard that was on it is on the sheet's title. */
 function Safe() {
   const { sos } = useSos();
+  const own = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const { current: button } = own;
+    const title = button?.closest("dialog")?.querySelector("h2") ?? null;
+    return () => {
+      if (document.activeElement !== button) return;
+      button?.blur();
+      focusIfLost(title);
+    };
+  }, []);
   return (
     <Button
+      ref={own}
       className={styles.safe}
       variant="secondary"
       size="action"
