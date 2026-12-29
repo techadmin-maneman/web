@@ -111,8 +111,9 @@ describe("where the technician is on a visit", () => {
 });
 
 describe("an SOS", () => {
-  const raise = (job: Working, position: object | null = reading(0)) =>
-    job.post("/api/tech/sos", { job_id: JOB, position }, "sos");
+  /** Each is a hold of its own. */
+  const raise = (job: Working, position: object | null = reading(0), hold: string = crypto.randomUUID()) =>
+    job.post("/api/tech/sos", { job_id: JOB, position }, hold);
 
   it("pages ops once, urgently, with whose it is and the visit, and no position", async () => {
     const job = await checkedIn();
@@ -130,8 +131,8 @@ describe("an SOS", () => {
     const again = await (await raise(job, reading(3, 28.5))).json<{ id: string }>();
     expect(again.id).toBe(sos.id);
     expect(job.deps.alerts).toHaveLength(1);
-    expect(await (await job.get("/api/tech/sos")).json()).toEqual({
-      sos: { id: sos.id, sent_at: sos.sent_at, safe: false },
+    expect(await (await job.get("/api/tech/sos")).json()).toMatchObject({
+      sos: { id: sos.id, sent_at: sos.sent_at, safe: false, handled: false },
     });
   });
 
@@ -264,5 +265,121 @@ describe("an SOS", () => {
     expect(row).toMatchObject({ lat: null, lng: null, handled_at: NOW.toISOString() });
     expect(row?.handled_by).not.toBeNull();
     expect((await job.opsPost(`/api/sos/${id}/handled`)).status).toBe(404);
+  });
+});
+
+/** The keys the phone gives its holds. */
+const [K1, K2, K3] = ["hold-0001", "hold-0002", "hold-0003"] as const;
+
+describe("a hold of the SOS, known by its key", () => {
+  interface Sos {
+    readonly id: string;
+    readonly sent_at: string;
+    readonly safe: boolean;
+    readonly handled: boolean;
+    readonly holds: readonly string[];
+  }
+  let now: Date;
+  const minutes = (on: number) => {
+    now = new Date(NOW.getTime() + on * 60_000);
+  };
+  async function begun(): Promise<Working> {
+    minutes(0);
+    const job = await working("service", { now: () => now });
+    await job.post(`/api/tech/jobs/${JOB}/checkin`, AT_THE_DOOR, "event-checkin-01");
+    return job;
+  }
+  const hold = async (job: Working, key: string): Promise<Sos> => {
+    const answer = await job.post("/api/tech/sos", { job_id: JOB, position: null }, key);
+    expect(answer.status).toBe(201);
+    return answer.json<Sos>();
+  };
+  const ask = async (job: Working, key: string): Promise<Sos | null> =>
+    (await (await job.get(`/api/tech/sos?hold=${key}`)).json<{ sos: Sos | null }>()).sos;
+  const saySafe = async (job: Working, { id, sent_at }: Sos, holds: readonly string[]): Promise<number> =>
+    (await job.post(`/api/tech/sos/${id}/safe`, { sent_at, holds }, "safe-event")).status;
+  const paged = (job: Working) => job.deps.alerts.filter((alert) => alert.startsWith("SOS from")).length;
+
+  it("raises once, however often it comes: together, after they said they are safe, and once handled", async () => {
+    const job = await begun();
+    const [sos] = await Promise.all([hold(job, K1), hold(job, K1)]);
+    expect(sos.holds).toEqual([K1]);
+    minutes(10);
+    expect(await saySafe(job, sos, [K1])).toBe(204);
+    minutes(20);
+    expect(await hold(job, K1)).toMatchObject({ id: sos.id, sent_at: sos.sent_at, safe: true });
+    await job.opsPost(`/api/sos/${sos.id}/handled`);
+    expect(await hold(job, K1)).toMatchObject({ id: sos.id, handled: true });
+    expect(await (await job.opsGet("/api/sos")).json()).toEqual({ open: [] });
+    expect(paged(job)).toBe(1);
+  });
+
+  it('calls nobody again where it comes after an "I\'m safe" that named it; one held since does', async () => {
+    const job = await begun();
+    const sos = await hold(job, K1);
+    minutes(10);
+    expect(await saySafe(job, sos, [K1, K2])).toBe(204);
+    minutes(20);
+    expect(await hold(job, K2)).toMatchObject({ id: sos.id, safe: true, holds: [K1, K2] });
+    expect(paged(job)).toBe(1);
+    expect(await hold(job, K3)).toMatchObject({ id: sos.id, safe: false, sent_at: now.toISOString() });
+    expect(paged(job)).toBe(2);
+  });
+
+  it('stands though an "I\'m safe" from before it comes late: it was raised again, or joined, since', async () => {
+    const job = await begun();
+    const first = await hold(job, K1);
+    minutes(1);
+    expect(await saySafe(job, first, [K1])).toBe(204);
+    minutes(2);
+    const again = await hold(job, K2);
+    // Raised again: another time than the one it was said of.
+    expect(await saySafe(job, first, [K1, K2])).toBe(404);
+    // Joined: a hold it does not name.
+    minutes(3);
+    await hold(job, K3);
+    expect(await saySafe(job, again, [K1, K2])).toBe(404);
+    expect(await ask(job, K3)).toMatchObject({ safe: false, holds: [K1, K2, K3] });
+    // Said again, of all of them.
+    expect(await saySafe(job, again, [K1, K2, K3])).toBe(204);
+    expect(await (await job.get("/api/tech/sos")).json()).toMatchObject({ sos: { safe: true } });
+  });
+
+  it('stands though it came with no key, or a malformed one, and an "I\'m safe" from before it comes late', async () => {
+    const job = await begun();
+    const sos = await hold(job, K1);
+    const joined = await hold(job, "bad key!");
+    expect(joined.holds).toHaveLength(2);
+    expect(await saySafe(job, sos, [K1])).toBe(404);
+    expect(await saySafe(job, sos, joined.holds)).toBe(204);
+  });
+
+  it("is answered for by its key: open, safe, handled, or never here", async () => {
+    const job = await begun();
+    const sos = await hold(job, K1);
+    // Ops have one open: whatever the hold, they are called.
+    expect(await ask(job, K2)).toMatchObject({ id: sos.id, safe: false });
+    await saySafe(job, sos, [K1]);
+    expect(await ask(job, K1)).toMatchObject({ id: sos.id, safe: true });
+    expect(await ask(job, K2)).toBeNull();
+    await job.opsPost(`/api/sos/${sos.id}/handled`);
+    expect(await ask(job, K1)).toMatchObject({ id: sos.id, handled: true });
+    expect(await ask(job, K2)).toBeNull();
+    const next = await hold(job, K2);
+    expect(next.id).not.toBe(sos.id);
+    expect(await ask(job, K1)).toMatchObject({ id: next.id, handled: false });
+    // Another technician's is nobody else's to know.
+    await env.DB.prepare("UPDATE sos_alerts SET technician_id = ?1").bind(SAMEER).run();
+    expect(await ask(job, K1)).toBeNull();
+  });
+
+  it("is forgotten past the newest fifty, and then calls ops again", async () => {
+    const job = await begun();
+    const sos = await hold(job, K1);
+    const named = Array.from({ length: 50 }, (_, at) => `named-${String(at).padStart(4, "0")}`);
+    expect(await saySafe(job, sos, [K1, ...named])).toBe(204);
+    expect((await ask(job, "named-0049"))?.holds).toEqual(named);
+    minutes(10);
+    expect(await hold(job, K1)).toMatchObject({ id: sos.id, safe: false, holds: [...named.slice(1), K1] });
   });
 });

@@ -3,8 +3,11 @@
 // reach ops now or say it did not, within 20 seconds: three at most for a place, twelve for the request and four for the
 // question after it. One not answered may still have reached ops, so the API is asked before it is said not to have
 // gone; what the API holds is never called unsent. None waits on another: held again, it goes again at once, and ops
-// see one. Those raised until one is answered are told as one: once it is, nothing is said of the others. It is told to
-// whoever raised it, over the sign-in too, and to nobody who signs in on the phone after them.
+// see one. It is told to whoever raised it, over the sign-in too, and to nobody who signs in on the phone after them.
+//
+// Each hold has a key, which the API keeps, and a number. All up to the last that ops are known to have, or that "I'm
+// safe" was said after, are settled, and nothing is said of their failure; one lost after that is said, and asked for by
+// its key until it is known. "I'm safe" names them all, so one that comes late calls nobody again.
 //
 // An alarm is one record, from its first hold until they say they are safe, ops have handled it, or one is raised on
 // another visit: the visit, who, and the last place known, which every request of it carries. A sheet closed, a failure,
@@ -25,7 +28,14 @@ type Safe = "unsaid" | "going" | "failed" | "said";
 /** Not raised; with ops since a time, and what became of "I'm safe"; or not gone, and when it was tried. */
 type SosState =
   | { readonly state: "none" }
-  | { readonly state: "sent"; readonly at: string; readonly safe: Safe }
+  | {
+      readonly state: "sent";
+      readonly id: string;
+      readonly at: string;
+      readonly safe: Safe;
+      /** The keys of the holds it stands for. */
+      readonly holds: readonly string[];
+    }
   | { readonly state: "failed"; readonly at: string };
 
 interface Account {
@@ -55,9 +65,6 @@ const NOTHING: Account = {
 let account = NOTHING;
 const listeners = new Set<() => void>();
 
-/** The SOS the API holds, for "I'm safe". */
-let ownId: string | null = null;
-
 /** The technician signed in; null at the sign-in. */
 let who: string | null = null;
 
@@ -68,7 +75,7 @@ export function nowOnVisits(jobIds: readonly string[]): void {
   underWay = jobIds;
 }
 
-/** One alarm, and what became of the requests held for it since ops last had one. */
+/** One alarm, as every request of it carries it. */
 interface Alarm {
   /** The visit it was raised on. */
   visit: string | null;
@@ -76,21 +83,59 @@ interface Alarm {
   place: Position | null;
   /** They said they are safe and ops know, or ops have handled it. */
   over: boolean;
-  /** The number of each on its way. */
-  readonly going: Set<number>;
-  /** Ops have one of them. */
-  answered: boolean;
-  /** They said they are safe after it. */
-  safe: boolean;
   /** Felt in the hand, and a closer reading sent after it. */
   felt: boolean;
 }
 
-/** The last alarm each technician raised on this phone, whoever has signed in since. */
-const alarms = new Map<string | null, Alarm>();
+/** One hold of the SOS. */
+interface Hold {
+  /** Null for one an older build marked. */
+  readonly key: string | null;
+  readonly number: number;
+  /** When it was held, on the API's clock. */
+  readonly at: string;
+  isGoing: boolean;
+  /** They have read that it did not go. */
+  isRead: boolean;
+}
 
-/** How many were ever raised: the number of the last. */
-let raised = 0;
+/** What is known of one technician's, whoever has signed in since. */
+interface Theirs {
+  alarm: Alarm | null;
+  /** The newest, the oldest first. */
+  holds: Hold[];
+  /** The number of the last that is settled. */
+  settledTo: number;
+  /** The number of the last hold they said they are safe after. */
+  safeTo: number;
+  /** When the last SOS said to be with ops was raised, and the last known to be over: said safe, or handled. */
+  openAt: string;
+  overAt: string;
+}
+
+const all = new Map<string | null, Theirs>();
+
+function theirsOf(by: string | null): Theirs {
+  const theirs = all.get(by) ?? { alarm: null, holds: [], settledTo: 0, safeTo: 0, openAt: "", overAt: "" };
+  all.set(by, theirs);
+  return theirs;
+}
+
+/** How many holds "I'm safe" names, as many as the API keeps on an SOS. */
+const HOLDS_KEPT = 50;
+
+/** How many were ever held: the number of the last. */
+let held = 0;
+
+function newHold(theirs: Theirs, one: Omit<Hold, "number">): Hold {
+  held += 1;
+  const hold = { ...one, number: held };
+  theirs.holds = [...theirs.holds, hold].slice(-HOLDS_KEPT);
+  return hold;
+}
+
+const isSettled = (theirs: Theirs, hold: Hold | undefined): boolean =>
+  hold === undefined || hold.number <= theirs.settledTo;
 
 /** The later of two readings. */
 const later = (one: Position | null, other: Position | null): Position | null =>
@@ -106,39 +151,25 @@ export type HeldOn =
  */
 function visitOf(by: string | null, heldOn: HeldOn): string | null {
   if (heldOn.on === "visit") return heldOn.jobId;
-  const last = alarms.get(by);
+  const last = theirsOf(by).alarm;
   const visit = last?.visit ?? null;
   return visit !== null && (last?.over === false || underWay.includes(visit)) ? visit : (underWay[0] ?? null);
 }
 
-/** The alarm one held now is of: the last, unless it is over or was raised on another visit. */
-function alarmOf(by: string | null, jobId: string | null): Alarm {
-  const last = alarms.get(by);
+/** The alarm one held now is of: the last, unless it is over or was raised on another visit; felt again once settled. */
+function alarmOf(theirs: Theirs, jobId: string | null): Alarm {
+  const last = theirs.alarm;
   const same =
-    last !== undefined && !last.over && (jobId === null || last.visit === null || last.visit === jobId) ? last : null;
-  if (same?.answered === false) {
+    last !== null && !last.over && (jobId === null || last.visit === null || last.visit === jobId) ? last : null;
+  if (same !== null && !isSettled(theirs, theirs.holds.at(-1))) {
     same.visit ??= jobId;
     return same;
   }
-  const alarm: Alarm = {
-    visit: same?.visit ?? jobId,
-    place: same?.place ?? null,
-    over: false,
-    going: new Set(),
-    answered: false,
-    safe: false,
-    felt: false,
-  };
-  alarms.set(by, alarm);
-  return alarm;
+  theirs.alarm = { visit: same?.visit ?? jobId, place: same?.place ?? null, over: false, felt: false };
+  return theirs.alarm;
 }
 
-const goingFrom = (by: string | null): boolean => {
-  const last = alarms.get(by);
-  return last?.answered === false && last.going.size > 0;
-};
-
-/** Counts what changes where it stands, so a read that set out before never undoes it. */
+/** Counts what is heard of where it stands: a request notes it as it leaves, so its answer is known to be late. */
 let turn = 0;
 
 /** Lets the page go again; null while none holds it. */
@@ -154,8 +185,11 @@ function hold(now: boolean): void {
 /** How many times ops are being asked, as somebody signs in, what became of one that is still to be said. */
 let asking = 0;
 
-function set(change: Partial<Account>): void {
-  account = { ...account, ...change };
+function set(change: Partial<Omit<Account, "sending">>): void {
+  const now = { ...account, ...change };
+  const theirs = theirsOf(now.by);
+  const isOpen = now.sos.state === "sent" && now.sos.safe !== "said";
+  account = { ...now, sending: !isOpen && theirs.holds.some((hold) => hold.isGoing && !isSettled(theirs, hold)) };
   const { sos, sending, sheets, untold } = account;
   // Loaded again now, the page would lose one on its way, or what became of it before that is read.
   hold(asking > 0 || sending || untold || sos.state === "failed" || (sos.state === "sent" && sheets > 0));
@@ -176,115 +210,130 @@ const withOps = (): boolean => account.sos.state === "sent" && account.sos.safe 
 
 type OwnSos = components["schemas"]["TechnicianSos"];
 
-/** What the API holds, with what is known here of an "I'm safe" it does not have. */
-function sentAs(own: OwnSos): SosState {
-  const { sos } = account;
-  const same = sos.state === "sent" && sos.at === own.sent_at && sos.safe !== "said";
-  if (own.safe) return { state: "sent", at: own.sent_at, safe: "said" };
-  return { state: "sent", at: own.sent_at, safe: same ? sos.safe : "unsaid" };
+/** One hold is known to be with ops, or behind them: so is every one before it, and none is marked unsent any more. */
+function settle(by: string | null, hold: Hold | undefined): void {
+  const theirs = theirsOf(by);
+  theirs.settledTo = Math.max(theirs.settledTo, hold?.number ?? 0);
+  if (isSettled(theirs, theirs.holds.at(-1)) && keptUnsentSos()?.technician_id === by) forgetUnsentSos();
+}
+
+/** Every SOS up to then is over: a late answer that ops have one of them open is not said. One since keeps its alarm. */
+function isOver(theirs: Theirs, at: string): void {
+  if (at > theirs.overAt) theirs.overAt = at;
+  if (theirs.alarm !== null && theirs.overAt >= theirs.openAt && isSettled(theirs, theirs.holds.at(-1)))
+    theirs.alarm.over = true;
+}
+
+/** Nothing of ops' stands now: the sheet starts afresh, but for one lost that is still to be said. */
+function afresh(theirs: Theirs): void {
+  set({ sos: account.sos.state === "failed" && lostOf(theirs) !== undefined ? account.sos : NONE });
 }
 
 /**
- * What the API holds. One they said they are safe after is an earlier one, so one on its way or that did not go since is
- * still said. The first word that ops have an alarm is said, whichever answer brings it, as is one `told`: where no sheet
- * is open to say so, one opens.
+ * What the API holds, null for nothing, asked with `hold` or answering it when `turn` was `asked`. It settles that hold,
+ * but for one that is over and was not found by its key, as an older API does not say. One ops have open is said unless a
+ * later is known, and a sheet opens to say so where it is news. Any other answer means that none was open: none known by
+ * then is, or, where more was heard since it was asked, none up to the one it names.
  */
-function heard(own: OwnSos, told = false): void {
-  ownId = own.id;
-  if (own.safe && (account.sos.state === "failed" || goingFrom(who))) return;
-  // A read that set out before now answers from before it.
-  turn += 1;
-  const last = alarms.get(who);
-  const news = told || last?.answered === false;
-  if (!own.safe) {
-    forgetUnsentSos();
-    if (last !== undefined) last.answered = true;
+function heard(by: string | null, asked: number, own: OwnSos | null, hold: Hold | undefined): void {
+  const theirs = theirsOf(by);
+  const { sos } = account;
+  const wasSettled = isSettled(theirs, hold);
+  // An older API's answer has neither of the two.
+  const { sent_at: at = "", safe: isSafe = false, handled, holds } = (own ?? {}) as Partial<OwnSos>;
+  const isOpen = own !== null && !isSafe && handled !== true;
+  if (isOpen || (handled !== undefined && hold?.key !== null)) settle(by, hold);
+  const { openAt, overAt } = theirs;
+  if (!isOpen) isOver(theirs, turn === asked && openAt > at ? openAt : at);
+  if (isOpen ? at < openAt || at <= overAt : turn !== asked && (at < openAt || at < overAt)) {
+    // It is late. One not sent that it settles is said no more, and another may stand.
+    if (sos.state !== "failed" || lostOf(theirs) !== undefined) return;
+    set({ sos: NONE });
+    if (who !== null) void readSos();
+    return;
   }
-  if (last?.answered === true) last.over = own.safe;
+  turn += 1;
+  // One they said they are safe after is said, but not over one held since that is not known of.
+  if (own === null || handled === true || (isSafe && !isSettled(theirs, theirs.holds.at(-1)))) {
+    afresh(theirs);
+    return;
+  }
+  const isSame = sos.state === "sent" && sos.at === at && sos.safe !== "said";
+  const isNews = isOpen && (!wasSettled || (overAt !== "" && at > openAt));
+  if (isOpen) theirs.openAt = at;
+  const known = isSame ? sos.safe : "unsaid";
+  const safe = isSafe ? "said" : known;
   set({
-    sos: sentAs(own),
-    sending: goingFrom(who),
-    untold: account.untold || (news && !own.safe && account.sheets === 0),
+    ...(who === null ? { by, jobId: theirs.alarm?.visit ?? null } : {}),
+    sos: { state: "sent", id: own.id, at, safe, holds: holds ?? [] },
+    untold: account.untold || (isNews && account.sheets === 0),
   });
+  const lost = lostOf(theirs);
+  if (isOpen && lost !== undefined) void askAfter(by, lost);
 }
+
+/** The last lost that is still to be said. */
+const lostOf = (theirs: Theirs): Hold | undefined =>
+  theirs.holds.findLast((hold) => !hold.isGoing && !hold.isRead && !isSettled(theirs, hold));
 
 /** Where it stands, asked of the API as the sheet opens, and as the signal comes back to one that did not go. */
 export async function readSos(): Promise<void> {
   const asked = turn;
-  const answer = await api.ownSos();
-  if (!answer.ok || turn !== asked) return;
-  if (answer.body.sos !== null) {
-    heard(answer.body.sos);
-    return;
-  }
-  handled();
+  const by = who;
+  const hold = theirsOf(by).holds.at(-1);
+  const answer = await api.ownSos(hold?.key ?? null);
+  // Whoever asked may have signed out meanwhile.
+  if (answer.ok && who === by) heard(by, asked, answer.body.sos, hold);
 }
 
-/** Handled by ops since: the sheet starts afresh. */
-function handled(): void {
-  ownId = null;
-  const last = alarms.get(who);
-  if (last?.answered === true) last.over = true;
-  set({ sos: account.sos.state === "sent" ? NONE : account.sos });
+/** Asks again what is not known: of one said not to have gone, or of an "I'm safe" that is. */
+export async function askAgain(): Promise<void> {
+  if (who === null) return;
+  const lost = lostOf(theirsOf(who));
+  if (account.sos.state === "failed" && lost !== undefined) await askAfter(who, lost);
+  else if (account.sos.state === "sent" && account.sos.safe === "failed") await readSos();
 }
+
+/** Whether something said is not known, and is asked again while it is. */
+export const isUnknown = ({ sos }: Account): boolean =>
+  sos.state === "failed" || (sos.state === "sent" && sos.safe === "failed");
 
 /** The app is in front again: one it was put away with, on its way or failed, is asked for at once. */
 export async function backInFront(): Promise<void> {
-  if (account.sending || account.sos.state === "failed") await readSos();
-}
-
-/** Says one did not go, with the buzz its hold has. */
-function failed(at: string, change: Partial<Account> = {}): void {
-  set({ ...change, sos: { state: "failed", at } });
-  buzz();
+  if (account.sending) await readSos();
+  else await askAgain();
 }
 
 /**
- * Asks the API whether it has one that was not answered, and says it did not go where it has not, or cannot say. Nothing
- * is said where another of its alarm was answered meanwhile.
+ * Asks the API whether it has one that was not answered, by its key, and says it did not go where it has not, or cannot
+ * say, with the buzz its hold has.
  */
-async function askAfter(at: string, alarm: Alarm, theirs: () => boolean): Promise<void> {
-  const answer = await api.ownSos();
-  if (!theirs() || alarm.answered) return;
-  if (answer.ok && answer.body.sos !== null) heard(answer.body.sos, true);
-  if (!withOps()) failed(at);
+async function askAfter(by: string | null, hold: Hold): Promise<void> {
+  const theirs = theirsOf(by);
+  const asked = turn;
+  const answer = who === by && by !== null ? await api.ownSos(hold.key) : null;
+  hold.isGoing = false;
+  if (who !== by && who !== null) return;
+  if (answer?.ok === true) heard(by, asked, answer.body.sos, hold);
+  if (isSettled(theirs, hold) || hold.isRead) return;
+  if (account.sos.state === "failed" && account.sos.at >= hold.at) return;
+  set({
+    ...(who === null ? { by, jobId: theirs.alarm?.visit ?? null } : {}),
+    sos: { state: "failed", at: hold.at },
+  });
+  buzz();
 }
 
 /** Ops have it: the buzz its hold has, and a closer reading of where the phone is once it has one, each once an alarm. */
 async function reached(alarm: Alarm, theirs: () => boolean): Promise<void> {
-  if (alarm.felt || ownId === null) return;
+  if (alarm.felt || account.sos.state !== "sent") return;
   alarm.felt = true;
-  const id = ownId;
+  const { id } = account.sos;
   buzz();
   const close = await readPosition("close");
   if (close === null || !theirs()) return;
   alarm.place = later(alarm.place, close);
   await api.sosPosition(id, close);
-}
-
-/**
- * Whether ops were called again after "I'm safe", by one raised before it that reached them after: they have an SOS open
- * since later than the one the sheet speaks of, whether or not that "I'm safe" has been answered.
- */
-const calledAgain = (own: OwnSos): boolean => !own.safe && account.sos.state === "sent" && own.sent_at > account.sos.at;
-
-/**
- * Signed out while it went, and nobody in yet: one that failed is said over the sign-in, its mark kept for them as they
- * sign in again; one that went is said there too.
- */
-function signedOutMeanwhile(sent: OwnSos | null, at: string, raised: Pick<Account, "jobId" | "by">): void {
-  const sending = goingFrom(raised.by);
-  if (sent === null) {
-    failed(at, { sending, ...raised });
-    return;
-  }
-  forgetUnsentSos();
-  set({
-    ...raised,
-    sending,
-    sos: { state: "sent", at: sent.sent_at, safe: sent.safe ? "said" : "unsaid" },
-    untold: !sent.safe && account.sheets === 0,
-  });
 }
 
 /**
@@ -294,34 +343,38 @@ function signedOutMeanwhile(sent: OwnSos | null, at: string, raised: Pick<Accoun
  */
 export async function raiseSos(heldOn: HeldOn): Promise<void> {
   const by = who;
-  const alarm = alarmOf(by, visitOf(by, heldOn));
+  const theirs = theirsOf(by);
+  const alarm = alarmOf(theirs, visitOf(by, heldOn));
   const jobId = alarm.visit;
-  raised += 1;
-  const number = raised;
-  alarm.going.add(number);
-  const theirs = () => who === by;
+  const isTheirs = () => who === by;
   const at = apiDate().toISOString();
+  const key = crypto.randomUUID();
+  const hold = newHold(theirs, { key, at, isGoing: true, isRead: false });
   turn += 1;
-  if (by !== null) keepUnsentSos({ at, job_id: jobId, technician_id: by, place: stillKept(alarm.place), read: false });
-  set({ sending: true, jobId, by, sos: withOps() ? account.sos : NONE });
-  alarm.place = later(await readPosition("quick"), later(stillKept(alarm.place), theirs() ? lastPlace() : null));
+  const mark = { key, at, job_id: jobId, read: false };
+  if (by !== null) keepUnsentSos({ ...mark, technician_id: by, place: stillKept(alarm.place) });
+  set({ jobId, by, sos: withOps() ? account.sos : NONE });
+  alarm.place = later(await readPosition("quick"), later(stillKept(alarm.place), isTheirs() ? lastPlace() : null));
   const marked = keptUnsentSos();
   if (marked !== null && marked.technician_id === by) keepUnsentSos({ ...marked, place: alarm.place });
   // One that reached ops after "I'm safe" would call them again; one sent once another is signed in would be theirs.
-  const answer = alarm.safe || (who !== null && !theirs()) ? null : await api.sos(jobId, alarm.place);
-  const own = answer?.ok === true ? answer.body : null;
-  const first = own !== null && !alarm.answered;
-  if (own !== null) alarm.answered = true;
-  if (theirs() && own !== null && (first || calledAgain(own))) heard(own, true);
-  if (theirs() && !alarm.answered) await askAfter(at, alarm, theirs);
-  alarm.going.delete(number);
-  if (who === null && by !== null) {
-    if (first || !alarm.answered) signedOutMeanwhile(own, at, { jobId, by });
+  const mayGo = hold.number > theirs.safeTo && (who === null || isTheirs());
+  const asked = turn;
+  const answer = mayGo ? await api.sos(key, jobId, alarm.place) : null;
+  hold.isGoing = false;
+  if (who !== null && !isTheirs()) {
+    if (answer?.ok === true) settle(by, hold);
     return;
   }
-  if (!theirs()) return;
-  set({ sending: goingFrom(by) });
-  if (alarm.answered && !alarm.safe && withOps()) void reached(alarm, theirs);
+  if (answer?.ok === true) heard(by, asked, answer.body, hold);
+  else if (!isSettled(theirs, hold)) {
+    // On its way still, as far as anybody can tell, until the question after it is answered.
+    hold.isGoing = true;
+    await askAfter(by, hold);
+  }
+  set({});
+  if (!isTheirs()) return;
+  if (withOps() && isSettled(theirs, hold) && hold.number > theirs.safeTo) void reached(alarm, isTheirs);
 }
 
 /**
@@ -330,45 +383,38 @@ export async function raiseSos(heldOn: HeldOn): Promise<void> {
  */
 export async function saySafe(): Promise<void> {
   const { sos } = account;
-  if (ownId === null || sos.state !== "sent" || sos.safe === "going" || sos.safe === "said") return;
+  if (who === null || sos.state !== "sent" || sos.safe === "going" || sos.safe === "said") return;
   const by = who;
-  const last = alarms.get(by);
-  if (last?.answered === true) last.safe = true;
+  const theirs = theirsOf(by);
+  const last = theirs.holds.at(-1);
+  theirs.safeTo = last?.number ?? 0;
+  settle(by, last);
+  const keys = theirs.holds.flatMap(({ key }) => key ?? []);
   const became = (safe: Safe) => {
-    set({ sos: { ...sos, safe } });
+    if (account.sos.state === "sent") set({ sos: { ...account.sos, safe } });
   };
   became("going");
   // Not once it is known by another answer, nor once ops were called again.
-  const theirs = () =>
+  const isOurs = () =>
     who === by && account.sos.state === "sent" && account.sos.at === sos.at && account.sos.safe === "going";
-  const answer = await api.sosSafe(ownId);
-  const asked = answer.ok || !theirs() ? null : await api.ownSos();
-  if (!theirs()) return;
-  turn += 1;
-  const landed = answer.ok || (asked?.ok === true && asked.body.sos?.safe === true);
-  if (landed) {
-    if (last !== undefined) last.over = true;
-    became("said");
+  const answer = await api.sosSafe(sos.id, { sent_at: sos.at, holds: [...new Set([...sos.holds, ...keys])] });
+  if (answer.ok) {
+    turn += 1;
+    isOver(theirs, sos.at);
+    if (isOurs()) became("said");
     return;
   }
-  if (asked?.ok === true && asked.body.sos === null) {
-    handled();
-    return;
-  }
-  became("failed");
+  if (isOurs()) await readSos();
+  if (isOurs()) became("failed");
 }
 
 /** One raised before the app was closed, or before they signed out, that is not known to have gone. */
 async function askAfterUnsent(): Promise<void> {
-  const unsent = unreadSos();
-  if (unsent === null || account.sending) return;
   const by = who;
-  const answer = await api.ownSos();
-  // Another signed in, it was held again, or it is known by now what became of it.
-  if (who !== by || goingFrom(by) || unreadSos()?.at !== unsent.at) return;
-  set({ jobId: unsent.job_id, by });
-  if (answer.ok && answer.body.sos !== null) heard(answer.body.sos, true);
-  if (!withOps()) set({ sos: { state: "failed", at: unsent.at } });
+  const lost = lostOf(theirsOf(by));
+  if (lost === undefined || account.sending) return;
+  set({ jobId: theirsOf(by).alarm?.visit ?? null, by });
+  await askAfter(by, lost);
 }
 
 /** A technician is signed in, as the app opens or from the sign-in. What another raised is not theirs, and goes. */
@@ -378,23 +424,17 @@ export function signedInSos(technician: string): void {
   const kept = keptUnsentSos();
   if (kept?.technician_id !== technician) forgetUnsentSos();
   // The alarm as it stood before the app was closed.
-  else if (!alarms.has(technician))
-    alarms.set(technician, {
-      visit: kept.job_id,
-      place: kept.place,
-      over: false,
-      going: new Set(),
-      answered: false,
-      safe: false,
-      felt: false,
-    });
+  else if (theirsOf(technician).alarm === null) {
+    const theirs = theirsOf(technician);
+    theirs.alarm = { visit: kept.job_id, place: kept.place, over: false, felt: false };
+    newHold(theirs, { key: kept.key, at: kept.at, isGoing: false, isRead: kept.read });
+  }
   const unsaid = unreadSos() !== null;
   if (unsaid) asking += 1;
   if (account.by !== technician) {
     underWay = [];
     turn += 1;
-    ownId = null;
-    set({ ...NOTHING, by: technician, sending: goingFrom(technician), sheets: account.sheets });
+    set({ ...NOTHING, by: technician, sheets: account.sheets });
   }
   // Held from here, with nothing on the screen of it yet.
   if (unsaid) set({});
@@ -420,6 +460,7 @@ export function putAway(): void {
   const unsent = keptUnsentSos();
   // Another still on its way is unread yet.
   if (unsent !== null && !account.sending) keepUnsentSos({ ...unsent, read: true });
+  for (const hold of theirsOf(account.by).holds) hold.isRead ||= !hold.isGoing;
   set({ sos: NONE });
 }
 
@@ -442,9 +483,8 @@ export function sheetDrawn(): () => void {
  */
 export function signedOutSos(): void {
   who = null;
-  ownId = null;
   turn += 1;
   const { sos, sending, jobId, by, sheets, untold } = account;
   const unread = sos.state === "failed" || untold ? sos : NONE;
-  set({ ...NOTHING, sheets, untold, ...(unread !== NONE || sending ? { sos: unread, sending, jobId, by } : {}) });
+  set({ ...NOTHING, sheets, untold, ...(unread !== NONE || sending ? { sos: unread, jobId, by } : {}) });
 }

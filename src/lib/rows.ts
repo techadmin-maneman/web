@@ -2364,6 +2364,7 @@ export interface Rows {
     readonly safe_paged_at: string | null;
     readonly handled_at: string | null;
     readonly handled_by: string | null;
+    readonly holds: string;
   };
   readonly spend_entries: {
     readonly id: string;

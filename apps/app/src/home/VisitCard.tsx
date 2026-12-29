@@ -9,7 +9,7 @@
 // visit has begun, or its window has passed while it is still open, its card says where it stands, and offers
 // nothing more.
 
-import { ChangeSheet, type ChangingVisit, NoteSheet } from "../booking/index.ts";
+import { ChangeSheet, type ChangingVisit, NoteSheet, type VisitChange } from "../booking/index.ts";
 import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
@@ -171,7 +171,7 @@ export function Actions(props: {
   /** A move to another day is proposed, so Reschedule offers another time instead. */
   proposed?: boolean;
   /** The visit was moved or cancelled, for a page that shows it to read it again. */
-  onChanged?: (change: "moved" | "cancelled") => void;
+  onChanged?: (change: NonNullable<VisitChange>) => void;
 }) {
   const { what, date, changing } = props;
   const { refresh } = useSession();
@@ -261,7 +261,7 @@ export function VisitCard({
 }: {
   visit: VisitSummary;
   label?: { readonly id: string; readonly text: string };
-  onChanged?: (change: "moved" | "cancelled") => void;
+  onChanged?: (change: NonNullable<VisitChange>) => void;
 }) {
   // For the WhatsApp message its buttons write.
   const date = shortDate(visit.date);

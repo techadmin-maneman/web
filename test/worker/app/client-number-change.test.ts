@@ -56,7 +56,7 @@ beforeEach(() => {
   queues = { CRM_QUEUE: fakeQueue(), MESSAGE_QUEUE: fakeQueue() };
 });
 
-function send(app: App, method: string, path: string, body?: unknown) {
+function send(app: App, method: string, path: string, body?: unknown, bindings: Partial<Env> = queues) {
   return request(
     app,
     path,
@@ -65,7 +65,7 @@ function send(app: App, method: string, path: string, body?: unknown) {
       headers: { Origin: ORIGIN, "Content-Type": "application/json", Cookie: cookie },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
-    queues,
+    bindings,
   );
 }
 
@@ -180,6 +180,31 @@ describe("a number change", () => {
       "actor",
     );
     expect(staff).toBe("ops@localhost");
+  });
+
+  it("withdrawn by the client as ops decide it, is not noted as cleared by ops", async () => {
+    const { body } = await start();
+    await verify(body.request_id, "old", codeTo(OLD));
+    await verify(body.request_id, "new", codeTo(NEW));
+    // Between ops' reading of it and the write.
+    let isDeciding = false;
+    const DB = {
+      prepare: (sql: string) => {
+        isDeciding ||= sql.includes("decided_by = ");
+        return env.DB.prepare(sql);
+      },
+      batch: async (statements: D1PreparedStatement[]) => {
+        if (isDeciding) await send(client, "DELETE", `/api/number-change?request_id=${body.request_id}`);
+        isDeciding = false;
+        return env.DB.batch(statements);
+      },
+    } as unknown as D1Database;
+    const path = `/api/number-changes/${body.request_id}/decision`;
+    const decided = await send(ops, "POST", path, { decision: "confirm", reason: null }, { ...queues, DB });
+    expect(decided.status).toBe(404);
+    const state = "SELECT state FROM number_change_requests";
+    expect(await env.DB.prepare(state).first("state")).toBe("withdrawn");
+    expect(await env.DB.prepare("SELECT 1 FROM task_exits WHERE closed_by IS NOT NULL").first()).toBeNull();
   });
 
   it("leaves Tasks once ops decide it, by whoever decided", async () => {

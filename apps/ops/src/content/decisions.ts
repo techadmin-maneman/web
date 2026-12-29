@@ -167,7 +167,7 @@ export const numberChanges = {
     errors: {
       not_permitted: NOT_PERMITTED,
       number_in_use: "Another client already has that number.",
-      not_found: changed("Already decided."),
+      not_found: changed("No longer waiting."),
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,

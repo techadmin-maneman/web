@@ -13,6 +13,8 @@ import { stillKept } from "../lib/where.ts";
 const KEY = "mm-tech-unsent-sos";
 
 export interface UnsentSos {
+  /** The key ops are asked for it by; null where an older build marked it. */
+  readonly key: string | null;
   /** When it was last tried, on the API's clock. */
   readonly at: string;
   /** The visit it was raised on, where there was one. */
@@ -58,6 +60,7 @@ export function keptUnsentSos(): UnsentSos | null {
       return null;
     }
     const unsent = {
+      key: typeof kept.key === "string" ? kept.key : null,
       at: kept.at,
       job_id: typeof kept.job_id === "string" ? kept.job_id : null,
       technician_id: kept.technician_id,

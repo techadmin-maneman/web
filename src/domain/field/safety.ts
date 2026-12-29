@@ -1,7 +1,8 @@
 // A technician's safety on a visit (docs/decisions/0248-safety.md). From check-in to the close their phone sends where
 // they are every two minutes, and the visit keeps the latest alone; the close, a call-off or a move to another
 // technician deletes it (migration 0207's trigger), and the hourly sweep any left past POSITION_KEPT_HOURS. An SOS is
-// kept until ops mark it handled, its position brought up to date while it is open and blanked once handled.
+// kept until ops mark it handled, its position brought up to date while it is open and blanked once handled. It keeps the
+// key of each hold of the button it stands for, so one that comes late, or twice, never calls ops again.
 
 import type { PlacesReached } from "../../policy/access.ts";
 import { PAGE_AGAIN_AFTER_MINUTES, POSITION_KEPT_HOURS } from "../../policy/safety.ts";
@@ -108,57 +109,100 @@ export interface OwnSos {
   readonly id: string;
   readonly sent_at: string;
   readonly safe: boolean;
+  readonly handled: boolean;
+  /** The keys of the holds it stands for. */
+  readonly holds: readonly string[];
 }
 
-/** The technician's SOS not yet handled; null for none. */
-export async function openSosOf(db: D1Database, technicianId: string): Promise<OwnSos | null> {
+/** The newest holds an SOS keeps: one older that comes again raises it again. */
+const HOLDS_KEPT = 50;
+
+/** The keys on any SOS of the technician's. */
+const HOLDS_OF = "SELECT h.value FROM sos_alerts k, json_each(k.holds) h WHERE k.technician_id = ?1";
+
+/**
+ * The technician's SOS not yet handled; null for none. Asked what became of a `hold`: the one ops have open and are not
+ * told is safe, else the one that stands for it, handled or not; null where it never reached us.
+ */
+export async function sosOf(db: D1Database, technicianId: string, hold: string | null): Promise<OwnSos | null> {
   const row = await db
-    .prepare("SELECT id, sent_at, safe_at FROM sos_alerts WHERE technician_id = ?1 AND handled_at IS NULL")
-    .bind(technicianId)
-    .first<{ id: string; sent_at: string; safe_at: string | null }>();
-  return row === null ? null : { id: row.id, sent_at: row.sent_at, safe: row.safe_at !== null };
+    .prepare(
+      `SELECT id, sent_at, safe_at, handled_at, holds FROM sos_alerts
+        WHERE technician_id = ?1
+          AND ((handled_at IS NULL AND (?2 IS NULL OR safe_at IS NULL))
+               OR EXISTS (SELECT 1 FROM json_each(holds) WHERE value = ?2))
+        ORDER BY handled_at IS NULL AND safe_at IS NULL DESC
+        LIMIT 1`,
+    )
+    .bind(technicianId, hold)
+    .first<{ id: string; sent_at: string; safe_at: string | null; handled_at: string | null; holds: string }>();
+  if (row === null) return null;
+  return {
+    id: row.id,
+    sent_at: row.sent_at,
+    safe: row.safe_at !== null,
+    handled: row.handled_at !== null,
+    holds: JSON.parse(row.holds) as string[],
+  };
 }
 
 /**
- * Raises the technician's SOS, on the visit they are on where there is one. A second while the first is open is the
+ * Raises the technician's SOS, on the visit they are on where there is one. A second hold while the first is open is the
  * first, its position brought up to date; one after they said they are safe raises it again, from now, on the visit
- * this one carries, its position brought up to date where it carries a later one. `fresh` says whether this one raised
- * it, so ops are paged for each.
+ * this one carries, its position brought up to date where it carries a later one. A `hold` that reached us before, or that
+ * they said they are safe after, raises nothing. `fresh` says whether this one raised it, so ops are paged for each.
  */
 export async function raiseSos(
   db: D1Database,
-  input: { technicianId: string; appointmentId: string | null; position: Position | null; now: Date },
+  input: {
+    technicianId: string;
+    /** Its key; null from an app that gives none. */
+    hold: string | null;
+    appointmentId: string | null;
+    position: Position | null;
+    now: Date;
+  },
 ): Promise<OwnSos & { readonly fresh: boolean }> {
   const { position } = input;
+  // Each hold has a key, so an "I'm safe" from before one is told from an "I'm safe" after it.
+  const hold = input.hold ?? crypto.randomUUID();
   const results = await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO sos_alerts (id, technician_id, appointment_id, lat, lng, accuracy_m, position_at, sent_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+        `INSERT OR IGNORE INTO sos_alerts (technician_id, id, appointment_id, lat, lng, accuracy_m, position_at, sent_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ?9 NOT IN (${HOLDS_OF})`,
       )
       .bind(
-        crypto.randomUUID(),
         input.technicianId,
+        crypto.randomUUID(),
         input.appointmentId,
         position?.lat ?? null,
         position?.lng ?? null,
         position?.accuracy_m ?? null,
         position?.at ?? null,
         input.now.toISOString(),
+        hold,
       ),
     // Said safe, and in need again: it is raised again, from now.
     db
       .prepare(
         `UPDATE sos_alerts SET safe_at = NULL, sent_at = ?2, appointment_id = ?3
-          WHERE technician_id = ?1 AND handled_at IS NULL AND safe_at IS NOT NULL`,
+          WHERE technician_id = ?1 AND handled_at IS NULL AND safe_at IS NOT NULL AND ?4 NOT IN (${HOLDS_OF})`,
       )
-      .bind(input.technicianId, input.now.toISOString(), input.appointmentId),
+      .bind(input.technicianId, input.now.toISOString(), input.appointmentId, hold),
+    db
+      .prepare(
+        `UPDATE sos_alerts SET holds =
+                json_insert(CASE WHEN json_array_length(holds) < ?3 THEN holds ELSE json_remove(holds, '$[0]') END, '$[#]', ?2)
+          WHERE technician_id = ?1 AND handled_at IS NULL AND ?2 NOT IN (${HOLDS_OF})`,
+      )
+      .bind(input.technicianId, hold, HOLDS_KEPT),
     ...(position === null ? [] : [sosPositionStatement(db, input.technicianId, position)]),
   ]);
-  const open = await openSosOf(db, input.technicianId);
-  if (open === null) throw new Error("sos_not_kept");
+  const sos = await sosOf(db, input.technicianId, hold);
+  if (sos === null) throw new Error("sos_not_kept");
   const changed = (results[0]?.meta.changes ?? 0) + (results[1]?.meta.changes ?? 0);
-  return { ...open, fresh: changed > 0 };
+  return { ...sos, fresh: changed > 0 };
 }
 
 /**
@@ -181,7 +225,8 @@ export async function pageDue(
         )
       : db.prepare(
           `UPDATE sos_alerts SET safe_paged_at = ?2
-            WHERE id = ?1 AND handled_at IS NULL AND (safe_paged_at IS NULL OR safe_paged_at < ?3)`,
+            WHERE id = ?1 AND handled_at IS NULL AND safe_at IS NOT NULL
+              AND (safe_paged_at IS NULL OR safe_paged_at < ?3)`,
         );
   const due = await noted.bind(input.id, input.now.toISOString(), before).run();
   return due.meta.changes > 0;
@@ -192,30 +237,52 @@ export async function updateSosPosition(
   db: D1Database,
   input: { id: string; technicianId: string; position: Position },
 ): Promise<"updated" | "not_found"> {
-  const open = await openSosOf(db, input.technicianId);
+  const open = await sosOf(db, input.technicianId, null);
   if (open?.id !== input.id) return "not_found";
   await sosPositionStatement(db, input.technicianId, input.position).run();
   return "updated";
 }
 
+/** What an "I'm safe" was said of: when that SOS was raised, and each hold said by then. */
+export interface SaidOf {
+  readonly sent_at: string;
+  readonly holds: readonly string[];
+}
+
 /**
  * The technician says they are safe; their SOS stays open until ops mark it handled. "already" for one said safe
- * before, so ops are told once.
+ * before, so ops are told once. It is taken only of the SOS as it was when they said so: raised again since, or held again
+ * by a hold it does not name, it is "not_found", and ops go on. Those it names that have not reached us are the SOS's from
+ * now on, so none calls ops again as it comes. An app that says not what it was said of is taken at its word.
  */
 export async function sayingSafe(
   db: D1Database,
-  input: { id: string; technicianId: string; now: Date },
+  input: { id: string; technicianId: string; of: SaidOf | null; now: Date },
 ): Promise<"said" | "already" | "not_found"> {
-  const said = await db
-    .prepare(
-      `UPDATE sos_alerts SET safe_at = ?3
-        WHERE id = ?1 AND technician_id = ?2 AND handled_at IS NULL AND safe_at IS NULL`,
-    )
-    .bind(input.id, input.technicianId, input.now.toISOString())
-    .run();
-  if (said.meta.changes > 0) return "said";
-  const open = await openSosOf(db, input.technicianId);
-  return open?.id === input.id ? "already" : "not_found";
+  const saidOf = `technician_id = ?1 AND id = ?2 AND handled_at IS NULL
+    AND (?3 IS NULL OR (sent_at = ?3
+         AND NOT EXISTS (SELECT 1 FROM json_each(holds) WHERE value NOT IN (SELECT value FROM json_each(?4)))))`;
+  const of = [input.technicianId, input.id, input.of?.sent_at ?? null, JSON.stringify(input.of?.holds ?? [])];
+  const [said, named] = await db.batch([
+    db
+      .prepare(`UPDATE sos_alerts SET safe_at = ?5 WHERE ${saidOf} AND safe_at IS NULL`)
+      .bind(...of, input.now.toISOString()),
+    db
+      .prepare(
+        `UPDATE sos_alerts SET holds = (
+           SELECT json_group_array(value) FROM (
+             SELECT * FROM (
+               SELECT value, 0 AS new, key AS place FROM json_each(sos_alerts.holds)
+               UNION ALL
+               SELECT value, 1, key FROM json_each(?4) WHERE value NOT IN (${HOLDS_OF})
+               ORDER BY new DESC, place DESC LIMIT ?5)
+             ORDER BY new, place))
+          WHERE ${saidOf}`,
+      )
+      .bind(...of, HOLDS_KEPT),
+  ]);
+  if ((said?.meta.changes ?? 0) > 0) return "said";
+  return (named?.meta.changes ?? 0) > 0 ? "already" : "not_found";
 }
 
 /** An SOS as the console's banner shows it, and no more. */

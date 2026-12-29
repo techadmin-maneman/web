@@ -51,8 +51,14 @@ export interface Press {
 }
 
 type Said = string | null | undefined;
-/** With no figures: a count or a clock that ticks is nothing new. */
-const plain = (...said: Said[]): string => said.join(" ").replace(/[\d.,:]+/g, "");
+/** With no figures: a count or a clock that ticks is nothing new, nor is an amount that comes in, "Rs." and dot and all. */
+const plain = (...said: Said[]): string =>
+  said
+    .join(" ")
+    .replace(/(\s·)?\s*[−+]?Rs\.\s?(?=\d)/g, " ")
+    .replace(/[\d.,:]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** What a press on `target` is made on: the control it is in, else itself. */
 export const controlOf = (target: EventTarget | null): Element | null =>
