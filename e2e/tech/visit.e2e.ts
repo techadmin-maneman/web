@@ -111,7 +111,7 @@ test("marks a step the API refused as needing a fix, in red on the plan", async 
   await page.goto(`/jobs/${JOB_ID}/plan`);
   await expect(page.getByText(plan.needsFix).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("list", { name: plan.title }).getByRole("listitem").first()).toHaveText(
-    new RegExp(`^Before photos\\s*${plan.needsFix}$`),
+    new RegExp(`^!\\s*Before photos\\s*${plan.needsFix}$`),
   );
   expect(await axeViolations(page)).toEqual([]);
 });
