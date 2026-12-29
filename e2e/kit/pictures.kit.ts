@@ -22,6 +22,7 @@ const GROUPS = [
   "tables",
   "facts",
   "page",
+  "marks",
   "pictures",
 ] as const;
 

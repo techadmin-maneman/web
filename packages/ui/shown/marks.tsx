@@ -1,4 +1,4 @@
-// The page group's tiles, badges, steps and marks (./page.tsx).
+// The library page's figures, badges, steps and marks (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { ReactElement } from "react";
