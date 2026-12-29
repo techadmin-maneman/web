@@ -56,7 +56,8 @@ export const wrongOnCallSql = (person: string): string => `EXISTS (SELECT 1 FROM
 /**
  * That the number of the person whose ID `person` is was found to be somebody else's, so that no message goes to it for want
  * of a no: by a call of ours, or by staff, whose note is kept apart from why a lead is lost (lostStatements). Either ends as
- * the number changes, and staff may take theirs back; nothing else ends it, a proof of a number or a booking included.
+ * the number changes, and staff may take theirs back; nothing else ends it, a proof of a number or a booking included. A
+ * number that becomes another record's own brings it (migration 0345).
  */
 export const numberFoundWrongSql = (person: string): string => `(${wrongOnCallSql(person)}
   OR EXISTS (SELECT 1 FROM person_attribution wrong

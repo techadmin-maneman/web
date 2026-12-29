@@ -991,7 +991,7 @@ Indexes:
 
 Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`, `0344_whether_we_have_spoken_to_them.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`, `0344_whether_we_have_spoken_to_them.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1051,7 +1051,7 @@ Indexes:
 - `calls_told_problem`: on (`ended_at`), where `told_problem = 1`
 - A `UNIQUE` constraint: unique on (`flow_run_id`, `flow_step`)
 
-Triggers: `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
+Triggers: `a_number_found_wrong_since_merged`, `call_reviews_gone_with_their_call`, `call_reviews_moved_with_their_call`, `calls_left_with_their_record`.
 
 ## calls_to_us
 
@@ -3831,7 +3831,7 @@ Indexes:
 - `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
-Triggers: `a_number_noted_wrong_changes`, `call_asks_left_their_number`, `calls_left_their_number`, `calls_to_us_number_changed`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
+Triggers: `a_number_found_wrong_is_merged`, `a_number_noted_wrong_changes`, `call_asks_left_their_number`, `calls_left_their_number`, `calls_to_us_number_changed`, `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `flow_events_merged`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
 
 ## person_attribution
 
@@ -4659,19 +4659,20 @@ Made by `0297_ad_level.sql`.
 
 The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 
-Made by `0279_two_records_one_client.sql`; changed by `0338_calls_to_us.sql`.
+Made by `0279_two_records_one_client.sql`; changed by `0338_calls_to_us.sql`, `0345_a_number_noted_wrong.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `mobile_e164` | TEXT | no |  | primary key |  |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `added_at` | TEXT | no |  |  |  |
+| `number_wrong_at` | TEXT | yes |  |  | The same of a number they have beside the one they sign in with: found wrong while a record since merged into theirs had it. |
 
 Indexes:
 
 - `second_numbers_by_person`: on (`person_id`)
 
-Triggers: `calls_to_us_second_number_gone`.
+Triggers: `a_number_noted_wrong_is_second`, `calls_to_us_second_number_gone`.
 
 ## serviceable_pincodes
 

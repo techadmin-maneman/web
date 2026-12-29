@@ -28,7 +28,7 @@ export const EXPORT_QUERIES = {
     (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = people.package) AS package_name
     FROM people WHERE id = ?1`,
   // The numbers they write and call from beside the one they sign in with.
-  second_numbers: `SELECT mobile_e164 AS mobile, added_at FROM second_numbers WHERE person_id = ?1
+  second_numbers: `SELECT mobile_e164 AS mobile, added_at, number_wrong_at FROM second_numbers WHERE person_id = ?1
     ORDER BY added_at, mobile_e164`,
   // Whether they gave it to us on the phone, never which member of staff took it down.
   addresses: `SELECT flat, floor, tower, building, line1, line2, landmark, locality, city, pincode, access_notes, lat, lng,

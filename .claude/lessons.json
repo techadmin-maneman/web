@@ -10158,6 +10158,20 @@
    "added": "2026-12-29",
    "ref": "test/worker/booking/city-waitlist.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M842",
+   "class": "data",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a mark kept on a record about a value it holds (a number, an address): list every way the value passes to another record or comes back, by a merge, a release or a second one, and carry the mark with the value, for the release before too; the seeded test must meet the pass often, not once in 300",
+   "source": "#1232 round 3 (security, logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/merging/a-wrong-number-goes-along.test.ts",
+   "automate": "test"
   }
  ]
 }

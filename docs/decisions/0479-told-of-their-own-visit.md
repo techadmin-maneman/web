@@ -29,7 +29,9 @@ about moves the client could have read, and a technician could not say they were
    is not a no, nor is a box left empty. Where they never answered, a number that staff, or a call of ours, found to be somebody
    else's counts as a no until the number changes; staff may take their note back too. Nothing else ends it: not hearing from
    them, as it may be whoever holds the number, nor a number proved, a booking, or another record merged in. Staff's note is
-   kept apart from why a lead is lost (migration 0345), which much of that does end. A stop said on a call is one where they had never
+   kept apart from why a lead is lost (migration 0345), which much of that does end. It goes where the number goes: merged into
+   another record it stays with it as a second number, and is that record's own where it comes to sign in with it, unless they
+   changed to it themselves, with a code entered on it. The database carries it, so the Worker before this one does too. A stop said on a call is one where they had never
    answered; it ends where they book in the app themselves, or agree in the form inside WhatsApp, after it. A sign-in alone
    does not end it.
 3. **A message that names no visit asks for something of theirs too**: a visit that stands or was done, a booking, or a hair

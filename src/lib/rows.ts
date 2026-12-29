@@ -2220,6 +2220,7 @@ export interface Rows {
     readonly mobile_e164: string;
     readonly person_id: string;
     readonly added_at: string;
+    readonly number_wrong_at: string | null;
   };
   readonly serviceable_pincodes: {
     readonly pincode: string;
