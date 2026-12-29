@@ -12,7 +12,9 @@ import { Icon } from "../Icon.tsx";
 import { Initials } from "../Initials.tsx";
 import { LineChart } from "../LineChart.tsx";
 import { NoValue } from "../NoValue.tsx";
+import { Photo, type PhotoProps } from "../Photo.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
+import { PhotoLabel } from "../PhotoLabel.tsx";
 import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
 import { Timeline } from "../Timeline.tsx";
@@ -32,6 +34,7 @@ import {
   pressed,
   reached,
   shown,
+  touched,
   type Sample,
 } from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
@@ -46,6 +49,17 @@ function Faces({ children }: { children: (before: ComparePicture, after: Compare
   }));
   return children(both.before, both.after);
 }
+
+/** One picture as wide as a row of three gives it. */
+const photo = (over: Partial<PhotoProps> = {}) => (
+  <Faces>
+    {({ src, alt }) => (
+      <div className={styles.photo}>
+        <Photo src={src} alt={alt} shape="4/5" {...over} />
+      </div>
+    )}
+  </Faces>
+);
 
 /** As wide as a phone, or as a console's panel gives one pair. */
 const inPair = (drawn: ReactNode) => <div className={styles.phone}>{drawn}</div>;
@@ -72,11 +86,11 @@ const compared = () =>
         <Compare label={PICTURES.label} valueText={PICTURES.at} start={30}>
           <div>
             <img className={styles.picture} src={after.src} alt={after.alt} />
-            <span className={typeLook("caption", classes(styles.side, styles.sideAfter))}>{after.name}</span>
+            <PhotoLabel at="end">{after.name}</PhotoLabel>
           </div>
           <div className={classes(styles.over, COMPARE_BEFORE)}>
             <img className={styles.picture} src={before.src} alt={before.alt} />
-            <span className={typeLook("caption", styles.side)}>{before.name}</span>
+            <PhotoLabel at="start">{before.name}</PhotoLabel>
           </div>
         </Compare>
       )}
@@ -288,6 +302,24 @@ const UNEVEN = [
 const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 
 export const pictures: readonly Sample[] = onCards(IN_PANELS, [
+  ...shown("Photo", [
+    [STATES.waiting, () => photo({ src: null })],
+    ["Didn’t load", () => photo({ failed: true })],
+    ["Didn’t load, in a small room", () => photo({ failed: true, small: true, shape: "1/1", corner: "small" })],
+    ...named(
+      "Tries again",
+      touched(() => photo({ failed: true, onRetry: nothing })),
+    ),
+    ...named(
+      "Opens",
+      touched(() => photo({ onOpen: nothing })),
+    ),
+  ]),
+  ...shown("PhotoLabel", [
+    [STATES.rest, () => photo({ label: PICTURES.aside })],
+    ["Made by AI", () => photo({ label: "illustration" })],
+    [STATES.lines, () => photo({ label: LONG_LINE, labelAt: "end" })],
+  ]),
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
     ...named(

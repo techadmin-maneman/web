@@ -60,7 +60,7 @@ export const LISTS = {
     { title: "Clean", text: "Wash the base in cold water." },
     { title: "Dry", text: "Leave it on its stand overnight." },
   ],
-  stand: "The patch on its stand",
+  stand: "The hair patch on its stand",
   decisions: "To decide",
   decision: "No-show, Tue 22 Dec, 9:00 am",
   kind: "no-show",
