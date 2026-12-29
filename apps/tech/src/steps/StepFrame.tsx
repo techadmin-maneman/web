@@ -100,7 +100,7 @@ function StepAction(props: {
       await props.onAction();
     });
   return (
-    <ActionBar helper={props.ready ? undefined : props.unfinished}>
+    <ActionBar helper={!props.ready && props.unfinished}>
       {(helperId) => (
         <Button
           variant="primary"

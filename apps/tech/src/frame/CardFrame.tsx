@@ -39,7 +39,7 @@ export function CardFrame({
   title,
   sub,
   back = "/",
-  foot,
+  foot = null,
   helper,
   safety,
   children,
@@ -49,8 +49,8 @@ export function CardFrame({
   readonly sub?: string;
   /** Where the way back goes: Today, unless the screen opened from the job's. */
   readonly back?: string;
-  /** The bar's actions, given the helper line's id for each it describes; null for a screen with none. */
-  readonly foot: ReactNode | ((helperId: string | undefined) => ReactNode);
+  /** The bar's actions, given the helper line's id for each it describes; none on a screen with nothing to do. */
+  readonly foot?: ReactNode | ((helperId: string | undefined) => ReactNode);
   /** What an action still waits on, above it. */
   readonly helper?: string | false | null | undefined;
   /** On a visit's screen, the visit: the shield in the header opens Safety (./Safety.tsx). */

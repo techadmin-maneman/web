@@ -19,7 +19,7 @@ import styles from "./alerts.module.css";
 export function AlertsScreen({ back }: { readonly back: string }) {
   const [loaded, retry] = useLoad(api.alerts);
   return (
-    <CardFrame title={copy.title} back={back} foot={null}>
+    <CardFrame title={copy.title} back={back}>
       {loaded.state === "loaded" && <Inbox alerts={loaded.value} />}
       {loaded.state === "loading" && <Loading onPaper shape="rows" />}
       {loaded.state === "failed" && (

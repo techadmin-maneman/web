@@ -29,7 +29,7 @@ export const stepLine = (id: Screen["id"], consultation: boolean): string | unde
 
 export function GuidesScreen() {
   return (
-    <CardFrame title={copy.title} back="/me" foot={null}>
+    <CardFrame title={copy.title} back="/me">
       <ListRows className={styles.rows} label={copy.title}>
         {VISIT_TYPES.map((type) => (
           <ListRow key={type} title={types[type]} meta={copy.steps(screensFor(type).length)} to={`/guides/${type}`} />
@@ -48,7 +48,7 @@ export function GuideScreen({ type, back }: { readonly type: VisitType; readonly
   const screens = screensFor(type);
   const tasks = useChecklists().lists[type];
   return (
-    <CardFrame title={types[type]} sub={copy.steps(screens.length)} back={back} foot={null}>
+    <CardFrame title={types[type]} sub={copy.steps(screens.length)} back={back}>
       <ol className={styles.steps}>
         {screens.map((screen) => (
           <li key={screen.id} className={styles.step}>
@@ -77,19 +77,19 @@ export function GuideTaskScreen({ type, task }: { readonly type: VisitType; read
   if (item === undefined) {
     if (!ready)
       return (
-        <CardFrame title={types[type]} sub={copy.title} back={back} foot={null}>
+        <CardFrame title={types[type]} sub={copy.title} back={back}>
           {null}
         </CardFrame>
       );
     return (
-      <CardFrame title={types[type]} sub={copy.title} back={back} foot={null}>
+      <CardFrame title={types[type]} sub={copy.title} back={back}>
         <p className={styles.page}>{copy.gone}</p>
       </CardFrame>
     );
   }
   const words = taskFor(item);
   return (
-    <CardFrame title={words.title} sub={copy.where(types[type], screen?.title ?? "")} back={back} foot={null}>
+    <CardFrame title={words.title} sub={copy.where(types[type], screen?.title ?? "")} back={back}>
       <div className={styles.page}>
         <TaskGuide words={words} />
       </div>

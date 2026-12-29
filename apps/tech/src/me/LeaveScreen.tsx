@@ -149,7 +149,7 @@ export function LeaveScreen() {
   // of it keeps the form, and what was typed, where it is.
   if (asks === null && loaded.state === "loading" && !retried) {
     return (
-      <CardFrame title={copy.title} back="/me" foot={null}>
+      <CardFrame title={copy.title} back="/me">
         <div className={styles.page}>
           <Loading onPaper />
         </div>
@@ -157,7 +157,7 @@ export function LeaveScreen() {
     );
   }
   return (
-    <CardFrame title={copy.title} back="/me" foot={null}>
+    <CardFrame title={copy.title} back="/me">
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} size="section" stands="first" />
         <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />

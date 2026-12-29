@@ -45,10 +45,10 @@ export function ActionBar({
       {typeof children === "function" ? children(helperId) : children}
     </>
   );
-  if (Place !== null) return <Place>{acts}</Place>;
+  if (Place) return <Place>{acts}</Place>;
   return (
     <div className={classes(styles.bar, className)} data-page-foot="">
-      {helperId !== undefined && (
+      {helperId && (
         <p className={typeLook("secondary", styles.helper)} id={helperId}>
           {helper}
         </p>
