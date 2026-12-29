@@ -13,7 +13,7 @@ import { StepMark } from "../StepMark.tsx";
 import { Tile, TileLink } from "../Tile.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
-import { EVERY_GROUND, focused, over, pressed, reached, shown, type Sample } from "./sample.tsx";
+import { EVERY_GROUND, focused, nothing, over, pressed, reached, shown, type Sample } from "./sample.tsx";
 import { DAYS, LONG_NAME, PEOPLE, STATES } from "./words.ts";
 
 const here = "#library";
@@ -59,6 +59,7 @@ export const marks: readonly Sample[] = [
         </StatTiles>
       ),
     ],
+    ["Opens a list on its page", () => <StatTile label={LISTS.payments} value={14} onOpen={nothing} />],
     ["Opens nothing", () => <StatTile label={LISTS.payments} value={14} />],
     [
       STATES.empty,
