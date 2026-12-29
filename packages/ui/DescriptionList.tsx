@@ -10,7 +10,7 @@
 
 import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./description-list.module.css";
 
 export interface Description {
@@ -45,7 +45,11 @@ export function DescriptionList({
     <dl className={classes(styles.facts, styles[size], className)} data-table={size === "close" ? undefined : ""}>
       <InList value>
         {items.map((item) => (
-          <Fact key={item.term} {...item} />
+          <Fact
+            key={item.term}
+            {...item}
+            term={size === "prose" ? <span className={strong}>{item.term}</span> : item.term}
+          />
         ))}
         {children}
       </InList>

@@ -217,11 +217,7 @@
   /* The flow's own frame: the phone's top bar, and a laptop's column beside How it works. */
   --flow-top-h: var(--btn-lg);
   --flow-aside-w: 380px;
-  --flow-title: clamp(
-    var(--fs-26),
-    calc(var(--fs-16) * 1.39312 + 0.952vw),
-    var(--fs-34)
-  ); /* a step's title, 26 on a phone and 34 on a laptop */
+  --flow-title: var(--site-fs-closing); /* a step's title, 26 on a phone and 34 on a laptop */
   --flow-lead: clamp(var(--fs-15), calc(var(--fs-16) * 0.89125 + 0.19vw), var(--fs-17));
   --flow-mark: var(--sp-64); /* the done screens' ringed tick */
   --flow-done-title: min(

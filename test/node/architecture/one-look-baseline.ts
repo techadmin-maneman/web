@@ -131,11 +131,11 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/today": 6,
   "apps/tech/src/visit": 1,
   "packages/ui": 98,
-  "site/src/components": 71,
-  "site/src/islands": 39,
+  "site/src/components": 53,
+  "site/src/islands": 37,
   "site/src/layouts": 4,
-  "site/src/pages": 4,
-  "site/src/styles": 7,
+  "site/src/pages": 3,
+  "site/src/styles": 6,
 };
 
 /** Every size of the apps, the console and the library that no text style has, by file: a new one takes a style instead. */

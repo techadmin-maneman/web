@@ -132,26 +132,26 @@
     text-align: start;
   }
 
-  /* A name in bold over its paragraph, both in the words they stand among. */
+  /* A name in bold over its paragraph, both in the colour they stand in; what holds them gives the page's text size. */
+  .prose {
+    --fact-height: 0;
+    --fact-pad: var(--sp-12);
+    --fact-columns: minmax(0, 1fr);
+    --fact-weight: var(--weight-regular);
+    --fact-align: start;
+  }
+
   .prose .fact {
     container: none;
-    grid-template-columns: minmax(0, 1fr);
     row-gap: var(--sp-2);
-    min-height: 0;
-    padding-block: var(--sp-12);
-    font-size: inherit;
-    line-height: inherit;
   }
 
   .prose .term {
-    font-weight: var(--weight-semibold);
     color: inherit;
   }
 
   .prose .details {
-    font-weight: inherit;
     font-variant-numeric: inherit;
-    text-align: start;
     text-wrap: pretty;
     color: inherit;
   }
