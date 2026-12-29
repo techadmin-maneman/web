@@ -39,15 +39,15 @@
 
 /* A place under another, its name set in from the column's start by how deep it sits in the tree. */
 .depth1 {
-  margin-left: var(--sp-16);
+  padding-left: var(--sp-16);
 }
 
 .depth2 {
-  margin-left: calc(var(--sp-16) * 2);
+  padding-left: calc(var(--sp-16) * 2);
 }
 
 .depth3 {
-  margin-left: calc(var(--sp-16) * 3);
+  padding-left: calc(var(--sp-16) * 3);
 }
 
 /* A delivery address as it prints, a line at a time. */
