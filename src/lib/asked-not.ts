@@ -45,6 +45,26 @@ export const stoppedOnCallSql = (person: string): string => `EXISTS (SELECT 1 FR
     AND (NOT ${cameBackSinceSql(person, "told.at")} OR EXISTS (SELECT 1 FROM consents ever WHERE ever.person_id = ${person}
       AND ever.purpose = 'whatsapp_visits' AND ever.granted = 1)))`;
 
+/** That the call `rung` was one of ours, and found the number the person still has to be somebody else's. */
+const foundWrongSql = (person: string): string => `rung.person_id = ${person} AND rung.made_to_us = 0
+    AND rung.state = 'ended' AND rung.result = 'wrong_number' AND rung.number_left_at IS NULL`;
+
+/**
+ * That a call of ours found the number of the person whose ID `person` is to be somebody else's, until it changes. Who says
+ * so on a call to us had rung a wrong number themselves.
+ */
+export const wrongOnCallSql = (person: string): string =>
+  `EXISTS (SELECT 1 FROM calls rung WHERE ${foundWrongSql(person)})`;
+
+/**
+ * That the number of the person whose ID `person` is was found to be somebody else's, so that no message goes to it for want
+ * of a no: by a call of ours, unless they agreed since (agreedSinceSql), or by staff, whose note ends as they come back
+ * (src/domain/attribution/lost-again.ts). Words from the number lift neither: whoever holds it may have written them.
+ */
+export const numberFoundWrongSql = (person: string): string => `(EXISTS (SELECT 1 FROM calls rung
+    WHERE ${foundWrongSql(person)} AND NOT ${agreedSinceSql(person, "rung.ended_at")})
+  OR EXISTS (SELECT 1 FROM person_attribution wrong WHERE wrong.person_id = ${person} AND wrong.lost_reason = 'wrong_number'))`;
+
 /** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
 const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop
   WHERE stop.person_id = ${person} AND NOT ${cameBackSinceSql(person, "stop.at")})`;
@@ -52,12 +72,12 @@ const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_st
 /**
  * That the person whose ID `person` is said no to messages about their own visits: the one rule for whether such a message
  * goes (docs/decisions/0479-told-of-their-own-visit.md). Their latest word decides; where they never gave one, an ask not to
- * be contacted or a stop does.
+ * be contacted or a stop does, and a number found to be somebody else's counts as one.
  */
 export const saidNoToVisitsSql = (person: string): string =>
   `(CASE (SELECT word.granted FROM consents word WHERE word.person_id = ${person} AND word.purpose = 'whatsapp_visits'
       ORDER BY word.created_at DESC, word.rowid DESC LIMIT 1) WHEN 1 THEN 0 WHEN 0 THEN 1
-    ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} END)`;
+    ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} OR ${numberFoundWrongSql(person)} END)`;
 
 /**
  * That something of the person whose ID `person` is is under way or was done: a fit or a service on the books, whatever

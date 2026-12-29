@@ -2,10 +2,10 @@
 // lead and a client, on WhatsApp or to staff; one said on a call leaves the messages of a visit booked. It stands until
 // they agree anew to be contacted, from a number that is theirs for certain.
 
+import { wrongOnCallSql } from "../../lib/asked-not.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { fittedSql } from "../clients/fitted.ts";
-import { wrongOnCallSql } from "../clients/number-checked.ts";
 
 /** The one form that asks for this yes and proves the number: on the site, anyone may type somebody else's. */
 const PROVED: ConsentSource = "whatsapp_booking";

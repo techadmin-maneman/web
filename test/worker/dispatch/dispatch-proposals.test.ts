@@ -8,6 +8,7 @@ import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { composeMoveProposed } from "../../../src/domain/messages/move-proposal-text.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { App } from "../../../src/http/context.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import {
   A,
@@ -210,6 +211,13 @@ describe("a move to another day ops ask the client to confirm", () => {
     const messages = await env.DB.prepare("SELECT kind, subject_id FROM outbound_messages").all();
     expect(messages.results).toEqual([{ kind: "move_proposed", subject_id: proposalId }]);
     expect(await composeMoveProposed(env.DB, proposalId, ROHIT, NOW)).toMatchObject({ template: "move_proposed_v1" });
+  });
+
+  it("sends nothing to a number a call of ours found to be somebody else's", async () => {
+    await aCallTo(ROHIT, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    const answer = await propose(toSameerWednesdayMorning(A));
+    expect(await answer.json()).toMatchObject({ client_notice: "call" });
+    expect((await env.DB.prepare("SELECT kind FROM outbound_messages").all()).results).toEqual([]);
   });
 
   it("sends nothing to a client who said no to WhatsApp about visits, and ops call them", async () => {

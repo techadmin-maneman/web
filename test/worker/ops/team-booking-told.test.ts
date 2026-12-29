@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { aGenericFirstFit } from "../fixtures/index.ts";
 import { remindOfTomorrow } from "../flows/timed-pass.ts";
 import { appFor, captureLogs, deliverRazorpay, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
@@ -120,6 +121,14 @@ describe("a visit staff booked for a client who said no to WhatsApp about visits
   it("is not told of, where it is booked at once", async () => {
     await rohit();
     await says(false);
+    await book("consultation");
+    expect(await goesOut()).toEqual([]);
+    expect(await theEveningBefore()).toEqual([]);
+  });
+
+  it("is not told of, though never asked, where a call of ours found the number to be somebody else's", async () => {
+    await rohit();
+    await aCallTo(ROHIT, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
     await book("consultation");
     expect(await goesOut()).toEqual([]);
     expect(await theEveningBefore()).toEqual([]);

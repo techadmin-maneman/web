@@ -2,11 +2,11 @@
 // for them says; and who hears of a launch, by their city or by the pincode they joined with
 // (docs/decisions/0479-told-of-their-own-visit.md).
 
-import { askedNotSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
+import { askedNotSql, numberFoundWrongSql, saidNoToVisitsSql } from "../../lib/asked-not.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 import { leadSql } from "../clients/leads.ts";
 import { waitlistCitySql, withinReach } from "../clients/places.ts";
-import { numberFoundWrongSql, numberProvedSql } from "../clients/number-checked.ts";
+import { numberProvedSql } from "../clients/number-checked.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { hasTheirOwnSql } from "../privacy/own-visit-messages.ts";
 
@@ -29,11 +29,11 @@ export const hearsOfCityLaunchSql = (person: string): string =>
 
 /**
  * That the person of `row`, a waitlist entry by pincode, hears of its launch, as SQL: joining was the yes, which the entry
- * keeps, unless they said no to news of launches or to being contacted.
+ * keeps, unless they said no to news of launches or to being contacted, or the number was found not to be theirs.
  */
 export const hearsByTheirEntrySql = (row: string): string =>
   `(${row}.launch_alert = 1 AND CASE ${latestConsentSql(`${row}.person_id`, "whatsapp_launches")} WHEN 1 THEN 1 WHEN 0 THEN 0
-    ELSE NOT ${askedNotSql(`${row}.person_id`)} END)`;
+    ELSE NOT ${askedNotSql(`${row}.person_id`)} AND NOT ${numberFoundWrongSql(`${row}.person_id`)} END)`;
 
 /** That the person hears of a launch, by their city or by an entry of theirs, as SQL. */
 export const hearsOfALaunchSql = (person: string): string => `(${hearsOfCityLaunchSql(person)}

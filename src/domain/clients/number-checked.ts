@@ -5,7 +5,6 @@
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Logger } from "../../log.ts";
 import type { PlacesReached } from "../../policy/access.ts";
-import { WRONG_NUMBER } from "../../policy/leads.ts";
 import { reachBinding, withinReach } from "./places.ts";
 
 /** That whoever holds the number of the person in the row `p` wrote to us from it, or pressed a button in its chat. */
@@ -35,22 +34,6 @@ export const numberProvedSql = (p: string): string => `(
     EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
     OR EXISTS (SELECT 1 FROM tryon_jobs tried WHERE tried.person_id = ${p}.id AND tried.number_proved_at IS NOT NULL)
     OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id))))`;
-
-/**
- * That a call of ours found the number of the person whose ID `person` is to be somebody else's, until it changes. Who says
- * so on a call to us had rung a wrong number themselves.
- */
-export const wrongOnCallSql = (person: string): string => `EXISTS (SELECT 1 FROM calls rung
-  WHERE rung.person_id = ${person} AND rung.made_to_us = 0
-    AND rung.state = 'ended' AND rung.result = 'wrong_number' AND rung.number_left_at IS NULL)`;
-
-/**
- * That, or that staff marked them lost for a wrong number, which ends as they come back to us
- * (src/domain/attribution/lost-again.ts). Words from the number do not lift it: whoever holds it may have written them.
- */
-export const numberFoundWrongSql = (person: string): string => `(${wrongOnCallSql(person)}
-  OR EXISTS (SELECT 1 FROM person_attribution wrong
-    WHERE wrong.person_id = ${person} AND wrong.lost_reason = '${WRONG_NUMBER}'))`;
 
 /**
  * Keeps for good that a code proved `mobile`, on the site or signing in to the app, on the last lead of whoever signs in

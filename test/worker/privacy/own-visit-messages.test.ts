@@ -45,6 +45,21 @@ const DOES = {
       ...toldToStop(env.DB, { personId: person, source: "on_call", requestId: "r", now: at }),
       ...stopOfLead(env.DB, { personId: person, now: at }),
     ]),
+  isAWrongNumberToStaff: (at: Date) =>
+    env.DB.prepare(
+      `INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES (?1, 'wrong_number', ?2, ?2)
+       ON CONFLICT (person_id) DO UPDATE SET lost_reason = excluded.lost_reason, lost_at = excluded.lost_at`,
+    )
+      .bind(person, at.toISOString())
+      .run(),
+  isAWrongNumberOnACall: (at: Date) =>
+    env.DB.prepare(
+      `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
+         placed_at, provider_call_id, ended_at, result, seconds, created_at)
+       VALUES (?1, ?2, 'waitlist', 'first', 1, 'ended', 1, 2, ?3, 'bolna', ?3, ?1, ?3, 'wrong_number', 9, ?3)`,
+    )
+      .bind(crypto.randomUUID(), person, at.toISOString())
+      .run(),
   books: async (at: Date) => {
     const id = crypto.randomUUID();
     await aHold({
@@ -56,18 +71,23 @@ const DOES = {
 } as const;
 type Does = keyof typeof DOES;
 
-/** The rule in a few words: the last answer decides; with none, a stop does until they book in the app themselves. */
+/**
+ * The rule in a few words: the last answer decides; with none, a stop or a call that found a wrong number does, until they
+ * book in the app themselves, and so does staff's note of one.
+ */
 function modelOf(done: readonly Does[]) {
   let word: "yes" | "no" | null = null;
   let isStopped = false;
   let isBooked = false;
+  let isWrong = false;
   for (const each of done) {
     if (each === "yes") word = "yes";
     else if (each === "no" || each === "stop" || each === "tellsStaff") word = "no";
     else if (each === "books") [isStopped, isBooked] = [false, true];
+    else if (each === "isAWrongNumberToStaff") isWrong = true;
     else isStopped = true;
   }
-  const saidNo = word === "no" || (word === null && isStopped);
+  const saidNo = word === "no" || (word === null && (isStopped || isWrong));
   return { saidNo, hears: word === "yes" || (!saidNo && isBooked) };
 }
 

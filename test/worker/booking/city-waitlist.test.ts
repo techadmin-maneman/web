@@ -373,6 +373,22 @@ describe("a launch, to those who gave only its city", () => {
     expect(await told(id)).toHaveLength(alerts);
   });
 
+  it("is not for a place by its pincode whose number a call of ours found to be somebody else's", async () => {
+    const asha = await lead("Asha Rao");
+    const entry = {
+      id: "w1",
+      pincode: "400050",
+      person_id: asha,
+      contact_consent_at: AT,
+      launch_alert: 1,
+      created_at: AT,
+    };
+    await writeRow("waitlist_entries", entry, {});
+    await aCallTo(asha, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    expect(await (await launch("400050")).json()).toMatchObject({ alerts: 0 });
+    expect(await told(asha)).toEqual([]);
+  });
+
   it("tells them once of several launched together from Served", async () => {
     const asha = await lead("Asha Rao");
     await setCity(asha, "Mumbai");
