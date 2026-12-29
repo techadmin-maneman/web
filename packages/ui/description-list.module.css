@@ -1,4 +1,6 @@
-/* Facts (./DescriptionList.tsx): a name at the left, its value at the right, a rule beneath each but the last. */
+/* Facts (./DescriptionList.tsx): a name at the left, its value at the right, a rule beneath each but the last. What holds
+   them may set their rows' height, room and text, their two columns, and a value's weight and side (--fact-height,
+   --fact-pad, --fact-size, --fact-line, --fact-columns, --fact-weight, --fact-align). */
 
 @layer base, ui;
 
@@ -12,15 +14,15 @@
   .fact {
     container: fact / inline-size;
     display: grid;
-    grid-template-columns: minmax(min(40%, 100% - 8lh), 1fr) fit-content(60%);
+    grid-template-columns: var(--fact-columns, minmax(min(40%, 100% - 8lh), 1fr) fit-content(60%));
     column-gap: var(--sp-8);
     align-content: center;
     align-items: baseline;
-    min-height: calc(var(--sp-48) + var(--sp-4));
-    padding-block: var(--sp-8);
+    min-height: var(--fact-height, calc(var(--sp-48) + var(--sp-4)));
+    padding-block: var(--fact-pad, var(--sp-8));
     border-bottom: var(--hairline) solid var(--ui-line);
-    font-size: var(--fs-15);
-    line-height: calc(21 / 15);
+    font-size: var(--fact-size, var(--fs-15));
+    line-height: var(--fact-line, calc(21 / 15));
   }
 
   .fact:last-child {
@@ -46,9 +48,9 @@
 
   .details {
     margin: 0;
-    font-weight: var(--weight-medium);
+    font-weight: var(--fact-weight, var(--weight-medium));
     font-variant-numeric: tabular-nums;
-    text-align: end;
+    text-align: var(--fact-align, end);
     text-wrap: balance;
     color: var(--ui-text);
   }
@@ -128,6 +130,30 @@
   .close .details {
     font-weight: inherit;
     text-align: start;
+  }
+
+  /* A name in bold over its paragraph, both in the words they stand among. */
+  .prose .fact {
+    container: none;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-2);
+    min-height: 0;
+    padding-block: var(--sp-12);
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .prose .term {
+    font-weight: var(--weight-semibold);
+    color: inherit;
+  }
+
+  .prose .details {
+    font-weight: inherit;
+    font-variant-numeric: inherit;
+    text-align: start;
+    text-wrap: pretty;
+    color: inherit;
   }
 
   /* A head's facts on one line, each name over its value. */

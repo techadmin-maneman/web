@@ -68,24 +68,13 @@
 
 /* One option's rows: its name and its value either side. */
 .list {
+  --fact-height: 0;
+  --fact-pad: var(--sp-12);
+  --fact-size: var(--type-body-size);
+  --fact-line: var(--type-body-line);
+  --fact-columns: minmax(calc(var(--fs-16) * 5), 1fr) auto;
+  --fact-weight: var(--weight-semibold);
+
   margin: var(--sp-8) 0 0;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--sp-16);
-  padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--site-line);
-}
-/* Its value drops beneath it where larger text leaves the two no room side by side. */
-.row dt {
-  flex: 1 1 calc(var(--fs-16) * 5);
-  color: var(--site-text-muted);
-}
-.row dd {
-  margin: 0 0 0 auto;
-  text-align: right;
-  font-weight: var(--weight-semibold);
-  color: var(--site-navy);
 }

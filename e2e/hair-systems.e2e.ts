@@ -182,7 +182,7 @@ test.describe("without scripts", () => {
     await expect(lists).toHaveCount(hairSystems.length);
     for (const list of await lists.all()) {
       await expect(list).toBeVisible();
-      await expect(list).toHaveCSS("border-top-style", "solid");
+      await expect(list.locator("..")).toHaveCSS("border-top-style", "solid");
     }
   });
 });

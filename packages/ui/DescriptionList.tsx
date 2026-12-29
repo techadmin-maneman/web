@@ -20,8 +20,11 @@ export interface Description {
   readonly action?: ReactNode;
 }
 
-/** A row; one of a side column; or close lines with no rules, each value beside the longest name. */
-type FactSize = "row" | "small" | "close";
+/**
+ * A row; one of a side column; close lines with no rules, each value beside the longest name; or prose, a name in bold
+ * over its paragraph, in the page's own words.
+ */
+type FactSize = "row" | "small" | "close" | "prose";
 
 const InList = createContext(false);
 

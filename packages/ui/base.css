@@ -94,6 +94,14 @@
     --link-quiet: initial;
     --ruled-height: initial;
     --ruled-pad: initial;
+    /* A fact's row, its words and its two columns (./description-list.module.css): unset, as those are. */
+    --fact-height: initial;
+    --fact-pad: initial;
+    --fact-size: initial;
+    --fact-line: initial;
+    --fact-columns: initial;
+    --fact-weight: initial;
+    --fact-align: initial;
     /* A consultation and fit in one visit's edge (./DayTimeline.tsx): unset, so it is a consultation's, unless the
        app's look gives the kind its own. */
     --visit-one-visit-edge: initial;

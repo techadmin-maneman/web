@@ -43,7 +43,7 @@ const {
 <Site title={pageTitle} description={description} structuredData={structuredData} ogType={ogType}>
   <article class:list={["text-page", short && "short"]}>
     {SHOW_PLACEHOLDER_TAGS && !publish && (
-      <div class={typeLook("caption", classes(strong, "label tag"))}>{placeholderTag}</div>
+      <div class={typeLook("caption", classes(strong, "tag"))}>{placeholderTag}</div>
     )}
     {back !== undefined && (
       <div class={typeLook("secondary", "back")}>
@@ -67,9 +67,15 @@ const {
     font-variant-numeric: normal; /* prose, with no column of figures to line up */
     overflow-wrap: anywhere;
   }
+  /* As a word over a picture is drawn (packages/ui/PhotoLabel.tsx), standing in the page. */
   .tag {
     display: inline-block;
     margin-bottom: var(--sp-12);
+    padding: calc(var(--sp-4) + var(--sp-2)) calc(var(--sp-8) + var(--sp-2));
+    border-radius: var(--radius-inner);
+    background: var(--site-navy);
+    line-height: var(--lh-100);
+    color: var(--site-on-navy);
   }
   /* A thumb's height to tap, its words where the boards draw their line, 24 px tall. */
   .back {

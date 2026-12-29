@@ -66,7 +66,7 @@ const showFootage = isShown(footage);
   <div class="scrim scrim--up"></div>
   <div class="scrim scrim--side"></div>
   {isTaggedPlaceholder(footage) && showFootage && (
-    <div class={typeLook("caption", classes(strong, "label tag"))}>{footage.tag}</div>
+    <div class={typeLook("caption", classes(strong, "tag"))}>{footage.tag}</div>
   )}
   <p class={typeLook("secondary", "area")}>{area}</p>
   <div class="pause">
@@ -295,6 +295,10 @@ const showFootage = isShown(footage);
     top: calc(var(--hero-tag-top) + var(--tap));
     left: var(--hero-edge);
     padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--radius-inner);
+    background: var(--site-navy);
+    line-height: var(--lh-100);
+    color: var(--site-on-navy);
   }
   /* Where the page's column starts and ends, for what is set over the footage at its corners. */
   .hero {
