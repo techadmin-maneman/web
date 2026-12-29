@@ -64,9 +64,11 @@
     outline-color: var(--status-warning);
   }
 
+  /* A column, so its words stand at its top: a button puts them at its middle. */
   .block {
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     width: 100%;
     padding: var(--sp-4) calc(var(--sp-4) + var(--sp-2)) var(--sp-4) var(--sp-12);
@@ -176,6 +178,7 @@
 
   /* A state wider than its block wraps in its pill; its letters take no edge of the fill. */
   .block .pill {
+    align-self: flex-start;
     -webkit-text-stroke: 0;
     white-space: normal;
   }
@@ -227,5 +230,16 @@
   .row {
     height: 100%;
     font-size: var(--fs-13);
+    line-height: var(--lh-145);
+  }
+
+  .row .title {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  .row .time {
+    color: var(--ui-text-muted);
   }
 }

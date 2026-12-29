@@ -127,7 +127,7 @@
   /* An hour's words run on over its half hour, so the hour lays the ground of both. */
   .onHour {
     background: var(--ui-raised);
-    box-shadow: calc(var(--fs-16) * 3) 0 0 var(--ui-raised);
+    box-shadow: calc(var(--fs-16) * 3) calc(-1 * var(--hairline)) 0 var(--ui-raised);
   }
 
   .step:not(.onHour) {
