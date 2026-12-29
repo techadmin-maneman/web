@@ -1,6 +1,7 @@
 ---
 // How a hair system is made, on white: its base, its hairline and its knots, each with a photograph, set out as How it
 // works sets out its steps (../home/HowItWorks.astro). A phone shows each picture first.
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
 import { typeLook } from "@maneman/ui/type";
 import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
 import { closeUpQuality } from "../../lib/images.ts";
@@ -24,14 +25,16 @@ const { system } = Astro.props;
             <p class={typeLook("body", "body-text body")}>{part.body}</p>
             <p class={typeLook("secondary", "meta")}>{part.meta}</p>
           </div>
-          <div class="frame photo">
-            <DesignPicture
-              file={part.file}
-              alt={part.alt}
-              sizes="(min-width: 761px) 380px, calc(100vw - 40px)"
-              widths={[390, 680, 780]}
-              quality={closeUpQuality(part.file)}
-            />
+          <div class="photo">
+            <PhotoFrame>
+              <DesignPicture
+                file={part.file}
+                alt={part.alt}
+                sizes="(min-width: 761px) 380px, calc(100vw - 40px)"
+                widths={[390, 680, 780]}
+                quality={closeUpQuality(part.file)}
+              />
+            </PhotoFrame>
           </div>
         </li>
       ))}
@@ -55,7 +58,6 @@ const { system } = Astro.props;
   .photo {
     order: -1;
     aspect-ratio: 4 / 3;
-    background: var(--site-band);
   }
   .text {
     margin-top: var(--sp-16);

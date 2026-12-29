@@ -11,6 +11,7 @@
 }
 .picture {
   grid-area: picture;
+  position: relative;
   width: 100%;
   max-width: var(--result-picture-max);
   justify-self: end;
@@ -46,6 +47,18 @@
   object-position: center top;
 }
 
+/* The pair that was shown, over the one that took its place, whole beneath it. */
+.leaving {
+  position: absolute;
+  inset: 0;
+  animation: leave var(--site-duration-swap) var(--ease-house) forwards;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
 .words {
   flex: 1;
   min-width: 0;
@@ -64,12 +77,9 @@
 }
 
 .arrows {
+  --icon-button-md: var(--site-icon-button);
+  --icon-button-edge: var(--site-line);
+
   display: flex;
   gap: var(--sp-12);
-}
-
-.arrow {
-  --icon-button-size: var(--site-icon-button);
-
-  --icon-button-edge: var(--site-line);
 }

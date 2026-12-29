@@ -395,7 +395,7 @@ test.describe("home sections", () => {
   test("tags nothing as Placeholder, and the Norwood scale as an illustration", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText(siteCopy.heroFootage.tag)).toHaveCount(0);
-    await expect(page.locator(".label", { hasText: /^Placeholder$/ })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
     // On the restored picture on a phone, beneath its line on a laptop: said once wherever it shows.
     await expect(
       page
@@ -773,13 +773,13 @@ test.describe("other pages", () => {
     await expect(page.locator("article h2")).toHaveCount(privacy.sections.length);
     await expect(page.getByRole("heading", { name: /grievance redressal officer/i })).toBeVisible();
     await expect(page.locator('article a[href="mailto:grievance@maneman.in"]').first()).toBeVisible();
-    await expect(page.locator(".label", { hasText: siteCopy.placeholderTag })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
     await page.goto("/terms");
     await expect(page.locator("article h2")).toHaveCount(terms.sections.length + 1);
     await expect(page.getByText("the courts of competent jurisdiction in New Delhi", { exact: false })).toBeVisible();
     await expect(page.locator('article a[href="tel:+919007973247"]')).toBeVisible();
     await expect(page.getByRole("cell", { name: "Up to 100%" })).toHaveCount(2);
-    await expect(page.locator(".label", { hasText: siteCopy.placeholderTag })).toHaveCount(0);
+    await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
   });
 
   // The footer gives the number on WhatsApp, and the line to call (ADR 0344).

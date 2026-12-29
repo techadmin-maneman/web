@@ -1,8 +1,9 @@
 ---
 // How it works, on white (ADR 0263): three numbered steps, each with a photograph, then the line that the visit stays
 // at your own table, which closes the section under a navy rule on a phone.
-import { classes } from "@maneman/ui/classes";
-import { strong, typeLook } from "@maneman/ui/type";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
+import { PhotoLabel } from "@maneman/ui/PhotoLabel";
+import { typeLook } from "@maneman/ui/type";
 import { discretionBand, howItWorks, placeholderTag, stepPhotos } from "../../content/site.ts";
 import { isShown, isTaggedPlaceholder } from "../../lib/build.ts";
 import DesignPicture from "../DesignPicture.astro";
@@ -26,16 +27,20 @@ const steps = howItWorks.steps.map((step, index) => ({ ...step, photo: stepPhoto
             <p class={typeLook("secondary", "meta")}>{step.meta}</p>
           </div>
           {showPhotos && step.photo !== undefined && (
-            <div class="frame photo">
-              <DesignPicture
-                file={step.photo.file}
-                alt={step.photo.alt}
-                sizes="(min-width: 761px) 380px, 100vw"
-                widths={[390, 780]}
-              />
-              {isTaggedPlaceholder(stepPhotos) && (
-                <div class={typeLook("caption", classes(strong, "label tag"))}>{placeholderTag}</div>
-              )}
+            <div class="photo">
+              <PhotoFrame>
+                <DesignPicture
+                  file={step.photo.file}
+                  alt={step.photo.alt}
+                  sizes="(min-width: 761px) 380px, 100vw"
+                  widths={[390, 780]}
+                />
+                {isTaggedPlaceholder(stepPhotos) && (
+                  <PhotoLabel at="start" foot>
+                    {placeholderTag}
+                  </PhotoLabel>
+                )}
+              </PhotoFrame>
             </div>
           )}
         </li>
@@ -62,7 +67,6 @@ const steps = howItWorks.steps.map((step, index) => ({ ...step, photo: stepPhoto
   .photo {
     order: -1;
     aspect-ratio: 644 / 480;
-    background: var(--site-band);
   }
   /* A phone sets the words beside the number; a laptop sets the number beside the title, the words beneath both, and
      the words fill the step, so the three pictures stand level at the steps' feet however long the words run. */

@@ -3,6 +3,8 @@
 // six in one row beneath the heading and the way to book; a phone chooses a stage above two pictures
 // (../../islands/home/NorwoodPicker.tsx). Where the photographs are not shown, the design's line drawings stand in.
 import { classes } from "@maneman/ui/classes";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
+import { PhotoLabel } from "@maneman/ui/PhotoLabel";
 import { strong, typeLook } from "@maneman/ui/type";
 import { getImage } from "astro:assets";
 import { ButtonLink } from "@maneman/ui/Button";
@@ -61,18 +63,22 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
       {cards.map(({ stage, photo }) => (
         <li>
           <figure class="tile">
-            <div class="frame picture">
-              {showPhotos ? (
-                <DesignPicture file={photo.file} alt={photo.alt} sizes={sizes} widths={widths} />
-              ) : (
-                <svg class="drawing" viewBox="0 0 96 74" role="img" aria-label={`Norwood ${stage.numeral}`}>
-                  <path d={stage.bald} />
-                </svg>
-              )}
-              <span class={typeLook("caption", classes(strong, "label numeral"))}>{stage.numeral}</span>
-              {isTaggedPlaceholder(norwoodPhotos) && showPhotos && (
-                <span class={typeLook("caption", classes(strong, "label placeholder"))}>{placeholderTag}</span>
-              )}
+            <div class="picture">
+              <PhotoFrame>
+                {showPhotos ? (
+                  <DesignPicture file={photo.file} alt={photo.alt} sizes={sizes} widths={widths} />
+                ) : (
+                  <svg class="drawing" viewBox="0 0 96 74" role="img" aria-label={`Norwood ${stage.numeral}`}>
+                    <path d={stage.bald} />
+                  </svg>
+                )}
+                <PhotoLabel at="start">{stage.numeral}</PhotoLabel>
+                {isTaggedPlaceholder(norwoodPhotos) && showPhotos && (
+                  <PhotoLabel at="start" foot>
+                    {placeholderTag}
+                  </PhotoLabel>
+                )}
+              </PhotoFrame>
             </div>
             <figcaption class="caption">
               <span class={typeLook("body", classes(strong, "name"))}>{stage.name}</span>
@@ -84,14 +90,16 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
       {showRestored && (
         <li>
           <figure class="tile">
-            <div class="frame picture restored">
-              <DesignPicture
-                file={norwoodRestored.image.file}
-                alt={norwoodRestored.image.alt}
-                sizes={sizes}
-                widths={widths}
-              />
-              <span class={typeLook("caption", classes(strong, "label numeral"))}>{results.after}</span>
+            <div class="picture">
+              <PhotoFrame>
+                <DesignPicture
+                  file={norwoodRestored.image.file}
+                  alt={norwoodRestored.image.alt}
+                  sizes={sizes}
+                  widths={widths}
+                />
+                <PhotoLabel at="start">{results.after}</PhotoLabel>
+              </PhotoFrame>
             </div>
             <figcaption class="caption">
               <span class={typeLook("body", classes(strong, "name"))}>{norwood.restored}</span>
@@ -147,34 +155,12 @@ const restoredPicture = showRestored ? await picture(norwoodRestored.image.file,
   }
   .picture {
     aspect-ratio: 204 / 255;
-    background: var(--site-band);
-  }
-  .restored {
-    background: var(--site-navy);
   }
   .picture :global(img) {
     object-position: 50% 30%;
   }
   .drawing {
-    display: block;
-    width: 100%;
-    height: 100%;
     fill: var(--site-text-muted);
-  }
-  .numeral {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--site-numeral-w);
-    height: var(--site-numeral-h);
-  }
-  .placeholder {
-    position: absolute;
-    left: 0;
-    bottom: 0;
   }
   .caption {
     display: flex;

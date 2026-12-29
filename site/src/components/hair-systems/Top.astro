@@ -5,6 +5,7 @@
 // hero has gone (data-consent-waits, ../ConsentBar.astro).
 import { ButtonLink } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
 import { strong, typeLook } from "@maneman/ui/type";
 import type { HairSystem } from "../../content/hair-systems.ts";
 import { hero } from "../../content/site.ts";
@@ -26,15 +27,17 @@ const { system } = Astro.props;
       <h1 class={typeLook("section", "section-title")}>{fullName(system)}</h1>
       <p class="lead">{system.lead}</p>
     </div>
-    <div class="frame picture">
-      <DesignPicture
-        file={system.picture.file}
-        alt={system.picture.alt}
-        sizes="(min-width: 761px) 560px, calc(100vw - 40px)"
-        widths={[390, 588, 680, 1060, 1240]}
-        quality={closeUpQuality(system.picture.file)}
-        priority
-      />
+    <div class="picture">
+      <PhotoFrame>
+        <DesignPicture
+          file={system.picture.file}
+          alt={system.picture.alt}
+          sizes="(min-width: 761px) 560px, calc(100vw - 40px)"
+          widths={[390, 588, 680, 1060, 1240]}
+          quality={closeUpQuality(system.picture.file)}
+          priority
+        />
+      </PhotoFrame>
     </div>
     <div class="ways">
       <ButtonLink variant="gold" size="action" href="/book">

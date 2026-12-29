@@ -4,6 +4,7 @@
 // when it was written and changed and by whom, and the way back to the home page; beneath it are the other guides,
 // the range, the try-on and the home page's questions.
 import { ButtonLink } from "@maneman/ui/Button";
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
 import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -65,13 +66,15 @@ const trail = [
   back={{ href: "/guides", label: guidesPage.title }}
 >
   {guide.picture !== undefined && (
-    <div class="frame picture">
-      <DesignPicture
-        file={guide.picture.file}
-        alt={guide.picture.alt}
-        sizes="(min-width: 761px) 720px, 100vw"
-        widths={[390, 780, 1200]}
-      />
+    <div class="picture">
+      <PhotoFrame>
+        <DesignPicture
+          file={guide.picture.file}
+          alt={guide.picture.alt}
+          sizes="(min-width: 761px) 720px, 100vw"
+          widths={[390, 780, 1200]}
+        />
+      </PhotoFrame>
     </div>
   )}
   {guide.inShort !== undefined && (
@@ -114,13 +117,15 @@ const trail = [
       )}
       {section.picture !== undefined && (
         <figure class="figure">
-          <div class="frame picture">
-            <DesignPicture
-              file={section.picture.file}
-              alt={section.picture.alt}
-              sizes="(min-width: 761px) 720px, 100vw"
-              widths={[390, 780, 1200]}
-            />
+          <div class="picture">
+            <PhotoFrame>
+              <DesignPicture
+                file={section.picture.file}
+                alt={section.picture.alt}
+                sizes="(min-width: 761px) 720px, 100vw"
+                widths={[390, 780, 1200]}
+              />
+            </PhotoFrame>
           </div>
           <figcaption class={typeLook("secondary", "caption")}>{section.picture.caption}</figcaption>
         </figure>
@@ -170,11 +175,6 @@ const trail = [
     margin-top: var(--sp-24);
     aspect-ratio: 3 / 2;
     max-width: 100%;
-  }
-  .picture :global(picture),
-  .picture :global(img) {
-    position: absolute;
-    inset: 0;
   }
   /* A long guide's sections, a link to each, between hairlines. */
   .contents {

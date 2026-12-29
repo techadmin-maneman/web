@@ -1,5 +1,6 @@
 ---
 // The four hair systems, each a photograph and its name that open its own page: on /hair-patches and the home page.
+import { PhotoFrame } from "@maneman/ui/PhotoFrame";
 import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -20,15 +21,17 @@ const { priority = false } = Astro.props;
   {hairSystems.map((system) => (
     <li>
       <TextLink quiet block href={hairSystemPath(system.slug)}>
-        <span class="frame photo">
-          <DesignPicture
-            file={system.picture.file}
-            alt=""
-            sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
-            widths={[280, 320, 390, 588]}
-            quality={closeUpQuality(system.picture.file)}
-            priority={priority}
-          />
+        <span class="photo">
+          <PhotoFrame>
+            <DesignPicture
+              file={system.picture.file}
+              alt=""
+              sizes="(min-width: 761px) 280px, calc(50vw - 28px)"
+              widths={[280, 320, 390, 588]}
+              quality={closeUpQuality(system.picture.file)}
+              priority={priority}
+            />
+          </PhotoFrame>
         </span>
         <span class={typeLook("body", classes(strong, "name"))}>{system.name}</span>
         <span class={typeLook("secondary", "made-for")}>{system.madeFor}</span>
@@ -50,11 +53,11 @@ const { priority = false } = Astro.props;
   .photo {
     display: block;
     aspect-ratio: 4 / 3;
-    background: var(--site-band);
   }
   /* Most of the photographs have the cool ground's own colour behind them, so on it a line shows their edges. */
   :global(.ground-cool) .photo {
     border: var(--hairline) solid var(--site-line);
+    border-radius: var(--radius-card);
   }
   .name,
   .made-for {
