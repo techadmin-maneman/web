@@ -358,8 +358,6 @@ export const referral = {
     forPincode: "For {pincode}{area}",
     contactConsent: lineOf(notices.waitlist),
     required: "Required",
-    launchAlert: lineOf(notices.launchAlert),
-    optional: "Optional",
     submit: "Add me to the list",
     sending: "Adding…",
     // Who is told, as the consultation form says it.

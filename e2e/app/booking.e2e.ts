@@ -22,8 +22,6 @@ test.beforeEach(async ({ page }) => {
   await noRealCheckout(page);
 });
 
-const REMIND = appCopy.booking.pay.remind;
-
 /** A booking with nothing to pay: the API books it at once, and the hold's poll finds it booked. */
 async function bookedWithoutPaying(page: Page, hold: () => Hold): Promise<void> {
   await page.route("**/api/bookings", (route) =>
@@ -52,7 +50,6 @@ test("books and pays for a service visit through Razorpay Checkout", async ({ pa
   // Checkout lists the ways to pay, so the sheet offers no choice Checkout would ignore.
   await expect(pay.getByRole("radiogroup")).toHaveCount(0);
   // Already switched on, so the sheet does not ask again.
-  await expect(pay.getByRole("checkbox", { name: REMIND })).toHaveCount(0);
   // Booking agrees to no photograph consent, whatever the client decided.
   await expect(pay.getByText(/^By booking this visit/)).toHaveCount(0);
 
@@ -162,24 +159,22 @@ test("takes a discount code off the price at the pay step, says only that a wron
   await expect(pay.locator(":is(h1, h2, h3):focus")).toHaveCount(1);
 });
 
-test("asks whether to remind the client on WhatsApp, and records it when they say yes", async ({ page }) => {
+test("books for a client never asked about WhatsApp with one box to tick, and records no yes of theirs", async ({
+  page,
+}) => {
   await fakeCheckout(page, "paid");
   await confirmedByRazorpay(page);
   await profileAs(page, { reminders: false });
-  const switched: unknown[] = [];
-  await page.route("**/api/consents/whatsapp_visits", (route) => {
-    switched.push(route.request().postDataJSON());
-    return route.fulfill({ json: { purpose: "whatsapp_visits", granted: true, since: new Date().toISOString() } });
+  const switched: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/consents/")) switched.push(request.url());
   });
   await toPayment(page);
   const pay = page.getByRole("dialog", { name: appCopy.booking.pay.title });
-  const remind = pay.getByRole("checkbox", { name: REMIND });
-  await expect(remind).not.toBeChecked();
-  await remind.check();
+  await expect(pay.getByRole("checkbox")).toHaveCount(1);
   await pay.getByRole("checkbox", { name: AGREE_TERMS }).check();
   await pay.getByRole("button", { name: PAY_SERVICE }).click();
 
   await expect(page.getByRole("dialog").getByText(appCopy.booking.confirmed.label.service)).toBeVisible();
-  // Kept as given on the booking sheet (docs/decisions/0094-where-a-consent-was-given.md).
-  expect(switched).toEqual([{ granted: true, source: "app_booking" }]);
+  expect(switched).toEqual([]);
 });

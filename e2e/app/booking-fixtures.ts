@@ -106,7 +106,7 @@ export const ADDRESS = {
 };
 
 export interface Standing {
-  /** WhatsApp about their visits is on, so the sheet does not ask to remind them. */
+  /** They said yes to WhatsApp about their visits; left out, they were never asked. */
   readonly reminders?: boolean;
   /** Photograph purposes never decided on; the others are given, as the booking client's are. */
   readonly undecided?: readonly string[];

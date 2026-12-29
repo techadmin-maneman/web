@@ -83,7 +83,7 @@ function previewOf(state: PreviewState | undefined): Preview | null {
   if (state === "unserved") return { kind: "answer", answer: SAMPLE.unserved };
   if (state === "listed") {
     const { area, pincode } = SAMPLE.unserved;
-    return { kind: "listed", listing: { area, credits: true, invite: "valid", pincode, alerted: true } };
+    return { kind: "listed", listing: { area, credits: true, invite: "valid", pincode } };
   }
   return { kind: "booked", booking: sampleBooking(state), questions: QUESTIONS_AT[state] };
 }
