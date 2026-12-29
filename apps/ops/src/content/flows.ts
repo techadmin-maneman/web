@@ -98,7 +98,7 @@ export const ONCE_FOR: Readonly<Partial<Record<FlowEvent, string>>> = {
 export const FACTS: Readonly<Record<FlowFact, string>> = {
   agreed_to_launches: "WhatsApp about launches given",
   lets_us_tell_of_launches: "Agreed to messages",
-  agreed_to_visits: "WhatsApp about visits given",
+  agreed_to_visits: "Takes WhatsApp about visits",
   person_lost: "They’re lost",
   on_order: "A hair patch is on order",
   own_patch: "They wear their own hair patch",
@@ -158,7 +158,7 @@ export const FACTS: Readonly<Record<FlowFact, string>> = {
 export const NOT_FACTS: Readonly<Partial<Record<FlowFact, string>>> = {
   asked_to_be_told: "Didn’t ask to be told",
   agreed_to_launches: "WhatsApp about launches not given",
-  agreed_to_visits: "WhatsApp about visits not given",
+  agreed_to_visits: "Takes no WhatsApp about visits",
   own_patch: "No longer wear their own hair patch",
 };
 

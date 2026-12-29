@@ -136,7 +136,7 @@ export const noShows = {
       // The board's receipt always arrived; the other five are ours.
       sent: "Sent, not delivered",
       not_delivered: "Not delivered · WhatsApp refused it",
-      no_consent: "Not sent · client hasn’t opted in to WhatsApp",
+      no_consent: "Not sent · client doesn’t take WhatsApp updates",
       not_sent: "Not sent",
       none: "No reminder sent",
     },

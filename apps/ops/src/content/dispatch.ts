@@ -325,7 +325,7 @@ export const dispatch = {
     /** A move the client has not heard of, and why, which ops tell them of by phone (ADR 0069). */
     untold: {
       no_consent: (when: string, mobile: string) =>
-        keptWhole(`Call ${mobile} about the move to ${when}. Not opted in to WhatsApp.`),
+        keptWhole(`Call ${mobile} about the move to ${when}. Doesn’t take WhatsApp updates.`),
       not_sent: (when: string, mobile: string) =>
         keptWhole(`Call ${mobile} about the move to ${when}. WhatsApp failed.`),
     },

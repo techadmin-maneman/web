@@ -354,7 +354,7 @@ export const tasks = {
      * reason the API does not name says only that the client was not told.
      */
     untold_move: {
-      no_consent: (when: string) => keptWhole(`Moved to ${when} · not opted in to WhatsApp`),
+      no_consent: (when: string) => keptWhole(`Moved to ${when} · doesn’t take WhatsApp updates`),
       not_sent: (when: string) => keptWhole(`Moved to ${when} · WhatsApp failed`),
     },
     /**
