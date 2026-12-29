@@ -1,25 +1,32 @@
-// A list of facts (packages/ui/DescriptionList.tsx): each a name and its value to a screen reader, in every size, drawn
-// whole on a page with no script.
+// A list of facts (packages/ui/DescriptionList.tsx), and names over their paragraphs (packages/ui/Definitions.tsx): each a
+// name and its value to a screen reader, in every size, drawn whole on a page with no script.
 
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { Definitions } from "../../packages/ui/Definitions.tsx";
 import { DescriptionList } from "../../packages/ui/DescriptionList.tsx";
 
-it("is a name and its value to each fact, in every size", () => {
-  for (const size of ["row", "small", "close", "prose"] as const) {
-    const page = document.createElement("div");
-    const items = [
-      { term: "Used for", details: "Making your look." },
-      { term: "Kept for", details: "An hour." },
-    ];
-    page.innerHTML = renderToStaticMarkup(createElement(DescriptionList, { size, items }));
-    expect(page.querySelectorAll("dl"), size).toHaveLength(1);
-    expect([...page.querySelectorAll("dl > div > *")].map((each) => `${each.localName} ${each.textContent}`)).toEqual([
-      "dt Used for",
-      "dd Making your look.",
-      "dt Kept for",
-      "dd An hour.",
-    ]);
-  }
+const items = [
+  { term: "Used for", details: "Making your look." },
+  { term: "Kept for", details: "An hour." },
+];
+
+const lists: readonly (readonly [string, ReactElement])[] = [
+  ...(["row", "small", "close"] as const).map(
+    (size) => [size, createElement(DescriptionList, { size, items })] as const,
+  ),
+  ["definitions", createElement(Definitions, { items })],
+];
+
+it.each(lists)("is a name and its value to each fact: %s", (_name, list) => {
+  const page = document.createElement("div");
+  page.innerHTML = renderToStaticMarkup(list);
+  expect(page.querySelectorAll("dl")).toHaveLength(1);
+  expect([...page.querySelectorAll("dl > div > *")].map((each) => `${each.localName} ${each.textContent}`)).toEqual([
+    "dt Used for",
+    "dd Making your look.",
+    "dt Kept for",
+    "dd An hour.",
+  ]);
 });

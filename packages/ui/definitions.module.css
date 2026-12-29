@@ -1,0 +1,28 @@
+/* Names in bold, each over its paragraph (./Definitions.tsx), a rule beneath each but the last: in the size and the colour
+   of the page they stand in. */
+
+@layer base, ui;
+
+@layer ui {
+  .list {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-2);
+    padding-block: var(--sp-12);
+    border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  .entry:last-child {
+    border-bottom: 0;
+  }
+
+  .details {
+    margin: 0;
+    text-wrap: pretty;
+  }
+}

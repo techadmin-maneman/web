@@ -10,7 +10,7 @@
 
 import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
-import { strong, typeLook } from "./type.ts";
+import { typeLook } from "./type.ts";
 import styles from "./description-list.module.css";
 
 export interface Description {
@@ -20,11 +20,8 @@ export interface Description {
   readonly action?: ReactNode;
 }
 
-/**
- * A row; one of a side column; close lines with no rules, each value beside the longest name; or prose, a name in bold
- * over its paragraph, in the page's own words.
- */
-type FactSize = "row" | "small" | "close" | "prose";
+/** A row; one of a side column; or close lines with no rules, each value beside the longest name. */
+type FactSize = "row" | "small" | "close";
 
 const InList = createContext(false);
 
@@ -45,11 +42,7 @@ export function DescriptionList({
     <dl className={classes(styles.facts, styles[size], className)} data-table={size === "close" ? undefined : ""}>
       <InList value>
         {items.map((item) => (
-          <Fact
-            key={item.term}
-            {...item}
-            term={size === "prose" ? <span className={strong}>{item.term}</span> : item.term}
-          />
+          <Fact key={item.term} {...item} />
         ))}
         {children}
       </InList>

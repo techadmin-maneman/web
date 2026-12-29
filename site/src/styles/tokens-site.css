@@ -190,6 +190,27 @@
   --segmented-pad: var(--sp-8);
   /* A before and after (packages/ui Compare) stands on the cool ground while its pictures load. */
   --compare-ground: var(--site-band);
+  /* What a page sets for the parts it holds, and no app does: unset here, so each is the part's own. A link's height, how
+     far its line stands beneath it and a quiet one's colour; a ruled fold's row and the room in it; a fact's row, words
+     and columns; a step's picture and words; and where a before and after's divider stands before the page runs, and its
+     height. The stage sets the divider's place on itself (--at-n), for the labels in it to fade by. */
+  --link-height: initial;
+  --link-offset: initial;
+  --link-quiet: initial;
+  --ruled-height: initial;
+  --ruled-pad: initial;
+  --fact-height: initial;
+  --fact-pad: initial;
+  --fact-size: initial;
+  --fact-line: initial;
+  --fact-columns: initial;
+  --fact-weight: initial;
+  --fact-align: initial;
+  --tile-shape: initial;
+  --tile-text-least: initial;
+  --compare-from: initial;
+  --compare-height: initial;
+  --at-n: initial;
 }
 
 /*

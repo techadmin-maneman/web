@@ -132,30 +132,6 @@
     text-align: start;
   }
 
-  /* A name in bold over its paragraph, both in the colour they stand in; what holds them gives the page's text size. */
-  .prose {
-    --fact-height: 0;
-    --fact-pad: var(--sp-12);
-    --fact-columns: minmax(0, 1fr);
-    --fact-weight: var(--weight-regular);
-    --fact-align: start;
-  }
-
-  .prose .fact {
-    container: none;
-    row-gap: var(--sp-2);
-  }
-
-  .prose .term {
-    color: inherit;
-  }
-
-  .prose .details {
-    font-variant-numeric: inherit;
-    text-wrap: pretty;
-    color: inherit;
-  }
-
   /* A head's facts on one line, each name over its value. */
   .line {
     display: flex;

@@ -67,9 +67,6 @@
     --icon-button-md: var(--touch);
     --icon-button-small: var(--touch);
     --icon-button-ground: none; /* a screen's own beneath it, as over a photograph */
-    /* An edged one's line and mark: unset, so the part's own; an app's look may set them. */
-    --icon-button-edge: initial;
-    --icon-button-mark: initial;
     /* How many wait, on such a button's corner. */
     --count-height: var(--icon-sm);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
@@ -87,23 +84,6 @@
     --link-text: initial;
     --link-weight: initial;
     --link-mark: initial;
-    /* A link's height, how far its line stands beneath it and a quiet one's colour, and a ruled fold's row and the room
-       in it (./disclosure.module.css): unset, so they are the part's own; what holds one may set them. */
-    --link-height: initial;
-    --link-offset: initial;
-    --link-quiet: initial;
-    --ruled-height: initial;
-    --ruled-pad: initial;
-    /* A fact's row, its words and its two columns (./description-list.module.css): unset, as those are. */
-    --fact-height: initial;
-    --fact-pad: initial;
-    --fact-size: initial;
-    --fact-line: initial;
-    --fact-columns: initial;
-    --tile-shape: initial; /* a step's picture and its words (./step-tile.module.css) */
-    --tile-text-least: initial;
-    --fact-weight: initial;
-    --fact-align: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
     /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
@@ -339,11 +319,6 @@
     --compare-knob: var(--white);
     --compare-knob-edge: var(--white);
     --compare-knob-text: var(--ink);
-    /* Where its divider stands before the page runs, and the stage's height: unset, so halfway and its own; what holds
-       one may set them. The stage sets the divider's place on itself, for the labels in it to fade by. */
-    --compare-from: initial;
-    --compare-height: initial;
-    --at-n: initial;
     --compare-knob-shadow: 0 var(--hairline) calc(var(--sp-4) + var(--sp-2))
       color-mix(in srgb, var(--ink-night) 28%, transparent);
     /* A day or a time to choose (./DateStrip.tsx, ./TimeChoice.tsx): its ground, its words and its quieter words, and a
