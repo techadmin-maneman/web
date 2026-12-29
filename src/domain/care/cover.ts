@@ -236,7 +236,7 @@ export interface LeaveGone {
   readonly email: string;
   readonly from: string;
   readonly to: string;
-  readonly leave_type: string | null;
+  readonly leave_type: HrLeaveType | null;
 }
 
 /** Leave taken back, as it was; null for leave we do not have. */
