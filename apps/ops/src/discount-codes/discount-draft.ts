@@ -6,6 +6,7 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { isCodeText } from "@rules/policy/discount-codes.ts";
 import type { DiscountCode, DiscountCodesNew } from "../api.ts";
 import { settings } from "../content/settings.ts";
+import { notWhole } from "../lib/whole.ts";
 
 const copy = settings.discountCodes;
 
@@ -45,6 +46,18 @@ export const EMPTY: Draft = {
 
 /** A box left empty is a limit left out. */
 const optional = (text: string): string | null => (text.trim() === "" ? null : text.trim());
+
+/** The limits that can be left out, whose box says so where what it holds is no figure. */
+export type Limit = "cap" | "max_uses";
+/** Rupees may have paise; a count of bookings has no part. */
+const FIGURE = /^\d*(\.\d{1,2})?$/;
+
+/** The limits typed as no figure, which would be sent as none: a code with no limit at all. */
+export function unreadLimits(draft: Draft): readonly Limit[] {
+  const isCapRead = draft.kind !== "percent" || FIGURE.test(draft.cap.trim());
+  const isUsesRead = isBatch(draft) || notWhole(draft.maxUses) === null;
+  return [...(isCapRead ? [] : ["cap" as const]), ...(isUsesRead ? [] : ["max_uses" as const])];
+}
 
 /** More than one generated: a batch, each code single-use. */
 export const isBatch = (draft: Draft): boolean => draft.how === "generated" && Number(draft.count) > 1;
@@ -112,6 +125,7 @@ export const codeError = (draft: Draft): string | null =>
 /** Whether every box the code needs is filled in: the rest the API checks, and names the box it refuses. */
 export function isReady(draft: Draft): boolean {
   const named = draft.how === "typed" ? draft.code.trim() !== "" : draft.count.trim() !== "";
+  if (unreadLimits(draft).length > 0) return false;
   return named && codeError(draft) === null && draft.value.trim() !== "" && draft.covers.length > 0;
 }
 

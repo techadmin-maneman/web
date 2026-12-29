@@ -419,7 +419,7 @@ async function threePincodes(page: Page): Promise<void> {
     "GET /api/service-area": listed.read,
     "DELETE /api/pincodes/{pin}": listed.gone,
   });
-  await page.getByRole("button", { name: /^Gurgaon/ }).click();
+  await page.getByRole("tab", { name: /^Gurgaon/ }).click();
   for (const pincode of ["122001", "122018", "122019"]) {
     await page.getByRole("checkbox", { name: areas.served.chosen.one(pincode), exact: true }).check();
   }

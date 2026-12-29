@@ -10,7 +10,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { keepAddress } from "@maneman/ui/page-address";
 import { Panel } from "@maneman/ui/Panel";
 import { useRowSelection } from "@maneman/ui/useRowSelection";
-import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { TabList, TabPanel } from "@maneman/ui/Tabs";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -396,10 +396,11 @@ function Counted({
   readonly count: number | null;
 }) {
   return (
-    <>
+    // One run of words: a tab lays its parts side by side, which would drop the space before the count.
+    <span>
       {words(count)}
       <span className={styles.countRoom}>{needsAHand.views.room(count)}</span>
-    </>
+    </span>
   );
 }
 
@@ -416,29 +417,30 @@ export function TasksScreen() {
   const [view, setView] = useView(alerts, heading);
   const [filter, setFilter] = useState<TaskFilter>(() => filterOf(window.location.search, Object.keys(tasks.groups)));
   const views = needsAHand.views;
-  const tab = (name: View, words: ReactNode) => (
-    <TabButton
-      current={view === name}
-      onClick={() => {
-        setView(name);
-      }}
-    >
-      {words}
-    </TabButton>
-  );
+  const tabs: readonly (readonly [View, ReactNode])[] = [
+    ["tasks", <Counted key="tasks" words={views.tasks} count={open} />],
+    ["snoozed", <Counted key="snoozed" words={views.snoozed} count={snoozed} />],
+    ["done", views.done],
+    ...(alerts === 0 ? [] : [["alerts", views.alerts(alerts)] as const]),
+  ];
   return (
     <div className={styles.board}>
-      <Tabs label={views.label}>
-        {tab("tasks", <Counted words={views.tasks} count={open} />)}
-        {tab("snoozed", <Counted words={views.snoozed} count={snoozed} />)}
-        {tab("done", views.done)}
-        {alerts !== 0 && tab("alerts", views.alerts(alerts))}
-      </Tabs>
-      <div hidden={view !== "alerts"}>
+      <TabList name="tasks" label={views.label} tabs={tabs} value={view} onChange={setView} />
+      <TabPanel name="tasks" tab="alerts" hidden={view !== "alerts"}>
         <NeedsAHand onCount={counted} />
-      </div>
-      {view === "done" && <DoneTasks />}
-      <div className={styles.board} hidden={view === "alerts" || view === "done"}>
+      </TabPanel>
+      {view === "done" && (
+        <TabPanel name="tasks" tab="done">
+          <DoneTasks />
+        </TabPanel>
+      )}
+      {/* The tasks and those snoozed are one list, read once. */}
+      <TabPanel
+        name="tasks"
+        tab={view === "snoozed" ? "snoozed" : "tasks"}
+        className={styles.board}
+        hidden={view === "alerts" || view === "done"}
+      >
         <TaskQueue
           view={view}
           heading={heading}
@@ -448,7 +450,7 @@ export function TasksScreen() {
           filter={filter}
           onFilter={setFilter}
         />
-      </div>
+      </TabPanel>
     </div>
   );
 }

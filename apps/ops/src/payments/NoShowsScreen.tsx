@@ -296,6 +296,8 @@ function Case({ each, now, may, onDecided }: CaseProps) {
   const decide = async (choice: Choice) => {
     const answer = await paymentsApi.decideNoShow(each.id, choice, reason.trim());
     if (!answer.ok) return errorText(copy.errors, { code: answer.code });
+    // The question goes before its case, so the keyboard it hands back is the queue's to pass on.
+    setConfirming(false);
     onDecided();
     return null;
   };

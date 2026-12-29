@@ -70,8 +70,8 @@ test("releases a reward in one press, with no reason asked", async ({ page }) =>
   await grant.getByRole("button", { name: opsCopy.referrals.queue.release, exact: true }).click();
   expect((await sent).postDataJSON()).toEqual({ decision: "approve", reason: null });
   await expect(page.getByText(FIRST)).toBeHidden();
-  // The row is gone, so the keyboard goes to the queue's heading and not to the top of the page.
-  await expect(page.getByRole("heading", { name: opsCopy.referrals.queue.title })).toBeFocused();
+  // The row is gone, so the keyboard goes to the next one and not to the top of the page.
+  await expect(page.getByRole("listitem").filter({ hasText: "Ashish Gill" })).toBeFocused();
 });
 
 test("asks why before it refuses one, and will not send an empty reason", async ({ page }) => {

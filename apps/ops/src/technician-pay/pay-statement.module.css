@@ -11,7 +11,7 @@
   }
 }
 
-/* No grade, so not paid: in the warning's colour. */
+/* No grade, so not paid: in the error's colour. */
 .noGrade {
   color: var(--status-error);
 }

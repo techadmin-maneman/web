@@ -85,6 +85,24 @@ describe("the Usage page", () => {
     expect(page.querySelector("#usage-technicians")?.closest("section")?.textContent).toContain(copy.amount(90, "ml"));
   });
 
+  it.each([
+    { who: "a technician flagged", people: true, kits: true, title: "usage-technicians" },
+    { who: "a place alone", people: false, kits: true, title: "usage-places" },
+    { who: "nobody", people: false, kits: false, title: "usage-technicians" },
+  ])("goes from how many are flagged to the list that has them: $who", async ({ people, kits, title }) => {
+    answer = {
+      ...USAGE,
+      technicians: USAGE.technicians.map((row) => ({ ...row, flagged: people })),
+      places: USAGE.places.map((row) => ({ ...row, flagged: kits })),
+    };
+    await show();
+    const tile = [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(copy.flagged));
+    act(() => {
+      tile?.click();
+    });
+    expect(document.activeElement?.id).toBe(title);
+  });
+
   it("says when there is nothing to show", async () => {
     answer = { since: "2026-08-24", technicians: [], places: [] };
     await show();

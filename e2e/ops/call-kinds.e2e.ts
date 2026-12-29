@@ -318,7 +318,7 @@ test("says who was first in sight on a short phone, however far down the button 
   await expect(said).toBeInViewport({ ratio: 1 });
 
   await opened();
-  await button(page, copy.tabs.knows).click();
+  await page.getByRole("tab", { name: copy.tabs.knows }).click();
   await button(page, copy.told.person).click();
   const told = drawerOf(page, copy.told.about);
   await told.getByRole("checkbox").last().check();
@@ -479,7 +479,7 @@ test("can be read by anyone a tab at a time on a phone, its buttons clear of the
   await answer(page, { [KIND]: json({ kind: LONG_KIND }), [ITS_TRIES]: json(TRIES.none) });
   await page.goto(`${LIST}/${LONG_KIND.id}`);
   for (const tab of Object.values(copy.tabs)) {
-    await button(page, tab).click();
+    await page.getByRole("tab", { name: tab }).click();
     expect(await axeViolations(page), tab).toEqual([]);
     const foot = await button(page, copy.approve.button).boundingBox();
     const bar = await page.getByRole("navigation").last().boundingBox();
@@ -511,7 +511,7 @@ for (const size of [
     await page.goto(`${LIST}/${LONG_KIND.id}`);
     await expect(heading(page, LONG_KIND.name)).toBeVisible();
     for (const tab of size.width < 1280 ? Object.values(copy.tabs) : [""]) {
-      if (tab !== "") await button(page, tab).click();
+      if (tab !== "") await page.getByRole("tab", { name: tab }).click();
       await holds(page, size, `the page ${tab}`, SCREEN);
     }
     await button(page, copy.approve.button).click();

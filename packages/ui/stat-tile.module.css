@@ -188,6 +188,11 @@
     composes: held from "./pressed.module.css";
   }
 
+  .button {
+    text-align: start;
+    cursor: pointer;
+  }
+
   .link:focus-visible {
     --focus-ring: var(--no-ring);
 

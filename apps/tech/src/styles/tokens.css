@@ -27,6 +27,6 @@
 
   /* The shared parts' room, as the technician app draws them. */
   --day-column-hour: calc(var(--fs-16) * 3.25); /* Schedule's hours, as the prototype draws them */
-  /* A toast just over a job's action bar: 88 px and the home indicator, as the prototype sets it. */
-  --toast-lift: calc(var(--tech-primary) + var(--sp-24) + env(safe-area-inset-bottom));
+  /* A toast, clear of the tab bar and of a job's action bar. */
+  --toast-lift: calc(var(--tab-bar-height) + var(--sp-24) + env(safe-area-inset-bottom));
 }

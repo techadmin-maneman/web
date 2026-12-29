@@ -64,10 +64,10 @@ const viewRows = (rows: readonly Payment[]) => (
 /** What waits to be decided; `kind` begins each row's id. */
 const deciding = (kind: string, items: readonly Payment[] = PAYMENTS) => (
   <DecisionQueue titleId={`library-${kind}`} title={LISTS.decisions} items={items} rowKind={kind} empty={LISTS.decided}>
-    {(item) => (
+    {(item, decided) => (
       <section>
         <p>{item.client}</p>
-        <Button variant="primary" size="small">
+        <Button variant="primary" size="small" onClick={decided}>
           {LISTS.charge}
         </Button>
       </section>

@@ -104,9 +104,11 @@ export function Step({ lead, today, children }: { lead: Lead; today: string; chi
   const { last } = lead;
   return (
     <>
-      <Badge tone={STATE_TONES.lead[lead.step]}>{stepWords(lead)}</Badge>
-      {!lead.number_checked && <Badge tone={STATE_TONES.client.number_unchecked}>{copy.numberUnchecked}</Badge>}
-      {lead.same_as && <Badge tone={STATE_TONES.client.same_as}>{copy.sameAs}</Badge>}
+      <span className={styles.badges}>
+        <Badge tone={STATE_TONES.lead[lead.step]}>{stepWords(lead)}</Badge>
+        {!lead.number_checked && <Badge tone={STATE_TONES.client.number_unchecked}>{copy.numberUnchecked}</Badge>}
+        {lead.same_as && <Badge tone={STATE_TONES.client.same_as}>{copy.sameAs}</Badge>}
+      </span>
       {lead.step === "trying" && lead.tries > 0 && <CellDetail>{copy.tries(lead.tries)}</CellDetail>}
       <CellDetail once={LAST}>
         {last === null ? copy.never : dotted(lastWords(last), lastTold(last.at, today))}

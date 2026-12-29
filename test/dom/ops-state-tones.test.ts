@@ -23,6 +23,7 @@ const BY_COLOUR = {
   ],
   attention: [
     ...["due.today", "due.open", "visit.closing", "visit.move_asked", "stage.lead", "lead.new", "lead.trying"],
+    ...["lead.not_contacted", "order.waits"],
     ...["client.number_unchecked", "client.same_as", "client.no_consent", "payment.authorized", "payment.owed"],
     ...["payment.upi_due", "refund.created", "link.making", "link.open", "books.customer", "books.vendor"],
     ...["books.by_hand", "stock.low", "lot.soon", "order.drafted", "order.approved", "order.sent"],

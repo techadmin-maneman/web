@@ -31,5 +31,5 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  padding-bottom: calc(var(--sp-64) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
 }

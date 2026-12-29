@@ -4,7 +4,7 @@
 // draws them; on Stock, its views are tabs.
 
 import { Link } from "@maneman/ui/router";
-import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
+import { Tabs, TAB, TabCount } from "@maneman/ui/Tabs";
 import { useLoad } from "@maneman/ui/useLoad";
 import { STOCK_VIEW_NAMES } from "../content.ts";
 import { useMayCall, type OpsCall } from "../lib/access.ts";
@@ -91,7 +91,7 @@ export function navLines(
 function ToSendCount() {
   const [loaded] = useLoad(stockApi.toSend);
   const count = loaded.state === "loaded" ? loaded.value.moves.filter(waits).length : 0;
-  return count > 0 && <span className={TAB_COUNT}>{count}</span>;
+  return <TabCount count={count > 0 ? count : null} waits />;
 }
 
 /** Stock's views, a tab each in Inventory's row in Stock's place, as the person may open them. */

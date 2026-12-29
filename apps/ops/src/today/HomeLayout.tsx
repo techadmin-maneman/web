@@ -112,6 +112,7 @@ export function AsideList(props: {
               lead={row.lead}
               title={row.title}
               meta={row.meta}
+              metaWraps
               to={row.to}
               end={row.state === undefined ? undefined : <Badge tone={row.state.tone}>{row.state.words}</Badge>}
             />

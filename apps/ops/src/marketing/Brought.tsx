@@ -13,7 +13,7 @@ import { Popover } from "@maneman/ui/Popover";
 import { Segmented } from "@maneman/ui/Segmented";
 import { Switch } from "@maneman/ui/Switch";
 import { CellDetail, FIGURE, RowHead, SortButton, Table, TableScroll } from "@maneman/ui/Table";
-import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { TabList, TabPanel } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Button } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
@@ -351,6 +351,8 @@ function Cards({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeop
   return <ul className={s.cards}>{[...top, ...(subtotal === null ? [] : [subtotal]), ...rest, total].map(card)}</ul>;
 }
 
+const VIEWS = VIEW_IDS.map((id) => [id, copy.brought.viewNames[id]] as const);
+
 export function Brought(props: { rows: Rows; then: string | null; note?: ReactNode; onPeople: OnPeople }) {
   const { rows, then, note, onPeople } = props;
   const b = useBrought(rows.money);
@@ -358,33 +360,36 @@ export function Brought(props: { rows: Rows; then: string | null; note?: ReactNo
   const shown = { ...b, compare: b.compare && then !== null };
   return (
     <Panel titleId="brought" title={copy.brought.title}>
-      <Tabs label={copy.brought.views} className={s.tabs}>
-        {VIEW_IDS.map((id) => (
-          <TabButton
-            key={id}
-            current={id === b.view}
-            onClick={() => {
-              b.setView(id);
-            }}
-          >
-            {copy.brought.viewNames[id]}
-          </TabButton>
-        ))}
-      </Tabs>
-      <div className={s.tools}>
-        <Segmented label={copy.brought.rows} options={LEVELS} value={b.level} onChange={b.setLevel} />
-        {shown.compare && then !== null && <p className={typeLook("secondary", s.under)}>{copy.brought.under(then)}</p>}
-        <span className={s.end}>
-          <ColumnsPanel b={b} then={then} />
-        </span>
-        {phone && b.level !== "open" && (
-          <div className={s.sortLine}>
-            <PhoneSort b={b} />
-          </div>
+      <TabList
+        name="brought"
+        label={copy.brought.views}
+        className={s.tabs}
+        tabs={VIEWS}
+        value={b.view}
+        onChange={b.setView}
+      />
+      <TabPanel name="brought" tab={b.view}>
+        <div className={s.tools}>
+          <Segmented label={copy.brought.rows} options={LEVELS} value={b.level} onChange={b.setLevel} />
+          {shown.compare && then !== null && (
+            <p className={typeLook("secondary", s.under)}>{copy.brought.under(then)}</p>
+          )}
+          <span className={s.end}>
+            <ColumnsPanel b={b} then={then} />
+          </span>
+          {phone && b.level !== "open" && (
+            <div className={s.sortLine}>
+              <PhoneSort b={b} />
+            </div>
+          )}
+        </div>
+        {note}
+        {phone ? (
+          <Cards b={shown} rows={rows} onPeople={onPeople} />
+        ) : (
+          <Grid b={shown} rows={rows} onPeople={onPeople} />
         )}
-      </div>
-      {note}
-      {phone ? <Cards b={shown} rows={rows} onPeople={onPeople} /> : <Grid b={shown} rows={rows} onPeople={onPeople} />}
+      </TabPanel>
     </Panel>
   );
 }

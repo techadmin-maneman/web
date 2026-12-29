@@ -175,6 +175,22 @@ describe("the Quality page", () => {
     expect(view(copy.risk)?.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("opens the recalls from their figure alone, the keyboard on the list's title, and again while it is shown", async () => {
+    await show();
+    const tiles = [...page.querySelectorAll("button")].filter((each) =>
+      each.textContent.includes(copy.figures.recalls),
+    );
+    expect(tiles).toHaveLength(1);
+    for (const press of ["first", "again"]) {
+      act(() => {
+        tiles[0]?.focus();
+        tiles[0]?.click();
+      });
+      expect(view(copy.recalls)?.getAttribute("aria-checked"), press).toBe("true");
+      expect(document.activeElement?.id, press).toBe("quality-recalls");
+    }
+  });
+
   it("opens a recall to where its stock is and who wears it, and closes it", async () => {
     await show();
     await press(view(copy.recalls));

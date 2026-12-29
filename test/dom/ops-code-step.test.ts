@@ -5,8 +5,10 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { DiscountCode } from "../../apps/ops/src/api.ts";
+import { WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { CodeRecord } from "../../apps/ops/src/discount-codes/CodeRecord.tsx";
+import { discountCodesApi } from "../../apps/ops/src/discount-codes/discount-codes-api.ts";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -21,7 +23,7 @@ const CODE = {
   deletable: true,
 } as unknown as DiscountCode;
 
-it("opens its terms in a step named for them, and Back shows the record", () => {
+it("opens its terms in a step named for them, Back shows the record, and a cap that is no figure is not sent", () => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const part = () => document.querySelector("[data-drawer-part]:not([hidden])");
@@ -40,11 +42,24 @@ it("opens its terms in a step named for them, and Back shows the record", () => 
   press(copy.change);
   expect(part()?.querySelector("h2")?.textContent).toBe(copy.changeTitle(CODE.code));
   expect(document.querySelector("[data-drawer-part][hidden]")?.textContent).toContain("10%");
-  // A cap that is no number would be sent as none, a code with no limit: a number box can hold no such thing.
-  const label = [...(part()?.querySelectorAll("label") ?? [])].find((each) => each.textContent === copy.cap);
-  expect(document.getElementById(label?.htmlFor ?? "")?.getAttribute("type")).toBe("number");
   press(DISMISS.back);
   expect(part()?.querySelector("h2")?.textContent).toBe(CODE.code);
+
+  press(copy.change);
+  // A cap that is no figure is said to be none, and nothing is sent: it would go as no cap at all.
+  const label = [...(part()?.querySelectorAll("label") ?? [])].find((each) => each.textContent === copy.cap);
+  const cap = document.getElementById(label?.htmlFor ?? "");
+  const sends = vi.spyOn(discountCodesApi, "changeDiscountCode").mockReturnValue(new Promise(() => undefined));
+  const type = (words: string) => {
+    act(() => {
+      Reflect.set(HTMLInputElement.prototype, "value", words, cap);
+      cap?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  type("5oo");
+  press(copy.save);
+  expect(part()?.textContent).toContain(WHOLE_NUMBER);
+  expect(sends).not.toHaveBeenCalled();
   act(() => {
     root.unmount();
   });

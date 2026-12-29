@@ -15,7 +15,7 @@ import { createContext, Fragment, useContext, useState } from "react";
 import { quantity } from "@maneman/web-kit/figures";
 import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { TabList } from "@maneman/ui/Tabs";
 import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { areas } from "../content/areas.ts";
 import { FILE_UNREAD } from "../content/common.ts";
@@ -360,6 +360,9 @@ export function UploadFile({
   );
 }
 
+/** Ties each city's tab to its pincodes. */
+export const CITY_TABS = "cities";
+
 /** A city at a time: its tab says how many of its pincodes are served. */
 export function CityTabs({
   pincodes,
@@ -370,25 +373,12 @@ export function CityTabs({
   city: string;
   onCity: (city: string) => void;
 }) {
-  const cityTabs = [...new Set(pincodes.map((each) => each.city))];
+  const tabs = [...new Set(pincodes.map((each) => each.city))].map((each) => {
+    const all = pincodes.filter((one) => one.city === each);
+    return [each, copy.city(each, all.filter((one) => one.served).length, all.length)] as const;
+  });
   return (
-    <Tabs className={styles.cities} label={copy.title}>
-      {cityTabs.map((each) => {
-        const all = pincodes.filter((one) => one.city === each);
-        const served = all.filter((one) => one.served).length;
-        return (
-          <TabButton
-            key={each}
-            current={each === city}
-            onClick={() => {
-              onCity(each);
-            }}
-          >
-            {copy.city(each, served, all.length)}
-          </TabButton>
-        );
-      })}
-    </Tabs>
+    <TabList name={CITY_TABS} className={styles.cities} label={copy.title} tabs={tabs} value={city} onChange={onCity} />
   );
 }
 

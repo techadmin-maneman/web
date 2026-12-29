@@ -184,6 +184,27 @@ test("names each page in the browser’s title, and takes focus to its heading",
   }
 });
 
+// Out of sight until the keyboard is on it, first on the screen: back from the title, past what stands before it.
+test("lets a keyboard skip to the page's content, before anything else on the screen", async ({ page }) => {
+  await home(page);
+  const skip = page.getByRole("link", { name: appCopy.shell.skip });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeFocused();
+  await expect(skip).not.toBeInViewport();
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("a[href]")?.focus();
+  });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  const { pathname } = new URL(page.url());
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest("main") !== null)).toBe(true);
+  // Back is not used up by it.
+  expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(pathname);
+});
+
 test("opens Home, not a blank page, at a path every JavaScript object answers to", async ({ page }) => {
   await home(page);
   await page.goto("/constructor");

@@ -230,6 +230,8 @@ export const empty = {
 export const shell = {
   /** The tab bar, as a screen reader names it. */
   tabsLabel: "Main",
+  /** The first thing a keyboard reaches. */
+  skip: "Skip to content",
   /** The bell, read out with how many alerts are new. */
   alerts: (unread: number) => keptWhole(unread > 0 ? `Notifications, ${String(unread)} unread` : "Notifications"),
 } as const;

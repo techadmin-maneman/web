@@ -7,6 +7,7 @@ import { DatePicker } from "@maneman/ui/DatePicker";
 import { Checkbox, ChoiceGroup, Field, NumberInput, Select, TextInput } from "@maneman/ui/Field";
 import { useId, useState } from "react";
 import { CODE_LENGTH } from "@rules/policy/discount-codes.ts";
+import { WHOLE_NUMBER } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
 import {
   checkLines,
@@ -18,8 +19,10 @@ import {
   isReady,
   requestOf,
   termsOf,
+  unreadLimits,
   type Covered,
   type Draft,
+  type Limit,
 } from "./discount-draft.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
@@ -32,6 +35,9 @@ const copy = settings.discountCodes;
 
 /** A change to some of the draft's boxes. */
 type Edit = (change: Partial<Draft>) => void;
+
+/** Why a limit's box is wrong as it stands: left as it is, the code would have no such limit. */
+const wordsOf = (limit: Limit, draft: Draft) => (unreadLimits(draft).includes(limit) ? WHOLE_NUMBER : null);
 
 /** One code ops type, or how many are generated: each way with its box, both in view, the one typed in chosen. */
 function WhatIsMade({ draft, most, edit }: { draft: Draft; most: number; edit: Edit }) {
@@ -135,13 +141,15 @@ function WhatItTakesOff({ draft, edit }: { draft: Draft; edit: Edit }) {
         label={copy.cap}
         className={form.field}
         box="cap"
+        error={wordsOf("cap", draft)}
         hint={draft.kind === "percent" ? undefined : copy.capOnlyPercent}
       >
         {(control) => (
           <NumberInput
             {...control}
+            type="text"
+            inputMode="decimal"
             width="amount"
-            min={1}
             // A cap limits a percentage; an amount off is its own limit, so the box is in view but cannot be filled.
             disabled={draft.kind !== "percent"}
             value={draft.cap}
@@ -200,13 +208,15 @@ function Limits({ draft, today, edit }: { draft: Draft; today: string; edit: Edi
           label={copy.maxUses}
           className={form.field}
           box="max_uses"
+          error={wordsOf("max_uses", draft)}
           hint={isBatch(draft) ? copy.maxUsesBatch : undefined}
         >
           {(control) => (
             <NumberInput
               {...control}
+              type="text"
+              inputMode="numeric"
               width="figure"
-              min={1}
               // A generated code is single-use, so the box is in view but cannot be filled for a batch.
               disabled={isBatch(draft)}
               value={isBatch(draft) ? "" : draft.maxUses}
@@ -253,6 +263,7 @@ export function ChangeCodeForm({
       words={{ add: copy.save }}
       errors={copy.errors}
       boxes={["kind", "value", "cap", "covers", "expires_on", "max_uses"]}
+      missing={unreadLimits(draft)}
       send={() => discountCodesApi.changeDiscountCode(code.id, termsOf(draft))}
       onAdded={onChanged}
       onCancel={onClose}
@@ -294,6 +305,7 @@ export function DiscountCodeForm({
         words={{ add: copy.makeButton }}
         errors={copy.errors}
         boxes={["code", "count", "kind", "value", "cap", "covers", "expires_on", "max_uses"]}
+        missing={unreadLimits(draft)}
         send={() => discountCodesApi.makeDiscountCodes(requestOf(draft))}
         onAdded={(body) => {
           setDraft(EMPTY);

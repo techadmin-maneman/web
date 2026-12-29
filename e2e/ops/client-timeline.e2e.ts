@@ -293,21 +293,33 @@ test("shows a call without what was said to someone who may not read their chats
   expect(asked.filter((path) => path.endsWith("/transcript"))).toEqual([]);
 });
 
-for (const { who, width, over } of [
-  { who: "client", width: 1280, over: {} },
-  { who: "lead", width: 1024, over: { [READ_RECORD]: json(NEW_RECORD) } },
-])
-  test(`keeps a ${who}'s tabs to one line in a window ${String(width)} wide, its scroll bar beside them`, async ({
-    page,
-  }) => {
-    // The browser here draws no scroll bar, so the window is narrower by one.
-    await page.setViewportSize({ width: width - 15, height: 800 });
-    await openStory(page, over);
-    const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
-    await expect(tabs.first()).toBeVisible();
-    const tops = await tabs.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(1);
-  });
+test("holds a client's tabs whole at 1440, and scrolls them inside their row where they do not fit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await openStory(page);
+  const tabs = page.getByRole("navigation", { name: CLIENT.name });
+  /** How far the row's tabs run past it, and whether the current one is whole inside it. */
+  const read = () =>
+    tabs.evaluate((nav) => {
+      const row = nav.firstElementChild ?? nav;
+      const shown = row.getBoundingClientRect();
+      const current = nav.querySelector("[aria-current]")?.getBoundingClientRect() ?? shown;
+      return {
+        past: row.scrollWidth - row.clientWidth,
+        inView: current.left >= shown.left - 1 && current.right <= shown.right + 1,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+  await expect(tabs).toBeVisible();
+  expect(await read()).toEqual({ past: 0, inView: true, page: 0 });
+  await tabs.getByRole("link").last().click();
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(read, `at ${String(width)} px`).toMatchObject({ inView: true, page: 0 });
+  }
+  expect((await read()).past).toBeGreaterThan(0);
+});
 
 test("narrows to one kind, offering only the kinds there are, on one row", async ({ page }) => {
   await openStory(page);

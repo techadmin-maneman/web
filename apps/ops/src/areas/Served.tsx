@@ -29,7 +29,8 @@ import { CityTools } from "./Reach.tsx";
 import { serviceAreaCsv } from "./csv.ts";
 import { AREA_NAME } from "./rules.ts";
 import { changesIn, chosenServed, badNeighbourhoods, rowSince, servesLater, type Row } from "./served-draft.ts";
-import { ActiveClients, CityTabs, PincodeRow, SaveNotes } from "./ServedParts.tsx";
+import { ActiveClients, CITY_TABS, CityTabs, PincodeRow, SaveNotes } from "./ServedParts.tsx";
+import { TabPanel } from "@maneman/ui/Tabs";
 import { AskingCheck, ChosenPincodes, CHOSEN_LINE } from "./Chosen.tsx";
 import { afterTold, CitiesWaiting } from "./cities-waiting.ts";
 import { OffCities } from "./off-cities.tsx";
@@ -296,13 +297,15 @@ function Area({ pincodes, setPincodes, cities }: AreaProps) {
         />
         <AskingCheck saves={saves} />
         <SaveNotes went={saves.went} onLaunch={(changes, reason) => void saves.send(changes, null, reason)} />
-        <PincodeTable
-          view={view}
-          chosen={mayChange ? chosen : null}
-          onChosen={setChosen}
-          onSave={saveRow}
-          onGone={onGone}
-        />
+        <TabPanel name={CITY_TABS} tab={city}>
+          <PincodeTable
+            view={view}
+            chosen={mayChange ? chosen : null}
+            onChosen={setChosen}
+            onSave={saveRow}
+            onGone={onGone}
+          />
+        </TabPanel>
       </Panel>
       {mayChange && <FromFile pincodes={pincodes} uploads={uploads} onAdded={addRows} saves={saves} />}
       <Beneath city={city} cities={cities} onChoose={choosingIn(setChosen)} onAdded={addRows} />

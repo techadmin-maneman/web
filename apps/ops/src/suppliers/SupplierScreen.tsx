@@ -13,7 +13,7 @@ import { PageTitle } from "@maneman/ui/PageHeader";
 import { Panel } from "@maneman/ui/Panel";
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
+import { Tabs, TAB, TabCount } from "@maneman/ui/Tabs";
 import { Toast } from "@maneman/ui/Toast";
 import { failedRequestId, useLoad, type Loaded } from "@maneman/ui/useLoad";
 import type { Success } from "@maneman/web-kit/api";
@@ -227,7 +227,7 @@ function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageP
             {tabs.map((each) => (
               <OpsLink key={each} className={TAB} to={supplierPath(supplier.id, each)} current={each === shown}>
                 {copy.tabs[each]}
-                {counts[each] !== undefined && <span className={TAB_COUNT}>{counts[each]}</span>}
+                <TabCount count={counts[each] ?? null} />
               </OpsLink>
             ))}
           </Tabs>

@@ -236,16 +236,17 @@
     --nav-divider: var(--nav-rule);
     --nav-urgent-ground: var(--error-on-ink);
     --nav-urgent-text: var(--ink);
-    /* The tab bar's mark on its current tab (./TabBar.tsx): none, unless the app draws one; how far in from the tab's
-       sides it is drawn, and how wide the tabs may be. Its counts in the label's tone on the bar's ground, unless the
-       app boxes them; the side navigation's in the same tone, which a box's figures may leave (--tab-count-text). */
-    --tab-mark: transparent;
-    --tab-mark-inset: var(--sp-16);
-    --tab-bar-max: none;
+    /* Folded, that count is a dot straight on the ink: 3:1 on it, and on the current entry (WCAG 1.4.11). */
+    --nav-dot: var(--error-on-ink);
     --nav-count-ground: var(--nav-ground);
     --nav-count-text: var(--nav-label);
-    --nav-count-weight: var(--weight-regular);
-    --tab-count-text: var(--nav-count-text);
+    /* The bar at a phone's foot (./TabBar.tsx): how tall it is above the home indicator, its hairline within it, which
+       what stands clear of it reads; and how wide its tabs may be. */
+    --tab-bar-height: calc(var(--sp-40) * 2);
+    --tab-bar-max: none;
+    /* Between a row's tabs (./Tabs.tsx), which a page beside a column may close up; and a count's room, two figures. */
+    --tabs-gap: var(--sp-24);
+    --tab-count-room: calc(var(--type-secondary-size) * 1.2);
     /* A block standing for what is still loading (./States.tsx). */
     --loading-ground: var(--ui-shade);
     /* The tick or cross before a line beside its own row (./InlineMessage.tsx): none in a column with no room for it. */
@@ -458,9 +459,10 @@
 
   /*
    * A heading takes focus as its screen opens, so a screen reader starts there;
-   * it is not a control, and has no ring. A panel that takes focus keeps its ring.
+   * it is not a control, and has no ring; nor has the page's content, passed to by the skip link. A panel that takes
+   * focus keeps its ring.
    */
-  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible {
+  :is(h1, h2, h3, h4, h5, h6, main)[tabindex="-1"]:focus-visible {
     --focus-ring: var(--no-ring);
 
     outline: none;
