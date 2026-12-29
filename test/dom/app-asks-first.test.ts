@@ -395,6 +395,21 @@ describe("a change of number withdrawn", () => {
     expect(button(SAID.undo)).toBeUndefined();
   });
 
+  it("asked first, closes its question once a newer change stands in its place", async () => {
+    const card = (request_id: string) =>
+      createElement(NumberChangeCard, {
+        change: { ...NOW, request_id, asked_here: false } as never,
+        decided: null,
+        onChanged: vi.fn(),
+      });
+    await draw(card(CHANGE));
+    await press(copy.withdraw);
+    expect(question()).toBeDefined();
+    await draw(card("c4000000-0000-4000-8000-000000000099"));
+    expect(question()).toBeUndefined();
+    expect(sent).toEqual([]);
+  });
+
   it("asked first, closes its question where ops decided it meanwhile", async () => {
     const onChanged = vi.fn();
     const change = { ...NOW, asked_here: false } as never;

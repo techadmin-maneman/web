@@ -326,7 +326,15 @@ export function NumberChangeCard({
     });
 
   const withdrawal = change !== null && (
-    <Withdrawal change={change} busy={busy} checking={proving.checking} once={once} onChanged={onChanged} />
+    // Another change is another question: Yes to the last one is no answer to it.
+    <Withdrawal
+      key={change.request_id}
+      change={change}
+      busy={busy}
+      checking={proving.checking}
+      once={once}
+      onChanged={onChanged}
+    />
   );
 
   return (
