@@ -322,10 +322,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("ComparePair", [
     [STATES.rest, () => pair(false)],
-    ...named(
-      "Opens",
-      focused(() => pair(true)),
-    ),
+    ...named("Opens", [...focused(() => pair(true)), pressed(() => pair(true))]),
     [
       "One picture deleted",
       () =>

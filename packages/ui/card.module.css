@@ -57,6 +57,10 @@
     outline-offset: var(--focus-inset);
   }
 
+  .opens {
+    composes: held from "./pressed.module.css";
+  }
+
   .opens:active {
     background: var(--ui-pressed);
   }
