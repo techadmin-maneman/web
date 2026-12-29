@@ -1,4 +1,4 @@
-/* A short list in its order (./NumberedSteps.tsx): each line beside its number. */
+/* A short list (./NumberedSteps.tsx): each line beside its number, its dot or its tick. */
 
 @layer base, ui;
 
@@ -6,22 +6,71 @@
   .steps {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-12);
-    margin: var(--sp-16) 0 0;
+    gap: var(--sp-16);
+    margin: 0;
     padding: 0;
+    color: inherit;
     list-style: none;
   }
 
   .step {
+    --local-first-line: 1lh;
+
     display: flex;
-    gap: var(--sp-16);
+    gap: calc(var(--sp-12) + var(--sp-2));
   }
 
-  .number {
+  .titled {
+    --local-first-line: calc(var(--type-body-size) * var(--type-body-line));
+  }
+
+  /* As tall as the first line, the mark at its middle, at any text size. */
+  .mark {
+    display: flex;
     flex-shrink: 0;
-    width: calc(var(--fs-16) * 1);
+    align-items: center;
+    height: var(--local-first-line);
+  }
+
+  .disc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--sp-24);
+    height: var(--sp-24);
+    border-radius: 50%;
+    background: var(--ui-tint);
+    color: var(--ui-title);
     font-variant-numeric: lining-nums tabular-nums;
-    font-weight: var(--weight-semibold);
-    color: var(--steps-number);
+  }
+
+  .dot {
+    width: calc(var(--sp-4) + var(--sp-2));
+    height: calc(var(--sp-4) + var(--sp-2));
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .words {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .title,
+  .text {
+    margin: 0;
+  }
+
+  .title {
+    font-weight: var(--weight-medium);
+  }
+
+  .titled .text {
+    color: var(--ui-text-muted);
+  }
+
+  .picture {
+    margin-top: var(--sp-8);
   }
 }

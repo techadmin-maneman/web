@@ -1,8 +1,8 @@
 /*
- * A before and an after (./Compare.tsx): the stage on the frame's ink, the before layer clipped at the divider, a gilt
- * line, and the handle on it, which takes the range's focus ring, in the roles an app's look may set (./base.css). A
- * surface sets the stage's size and the handle's. --at-n is the divider's place as a bare number, for a label to fade
- * by as its picture narrows.
+ * A before and an after (./Compare.tsx): the stage on the frame's ink, the before layer clipped at the divider, a line,
+ * and the handle on it, which takes the range's focus ring, in the roles an app's look may set (./base.css). A surface
+ * sets the stage's size and the handle's. --at-n is the divider's place as a bare number, for a label to fade by as its
+ * picture narrows.
  */
 
 @layer base, ui;
@@ -11,18 +11,39 @@
   .stage {
     --at: 50%;
     --at-n: 50;
-    --compare-handle: var(--btn-md);
+    --compare-handle: var(--tap);
 
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-card);
     background: var(--compare-ground);
-    touch-action: none;
+    /* A finger that goes up or down scrolls the page, and two zoom it. */
+    touch-action: pan-y pinch-zoom;
     user-select: none;
+    -webkit-touch-callout: none;
+    cursor: ew-resize;
+  }
+
+  /* The stage alone is pressed: a mouse would drag a picture off it, and a held finger open the phone's menu. */
+  .stage > * {
+    pointer-events: none;
   }
 
   .before {
     clip-path: inset(0 calc(100% - var(--at)) 0 0);
+  }
+
+  /* Where a side did not come its words keep to its own half, clear of the handle in the middle. */
+  .stage [data-lost] {
+    left: 50%;
+    padding-left: calc(var(--compare-handle) / 2 + var(--sp-8));
+  }
+
+  .stage .before [data-lost] {
+    right: 50%;
+    left: 0;
+    padding-right: calc(var(--compare-handle) / 2 + var(--sp-8));
+    padding-left: var(--sp-8);
   }
 
   .divider {
@@ -30,10 +51,9 @@
     top: 0;
     bottom: 0;
     left: var(--at);
-    width: var(--hairline);
+    width: var(--compare-line-width);
     background: var(--compare-line);
     transform: translateX(-50%);
-    pointer-events: none;
   }
 
   .handle {
@@ -43,19 +63,40 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--sp-4);
     width: var(--compare-handle);
     height: var(--compare-handle);
     border: var(--hairline) solid var(--compare-knob-edge);
     border-radius: 50%;
     background: var(--compare-knob);
     color: var(--compare-knob-text);
+    box-shadow: var(--compare-knob-shadow);
     transform: translate(-50%, -50%);
-    pointer-events: none;
+    transition: scale var(--duration-quick) var(--ease-house);
   }
 
-  /* The range covers the stage, unseen; its focus ring is drawn on the handle. */
-  .stage:has(input:focus-visible) .handle {
+  /* 44 px, and 52 while it is held. */
+  .stage[data-held] .handle {
+    scale: calc(52 / 44);
+  }
+
+  .range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    appearance: none;
+  }
+
+  .range:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  /* The range's focus ring is drawn on the handle, and after a press not until a key is. */
+  .stage:not([data-pressed]):has(input:focus-visible) .handle {
     outline: var(--focus-width) solid var(--focus-over-photo);
     outline-offset: var(--focus-offset);
   }

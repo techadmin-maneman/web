@@ -56,6 +56,11 @@ export const LISTS = {
   },
   steps: ["Leave it to air for 10 minutes.", "Peel the tape from the front."],
   points: ["Adhesive packed", "Bring an old photo"],
+  titled: [
+    { title: "Clean", text: "Wash the base in cold water." },
+    { title: "Dry", text: "Leave it on its stand overnight." },
+  ],
+  stand: "The hair patch on its stand",
   decisions: "To decide",
   decision: "No-show, Tue 22 Dec, 9:00 am",
   kind: "no-show",
@@ -136,6 +141,7 @@ export const PICTURES = {
   aside: keptWhole("Tue 22 Dec"),
   noPhoto: "Photo deleted",
   noLook: "Look deleted",
+  noLoad: "The photo didn’t come.",
   at: (at: number) => `${String(at)}% before, ${String(100 - at)}% after`,
   camera: {
     title: "Top of the head",

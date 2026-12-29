@@ -10,8 +10,6 @@
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { TileLink } from "@maneman/ui/Tile";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -103,52 +101,42 @@ function byMonth(rows: readonly PaymentsRow[]): [string, PaymentsRow[]][] {
 function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
   const copy = payments.owed;
   const advance = owed.purpose === "advance";
-  const body = (
-    <>
-      <span className={styles.entryText}>
-        <span className={typeLook("body", styles.what)}>
-          {advance ? home.owed.advanceFor(owed.product) : owed.product}
-        </span>
-        <span className={typeLook("secondary", styles.meta)}>
-          {(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}
-        </span>
-        {owed.url === null ? (
-          <span className={typeLook("secondary", styles.status)}>{copy.onItsWay}</span>
-        ) : (
-          <span className={textLinkLook({ className: typeLook("secondary", styles.payNow) })}>{copy.pay}</span>
-        )}
-      </span>
-      <span className={styles.money}>
-        <span className={typeLook("body", styles.amount)}>{rupees(owed.amount)}</span>
-        {!advance && <span className={typeLook("secondary", styles.meta)}>{includingGst}</span>}
-      </span>
-    </>
-  );
   return (
-    <li>
-      {owed.url === null ? (
-        <div className={styles.entry}>{body}</div>
-      ) : (
-        <TileLink className={styles.entry} href={owed.url} newTab>
-          {body}
-          <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
-        </TileLink>
-      )}
-    </li>
+    <ListRow
+      title={<span className={styles.what}>{advance ? home.owed.advanceFor(owed.product) : owed.product}</span>}
+      wrap
+      meta={
+        <>
+          <span className={styles.line}>{(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}</span>
+          <span className={owed.url === null ? styles.how : textLinkLook({ className: styles.how })}>
+            {owed.url === null ? copy.onItsWay : copy.pay}
+          </span>
+        </>
+      }
+      metaWraps
+      end={
+        <span className={styles.figure}>
+          <span className={styles.owedAmount}>{rupees(owed.amount)}</span>
+          {!advance && <span className={typeLook("secondary")}>{includingGst}</span>}
+        </span>
+      }
+      endTone="plain"
+      href={owed.url ?? undefined}
+    />
   );
 }
 
 function Owed({ owed, thisYear }: { owed: readonly OwedPayment[]; thisYear: number }) {
   return (
-    <section aria-labelledby="owed">
-      <h2 className={typeLook("secondary", classes(strong, styles.owedLabel))} id="owed">
+    <section className={styles.owed} aria-labelledby="owed">
+      <h2 className={typeLook("secondary", classes(strong, styles.month))} id="owed">
         {payments.owed.label}
       </h2>
-      <ul className={styles.list}>
+      <ListRows>
         {owed.map((each) => (
           <OwedRow key={`${each.visit_id} ${each.product}`} owed={each} thisYear={thisYear} />
         ))}
-      </ul>
+      </ListRows>
     </section>
   );
 }

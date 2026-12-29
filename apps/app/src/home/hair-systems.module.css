@@ -25,6 +25,11 @@
   border: var(--hairline) solid var(--ui-line);
 }
 
+/* As far from the lines above and beneath as from each other. */
+.points {
+  margin-block: var(--sp-8);
+}
+
 .head {
   display: flex;
   align-items: center;

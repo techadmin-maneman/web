@@ -283,7 +283,7 @@ function WhatToExpect({ label, steps }: { label: string; steps: readonly string[
       <h2 className={typeLook("card", styles.label)} id="expect">
         {label}
       </h2>
-      <NumberedSteps steps={steps} />
+      <NumberedSteps className={styles.steps} steps={steps} />
     </section>
   );
 }

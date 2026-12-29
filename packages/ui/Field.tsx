@@ -132,18 +132,6 @@ export function FileInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "ty
   return <input {...props} type="file" />;
 }
 
-/**
- * A value along a scale, as how much of a photograph to show. `over` lays it unseen across what it moves, as the
- * site's before-and-after draws its own handle, so a drag anywhere on the picture moves it.
- */
-export function RangeInput({
-  over = false,
-  className,
-  ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { readonly over?: boolean }) {
-  return <input {...rest} type="range" className={classes(over ? styles.rangeOver : styles.range, className)} />;
-}
-
 /** A choice: its value, its name alone, and the heading it sits under, where it is one of a group. */
 export type Choice = readonly [value: string, name: string, group?: string];
 

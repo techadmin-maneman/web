@@ -10,6 +10,8 @@ import { Compare, COMPARE_BEFORE } from "@maneman/ui/Compare";
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
 import { ARRIVE } from "@maneman/ui/motion";
+import { Photo } from "@maneman/ui/Photo";
+import { PhotoLabel } from "@maneman/ui/PhotoLabel";
 import { fullDate } from "@maneman/web-kit/dates";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useEffect, useState } from "react";
@@ -18,7 +20,7 @@ import { photos, VISIT_TYPES } from "../content.ts";
 import { usage } from "../lib/usage.ts";
 import { ANGLES, shownPhase } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./compare.module.css";
 
 type Visit = PhotoTimeline["visits"][number];
@@ -57,13 +59,20 @@ function Sides(props: { from: Visit; to: Visit; angle: Angle; className?: string
     return (
       <div className={which}>
         {link !== undefined && (
-          <img
+          <Photo
+            key={visit.visit_id}
             src={link.url}
+            read={link}
             alt={photos.alt(photos.angles[angle], shownPhase(visit.photos), date)}
-            onError={props.onFailed}
+            shape="own"
+            corner="none"
+            failedWords={photos.largeFailed}
+            onFailed={props.onFailed}
           />
         )}
-        <span className={typeLook("caption", classes(strong, styles.date))}>{tagOf(visit)}</span>
+        <PhotoLabel at={which === styles.later ? "end" : "start"} foot>
+          {tagOf(visit)}
+        </PhotoLabel>
       </div>
     );
   };
@@ -156,8 +165,20 @@ function Both(props: { visits: readonly Visit[]; earliest: Visit; latest: Visit;
         // What the number means: how much of each visit is showing, and which is which.
         valueText={(at) => photos.dividerAt(at, fullDate(from.date), fullDate(to.date))}
       >
-        {leaving !== null && <Sides from={from} to={to} angle={leaving} onFailed={relink.failed} />}
-        <Sides key={angle} from={from} to={to} angle={angle} className={ARRIVE} onFailed={relink.failed} />
+        {/* One list by angle, so the one leaving is the same photographs, and never waits afresh as it goes. */}
+        {[leaving, angle].map(
+          (each) =>
+            each !== null && (
+              <Sides
+                key={each}
+                from={from}
+                to={to}
+                angle={each}
+                className={each === angle ? ARRIVE : ""}
+                onFailed={relink.failed}
+              />
+            ),
+        )}
       </Compare>
       <div className={styles.angles} role="group" aria-label={photos.angle}>
         {ANGLES.map((each) => (
