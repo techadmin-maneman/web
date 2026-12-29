@@ -66,6 +66,7 @@ test("marks them lost without a contact, the page then says why, and reopens the
   await form.getByLabel(copy.lost.reason).selectOption("price");
   await form.getByLabel(copy.lost.objection).fill("Waiting for my bonus in March");
   await form.getByLabel(copy.lost.again).fill("2027-03-15");
+  await form.getByLabel(copy.lost.again).press("Tab");
   expect(await axeViolations(page)).toEqual([]);
   const sent = page.waitForRequest((request) => request.url().endsWith("/lost"));
   await form.getByRole("button", { name: copy.lost.save, exact: true }).click();

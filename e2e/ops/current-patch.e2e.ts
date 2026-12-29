@@ -251,6 +251,7 @@ test("says beside its box what could not be saved, and keeps what was picked", a
   await change(page).click();
   const serviced = drawer(page).getByRole("combobox", { name: copy.lastService });
   await serviced.fill("2027-09-20");
+  await serviced.press("Tab");
   await save(page).click();
   await expect(drawer(page).getByRole("alert")).toHaveText(copy.errors.last_service_date);
   await expect(serviced).toHaveAccessibleDescription(copy.errors.last_service_date);

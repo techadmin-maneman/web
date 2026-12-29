@@ -1,0 +1,36 @@
+/* A screen's column (./Page.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-20);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--sp-32);
+  }
+
+  .app {
+    max-width: var(--app-column-max);
+    margin-inline: auto;
+    padding-inline: var(--sp-16);
+  }
+
+  .wide {
+    max-width: var(--screen-max);
+  }
+
+  .white {
+    background: var(--ui-raised);
+  }
+
+  @media (max-width: 600px) {
+    .page {
+      gap: var(--sp-12);
+      padding-inline: var(--sp-16);
+    }
+  }
+}

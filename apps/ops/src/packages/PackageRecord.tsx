@@ -5,7 +5,7 @@
 
 import { ValueRow } from "@maneman/ui/ValueRow";
 import { Refusal } from "@maneman/ui/Refusal";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { ReactNode } from "react";
 import { PriceRow } from "../prices/index.ts";
@@ -79,7 +79,7 @@ function WordsRow(props: {
 function Section(props: { readonly title: string; readonly id?: string; readonly children: ReactNode }) {
   return (
     <section className={styles.section}>
-      <RowGroupTitle id={props.id}>{props.title}</RowGroupTitle>
+      <SectionHead size="group" level={3} id={props.id} title={props.title} />
       {props.children}
     </section>
   );

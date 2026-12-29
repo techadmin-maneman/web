@@ -7,7 +7,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { yearInIndia } from "@maneman/web-kit/dates";
@@ -52,7 +52,7 @@ function Group(props: { name: GroupName; children: ReactNode }) {
   const id = useId();
   return (
     <div className={styles.group} role="group" aria-labelledby={id}>
-      <RowGroupTitle id={id}>{copy.groups[props.name]}</RowGroupTitle>
+      <SectionHead size="group" level={3} id={id} title={copy.groups[props.name]} />
       {props.children}
     </div>
   );

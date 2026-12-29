@@ -1,6 +1,6 @@
 # 0236. The second design pass: heads, folded lists, items, and each thing where it is used
 
-- Status: accepted
+- Status: accepted; amended 29 December 2026: item 1, a table's heads stand on their panel's own ground, as the design standard's drawings have them, now that a panel has no line around it
 - Date: 2026-11-02
 - Topic: The ops console
 - Amends [0225](0225-the-console-on-a-desk-and-a-phone.md): a table's heads sort on a desk, a Sort by list on a phone

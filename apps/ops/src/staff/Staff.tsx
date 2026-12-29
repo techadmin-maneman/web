@@ -7,7 +7,6 @@ import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
-import { Apart } from "@maneman/ui/Apart";
 import { PageActions } from "../frame/PageHead.tsx";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -250,13 +249,14 @@ function People({ staff, onChanged, book, rolesFailed, onRoles }: PanelProps & R
         )}
       </Panel>
       {staff.people.some((each) => !each.active) && (
-        <Apart
-          id="staff-switched-off"
+        <Panel
+          folded
+          titleId="staff-switched-off"
           title={copy.switchedOff}
           count={staff.people.filter((each) => !each.active).length}
         >
           <PeopleTable people={listed.filter((each) => !each.active)} onOpen={setOpen} />
-        </Apart>
+        </Panel>
       )}
     </>
   );

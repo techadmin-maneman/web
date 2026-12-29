@@ -361,7 +361,4 @@
   .why:not(.places) :is(th, td).after:nth-last-child(2) {
     right: var(--ops-column-state);
   }
-  .why:not(.places) thead th.after {
-    background: var(--ui-ground);
-  }
 }

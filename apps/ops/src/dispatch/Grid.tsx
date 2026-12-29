@@ -9,7 +9,6 @@ import { Button } from "@maneman/ui/Button";
 import { Table } from "@maneman/ui/Table";
 import { Tile } from "@maneman/ui/Tile";
 import { Badge } from "@maneman/ui/Badge";
-import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
 import { DriveSwatch } from "@maneman/ui/DayTimeline";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -170,7 +169,7 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
   const day = plainDay(date);
   const marked = stranded === 0 ? styles.awayMark : `${styles.awayMark ?? ""} ${styles.stranded ?? ""}`;
   return (
-    <span className={classes(marked, capsLook())}>
+    <span className={typeLook("secondary", marked)}>
       <span aria-hidden="true">{stranded === 0 ? copy.away : copy.stranded(stranded)}</span>
       <VisuallyHidden>
         {stranded === 0 ? copy.awayLabel(technician.name, day) : copy.strandedLabel(technician.name, day, stranded)}
@@ -182,7 +181,7 @@ function AwayMark({ technician, date, blocks }: { technician: BoardRow; date: st
 /** A day of a technician in training, who takes no visits till it ends. */
 function TrainingMark({ technician }: { technician: BoardRow }) {
   return (
-    <span className={classes(styles.awayMark, capsLook())}>
+    <span className={typeLook("secondary", styles.awayMark)}>
       <span aria-hidden="true">{dispatch.board.trainingShort}</span>
       <VisuallyHidden>{dispatch.board.trainingLabel(technician.name)}</VisuallyHidden>
     </span>
@@ -193,7 +192,7 @@ function TrainingMark({ technician }: { technician: BoardRow }) {
 function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date: string; hours: string }) {
   const copy = dispatch.board;
   return (
-    <span className={classes(styles.awayMark, capsLook())}>
+    <span className={typeLook("secondary", styles.awayMark)}>
       <span aria-hidden="true">{copy.awayFor(hours)}</span>
       <VisuallyHidden>{copy.awayForLabel(technician.name, plainDay(date), hours)}</VisuallyHidden>
     </span>

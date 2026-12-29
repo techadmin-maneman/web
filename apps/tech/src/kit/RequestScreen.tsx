@@ -221,7 +221,7 @@ function RequestForm({ kit }: { readonly kit: Kit }) {
       <div>
         {groups.map((group, at) => (
           <section key={group.id} className={styles.section} aria-labelledby={group.id}>
-            <SectionHead id={group.id} title={group.title} size="list" ruled={at > 0} />
+            <SectionHead id={group.id} title={group.title} stands={at > 0 ? "ruled" : "first"} />
             <ul className={styles.list}>
               {group.items.map((item) => (
                 <ItemRow key={item.code} item={item} holds={holdsOf(item, kit)} draft={draft} onDraft={setDraft} />

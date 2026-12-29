@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Badge } from "../../packages/ui/Badge.tsx";
 import { Breadcrumbs } from "../../packages/ui/Breadcrumbs.tsx";
 import { EmptyState } from "../../packages/ui/EmptyState.tsx";
-import { Apart } from "../../packages/ui/Apart.tsx";
 import { Initials, initialsOf } from "../../packages/ui/Initials.tsx";
 import { PageHeader } from "../../packages/ui/PageHeader.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
@@ -26,7 +25,7 @@ it("groups a count of thousands wherever a part shows one", () => {
   const drawn = [
     createElement(StatTile, { label: "Open", value: 1693 }),
     createElement(Panel, { titleId: "open", title: "Open", count: 1693, children: "" }),
-    createElement(Apart, { id: "apart", title: "Retired", count: 1693, children: "" }),
+    createElement(Panel, { folded: true, titleId: "retired", title: "Retired", count: 1693, children: "" }),
     createElement(NavItem, { to: "/tasks", icon: "M0 0", name: "Tasks", count: 1693, current: false }),
     createElement(Segmented, {
       label: "Show",
@@ -49,7 +48,7 @@ describe("a page's head", () => {
   );
 
   it("titles the page in its one first-level heading, which can take the keyboard", () => {
-    expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*>Technicians<\/h1>/);
+    expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*><span[^>]*>Technicians<\/span><\/h1>/);
     expect([...markup.matchAll(/<h1/g)]).toHaveLength(1);
   });
 

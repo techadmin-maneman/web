@@ -95,7 +95,7 @@ export function Summary({ job }: { job: Job }) {
   return (
     <>
       <section aria-labelledby="outcome-summary">
-        <SectionHead id="outcome-summary" size="list" title={copy.outcome.summary} className={styles.summaryHead} />
+        <SectionHead id="outcome-summary" title={copy.outcome.summary} className={styles.summaryHead} />
         <DescriptionList className={shared.rows}>
           {rows.map(([name, value]) => (value === null ? null : <Fact key={name} term={name} details={value} />))}
         </DescriptionList>

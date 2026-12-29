@@ -42,7 +42,6 @@
   --nav-folded-width: var(--ops-nav-folded);
   --search-width: var(--ops-setting-label);
   --setting-label-width: var(--ops-setting-label);
-  --columns-tile: var(--ops-tile);
   --split-side: var(--ops-split-side);
 }
 
@@ -50,7 +49,6 @@
    above the tab bar. */
 @media (max-width: 600px) {
   :root {
-    --columns-tile: var(--ops-tile-phone);
     --stat-min: var(--ops-tile-phone);
     --action-height: var(--btn-md);
     --control-height: var(--btn-md);

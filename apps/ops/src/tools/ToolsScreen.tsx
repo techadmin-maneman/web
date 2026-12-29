@@ -1,7 +1,6 @@
 // Inventory › Tools (docs/decisions/0378-tools-and-kits.md): every technician's tool, a row a kind that opens to its
 // pieces, those lost or retired apart beneath. A piece opens its record.
 
-import { Apart } from "@maneman/ui/Apart";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
@@ -87,9 +86,9 @@ export function ToolsScreen() {
         )}
       </Panel>
       {gone.length > 0 && (
-        <Apart id="tools-gone" title={copy.gone} count={gone.length}>
+        <Panel folded titleId="tools-gone" title={copy.gone} count={gone.length}>
           <ToolTable id="tools-gone" rows={gone} onOpen={setOpened} />
-        </Apart>
+        </Panel>
       )}
     </div>
   );

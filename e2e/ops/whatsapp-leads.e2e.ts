@@ -180,7 +180,7 @@ test("says once that someone has neither name nor number now, with no call or ch
   const title = page.getByRole("heading", { level: 1, name: NO_NAME_OR_NUMBER });
   await expect(title).toBeVisible();
   // On two lines at most, short of the search beside it and clear of the actions beneath.
-  expect(await linesOf(title)).toBeLessThanOrEqual(2);
+  expect(await linesOf(title.locator("> span"))).toBeLessThanOrEqual(2);
   const beside = await page.getByRole("button", { name: shell.search, exact: true }).boundingBox();
   expect(await endOf(title)).toBeLessThanOrEqual(beside?.x ?? 0);
   const [own, actions] = await Promise.all([

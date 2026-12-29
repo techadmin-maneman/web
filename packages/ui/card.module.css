@@ -1,0 +1,41 @@
+/* A card (./Card.tsx): its ground, its corners and its room. */
+
+@layer base, ui;
+
+@layer ui {
+  /* The line keeps its room where it is not seen, and is drawn where the ground is not: forced colours show it by
+     themselves, and paper leaves grounds out. */
+  .card {
+    min-width: 0;
+    border: var(--hairline) solid transparent;
+    border-radius: var(--radius-card);
+    color: var(--ui-text);
+  }
+
+  .paper {
+    background: var(--ui-raised);
+  }
+
+  .tint {
+    background: var(--ui-tint);
+  }
+
+  .ink {
+    background: var(--ui-raised);
+  }
+
+  /* White on white has no edge: one in a drawer, a question or another card keeps its line. */
+  :is(dialog, [data-ground="card"]) .paper {
+    border-color: var(--ui-line);
+  }
+
+  @media print {
+    .card {
+      border-color: var(--ui-line);
+    }
+  }
+
+  .roomed {
+    padding: var(--sp-16);
+  }
+}

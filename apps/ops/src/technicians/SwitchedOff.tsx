@@ -1,7 +1,7 @@
 // Those switched off, beneath the roster (./TechniciansScreen.tsx): folded apart, its head saying how many in a line,
 // a row each opening their page, where they can be switched back on.
 
-import { Apart } from "@maneman/ui/Apart";
+import { Panel } from "@maneman/ui/Panel";
 import { Initials } from "@maneman/ui/Initials";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { RowHead, Table } from "@maneman/ui/Table";
@@ -28,7 +28,12 @@ export function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
   );
   const phone = useIsPhone();
   return (
-    <Apart id="switched-off" title={technicians.switchedOff} line={technicians.switchedOffLine(list.length)}>
+    <Panel
+      folded
+      titleId="switched-off"
+      title={technicians.switchedOff}
+      line={technicians.switchedOffLine(list.length)}
+    >
       {phone ? (
         <ViewRows
           rows={view.shown}
@@ -63,6 +68,6 @@ export function SwitchedOff({ list }: { list: readonly TechnicianSummary[] }) {
         </Table>
       )}
       <TableEnd view={view} />
-    </Apart>
+    </Panel>
   );
 }

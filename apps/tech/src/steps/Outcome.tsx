@@ -184,7 +184,7 @@ function useCloseNotes(
     <div className={styles.notes}>
       {/* Under a section's head, as the prototype draws it, the box named for a screen reader. */}
       <div>
-        <SectionHead size="list" title={copy.outcome.nextNote} />
+        <SectionHead title={copy.outcome.nextNote} />
         <Field label={copy.outcome.nextNote} labelHidden className={styles.noteBox}>
           {(control) => (
             <TextArea

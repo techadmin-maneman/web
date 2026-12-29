@@ -64,7 +64,7 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
   const short = forecast.some((item) => standingOf(item, kit).short);
   return (
     <section className={styles.section} aria-labelledby="kit-forecast">
-      <SectionHead id="kit-forecast" size="list" title={copy.title} end={copy.bookings(kit.visits)} />
+      <SectionHead id="kit-forecast" title={copy.title} end={copy.bookings(kit.visits)} />
       {forecast.length === 0 && pieces.length === 0 ? (
         <p className={typeLook("secondary", styles.note)}>{copy.none}</p>
       ) : (

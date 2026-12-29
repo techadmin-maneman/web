@@ -351,7 +351,6 @@ export function Arriving(props: {
     <section className={styles.section} aria-labelledby="kit-coming">
       <SectionHead
         id="kit-coming"
-        size="list"
         title={copy.coming.title}
         end={oneDay ? copy.coming.sent(sentOn(first)) : undefined}
       />

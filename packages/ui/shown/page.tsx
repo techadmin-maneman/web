@@ -1,27 +1,24 @@
 // The library page's parts of a page: its heads, panels, tabs, menus and foot bar (./LibraryPage.tsx).
 
-import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
-import { Apart } from "../Apart.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
 import { Initials } from "../Initials.tsx";
-import { Columns, Split, Stack } from "../Layout.tsx";
+import { Split, Stack } from "../Layout.tsx";
 import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
-import { SectionHead } from "../SectionHead.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
-import { StatTile } from "../StatTile.tsx";
 import { Link } from "../router.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TAB, TabCount, TabList, TabPanel, Tabs } from "../Tabs.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
-import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
+import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import {
   EVERY_GROUND,
@@ -37,7 +34,7 @@ import {
   touched,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
@@ -83,12 +80,6 @@ const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
 );
 
-const apart = (id: string) => (
-  <Apart id={id} title={LISTS.payments} count={PAYMENTS.length}>
-    <WithView>{paymentsTable}</WithView>
-  </Apart>
-);
-
 const texts = (
   <>
     {TEXT.map((style) => (
@@ -121,13 +112,6 @@ const tabBar = (
 /** The menu's own parts stand on its navy. */
 const ON_INK = ["ink"] as const;
 
-const twoTiles = (
-  <>
-    <StatTile label={FRAME.tiles[0].label} value={14} />
-    <StatTile label={FRAME.tiles[1].label} value={3} />
-  </>
-);
-
 const twoPanels = (look: string) => (
   <>
     <Panel titleId={`library-split-${look}`} title={LISTS.payments}>
@@ -154,58 +138,9 @@ export const page: readonly Sample[] = [
     ],
     ["A title alone", () => <PageHeader title={LISTS.payments} />],
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
-    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="smaller" />],
+    [STATES.long, () => <PageHeader title={LONG_NAME} />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
-  ...shown("SectionHead", [
-    [STATES.rest, () => <SectionHead size="list" title={LISTS.visits} />],
-    [
-      "With an action",
-      () => (
-        <SectionHead
-          size="list"
-          title={LISTS.visits}
-          end={
-            <Button variant="secondary" size="small">
-              {ACTS.all}
-            </Button>
-          }
-        />
-      ),
-    ],
-    ["Over a list", () => <SectionHead size="list" ruled={false} title={LISTS.visits} />],
-  ]),
-  ...shown("Panel", [
-    [
-      STATES.rest,
-      () => (
-        <Panel
-          titleId="library-panel"
-          title={FRAME.hair}
-          actions={
-            <Button icon={VERBS.change} variant="secondary" size="small">
-              {ACTS.change}
-            </Button>
-          }
-        >
-          <p className={styles.roomed}>{FRAME.hairLine}</p>
-        </Panel>
-      ),
-    ],
-    [
-      STATES.lines,
-      () => (
-        <Panel titleId="library-panel-long" title={LONG_LINE}>
-          <p className={styles.roomed}>{FRAME.hairLine}</p>
-        </Panel>
-      ),
-    ],
-  ]),
-  ...shown("Apart", [
-    [STATES.rest, () => apart("library-apart")],
-    over(() => apart("library-apart-over")),
-    reached(() => apart("library-apart-reached")),
-  ]),
   ...shown("Tabs", [
     over(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
     pressed(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
@@ -368,7 +303,6 @@ export const page: readonly Sample[] = [
       ),
     ],
   ]),
-  ...shown("Columns", [[STATES.rest, () => <Columns>{twoTiles}</Columns>]]),
   ...shown(
     "Split",
     (["side", "wide", "even"] as const).map((look) => [

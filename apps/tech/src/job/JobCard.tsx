@@ -167,7 +167,7 @@ function ClientBlock({ block }: { block: Block | null }) {
   if (block === null || block.lines.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby={titleId}>
-      <SectionHead title={block.title} size="list" id={titleId} {...(block.meta === null ? {} : { end: block.meta })} />
+      <SectionHead title={block.title} id={titleId} {...(block.meta === null ? {} : { end: block.meta })} />
       <Rows lines={block.lines} />
     </section>
   );

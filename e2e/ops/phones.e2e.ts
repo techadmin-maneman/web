@@ -318,10 +318,10 @@ test("stands a page's one button on its title's row, beside the search", async (
   expect(add.x + add.width).toBeLessThanOrEqual(search.x);
   // The button beside it makes the title no smaller, on a narrower phone too.
   const title = page.getByRole("heading", { level: 1, name: opsCopy.tasks.title });
-  const size = await title.evaluate((drawn) => getComputedStyle(drawn).fontSize);
+  const words = title.locator("> span");
+  await expect(words).toHaveCSS("font-size", "28px");
   await page.setViewportSize({ width: 360, height: 700 });
-  await expect(title).toHaveCSS("font-size", size);
-  expect(size).toBe("24px");
+  await expect(words).toHaveCSS("font-size", "28px");
 });
 
 test("keeps a page's title on one line beside its button at text a third larger", async ({ page }) => {
@@ -329,12 +329,17 @@ test("keeps a page's title on one line beside its button at text a third larger"
   await openTechnicians(page);
   const title = page.getByRole("heading", { level: 1, name: opsCopy.technicians.title });
   await expect(page.getByRole("main").getByRole("button", { name: opsCopy.technicians.add.open })).toBeVisible();
-  const one = await title.boundingBox();
+  const lines = () =>
+    title.locator("> span").evaluate((drawn) => {
+      const words = document.createRange();
+      words.selectNodeContents(drawn);
+      return new Set([...words.getClientRects()].map(({ top }) => Math.round(top / 8))).size;
+    });
   // Every width between, as a scroll bar takes its own from the line on some machines and not on others.
   const broken: number[] = [];
   for (let width = PHONE.width; width >= 300; width -= 5) {
     await page.setViewportSize({ width, height: 650 });
-    if ((await title.boundingBox())?.height !== one?.height) broken.push(width);
+    if ((await lines()) !== 1) broken.push(width);
   }
   expect(broken).toEqual([]);
 });

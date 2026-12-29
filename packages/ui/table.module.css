@@ -58,15 +58,15 @@
     padding-right: var(--sp-20);
   }
 
-  /* The column heads on a band of the page's ground, as the design draws them: centred in the band, a hairline under,
-     the names in the muted ink. The head stays in view as a long table scrolls under it. */
+  /* The column heads on their panel's own ground, as the design draws them: centred in their row, a hairline under, the
+     names in the muted ink. The head stays in view as a long table scrolls under it. */
   .table thead th {
     position: sticky;
     top: var(--heads-top);
     z-index: var(--z-sticky);
     height: var(--sp-40);
     border-bottom-color: transparent;
-    background: var(--ui-ground);
+    background: var(--ui-raised);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-line);
     font-weight: var(--weight-semibold);
@@ -75,16 +75,16 @@
     /* Each head's ground reaches over its neighbours' edges: at a scaled screen's part pixels, the panel would show
        between them as faint lines. */
     box-shadow:
-      var(--hairline) 0 0 var(--ui-ground),
-      calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+      var(--hairline) 0 0 var(--ui-raised),
+      calc(-1 * var(--hairline)) 0 0 var(--ui-raised);
   }
 
   .table thead th:first-child {
-    box-shadow: var(--hairline) 0 0 var(--ui-ground);
+    box-shadow: var(--hairline) 0 0 var(--ui-raised);
   }
 
   .table thead th:last-child {
-    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-ground);
+    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--ui-raised);
   }
 
   .table thead th:only-child {
@@ -669,11 +669,6 @@
   position: sticky;
   right: 0;
   background: var(--row-ground);
-}
-
-/* Its head keeps the heads' band. */
-.scroll .table:has(td:last-child :is(button, a)) thead th:last-child {
-  background: var(--ui-ground);
 }
 
 /*

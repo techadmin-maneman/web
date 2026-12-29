@@ -14,7 +14,6 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Stock, type StockPlaceChange } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
-import { Apart } from "@maneman/ui/Apart";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -298,7 +297,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
         />
       </Panel>
       {closed.length > 0 && (
-        <Apart id="stock-places-closed" title={copy.closed} count={closed.length}>
+        <Panel folded titleId="stock-places-closed" title={copy.closed} count={closed.length}>
           <PlaceRows
             stock={stock}
             rows={closed}
@@ -306,7 +305,7 @@ export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (st
             label={copy.closed}
             labelledBy="stock-places-closed"
           />
-        </Apart>
+        </Panel>
       )}
       {place !== undefined && (
         <Drawer
