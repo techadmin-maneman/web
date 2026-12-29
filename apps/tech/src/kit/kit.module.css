@@ -102,7 +102,7 @@
 /* A small phone: the figures give up room, so how an item stands keeps to its line where letters are drawn wider. */
 @container (width < 21rem) {
   .figureHead {
-    width: var(--tech-column-figure-small);
+    width: calc(var(--tech-column-figure) * 0.78);
   }
 }
 
