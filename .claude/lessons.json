@@ -10116,8 +10116,9 @@
    "text": "two records of one cost, each taken off and each put back, in every order: the rule that keeps one off holds where its twin was itself off as the second was typed, while two alike that stood side by side both go back",
    "source": "#1231 round 1 (logic)",
    "added": "2026-12-29",
-   "ref": "test/worker/reports/spend.test.ts",
-   "automate": "test"
+   "ref": "test/worker/reports/spend-put-back-by-chance.test.ts",
+   "automate": "test",
+   "automated": "2026-12-29"
   },
   {
    "id": "M839",

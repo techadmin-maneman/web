@@ -4,7 +4,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
+import { importSpend } from "../../../src/domain/money/spend-import.ts";
+import { addSpend, removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
 import type { App } from "../../../src/http/context.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
@@ -91,7 +92,7 @@ describe("spend typed in", () => {
 
 describe("spend taken off, put back", () => {
   const LATER = new Date(NOW.getTime() + 60_000);
-  const ADS = { ...FLYERS, channel: "google_ads", campaign: "gurgaon-search" };
+  const ADS = { ...FLYERS, channel: "google_ads" as const, campaign: "gurgaon-search" };
 
   /** An entry of FLYERS' day in its ad account's name, or brought in or typed, entered a minute after NOW. */
   const entered = (entry: { id: string; source: "api" | "csv" | "manual"; campaign: string; amount?: number }) =>
@@ -160,27 +161,87 @@ describe("spend taken off, put back", () => {
     expect((await listed(growth)).entries).toHaveLength(3);
   });
 
-  it("counts a cost once where it was typed again, both taken off and both put back", async () => {
-    const growth = opsAs(person(GROWTH));
-    const change = { actor: { kind: "staff", id: GROWTH }, requestId: "r" } as const;
-    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
-    const first = await takenOff(growth, ADS);
-    await entered({ id: "again", source: "manual", campaign: "gurgaon-search" });
-    await removeSpend(env.DB, { ...change, now: at(2), id: "again" });
-    expect(await restoreSpend(env.DB, { ...change, now: at(3), id: first })).toBe("restored");
-    expect(await restoreSpend(env.DB, { ...change, now: at(4), id: "again" })).toBe("not_changeable");
-  });
+  describe("beside another entry of the same campaign and day", () => {
+    let minutes = 0;
+    const change = () => ({
+      actor: { kind: "staff", id: GROWTH } as const,
+      requestId: "r",
+      now: new Date(NOW.getTime() + (minutes += 1) * 60_000),
+    });
+    const off = (id: string) => removeSpend(env.DB, { ...change(), id });
+    const back = (id: string) => restoreSpend(env.DB, { ...change(), id });
+    const standing = async () =>
+      (
+        await env.DB.prepare("SELECT id FROM spend_entries WHERE removed_at IS NULL ORDER BY entered_at").all<{
+          id: string;
+        }>()
+      ).results.map((row) => row.id);
+    const last = async () => (await standing()).at(-1) ?? "";
+    const typed = async () => {
+      const { day, ...entry } = ADS;
+      await addSpend(env.DB, { ...change(), ...entry, spent_date: day });
+      return last();
+    };
+    const file = async (amount: number) => {
+      const rows = [{ day: ADS.day, campaign: ADS.campaign, amount }];
+      expect(await importSpend(env.DB, { ...change(), platform: "google", rows })).toBe(1);
+      return last();
+    };
 
-  it("puts back both of two costs alike that stood side by side", async () => {
-    const growth = opsAs(person(GROWTH));
-    const change = { actor: { kind: "staff", id: GROWTH }, requestId: "r" } as const;
-    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
-    const { id: first } = await (await post(growth, "/api/spend", ADS)).json<{ id: string }>();
-    await entered({ id: "beside", source: "manual", campaign: "gurgaon-search" });
-    for (const [minutes, id] of [first, "beside"].entries())
-      await removeSpend(env.DB, { ...change, now: at(minutes + 2), id });
-    expect(await restoreSpend(env.DB, { ...change, now: at(4), id: first })).toBe("restored");
-    expect(await restoreSpend(env.DB, { ...change, now: at(5), id: "beside" })).toBe("restored");
+    beforeEach(() => {
+      minutes = 0;
+    });
+
+    it("counts a cost once where it was typed again, both taken off and both put back", async () => {
+      const first = await typed();
+      await off(first);
+      const again = await typed();
+      await off(again);
+      expect(await back(first)).toBe("restored");
+      expect(await back(again)).toBe("not_changeable");
+    });
+
+    it("counts it once where the first is taken off a second time before the other goes back", async () => {
+      const first = await typed();
+      await off(first);
+      const again = await typed();
+      await off(again);
+      await back(first);
+      await off(first);
+      expect(await back(again)).toBe("restored");
+      expect(await back(first)).toBe("not_changeable");
+      expect(await standing()).toEqual([again]);
+    });
+
+    it("counts it once where a file brought it at another sum, both taken off and both put back", async () => {
+      const first = await typed();
+      await off(first);
+      const brought = await file(ADS.amount + 12_300);
+      await off(brought);
+      expect(await back(first)).toBe("restored");
+      expect(await back(brought)).toBe("not_changeable");
+      expect(await standing()).toEqual([first]);
+    });
+
+    it("does not go back where a later file took its place, though the answer of its Undo was lost", async () => {
+      const first = await file(500_000);
+      await off(first);
+      expect(await back(first)).toBe("restored");
+      const corrected = await file(512_300);
+      expect(await back(first)).toBe("not_changeable");
+      expect(await standing()).toEqual([corrected]);
+    });
+
+    it("goes back, each of two costs alike that stood side by side, though the first had been off before", async () => {
+      const first = await typed();
+      await off(first);
+      await back(first);
+      const beside = await typed();
+      await off(first);
+      await off(beside);
+      expect(await back(first)).toBe("restored");
+      expect(await back(beside)).toBe("restored");
+    });
   });
 
   it("of the ad account's own goes back only where nobody typed its cost, and never where the account took it off", async () => {

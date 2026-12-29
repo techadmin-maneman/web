@@ -294,6 +294,10 @@ describe.each([
     await push(side, id ?? "");
     // The hourly pass read its list before the cancel, and comes to this one only now.
     expect(await applyFrappeLeave(context(), before)).toBe("ignored");
+    const cancelled = hr.applications.get(entered);
+    hr.applications.delete(entered);
+    expect(await applyFrappeLeave(context(), before)).toBe("ignored");
+    if (cancelled !== undefined) hr.applications.set(entered, cancelled);
     await news(entered);
     await pass();
     expect(standing()).toEqual([]);

@@ -16,8 +16,8 @@ question, and only typing it again brought one back.
    ID, 409 where it can no longer go back.
 2. **Every reason to refuse stands in the write's own `WHERE`** (`src/domain/platform/put-back.ts`), and its audit entry is written
    only where a row changed: two people at once leave one of each.
-3. **Nothing is counted twice.** Spend stays off where its ad account, a later file or the same sum typed since counts it; an event,
-   where the same one has been added again.
+3. **Nothing is counted twice.** Spend stays off where its ad account counts it, or where one of two entries was entered while the
+   other was off: a file's whatever its sum, a typed one of the same sum. An event stays off where the same one has been added again.
 4. **A visit's code is entered again as a new use,** by the checks of entering it and in the name of whoever first gave it: a use is
    kept as it was written (migration 0279). The visit's add-ons under the old use move to it, so its one limit covers both.
 5. **A Care member's leave is written again only as the entry of its deletion holds it,** by ID, person and days. The log does not
@@ -41,5 +41,5 @@ question, and only typing it again brought one back.
 - Leave whose sending landed in Frappe with its answer lost has no link until the next pass. Taken back before that, it
   cancels nothing there, and Frappe keeps the application.
 - Tests: `test/worker/money/discount-code-put-back.test.ts`, `test/worker/hr/leave-put-back.test.ts`,
-  `test/dom/ops-put-back.test.ts`, each thing's own, and random runs in `test/worker/hr/leave-put-back-by-chance.test.ts`
-  and `test/dom/ops-put-back-random.test.ts`.
+  `test/dom/ops-put-back.test.ts`, each thing's own, and random runs in `test/worker/hr/leave-put-back-by-chance.test.ts`,
+  `test/worker/reports/spend-put-back-by-chance.test.ts` and `test/dom/ops-put-back-random.test.ts`.

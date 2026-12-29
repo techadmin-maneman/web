@@ -26,20 +26,25 @@ const context = () => ({
   halfDayMinutes: 240,
 });
 
-const application = (overrides: Partial<HrLeave> = {}): HrLeave => ({
-  id: "HR-LAP-2026-00031",
-  employeeId: "HR-EMP-00002",
-  type: "sick",
-  from: "2026-09-24",
-  to: "2026-09-25",
-  halfDayOn: null,
-  cancelled: false,
-  byIntegration: false,
-  cancelledByUs: false,
-  marker: null,
-  modified: "2026-09-21 12:30:00.000000",
-  ...overrides,
-});
+/** An application as Frappe sends it, and holds it from then on. */
+const application = (overrides: Partial<HrLeave> = {}): HrLeave => {
+  const sent: HrLeave = {
+    id: "HR-LAP-2026-00031",
+    employeeId: "HR-EMP-00002",
+    type: "sick",
+    from: "2026-09-24",
+    to: "2026-09-25",
+    halfDayOn: null,
+    cancelled: false,
+    byIntegration: false,
+    cancelledByUs: false,
+    marker: null,
+    modified: "2026-09-21 12:30:00.000000",
+    ...overrides,
+  };
+  hr.applications.set(sent.id, { ...sent, submitted: { ...sent, type: "sick" } });
+  return sent;
+};
 
 const technicianLeave = () =>
   env.DB.prepare(
@@ -179,7 +184,7 @@ describe("leave entered in Frappe", () => {
 
 describe("the hourly pass", () => {
   it("applies what changed since it last read, then reads on from the latest change", async () => {
-    hr.applications.set("HR-LAP-2026-00031", { ...application(), submitted: { ...application(), type: "sick" } });
+    application();
     expect(await reconcile(context())).toMatchObject({ employees: 2, leave: 1 });
     expect(await technicianLeave()).toHaveLength(1);
     const marks = await env.DB.prepare("SELECT kind, seen_until FROM hr_sync_marks ORDER BY kind").all();

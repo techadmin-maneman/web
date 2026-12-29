@@ -197,23 +197,29 @@ export async function removeSpend(db: D1Database, change: Change & { readonly id
   return true;
 }
 
+/** Whether staff had the entry `id` off the figures at `at`, by the last thing done to it by then. */
+const OFF_AT = (id: string, at: string) =>
+  `(SELECT action FROM audit_log WHERE subject_kind = 'spend' AND subject_id = ${id}
+      AND action IN ('spend.remove', 'spend.restore') AND at <= ${at} ORDER BY at DESC, id DESC LIMIT 1) IS 'spend.remove'`;
+
 /**
  * What already counts the cost of `gone`, an entry taken off: its ad account's own entry for that campaign and day, or,
- * for the account's own, any other; a file brought in since; or the same sum typed again since. The same sum counts too
- * where it was off as this one was typed, and has been put back since: this one was typed in its place.
+ * for the account's own, any other; or whichever of the two was entered while the other was off, as it was entered in
+ * its place: a file's whatever its sum, a typed one of the same sum.
  */
 const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
   WHERE other.id <> gone.id AND other.removed_at IS NULL AND other.channel = gone.channel
     AND other.spent_date IS gone.spent_date
     AND ${SAME_CAMPAIGN("COALESCE(other.campaign, '')", "COALESCE(gone.campaign, '')")}
     AND ((other.source = 'api') <> (gone.source = 'api')
-      OR (other.source <> 'api' AND other.entered_at > gone.removed_at
+      OR (other.source <> 'api' AND ${OFF_AT("gone.id", "other.entered_at")}
         AND (other.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount)))
-      OR (other.source <> 'api' AND other.city IS gone.city AND other.amount = gone.amount
-        AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend' AND subject_id = other.id
-          AND action = 'spend.remove' AND at <= gone.entered_at)
-        AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend' AND subject_id = other.id
-          AND action = 'spend.restore' AND at >= gone.removed_at)))`;
+      OR (other.source <> 'api' AND ${OFF_AT("other.id", "gone.entered_at")}
+        AND (gone.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount))))`;
+
+/** Whether `gone` is off because a later file took its place, not because staff took it off: its removal has no entry. */
+const REPLACED = `gone.source = 'csv' AND NOT EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'spend'
+  AND subject_id = gone.id AND action = 'spend.remove' AND at = gone.removed_at)`;
 
 /** Puts an entry staff took off back on the figures, unless they count its cost already. */
 export const restoreSpend = (db: D1Database, change: Change & { readonly id: string }): Promise<PutBack> =>
@@ -221,7 +227,8 @@ export const restoreSpend = (db: D1Database, change: Change & { readonly id: str
     update: db
       .prepare(
         `UPDATE spend_entries AS gone SET removed_by = NULL, removed_at = NULL
-         WHERE id = ?1 AND removed_at IS NOT NULL AND removed_by <> '${READER}' AND NOT EXISTS (${COUNTED_SINCE})`,
+         WHERE id = ?1 AND removed_at IS NOT NULL AND removed_by <> '${READER}' AND NOT (${REPLACED})
+           AND NOT EXISTS (${COUNTED_SINCE})`,
       )
       .bind(change.id),
     takenOff: db
