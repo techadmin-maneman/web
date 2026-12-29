@@ -3,7 +3,6 @@
 // rather than deleted. A row opens the supplier's own page (./SupplierScreen.tsx).
 
 import { Toast } from "@maneman/ui/Toast";
-import { Apart } from "@maneman/ui/Apart";
 import { Badge, type BadgeTone } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { Note } from "@maneman/ui/Note";
@@ -334,9 +333,9 @@ export function Suppliers() {
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       </Panel>
       {retired.length > 0 && (
-        <Apart id="suppliers-retired" title={copy.retiredTitle} count={retired.length}>
+        <Panel folded titleId="suppliers-retired" title={copy.retiredTitle} count={retired.length}>
           <SupplierTable id="suppliers-retired" rows={retired} reads={reads} narrows={false} />
-        </Apart>
+        </Panel>
       )}
     </>
   );

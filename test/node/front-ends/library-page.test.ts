@@ -53,6 +53,7 @@ const DRAWS_NOTHING = [
   "question-place",
   "refresh",
   "say",
+  "scroller",
   "scanned",
   "second-tap",
   "sheetHistory",

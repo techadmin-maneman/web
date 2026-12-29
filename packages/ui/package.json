@@ -169,7 +169,7 @@
     "./target": "./target.ts",
     "./refresh": "./refresh.ts",
     "./CancelButton": "./CancelButton.tsx",
-    "./Apart": "./Apart.tsx",
+    "./Card": "./Card.tsx",
     "./NoValue": "./NoValue.tsx",
     "./WholeWords": "./WholeWords.tsx",
     "./shown": "./shown/LibraryPage.tsx"

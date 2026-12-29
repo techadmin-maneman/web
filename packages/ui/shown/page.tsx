@@ -2,9 +2,9 @@
 
 import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
-import { Apart } from "../Apart.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
+import { Card } from "../Card.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
 import { Initials } from "../Initials.tsx";
 import { Columns, Split, Stack } from "../Layout.tsx";
@@ -84,10 +84,10 @@ const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
 );
 
-const apart = (id: string) => (
-  <Apart id={id} title={LISTS.payments} count={PAYMENTS.length}>
+const folded = (id: string) => (
+  <Panel folded titleId={id} title={LISTS.payments} count={PAYMENTS.length}>
     <WithView>{paymentsTable}</WithView>
-  </Apart>
+  </Panel>
 );
 
 const texts = (
@@ -201,11 +201,21 @@ export const page: readonly Sample[] = [
         </Panel>
       ),
     ],
+    [STATES.folded, () => folded("library-folded")],
+    over(() => folded("library-folded-over")),
+    reached(() => folded("library-folded-reached")),
   ]),
-  ...shown("Apart", [
-    [STATES.rest, () => apart("library-apart")],
-    over(() => apart("library-apart-over")),
-    reached(() => apart("library-apart-reached")),
+  ...shown("Card", [
+    [STATES.rest, () => <Card>{FRAME.hairLine}</Card>],
+    [
+      "In a card",
+      () => (
+        <Card>
+          <Card look="tint">{FRAME.hairLine}</Card>
+        </Card>
+      ),
+    ],
+    ["Navy", () => <Card look="ink">{FRAME.hairLine}</Card>],
   ]),
   ...shown("Tabs", [
     over(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),

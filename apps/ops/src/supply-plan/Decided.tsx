@@ -3,7 +3,7 @@
 
 import { skusOf } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
-import { Apart } from "@maneman/ui/Apart";
+import { Panel } from "@maneman/ui/Panel";
 import { classes } from "@maneman/ui/classes";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { columnWidth, FIGURE, RowHead, Table } from "@maneman/ui/Table";
@@ -26,7 +26,7 @@ export function Decided({ lines }: { readonly lines: readonly Line[] }) {
   const phone = useIsPhone();
   if (lines.length === 0) return null;
   return (
-    <Apart id="plan-decided" title={copy.title} count={lines.length}>
+    <Panel folded titleId="plan-decided" title={copy.title} count={lines.length}>
       {phone ? (
         <ViewRows
           rows={lines}
@@ -67,6 +67,6 @@ export function Decided({ lines }: { readonly lines: readonly Line[] }) {
           </tbody>
         </Table>
       )}
-    </Apart>
+    </Panel>
   );
 }
