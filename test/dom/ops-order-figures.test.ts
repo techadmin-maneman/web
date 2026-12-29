@@ -7,12 +7,14 @@ import { expect, it } from "vitest";
 import { OrderFigures } from "../../apps/ops/src/purchasing/OrderFigures.tsx";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { showPath } from "../../apps/ops/src/purchasing/order-show.ts";
+import type { SupplierClaims } from "../../apps/ops/src/purchasing/types.ts";
+import type { Loaded } from "../../packages/ui/useLoad.ts";
 
-it.each([
+it.each<Loaded<SupplierClaims>>([
   { state: "loading" },
   { state: "failed", notFound: false, requestId: null },
   { state: "loaded", value: { claims: [], returns: [], more: false } },
-] as const)("opens the claims while they are $state", (claims) => {
+])("opens the claims while they are $state", (claims) => {
   const page = document.createElement("div");
   const root = createRoot(page);
   act(() => {
