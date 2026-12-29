@@ -1,10 +1,11 @@
 // Settings · Packages (docs/decisions/0211-packages.md): every package as a row, each part's price a column of its own,
 // what a first fit comes to and what it leaves us; a row opens its record in the drawer beside the list, where each
-// value changes in place (docs/decisions/0212-editing-in-place.md), and a new one is added in a drawer of its own.
+// value changes in a step, and a new one is added in a drawer of its own.
 // Every write answers every package as it stands, so the page follows.
 
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { Drawer } from "@maneman/ui/Drawer";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { Notice } from "@maneman/ui/Notice";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -16,7 +17,7 @@ import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useLoad } from "@maneman/ui/useLoad";
 import { quantity } from "@maneman/web-kit/figures";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge } from "@maneman/ui/Badge";
 import { priceText } from "../prices/index.ts";
 import { packagesCopy as copy } from "../content/packages.ts";
@@ -225,6 +226,8 @@ function OpenPackage(props: {
   readonly said: string | null;
   readonly unpriced: string | null;
   readonly onAddHairSystem: () => void;
+  /** The step a hair system is added in, while it is. */
+  readonly children: ReactNode;
 }) {
   return (
     <Drawer title={props.chosen.name} onClose={props.onClose}>
@@ -241,26 +244,25 @@ function OpenPackage(props: {
         said={props.said}
         unpriced={props.unpriced}
       />
+      {props.children}
     </Drawer>
   );
 }
 
 /**
- * Add a hair system, in a drawer of its own in its package's place. Closed with why its price was refused, or null
- * once it is added; with nothing once put aside.
+ * Add a hair system, in a step of its package's drawer. Closed with why its price was refused, or null once it is
+ * added; with nothing once put aside.
  */
 function AddingHairSystem(props: {
   readonly product: string;
   readonly today: string;
   readonly onClose: (refused?: string | null) => void;
 }) {
+  const back = () => {
+    props.onClose();
+  };
   return (
-    <Drawer
-      title={copy.hairSystems.addTitle}
-      onClose={() => {
-        props.onClose();
-      }}
-    >
+    <DrawerStep title={copy.hairSystems.addTitle} onBack={back}>
       <AddHairSystem
         product={props.product}
         today={props.today}
@@ -269,11 +271,9 @@ function AddingHairSystem(props: {
           props.onClose(refused);
           return Promise.resolve();
         }}
-        onCancel={() => {
-          props.onClose();
-        }}
+        onCancel={back}
       />
-    </Drawer>
+    </DrawerStep>
   );
 }
 
@@ -292,8 +292,8 @@ export function PackagesScreen() {
   const [loaded, retry, setShown, reread] = useLoad(loadPackages);
   const [view, setView] = useState<View>("current");
   const [open, setOpen] = useState<string | null>(null);
-  // The package a hair system is being added to, in a drawer of its own in the package's place.
-  const [addingTo, setAddingTo] = useState<string | null>(null);
+  // Whether a hair system is being added to the package open.
+  const [adding, setAdding] = useState(false);
   // Why the hair system just added has no price, said beneath the package's list.
   const [unpriced, setUnpriced] = useState<string | null>(null);
   // Why a package just added is missing a setting, said at the top of its record.
@@ -338,7 +338,7 @@ export function PackagesScreen() {
         <PackageList packages={current} view={view} costs={costs.shown} onOpen={show} />
       </Panel>
       <Unsellable packages={current} view={view} />
-      {opened !== undefined && addingTo === null && (
+      {opened !== undefined && (
         <OpenPackage
           packages={current}
           chosen={opened}
@@ -352,22 +352,23 @@ export function PackagesScreen() {
           unpriced={unpriced}
           onAddHairSystem={() => {
             setUnpriced(null);
-            setAddingTo(opened.code);
+            setAdding(true);
           }}
-        />
-      )}
-      {addingTo !== null && (
-        <AddingHairSystem
-          product={addingTo}
-          today={current.today}
-          onClose={(refused) => {
-            setAddingTo(null);
-            if (refused !== undefined) {
-              setUnpriced(refused);
-              void reread();
-            }
-          }}
-        />
+        >
+          {adding && (
+            <AddingHairSystem
+              product={opened.code}
+              today={current.today}
+              onClose={(refused) => {
+                setAdding(false);
+                if (refused !== undefined) {
+                  setUnpriced(refused);
+                  void reread();
+                }
+              }}
+            />
+          )}
+        </OpenPackage>
       )}
     </div>
   );

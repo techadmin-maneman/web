@@ -6,8 +6,8 @@
 import { Button } from "@maneman/ui/Button";
 import { VERBS } from "@maneman/brand/action-icons";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { NumberInput, Select, TextInput } from "@maneman/ui/Field";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
+import { NumberInput, TextInput } from "@maneman/ui/Field";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
@@ -98,35 +98,22 @@ function FigureRow({ rule, figureKey, mayChange, onSaved }: RowProps & { readonl
     );
   }
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="figure"
       id={single ? rule.name : undefined}
       label={single ? rule.title : keyLabel(rule, figureKey)}
-      words={EDITING}
       mayChange={mayChange}
-      value={valueWords(current, bounds.unit)}
-      unit={READ_AS[bounds.unit] === undefined ? bounds.unit : undefined}
-      start={() => String(current)}
+      value={current}
+      shown={valueWords(current, bounds.unit)}
+      {...(bounds.unit === "rupees"
+        ? { before: "Rs." }
+        : { unit: READ_AS[bounds.unit] === undefined ? bounds.unit : undefined })}
       save={(typed) =>
         whole(typed, bounds.min, bounds.max)
           ? saveRule(rule, valueWith(Number(typed)), onSaved)
           : Promise.resolve(rangeWords(bounds))
       }
-    >
-      {(control, typed, type) => (
-        <NumberInput
-          {...control}
-          width="figure"
-          inputMode="numeric"
-          step={1}
-          min={bounds.min}
-          max={bounds.max}
-          value={typed}
-          onChange={(event) => {
-            type(event.target.value);
-          }}
-        />
-      )}
-    </EditableRow>
+    />
   );
 }
 
@@ -139,31 +126,14 @@ function ChoiceRow({
 }: RowProps & { readonly rule: ChoiceRule; readonly choiceKey: string }) {
   const current = rule.value[choiceKey] ?? "";
   return (
-    <EditableRow<string>
+    <ValueRow
+      kind="choice"
       label={keyLabel(rule, choiceKey)}
-      words={EDITING}
       mayChange={mayChange}
-      value={choiceLabel(rule, current)}
-      start={() => current}
+      value={current}
+      choices={(rule.choices[choiceKey] ?? []).map((each) => [each, choiceLabel(rule, each)] as const)}
       save={(chosen) => saveRule(rule, { ...rule.value, [choiceKey]: chosen }, onSaved)}
-    >
-      {(control, chosen, choose) => (
-        <Select
-          {...control}
-          width="choice"
-          value={chosen}
-          onChange={(event) => {
-            choose(event.target.value);
-          }}
-        >
-          {(rule.choices[choiceKey] ?? []).map((each) => (
-            <option key={each} value={each}>
-              {choiceLabel(rule, each)}
-            </option>
-          ))}
-        </Select>
-      )}
-    </EditableRow>
+    />
   );
 }
 

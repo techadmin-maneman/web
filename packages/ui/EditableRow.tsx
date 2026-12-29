@@ -12,7 +12,7 @@
 //
 // `save` answers null once the change is kept, the words of why it was not, or HANDED_ON where a question of its own
 // asks first: the step closes then, saying nothing. Undo calls it again with what the box opened with, unless `undo`
-// says how else, or that there is none. Both send before they wait for anything (`anew`, packages/web-kit/api.ts).
+// says how else, or that there is none. Both send before they wait for anything (packages/web-kit/putting-back.ts).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -27,9 +27,9 @@ import { describedBy, errorLook } from "./field-frame.tsx";
 import { BoxUnit, type FieldControl } from "./Field.tsx";
 import { CloseDrawer, Held } from "./hold-open.ts";
 import { goToMarked, goToUnread } from "./marked.ts";
-import { nothingElse } from "./one-undo.ts";
+import { NoValue } from "./NoValue.tsx";
+import { savesFresh, sayKept, type PutBack } from "./one-undo.ts";
 import { useRereadOnChange } from "./Refusal.tsx";
-import { say } from "./say.ts";
 import { typeLook } from "./type.ts";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -50,11 +50,11 @@ export const HANDED_ON = Symbol("handed on");
 
 type Saves<Draft> = (draft: Draft) => Promise<string | null | typeof HANDED_ON>;
 
-/** Puts a value back: null once it has, or why it could not. */
-export type PutBack = () => Promise<string | null>;
-
-/** How what was saved is put back, where `save` with the old value would not: null, or false, for no Undo. */
-export type Undo<Draft> = false | ((saved: Draft) => PutBack | null) | undefined;
+/**
+ * How what was saved is put back, where `save` with the old value would not: null, or false, for no Undo. Asked once it
+ * is kept, with what was saved and what the box opened with.
+ */
+export type Undo<Draft> = false | ((saved: Draft, was: Draft) => PutBack | null) | undefined;
 
 interface EditableRowProps<Draft> {
   readonly label: string;
@@ -74,6 +74,10 @@ interface EditableRowProps<Draft> {
   /** What the box opens with is not kept yet, so Save sends it as it is: a price with another to come. */
   readonly isNew?: boolean;
   readonly undo?: Undo<Draft>;
+  /** Its value comes only by the read its save waits for: where that fails, what the row shows is not what is kept. */
+  readonly rereads?: boolean | undefined;
+  /** Its box is a search: room on a phone for what it finds. */
+  readonly tall?: boolean | undefined;
   /** The box, or boxes, given the control's ids, the draft and the way to change it. */
   readonly children: (control: FieldControl, draft: Draft, setDraft: (next: Draft) => void) => ReactNode;
   /** What the figure counts, in its box: "minutes". */
@@ -108,14 +112,14 @@ function openBox(form: HTMLFormElement | null): void {
 /** The box a refusal marks takes the keyboard from Save, and why is brought into view: a step's foot may hide it. */
 function goToRefusal(form: HTMLFormElement | null, line: HTMLElement | null): void {
   const marked = form?.querySelector('[aria-invalid="true"]') ?? null;
-  if (form !== null && marked !== null && !form.contains(document.activeElement)) goToMarked(form);
+  if (form !== null && marked !== null && !marked.contains(document.activeElement)) goToMarked(form);
   line?.scrollIntoView({ block: "nearest" });
 }
 
-/** What puts a value back, worked out as it is saved: a row drawn again for another record keeps nothing of this one's. */
+/** What puts a value back, by the row as it was at the press: one drawn again for another record gives nothing to it. */
 function putsBack<Draft>(save: Saves<Draft>, undo: Undo<Draft>, was: Draft, saved: Draft): PutBack | null {
   if (undo === false) return null;
-  if (undo !== undefined) return undo(saved);
+  if (undo !== undefined) return undo(saved, was);
   return async () => {
     const why = await save(was);
     return why === HANDED_ON ? null : why;
@@ -129,14 +133,17 @@ interface Step<Draft> {
   readonly was: Draft;
   readonly draft: Draft;
   readonly isNew: boolean;
+  /** What it opened with is older than what is kept, so nothing goes back to it. */
+  readonly isStale: boolean;
 }
 
 /** A row's state: its step while it is open, what was refused, and the focus as it goes. */
 function useEditing<Draft>(props: EditableRowProps<Draft>) {
-  const { label, words, start, save, undo, mayChange = true, opened = false } = props;
-  const begun = (isNew: boolean): Step<Draft> => {
+  const { label, words, start, save, undo, rereads = false, mayChange = true, opened = false } = props;
+  const begun = (isNew: boolean, last: { readonly was: Draft } | null = null): Step<Draft> => {
     const was = start();
-    return { was, draft: was, isNew };
+    const isStale = last !== null && isUnchanged(last.was, was);
+    return { was, draft: was, isNew: isNew || isStale, isStale };
   };
   const [step, setStep] = useState(() => (opened && mayChange ? begun(true) : null));
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -144,6 +151,10 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
   const changeButton = useRef<HTMLButtonElement>(null);
   const reading = useRef<HTMLDivElement>(null);
   const returning = useRef(false);
+  // What the row showed as the last save kept was pressed: opening with it again, the read after that save has failed.
+  const left = useRef<{ readonly was: Draft } | null>(null);
+  // The draft last sent from the step that is open: sent again, it goes under the key it had.
+  const tried = useRef<{ readonly draft: Draft } | null>(null);
   const isOpen = step !== null;
 
   const close = () => {
@@ -161,27 +172,31 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
     once(async () => {
       // Enter in a box sends its form with no Save there to press.
       if (step === null || !mayChange) return;
-      const { was, draft, isNew } = step;
+      const { was, draft, isNew, isStale } = step;
       // What was refused may have been kept, its answer lost: the old value typed again is then sent.
       if (!isNew && refusal === null && isUnchanged(was, draft)) {
         close();
         return;
       }
       setRefusal(null);
-      const back = putsBack(save, undo, was, draft);
-      const mayUndo = nothingElse();
-      const why = await save(draft);
+      const kept = sayKept(label, words.saved);
+      const isAgain = tried.current !== null && isUnchanged(tried.current.draft, draft);
+      tried.current = { draft };
+      const why = await (isAgain ? save(draft) : savesFresh(() => save(draft)));
       if (why !== null && why !== HANDED_ON) {
         setRefusal(why);
         return;
       }
       close();
       if (why === HANDED_ON) return;
+      left.current = rereads ? { was: start() } : null;
+      const back = isStale ? null : putsBack(save, undo, was, draft);
       const putBack = async () => {
         const refused = (await back?.()) ?? null;
-        return refused === null ? null : `${label}: ${refused}`;
+        if (refused === null) left.current = null;
+        return refused;
       };
-      say({ words: words.saved, undo: back !== null && mayUndo() ? putBack : undefined, passing: true });
+      kept(back === null ? null : putBack);
     });
   return {
     step,
@@ -192,7 +207,8 @@ function useEditing<Draft>(props: EditableRowProps<Draft>) {
     reading,
     open: () => {
       setRefusal(null);
-      setStep(begun(props.isNew === true));
+      tried.current = null;
+      setStep(begun(props.isNew === true, left.current));
     },
     /** Nothing while it sends, as what is typed then would go with the step. */
     type: (draft: Draft) => {
@@ -250,7 +266,7 @@ function ReadingRow(props: {
           {props.note !== undefined && <span className={typeLook("secondary")}>{props.note}</span>}
         </span>
       }
-      details={<span id={valueId}>{props.value}</span>}
+      details={<span id={valueId}>{isEmpty(props.value) ? <NoValue /> : props.value}</span>}
       action={
         isPlain ? undefined : (
           <span className={styles.acts}>
@@ -296,9 +312,11 @@ function useWaysOut(form: RefObject<HTMLFormElement | null>, close: () => void) 
   };
 }
 
+const isEmpty = (value: ReactNode) => value === undefined || value === null || value === "";
+
 /** The step: the value's box, why a change was refused, the value now, and Cancel and Save at its foot. */
 function EditStep<Draft>(
-  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "children"> & {
+  props: Pick<EditableRowProps<Draft>, "label" | "words" | "unit" | "tall" | "children"> & {
     readonly now: ReactNode;
     readonly draft: Draft;
     readonly row: ReturnType<typeof useEditing<Draft>>;
@@ -328,7 +346,7 @@ function EditStep<Draft>(
     "aria-invalid": refusal === null ? undefined : true,
   };
   return (
-    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy}>
+    <DrawerStep title={label} onBack={ways.onBack} onClose={ways.onClose} busy={busy} tall={props.tall}>
       <form
         id={ids.form}
         ref={form}
@@ -351,7 +369,7 @@ function EditStep<Draft>(
           </p>
         )}
         <div className={typeLook("secondary", styles.now)} id={ids.now}>
-          {words.now} {props.now}
+          {words.now} {isEmpty(props.now) ? <NoValue /> : props.now}
         </div>
         <FormFoot form={ids.form}>
           <CancelButton disabled={busy} onClick={row.close} />
@@ -393,34 +411,10 @@ export function EditableRow<Draft>(props: EditableRowProps<Draft>) {
       />
       {/* One already open keeps what is typed in it though the value may no longer be changed: it then has Cancel alone. */}
       {row.step !== null && (
-        <EditStep label={label} words={words} unit={props.unit} now={now} draft={row.step.draft} row={row}>
+        <EditStep {...{ label, words, now, row }} unit={props.unit} tall={props.tall} draft={row.step.draft}>
           {props.children}
         </EditStep>
       )}
     </>
-  );
-}
-
-/**
- * A value changed somewhere bigger than its row, as an address in a drawer: it reads, and opens from its Change, as an
- * EditableRow's does, so every row of a record is changed the one way.
- */
-export function OpenRow(props: {
-  readonly label: string;
-  readonly value: ReactNode;
-  readonly words: EditingWords;
-  readonly mayChange: boolean;
-  readonly onOpen: () => void;
-  /** The row's own id, for what gives the keyboard back to it. */
-  readonly id?: string | undefined;
-}) {
-  return (
-    <ReadingRow
-      label={props.label}
-      value={props.value}
-      words={props.words}
-      onOpen={props.mayChange ? props.onOpen : null}
-      id={props.id}
-    />
   );
 }

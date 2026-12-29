@@ -51,7 +51,7 @@ test.describe("the consultation and the late fees", () => {
 
   test("sets a price from tomorrow, its GST as it was, and offers no earlier day", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2027-09-21T06:00:00.000Z"));
-    await open(page, "/settings/services", { "POST /api/prices": json({ prices: PRICE_ROWS }) });
+    await open(page, "/settings/services", { "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }) });
     const fees = panel(page, settingsCopy.services.lateFees);
     await change(fees, settingsCopy.services.lateFeeNames.late_fee_first_fit).click();
     await expect(dialogBox(page, packagesCopy.price.amount)).toHaveValue("4000");
@@ -150,7 +150,7 @@ test.describe("the consultation and the late fees", () => {
     await open(page, "/settings/services", {
       "POST /api/prices": (route) => {
         sent += 1;
-        return json({ prices: PRICE_ROWS })(route);
+        return json({ prices: PRICE_ROWS, replaced: null })(route);
       },
     });
     const fees = panel(page, settingsCopy.services.lateFees);
@@ -215,7 +215,7 @@ test.describe("the consultation and the late fees", () => {
     await open(page, "/settings/services", {
       "GET /api/services": lengthening.read,
       "POST /api/services/service/own_patch/length": lengthening.write,
-      "POST /api/prices": json({ prices: PRICE_ROWS }),
+      "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }),
     });
     const copy = settingsCopy.services;
     const ownPatch = panel(page, copy.ownPatch);
@@ -348,7 +348,7 @@ test.describe("the packages", () => {
       "GET /api/packages": json(added),
       "POST /api/packages": json(added, 201),
       "PATCH /api/packages/mane_man_active": json(added),
-      "POST /api/prices": json({ prices: PRICE_ROWS }),
+      "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }),
     });
     // From the page's head, in a drawer of its own, as every other record is added.
     await page.getByRole("button", { name: packagesCopy.add }).click();
@@ -403,12 +403,12 @@ test.describe("the packages", () => {
   }) => {
     await open(page, "/settings/packages", {
       "POST /api/hair-systems": json({ code: "hs_natural_8x10_1b_g20_d100" }),
-      "POST /api/prices": json({ prices: PRICE_ROWS }),
+      "POST /api/prices": json({ prices: PRICE_ROWS, replaced: null }),
     });
     const record = await opened(page, "Mane Man Natural");
     await expect(record).toContainText(packagesCopy.hairSystems.none);
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
@@ -448,7 +448,7 @@ test.describe("the packages", () => {
     });
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");
@@ -479,7 +479,7 @@ test.describe("the packages", () => {
     });
     const record = await opened(page, "Mane Man Natural");
     await record.getByRole("button", { name: packagesCopy.hairSystems.add }).click();
-    // In a drawer of its own, in the package's place, as the prototype draws it.
+    // In a step of the package's drawer, which takes the step's name.
     const form = page.getByRole("dialog", { name: packagesCopy.hairSystems.addTitle });
     await form.getByLabel(packagesCopy.hairSystems.width).fill("8");
     await form.getByLabel(packagesCopy.hairSystems.length).fill("10");

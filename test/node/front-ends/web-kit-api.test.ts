@@ -321,6 +321,49 @@ describe("a keyed write", () => {
     await Promise.all([undo, ...others]);
   });
 
+  it("waits for all that one Undo sends at once, whichever is answered first", async () => {
+    const answers: (() => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      () =>
+        new Promise((give) => {
+          answers.push(() => {
+            give(json(202, { challenge_id: "c" }));
+          });
+        }),
+    );
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
+    const send = (mobile: string) => api.post("/api/auth/otp", { body: { mobile } });
+    const undo = back.anew(() => Promise.all([send("1"), send("2")]));
+    const later = send("3");
+    answers[1]?.();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(answers).toHaveLength(2);
+    answers[0]?.();
+    await vi.waitFor(() => {
+      expect(answers).toHaveLength(3);
+    });
+    answers[2]?.();
+    await Promise.all([undo, later]);
+  });
+
+  it("goes as a new one from a row's save, whose own key is kept for the same sent again", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return Promise.reject(new TypeError("lost"));
+    });
+    const back = puttingBack();
+    const api = createClient<Paths, Code>({ keyWrites: true, turns: back });
+    const save = () => api.post("/api/auth/otp", { body: { mobile: "9810000001" } });
+    await save();
+    await back.fresh(save);
+    await save();
+    const [lost, anew, again] = sent.map(keyOf);
+    expect([anew === lost, again === anew]).toEqual([false, true]);
+  });
+
   it("asked for again while it is out is sent once and shares its answer, and is sent again after", async () => {
     const sent = answering(() => json(202, { challenge_id: "c" }));
     const api = createClient<Paths, Code>({ keyWrites: true });

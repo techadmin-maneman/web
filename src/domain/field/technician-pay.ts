@@ -201,6 +201,17 @@ export async function deleteGrade(
   return "deleted";
 }
 
+/** What a dated figure wrote over: the one in force on that day, and whether a line of that very day held it. */
+interface Replaced<T> {
+  readonly was: T | null;
+  readonly on_day: boolean;
+}
+
+const replacedBy = <T>(row: { readonly was: T | null; readonly effective_from: string } | undefined, from: string) => ({
+  was: row?.was ?? null,
+  on_day: row?.effective_from === from,
+});
+
 interface RateChange extends Change {
   readonly gradeId: string;
   readonly city: string | null;
@@ -210,10 +221,17 @@ interface RateChange extends Change {
   readonly from: string;
 }
 
-/** Sets a grade's rate for a kind of visit from a date, replacing one already set to start that day. */
-export async function setRate(db: D1Database, change: RateChange): Promise<"not_found" | "set"> {
+/** Sets a grade's rate for a kind of visit from a date, replacing one already set to start that day, and answers it. */
+export async function setRate(db: D1Database, change: RateChange): Promise<"not_found" | Replaced<number>> {
   if (!(await gradeExists(db, change.gradeId))) return "not_found";
-  await db.batch([
+  const [before] = await db.batch<{ was: number | null; effective_from: string }>([
+    db
+      .prepare(
+        `SELECT amount AS was, effective_from FROM visit_pay_rates
+         WHERE grade_id = ?1 AND coalesce(city, '') = coalesce(?2, '') AND visit_kind = ?3 AND effective_from <= ?4
+         ORDER BY effective_from DESC LIMIT 1`,
+      )
+      .bind(change.gradeId, change.city, change.kind, change.from),
     db
       .prepare(
         `DELETE FROM visit_pay_rates
@@ -248,7 +266,7 @@ export async function setRate(db: D1Database, change: RateChange): Promise<"not_
       change.now,
     ),
   ]);
-  return "set";
+  return replacedBy(before?.results[0], change.from);
 }
 
 interface GradeChange extends Change {
@@ -261,10 +279,10 @@ interface GradeChange extends Change {
 
 /**
  * Gives a technician a grade from a day, or takes theirs away from it, replacing a change already set to start that
- * day: their visits before it keep the grade they were paid on. One starting today is their grade on the technician
- * row too, which the release before reads.
+ * day, which it answers: their visits before it keep the grade they were paid on. One starting today is their grade on
+ * the technician row too, which the release before reads.
  */
-export async function setTechnicianGrade(db: D1Database, change: GradeChange): Promise<"not_found" | "set"> {
+export async function setTechnicianGrade(db: D1Database, change: GradeChange): Promise<"not_found" | Replaced<string>> {
   const technician = await db
     .prepare(`SELECT ${gradeOnSql("t.id", "?2")} AS grade FROM technicians t WHERE t.id = ?1`)
     .bind(change.technicianId, change.from)
@@ -272,7 +290,13 @@ export async function setTechnicianGrade(db: D1Database, change: GradeChange): P
   if (technician === null) return "not_found";
   if (change.gradeId !== null && !(await gradeExists(db, change.gradeId))) return "not_found";
   const now = change.now.toISOString();
-  await db.batch([
+  const [before] = await db.batch<{ was: string | null; effective_from: string }>([
+    db
+      .prepare(
+        `SELECT grade_id AS was, effective_from FROM technician_grades WHERE technician_id = ?1 AND effective_from <= ?2
+         ORDER BY effective_from DESC LIMIT 1`,
+      )
+      .bind(change.technicianId, change.from),
     db
       .prepare("DELETE FROM technician_grades WHERE technician_id = ?1 AND effective_from = ?2")
       .bind(change.technicianId, change.from),
@@ -302,5 +326,5 @@ export async function setTechnicianGrade(db: D1Database, change: GradeChange): P
       change.now,
     ),
   ]);
-  return "set";
+  return replacedBy(before?.results[0], change.from);
 }

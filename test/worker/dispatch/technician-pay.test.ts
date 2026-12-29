@@ -118,6 +118,20 @@ describe("the rates", () => {
       from: "2026-09-21",
     });
   });
+
+  it("answers what it wrote over: the rate in force on that day, and whether that very day had set it", async () => {
+    const grade = await addGrade("Senior");
+    const replacedBy = async (amount: number | null, from: string, city: string | null = null) => {
+      const body = { grade_id: grade, city, kind: "service", amount, from };
+      const answer = await send(ops, "POST", "/api/technician-pay/rates", body);
+      return (await answer.json<{ replaced: unknown }>()).replaced;
+    };
+    expect(await replacedBy(30000, "2026-09-21")).toEqual({ was: null, on_day: false });
+    expect(await replacedBy(35000, "2026-10-01")).toEqual({ was: 30000, on_day: false });
+    expect(await replacedBy(null, "2026-10-01")).toEqual({ was: 35000, on_day: true });
+    expect(await replacedBy(36000, "2026-10-01")).toEqual({ was: null, on_day: true });
+    expect(await replacedBy(40000, "2026-10-01", "Gurgaon")).toEqual({ was: null, on_day: false });
+  });
 });
 
 describe("a technician's grade", () => {
@@ -157,6 +171,18 @@ describe("a technician's grade", () => {
       [null, later],
       [trainee, today],
     ]);
+  });
+
+  it("answers what it wrote over: the grade held on that day, and whether that very day had given it", async () => {
+    const senior = await addGrade("Senior");
+    await technician("t1", "Delhi");
+    const replacedBy = async (grade: string | null, from: string) => {
+      const answer = await send(ops, "POST", "/api/technician-pay/technicians/t1", { grade_id: grade, from });
+      return (await answer.json<{ replaced: unknown }>()).replaced;
+    };
+    expect(await replacedBy(senior, "2026-09-21")).toEqual({ was: null, on_day: false });
+    expect(await replacedBy(null, "2026-09-21")).toEqual({ was: senior, on_day: true });
+    expect(await replacedBy(senior, "2026-10-01")).toEqual({ was: null, on_day: false });
   });
 
   it("frees a grade replaced before it started, and keeps one a technician holds from any day", async () => {

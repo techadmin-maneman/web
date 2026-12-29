@@ -186,6 +186,8 @@ describe("the Counts page", () => {
     type(document.body.querySelector<HTMLSelectElement>(`select[id="${chosen}"]`), "monthly");
     await press(button(EDITING.save));
     expect(posted[1]).toEqual({ path: "/api/consumables/solvent/count-class", body: { count_class: "monthly" } });
-    expect(document.body.textContent).toContain(copy.classSaid);
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(EDITING.saved);
+    // Its row stands in its new group, and has the keyboard.
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(`${EDITING.change} Solvent`);
   });
 });

@@ -79,7 +79,6 @@ export const counts = {
   classGroup: (countClass: string, items: number) => keptWhole(`${countClass} · ${String(items)}`),
   /** "Default (weekly)" */
   ownClass: (countClass: string) => keptWhole(`Default (${countClass.toLowerCase()})`),
-  classSaid: "Class saved.",
   /** The page's action, and the drawer it opens. */
   startTitle: "Start a count",
   place: "Place",

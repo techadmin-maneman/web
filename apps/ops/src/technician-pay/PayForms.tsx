@@ -8,7 +8,7 @@ import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type PayKind, type TechnicianPay } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -18,7 +18,7 @@ import form from "@maneman/ui/forms.module.css";
 import { EDITING } from "../content/common.ts";
 import { technicianPay } from "../content/technician-pay.ts";
 import { useAccess } from "../lib/access.ts";
-import { rateLines } from "./pay-rates.ts";
+import { datedBack, rateLines, type Replaced } from "./pay-rates.ts";
 import { RateHistory } from "./GradeFrom.tsx";
 import styles from "./pay-rates.module.css";
 import { technicianPayApi } from "./technician-pay-api.ts";
@@ -66,6 +66,8 @@ interface RateDraft {
   readonly from: string;
 }
 
+const amountOf = ({ amount }: RateDraft): number | null => (amount.trim() === "" ? null : paiseFromRupees(amount));
+
 /** What the grade pays for one kind of visit in the city shown, and the rates set to start later. */
 function RateRow(props: {
   readonly pay: TechnicianPay;
@@ -77,6 +79,16 @@ function RateRow(props: {
   const { pay, grade, kind, city } = props;
   const cell = { grade: grade.id, kind, city };
   const lines = rateLines(pay, cell);
+  const kept = useRef<Replaced<number> | undefined>(undefined);
+  const send = async (amount: number | null, from: string) => {
+    kept.current = undefined;
+    const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from });
+    if (!answer.ok) return errorText(errors, answer);
+    const { replaced, ...now } = answer.body;
+    kept.current = replaced;
+    props.onSaved(now);
+    return null;
+  };
   const own = pay.rates.find(
     (rate) =>
       rate.grade_id === grade.id && rate.kind === kind && rate.city === city && rate.effective_from <= pay.today,
@@ -91,19 +103,15 @@ function RateRow(props: {
         amount: own?.amount === undefined || own.amount === null ? "" : rupeesTyped(own.amount),
         from: pay.today,
       })}
-      save={async (draft) => {
+      save={(draft) => {
         const typed = draft.amount.trim();
-        const amount = typed === "" ? null : paiseFromRupees(typed);
+        const amount = amountOf(draft);
         if ((typed !== "" && !WHOLE.test(typed)) || (amount ?? 0) > pay.max_amount) {
-          return technicianPay.amountUpTo(rupees(pay.max_amount));
+          return Promise.resolve(technicianPay.amountUpTo(rupees(pay.max_amount)));
         }
-        if (draft.from < pay.today) return errors.from;
-        const answer = await technicianPayApi.setPayRate({ grade_id: grade.id, city, kind, amount, from: draft.from });
-        if (!answer.ok) return errorText(errors, answer);
-        props.onSaved(answer.body);
-        return null;
+        return draft.from < pay.today ? Promise.resolve(errors.from) : send(amount, draft.from);
       }}
-      undo={false}
+      undo={(saved) => datedBack(kept.current, { today: pay.today, from: saved.from, sent: amountOf(saved), send })}
     >
       {(control, draft, edit) => (
         <>
@@ -118,6 +126,7 @@ function RateRow(props: {
               edit({ ...draft, amount: event.target.value });
             }}
           />
+          <span className={typeLook("body", styles.starts)}>{formWords.from}</span>
           <DatePicker
             label={formWords.from}
             min={pay.today}

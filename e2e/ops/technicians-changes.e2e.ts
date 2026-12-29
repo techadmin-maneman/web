@@ -459,5 +459,24 @@ for (const size of [
     const why = step.getByRole("alert");
     await expect(why).toHaveText(hours.errors.no_days);
     await expect(why).toBeInViewport({ ratio: 1 });
+    // The mark as it is drawn: a rule that marks another kind of group leaves the days plain.
+    const red = await why.evaluate((each) => getComputedStyle(each).color);
+    const day = step.getByRole("group", { name: hours.worksOn }).getByRole("checkbox").first().locator("..");
+    await expect(day).toHaveCSS("border-color", red);
   });
 }
+
+test("shows whole what a search for where their day starts finds on a phone, its box as wide as the step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  const found = { place_id: "p1", primary: "Sunrise Greens", secondary: "Sector 65, Gurugram, Haryana" };
+  await openWith(page, {});
+  await page.route("**/home/suggestions", json({ suggestions: [found], attribution: "Google Maps" }));
+  await page.goto(`/technicians/${IMRAN}/hours`);
+  await page.getByRole("button", { name: `${EDITING.change} ${opsCopy.technicians.hours.home}` }).click();
+  const box = page.getByRole("dialog").getByRole("combobox");
+  await box.fill("Sunrise");
+  await expect(page.getByRole("option")).toBeInViewport({ ratio: 1 });
+  expect((await box.boundingBox())?.width).toBe(350);
+});

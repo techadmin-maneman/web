@@ -16,7 +16,7 @@ import { PageHeader } from "../../packages/ui/PageHeader.tsx";
 import { Panel } from "../../packages/ui/Panel.tsx";
 import { Popover, PopoverItem } from "../../packages/ui/Popover.tsx";
 import { InDrawer } from "../../packages/ui/Drawer.tsx";
-import { SettingPairs } from "../../packages/ui/SettingsLayout.tsx";
+import { SettingPairs } from "../../packages/ui/ValueRow.tsx";
 import { NavItem, SideNav } from "../../packages/ui/SideNav.tsx";
 import { Segmented } from "../../packages/ui/Segmented.tsx";
 import { StatTile } from "../../packages/ui/StatTile.tsx";

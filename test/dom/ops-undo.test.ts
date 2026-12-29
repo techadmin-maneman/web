@@ -9,8 +9,10 @@ import { CitiesScreen } from "../../apps/ops/src/cities/CitiesScreen.tsx";
 import { CityRecord } from "../../apps/ops/src/cities/CityRecord.tsx";
 import { Zones } from "../../apps/ops/src/cities/Zones.tsx";
 import { HairProfile } from "../../apps/ops/src/clients/HairProfile.tsx";
+import { LostReason } from "../../apps/ops/src/clients/LostReason.tsx";
 import { cities as cityWords } from "../../apps/ops/src/content/cities.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { targets as targetWords } from "../../apps/ops/src/content/targets.ts";
@@ -88,7 +90,8 @@ beforeEach(() => {
       if ((init.method ?? "GET") !== "GET") {
         sent.push({ path: url, body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null });
       }
-      return Response.json(reply(url));
+      const answer = reply(url);
+      return answer instanceof Response ? answer : Response.json(answer);
     }),
   );
   page = document.body.appendChild(document.createElement("div"));
@@ -152,8 +155,10 @@ async function change(
   await press(save);
   expect(document.querySelector("[data-messages]")?.textContent).toContain(EDITING.saved);
 }
+const refused = (code: string, fields: readonly string[] = []) =>
+  Response.json({ error: { code, request_id: "r", fields } }, { status: code === "not_found" ? 404 : 400 });
 /** What Undo sends: the writes after it is pressed, which begin in the press's own turn or would keep an older key. */
-async function undone(): Promise<typeof sent> {
+async function undone(together = 1): Promise<typeof sent> {
   const before = sent.length;
   let atOnce = 0;
   await act(async () => {
@@ -161,7 +166,7 @@ async function undone(): Promise<typeof sent> {
     atOnce = sent.length - before;
     await answered();
   });
-  expect(atOnce).toBe(1);
+  expect(atOnce).toBe(together);
   return sent.slice(before);
 }
 /** An act that sends its record whole: nothing goes until an Undo has ended, then once. */
@@ -181,7 +186,7 @@ async function waitsForUndo(act_: string): Promise<void> {
 }
 const hasUndo = () => button("Undo") !== undefined;
 
-describe("a figure that holds from a day has no Undo", () => {
+describe("the Undo of a figure that holds from a day", () => {
   const price = { item: "service", tier: "standard", gst_percent: 5, valid_from: "2027-01-01", amount: 200_000 };
   const priceRow = {
     ...{ label: "Service visit", item: "service", tier: "standard", today: TODAY, mayChange: true, unpriced: "None" },
@@ -195,19 +200,125 @@ describe("a figure that holds from a day has no Undo", () => {
   const grade = { pay: PAY, grade: PAY.grades[0], city: null, onSaved: nothing, onDeleted: nothing };
   const gradeFrom = { label: "Pay grade", pay: PAY, technicianId: "t1", mayChange: true, onSaved: nothing };
 
+  const SENIOR = "6f1c2a34-0b7d-4c1e-9a55-3f2b8d7e6a10";
+  const day = { item: "service", tier: "standard", valid_from: "2027-09-17" };
+  const holds = { amount: 220_000, gst_percent: 5 };
+  const rate = { grade_id: "g1", city: null, kind: "service", from: TODAY };
+  const colleagues = { amount: 210_000, gst_percent: 5 };
+  const back = { ...day, ...colleagues, was_valid_from: day.valid_from, was_holds: holds };
+  const priceIs = createElement(PriceRow, priceRow as never);
+  const rateIs = createElement(GradeRecord, grade as never);
+  const gradeIs = createElement(GradeFromRow, gradeFrom as never);
+
   it.each([
-    ["a price", createElement(PriceRow, priceRow as never), { 0: "2200" }],
-    ["an add-on's own visit", createElement(OwnVisit, ownVisit as never), { 0: "700" }],
-    ["a technician's rate", createElement(GradeRecord, grade as never), { 0: "500" }],
-    ["a technician's grade", createElement(GradeFromRow, gradeFrom as never), { 0: "g2" }],
-  ])("%s", async (_name, element, typed) => {
+    ["a price typed with a comma is withdrawn", priceIs, "2,200", null, ["/api/prices/withdraw", { ...day, holds }]],
+    ["a price it wrote over is set again", priceIs, "2200", colleagues, ["/api/prices/correct", back]],
+    ["a price that wrote over itself has none", priceIs, "2200", holds, null],
+    [
+      "a rate goes back",
+      rateIs,
+      "500",
+      { was: 41_000, on_day: true },
+      ["/api/technician-pay/rates", { ...rate, amount: 41_000 }],
+    ],
+    [
+      "a rate goes back to none",
+      rateIs,
+      "500",
+      { was: null, on_day: false },
+      ["/api/technician-pay/rates", { ...rate, amount: null }],
+    ],
+    ["a rate that wrote over itself has none", rateIs, "500", { was: 50_000, on_day: true }, null],
+    [
+      "a grade goes back",
+      gradeIs,
+      "g2",
+      { was: SENIOR, on_day: false },
+      ["/api/technician-pay/technicians/t1", { grade_id: SENIOR, from: TODAY }],
+    ],
+    [
+      "a first price of a service's own, from today, has none",
+      createElement(OwnVisit, ownVisit as never),
+      "700",
+      null,
+      null,
+    ],
+  ] as const)("%s", async (_name, element, typed, replaced, undoes) => {
+    const plain = reply;
+    reply = (path) => {
+      const isDated = path === "/api/prices" || path.startsWith("/api/technician-pay/");
+      if (path.startsWith("/api/prices/")) return { prices: PRICE_ROWS };
+      return isDated ? { ...(plain(path) as object), replaced } : plain(path);
+    };
     await show(element);
     // A grade's own name stands above its rates.
     const pencils = [...page.querySelectorAll(`button[aria-label^="${EDITING.change} "]`)];
     const label = pencils.at(-1)?.getAttribute("aria-label") ?? "";
-    await change(label.slice(EDITING.change.length + 1), typed);
+    await change(label.slice(EDITING.change.length + 1), { 0: typed });
     expect(sent).toHaveLength(1);
-    expect(hasUndo()).toBe(false);
+    expect(hasUndo()).toBe(undoes !== null);
+    if (undoes !== null) expect(await undone()).toEqual([{ path: undoes[0], body: undoes[1] }]);
+  });
+
+  it.each([
+    ["set again or withdrawn by a colleague since", null, "not_found", [], packagesCopy.price.changed],
+    ["in force since midnight", null, "invalid_request", ["valid_from"], packagesCopy.price.notWithdrawn.valid_from],
+    [
+      "that wrote over a colleague's, in force since midnight",
+      colleagues,
+      "invalid_request",
+      ["was_valid_from"],
+      packagesCopy.price.notWithdrawn.valid_from,
+    ],
+  ])("says by its name why a price %s stands", async (_name, replaced, code, fields, why) => {
+    reply = (path) => (path === "/api/prices" ? { prices: PRICE_ROWS, replaced } : refused(code, fields));
+    await show(priceIs);
+    await change("Service visit", { 0: "2200" });
+    await undone();
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(`Service visit: ${why}`);
+  });
+
+  describe("on an add-on's own visit", () => {
+    const minutes = "/api/add-ons/beard/services/service/standard/minutes";
+    const item = "add_on:beard:service";
+    const own = { ...price, item, in_force: true };
+    const toCome = { ...own, amount: 230_000, valid_from: LATER, in_force: false };
+    const withdrawn = { item, tier: "standard", valid_from: "2027-09-17", holds };
+    const setTo = async (prices: readonly object[] | null, typed: Readonly<Record<number, string>>) => {
+      const visit = { service: SERVICE, own: prices === null ? undefined : { prices, minutes: 20 } };
+      await show(createElement(OwnVisit, { ...ownVisit, visit } as never));
+      const label = page.querySelector(`button[aria-label^="${EDITING.change} "]`)?.getAttribute("aria-label") ?? "";
+      await change(label.slice(EDITING.change.length + 1), typed);
+    };
+
+    it.each([
+      ["none of its own", null, null],
+      ["its own, a price to come left as it is", [toCome, own], 20],
+    ])("a length alone goes back to %s", async (_name, prices, was) => {
+      await setTo(prices, { 3: "25" });
+      expect(sent).toEqual([{ path: minutes, body: { minutes: 25 } }]);
+      expect(await undone()).toEqual([{ path: minutes, body: { minutes: was } }]);
+    });
+
+    it("both go back at once, and why the price stands is said though the length is back", async () => {
+      reply = (path) => {
+        if (path === "/api/prices") return { prices: PRICE_ROWS, replaced: null };
+        return path === "/api/prices/withdraw" ? refused("not_found") : SERVICES;
+      };
+      await setTo([own], { 0: "2200", 3: "25" });
+      expect(sent).toHaveLength(2);
+      expect(await undone(2)).toEqual([
+        { path: "/api/prices/withdraw", body: withdrawn },
+        { path: minutes, body: { minutes: 20 } },
+      ]);
+      expect(document.querySelector("[data-messages]")?.textContent).toContain(packagesCopy.price.changed);
+    });
+
+    it("has none where its price, in force since today, cannot be taken back", async () => {
+      reply = (path) => (path === "/api/prices" ? { prices: PRICE_ROWS, replaced: null } : SERVICES);
+      await setTo(null, { 0: "700", 3: "25" });
+      expect([sent.length, hasUndo()]).toEqual([2, false]);
+    });
   });
 });
 
@@ -244,6 +355,16 @@ describe("a city's and a zone's Undo", () => {
     expect(hasUndo()).toBe(false);
   });
 
+  it("puts back what its box opened with, though the list was read with the new value before a second save", async () => {
+    reply = () => ({ city: { ...whole, sort: 1, zone: "West" } });
+    await show(city({}));
+    await press(`${EDITING.change} ${cityWords.form.zone}`);
+    type(0, "West");
+    await show(city({ zone: "West" }));
+    await press(EDITING.save);
+    expect(await undone()).toEqual([{ path: "/api/cities/Gurgaon", body: whole }]);
+  });
+
   it("waits for an Undo before the question of a city switched off sends the city whole", async () => {
     const pincodes = [{ ...SERVICE_AREA.pincodes[0], city: "Gurgaon", served: true }];
     reply = (path) => {
@@ -277,7 +398,7 @@ describe("a city's and a zone's Undo", () => {
 });
 
 describe("a record sent whole is put back whole", () => {
-  it("a supplier's item, and none for a figure that was not set", async () => {
+  it("a supplier's item, a figure that was not set included", async () => {
     const item = {
       ...{ consumable_code: "tape", their_code: "T-1", unit_price: null, gst_percent: 18 },
       ...{ pack_size: 1, minimum_order: 5, lead_time_days: null },
@@ -289,7 +410,7 @@ describe("a record sent whole is put back whole", () => {
     const opener = [...page.querySelectorAll("tbody button")][0]?.textContent ?? "";
     await press(opener);
     await change(settings.suppliers.item.rows.lead, { 0: "7" });
-    expect(hasUndo()).toBe(false);
+    expect(await undone()).toEqual([{ path: "/api/suppliers/s1/items", body: item }]);
     await change(settings.suppliers.item.rows.pack, { 0: "12" });
     expect(await undone()).toEqual([{ path: "/api/suppliers/s1/items", body: item }]);
   });
@@ -374,6 +495,61 @@ describe("an act of a list or a rule that sends it whole waits for an Undo", () 
     type(1, "90");
     await waitsForUndo(settings.rules.add);
     expect(sent).toEqual([{ path: rule.name, body: { USD: 84, EUR: 90 } }]);
+  });
+});
+
+it("a rule in rupees has Rs. in its box, takes a comma, and goes back whole, its other keys with it", async () => {
+  const bounds = { min: 1, max: 10_000, unit: "rupees", bounds: {} };
+  const value = { USD: 84, EUR: 90 };
+  const rule = { name: "po_rupees_to_one", kind: "number", keys: "open", value, default: {}, ...bounds };
+  vi.spyOn(settingsApi, "setSetting").mockImplementation((path, body) => {
+    sent.push({ path, body });
+    return Promise.resolve({ ok: true, body: rule } as never);
+  });
+  await show(createElement(RuleRows, { rule, mayChange: true, onSaved: nothing } as never));
+  await press(`${EDITING.change} USD`);
+  const form = boxes()[0]?.closest("form");
+  expect([form?.textContent.includes("Rs."), form?.textContent.includes("rupees")]).toEqual([true, false]);
+  type(0, "1,200");
+  await press(EDITING.save);
+  expect(sent).toEqual([{ path: rule.name, body: { ...value, USD: 1200 } }]);
+  expect(await undone()).toEqual([{ path: rule.name, body: value }]);
+});
+
+describe("why a client is not going ahead", () => {
+  const visit = { id: "v1", type: "consultation", lost_reason: null, going_ahead: null };
+  const reasons = [{ code: "price", label: "The price" }];
+  const [undoneTo, closed] = [vi.fn(done), vi.fn()];
+  const lost = createElement(LostReason, {
+    visit,
+    reasons,
+    onUndone: undoneTo,
+    onClose: closed,
+  } as never);
+  const path = "/api/visits/v1/lost-reason";
+
+  it("is sent on Save alone, and Undo gives back that none was said", async () => {
+    reply = () => ({ lost_reason: "price" });
+    await show(lost);
+    type(0, "price");
+    expect(sent).toEqual([]);
+    await press(EDITING.save);
+    expect([sent, closed.mock.calls]).toEqual([[{ path, body: { lost_reason: "price" } }], [[true]]]);
+    expect(await undone()).toEqual([{ path, body: { lost_reason: null } }]);
+    expect(undoneTo).toHaveBeenCalledOnce();
+  });
+
+  it("closes on Save with nothing chosen, and says by its name why an Undo was refused", async () => {
+    reply = () => ({ lost_reason: "price" });
+    await show(lost);
+    await press(EDITING.save);
+    expect([sent, closed.mock.calls.at(-1)]).toEqual([[], [false]]);
+    type(0, "price");
+    await press(EDITING.save);
+    reply = () => refused("not_found");
+    await undone();
+    const copy = clients.visits.lostReason;
+    expect(document.querySelector("[data-messages]")?.textContent).toContain(`${copy.label}: ${copy.errors.not_found}`);
   });
 });
 

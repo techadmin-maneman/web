@@ -252,9 +252,15 @@ function MobileRow(props: {
         return mobile === null ? Promise.resolve(technicians.errors.unreadable_mobile) : props.save(mobile);
       }}
       undo={props.mobile === null ? false : undefined}
+      rereads
     />
   );
 }
+
+const citiesToChoose = (cities: readonly string[], withNone: boolean): (readonly [string, string])[] => [
+  ...(withNone ? [["", technicians.fields.noCity] as const] : []),
+  ...cities.map((city) => [city, city] as const),
+];
 
 /** Their details, each changed where it reads: a change is sent alone, and the roster read again. */
 function DetailRows({
@@ -277,10 +283,6 @@ function DetailRows({
     await onChange();
     return null;
   };
-  const cityChoices: (readonly [string, string])[] = [
-    ...(mayGiveNone || technician.city === null ? [["", fields.noCity] as const] : []),
-    ...cities.map((city) => [city, city] as const),
-  ];
   return (
     <div className={styles.rows}>
       <ValueRow
@@ -290,6 +292,7 @@ function DetailRows({
         maxLength={80}
         mayChange={mayChange}
         save={(name) => save({ name: name.trim() })}
+        rereads
       />
       <MobileRow mobile={technician.mobile} mayChange={mayChange} save={(mobile) => save({ mobile })} />
       <ValueRow
@@ -300,15 +303,17 @@ function DetailRows({
         maxLength={60}
         mayChange={mayChange}
         save={(zone) => save({ zone: zoneOf(zone) })}
+        rereads
       />
       <ValueRow
         kind="choice"
         label={copy.city}
         value={technician.city ?? ""}
         undo={technician.city === null ? false : undefined}
-        choices={cityChoices}
+        choices={citiesToChoose(cities, mayGiveNone || technician.city === null)}
         mayChange={mayChange}
         save={(city) => save({ city: cityOf(city) })}
+        rereads
       />
       <ValueRow
         kind="choice"
@@ -320,6 +325,7 @@ function DetailRows({
         ]}
         mayChange={mayChange}
         save={(fitting) => save({ fits_trained: fitting === "trained" })}
+        rereads
       />
       <StartedRow
         startDate={technician.start_date}

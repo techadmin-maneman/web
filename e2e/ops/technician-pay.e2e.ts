@@ -140,7 +140,7 @@ test("sets a rate from a date, in rupees, for every city, where it reads", async
   await open(page, {
     "POST /api/technician-pay/rates": (route) => {
       sent = route.request().postDataJSON();
-      return json(PAY)(route);
+      return json({ ...PAY, replaced: { was: null, on_day: false } })(route);
     },
   });
   const record = await recordOf(page, "Trainee");
@@ -508,11 +508,14 @@ test("holds the month's room while it is read, and says so when it cannot be rea
 
 test("adds a grade, and gives a technician one", async ({ page }) => {
   const posts: unknown[] = [];
-  const keep = (route: Parameters<ReturnType<typeof json>>[0]) => {
+  const keep = (answers: object) => (route: Parameters<ReturnType<typeof json>>[0]) => {
     posts.push(route.request().postDataJSON());
-    return json(PAY)(route);
+    return json(answers)(route);
   };
-  await open(page, { "POST /api/technician-pay/grades": keep, "POST /api/technician-pay/technicians/{id}": keep });
+  await open(page, {
+    "POST /api/technician-pay/grades": keep(PAY),
+    "POST /api/technician-pay/technicians/{id}": keep({ ...PAY, replaced: { was: null, on_day: false } }),
+  });
   await page.getByRole("button", { name: copy.rates.addGrade }).click();
   const add = page.getByRole("group", { name: copy.form.addTitle });
   await add.getByRole("textbox", { name: copy.form.name, exact: true }).fill("Lead");
@@ -540,12 +543,13 @@ test("gives a technician a grade from a later day, listing the grades they held 
     set_by: "finance@maneman.in",
     set_at: "2026-09-20T05:00:00.000Z",
   };
-  const pay = json({ ...PAY, grade_history: [later, ...PAY.grade_history] });
+  const dated = { ...PAY, grade_history: [later, ...PAY.grade_history] };
+  const pay = json(dated);
   await open(page, {
     "GET /api/technician-pay": pay,
     "POST /api/technician-pay/technicians/{id}": (route) => {
       sent.push(route.request().postDataJSON());
-      return pay(route);
+      return json({ ...dated, replaced: { was: null, on_day: false } })(route);
     },
   });
   const row = page.getByRole("row").filter({ hasText: "Test technician One" });

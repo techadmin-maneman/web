@@ -252,7 +252,7 @@ for (const width of [1440, 390]) {
     const before = await placeOf(changes.first());
     await changes.first().click();
     const step = page.getByRole("dialog");
-    await step.getByRole("spinbutton").fill("5");
+    await step.getByRole("textbox").fill("5");
     await step.getByRole("button", { name: EDITING.save }).click();
     await expect(page.getByRole("status").filter({ hasText: EDITING.saved })).toBeVisible();
     expect(await placeOf(changes.first())).toEqual(before);

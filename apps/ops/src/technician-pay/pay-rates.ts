@@ -1,6 +1,7 @@
 // What a grade is paid for a kind of visit in a city, as the Technician pay page reads it from the rates the API
 // answers (docs/decisions/0122-technician-pay-per-visit.md): a city's own rate, else every city's, which stands in.
 
+import type { PutBack } from "@maneman/ui/one-undo";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import type { PayKind, PayRate, TechnicianPay } from "../api.ts";
@@ -13,6 +14,30 @@ export interface RateCell {
   readonly grade: string;
   readonly kind: PayKind;
   readonly city: string | null;
+}
+
+/** What a rate or a grade just kept wrote over, as the API answers it: in force on its day, and whether set for that very day. */
+export interface Replaced<T> {
+  readonly was: T | null;
+  readonly on_day: boolean;
+}
+
+/**
+ * How a rate or a grade just kept is taken back: what it wrote over, set from the same day. Null for a later day that had
+ * none, as no route takes a day's line away, and for one that wrote over itself, sent before with its answer lost.
+ */
+export function datedBack<T extends string | number>(
+  replaced: Replaced<T> | undefined,
+  kept: {
+    readonly today: string;
+    readonly from: string;
+    readonly sent: T | null;
+    readonly send: (value: T | null, from: string) => Promise<string | null>;
+  },
+): PutBack | null {
+  if (replaced === undefined || replaced.was === kept.sent) return null;
+  if (kept.from !== kept.today && !replaced.on_day) return null;
+  return () => kept.send(replaced.was, kept.from);
 }
 
 const isCell = (rate: PayRate, cell: RateCell) =>

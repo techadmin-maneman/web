@@ -48,6 +48,7 @@ function Cost(props: { readonly piece: PackageHairSystem; readonly refresh: () =
         await props.refresh();
         return null;
       }}
+      rereads
     />
   );
 }

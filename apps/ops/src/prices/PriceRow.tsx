@@ -12,12 +12,13 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { InDrawer } from "@maneman/ui/Drawer";
 import { classes } from "@maneman/ui/classes";
-import { useContext, useState } from "react";
+import type { PutBack } from "@maneman/ui/one-undo";
+import { useContext, useRef, useState } from "react";
 import { addDays } from "@maneman/web-kit/dates";
 import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { plainDay } from "@maneman/web-kit/plain-date";
-import type { Price } from "../api.ts";
+import type { Price, PriceChange } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { usualGst } from "@rules/policy/usual-gst.ts";
@@ -29,6 +30,7 @@ import styles from "./price-row.module.css";
 const copy = packagesCopy.price;
 const errors = packagesCopy.errors;
 const withdrawErrors = { ...errors, ...copy.notWithdrawn };
+const undoErrors = { ...withdrawErrors, was_valid_from: copy.notWithdrawn.valid_from, not_found: copy.changed };
 
 /** "Rs. 2,200", what the client pays, with the GST in it where it has some. */
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
@@ -38,6 +40,38 @@ export interface Typed {
   readonly rupees: string;
   readonly gst: string;
   readonly from: string;
+}
+
+/** A price just kept, and that very day's price it wrote over: null for none, left out where the API did not say. */
+export interface KeptPrice {
+  readonly price: PriceChange;
+  readonly replaced?: { readonly amount: number; readonly gst_percent: number } | null | undefined;
+}
+
+/**
+ * How a price just kept is taken back: withdrawn, or the one it wrote over set again, each only while the day still holds
+ * it. Null for one in force since today, which no route takes back, and for one that wrote over its own figure, sent
+ * before with its answer lost: what stood before that is not known.
+ */
+export function priceBack({ price, replaced }: KeptPrice, today: string): PutBack | null {
+  const { item, tier, valid_from, amount, gst_percent } = price;
+  if (valid_from <= today || replaced === undefined) return null;
+  if (replaced?.amount === amount && replaced.gst_percent === gst_percent) return null;
+  const holds = { amount, gst_percent };
+  return async () => {
+    const answer =
+      replaced === null
+        ? await pricesApi.withdrawPrice({ item, tier, valid_from, holds })
+        : await pricesApi.correctPrice({
+            item,
+            tier,
+            valid_from,
+            ...replaced,
+            was_valid_from: valid_from,
+            was_holds: holds,
+          });
+    return answer.ok ? null : errorText(undoErrors, answer);
+  };
 }
 
 interface PriceRowProps {
@@ -82,24 +116,25 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
   const startFrom = toCome.at(-1) ?? inForce;
 
   const [wrong, setWrong] = useState<Box>("amount");
+  const kept = useRef<KeptPrice | null>(null);
   const save = async (typed: Typed): Promise<string | null> => {
+    kept.current = null;
     // An emptied box is no figure: sent, it was a price of nothing, or one with no GST in it.
     const blank = typed.rupees.trim() === "" ? "amount" : "gst_percent";
     if (typed.rupees.trim() === "" || typed.gst.trim() === "") {
       setWrong(blank);
       return errors[blank];
     }
-    const answer = await pricesApi.setPrice({
-      item: props.item,
-      tier: props.tier,
-      amount: paiseFromRupees(typed.rupees),
-      gst_percent: Number(typed.gst),
-      valid_from: typed.from,
-    });
+    const price = {
+      ...{ item: props.item, tier: props.tier, valid_from: typed.from },
+      ...{ amount: paiseFromRupees(typed.rupees), gst_percent: Number(typed.gst) },
+    };
+    const answer = await pricesApi.setPrice(price);
     if (!answer.ok) {
       setWrong(BOXES.find((box) => answer.fields.includes(box)) ?? "amount");
       return errorText(errors, answer);
     }
+    kept.current = { price, replaced: answer.body.replaced };
     await props.onSaved();
     return null;
   };
@@ -129,7 +164,7 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
       })}
       save={save}
       isNew={inForce === undefined || toCome.length > 0}
-      undo={false}
+      undo={() => kept.current && priceBack(kept.current, today)}
     >
       {(control, typed, type) => (
         <PriceBoxes control={control} wrong={wrong} typed={typed} type={type} firstDay={firstDay} />
@@ -164,6 +199,7 @@ export function PriceBoxes(props: {
           <NumberInput
             {...amount}
             {...said("amount")}
+            type="text"
             aria-label={copy.amount}
             width="amount"
             inputMode="numeric"

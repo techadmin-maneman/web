@@ -8,7 +8,7 @@ import { hush, saidNow, say, type Said } from "./say.ts";
 import { forgetUndos, isUndoOut, onQuestion, undoBegun, worksRunning } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
-import { states, tables } from "./words.ts";
+import { EDITING, states, tables, TOO_LATE } from "./words.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
@@ -47,6 +47,36 @@ export function nothingElse(): () => boolean {
   const isAlone = () => worksRunning() <= 1 && !writesOut();
   const [at, wasAlone] = [begun, isAlone()];
   return () => wasAlone && begun === at && isAlone();
+}
+
+/** How long an Undo may be pressed, whatever points at it: much later, it could go over what somebody has changed since. */
+const UNDO_MS = 60_000;
+
+/** Puts a value back: null once it has, or why it could not. */
+export type PutBack = () => Promise<string | null>;
+
+/**
+ * Asked as a save begins, in its own work: what it gives back says the save is kept, with Undo where `back` is given and
+ * nothing else was under way. A refusal is said by `label`.
+ */
+export function sayKept(label: string, words: string = EDITING.saved): (back: PutBack | null) => void {
+  const mayUndo = nothingElse();
+  return (back) => {
+    if (back === null || !mayUndo()) {
+      say({ words, passing: true });
+      return;
+    }
+    const until = Date.now() + UNDO_MS;
+    const undo = async () => {
+      // A computer asleep runs no clock: the time is read again.
+      const refused = Date.now() > until ? TOO_LATE : await back();
+      return refused === null ? null : `${label}: ${refused}`;
+    };
+    const said = say({ words, undo, passing: true });
+    window.setTimeout(() => {
+      if (!isUndoOut()) hush(said);
+    }, UNDO_MS);
+  };
 }
 
 function begins(event: Event): boolean {
@@ -91,8 +121,15 @@ function hearActs(): () => void {
   const stopAsking = onQuestion(() => {
     actBegun(true);
   });
+  // Its clock stands still while the page is hidden, so the way back goes with the page.
+  const left = () => {
+    const said = saidNow();
+    if (document.visibilityState === "hidden" && !isUndoOut() && said?.undo !== undefined) hush(said);
+  };
+  document.addEventListener("visibilitychange", left);
   return () => {
     for (const type of types) window.removeEventListener(type, heard, true);
+    document.removeEventListener("visibilitychange", left);
     stopOpening();
     stopWriting();
     stopAsking();
@@ -139,5 +176,17 @@ async function putBack(said: Said, sends: Sends): Promise<void> {
 
 type Sends = (undo: () => Promise<string | null>) => Promise<string | null>;
 
-/** An app's Undo, made once and given to `Messages`: only an app that offers one loads this. */
-export const oneUndo = (sends: Sends) => ({ hears: hearActs, puts: (said: Said) => putBack(said, sends) });
+type Saves = <T>(save: () => Promise<T>) => Promise<T>;
+
+let fresh: Saves = (save) => save();
+/** Runs a row's save under a new key, where the app's client keeps the keys of lost writes. */
+export const savesFresh: Saves = (save) => fresh(save);
+
+/**
+ * An app's Undo, made once and given to `Messages`: only an app that offers one loads this. `saves` runs a row's Save:
+ * the client's `fresh`.
+ */
+export function oneUndo(sends: Sends, saves?: Saves) {
+  if (saves !== undefined) fresh = saves;
+  return { hears: hearActs, puts: (said: Said) => putBack(said, sends) };
+}
