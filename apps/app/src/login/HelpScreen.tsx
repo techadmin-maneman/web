@@ -15,7 +15,7 @@ import styles from "./help-screen.module.css";
 export function HelpScreen({ onBack }: { onBack: () => void }) {
   const copy = login.help;
   return (
-    <main className={shared.screen}>
+    <main className={shared.screen} data-ground="card">
       <div className={shared.top}>
         <IconButton className={shared.back} d={ICONS.back} label={copy.back} onClick={onBack} />
       </div>

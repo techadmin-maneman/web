@@ -107,7 +107,7 @@ export function RaiseScreen() {
   const hours = careHoursOf(me);
   return (
     <Shell
-      header={{ kind: "back", title: titles.raise, to: "/visits/issues", label: profile.back }}
+      header={{ kind: "back", title: titles.raise, to: "/visits/issues" }}
       tab={null}
       footer={<SendFoot busy={busy} waiting={waiting} onSend={() => void send()} />}
     >

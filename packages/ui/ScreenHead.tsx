@@ -32,15 +32,17 @@ function useAway(bar: RefObject<Element | null>, title: RefObject<Element | null
 }
 
 export function ScreenHead(props: {
-  readonly title: string;
+  /** None where the page's own first heading names it, as a person's name does. */
+  readonly title?: string | undefined;
   /** Beneath the title, where it does not say enough. */
   readonly line?: ReactNode;
   /** What Back does, or the page it goes to where they came from none; none on a tab's own page. */
   readonly back?: (() => void) | string | undefined;
   /** Back's name, where the app is not in English. */
   readonly backLabel?: string;
-  /** One button, 48 px. */
+  /** One button, 48 px, or a pair of them. */
   readonly end?: ReactNode;
+  readonly endsInPair?: boolean;
   /** A tab's own page, or one under it. */
   readonly size: "tab" | "page";
   /** The heading, for a screen that gives it the keyboard as it opens. */
@@ -68,15 +70,21 @@ export function ScreenHead(props: {
       </div>
       <div
         ref={words}
-        className={classes(styles.words, back !== undefined && styles.afterBack, end !== undefined && styles.beforeEnd)}
+        className={classes(
+          styles.words,
+          back !== undefined && styles.afterBack,
+          end !== undefined && (props.endsInPair === true ? styles.beforePair : styles.beforeEnd),
+        )}
       >
-        <h1
-          ref={props.headingRef}
-          className={typeLook(props.size === "tab" ? "page" : "section", styles.title)}
-          tabIndex={-1}
-        >
-          {title}
-        </h1>
+        {title !== undefined && (
+          <h1
+            ref={props.headingRef}
+            className={typeLook(props.size === "tab" ? "page" : "section", styles.title)}
+            tabIndex={-1}
+          >
+            {title}
+          </h1>
+        )}
         {line !== undefined && <p className={typeLook("secondary", styles.line)}>{line}</p>}
       </div>
     </>

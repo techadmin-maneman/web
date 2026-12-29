@@ -77,7 +77,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   // The row shows the thumbnail the technician's phone made, not the whole photograph (ADR 0093).
   const front = page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` });
   await expect.poll(() => front.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(300);
-  await page.getByRole("link", { name: appCopy.visits.detail.back }).click();
+  await page.getByRole("link", { name: appCopy.profile.back, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.visits })).toBeVisible();
 
   // The visit coming opens too, as Home's card, with the ways to change it.

@@ -242,7 +242,7 @@ test("gives a page under a tab a way back and no tab bar, while its code loads t
   await expect(tabs).toHaveCount(0);
 
   await page.goto(`/visits/${fittedClient().service.id}`);
-  await expect(page.getByRole("link", { name: appCopy.visits.detail.back })).toHaveAttribute("href", "/visits");
+  await expect(page.getByRole("link", { name: appCopy.profile.back, exact: true })).toHaveAttribute("href", "/visits");
   await expect(tabs).toHaveCount(0);
   await page.goto("/visits");
   await expect(tabs).toBeVisible();

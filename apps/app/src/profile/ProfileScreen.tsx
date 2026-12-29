@@ -7,7 +7,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { LogOut } from "../login/index.ts";
-import { LEGAL_URLS, profile, profileMenu, whatsapp } from "../content.ts";
+import { LEGAL_URLS, profileMenu, whatsapp } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { openIssues, wornOf } from "../lib/counts.ts";
 import type { Profile } from "../api.ts";
@@ -23,7 +23,7 @@ export function ProfileScreen() {
   const now = loaded.state === "loaded" ? loaded.value : null;
   const legal = LEGAL_URLS[import.meta.env.MM_ENV];
   return (
-    <Shell header={{ kind: "back", to: "/", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", to: "/" }} tab={null}>
       <div className={styles.page}>
         <div className={styles.who}>
           <span className={styles.initials} aria-hidden="true">

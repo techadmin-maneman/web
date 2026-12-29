@@ -18,7 +18,7 @@ import { fullDate, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/d
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { api, documentUrl, receiptUrl, type VisitDetail } from "../api.ts";
-import { issues, messages, ONE_VISIT, payments, visitLength, visits } from "../content.ts";
+import { issues, messages, ONE_VISIT, payments, visitLength, visits, titles } from "../content.ts";
 import { AddToCalendar } from "./AddToCalendar.tsx";
 import { RateVisit } from "./RateVisit.tsx";
 import { OpenDocument } from "../payments/index.ts";
@@ -319,9 +319,9 @@ export function VisitScreen({ id }: { id: string }) {
   useEffect(() => {
     if (replaced) go("/visits");
   }, [replaced]);
-  const title = loaded.state === "loaded" ? titleOf(loaded.value) : visits.title;
+  const title = loaded.state === "loaded" ? titleOf(loaded.value) : titles.visit;
   return (
-    <Shell header={{ kind: "back", title, to: "/visits", label: visits.detail.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/visits" }} tab={null}>
       {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && loaded.notFound && (
         <NotFound message={visits.notFound} back={visits.detail.back} to="/visits" />

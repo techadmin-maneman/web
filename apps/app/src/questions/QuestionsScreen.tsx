@@ -12,7 +12,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { answersSent, NO_ANSWERS, unanswered } from "@maneman/web-kit/hair-questions";
 import { useEffect, useState } from "react";
 import { api, type Me } from "../api.ts";
-import { missing, profile, questions as copy, titles } from "../content.ts";
+import { missing, questions as copy, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { questionsOf } from "../lib/counts.ts";
 import { go, redirect } from "../route.ts";
@@ -23,7 +23,7 @@ import styles from "./questions.module.css";
 
 type Asked = NonNullable<Me["questions"]>;
 
-const header = { kind: "back", title: titles.questions, to: "/", label: profile.back } as const;
+const header = { kind: "back", title: titles.questions, to: "/" } as const;
 
 function Home() {
   useEffect(() => {

@@ -15,7 +15,7 @@ import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type OwedPayment } from "../api.ts";
-import { empty, home, includingGst, payments, profile } from "../content.ts";
+import { empty, home, includingGst, payments } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { oneVisitOf } from "../lib/visit.ts";
@@ -155,7 +155,7 @@ function emptyLines(me: Me): readonly [string, string?] {
   return empty.payments.lines;
 }
 
-const HEADER = { kind: "back", title: payments.title, to: backOf({ page: "payments" }), label: profile.back } as const;
+const HEADER = { kind: "back", title: payments.title, to: backOf({ page: "payments" }) } as const;
 
 export function PaymentsScreen() {
   const { me } = useSession();

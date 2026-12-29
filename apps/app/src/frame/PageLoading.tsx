@@ -2,7 +2,8 @@
 // so the frame never drops away and leaves no way back.
 
 import { Loading } from "@maneman/ui/States";
-import { profile, titles } from "../content.ts";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { titles } from "../content.ts";
 import { backOf, tabOf, type Route } from "../route.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -11,15 +12,19 @@ function headerOf(route: Route) {
   if (tabOf(route) !== null) return { kind: "tab", title: titles[route.page] } as const;
   // The profile's own heading is the client's name, so its head has none.
   const title = route.page === "profile" ? undefined : titles[route.page];
-  return { kind: "back", ...(title === undefined ? {} : { title }), to: backOf(route), label: profile.back } as const;
+  return { kind: "back", ...(title === undefined ? {} : { title }), to: backOf(route) } as const;
 }
 
 /** The pages that are one list, drawn as rows from the first, as they are while the list itself comes. */
 const LISTS: ReadonlySet<Route["page"]> = new Set(["alerts", "payments", "visits"]);
 
+/** The pages whose first heading is in what is still to come: the greeting, and the client's name. */
+const NAMED_BELOW: ReadonlySet<Route["page"]> = new Set(["home", "profile"]);
+
 export function PageLoading({ route }: { route: Route }) {
   return (
-    <Shell header={headerOf(route)} tab={tabOf(route)}>
+    <Shell header={headerOf(route)} tab={tabOf(route)} ground={route.page === "alerts" ? "page" : "card"}>
+      {NAMED_BELOW.has(route.page) && <VisuallyHidden as="h1">{titles[route.page]}</VisuallyHidden>}
       <Loading shape={LISTS.has(route.page) ? "rows" : "page"} />
     </Shell>
   );

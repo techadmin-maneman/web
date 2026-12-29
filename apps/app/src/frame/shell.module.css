@@ -1,6 +1,6 @@
 /*
  * The signed-in frame (./Shell.tsx; design/client-redesign): the head, the offline bar, the page and, on a tab's own
- * page, the tabs, on white. Only the page scrolls, so nothing passes under the head or the tabs, where a focused control
+ * page, the tabs. Only the page scrolls, so nothing passes under the head or the tabs, where a focused control
  * could be hidden (WCAG 2.4.11).
  */
 
@@ -13,87 +13,63 @@
   color: var(--ui-text);
 }
 
-/* The head runs under no rule: a tab's title, or Home's mark, then the bell and the initials at the right. */
+/* The head runs under no rule: the shared one, or on Home the mark, then the bell and the initials at the right. */
 .header {
-  display: flex;
   flex-shrink: 0;
-  align-items: center;
-  gap: var(--sp-8);
-  min-height: var(--btn-lg);
-  padding: var(--sp-8) var(--sp-12) var(--sp-4) var(--screen-gutter);
-  background: var(--ui-ground);
+  padding: 0 var(--sp-16) 0 var(--sp-20);
 }
 
-/* A page under a tab: its way back sits at the edge, a tap's width in. */
+/* A page under a tab: its arrow stands at the edge, its title a finger's width in. */
 .sub {
   padding-left: var(--sp-4);
 }
 
+.home {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--sp-64);
+}
+
 .mark {
   width: auto;
-  height: var(--sp-32);
+  height: var(--sp-36);
   color: var(--ui-title);
   fill: currentColor;
 }
 
-.back {
-  color: var(--ui-text);
-}
-
-.name,
-.tabTitle {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.tabTitle {
-  color: var(--ui-title);
-}
-
+/* The bell in a box of its own, its count navy as the tabs' are. */
 .actions {
+  --icon-button-ground: var(--ui-raised);
+  --icon-count-ground: var(--ui-strong);
+
   display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  margin-left: auto;
+  gap: var(--sp-8);
 }
 
-/* The initials in a 36 px wash square, inside a target the tap's size. */
+/* The initials' circle, inside a target the finger's size. */
 .initials {
-  --reach-x: 0% min(0%, calc(100% - var(--touch))); /* to its right alone, as the bell stands against its left */
+  --initials-ground: var(--ui-raised);
+  --initials-text: var(--ui-title);
 
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap);
-  height: var(--tap);
-  background: radial-gradient(circle closest-side, var(--ui-tint) 98%, transparent) center / var(--sp-36) var(--sp-36)
-    no-repeat;
-  color: var(--ui-title);
-  font-size: min(var(--fs-14), calc(var(--sp-36) * 0.5)); /* inside its circle */
-  font-weight: var(--weight-semibold);
+  display: grid;
+  place-items: center;
+  width: var(--sp-48);
+  height: var(--sp-48);
   text-decoration: none;
 }
 
-/* Under a finger it answers across a finger's reach, though it is drawn smaller. */
-@media (pointer: coarse) {
-  .initials {
-    position: relative;
-  }
-
-  .initials::after {
-    content: "";
-    position: absolute;
-    inset-block: var(--reach-y);
-    inset-inline: var(--reach-x);
-  }
+[data-ground="card"] .initials {
+  --initials-ground: var(--ui-tint);
 }
 
 .offline {
   display: flex;
   flex-shrink: 0;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-12);
+  min-height: var(--tap);
   margin: 0;
   padding: var(--sp-8) var(--screen-gutter);
   background: var(--ui-strong);
@@ -116,12 +92,12 @@
   scroll-padding-block: var(--sp-8);
 }
 
-/* The page's action, in the gutter under a hairline, clear of the phone's home bar where no tabs are beneath it. */
+/* The page's action, on white in the gutter under a hairline, clear of the phone's home bar where no tabs are beneath it. */
 .footer {
   flex-shrink: 0;
   padding: var(--sp-12) var(--screen-gutter);
   border-top: var(--hairline) solid var(--ui-line);
-  background: var(--ui-ground);
+  background: var(--ui-raised);
 }
 
 .noTabs .footer {
@@ -135,8 +111,7 @@
 }
 
 /* Drawn inside, since each sits against the frame's edge, where a ring outside would be cut. */
-.initials:focus-visible,
-.back:focus-visible {
+.initials:focus-visible {
   --focus-ring: var(--no-ring);
 
   outline-color: var(--focus-colour);
@@ -163,7 +138,7 @@
 
   .withTabs .header {
     grid-area: header;
-    padding-inline: var(--sp-32);
+    padding-inline: var(--sp-36) var(--sp-32);
   }
 
   .withTabs .status {
@@ -171,6 +146,8 @@
   }
 
   .withTabs .page {
+    --screen-gutter: var(--sp-32);
+
     grid-area: page;
   }
 

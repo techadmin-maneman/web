@@ -16,7 +16,7 @@ import { clockOf, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { useEffect, useRef } from "react";
 import { api, type ClientAlert as Alert } from "../api.ts";
-import { alerts, alertWords, profile, titles } from "../content.ts";
+import { alerts, alertWords, titles } from "../content.ts";
 import { PageFailed } from "../frame/PageFailed.tsx";
 import { Shell } from "../frame/Shell.tsx";
 import { usage } from "../lib/usage.ts";
@@ -115,7 +115,7 @@ export function AlertsScreen() {
     });
   }, [opened]);
   return (
-    <Shell header={{ kind: "back", title: titles.alerts, to: "/", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", title: titles.alerts, to: "/" }} tab={null} ground="page">
       {whenLoaded(loaded, {
         loading: <Loading shape="rows" />,
         failed: <PageFailed onRetry={retry} />,

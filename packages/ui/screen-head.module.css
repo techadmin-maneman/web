@@ -10,7 +10,7 @@
     top: env(safe-area-inset-top);
     z-index: var(--z-sticky);
     display: grid;
-    grid-template-columns: var(--local-height) minmax(0, 1fr) var(--local-height);
+    grid-template-columns: var(--local-height) minmax(0, 1fr) minmax(var(--local-height), auto);
     align-items: center;
     height: var(--local-height);
 
@@ -75,6 +75,10 @@
 
   .beforeEnd {
     padding-right: calc(var(--sp-48) + var(--sp-8));
+  }
+
+  .beforePair {
+    padding-right: calc(2 * (var(--sp-48) + var(--sp-8)));
   }
 
   .title,

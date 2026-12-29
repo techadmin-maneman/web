@@ -16,7 +16,7 @@ import { fullDate, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useState } from "react";
 import { api, documentUrl, receiptUrl, type EntryDetail } from "../api.ts";
-import { includingGst, messages, payments } from "../content.ts";
+import { includingGst, messages, payments, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { priceFigures } from "../lib/money.ts";
@@ -180,9 +180,9 @@ function Detail({ entry }: { entry: EntryDetail }) {
 
 export function EntryScreen({ id }: { id: string }) {
   const [loaded, retry] = useLoad(useCallback(() => api.entry(id), [id]));
-  const title = loaded.state === "loaded" ? entryTitle(loaded.value) : payments.title;
+  const title = loaded.state === "loaded" ? entryTitle(loaded.value) : titles.entry;
   return (
-    <Shell header={{ kind: "back", title, to: "/profile/payments", label: payments.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/profile/payments" }} tab={null}>
       {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && loaded.notFound && (
         <NotFound message={payments.notFound} back={payments.back} to="/profile/payments" />

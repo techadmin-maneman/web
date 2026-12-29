@@ -151,7 +151,7 @@ function Tracker() {
 export function TrackerScreen() {
   const { me } = useSession();
   return (
-    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards", label: refer.fitted.back }} tab={null}>
+    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards" }} tab={null}>
       {me.refers ? (
         <Tracker />
       ) : (

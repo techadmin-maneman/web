@@ -16,7 +16,7 @@ import { rupees } from "@maneman/web-kit/money";
 import type { components } from "../api-schema.ts";
 import { api, type Me, type VisitSummary } from "../api.ts";
 import { BookButton } from "../booking/index.ts";
-import { hairSystems, messages, profile, replacement, titles } from "../content.ts";
+import { hairSystems, messages, replacement, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { visitName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
@@ -151,7 +151,7 @@ export function HairSystemScreen() {
     />
   ) : undefined;
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/", label: profile.back }} tab={null} footer={book}>
+    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/" }} tab={null} footer={book}>
       <div className={styles.page}>
         {own !== null && <Theirs patch={own} />}
         {own === null && worn === null && <p className={styles.none}>{hairSystems.none}</p>}

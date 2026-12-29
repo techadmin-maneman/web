@@ -196,7 +196,7 @@ export function CodeScreen(props: Props) {
   const offerSms = challenge.sms_in_s !== null && smsIn === 0 && challenge.channel !== "sms" && !closed;
 
   return (
-    <main className={styles.screen}>
+    <main className={styles.screen} data-ground="card">
       <div className={styles.top}>
         <IconButton className={styles.back} d={ICONS.back} label={copy.back} onClick={props.onBack} />
       </div>

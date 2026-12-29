@@ -15,7 +15,7 @@ export function LoadFailed({ booked, onRetry }: { booked: boolean; onRetry: () =
   const copy = states.error;
   useScreenTitle(titled(copy.title));
   return (
-    <main className={shared.failed}>
+    <main className={shared.failed} data-ground="card">
       <div role="alert">
         <h1 className={typeLook("section", shared.title)}>{copy.title}</h1>
         {booked && <p className={typeLook("secondary", styles.booked)}>{copy.booked}</p>}

@@ -83,7 +83,7 @@ export function IssueScreen({ id }: { id: string }) {
   const found = (log: readonly Issue[]) => log.find((issue) => issue.reference === id || issue.id === id);
   const title = loaded.state === "loaded" ? (found(loaded.value.issues)?.reference ?? titles.issue) : titles.issue;
   return (
-    <Shell header={{ kind: "back", title, to: "/visits/issues", label: profile.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/visits/issues" }} tab={null}>
       {whenLoaded(loaded, {
         loading: <Loading />,
         failed: <PageFailed onRetry={retry} />,
