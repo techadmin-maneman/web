@@ -10061,6 +10061,49 @@
    "added": "2026-12-29",
    "ref": "test/dom/ops-call-rules.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M835",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "words laid beside a control that floats over them (a slider's handle, a badge): measured against the control's own box, at 360 px and at 130% text, never against the line it stands on",
+   "source": "#1229 round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "e2e/app/fitted-records.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M836",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a picture put in a block with a shape and a height cap: as wide as its room on a phone short enough for the cap to bind, and looked at in WebKit, which takes a child's 100% height from the shape before the cap",
+   "source": "#1229 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "e2e/app/fitted-records.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M837",
+   "class": "logic",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a drag whose release the element never hears of (a mouse let go of outside it before it is captured): a move with no button held ends it; a random run of presses sends such a release",
+   "source": "#1229 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-compare-random.test.ts",
+   "automate": "test"
   }
  ]
 }
