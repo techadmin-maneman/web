@@ -3,7 +3,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect, useRef, type ReactNode } from "react";
-import { ActionBar } from "../ActionBar.tsx";
+import { ActionBar, HELPER } from "../ActionBar.tsx";
 import { BarPlace } from "../bar-place.ts";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
@@ -214,11 +214,9 @@ export const page: readonly Sample[] = [
       STATES.off,
       () => (
         <ActionBar helper={SAID.waits}>
-          {(helperId) => (
-            <Button disabled variant="primary" size="action" aria-describedby={helperId}>
-              {ACTS.next}
-            </Button>
-          )}
+          <Button disabled variant="primary" size="action" aria-describedby={HELPER}>
+            {ACTS.next}
+          </Button>
         </ActionBar>
       ),
     ],

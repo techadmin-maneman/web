@@ -7,7 +7,7 @@
 // nothing (packages/ui/second-tap.ts).
 
 import { ICONS } from "@maneman/brand/icons";
-import { ActionBar } from "@maneman/ui/ActionBar";
+import { ActionBar, HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
@@ -101,18 +101,16 @@ function StepAction(props: {
     });
   return (
     <ActionBar helper={!props.ready && props.unfinished}>
-      {(helperId) => (
-        <Button
-          variant="primary"
-          size="action"
-          disabled={!props.ready}
-          busy={busy}
-          aria-describedby={helperId}
-          onClick={unread.press(act)}
-        >
-          {props.children}
-        </Button>
-      )}
+      <Button
+        variant="primary"
+        size="action"
+        disabled={!props.ready}
+        busy={busy}
+        aria-describedby={HELPER}
+        onClick={unread.press(act)}
+      >
+        {props.children}
+      </Button>
     </ActionBar>
   );
 }

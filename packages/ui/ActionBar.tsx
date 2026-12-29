@@ -7,11 +7,14 @@
 //     <Button type="submit" variant="primary" busyLabel={copy.saving}>{copy.save}</Button>
 //   </ActionBar>
 
-import { useContext, useId, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { BarPlace } from "./bar-place.ts";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
 import styles from "./action-bar.module.css";
+
+/** The id of the line that says what is missing, for the button it describes: a screen has one foot. */
+export const HELPER = "helper";
 
 export function ActionBar({
   cancel,
@@ -30,26 +33,24 @@ export function ActionBar({
   /** What is missing before the action can be taken; none once it can. */
   readonly helper?: string | false | null | undefined;
   readonly className?: string | undefined;
-  /** The main act; given the helper's id, which describes it. */
-  readonly children: ReactNode | ((helperId: string | undefined) => ReactNode);
+  /** The main act. */
+  readonly children: ReactNode;
 }) {
-  const id = useId();
   const Place = useContext(BarPlace);
   // `helper={left > 0 && words.left(left)}` gives false once nothing is missing: no line then, and nothing described.
-  const helperId = helper ? id : undefined;
   const acts = (
     <>
       {cancel}
       {danger}
       {second}
-      {typeof children === "function" ? children(helperId) : children}
+      {children}
     </>
   );
   if (Place) return <Place>{acts}</Place>;
   return (
     <div className={classes(styles.bar, className)} data-page-foot="">
-      {helperId && (
-        <p className={typeLook("secondary", styles.helper)} id={helperId}>
+      {helper && (
+        <p className={typeLook("secondary", styles.helper)} id={HELPER}>
           {helper}
         </p>
       )}

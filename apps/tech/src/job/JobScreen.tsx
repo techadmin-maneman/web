@@ -3,6 +3,7 @@
 // checked in; Continue once the visit has begun; View summary once it has closed. A job ops changed under the phone
 // offers nothing to press on with and says what changed; one on another day says when it can be worked.
 
+import { HELPER } from "@maneman/ui/ActionBar";
 import { Button } from "@maneman/ui/Button";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProblemCard } from "@maneman/ui/ProblemCard";
@@ -124,18 +125,18 @@ function AtTheJob({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       sub={whenOf(job)}
       back={backOf(job.id)}
       helper={checkIn.helper}
-      foot={(helperId) => (
+      foot={
         <Button
           variant="primary"
           size="action"
           disabled={checkIn.notYet}
           busy={checkIn.busy}
-          aria-describedby={helperId}
+          aria-describedby={HELPER}
           onClick={checkIn.arrive}
         >
           {checkIn.failed === null ? copy.checkIn : copy.retry}
         </Button>
-      )}
+      }
     >
       {checkIn.failed !== null && <CheckInFailed distance={checkIn.failed.distance} radius={job.checkin_radius_m} />}
       <JobCard job={job} />
