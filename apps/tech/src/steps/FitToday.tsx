@@ -1,17 +1,17 @@
 // Fit today on a plain consultation's Closed screen (docs/decisions/0299-fit-today.md): where the client said they are
 // going ahead, the kit holds a piece made exactly to their profile and the day has room, the fit is offered, with when it
-// would start and how the client pays, and booked with signal; the new job's card opens at once. Nothing shows where it
+// would start and how the client pays, and booked with signal once that is asked; the new job's card opens at once. Nothing shows where it
 // is not offered, or with no signal to ask. How a booking ended stays while the app is open, as the section and the
 // close's Fit row both say it, so a read again after it never undoes what was said.
 
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, type FitTodayOffer, type Job } from "../api.ts";
-import { closeOut } from "../content.ts";
+import { closeOut, steps } from "../content.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { clock } from "../lib/when.ts";
 import { go } from "../route.ts";
@@ -121,29 +121,23 @@ function Ended({ ending, focus }: { readonly ending: Ending; readonly focus: boo
 export function FitToday({ job }: { readonly job: Job }) {
   const { offer, ending } = useFitToday(job, true);
   const [ended, setEnded] = useState(false);
-  const [retry, setRetry] = useState<string | null>(null);
-  const [busy, once] = useOneAtATime();
-  const book = () =>
-    once(async () => {
-      const answer = await api.bookFitToday(job.id);
-      if (answer.ok) {
-        const visitId = answer.body.visit_id;
-        end(
-          job.id,
-          visitId === null ? { kind: "soon", words: copy.bookedSoon } : { kind: "booked", words: copy.booked },
-        );
-        if (visitId !== null) go(`/jobs/${visitId}`);
-        else setEnded(true);
-        return;
-      }
-      const ending = endingOf(answer);
-      if (ending === null) {
-        setRetry(answer.code === "offline" ? copy.failed.offline : copy.failed.unknown);
-        return;
-      }
-      end(job.id, ending);
-      setEnded(true);
-    });
+  const [asking, setAsking] = useState(false);
+  /** Null once it has ended, which takes the question away; or why to try again, which the question says. */
+  const book = async () => {
+    const answer = await api.bookFitToday(job.id);
+    if (answer.ok) {
+      const visitId = answer.body.visit_id;
+      end(job.id, visitId === null ? { kind: "soon", words: copy.bookedSoon } : { kind: "booked", words: copy.booked });
+      if (visitId !== null) go(`/jobs/${visitId}`);
+      else setEnded(true);
+      return null;
+    }
+    const ending = endingOf(answer);
+    if (ending === null) return answer.code === "offline" ? copy.failed.offline : copy.failed.unknown;
+    end(job.id, ending);
+    setEnded(true);
+    return null;
+  };
   if (ending !== null) {
     return (
       <section className={styles.section} aria-labelledby="closed-fit-today">
@@ -153,29 +147,40 @@ export function FitToday({ job }: { readonly job: Job }) {
     );
   }
   if (offer === null) return null;
-  return (
-    <section className={styles.section} aria-labelledby="closed-fit-today">
-      <SectionHead id="closed-fit-today" size="list" title={copy.title} />
+  const offered = (
+    <>
       <p className={typeLook("secondary", styles.fitLine)}>
         {copy.line(offer.stock_name, keptWhole(clock(offer.starts_at)))}
       </p>
       <p className={typeLook("secondary", styles.fitPays)}>{paysLine(offer.pays_by)}</p>
+    </>
+  );
+  return (
+    <section className={styles.section} aria-labelledby="closed-fit-today">
+      <SectionHead id="closed-fit-today" size="list" title={copy.title} />
+      {offered}
       <Button
         variant="secondary"
         size="action"
-        busy={busy}
-        busyLabel={copy.booking}
         onClick={() => {
-          setRetry(null);
-          void book();
+          setAsking(true);
         }}
       >
         {copy.action}
       </Button>
-      {retry !== null && (
-        <InlineMessage tone="error" className={styles.fitRefused}>
-          {retry}
-        </InlineMessage>
+      {asking && (
+        <ConfirmSheet
+          act="fit-today.book"
+          title={`${copy.title}?`}
+          body={offered}
+          yes={copy.action}
+          sending={copy.booking}
+          no={steps.cancel}
+          onYes={book}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
       )}
     </section>
   );

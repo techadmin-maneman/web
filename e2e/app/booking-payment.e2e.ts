@@ -81,6 +81,26 @@ test("steps back from the review, letting the time go, and holds the next time p
   await expect(review.getByText(HELD_FOR)).toBeVisible();
 });
 
+test("asks before closing lets the time go, by the cross, Escape or Back", async ({ page }) => {
+  await toPayment(page);
+  const released = releases(page);
+  const review = page.getByRole("dialog", { name: appCopy.booking.pay.title });
+  const question = page.getByRole("dialog", { name: appCopy.booking.letGo.title });
+  const cross = review.getByRole("button", { name: appCopy.booking.close });
+  for (const way of [() => cross.click(), () => page.keyboard.press("Escape"), () => page.goBack()]) {
+    await way();
+    await question.getByRole("button", { name: appCopy.booking.letGo.no }).click();
+    await expect(question).toHaveCount(0);
+    await expect(review.getByText(HELD_FOR)).toBeVisible();
+  }
+  expect(released).toEqual([]);
+  await cross.click();
+  await question.getByRole("button", { name: appCopy.booking.letGo.yes }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => released.length).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toBeNull();
+});
+
 // An ordered hold is kept until its grace ends, and the API hands it back for the next time picked.
 test("offers no way back, nor a change of address, once Checkout has an order for the time", async ({ page }) => {
   await fakeCheckout(page, "failed");

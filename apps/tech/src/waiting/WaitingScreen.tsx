@@ -269,6 +269,7 @@ export function WaitingScreen() {
 
       {forgetting !== null && (
         <ConfirmSheet
+          act="unsent.delete"
           tone="danger"
           title={copy.forget.title}
           body={copy.forget.what(photosOf(forgetting), actionsOf(forgetting))}

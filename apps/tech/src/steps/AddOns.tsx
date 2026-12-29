@@ -282,6 +282,7 @@ function TakeOff(props: {
   };
   return (
     <ConfirmSheet
+      act="add-on.remove"
       tone="danger"
       title={copy.sure.title(props.addOn.name)}
       body={sureBody(props.addOn)}

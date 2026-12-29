@@ -3,8 +3,9 @@
 
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed, type Pressed } from "@maneman/ui/usePressed";
+import { usePressed } from "@maneman/ui/usePressed";
 import { longDate } from "@maneman/web-kit/dates";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
@@ -21,7 +22,6 @@ export function SessionsCard() {
   const copy = profile.sessions;
   const { loaded, refresh, retry } = useLiveLoad(api.sessions, SESSIONS_FRESH_MS);
   const [failed, setFailed] = useState(false);
-  const [asking, setAsking] = useState(false);
   // Each sign-out ends a session for good, so one tap is one request.
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
@@ -58,15 +58,7 @@ export function SessionsCard() {
         </InlineMessage>
       )}
       {loaded.state === "loaded" && loaded.value.sessions.filter((each) => !each.this_device).length > 1 && (
-        <Others
-          asking={asking}
-          busy={busy}
-          onAsk={setAsking}
-          yes={pressed("others", async () => {
-            await signOut(api.signOutOthers);
-            setAsking(false);
-          })}
-        />
+        <Others busy={busy} onDone={refresh} />
       )}
     </section>
   );
@@ -112,42 +104,42 @@ function Sessions(props: {
 }
 
 /** Every other device signed out at once, asked first, since none of them can be signed back in from here. */
-function Others(props: { asking: boolean; busy: boolean; onAsk: (asking: boolean) => void; yes: Pressed }) {
+function Others(props: { readonly busy: boolean; readonly onDone: () => void }) {
   const copy = profile.sessions;
-  if (!props.asking) {
-    return (
+  const [isAsking, setIsAsking] = useState(false);
+  const signOut = async () => {
+    const answer = await api.signOutOthers();
+    if (!answer.ok) return copy.failed;
+    setIsAsking(false);
+    props.onDone();
+    return null;
+  };
+  return (
+    <>
       <Button
         variant="secondary"
         size="control"
         className={styles.secondary}
         disabled={props.busy}
         onClick={() => {
-          props.onAsk(true);
+          setIsAsking(true);
         }}
       >
         {copy.signOutOthers}
       </Button>
-    );
-  }
-  return (
-    <div className={styles.confirm}>
-      <p className={typeLook("secondary", styles.cardBody)}>{copy.confirmOthers}</p>
-      <div className={styles.row}>
-        <Button variant="secondary" tone="danger" size="control" className={styles.danger} {...props.yes}>
-          {copy.yes}
-        </Button>
-        <Button
-          variant="secondary"
-          size="control"
-          className={styles.secondary}
-          disabled={props.busy}
-          onClick={() => {
-            props.onAsk(false);
+      {isAsking && (
+        <ConfirmSheet
+          act="sessions.sign-out-others"
+          title={copy.confirmOthers}
+          yes={copy.yes}
+          no={copy.no}
+          tone="danger"
+          onYes={signOut}
+          onNo={() => {
+            setIsAsking(false);
           }}
-        >
-          {copy.no}
-        </Button>
-      </div>
-    </div>
+        />
+      )}
+    </>
   );
 }

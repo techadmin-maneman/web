@@ -131,6 +131,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
       )}
       {offer !== null && sure && (
         <ConfirmSheet
+          act="demo.to-service"
           title={copy.sure.title}
           body={offer.price === 0 ? copy.sure.free : copy.sure.body(rupees(offer.price))}
           yes={copy.change}

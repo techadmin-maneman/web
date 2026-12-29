@@ -9679,6 +9679,89 @@
    "added": "2026-12-28",
    "ref": "test/worker/money/ops-prices.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M807",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "an Undo tried again after its answer was lost may have landed the first time and is refused then: the record is read before it is called impossible, and the same one open is a success",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-undo-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M808",
+   "class": "logic",
+   "triggers": [
+    "data",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a taking back (cancel, withdraw) that finds the thing already decided by somebody else: the route refuses it and the screen reads again, never an answer of done with a message that it was taken back",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/worker/inventory/kit-deliveries.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M809",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a question no longer asked where a count is nought: what the count leaves out by its own rule (a photograph at the door, a write sent too early) is lost by the act too, so the question goes by all that is held, not the count shown",
+   "source": "#1220 round 1 (logic)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-sign-out-asks.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M810",
+   "class": "logic",
+   "triggers": [
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "two messages for one act (an Undo to be tried again, and a read after it that failed): the one that can still be acted on is never replaced by the later, tried with the read answered before, with and after it",
+   "source": "#1220 after round 1 (worker)",
+   "added": "2026-12-28",
+   "ref": "test/dom/tech-undo-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M811",
+   "class": "security",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that stopped it, and for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
+   "source": "#1220 round 1 (security)",
+   "added": "2026-12-28",
+   "ref": "test/worker/app/client-number-change.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M812",
+   "class": "logic",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "a decision whose batch goes by a row read before it: the row withdrawn or replaced between the reading and the writing must fail the batch whole (its state left unset), never only the one statement that checks it",
+   "source": "#1220 round 3, the design read",
+   "added": "2026-12-28",
+   "ref": "test/worker/app/number-change-devices.test.ts",
+   "automate": "test"
   }
  ]
 }

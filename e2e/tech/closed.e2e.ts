@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import { SECOND_TAPS, tapTwice } from "../tap-twice.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
-const { closeOut } = techCopy;
+const { closeOut, steps } = techCopy;
 
 test("a one visit's unpaid link is texted again from the close", async ({ page }) => {
   const fake = await fakeTech(page);
@@ -239,6 +239,15 @@ test("Fit today says the client pays in their app before the fit, where they do"
   await expect(fit).toContainText(closeOut.fitToday.paysApp);
 });
 
+const fitQuestion = (page: Page) => page.getByRole("dialog", { name: `${closeOut.fitToday.title}?` });
+
+/** Books the fit offered, and says yes to its question. */
+async function bookIt(page: Page): Promise<void> {
+  const book = { name: closeOut.fitToday.action };
+  await page.getByRole("region", { name: closeOut.fitToday.title }).getByRole("button", book).click();
+  await fitQuestion(page).getByRole("button", book).click();
+}
+
 /** The consultation closed on the phone as a technician closes it: the client going ahead, nothing picked on Options. */
 async function closedGoingAhead(page: Page, fake: Awaited<ReturnType<typeof fakeTech>>) {
   fake.type = "consultation";
@@ -272,9 +281,37 @@ test("a consultation closed going ahead offers Fit today with the piece in the k
   // The Fit row above names the yes alone: the fit may be booked now, not left to ops.
   await expect(page.getByText(closeOut.goingAheadToday(null), { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
-  await fit.getByRole("button", { name: closeOut.fitToday.action }).click();
+  await bookIt(page);
   await expect(page).toHaveURL(new RegExp(`/jobs/${FIT_ID}$`));
   expect(posted).toHaveLength(1);
+});
+
+test("a booking that did not go through is said in its question, and is tried again there", async ({ page }) => {
+  const fake = await fakeTech(page);
+  let asked = 0;
+  await page.route(`**/api/tech/jobs/${JOB_ID}/fit-today`, (route) => {
+    if (route.request().method() === "POST") {
+      asked += 1;
+      return asked === 1
+        ? route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "req-fit-3" } } })
+        : route.fulfill({ status: 201, json: { visit_id: FIT_ID } });
+    }
+    const starts = new Date(Date.now() + 30 * 60_000).toISOString();
+    return route.fulfill({ json: { offer: { ...OFFER, starts_at: starts }, refusal: null } });
+  });
+  await closedGoingAhead(page, fake);
+  await page.getByRole("button", { name: closeOut.fitToday.action }).click();
+  const question = fitQuestion(page);
+  await expect(question).toContainText(OFFER.stock_name);
+  await expect(question).toContainText(closeOut.fitToday.paysLink);
+  await question.getByRole("button", { name: steps.cancel, exact: true }).click();
+  await expect(question).toHaveCount(0);
+  expect(asked).toBe(0);
+  await bookIt(page);
+  await expect(question.getByRole("alert")).toHaveText(closeOut.fitToday.failed.unknown);
+  await question.getByRole("button", { name: closeOut.fitToday.action }).click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${FIT_ID}$`));
+  expect(asked).toBe(2);
 });
 
 test("a consultation closed going ahead offers nothing where Fit today is refused, and a refused booking takes the button", async ({
@@ -301,7 +338,7 @@ test("a consultation closed going ahead offers nothing where Fit today is refuse
   offered = true;
   await page.reload();
   const fit = page.getByRole("region", { name: closeOut.fitToday.title });
-  await fit.getByRole("button", { name: closeOut.fitToday.action }).click();
+  await bookIt(page);
   await expect(fit.getByRole("alert")).toHaveText(closeOut.fitToday.failed.taken);
   // The ending takes the focus from the button it took away, so a reader hears it.
   await expect(fit.locator("[tabindex='-1']")).toBeFocused();
@@ -327,7 +364,7 @@ test("a fit booked whose job is still on its way stays said, and the row says th
   });
   await closedGoingAhead(page, fake);
   const fit = page.getByRole("region", { name: closeOut.fitToday.title });
-  await fit.getByRole("button", { name: closeOut.fitToday.action }).click();
+  await bookIt(page);
   await expect(fit.getByRole("status")).toHaveText(closeOut.fitToday.bookedSoon);
   // The write reads the offer again, which is gone: what was said stays.
   await page.waitForTimeout(800);
@@ -346,7 +383,7 @@ test("a fit already booked says so, and the row says the fit is booked", async (
   });
   await closedGoingAhead(page, fake);
   const fit = page.getByRole("region", { name: closeOut.fitToday.title });
-  await fit.getByRole("button", { name: closeOut.fitToday.action }).click();
+  await bookIt(page);
   await expect(fit.getByRole("status")).toHaveText(closeOut.fitToday.alreadyBooked);
   await expect(page.getByText(closeOut.goingAheadBooked(null), { exact: true })).toBeVisible();
 });

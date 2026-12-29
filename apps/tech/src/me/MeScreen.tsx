@@ -1,7 +1,7 @@
 // Me (docs/prompts/tech-redesign.md, "Me"), in the new look: the technician's own pages, what waits to send, the way to
 // ops, and signing out, which lives here alone, each a one-line row with what it holds at its end, as the prototype
-// draws the Account list. Signing out wipes the phone, so it always asks first, and says how many uploads it would
-// lose. With no signal the session stays open and nothing is wiped, and it says so (apps/tech/src/App.tsx). Who they
+// draws the Account list. Signing out wipes the phone, so with work unsent it asks first, and says how many uploads it
+// would lose. With no signal the session stays open and nothing is wiped, and it says so (apps/tech/src/App.tsx). Who they
 // are, their quality and this month's incentives head it (./Standing.tsx). Guides, language and alerts come with their
 // screens.
 
@@ -46,6 +46,7 @@ function SignOutSheet(props: {
   const none = props.lost ? copy.sheet.unknown : undefined;
   return (
     <ConfirmSheet
+      act="sign-out"
       tone="danger"
       title={copy.sheet.title}
       body={props.unsent > 0 ? copy.sheet.lost(props.unsent) : none}
@@ -111,7 +112,9 @@ function Account(props: { readonly onContact: () => void; readonly onSignOut: ()
 
 export function MeScreen() {
   const { me, offline, signOut } = useSession();
-  const { lost } = useOutbox();
+  const waiting = useOutbox();
+  // Not read yet, or not to be read, or holding what is not counted: a photo at the door, a write sent too early.
+  const lost = waiting.lost || !waiting.read || waiting.events.length + waiting.frames.length > 0;
   const { unsent } = useUnsent();
   const [leaving, setLeaving] = useState<Leaving>(null);
   const [contact, setContact] = useState(false);
@@ -149,7 +152,9 @@ export function MeScreen() {
         }}
         onSignOut={() => {
           // Not twice: the first is still signing out.
-          if (leaving !== "going") setLeaving("asking");
+          if (leaving === "going") return;
+          if (unsent > 0 || lost) setLeaving("asking");
+          else void leave();
         }}
       />
       {leaving === "stayed" && (

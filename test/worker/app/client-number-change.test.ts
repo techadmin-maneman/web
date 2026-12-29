@@ -150,6 +150,7 @@ describe("a number change", () => {
       new_mobile: "+91 98xxx x0003",
       old_verified: true,
       new_verified: true,
+      asked_here: true,
     });
     const mobile = () => env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = 'p1'").first<string>("mobile_e164");
     expect(await mobile()).toBe(OLD);
@@ -274,6 +275,83 @@ describe("a number change", () => {
     // Withdrawing again finds nothing to withdraw, and records nothing.
     expect((await send(client, "DELETE", "/api/number-change")).status).toBe(204);
     expect(await auditActions()).toEqual(["number_change.request", "number_change.withdraw"]);
+  });
+
+  describe("put back once withdrawn", () => {
+    const restore = (requestId: string) =>
+      send(client, "POST", "/api/number-change/restore", { request_id: requestId });
+    const withdraw = (requestId?: string) =>
+      send(client, "DELETE", `/api/number-change${requestId === undefined ? "" : `?request_id=${requestId}`}`);
+    const later = (ms: number) => {
+      client = appFor("local", { ...deps, now: () => new Date(NOW.getTime() + ms) }, {}, "client");
+    };
+
+    it("goes on where it was: its codes still to enter, or waiting for ops, once", async () => {
+      const { body } = await start();
+      await withdraw();
+      expect((await restore(body.request_id)).status).toBe(204);
+      expect((await verify(body.request_id, "old", codeTo(OLD))).status).toBe(200);
+      await verify(body.request_id, "new", codeTo(NEW));
+      // Both numbers proven, the codes' time no longer matters.
+      later(3_600_000);
+      await withdraw();
+      later(3_600_000 + 5 * 60_000);
+      expect((await restore(body.request_id)).status).toBe(204);
+      const waiting = await (await send(ops, "GET", "/api/number-changes")).json<{ changes: unknown[] }>();
+      expect(waiting.changes).toHaveLength(1);
+      expect((await restore(body.request_id)).status).toBe(404);
+      expect((await auditActions()).filter((action) => action === "number_change.restore")).toHaveLength(2);
+    });
+
+    it("is refused once its codes ran out, or another was begun, withdrawn or not", async () => {
+      const { body } = await start();
+      await withdraw();
+      later(3_600_000);
+      expect((await restore(body.request_id)).status).toBe(409);
+      later(0);
+      await start();
+      expect((await restore(body.request_id)).status).toBe(409);
+      await withdraw();
+      expect((await restore(body.request_id)).status).toBe(409);
+      expect(await auditActions()).not.toContain("number_change.restore");
+    });
+
+    it("is refused long after, though both numbers were proven", async () => {
+      const { body } = await start();
+      await verify(body.request_id, "old", codeTo(OLD));
+      await verify(body.request_id, "new", codeTo(NEW));
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      later(3_600_000);
+      expect((await restore(body.request_id)).status).toBe(409);
+      expect((await profile()).number_change).toBeNull();
+      later(60_000);
+      expect((await restore(body.request_id)).status).toBe(204);
+    });
+
+    it("is not said to be withdrawn where ops decided it first, nor is another in its place", async () => {
+      const { body } = await start();
+      // Its answer lost, a withdrawal sent again is still one.
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      const { body: next } = await start();
+      expect((await withdraw(body.request_id)).status).toBe(204);
+      expect((await profile()).number_change).toMatchObject({ request_id: next.request_id });
+      await verify(next.request_id, "old", codeTo(OLD));
+      await verify(next.request_id, "new", codeTo(NEW));
+      await send(ops, "POST", `/api/number-changes/${next.request_id}/decision`, { decision: "confirm", reason: null });
+      const late = await withdraw(next.request_id);
+      expect(late.status).toBe(409);
+      expect(await late.json()).toMatchObject({ error: { code: "not_changeable" } });
+      expect((await auditActions()).filter((action) => action === "number_change.withdraw")).toHaveLength(1);
+    });
+
+    it("is only the client's own", async () => {
+      await aPerson({ id: "p2", mobile_e164: "+919810000004", name: "Someone", contactable: 1 });
+      const { body } = await start();
+      await withdraw();
+      cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p2", deviceLabel: null, now: NOW })}`;
+      expect((await restore(body.request_id)).status).toBe(404);
+    });
   });
 
   it("withdraws a change started earlier, whose codes then no longer count", async () => {

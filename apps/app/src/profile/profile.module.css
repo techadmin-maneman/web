@@ -158,16 +158,6 @@ a.secondary {
   overflow-wrap: anywhere;
 }
 
-/* Deletion's first step is only as wide as its words. */
-.danger {
-  display: inline-flex;
-  margin-top: var(--sp-16);
-}
-
-.row .danger {
-  margin-top: 0;
-}
-
 .consents {
   margin: var(--sp-12) 0 0;
   padding: 0;

@@ -14,6 +14,7 @@
 import { signInAgain } from "@maneman/web-kit/access";
 import { dataChanged, forgetKept } from "@maneman/ui/useLoad";
 import { createClient, type Answer as Answered } from "@maneman/web-kit/api";
+import { puttingBack } from "@maneman/web-kit/putting-back";
 import type { components, paths } from "./api-schema.ts";
 import { EVENT_ID_HEADER, JOB_STARTS_AT_HEADER, SUPERSEDED } from "./routes.ts";
 import { heardClock } from "./store/device.ts";
@@ -149,7 +150,12 @@ function reached(answered: boolean): void {
   for (const listener of reachListeners) listener(answered);
 }
 
+const turns = puttingBack();
+/** Runs an Undo, ahead of every write but the SOS's (docs/decisions/0474-one-undo-at-a-time.md). */
+export const putBack = turns.anew;
+
 const client = createClient<paths, ErrorCode>({
+  turns,
   // Staging's Access sign-in ran out: the page goes back through it, past the service worker. The outbox keeps every
   // write it had, as it does with no connection.
   onAccessLapsed: signInAgain,
@@ -289,12 +295,19 @@ export const api = {
       body: { job_id: jobId, position },
       patience: PATIENCE_MS.sos,
       keepalive: true,
+      ahead: true,
     }),
   /** A closer reading of where the technician is, for their open SOS; it pages nobody. */
   sosPosition: (id: string, position: Position) =>
-    client.post("/api/tech/sos/{id}/position", { path: { id }, body: position, patience: PATIENCE_MS.write }),
+    client.post("/api/tech/sos/{id}/position", {
+      path: { id },
+      body: position,
+      patience: PATIENCE_MS.write,
+      ahead: true,
+    }),
   /** The technician says they are safe after their SOS. */
-  sosSafe: (id: string) => client.post("/api/tech/sos/{id}/safe", { path: { id }, patience: PATIENCE_MS.write }),
+  sosSafe: (id: string) =>
+    client.post("/api/tech/sos/{id}/safe", { path: { id }, patience: PATIENCE_MS.write, ahead: true }),
 
   /** The kit: what it holds, what is coming to it, and its pieces to hand back (docs/decisions/0164-the-kit-screen.md). */
   kit: () => client.get("/api/tech/kit", { patience: PATIENCE_MS.read }),
@@ -306,6 +319,9 @@ export const api = {
   /** Takes the technician's request back. */
   cancelRequest: (id: string) =>
     client.post("/api/tech/kit/requests/{id}/cancel", { path: { id }, patience: PATIENCE_MS.write }),
+  /** Puts back the request taken back, where none has been asked since. */
+  restoreRequest: (id: string) =>
+    client.post("/api/tech/kit/requests/{id}/restore", { path: { id }, patience: PATIENCE_MS.write }),
   /** A kit or items received, all but what is named as not received. */
   receiveDelivery: (id: string, notReceived: Schema["TechnicianDeliveryReceipt"]["not_received"]) =>
     client.post("/api/tech/kit/deliveries/{id}/receive", {

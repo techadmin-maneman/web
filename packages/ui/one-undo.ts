@@ -4,17 +4,17 @@
 // ask. A write no press began waits in the app's client (packages/web-kit/putting-back.ts).
 
 import { onWriteSent, writesOut } from "./hold-open.ts";
-import { hush, saidNow, say, type Said } from "./say.ts";
+import { hush, saidNow, say, type Said, type Saying } from "./say.ts";
 import { forgetUndos, isUndoOut, onQuestion, undoBegun, worksRunning } from "./undo-out.ts";
 import { readNow } from "./useLoad.ts";
 import { onTopmost } from "./useModal.ts";
-import { EDITING, states, tables, TOO_LATE } from "./words.ts";
+import { EDITING, ONE_UNCONFIRMED, states, TOO_LATE } from "./words.ts";
 
 /** What begins something when it is pressed; `data-turns` marks a switch's own words. */
 const PRESSED =
   "button, summary, [role=option], [role=gridcell], [data-turns], input:is([type=checkbox], [type=radio], [type=button], [type=submit], [type=file])";
-/** What only goes somewhere or closes what is open, and the message itself. */
-const HARMLESS = "a, [data-leaves], [data-messages]";
+/** What only goes somewhere or closes what is open, the message itself, and the way to the SOS, which waits for nothing. */
+const HARMLESS = "a, [data-leaves], [data-messages], [data-at-once]";
 /** Pressed again as it works, or before it can act, nothing is begun. */
 const IDLE = "[aria-busy=true], [aria-disabled=true]";
 /** A list of choices takes Enter and Space with no click; the box that searches one takes Enter alone. */
@@ -36,7 +36,7 @@ function takeDown(isQuestion: boolean): void {
   const said = saidNow();
   // Why an Undo was refused is still to be read, but for a question it would cover.
   if (said === null || (said.passing !== true && said.undo === undefined)) return;
-  if (isQuestion || said.tone !== "failed") hush(said);
+  if (isQuestion || said.tone !== "failed" || said.undo !== undefined) hush(said);
 }
 
 /**
@@ -140,16 +140,23 @@ function hearActs(): () => void {
 
 const UNREAD = "unread";
 
-/** What is on screen may be from before the Undo: said until the same reads, asked again, are answered. */
-function sayUnread(): void {
-  if (saidNow()?.key === UNREAD) return;
+/**
+ * What is on screen may be from before the Undo: said until the same reads, asked again, are answered. Never in place of
+ * an Undo still to be tried again, which reads them too.
+ */
+function sayUnread(words: string): void {
+  const now = saidNow();
+  if (now?.key === UNREAD || now?.undo !== undefined) return;
+  const sayAgain = () => {
+    sayUnread(words);
+  };
   const again = async () => {
-    const isRead = await readNow(sayUnread);
+    const isRead = await readNow(sayAgain);
     hush(said);
-    if (!isRead) sayUnread();
+    if (!isRead) sayAgain();
   };
   const said = say({
-    words: states.failed,
+    words,
     tone: "failed",
     again: () => void again(),
     lasts: true,
@@ -159,22 +166,29 @@ function sayUnread(): void {
 }
 
 /** `sends` runs an Undo: the app's client's `anew`, where a write may be answered for by an earlier one's key. */
-async function putBack(said: Said, sends: Sends): Promise<void> {
+async function putBack(said: Said, sends: Sends, unread: () => string): Promise<void> {
   const { undo } = said;
   if (undo === undefined) return;
   const ended = undoBegun();
+  const notRead = () => {
+    sayUnread(unread());
+  };
   // One that breaks may have been sent all the same.
-  const refused = await sends(async () => undo()).catch(() => tables.unconfirmed);
-  const isRead = await readNow(sayUnread).finally(ended);
+  const refused = await sends(async () => undo()).catch(() => ONE_UNCONFIRMED);
+  const reads = said.here === true ? Promise.resolve(true) : readNow(notRead);
+  const isRead = await reads.finally(ended);
   // Said even where another message has taken its place: what they asked for was not done.
-  if (refused !== null) say({ words: refused, tone: "failed", key: said.key, passing: true });
-  else {
+  if (refused !== null) {
+    const why = typeof refused === "string" ? { words: refused } : refused;
+    say({ ...why, tone: "failed", key: said.key, passing: true });
+  } else {
     hush(said);
-    if (!isRead) sayUnread();
+    if (!isRead) notRead();
   }
 }
 
-type Sends = (undo: () => Promise<string | null>) => Promise<string | null>;
+type Undone = ReturnType<NonNullable<Saying["undo"]>>;
+type Sends = (undo: () => Undone) => Undone;
 
 type Saves = <T>(save: () => Promise<T>) => Promise<T>;
 
@@ -184,9 +198,9 @@ export const savesFresh: Saves = (save) => fresh(save);
 
 /**
  * An app's Undo, made once and given to `Messages`: only an app that offers one loads this. `saves` runs a row's Save:
- * the client's `fresh`.
+ * the client's `fresh`. `unread` is what it says where what is on screen could not be read again.
  */
-export function oneUndo(sends: Sends, saves?: Saves) {
+export function oneUndo(sends: Sends, saves?: Saves, unread = (): string => states.failed) {
   if (saves !== undefined) fresh = saves;
-  return { hears: hearActs, puts: (said: Said) => putBack(said, sends) };
+  return { hears: hearActs, puts: (said: Said) => putBack(said, sends, unread) };
 }

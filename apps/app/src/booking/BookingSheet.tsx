@@ -5,6 +5,7 @@
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -23,11 +24,11 @@ import { booking } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useSession } from "../session.ts";
-import { nextStep, type Step } from "./flow.ts";
+import { holdOf, nextStep, type Step } from "./flow.ts";
 import { hasLaterDays } from "./days.ts";
 import type { Days } from "./useDays.ts";
 import { useSheetData } from "./useSheetData.ts";
-import { stepsBack, useHoldStart } from "./sheet-actions.ts";
+import { stepsBack, useHoldStart, useLeaving } from "./sheet-actions.ts";
 import { usePay } from "./usePay.ts";
 import { AddressStep, NotServedStep } from "./steps/AddressStep.tsx";
 import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
@@ -361,11 +362,9 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     focusIfLost(dialog.current?.querySelector<HTMLElement>(`#${TITLE_ID}`) ?? null);
   }, [step.kind, daysShown]);
 
-  const close = () => dialog.current?.close();
-
   const holdStart = useHoldStart({ once, wanted, days, movingId, setProblem, dispatch, askForAddress, showNotServed });
 
-  const { payFor, letGo, changed, paying, hasOrder, dismissedOn } = usePay(step, {
+  const pays = usePay(step, {
     dialog,
     dispatch,
     movingId,
@@ -376,7 +375,9 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     setProblem,
   });
 
+  const { payFor, letGo, hasOrder, dismissedOn } = pays;
   const { leaveReview, stepBack } = stepsBack({ letGo, setProblem, dispatch });
+  const leaving = useLeaving({ dialog, unpaid: holdOf(step), busy, pays, onClose });
 
   // The steps before the day and time, each of which puts them, and the review, one step later.
   const before = (picking ? 1 : 0) + (addressFirst ? 1 : 0);
@@ -386,14 +387,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
       className={styles.dialog}
       labelledBy={TITLE_ID}
       says={JSON.stringify(step)} // a second tap on Continue does not confirm the move that comes in its place
-      onClose={() => {
-        // Stepping out of Checkout's way is not the client closing the sheet (Sheet ignores that close's
-        // event if it arrives after the sheet has risen again).
-        if (paying.current) return;
-        // Closed before it was paid for, the hold is let go for someone else.
-        if (step.kind === "pay" || step.kind === "failed") letGo(step.hold);
-        onClose(changed.current);
-      }}
+      {...leaving.ways}
     >
       <SheetPanel whole className={classes(styles.sheet, styles.screen)}>
         <BeforeTheDays
@@ -411,7 +405,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           }}
           onAddressSaved={() => void load(wanted)}
           onBack={picking ? stepBack : undefined}
-          onClose={close}
+          onClose={leaving.close}
         />
         {step.kind === "when" && (
           <DayAndTime
@@ -423,7 +417,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
             busy={busy}
             problem={problem}
             onBack={picking ? stepBack : undefined}
-            onClose={close}
+            onClose={leaving.close}
             onHold={() => void holdStart()}
           />
         )}
@@ -450,9 +444,10 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
             leaveReview(hold, { kind: "changeAddress" });
           }}
           onPickAgain={() => void load(wanted)}
-          onClose={close}
+          onClose={leaving.close}
         />
       </SheetPanel>
+      {leaving.asks && <ConfirmSheet act="hold.let-go" {...booking.letGo} {...leaving.answers} />}
     </Sheet>
   );
 }

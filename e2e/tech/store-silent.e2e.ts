@@ -334,8 +334,8 @@ const sheets: readonly (readonly [string, Asked])[] = [
       },
       answer: async (sheet) => {
         const close = sheet.getByRole("button", { name: steps.cannotService.close.prepaid });
-        await expect(close).toBeEnabled();
-        return close;
+        await close.click();
+        return sheet.page().getByRole("dialog").last().getByRole("button", { name: steps.cannotService.close.prepaid });
       },
     },
   ],
@@ -377,7 +377,7 @@ for (const [name, asked] of sheets) {
     if (asked.through.length > 0) startedThrough(fake, ...asked.through);
     await page.goto(`/jobs/${JOB_ID}${asked.path}`);
     await asked.open(page);
-    const sheet = page.getByRole("dialog", { name: asked.title });
+    const sheet = page.getByRole("dialog", { name: asked.title }).first();
     const answer = await asked.answer(sheet);
     await page.evaluate(silence);
     await answer.click();
@@ -532,7 +532,6 @@ test("says it is signing out until the phone is cleared", async ({ page }) => {
     IDBFactory.prototype.deleteDatabase = () => new EventTarget() as unknown as IDBOpenDBRequest;
   });
   await page.getByRole("button", { name: me.signOut, exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: me.signOut, exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: session.signingOut })).toBeVisible();
   await expect(page.getByRole("button")).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);

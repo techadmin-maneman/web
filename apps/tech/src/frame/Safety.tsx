@@ -88,6 +88,7 @@ function Safe() {
       size="action"
       busy={sos.state === "sent" && sos.safe === "going"}
       {...UNHURRIED}
+      data-leaves=""
       onClick={() => void saySafe()}
     >
       {copy.safe}

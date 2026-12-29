@@ -1,11 +1,12 @@
 // The top-ups on their way to the kit (docs/decisions/0164-the-kit-screen.md; docs/prompts/tech-redesign.md, "Kit"):
 // a consumable received once in hand; a hair system's pieces scanned one by one, received once the last is in, or
-// with the rest reported missing, or still to come (docs/decisions/0258-the-technician-design-pass.md).
+// with the rest reported missing, which is asked first, or still to come (docs/decisions/0258-the-technician-design-pass.md).
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { inSkus } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { ProgressLine } from "@maneman/ui/Progress";
@@ -13,18 +14,20 @@ import { QrCamera } from "@maneman/ui/QrCamera";
 import { scanned as labelOf } from "@maneman/ui/scanned";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { usePressed, type Pressed } from "@maneman/ui/usePressed";
+import { usePressed } from "@maneman/ui/usePressed";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as copy, steps } from "../content.ts";
-import { NotDone, type Problem } from "./NotDone.tsx";
+import { inQuestion, NotDone, type Problem } from "./NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";
 
 type Coming = Kit["coming"][number];
+/** Where a receive that did not go through is said: beneath the top-up, or in its question. */
+type Says = (problem: Problem | null) => void;
 
 /** A hair system's name split where its details begin: "Mane Man Essential", "10 × 8 in · #1B · 20% grey". */
 function nameParts(name: string): readonly [string, string | null] {
@@ -121,6 +124,29 @@ function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
   );
 }
 
+/** The question before pieces are reported missing, which tells ops; what stopped it is said in it. */
+function SureMissing(props: {
+  readonly count: number;
+  readonly onYes: (say: Says) => Promise<void>;
+  readonly onNo: () => void;
+}) {
+  const [problem, setProblem] = useState<Problem | null>(null);
+  return (
+    <ConfirmSheet
+      act="stock.missing"
+      title={copy.coming.sureMissing(props.count)}
+      yes={copy.coming.reportMissing}
+      no={copy.tools.cancel}
+      onYes={() => {
+        setProblem(null);
+        return props.onYes(setProblem);
+      }}
+      onNo={props.onNo}
+      {...inQuestion(problem)}
+    />
+  );
+}
+
 /** A hair system's two actions: Scan, or Receive once every piece is in; and Report missing for the rest. */
 function PieceActions(props: {
   readonly allIn: boolean;
@@ -129,8 +155,11 @@ function PieceActions(props: {
   readonly scanning: boolean;
   readonly onScan: () => void;
   readonly onReceive: () => void;
-  readonly missing: Pressed;
+  /** How many pieces may be reported missing: none before one is scanned. */
+  readonly unscanned: number;
+  readonly onMissing: (say: Says) => Promise<void>;
 }) {
+  const [asking, setAsking] = useState(false);
   const { offline, busy } = props;
   return (
     <div className={styles.buttons}>
@@ -159,9 +188,28 @@ function PieceActions(props: {
           <span>{scanLabel(offline, props.scanning)}</span>
         </Button>
       )}
-      <Button variant="secondary" size="action" className={styles.pair} inPair {...props.missing}>
+      <Button
+        variant="secondary"
+        size="action"
+        className={styles.pair}
+        inPair
+        settling={busy}
+        disabled={offline || props.unscanned === 0}
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
         {copy.coming.reportMissing}
       </Button>
+      {asking && (
+        <SureMissing
+          count={props.unscanned}
+          onYes={props.onMissing}
+          onNo={() => {
+            setAsking(false);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -187,11 +235,11 @@ function Pieces(props: {
   const unscanned = topUp.units.length - scanned.length;
   const someIn = scanned.length > 0 && unscanned > 0;
   // Null receives the whole top-up unscanned, its labels lost or unreadable.
-  const receive = (labels: readonly string[] | null, rest: "on_its_way" | "missing") =>
+  const receive = (labels: readonly string[] | null, rest: "on_its_way" | "missing", say: Says = setProblem) =>
     once(async () => {
       const answer = await api.receiveTopUp(topUp.id, labels, rest);
       if (answer.ok) props.onKit(answer.body);
-      else await refused(answer, setProblem, props.onSettled);
+      else await refused(answer, say, props.onSettled);
     });
   // Every piece scanned: Receive, which the last scan tried and which a failure leaves to try again.
   const allIn = topUp.units.length > 0 && unscanned === 0;
@@ -234,7 +282,8 @@ function Pieces(props: {
           setScanning(!scanning);
         }}
         onReceive={() => void receive(scanned, "on_its_way")}
-        missing={pressed("missing", () => receive(scanned, "missing"), offline || !someIn)}
+        unscanned={someIn ? unscanned : 0}
+        onMissing={(say) => receive(scanned, "missing", say)}
       />
       {someIn && !offline && (
         <RowButton className={styles.rest} {...pressed("rest", () => receive(scanned, "on_its_way"))}>
