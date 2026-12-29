@@ -9,8 +9,9 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { instantsOf, type Days } from "../../lib/india-time.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { withinLimit, type RemedyLimit, type RemedyReason } from "../../policy/remedies.ts";
-import { grantCredits } from "../money/credits.ts";
-import { auditStatement, type AuditAction, type AuditActor } from "../platform/audit.ts";
+import { grantCredits, grantCreditsIf } from "../money/credits.ts";
+import { auditStatement, type AuditAction, type AuditActor, type AuditEntry } from "../platform/audit.ts";
+import { auditIfChanged } from "../platform/put-back.ts";
 
 interface Change {
   readonly actor: AuditActor;
@@ -30,23 +31,17 @@ export interface Remedy {
   readonly state: "given" | "awaiting" | "declined";
 }
 
-const audited = (
-  db: D1Database,
+const entryOf = (
   change: Change,
   remedy: { action: AuditAction; id: string; visits: number; pastLimit?: boolean },
-) =>
-  auditStatement(
-    db,
-    {
-      surface: "ops",
-      actor: change.actor,
-      action: remedy.action,
-      subject: { kind: "remedy", id: remedy.id },
-      requestId: change.requestId,
-      detail: remedy.pastLimit === true ? { visits: remedy.visits, past_limit: true } : { visits: remedy.visits },
-    },
-    change.now,
-  );
+): AuditEntry => ({
+  surface: "ops",
+  actor: change.actor,
+  action: remedy.action,
+  subject: { kind: "remedy", id: remedy.id },
+  requestId: change.requestId,
+  detail: remedy.pastLimit === true ? { visits: remedy.visits, past_limit: true } : { visits: remedy.visits },
+});
 
 /** Free visits given the client in the limit's days, awaiting ones aside. */
 async function givenLately(db: D1Database, personId: string, limit: RemedyLimit, now: Date): Promise<number> {
@@ -112,19 +107,23 @@ export async function giveRemedy(
         decided,
         decided === null ? null : change.now.toISOString(),
       ),
-    ...(given ? [grantRemedy(db, { id, personId: change.personId, visits: change.visits }, change.now)] : []),
-    audited(db, change, {
-      action: given ? "remedy.give" : "remedy.ask",
-      id,
-      visits: change.visits,
-      pastLimit: decided !== null,
-    }),
+    ...(given ? [grantCredits(db, grantOf({ id, personId: change.personId, visits: change.visits }, change.now))] : []),
+    auditStatement(
+      db,
+      entryOf(change, {
+        action: given ? "remedy.give" : "remedy.ask",
+        id,
+        visits: change.visits,
+        pastLimit: decided !== null,
+      }),
+      change.now,
+    ),
   ]);
   return { id, state };
 }
 
-const grantRemedy = (db: D1Database, remedy: { id: string; personId: string; visits: number }, now: Date) =>
-  grantCredits(db, { personId: remedy.personId, visits: remedy.visits, source: "ops", sourceId: remedy.id, now });
+const grantOf = (remedy: { id: string; personId: string; visits: number }, now: Date) =>
+  ({ personId: remedy.personId, visits: remedy.visits, source: "ops", sourceId: remedy.id, now }) as const;
 
 /** How many remedies a list holds. */
 export const REMEDIES_SHOWN = 500;
@@ -158,7 +157,7 @@ export async function listRemedies(db: D1Database, now: Date, days: Days): Promi
 
 /**
  * A manager's answer to a remedy awaiting them: approved, granted and noted in the client's chat; or declined. False
- * for one not awaiting.
+ * for one not awaiting, one decided by somebody else a moment before included: nothing is then granted, noted or audited.
  */
 export async function decideRemedy(
   db: D1Database,
@@ -170,30 +169,36 @@ export async function decideRemedy(
     .first<{ person_id: string; visits: number }>();
   if (remedy === null) return false;
   const at = change.now.toISOString();
-  await db.batch([
+  const { id } = change;
+  const given = { id, personId: remedy.person_id, visits: remedy.visits };
+  const decidedHere = {
+    sql: "EXISTS (SELECT 1 FROM remedies WHERE id = ?1 AND state = 'given' AND decided_by = ?2 AND decided_at = ?3)",
+    values: [id, change.actor.id, at],
+  };
+  const [decided] = await db.batch([
     db
-      .prepare("UPDATE remedies SET state = ?2, decided_by = ?3, decided_at = ?4 WHERE id = ?1")
-      .bind(change.id, change.approve ? "given" : "declined", change.actor.id, at),
+      .prepare("UPDATE remedies SET state = ?2, decided_by = ?3, decided_at = ?4 WHERE id = ?1 AND state = 'awaiting'")
+      .bind(id, change.approve ? "given" : "declined", change.actor.id, at),
+    auditIfChanged(
+      db,
+      entryOf(change, { action: change.approve ? "remedy.approve" : "remedy.decline", id, visits: remedy.visits }),
+      change.now,
+    ),
     ...(change.approve
       ? [
-          grantRemedy(db, { id: change.id, personId: remedy.person_id, visits: remedy.visits }, change.now),
+          grantCreditsIf(db, grantOf(given, change.now), decidedHere),
           // The client's Care person tells them, in their chat.
           db
             .prepare(
               `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at)
-               SELECT ?1, id, 'note', ?2, ?3, ?4, ?4 FROM conversations WHERE person_id = ?5
+               SELECT ?4, id, 'note', ?2, ?5, ?3, ?3 FROM conversations WHERE person_id = ?6 AND ${decidedHere.sql}
                ORDER BY last_message_at DESC LIMIT 1`,
             )
-            .bind(crypto.randomUUID(), change.actor.id, approvedNote(remedy.visits), at, remedy.person_id),
+            .bind(...decidedHere.values, crypto.randomUUID(), approvedNote(remedy.visits), remedy.person_id),
         ]
       : []),
-    audited(db, change, {
-      action: change.approve ? "remedy.approve" : "remedy.decline",
-      id: change.id,
-      visits: remedy.visits,
-    }),
   ]);
-  return true;
+  return (decided?.meta.changes ?? 0) > 0;
 }
 
 /** The note an approval leaves in the client's chat, for their Care person. */

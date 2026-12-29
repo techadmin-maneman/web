@@ -149,7 +149,14 @@ describe("one Undo at a time", () => {
       "packages/ui/one-undo.ts",
     ]);
     expect(filesWith(FRONTS, /\bsayKept\(/)).toEqual([
+      "apps/ops/src/care/CareTeam.tsx",
+      "apps/ops/src/clients/ClientAlerts.tsx",
       "apps/ops/src/clients/LostReason.tsx",
+      "apps/ops/src/clients/StaffNotes.tsx",
+      "apps/ops/src/clients/VisitCode.tsx",
+      "apps/ops/src/discount-codes/CodeRecord.tsx",
+      "apps/ops/src/supply-plan/DemandEvents.tsx",
+      "apps/ops/src/technicians/TechnicianLeave.tsx",
       "packages/ui/EditableRow.tsx",
       "packages/ui/one-undo.ts",
     ]);

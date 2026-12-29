@@ -43,6 +43,7 @@ export const LEAVE_FIELDS = [
   "docstatus",
   "status",
   "owner",
+  "modified_by",
   "mm_console_leave",
   "modified",
 ];
@@ -80,6 +81,7 @@ export function leaveOf(doc: Doc, integrationUser: string): HrLeave {
     // Frappe submits a rejected application too: only an approved one, still standing, is leave.
     cancelled: Number(doc.docstatus) === 2 || doc.status !== "Approved",
     byIntegration: doc.owner === integrationUser,
+    cancelledByUs: Number(doc.docstatus) === 2 && doc.modified_by === integrationUser,
     marker: text(doc.mm_console_leave),
     modified: text(doc.modified) ?? "",
   };

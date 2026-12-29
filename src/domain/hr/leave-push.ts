@@ -16,6 +16,7 @@ import {
   cancelRefused,
   LEAVE_STATEMENTS as STATEMENTS,
   staleCancels,
+  unlink,
   type Overlap,
   type Read,
 } from "./leave-statements.ts";
@@ -226,13 +227,13 @@ async function send(
   return made > 0 || held.length > 0 ? "sent" : "not_sent";
 }
 
-/** Cancels the applications, and sends again the person's other leave they covered. */
+/** Cancels the applications, sends again the person's other leave they covered, and lets go of their links. */
 async function takeBack(
   context: PushContext,
   target: { readonly kind: LeaveKind; readonly id: string; readonly applications: readonly string[] },
   leave: Waiting | null,
 ) {
-  const { hr } = context;
+  const { db, hr } = context;
   const { kind, id } = target;
   for (const application of target.applications) {
     const was = await hr.cancelLeave(application);
@@ -243,16 +244,13 @@ async function takeBack(
         : ((await hr.employee(was.employeeId))?.email?.toLowerCase() ?? null);
     if (who !== null) await requeueOverlapping(context, kind, { who, except: id, from: was.from, to: was.to });
   }
+  await unlink(db, target.applications).run();
 }
 
-/** A deleted leave's applications cancelled in Frappe, its links let go, and the task about them closed. */
+/** A deleted leave's applications cancelled in Frappe, and the task about them closed. */
 async function cancelDeleted(context: PushContext, kind: LeaveKind, id: string, applications: readonly string[]) {
   const { db, now } = context;
   await takeBack(context, { kind, id, applications }, null);
-  await db
-    .prepare("DELETE FROM hr_leave_links WHERE application IN (SELECT value FROM json_each(?1))")
-    .bind(JSON.stringify(applications))
-    .run();
   for (const application of applications) await closeTasks(db, now, standingWords(application));
 }
 
@@ -261,8 +259,22 @@ async function cancelDeleted(context: PushContext, kind: LeaveKind, id: string, 
  * deleted in the console has its applications cancelled, or keeps Frappe's reason on its links.
  */
 export async function pushLeave(context: PushContext, kind: LeaveKind, leaveId: string): Promise<PushOutcome> {
-  const { db, hr, now } = context;
+  const { db, now } = context;
   const leave = await readLeave(db, kind, leaveId);
+  const outcome = await pushRead(context, { kind, leaveId }, leave);
+  // However Frappe answered, or did not, the leave may have been put back meanwhile.
+  if (leave === null || leave.cancelled === 1) {
+    await STATEMENTS[kind].requeueStanding(db, leaveId, now.toISOString()).run();
+  }
+  return outcome;
+}
+
+async function pushRead(
+  context: PushContext,
+  { kind, leaveId }: { readonly kind: LeaveKind; readonly leaveId: string },
+  leave: Waiting | null,
+): Promise<PushOutcome> {
+  const { db, hr, now } = context;
   const linked = await linksOf(db, kind, leaveId);
   const read = { queuedAt: leave?.hr_queued_at ?? null, links: linked };
   try {

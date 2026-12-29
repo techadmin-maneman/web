@@ -10,7 +10,7 @@ import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { notesOf, takeOffNote, writeNote } from "../../domain/clients/staff-notes.ts";
+import { notesOf, restoreNote, takeOffNote, writeNote } from "../../domain/clients/staff-notes.ts";
 import { STAFF_NOTE_MAX_CHARS } from "../../policy/staff-notes.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -81,6 +81,19 @@ const takeOffRoute = opsRoute({
   },
 });
 
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/notes/{note_id}/restore",
+  summary: "Put a note taken off back on the client's page, audited",
+  request: { params: noteId },
+  responses: {
+    200: { description: "Back on, and the notes as they now stand", ...json(StaffNotesSchema) },
+    403: noStaff,
+    404: errorResponse("not_found: no such client in the caller's cities, or no such note taken off"),
+    409: errorResponse("not_changeable: another note was written in its place"),
+  },
+});
+
 const notes = async (c: Context<AppEnv>, personId: string) => ({ notes: await notesOf(c.env.DB, personId) });
 
 export function registerOpsStaffNotes(app: App): void {
@@ -121,5 +134,19 @@ export function registerOpsStaffNotes(app: App): void {
       audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
     });
     return c.json(await notes(c, id), 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { id, note_id: note } = c.req.valid("param");
+    const staff = staffMemberOf(c);
+    if (staff === null) return refuse(c, "access_required");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const back = await restoreNote(c.env.DB, {
+      personId: id,
+      noteId: note,
+      now: c.var.deps.now(),
+      audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
+    });
+    return back === "restored" ? c.json(await notes(c, id), 200) : refuse(c, back);
   });
 }

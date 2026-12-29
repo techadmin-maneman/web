@@ -47,6 +47,33 @@ describe("a client's alerts", () => {
     expect(audit.results.some((row) => row.detail.includes("latex"))).toBe(false);
   });
 
+  it("puts one taken off back as it was, once, audited without its words", async () => {
+    const path = `/api/clients/${client}/alerts`;
+    const { alerts } = await (await send(path, { body: "Allergic to latex." })).json<Alerts>();
+    const alert = `${path}/${alerts[0]?.id ?? ""}`;
+    expect((await send(`${alert}/restore`, {})).status).toBe(404);
+    await send(`${alert}/take-off`, {});
+    const back = await send(`${alert}/restore`, {});
+    expect(back.status).toBe(200);
+    expect((await back.json<Alerts>()).alerts).toEqual(alerts);
+    expect((await send(`${alert}/restore`, {})).status).toBe(404);
+    const { results } = await env.DB.prepare(
+      "SELECT subject_id, detail FROM audit_log WHERE action = 'client_alert.restore'",
+    ).all();
+    expect(results).toEqual([{ subject_id: client, detail: JSON.stringify({ alert: alerts[0]?.id }) }]);
+  });
+
+  it("puts one back only on the client it was on", async () => {
+    const path = `/api/clients/${client}/alerts`;
+    const { alerts } = await (await send(path, { body: "Allergic to latex." })).json<Alerts>();
+    await send(`${path}/${alerts[0]?.id ?? ""}/take-off`, {});
+    const other = crypto.randomUUID();
+    await aPerson({ id: other, mobile_e164: "+919810000077" });
+    await anAddress(other);
+    expect((await send(`/api/clients/${other}/alerts/${alerts[0]?.id ?? ""}/restore`, {})).status).toBe(404);
+    expect((await (await send(path)).json<Alerts>()).alerts).toEqual([]);
+  });
+
   it("refuses an empty alert, or one past its length", async () => {
     expect((await send(`/api/clients/${client}/alerts`, { body: " " })).status).toBe(400);
     expect((await send(`/api/clients/${client}/alerts`, { body: "x".repeat(201) })).status).toBe(400);

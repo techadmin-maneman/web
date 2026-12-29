@@ -45,6 +45,8 @@ export interface HrLeave {
   readonly cancelled: boolean;
   /** Written by the console's own integration user. */
   readonly byIntegration: boolean;
+  /** Cancelled by that user, so by the console, and not by a person in Frappe. */
+  readonly cancelledByUs: boolean;
   /** The console leave and day it was sent for ("technician:<id>:<from>"); null for one entered in Frappe. */
   readonly marker: string | null;
   readonly modified: string;

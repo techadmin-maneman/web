@@ -10,7 +10,7 @@ import { z } from "@hono/zod-openapi";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { codeOnVisit } from "../../domain/money/discount-code-uses.ts";
 import { codeTotals } from "../../domain/money/discount-code-figures.ts";
-import { enterOnVisit, removeFromVisit } from "../../domain/money/discount-code-visits.ts";
+import { enterOnVisit, restoreOnVisit, takeOffVisit } from "../../domain/money/discount-code-visits.ts";
 import {
   changeCode,
   BATCH_MOST,
@@ -19,6 +19,7 @@ import {
   LISTED_MOST,
   makeCodes,
   switchOff,
+  switchOn,
   type NewCodes,
 } from "../../domain/money/discount-codes.ts";
 import { actorOf } from "../../http/audit.ts";
@@ -202,6 +203,17 @@ const offRoute = opsRoute({
   },
 });
 
+const onRoute = opsRoute({
+  method: "post",
+  path: "/api/discount-codes/{id}/on",
+  summary: "Switch a code back on, within its limits and its last day as they were",
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    204: { description: "On" },
+    404: errorResponse("not_found: no such code, or it is on already"),
+  },
+});
+
 const deleteRoute = opsRoute({
   method: "post",
   path: "/api/discount-codes/{id}/delete",
@@ -260,9 +272,31 @@ const removeRoute = opsRoute({
   summary: "Take the code off a client's visit, before it is paid for, its link is made, or it is invoiced",
   request: { params: visitId },
   responses: {
-    204: { description: "Taken off; its use stays on record, marked removed" },
+    200: {
+      description: "Taken off; its use stays on record, marked removed, and names what to put back",
+      ...json(z.object({ use: z.uuid() }).strict()),
+    },
     404: errorResponse("not_found: no such visit in the caller's cities, or it carries no code"),
     409: errorResponse("price_settled: it is paid for, its payment link is made, or it is invoiced"),
+  },
+});
+
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/visits/{id}/discount-code/restore",
+  summary: "Put back a code staff took off a client's visit, by the checks of entering it",
+  request: {
+    params: visitId,
+    body: { required: true, ...json(z.object({ use: z.uuid() }).strict().openapi("DiscountCodeTakenOff")) },
+  },
+  responses: {
+    204: { description: "Back on the visit, as a use of its own" },
+    404: errorResponse(
+      "not_found: no such visit in the caller's cities, no such code taken off it, or it is back already",
+    ),
+    409: errorResponse(
+      "not_changeable: the visit's price is settled, it carries another code, or the code no longer applies to it",
+    ),
   },
 });
 
@@ -363,10 +397,31 @@ export function registerOpsDiscountCodes(app: App): void {
     const { id } = c.req.valid("param");
     if (!(await withinRouteReach(c, "visit", id))) return refuse(c, "not_found");
     const by = { kind: "ops", actor: actorOf(c) } as const;
-    const removed = await removeFromVisit(c.env.DB, { visitId: id, by, requestId }, deps.now());
+    const removed = await takeOffVisit(c.env.DB, { visitId: id, by, requestId }, deps.now());
     if (removed === "price_settled") return refuse(c, "price_settled");
-    if (removed !== "removed") return refuse(c, "not_found");
-    return c.body(null, 204);
+    if (typeof removed === "string") return refuse(c, "not_found");
+    return c.json(removed, 200);
+  });
+
+  registerCodeRestores(app);
+}
+
+/** A code switched back on, and one put back on a visit. */
+function registerCodeRestores(app: App): void {
+  app.openapi(onRoute, async (c) => {
+    const { requestId, deps } = c.var;
+    const back = await switchOn(c.env.DB, c.req.valid("param").id, { actor: actorOf(c), requestId, now: deps.now() });
+    return back === "restored" ? c.body(null, 204) : refuse(c, "not_found");
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const { requestId, deps } = c.var;
+    const { id } = c.req.valid("param");
+    if (!(await withinRouteReach(c, "visit", id))) return refuse(c, "not_found");
+    const by = { kind: "ops", actor: actorOf(c) } as const;
+    const { use: useId } = c.req.valid("json");
+    const back = await restoreOnVisit(c.env.DB, { visitId: id, useId, by, requestId }, deps.now());
+    return back === "restored" ? c.body(null, 204) : refuse(c, back);
   });
 }
 

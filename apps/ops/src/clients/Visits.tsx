@@ -202,7 +202,7 @@ function partsOf({ listed, personId, onCode, lost, onOpen }: RowProps) {
     board: ahead && <ShowOnBoard visit={visit} />,
     enterCode: <EnterCodeButton visit={visit} onOpen={opens("code")} />,
     changes: ahead && <ChangeButtons visit={visit} onOpen={onOpen} />,
-    code: <CodeLines visit={visit} onCode={onCode} />,
+    code: <CodeLines visit={visit} personId={personId} onCode={onCode} />,
     onACall: <OnACallLine marks={visit.on_a_call} personId={personId} className={styles.closedLine} />,
   };
 }

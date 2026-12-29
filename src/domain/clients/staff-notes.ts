@@ -4,6 +4,7 @@
 // client's and the note's IDs, never a word of it.
 
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 import type { Rows } from "../../lib/rows.ts";
 
 export type StaffNote = Pick<Rows["staff_notes"], "id" | "body" | "written_by" | "written_at">;
@@ -97,3 +98,28 @@ export async function takeOffNote(
     }),
   ]);
 }
+
+/** A note taken off put back on the client's page, unless another was written in its place. */
+export const restoreNote = (
+  db: D1Database,
+  input: { readonly personId: string; readonly noteId: string; readonly now: Date; readonly audit: Audit },
+): Promise<PutBack> =>
+  putBack(db, {
+    update: db
+      .prepare(
+        `UPDATE staff_notes SET taken_off_at = NULL, taken_off_by = NULL
+         WHERE id = ?1 AND person_id = ?2 AND taken_off_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM staff_notes other WHERE other.replaces = ?1)`,
+      )
+      .bind(input.noteId, input.personId),
+    takenOff: db
+      .prepare("SELECT 1 FROM staff_notes WHERE id = ?1 AND person_id = ?2 AND taken_off_at IS NOT NULL")
+      .bind(input.noteId, input.personId),
+    entry: {
+      ...input.audit,
+      action: "staff_note.restore",
+      subject: { kind: "person", id: input.personId },
+      detail: { note: input.noteId },
+    },
+    now: input.now,
+  });

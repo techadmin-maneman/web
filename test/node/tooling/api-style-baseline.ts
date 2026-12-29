@@ -43,7 +43,6 @@ export const API_STYLE_BASELINE: readonly string[] = [
   "command-204 openapi-ops.json POST /api/care-team/days-off",
   "command-204 openapi-ops.json POST /api/care-team/name",
   "command-204 openapi-ops.json POST /api/care-team/shift",
-  "command-204 openapi-ops.json POST /api/care-team/leave/{id}/delete",
   "command-204 openapi-ops.json POST /api/quick-replies/{id}/retire",
   "command-204 openapi-ops.json POST /api/spend/{id}/remove",
   "command-204 openapi-ops.json POST /api/remedies/{id}/approve",

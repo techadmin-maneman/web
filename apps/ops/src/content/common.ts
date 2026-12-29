@@ -48,6 +48,17 @@ export const WHOLE_NUMBER = "A whole number.";
 /** A refusal with no words of its own. */
 export const FAILED = "That didn’t work. Try again.";
 
+const NOT_BACK = "It can’t be put back now.";
+/** Why an Undo did not put back what was taken off, after the thing's name (../lib/put-back.ts). */
+export const PUT_BACK = {
+  not_found: NOT_BACK,
+  not_changeable: NOT_BACK,
+  not_permitted: NOT_PERMITTED,
+  offline: OFFLINE,
+  unconfirmed: UNCONFIRMED,
+  unknown: FAILED,
+} as const;
+
 /** The kinds of leave, as Frappe HR counts balances. */
 export const LEAVE_KINDS = {
   label: "Type",

@@ -87,7 +87,7 @@ function OpenCode(props: {
   code: DiscountCode;
   today: string;
   onClose: () => void;
-  onDone: (said: string) => Promise<void>;
+  onDone: (said: string | null) => Promise<void>;
 }) {
   const { code } = props;
   return (

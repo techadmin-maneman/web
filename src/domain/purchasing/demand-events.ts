@@ -4,6 +4,7 @@
 
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 export interface DemandEvent {
@@ -107,3 +108,25 @@ export async function removeEvent(db: D1Database, id: string, written: Written):
   ).run();
   return true;
 }
+
+/** An event taken off put back, unless the same one has been added again since: the forecast would count it twice. */
+export const restoreEvent = (db: D1Database, id: string, written: Written): Promise<PutBack> =>
+  putBack(db, {
+    update: db
+      .prepare(
+        `UPDATE demand_events AS gone SET deleted_at = NULL WHERE id = ?1 AND deleted_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM demand_events other WHERE other.deleted_at IS NULL
+             AND LOWER(TRIM(other.name)) = LOWER(TRIM(gone.name)) AND other.city IS gone.city
+             AND other.starts_on = gone.starts_on AND other.ends_on = gone.ends_on)`,
+      )
+      .bind(id),
+    takenOff: db.prepare("SELECT 1 FROM demand_events WHERE id = ?1 AND deleted_at IS NOT NULL").bind(id),
+    entry: {
+      surface: "ops",
+      actor: written.actor,
+      action: "demand_event.restore",
+      subject: { kind: "demand_event", id },
+      requestId: written.requestId,
+    },
+    now: written.now,
+  });

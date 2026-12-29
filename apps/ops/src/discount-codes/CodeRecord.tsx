@@ -1,17 +1,21 @@
 // A discount code's record (docs/decisions/0108-discount-codes.md): what it takes off, on what, until when, and what
 // it has come to. Until a booking takes it, its terms change and it is deleted (0283-changed-and-deleted-while-unused);
-// after, its values only read, and at its foot it is switched off, asked once.
+// after, its values only read, and at its foot it is switched off, with Undo.
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { roundRupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
-import { type DiscountCode } from "../api.ts";
+import type { DiscountCode, DiscountCodes } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { undoOf } from "../lib/put-back.ts";
+import { useWrite } from "../lib/write.ts";
+import { sayKept } from "@maneman/ui/one-undo";
+import { Refused } from "@maneman/ui/Refusal";
 import { Button } from "@maneman/ui/Button";
 import { useState, type ReactNode } from "react";
 import { ChangeCodeForm } from "./DiscountCodeForm.tsx";
@@ -20,11 +24,50 @@ import { discountCodesApi } from "./discount-codes-api.ts";
 const copy = settings.discountCodes;
 const columns = copy.columns;
 
+/** Switches the code off with a press, its Undo switching it back on. */
+function useSwitchOff(code: DiscountCode, onDone: (said: null) => Promise<void>) {
+  const { busy, failure, send } = useWrite(() => undefined);
+  const switchOff = () =>
+    send(async () => {
+      const gone = sayKept(code.code, copy.switchedOff);
+      const answer = await discountCodesApi.switchOffDiscountCode(code.id);
+      if (!answer.ok) return answer;
+      const isOn = ({ codes }: DiscountCodes) =>
+        codes.some((each) => each.id === code.id && each.switched_off === null);
+      void onDone(null);
+      gone(
+        undoOf(
+          () => discountCodesApi.switchOnDiscountCode(code.id),
+          () => discountCodesApi.discountCodes(code.code),
+          isOn,
+        ),
+      );
+      return answer;
+    });
+  return {
+    button: (
+      <Button
+        icon={VERBS.switchOff}
+        variant="secondary"
+        tone="danger"
+        size="small"
+        busy={busy}
+        aria-label={copy.switching.label(code.code)}
+        onClick={() => void switchOff()}
+      >
+        {copy.switching.open}
+      </Button>
+    ),
+    refusal: <Refused failed={failure} errors={copy.errors} />,
+  };
+}
+
 export function CodeRecord(props: {
   readonly code: DiscountCode;
   /** What it takes off, what it covers, when it ends, how far it is used and when last: as its row reads them. */
   readonly reads: Readonly<Record<"discount" | "covers" | "ends" | "uses" | "lastUsed" | "offOn", ReactNode>>;
-  readonly onDone: (said: string) => Promise<void>;
+  /** Closes the record and reads the codes again; null where what was done is said by its Undo. */
+  readonly onDone: (said: string | null) => Promise<void>;
   /** India's date today, the earliest a changed code may end. */
   readonly today: string;
 }) {
@@ -34,6 +77,7 @@ export function CodeRecord(props: {
   const shut = () => {
     setChanging(false);
   };
+  const switching = useSwitchOff(code, props.onDone);
   const rows: readonly (readonly [string, ReactNode])[] = [
     [columns.discount, reads.discount],
     [columns.covers, reads.covers],
@@ -65,18 +109,7 @@ export function CodeRecord(props: {
             {copy.change}
           </Button>
         )}
-        {code.switched_off === null && access.mayCall("POST /api/discount-codes/{id}/off") && (
-          <DeleteAction
-            beside
-            icon={VERBS.switchOff}
-            name={code.code}
-            tone="danger"
-            words={{ ...copy.switching, warning: (name: string) => copy.switching.warning(name, code.uses) }}
-            send={() => discountCodesApi.switchOffDiscountCode(code.id)}
-            refusal={(refused) => errorText(copy.errors, { code: refused })}
-            onDeleted={() => props.onDone(copy.switchedOff)}
-          />
-        )}
+        {code.switched_off === null && access.mayCall("POST /api/discount-codes/{id}/off") && switching.button}
         {code.deletable && access.mayCall("POST /api/discount-codes/{id}/delete") && (
           <DeleteAction
             beside
@@ -87,6 +120,7 @@ export function CodeRecord(props: {
           />
         )}
       </div>
+      {switching.refusal}
       {changing && (
         <DrawerStep title={copy.changeTitle(code.code)} onBack={shut}>
           <ChangeCodeForm
