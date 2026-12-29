@@ -77,6 +77,7 @@ Set with `wrangler secret put` in each environment (docs/provisioning.md); never
 - `CALLING_API_KEY`
 - `CALLING_FROM_NUMBER`
 - `CALLING_WEBHOOK_TOKEN`
+- `CALL_TEST_TOKEN`
 - `EVOLUTION_API_KEY`
 - `EVOLUTION_API_URL`
 - `EVOLUTION_INSTANCE_NAME`

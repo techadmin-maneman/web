@@ -11,7 +11,7 @@ import type { AppEnv } from "./context.ts";
 import { bearerToken } from "./inbound-context.ts";
 
 /** The provider waits three seconds as a call comes in, the way there and back among them; of a tool it says no time. */
-const ANSWERED_WITHIN_MS = 1800;
+export const ANSWERED_WITHIN_MS = 1800;
 const after = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface ProviderAsks {
