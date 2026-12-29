@@ -98,8 +98,8 @@ function launchAlertTicked(
 }
 
 /**
- * Takes the number for a pincode we do not serve yet, to be told of its launch. A number we know is
- * answered as a new number is, whatever its invite came to.
+ * Takes the number for a pincode we do not serve yet, to be told of its launch. One on record is answered as a new one
+ * is, whatever its invite came to.
  */
 export async function joinTheWaitlist(
   form: FormRequest,

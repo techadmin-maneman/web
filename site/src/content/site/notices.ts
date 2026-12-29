@@ -89,7 +89,6 @@ export const notices = {
   consultation: notice(LANDING_NOTICES.consultation),
   /** The waitlist's required agreement. */
   waitlist: notice(LANDING_NOTICES.waitlist),
-  /** The waitlist's optional launch alert. */
   /** The one line a city page's hero form is agreed under, its words laid out by ../../islands/home/HeroForm.tsx. */
   hero: notice(LANDING_LINE.version),
 } as const;

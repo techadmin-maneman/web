@@ -1007,7 +1007,7 @@ Request body:
     },
     "launch_alert": {
       "type": "boolean",
-      "description": "\"Tell me when you launch in my area.\" Optional."
+      "description": "The launch box, from a page that has one. Left out, joining is itself the yes to that launch."
     }
   },
   "required": [
@@ -1015,8 +1015,7 @@ Request body:
     "mobile",
     "pincode",
     "turnstile_token",
-    "contact_consent",
-    "launch_alert"
+    "contact_consent"
   ],
   "additionalProperties": false
 }
@@ -2721,7 +2720,7 @@ Request body:
     },
     "launch_alert": {
       "type": "boolean",
-      "description": "\"Tell me when you launch in my area.\" Optional."
+      "description": "The launch box, from a page that has one. Left out, joining is itself the yes to that launch."
     }
   },
   "required": [
@@ -2729,8 +2728,7 @@ Request body:
     "mobile",
     "turnstile_token",
     "pincode",
-    "contact_consent",
-    "launch_alert"
+    "contact_consent"
   ],
   "additionalProperties": false
 }
