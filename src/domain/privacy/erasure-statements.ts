@@ -3,7 +3,7 @@
 
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
 import { tallyCalls } from "../calls/calls-counted.ts";
-import type { NoticePurpose } from "../../config/notices.ts";
+import { CURRENT_NOTICE, type NoticePurpose } from "../../config/notices.ts";
 import { blankProfiles } from "../clients/hair-profiles.ts";
 import { letGoOfRuns } from "../messages/queued-messages.ts";
 import { recordConsent } from "./consents.ts";
@@ -42,18 +42,11 @@ const leftToCare = (db: D1Database, personId: string, at: string): D1PreparedSta
  * Everything else the batch changes, in an order the foreign keys allow: what
  * points at a row is dealt with before the row is deleted.
  */
-export async function personalDataStatements(
-  db: D1Database,
-  personId: string,
-  at: string,
-): Promise<D1PreparedStatement[]> {
+export function personalDataStatements(db: D1Database, personId: string, at: string): D1PreparedStatement[] {
   // One withdrawal row for each purpose the person had agreed to, recorded as the erasure's. Consents are append-only.
-  // It is their last word: a yes said on a call while this runs may be the first of its purpose, or dated after `at`.
-  const { results: granted } = await db
-    .prepare("SELECT DISTINCT purpose FROM consents WHERE person_id = ?1 AND granted = 1")
-    .bind(personId)
-    .all<{ purpose: NoticePurpose }>();
-  const withdrawals = [...new Set([...granted.map(({ purpose }) => purpose), "whatsapp_visits" as const])].map(
+  // It is their last word: a yes given while this runs may be the first of its purpose, or dated after `at`, so every
+  // purpose is asked for as the batch is written, and none is read before it.
+  const withdrawals = (Object.keys(CURRENT_NOTICE) as NoticePurpose[]).map(
     (purpose) =>
       recordConsent(db, {
         person: { id: personId },

@@ -90,6 +90,30 @@ describe("PATCH /api/consents/:purpose", () => {
   });
 
   // The log said a client switched a consent they had not.
+  it("keeps nothing for somebody erased while it was on its way, and answers them as signed out", async () => {
+    // Their session is still read as open; the erasure lands before the switch is written.
+    const db = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = 'p1'").bind(NOW.toISOString()).run();
+        return env.DB.batch(statements);
+      },
+    } as unknown as D1Database;
+    const res = await request(
+      client,
+      "/api/consents/whatsapp_visits",
+      {
+        method: "PATCH",
+        headers: { Origin: ORIGIN, "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({ granted: true }),
+      },
+      { ...queues, DB: db },
+    );
+    expect(res.status).toBe(401);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS rows FROM consents").first()).toEqual({ rows: 0 });
+    expect(await auditActions()).toEqual([]);
+  });
+
   it("writes no audit entry for a switch to the state the purpose already holds", async () => {
     await send(client, "PATCH", "/api/consents/whatsapp_visits", { granted: true });
     const again = await send(client, "PATCH", "/api/consents/whatsapp_visits", { granted: true });
