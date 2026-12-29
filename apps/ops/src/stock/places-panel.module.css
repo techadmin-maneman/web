@@ -39,14 +39,17 @@
 
 /* A place under another, its name set in from the column's start by how deep it sits in the tree. */
 .depth1 {
+  max-width: calc(100% - var(--sp-16));
   margin-left: var(--sp-16);
 }
 
 .depth2 {
+  max-width: calc(100% - var(--sp-16) * 2);
   margin-left: calc(var(--sp-16) * 2);
 }
 
 .depth3 {
+  max-width: calc(100% - var(--sp-16) * 3);
   margin-left: calc(var(--sp-16) * 3);
 }
 

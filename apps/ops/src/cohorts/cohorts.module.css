@@ -336,10 +336,19 @@
     padding-right: calc(var(--tap) * 2 + var(--sp-24));
   }
 
+  /* The flag beside the name runs on beneath itself, never under those buttons. */
+  .cohorts[data-cards] .flagged {
+    min-width: 0;
+  }
+
+  .cohorts[data-cards] .flagged > :last-child {
+    white-space: normal;
+  }
+
   .cohorts[data-cards]:has(td:last-child button) tbody tr > td.ways:last-child {
     position: absolute;
     top: var(--sp-12);
-    right: var(--row-inset);
+    right: var(--sp-16);
     width: auto;
     padding: 0;
   }

@@ -151,7 +151,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       probe.remove();
       return (colour.match(/\d+/gu) ?? []).slice(0, 3).join(" ");
     });
-    expect(await coloursAtFoot(page, heads)).toEqual(new Set([line]));
+    // Where two heads meet at a part pixel, the rule's colour is rounded twice: one level of 255 apart, and no more.
+    const levels = (colour: string) => colour.split(" ").map(Number);
+    const off = [...(await coloursAtFoot(page, heads))].filter((colour) =>
+      levels(colour).some((level, at) => Math.abs(level - (levels(line)[at] ?? 0)) > 1),
+    );
+    expect(off).toEqual([]);
   });
 }
 

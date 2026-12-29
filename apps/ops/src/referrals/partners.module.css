@@ -3,8 +3,3 @@
 .name {
   font-weight: var(--weight-medium);
 }
-
-.figure {
-  white-space: nowrap;
-  text-align: right;
-}

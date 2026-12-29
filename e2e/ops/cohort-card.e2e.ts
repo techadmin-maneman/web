@@ -1,0 +1,50 @@
+// A PostHog cohort's card on a phone (Growth › Cohorts, apps/ops/src/cohorts/PosthogCohorts.tsx): its name and the flag
+// that its counts differ, beside its two buttons. The cohort and its counts are made up.
+
+import { expect, test } from "../support.ts";
+import { answer, json, type OpsReply } from "./fixtures.ts";
+import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+
+const NAME = "Booked, never paid";
+const COUNTED = {
+  cohorts: [
+    {
+      id: 41,
+      name: NAME,
+      posthog_count: 1240,
+      our_count: 1180,
+      synced_at: "2027-01-20T05:41:00.000Z",
+      members: 1180,
+      not_contacted: 12,
+      been: 4,
+      booked_or_paid: 1,
+    },
+  ],
+} satisfies OpsReply<"/api/cohorts">;
+
+for (const [width, text] of [
+  [390, 100],
+  [390, 130],
+  [320, 100],
+  [320, 130],
+] as const)
+  test(`keeps a cohort's name and flag clear of its buttons at ${String(width)} px, text at ${String(text)}%`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await answer(page, { "GET /api/cohorts": json(COUNTED) });
+    await page.goto("/cohorts");
+    const card = page.getByRole("region", { name: copy.title }).getByRole("row").filter({ hasText: NAME });
+    await expect(card).toBeVisible();
+    const room = await card.evaluate((row, size) => {
+      document.documentElement.style.fontSize = `${String(size)}%`;
+      const words = document.createRange();
+      words.selectNodeContents(row.querySelector("th") ?? row);
+      const ends = [...words.getClientRects()].map(({ right }) => right);
+      const buttons = [...row.querySelectorAll("td:last-child button")].map(
+        (each) => each.getBoundingClientRect().left,
+      );
+      return Math.min(...buttons) - Math.max(...ends);
+    }, text);
+    expect(room).toBeGreaterThanOrEqual(0);
+  });

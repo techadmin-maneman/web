@@ -475,7 +475,9 @@ test("keeps each ad's name, and what it belongs to, on a line each at 1024 as at
   await expect.poll(heights).toEqual(wide);
 });
 
-test("lights a row to the last of the columns kept in view, at 1024", async ({ page }) => {
+test("keeps a row that opens nothing unlit under the pointer, the columns kept in view too, at 1024", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await open(page);
   const row = page.getByRole("region", { name: copy.meta.title }).locator("table").first().locator("tbody tr").first();
@@ -486,10 +488,9 @@ test("lights a row to the last of the columns kept in view, at 1024", async ({ p
   const [, kept = ""] = (await grounds()).slice(-2);
   expect((await grounds()).slice(-2)).toEqual([kept, kept]);
   expect(kept).not.toMatch(/, 0\)$/);
+  const rest = await grounds();
   await row.hover();
-  const lit = new Set(await grounds());
-  expect(lit.size).toBe(1);
-  expect(lit).not.toContain(kept);
+  expect(await grounds()).toEqual(rest);
 });
 
 // 1280: the side menu is in full, and Meta's ads run past their panel.

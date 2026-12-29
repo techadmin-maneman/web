@@ -37,6 +37,7 @@ import { givenAddress } from "../../apps/ops/src/content/given-address.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { stockMatch as matchCopy } from "../../apps/ops/src/content/stock-match.ts";
 import { customOrders as customCopy } from "../../apps/ops/src/content/custom-orders.ts";
+import { spokenOn } from "./spoken.ts";
 
 const CORRECT_HAIR_PROFILE: Call = `POST ${RECORD_PATH}/hair-profile`;
 
@@ -520,7 +521,7 @@ test("records an address the client gives on the phone, with the building found,
 
   await expect(page.getByText("Flat 1203, Tower C, Sunrise Greens, Sector 65, Gurgaon 122018")).toBeVisible();
   await expect(page.getByText("To ops@localhost, 22 Sep 2027")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(givenAddress.saved);
+  await expect(spokenOn(page)).toContainText(givenAddress.saved);
   expect(saved).toEqual([
     expect.objectContaining({
       line1: "Sunrise Greens",

@@ -2,7 +2,6 @@
 // logged with what it told us of them; one lost, and reopened.
 
 import type { Locator, Page, Request } from "@playwright/test";
-import { clients } from "../../apps/ops/src/content.ts";
 import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
@@ -28,7 +27,7 @@ import {
 } from "./fixtures/leads.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
-import { states, withoutRetry } from "../../packages/ui/words.ts";
+import { LIST_TOOLS, states, withoutRetry } from "../../packages/ui/words.ts";
 
 const FIND = "POST /api/leads/find";
 const LOG = "POST /api/leads/{id}/contacts";
@@ -166,12 +165,12 @@ test("draws both months whole, and Done, in a narrow window", async ({ page }) =
 
 test("searches every page by name or number, the words never in the address", async ({ page }) => {
   const asked = await open(page, { [FIND]: json(leadsFound(OPEN_LEADS, { next_cursor: "MQ" })) });
-  await list(page).getByRole("button", { name: clients.list.next }).click();
+  await list(page).getByRole("button", { name: LIST_TOOLS.pages.next }).click();
   await expect.poll(() => asked.at(-1)).toEqual({ cursor: "MQ" });
   await page.getByRole("main").getByRole("searchbox", { name: copy.search }).fill("karan");
   await expect.poll(() => asked.at(-1)).toEqual({ text: "karan" });
   expect(page.url()).not.toContain("karan");
-  await expect(list(page).getByRole("button", { name: clients.list.next })).toHaveCount(0);
+  await expect(list(page).getByRole("button", { name: LIST_TOOLS.pages.next })).toHaveCount(0);
 });
 
 test("says there are none yet, none open, and none that match", async ({ page }) => {

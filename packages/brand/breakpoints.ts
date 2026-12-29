@@ -46,6 +46,8 @@ export const CONTAINER = {
   chatHead: "(width < 21rem)",
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
+  /** Under it the forecast's four columns run past a small phone whose text is drawn larger: smaller words, then. */
+  forecastColumns: "(width < 15.5rem)",
   /** From it two short lists stand side by side; then two parts of a console page, at a laptop's width; then two of which one is the wider. */
   pairBeside: "(width >= 600px)",
   partsBeside: "(width >= 960px)",

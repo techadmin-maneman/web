@@ -49,6 +49,8 @@ const TOO_WIDE = [
   ["NavAccount", "At rest"],
   ["NavAccount", "Keyboard focus"],
   ["TimelineKinds", "Chosen"],
+  // Wider than its box by design, as the hours beneath are.
+  ["TableScroll", "Plain: Keyboard focus"],
   ["DayTimeline", "At rest"],
   ["DayTimeline", "Pointer over"],
   ["DayTimeline", "Keyboard focus"],
@@ -261,7 +263,7 @@ test("each look drawn", async ({ page }, { project }) => {
 test("what opens", async ({ page }, { project }) => {
   await open(page, project.name, {});
   const names = await page
-    .locator("[data-opens]")
+    .locator("a[data-opens]")
     .evaluateAll((links) => links.map((link) => link.getAttribute("data-opens") ?? ""));
   expect(names.length).toBeGreaterThan(0);
   const closed = await widths(page);

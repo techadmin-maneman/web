@@ -5,7 +5,7 @@
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Select } from "@maneman/ui/Field";
-import { CellDetail, columnWidth, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -199,7 +199,7 @@ export function RateHistory({ pay, gradeId }: { readonly pay: TechnicianPay; rea
                   {technicianPay.kinds[each.kind]}
                   <CellDetail>{each.city ?? words.everyCity}</CellDetail>
                 </td>
-                <td>{each.amount === null ? words.none : keptWhole(rupees(each.amount))}</td>
+                <td className={FIGURE}>{each.amount === null ? words.none : keptWhole(rupees(each.amount))}</td>
                 <SetCell by={each.set_by} at={each.set_at} />
               </tr>
             ))}

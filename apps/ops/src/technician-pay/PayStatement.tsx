@@ -10,12 +10,12 @@ import { Button } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
-import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { Notice } from "@maneman/ui/Notice";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
 import { classes } from "@maneman/ui/classes";
-import { CellDetail, columnWidth, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { SortHeads, TableTotal } from "@maneman/ui/TableTools";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -195,15 +195,14 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
             {view.shown.map((technician) => (
               <tr key={technician.id}>
                 <RowHead>
-                  <TextButton
-                    compact
+                  <RowOpener
                     aria-label={copy.openLabel(technician.name)}
-                    onClick={() => {
+                    onOpen={() => {
                       setOpen(technician.id);
                     }}
                   >
                     {technician.name}
-                  </TextButton>
+                  </RowOpener>
                   <CellDetail once={GRADE}>
                     <GradeCell pay={pay} technicianId={technician.id} beneath />
                   </CellDetail>

@@ -7,8 +7,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { whoWords } from "../lib/who.ts";
 import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
@@ -37,15 +36,14 @@ function WordRow({ word, onOpen }: { word: Word; onOpen: (key: string) => void }
     <tr>
       <td className={styles.page}>{word.group}</td>
       <th scope="row" className={styles.where}>
-        <TextButton
-          compact
+        <RowOpener
           aria-label={copy.open(place)}
-          onClick={() => {
+          onOpen={() => {
             onOpen(word.key);
           }}
         >
           {place}
-        </TextButton>
+        </RowOpener>
       </th>
       <td className={styles.text}>
         {word.now}

@@ -11,7 +11,17 @@ import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { daysIn } from "@maneman/ui/period-words";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { ACTIONS, CellDetail, FIGURE, RowActions, RowHead, SUM, Table, TableScroll } from "@maneman/ui/Table";
+import {
+  ACTIONS,
+  CellDetail,
+  FIGURE,
+  RowActions,
+  RowHead,
+  RowOpener,
+  SUM,
+  Table,
+  TableScroll,
+} from "@maneman/ui/Table";
 import { SortHeads } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
@@ -275,15 +285,14 @@ function GroupsTable(props: { list: LeadGroupList; standing: Standing; onOpen: O
               return (
                 <tr key={group.id}>
                   <RowHead>
-                    <TextButton
-                      compact
+                    <RowOpener
                       aria-label={cohorts.open(name)}
-                      onClick={() => {
+                      onOpen={() => {
                         onOpen(group, { shown: notBookedIn(group) > 0 ? "open" : "all", way: null });
                       }}
                     >
                       {name}
-                    </TextButton>
+                    </RowOpener>
                   </RowHead>
                   <td className={FIGURE}>{quantity(notBookedIn(group))}</td>
                   <td className={styles.came}>

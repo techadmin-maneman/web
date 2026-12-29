@@ -75,7 +75,9 @@ describe("a page whose list is being read", () => {
       });
       expect(title(), screen.name).toMatch(/\S/);
       expect(filters()?.hasAttribute("inert"), screen.name).toBe(true);
-      expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
+      expect(page.querySelector("[data-panel] [role=status]:not(:empty)")?.textContent, screen.name).toBe(
+        states.loading,
+      );
     }
   });
 
@@ -89,7 +91,9 @@ describe("a page whose list is being read", () => {
         root.render(createElement(screen));
       });
       expect(title(), screen.name).toMatch(/\S/);
-      expect(page.querySelector("[data-panel] [role=status]")?.textContent, screen.name).toBe(states.loading);
+      expect(page.querySelector("[data-panel] [role=status]:not(:empty)")?.textContent, screen.name).toBe(
+        states.loading,
+      );
     }
   });
 
@@ -203,7 +207,7 @@ it("keeps the month's and the city's choices as another month's targets are read
   expect(page.querySelector("select") === month).toBe(true);
   expect(month.value).toBe("2027-01");
   expect(title()).toBe("Gurgaon");
-  expect(page.querySelector("[data-panel] [role=status]")?.textContent).toBe(states.loading);
+  expect(page.querySelector("[data-panel] [role=status]:not(:empty)")?.textContent).toBe(states.loading);
 });
 
 it("fades in what a panel holds as it comes, and never its title", async () => {

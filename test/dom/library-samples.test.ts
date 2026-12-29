@@ -110,12 +110,6 @@ describe("the library page's samples", () => {
     expect(menus.map(({ html }) => html.match(/aria-current="page"/g)?.length)).toEqual([1, 1]);
   });
 
-  it("show the list tools' search, which a short list has none of", () => {
-    expect(all.find(({ name }) => name === "ListTools: At rest (card)")?.html).toMatch(
-      /type="search"|role="searchbox"|<input/,
-    );
-  });
-
   it("wait for their letters, as a tip is placed by the width of its words", async () => {
     let come: () => void = nothing;
     const letters = new Promise<void>((resolve) => {

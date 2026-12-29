@@ -18,6 +18,10 @@ const modules = Object.entries(exported)
   .filter(([name, file]) => name !== "./shown" && /\.tsx?$/.test(file))
   .map(([name, file]) => ({ name: name.slice(2), text: readFileSync(`${UI}/${file.slice(2)}`, "utf8") }));
 
+const PART_FILES = readdirSync(UI)
+  .filter((file) => file.endsWith(".tsx"))
+  .map((file) => readFileSync(`${UI}/${file}`, "utf8"));
+
 /** The components a module gives out from a file of its own beside it, as Field does its boxes. */
 const givenOut = (text: string): string[] =>
   [...text.matchAll(/^export \{ ([^}]+) \} from "\.\/([^"]+\.tsx)";/gm)].flatMap(([, names = "", file = ""]) => {
@@ -56,6 +60,7 @@ const DRAWS_NOTHING = [
   "say",
   "scroller",
   "scanned",
+  "row-press",
   "second-tap",
   "sheetHistory",
   "target",
@@ -145,7 +150,8 @@ describe("the library's page", () => {
         ...LOOK_FILES.filter(({ text }) => text.includes(`"./${sheet}"`)).map(({ file }) => file),
         ...sheets.filter((each) => each.rules.includes(`from "./${sheet}"`)).map((each) => each.sheet),
       ];
-      const parts = modules.flatMap(({ text }) =>
+      // Every file's, not only the exported modules': a part may be given out by the module beside it, as TableScroll is.
+      const parts = PART_FILES.flatMap((text) =>
         from.some((each) => text.includes(`"./${each}"`)) ? drawnBy(text) : [],
       );
       const states = LIBRARY_SAMPLES.filter(({ part }) => parts.includes(part)).map(({ state }) => state.toLowerCase());

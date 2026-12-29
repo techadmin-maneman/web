@@ -9955,6 +9955,98 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/clients-edit.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M827",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part made to fill its cell keeps inside it where a screen sets it in: an indent is padding, never a margin, measured with a long name nested",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/stock-places.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M828",
+   "class": "correctness",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a state worked out from a size that the state itself changes, a scroll bar come or gone, is run for many frames and settles: its changes are counted",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-table-box.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M829",
+   "class": "test-coverage",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "each way a press is told apart, a middle one and one with Shift, has its test on a row whose name is a link as well as one whose name is a button",
+   "source": "PR 85a round 1",
+   "added": "2026-12-29",
+   "ref": "test/dom/ui-row-press.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M830",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words beside buttons that stand over a card's corner are measured against them at 390 and 320 px, at 100% and 130% text, with the longest figures they can hold: the words end before the buttons begin",
+   "source": "PR 85a round 2",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/cohort-card.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M831",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a mark that reaches past its own column is tried on a column in the middle and on the last but one, whose neighbour is held in place at a height of its own",
+   "source": "PR 85a round 2",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/table-heads.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M832",
+   "class": "test",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "words meant for one line in a table's column on a phone keep 8 px past them, measured, not only one line counted: a line count passes here at 1 px to spare and breaks in CI, whose letters are wider",
+   "source": "PR 85a CI: how an item stands in the technician's forecast had 1 px to spare at 360 px",
+   "added": "2026-12-29",
+   "ref": "e2e/tech/kit-items.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M833",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a change to the shared table or to a screen's table is measured on every screen that draws one, as rows and as cards, with long names and four-figure counts, never on the screens looked at alone",
+   "source": "PR 85a review rounds 1 and 2: a nested place's name, then a cohort's name and flag, each found by eye on one screen",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/table-rows.e2e.ts",
+   "automate": "test"
   }
  ]
 }

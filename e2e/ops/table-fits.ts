@@ -119,3 +119,12 @@ export async function expectBadgeInColumn(page: Page, table: Locator, head: stri
     expect(drawn.lines, `lines of ${at}`).toBe(1);
   }
 }
+
+/** The cells that hold more than their width. A head's faint sort arrow, in the room between two columns, is left out. */
+export const spilling = (table: Locator): Promise<string[]> =>
+  table.evaluate((drawn) => {
+    for (const sort of drawn.querySelectorAll<HTMLElement>("thead button")) sort.style.overflow = "clip";
+    return [...drawn.querySelectorAll<HTMLElement>("th, td")]
+      .filter((cell) => cell.offsetWidth > 0 && cell.scrollWidth > cell.clientWidth)
+      .map((cell) => cell.textContent);
+  });

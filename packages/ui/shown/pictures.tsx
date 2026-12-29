@@ -363,9 +363,9 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("DayTimeline", [
     [STATES.rest, () => board("library-board")],
-    // The frame it scrolls in comes first, then a visit past a phone’s edge, then one in sight.
-    over(() => board("library-board-over"), 2),
-    reached(() => board("library-board-reached"), 2),
+    // Counted from the end, as the frame comes first only where it scrolls: a visit in sight on a phone too.
+    over(() => board("library-board-over"), -3),
+    reached(() => board("library-board-reached"), -3),
   ]),
   ...shown("TimelineLegend", [
     [STATES.rest, () => <TimelineLegend label={PICTURES.legend} kinds={KINDS} nobody={PICTURES.nobody} />],

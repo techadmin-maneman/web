@@ -86,6 +86,7 @@
   /* What floats over a page with no scrim, a menu or a message: its hairline and its shadow. */
   --shadow-float: 0 0 0 1px rgba(22, 35, 58, 0.08), 0 12px 32px rgba(11, 18, 32, 0.16);
   --shadow-tile: 0 1px 3px rgba(11, 18, 32, 0.14); /* the chosen tile in a track (packages/ui Segmented) */
+  --shadow-heads: 0 2px 6px rgba(11, 18, 32, 0.05); /* a table's heads with rows gone beneath them */
   /* Not drawn: the camera's view around the oval a face is framed to, dimmed so the oval is where the eye goes. */
   --camera-scrim: rgba(11, 18, 32, 0.55);
   --hero-scrim-up: linear-gradient(to top, #0b1220 0%, rgba(11, 18, 32, 0.68) 50%, rgba(11, 18, 32, 0.1) 100%);

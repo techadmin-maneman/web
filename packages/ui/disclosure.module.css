@@ -107,12 +107,6 @@
     border-bottom-left-radius: calc(var(--radius-card) - var(--hairline));
   }
 
-  @media (max-width: 600px) {
-    .beneath:has(> [data-table]) {
-      padding-left: calc(var(--fold-in) - var(--row-inset));
-    }
-  }
-
   .fold::details-content {
     block-size: 0;
     overflow: clip;

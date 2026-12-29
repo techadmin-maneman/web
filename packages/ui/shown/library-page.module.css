@@ -114,6 +114,15 @@
   max-inline-size: var(--measure-column);
 }
 
+/* A table with a least width past what holds it, as a screen of many columns gives its own. */
+.wideTable {
+  max-inline-size: var(--measure-column);
+}
+
+.wideTable table {
+  min-width: calc(var(--measure-column) + 2 * var(--sp-64));
+}
+
 /* A plain table's layout is its screen's. */
 .plainTable :is(th, td) {
   padding: var(--sp-4) var(--sp-24) var(--sp-4) 0;

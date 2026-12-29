@@ -63,7 +63,11 @@ const READS = [
   // The next frame, before the page's third; a question's own buttons have gone by then.
   "packages/ui/QuestionDrawer.tsx",
   "packages/ui/States.tsx",
+  // A list's last rows read, its button gone with them: left on what holds the list, a drawer as well as the page.
+  "packages/ui/TableTools.tsx",
   "packages/ui/arrival.ts",
+  // Whether the box itself has it, so it stays a stop until the keyboard leaves; it moves nothing.
+  "packages/ui/table-box.ts",
 ].sort();
 
 const ASKS = new Set(["focusIfLost", "focusMeanwhile", "isFocusFree"]);

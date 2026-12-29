@@ -10,7 +10,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { Field, Select } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, CellDetail, columnWidth, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -189,21 +189,21 @@ function StatementRows({ statement, ...row }: { statement: PartnerStatement } & 
             {reference}
           </CellDetail>
         </th>
-        <td className={classes(styles.figure, givesWay(FITS))}>{statement.fitted}</td>
-        <td className={styles.figure}>
+        <td className={classes(FIGURE, givesWay(FITS))}>{statement.fitted}</td>
+        <td className={FIGURE}>
           {amountOf(statement.earned)}
           <CellDetail once={TAKEN_BACK} name={columns.takenBack.replace(" ", "\u00a0")}>
             {statement.taken_back_amount === 0 ? <NoValue /> : keptWhole(rupees(statement.taken_back_amount))}
           </CellDetail>
         </td>
-        <td className={classes(styles.figure, givesWay(TAKEN_BACK))}>{amountOf(statement.taken_back_amount)}</td>
-        <td className={styles.figure}>{amountOf(statement.due)}</td>
-        <td className={classes(styles.figure, givesWay(PAID))}>
+        <td className={classes(FIGURE, givesWay(TAKEN_BACK))}>{amountOf(statement.taken_back_amount)}</td>
+        <td className={FIGURE}>{amountOf(statement.due)}</td>
+        <td className={classes(FIGURE, givesWay(PAID))}>
           {paid ?? <NoValue />}
           <CellDetail once={REFERENCE}>{reference}</CellDetail>
         </td>
         <td className={givesWay(REFERENCE)}>{payout?.reference ?? <NoValue />}</td>
-        <td className={styles.figure}>{amountOf(statement.owed)}</td>
+        <td className={FIGURE}>{amountOf(statement.owed)}</td>
         <StatementActions statement={statement} {...row} />
       </tr>
       <StatementActingRow statement={statement} {...row} />

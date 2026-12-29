@@ -8,8 +8,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { columnWidth, type ColumnWidth, FIGURE, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -175,16 +174,15 @@ function HairSystemTable(props: {
           {chosen.hair_systems.map((piece) => (
             <tr key={piece.code}>
               <RowHead meta={copy.blend(piece)}>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-expanded={open === piece.code}
                   aria-label={copy.open(specOf(piece))}
-                  onClick={() => {
+                  onOpen={() => {
                     props.onOpen(open === piece.code ? null : piece.code);
                   }}
                 >
                   {copy.size(piece)}
-                </TextButton>
+                </RowOpener>
               </RowHead>
               <td className={classes(FIGURE, styles.price)}>
                 {piece.price === null ? packagesCopy.unpriced : priceText(piece.price)}

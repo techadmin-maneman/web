@@ -154,7 +154,20 @@
   }
 
   .end {
-    margin: var(--sp-12) var(--sp-20) 0;
+    margin: calc(var(--sp-12) + var(--sp-2)) var(--sp-20) 0;
+  }
+
+  /* What is shown at the start, the way to the pages before and after at the end: beneath it, where the text is large. */
+  .paged {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-8);
+  }
+
+  .stands {
+    margin-right: auto;
     color: var(--ui-text-muted);
   }
 

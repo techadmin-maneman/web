@@ -9,6 +9,7 @@
 @layer ui {
   .held:active:not(:disabled, [aria-disabled="true"]),
   .holds:has(> th > .held:active),
+  .presses tbody tr[data-opens]:active:not(:has(> td :is(a, button, label, input, select):not([data-opener]):active)),
   .opened[aria-expanded="true"],
   .chosen {
     --ui-text-muted: var(--ui-text-pressed);

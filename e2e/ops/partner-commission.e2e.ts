@@ -9,6 +9,7 @@ import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission as copy } from "../../apps/ops/src/content/partner-commission.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
+import { spokenOn } from "./spoken.ts";
 
 const SALON = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7d";
 const CLINIC = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7e";
@@ -105,7 +106,7 @@ test("records the month’s payment, saying beneath the boxes when it falls shor
   await expect(page.getByText(copy.check.short("Rs. 1,000"))).toHaveCount(0);
   expect(sent).toBeNull();
   await page.getByRole("button", { name: copy.form.add, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.done.recorded);
+  await expect(spokenOn(page)).toHaveText(copy.done.recorded);
   expect(sent).toEqual({ month: "2026-08", amount: 100000, paid_on: "2026-09-05", reference: "UTR0905" });
   await expect(row(page).getByRole("cell").nth(4)).toContainText("Rs. 1,000 · Sat 5 Sep");
   // The bank's reference in a column of its own.
@@ -121,7 +122,7 @@ test("deletes a payment recorded by mistake", async ({ page }) => {
     .getByRole("button", { name: copy.deletePaymentLabel("Looks Salon, Sector 29") })
     .click();
   await page.getByRole("button", { name: deleting.confirm, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.done.deleted);
+  await expect(spokenOn(page)).toHaveText(copy.done.deleted);
 });
 
 test("downloads a partner’s statement, with days and amounts and no client", async ({ page }) => {

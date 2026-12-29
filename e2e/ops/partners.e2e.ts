@@ -11,6 +11,7 @@ import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import { partners as copy } from "../../apps/ops/src/content/partners.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { drawerNamed, saidSaved } from "./form-drawer.ts";
+import { spokenOn } from "./spoken.ts";
 
 const SALON = "7b0c8e3a-4d5f-4a6b-8c7d-2e3f4a5b6c7d";
 
@@ -135,7 +136,7 @@ test("adds a partner in rupees", async ({ page }) => {
   await add.getByLabel(copy.form.validDays).fill("90");
   await add.getByLabel(copy.form.commission).fill("1000");
   await add.getByRole("button", { name: copy.form.add, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.added);
+  await expect(spokenOn(page)).toHaveText(copy.added);
   expect(sent).toEqual({
     name: "Northside Gym",
     friend_visits: 1,

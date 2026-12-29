@@ -4,18 +4,9 @@
   font-weight: var(--weight-medium);
 }
 
-.figure {
-  white-space: nowrap;
-  text-align: right;
-}
-
 /* A payment's reference, beneath its amount and day: one long word, broken where the table is narrow. */
 .reference {
   overflow-wrap: anywhere;
-}
-
-.table .figure {
-  padding-block: var(--sp-8);
 }
 
 /* At its narrowest, the partner's name, over what was paid and its reference, has the room the amounts can spare. */

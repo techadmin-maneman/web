@@ -73,7 +73,7 @@ export const cohorts = {
     notContacted: statuses.not_contacted,
     since: "Booked or paid since joining",
   },
-  differs: (theirs: number, ours: number) => keptWhole(`PostHog has ${quantity(theirs)}, we have ${quantity(ours)}`),
+  differs: (theirs: number, ours: number) => `PostHog has ${quantity(theirs)}, we have ${quantity(ours)}`,
   since: (done: number, been: number) => keptWhole(`${quantity(done)} of ${quantity(been)}, ${share(done, been)}`),
   /** Beneath its table: when PostHog was last read. */
   foot: (updated: string) => keptWhole(`Updated ${updated}.`),

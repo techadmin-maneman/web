@@ -54,7 +54,7 @@
   scroll-padding: var(--sp-40) 0 0 calc(var(--sp-64) * 3.25);
 }
 
-.scroll > [data-table] {
+.scroll > [data-table] > [data-wide] {
   overflow: visible;
 }
 

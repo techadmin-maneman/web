@@ -1,0 +1,105 @@
+/*
+ * The box a console's table stands in (./table-scroll.tsx). Its table is known by data-cards, as every one is that holds
+ * rows and is no drawing of its own (./Table.tsx). A sheet of its own, so an app whose tables never scroll loads none.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  /* A table's box and what holds it take their panel's corners, for the table to turn. */
+  .scroll,
+  .scroll > [data-cards] {
+    border-radius: inherit;
+  }
+
+  /* A table wider than its panel, scrolled inside it (TableScroll). */
+  .scroll[data-wide] {
+    /* What is only read out in a row is placed against the box, so it scrolls with its row. */
+    position: relative;
+    overflow-x: auto;
+  }
+
+  /* It scrolls both ways, no taller than leaves the page's head in sight, so its own heads stay at its top and its bar at
+   its foot. */
+  @media (min-width: 601px) {
+    .scroll[data-wide]:has(> [data-cards]) {
+      --heads-top: 0;
+
+      max-height: max(100dvh - var(--sp-64) * 2.5, var(--sp-48) * 5);
+      overflow-y: auto;
+    }
+
+    /* A box in a row takes a finger's tap past the row's own height: past the last row's, it would give the table a scroll
+     bar down its side. */
+    .scroll[data-wide] tbody:last-of-type > tr:last-child > td:first-child {
+      overflow: hidden;
+    }
+  }
+
+  /* A shade at each edge with more beyond it, which the panel's own ground covers once that edge is reached. A table's
+   alone: a drawing scrolled the same way, as the Day view's hours, fills its cells, and the shade would show through
+   the empty ones. */
+  .scroll[data-wide]:has([data-cards]) {
+    /* Each edge's cover is solid over the shade's whole width, so with nothing past an edge no shade shows at all. */
+    background:
+      linear-gradient(to right, var(--ui-raised) 50%, transparent) left / var(--sp-24) 100% no-repeat local,
+      linear-gradient(to left, var(--ui-raised) 50%, transparent) right / var(--sp-24) 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--ui-line-control), transparent) left var(--hairline) top /
+        var(--sp-12) 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--ui-line-control), transparent) right var(--hairline) top /
+        var(--sp-12) 100% no-repeat scroll;
+  }
+
+  /* Its ring is drawn inside: the region runs to the edges of what holds it, where a ring outside would be cut. What
+     holds the box draws it, over the heads and the last column held at the box's own edges. */
+  .scroll[tabindex]:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: none;
+  }
+
+  .ringed:has(> .scroll[tabindex]:focus-visible) {
+    position: relative;
+  }
+
+  .ringed:has(> .scroll[tabindex]:focus-visible)::after {
+    position: absolute;
+    z-index: var(--z-sticky-corner);
+    border: var(--focus-width) solid var(--focus-colour);
+    border-radius: inherit;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+  }
+
+  /* So is every control's in it: a head's sort at its top edge, or a row's last button at its side, would lose a ring
+   drawn outside. */
+  .scroll :is(button, a):focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  /* Where the table is wider, the last head, held at the edge, stays over one the pointer is on that has scrolled beneath
+     it (./sort-button.module.css). */
+  .scroll[data-wide] thead th:last-child {
+    z-index: var(--z-sticky-corner);
+  }
+
+  /*
+ * A scrolled table whose last column holds its rows' buttons keeps that column in view at the panel's edge, the
+ * figures scrolling beneath it, so no row's action is past the edge on a narrow screen. The console's tables alone: a
+ * drawing scrolled the same way, as the Day view's hours, keeps its last column where it falls. On a phone's card it is
+ * one of the card's lines, by the card's own rules, which stand outside the layer (./table.module.css).
+ */
+  .scroll [data-cards] {
+    --row-ground: var(--ui-raised);
+  }
+
+  .scroll [data-cards]:has(td:last-child :is(button, a)) :is(th, td):last-child {
+    position: sticky;
+    right: 0;
+    background: var(--row-ground);
+  }
+}

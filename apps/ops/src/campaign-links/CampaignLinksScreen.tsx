@@ -14,7 +14,7 @@ import { Drawer } from "@maneman/ui/Drawer";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal, type FootRow } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
@@ -122,15 +122,14 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
 function LinkHead({ link, onOpen }: { link: CampaignLink; onOpen: (id: string) => void }) {
   return (
     <RowHead>
-      <TextButton
-        compact
+      <RowOpener
         aria-label={copy.open(link.name)}
-        onClick={() => {
+        onOpen={() => {
           onOpen(link.id);
         }}
       >
         {link.name}
-      </TextButton>
+      </RowOpener>
       <CellDetail once={KIND}>{copy.kinds[link.kind]}</CellDetail>
     </RowHead>
   );

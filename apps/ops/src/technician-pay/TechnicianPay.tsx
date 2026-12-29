@@ -7,11 +7,9 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Badge } from "@maneman/ui/Badge";
-import { Table, TableScroll } from "@maneman/ui/Table";
+import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
-import { classes } from "@maneman/ui/classes";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import { type TechnicianPay as Pay } from "../api.ts";
@@ -93,7 +91,7 @@ function PayTable({ pay, onOpen }: { pay: Pay; onOpen: (id: string) => void }) {
     <>
       <Narrowing view={view} label={copy.find} />
       <TableScroll labelledBy="pay-technicians">
-        <Table className={classes(styles.table, styles.people)}>
+        <Table className={styles.people}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -103,15 +101,14 @@ function PayTable({ pay, onOpen }: { pay: Pay; onOpen: (id: string) => void }) {
             {view.shown.map((technician) => (
               <tr key={technician.id}>
                 <th scope="row">
-                  <TextButton
-                    compact
+                  <RowOpener
                     aria-label={copy.open(technician.name)}
-                    onClick={() => {
+                    onOpen={() => {
                       onOpen(technician.id);
                     }}
                   >
                     {technician.name}
-                  </TextButton>
+                  </RowOpener>
                 </th>
                 <td>{technician.city ?? <NoValue />}</td>
                 {/* With no grade, a warning: nothing they do is paid until they have one. */}

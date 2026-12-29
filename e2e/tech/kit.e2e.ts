@@ -439,6 +439,36 @@ test("names a hair system's pieces by its tier in the forecast", async ({ page }
   expect(await linesOfLastTwo(days.getByText(copy.forecast.pieces("Essential")))).toBe(1);
 });
 
+test("keeps every column of the forecast on a small phone whose text is drawn larger", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const fake = await fakeTech(page);
+  withAKit(fake);
+  const tape = { code: "tape", name: "Tape strips, extra strong", unit: "ml", sku: "bottle", sku_size: 100 } as const;
+  fake.kit = {
+    ...fake.kit,
+    forecast: [{ ...tape, need: 300, have: 120, coming: 0 }],
+    pieces: [{ product: "hs_essential", name: "Mane Man Essential", need: 2, have: 1 }],
+  };
+  await page.goto("/kit");
+  // A phone's scroll bar takes no room.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollbarWidth = "none";
+  });
+  const days = page.getByRole("region", { name: copy.forecast.title });
+  await expect(days.getByRole("row")).toHaveCount(3);
+  const past = () =>
+    days.getByRole("table").evaluate((table) => {
+      const room = table.parentElement ?? table;
+      const { right } = room.getBoundingClientRect();
+      return table.getBoundingClientRect().right - (right - parseFloat(getComputedStyle(room).paddingRight));
+    });
+  expect(await past()).toBeLessThanOrEqual(1);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "130%";
+  });
+  expect(await past()).toBeLessThanOrEqual(1);
+});
+
 test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ page }) => {
   const fake = await fakeTech(page);
   withAKit(fake);

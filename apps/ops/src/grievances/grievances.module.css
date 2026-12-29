@@ -18,10 +18,6 @@
   display: block;
 }
 
-.first {
-  margin: var(--sp-12) var(--form-inset) 0;
-}
-
 /* ---- One concern, opened ----------------------------------------------------- */
 
 /*

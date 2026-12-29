@@ -25,6 +25,7 @@ import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf, signedInLocally } from "./fixtures/whoami.ts";
 import { drawerNamed } from "./form-drawer.ts";
+import { spokenOn } from "./spoken.ts";
 
 const words = opsCopy.technicians.payGrade;
 const add = opsCopy.technicians.add;
@@ -115,7 +116,7 @@ test("gives a new technician the grade chosen, once they are added", async ({ pa
   const graded = page.waitForRequest((request) => request.url().includes("/api/technician-pay/technicians/"));
   await form.getByRole("button", { name: add.save }).click();
   expect((await graded).postDataJSON()).toEqual({ grade_id: SENIOR });
-  await expect(page.getByRole("status")).toContainText(add.added("Naveen Rao"));
+  await expect(spokenOn(page)).toContainText(add.added("Naveen Rao"));
 });
 
 // Not a toast, which goes: until the grade is given the technician is not paid, so it stays on the roster.

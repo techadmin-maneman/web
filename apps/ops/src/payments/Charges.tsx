@@ -1,8 +1,8 @@
 // The charges of a day, beneath its figures on Charges (./NoShowsScreen.tsx): each late cancellation and no-show, by
 // who and what it kept, and the line of evidence beneath.
 
+import { Note } from "@maneman/ui/Note";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import type { Charge } from "../api.ts";
@@ -62,11 +62,7 @@ export function Charges({ charges, today, more }: { charges: readonly Charge[]; 
           </li>
         ))}
       </ul>
-      {more && (
-        <InlineMessage tone="note" className={styles.first}>
-          {firstShown(charges.length)}
-        </InlineMessage>
-      )}
+      {more && <Note>{firstShown(charges.length)}</Note>}
     </>
   );
 }

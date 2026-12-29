@@ -35,12 +35,6 @@ export const PAYMENTS: readonly [Payment, ...Payment[]] = [
   { id: "c", client: PEOPLE.rohan, visit: DAYS.service, rupees: 2000, status: "error", day: "2026-12-19" },
 ];
 
-/** The fewest payments that a list has a search for. */
-export const MANY_PAYMENTS: readonly Payment[] = Array.from({ length: 11 }, (_, at) => ({
-  ...(PAYMENTS[at % PAYMENTS.length] ?? PAYMENTS[0]),
-  id: `many-${String(at)}`,
-}));
-
 /** Rupees as the samples write them: these amounts need no paise and no lakhs. */
 const rupees = (amount: number) => `Rs.\u00a0${String(amount).replace(/(?=\d{3}$)/, ",")}`;
 
@@ -253,12 +247,12 @@ export const headed = (head: ReactNode) => (
 );
 
 /** A head that sorts its column. */
-export const sorted = (direction: "ascending" | "descending") => (
+export const sorted = (direction?: "ascending" | "descending") => (
   <Table>
     <thead>
       <tr>
         <th scope="col">{LISTS.client}</th>
-        <th scope="col" aria-sort={direction} className={classes(FIGURE, columnWidth("amount"))}>
+        <th scope="col" aria-sort={direction ?? "none"} className={classes(FIGURE, columnWidth("amount"))}>
           <SortButton direction={direction} onSort={nothing}>
             {LISTS.amount}
           </SortButton>

@@ -44,6 +44,14 @@ test("says how each place stands, what it holds and when it was last counted", a
 test("keeps each place's words inside their columns on a narrow laptop", async ({ page }) => {
   const places = await openPlaces(page, { "GET /api/stock": json(withRoom) });
   await expectTableFits(page, places.getByRole("table").first(), { to: 1024, inset: true });
+  // A name set in by how deep its place sits stays in its column, and the keyboard's ring with it.
+  const past = await page
+    .locator('th[scope="row"] button')
+    .evaluateAll((all) =>
+      all.map((name) => name.getBoundingClientRect().right - (name.closest("th")?.getBoundingClientRect().right ?? 0)),
+    );
+  expect(past.length).toBeGreaterThan(1);
+  expect(Math.max(...past)).toBeLessThanOrEqual(0);
 });
 
 test("folds the closed places beneath those in use, how many in the fold's head", async ({ page }) => {

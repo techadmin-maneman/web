@@ -87,7 +87,8 @@
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
   --drawer-wide-width: var(--ops-panel-wide);
-  --table-row-height: var(--sp-40); /* room for a row's buttons */
+  --table-row-height: calc(var(--sp-48) + var(--sp-4)); /* a name over its line, or a row's buttons */
+  --table-pad-y: var(--sp-4);
   /* A table's columns by what each holds (packages/ui/Table.tsx's ColumnWidth). */
   --table-column-count: var(--ops-column-narrow);
   --table-column-short: var(--ops-column);

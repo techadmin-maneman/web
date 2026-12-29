@@ -13,6 +13,7 @@ import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay as copy } from "../../apps/ops/src/content/technician-pay.ts";
 import { settingsPageNames, shell } from "../../apps/ops/src/content.ts";
 import { drawerNamed, saidSaved } from "./form-drawer.ts";
+import { spokenOn } from "./spoken.ts";
 
 const SENIOR = "5f8a6c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b";
 const TRAINEE = "6a9b7d2f-3c4e-4f6a-9b0c-1d2e3f4a5b6c";
@@ -520,7 +521,7 @@ test("adds a grade, and gives a technician one", async ({ page }) => {
   const add = page.getByRole("group", { name: copy.form.addTitle });
   await add.getByRole("textbox", { name: copy.form.name, exact: true }).fill("Lead");
   await page.getByRole("dialog").getByRole("button", { name: copy.form.add, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(copy.done.saved);
+  await expect(spokenOn(page)).toHaveText(copy.done.saved);
 
   await page.getByRole("button", { name: copy.technicians.open("Test technician Two") }).click();
   const record = await drawerNamed(page, "Test technician Two");
