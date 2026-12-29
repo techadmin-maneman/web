@@ -9834,6 +9834,20 @@
    "merged": [
     "M814"
    ]
+  },
+  {
+   "id": "M818",
+   "class": "tests",
+   "triggers": [
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that changes the element it draws (a <progress> made a span): every browser test that finds the old element by its tag, on each screen that draws the part, is searched for by the bare tag in quotes and run by name; a count of none passes whatever is drawn",
+   "source": "#75c round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/targets.e2e.ts",
+   "automate": "test"
   }
  ]
 }
