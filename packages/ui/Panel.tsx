@@ -17,6 +17,43 @@ import styles from "./panel.module.css";
 import { typeLook } from "./type.ts";
 import { useFocusOnMount } from "./useFocusOnMount.ts";
 
+/** Closed, its head what opens it. */
+function Folded(props: {
+  readonly id: string | undefined;
+  readonly titleId: string;
+  readonly title: string;
+  readonly many: ReactNode;
+  readonly line: string | undefined;
+  readonly className: string | undefined;
+  readonly ref: Ref<HTMLElement> | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section
+      className={cardLook("paper", classes(styles.panel, styles.folded, props.className))}
+      id={props.id}
+      aria-labelledby={props.titleId}
+      ref={props.ref}
+      data-panel=""
+      data-ground="card"
+    >
+      <details>
+        <summary className={styles.foldHead}>
+          <span className={styles.named}>
+            <h2 className={typeLook("card", styles.title)} id={props.titleId}>
+              {props.title}
+            </h2>
+            {props.many}
+          </span>
+          {props.line !== undefined && <span className={typeLook("secondary", styles.line)}>{props.line}</span>}
+          <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
+        </summary>
+        {props.children}
+      </details>
+    </section>
+  );
+}
+
 export function Panel({
   id,
   titleId,
@@ -69,32 +106,7 @@ export function Panel({
   const hasActions = actions !== undefined && actions !== null && actions !== false && actions !== "";
   const isNumber = typeof count === "number";
   const many = isNumber && count > 0 && <span className={typeLook("card", styles.many)}>{quantity(count)}</span>;
-  if (folded) {
-    return (
-      <section
-        className={cardLook("paper", classes(styles.panel, styles.folded, className))}
-        id={id}
-        aria-labelledby={titleId}
-        ref={ref}
-        data-panel=""
-        data-ground="card"
-      >
-        <details>
-          <summary className={styles.foldHead}>
-            <span className={styles.named}>
-              <h2 className={typeLook("card", styles.title)} id={titleId}>
-                {title}
-              </h2>
-              {many}
-            </span>
-            {line !== undefined && <span className={typeLook("secondary", styles.line)}>{line}</span>}
-            <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
-          </summary>
-          {children}
-        </details>
-      </section>
-    );
-  }
+  if (folded) return <Folded {...{ id, titleId, title, many, line, className, ref, children }} />;
   const atEnd = isNumber ? repeats && hasActions && count > 0 && quantity(count) : count;
   return (
     <section

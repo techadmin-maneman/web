@@ -16,11 +16,11 @@
 
   .crumb + .crumb::before {
     display: inline-block;
-    width: var(--sp-6);
-    height: var(--sp-6);
+    width: calc(var(--sp-4) + var(--sp-2));
+    height: calc(var(--sp-4) + var(--sp-2));
     margin: 0 var(--sp-12) 0 var(--sp-8);
-    border: solid var(--ui-text-muted);
-    border-width: var(--hairline) var(--hairline) 0 0;
+    border-top: var(--hairline) solid var(--ui-text-muted);
+    border-right: var(--hairline) solid var(--ui-text-muted);
     vertical-align: middle;
     transform: rotate(45deg);
     content: "";

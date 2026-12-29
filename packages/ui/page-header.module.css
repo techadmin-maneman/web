@@ -11,6 +11,9 @@
   }
 
   .row {
+    /* How wide its title's longest word is, in letters (./PageHeader.tsx). */
+    --local-letters: 11;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;

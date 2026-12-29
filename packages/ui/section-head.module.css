@@ -29,7 +29,6 @@
 
   .end {
     flex-shrink: 0;
-    letter-spacing: normal;
   }
 
   /* An action holds the title's first line, however many lines the title takes. */

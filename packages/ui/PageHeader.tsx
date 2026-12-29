@@ -4,7 +4,7 @@
 //
 //   <PageHeader title={copy.title} meta={copy.count(rows.length)} actions={<Button …>{copy.add}</Button>} />
 
-import { createContext, type CSSProperties, type ReactNode, type Ref } from "react";
+import { createContext, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
 import styles from "./page-header.module.css";
 import { typeLook } from "./type.ts";
@@ -20,7 +20,7 @@ const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || 
 function lettersOf(title: ReactNode): number {
   if (typeof title !== "string") return 11;
   const words = isNumber(title) ? [title] : title.split(/\s+/);
-  return Math.max(1, ...words.map((word) => [...word].length + (word.match(/[mw]/gi) ?? []).length));
+  return Math.max(1, ...words.map((word) => Array.from(word).length + (word.match(/[mw]/gi) ?? []).length));
 }
 
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
@@ -63,7 +63,12 @@ export function PageHeader({
   return (
     <div className={classes(styles.header, className)}>
       {crumbs}
-      <div className={styles.row}>
+      <div
+        className={styles.row}
+        ref={(row) => {
+          row?.style.setProperty("--local-letters", String(lettersOf(title)));
+        }}
+      >
         <div className={styles.lead}>
           {mark}
           <div className={styles.heading}>
@@ -73,7 +78,6 @@ export function PageHeader({
                 "page",
                 classes(styles.title, isNumber(title) && styles.number, hasLongWord(title) && styles.long),
               )}
-              style={{ "--local-letters": lettersOf(title) } as CSSProperties}
               ref={titleRef}
               tabIndex={-1}
             >

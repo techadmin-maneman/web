@@ -73,7 +73,7 @@ export const sections: readonly Sample[] = [
       ),
     ],
     [
-      "White, a phone's width",
+      "A phone’s width, white",
       () => (
         <Page width="app" ground="card">
           <SectionHead plain title={LISTS.visits} />
