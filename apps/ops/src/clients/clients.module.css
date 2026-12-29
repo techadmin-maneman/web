@@ -140,11 +140,10 @@
   color: var(--ui-text-muted);
 }
 
-/* One row of six, each with room for a name and its pill, scrolling sideways where six do not fit; a card's ring is
-   drawn inside it, so the scroller cuts none. */
+/* One row of six, each with room for a name and its pill, scrolling sideways where six do not fit. */
 .recentList {
   display: grid;
-  grid-template-columns: repeat(6, minmax(calc(var(--sp-8) * 22), 1fr));
+  grid-template-columns: repeat(6, minmax(calc(var(--sp-8) * 23), 1fr));
   overflow-x: auto;
   gap: var(--sp-8);
   margin: 0;
@@ -155,31 +154,15 @@
 /* On a phone, where the row scrolls anyway, each card has room for a long first name whole. */
 @media (max-width: 600px) {
   .recentList {
-    grid-template-columns: repeat(6, calc(var(--sp-8) * 26));
+    grid-template-columns: repeat(6, calc(var(--sp-8) * 27));
   }
 }
 
-/* Each card as tall as the row's tallest, so their edges line up. */
-.recentCard {
-  box-sizing: border-box;
+.recentClient {
   display: flex;
   height: 100%;
   align-items: center;
   gap: var(--sp-12);
-  min-width: 0;
-  padding: var(--sp-12);
-  border: var(--hairline) solid var(--ui-line);
-  border-radius: var(--radius-card);
-  background: var(--ui-raised);
-  color: var(--ui-text);
-  text-decoration: none;
-}
-
-.recentCard:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline-color: var(--focus-colour);
-  outline-offset: var(--focus-inset);
 }
 
 .recentWho {
@@ -211,12 +194,6 @@
 .recentNumber {
   white-space: nowrap;
   color: inherit;
-}
-
-@media (hover: hover) {
-  .recentCard:hover {
-    border-color: var(--ui-line-control);
-  }
 }
 
 .foundWho {

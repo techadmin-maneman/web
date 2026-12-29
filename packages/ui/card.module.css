@@ -35,7 +35,35 @@
     }
   }
 
-  .roomed {
+  .roomed,
+  .link {
     padding: var(--sp-16);
+  }
+
+  /* The whole card is the link, as tall as the row it stands in; its ring is drawn inside, so no scroller cuts it. */
+  .link {
+    box-sizing: border-box;
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .link:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline-color: var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  .opens:active {
+    background: var(--ui-pressed);
+  }
+
+  @media (hover: hover) {
+    .opens:hover {
+      border-color: var(--ui-line-control);
+    }
   }
 }

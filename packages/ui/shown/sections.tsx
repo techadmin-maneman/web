@@ -13,7 +13,7 @@ import { Link } from "../router.tsx";
 import { TextLink } from "../TextLink.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
 import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
-import { nothing, over, reached, shown, type Sample } from "./sample.tsx";
+import { named, nothing, over, pressed, reached, shown, type Sample } from "./sample.tsx";
 import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 import styles from "./library-page.module.css";
 
@@ -167,6 +167,12 @@ export const sections: readonly Sample[] = [
   ]),
   ...shown("Card", [
     [STATES.rest, () => <Card>{FRAME.hairLine}</Card>],
+    ...named("Opens", [
+      [STATES.rest, () => <Card to={here}>{FRAME.hairLine}</Card>],
+      over(() => <Card to={here}>{FRAME.hairLine}</Card>),
+      pressed(() => <Card to={here}>{FRAME.hairLine}</Card>),
+      reached(() => <Card to={here}>{FRAME.hairLine}</Card>),
+    ]),
     [
       "In a card",
       () => (

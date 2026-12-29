@@ -9,7 +9,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
-import { tileLook } from "@maneman/ui/Tile";
+import { Card } from "@maneman/ui/Card";
 import { errorText } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -18,8 +18,9 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
+import { useMayCall } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { personPath, redirect } from "../route.ts";
+import { mayFollow, personPath, redirect } from "../route.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { CallLead, CallTakenLine, type CallTaken } from "./CallLead.tsx";
 import { ClientList } from "./ClientList.tsx";
@@ -119,6 +120,7 @@ function Standing({ client: { stage } }: { client: Opened }) {
 /** The clients opened this session, a card each with where they stood, in a row that scrolls sideways on a phone. */
 function Recent() {
   const [recent] = useState(() => recentClients().filter((each) => each.inClients === true));
+  const mayCall = useMayCall();
   if (recent.length === 0) return null;
   return (
     <section className={styles.recent} aria-labelledby="recent-clients">
@@ -126,17 +128,20 @@ function Recent() {
         {copy.recent}
       </h2>
       <ul className={styles.recentList}>
-        {recent.map((client) => (
-          <li key={client.id}>
-            <OpsLink className={tileLook(styles.recentCard)} to={personPath(client.id)}>
-              <Initials name={markOf(client.name)} small />
-              <span className={styles.recentWho}>
-                <RecentName name={client.name} />
-                <Standing client={client} />
+        {recent.map((client) => {
+          const page = personPath(client.id);
+          return (
+            <Card as="li" key={client.id} to={mayFollow(mayCall, page) ? page : undefined}>
+              <span className={styles.recentClient}>
+                <Initials name={markOf(client.name)} small />
+                <span className={styles.recentWho}>
+                  <RecentName name={client.name} />
+                  <Standing client={client} />
+                </span>
               </span>
-            </OpsLink>
-          </li>
-        ))}
+            </Card>
+          );
+        })}
       </ul>
     </section>
   );
