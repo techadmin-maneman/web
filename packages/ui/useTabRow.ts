@@ -28,12 +28,12 @@ function isInView(row: HTMLElement, tab: HTMLElement): boolean {
 const withinEnds = (row: HTMLElement, to: number): number =>
   Math.max(0, Math.min(to, row.scrollWidth - row.clientWidth));
 
-/** Scrolls the row alone, never the page; `going` is told where to before it does. */
-function toMiddle(row: HTMLElement, tab: HTMLElement, eased: boolean, going?: (to: number) => void): void {
+/** Scrolls the row alone, never the page; `own` holds where to before it does. */
+function toMiddle(row: HTMLElement, tab: HTMLElement, eased: boolean, own?: RefObject<number>): void {
   const shown = row.getBoundingClientRect();
   const drawn = tab.getBoundingClientRect();
   const left = row.scrollLeft + drawn.left - shown.left - (shown.width - drawn.width) / 2;
-  going?.(withinEnds(row, left));
+  if (own !== undefined) own.current = withinEnds(row, left);
   if (eased && typeof row.scrollTo === "function" && !wantsLessMotion()) row.scrollTo({ left, behavior: "smooth" });
   else row.scrollLeft = left;
 }
@@ -44,8 +44,8 @@ const isThere = (row: HTMLElement, to: number): boolean => Math.abs(row.scrollLe
 /** `row` scrolls; `list`, inside it, is as wide as its tabs. */
 export function useTabRow(row: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>): void {
   const last = useRef<HTMLElement | null>(null);
-  /** Where the row last scrolled itself to show its tab. */
-  const own = useRef<number | null>(null);
+  /** Where the row last scrolled itself to show its tab: nowhere yet is no number, which nothing is near. */
+  const own = useRef(NaN);
   // Each time it is drawn: which is current is said by the tabs themselves.
   useLayoutEffect(() => {
     const shown = row.current;
@@ -54,7 +54,7 @@ export function useTabRow(row: RefObject<HTMLElement | null>, list: RefObject<HT
     if (shown === null || current === left) return;
     last.current = current;
     if (current === null) return;
-    toMiddle(shown, current, left !== null, (to) => (own.current = to));
+    toMiddle(shown, current, left !== null, own);
     slideFrom(left, current);
   });
 
@@ -70,12 +70,12 @@ export function useTabRow(row: RefObject<HTMLElement | null>, list: RefObject<HT
     };
     const fit = () => {
       if (isDrawn() && wasInView && last.current !== null && !isInView(shown, last.current))
-        toMiddle(shown, last.current, false, (to) => (own.current = to));
+        toMiddle(shown, last.current, false, own);
       look();
     };
     // Told of a scroll of its own once its width has changed since, the row has its tab to show again: nobody left it.
     const scrolled = () => {
-      if (own.current !== null && isThere(shown, own.current)) {
+      if (isThere(shown, own.current)) {
         wasInView = true;
         fit();
       } else look();
