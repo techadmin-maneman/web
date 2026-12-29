@@ -10,7 +10,7 @@ import { PageTitle } from "@maneman/ui/PageHeader";
 import { NamedSteps } from "@maneman/ui/Progress";
 import { Stack } from "@maneman/ui/Layout";
 import { Panel } from "@maneman/ui/Panel";
-import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
+import { Tabs, TAB, TabCount } from "@maneman/ui/Tabs";
 import { Toast } from "@maneman/ui/Toast";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { redirect } from "@maneman/ui/router";
@@ -164,7 +164,7 @@ function TabBody(props: TabProps) {
                 current={each.tab === props.tab}
               >
                 {each.label}
-                {counts[each.tab] !== undefined && <span className={TAB_COUNT}>{counts[each.tab]}</span>}
+                {counts[each.tab] !== undefined && <TabCount count={counts[each.tab] ?? null} />}
               </OpsLink>
             ))}
         </Tabs>

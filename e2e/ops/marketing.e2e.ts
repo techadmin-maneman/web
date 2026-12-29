@@ -116,8 +116,8 @@ test("shows each view's own columns, and channels opened down to each ad, whose 
   await expect(rowOf(table, copy.rows.unsplit)).toContainText(whole(200_000));
   await expect(rowOf(table, copy.rows.unmatched)).toBeVisible();
 
-  const tabs = brought(page).getByRole("navigation", { name: words.views });
-  await tabs.getByRole("button", { name: words.viewNames.far }).click();
+  const tabs = brought(page).getByRole("tablist", { name: words.views });
+  await tabs.getByRole("tab", { name: words.viewNames.far }).click();
   await expect(heads(table)).toHaveText([
     words.heads.open,
     cols.visitors,
@@ -126,7 +126,7 @@ test("shows each view's own columns, and channels opened down to each ad, whose 
     cols.step_done,
     cols.step_fitted,
   ]);
-  await tabs.getByRole("button", { name: words.viewNames.ads }).click();
+  await tabs.getByRole("tab", { name: words.viewNames.ads }).click();
   await expect(heads(table)).toHaveText([
     words.heads.open,
     cols.spend,

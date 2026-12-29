@@ -22,6 +22,7 @@
   .panel:not(
     :has(
       > :last-child:is(table, [data-table], [data-roomed=""]),
+      > [role="tabpanel"]:last-child > :last-child:is(table, [data-table]),
       > [data-panel-head] + [data-roomed="alone"]:last-child,
       > :last-child > [data-roomed=""]:last-child,
       > :last-child > :last-child > [data-roomed=""]:last-child,

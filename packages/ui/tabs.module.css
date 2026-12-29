@@ -1,63 +1,129 @@
-/* The console's tabs (./Tabs.tsx). */
+/* Tabs on one line (./Tabs.tsx). */
 
 @layer base, ui;
 
 @layer ui {
-  /* Every tab in sight: past the row's room they run on to a second line, never off its edge. */
   .tabs {
-    --reach-y: 0%; /* a second line stands right under the first */
-
-    display: flex;
-    flex-wrap: wrap;
     flex-shrink: 0;
-    column-gap: var(--sp-24);
+    min-width: 0;
     border-bottom: var(--hairline) solid var(--ui-line);
+  }
+
+  /* What does not fit scrolls here, the page never; a tab the keyboard reaches is brought clear of the fade. Over the
+     hairline, so the current tab's line covers it. */
+  .row {
+    margin-bottom: calc(-1 * var(--hairline));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--sp-24);
+    scrollbar-width: none;
+  }
+
+  /* An edge with more past it fades (./useTabRow.ts). */
+  .row:is([data-more~="start"], [data-more~="end"]) {
+    --from: var(--ink);
+    --to: var(--ink);
+
+    mask-image: linear-gradient(
+      to right,
+      var(--from),
+      var(--ink) var(--sp-24),
+      var(--ink) calc(100% - var(--sp-24)),
+      var(--to)
+    );
+  }
+
+  .row[data-more~="start"] {
+    --from: transparent;
+  }
+
+  .row[data-more~="end"] {
+    --to: transparent;
+  }
+
+  .list {
+    display: flex;
+    gap: var(--tabs-gap, var(--sp-24));
+    width: max-content;
   }
 
   /* A tab as short as Kit still gives a 24 px target. */
   .tab {
+    position: relative;
+    display: flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
     min-width: var(--sp-24);
-    white-space: nowrap;
-    padding: var(--sp-12) 0;
-    text-align: center;
-    border-bottom: var(--rule-strong) solid transparent;
+    min-height: var(--sp-48);
+    border-radius: var(--radius-control);
     color: var(--ui-text-muted);
     text-decoration: none;
+    white-space: nowrap;
   }
 
-  .tabButton {
-    border-top: 0;
-    border-right: 0;
-    border-left: 0;
+  .button {
+    padding: 0;
+    border: 0;
     background: none;
     cursor: pointer;
   }
 
-  /* Under a finger it answers across a finger's reach, though it is drawn smaller. */
-  @media (pointer: coarse) {
-    .tab {
-      position: relative;
-    }
+  .tab:is([aria-current="page"], [aria-selected="true"]) {
+    color: var(--ui-title);
+  }
 
+  .tab:not([aria-current="page"], [aria-selected="true"]) {
+    font-weight: var(--weight-medium);
+  }
+
+  /* The current one's line, a border so it stays in forced colours; it slides from the one left (./slide.ts). */
+  .tab:is([aria-current="page"], [aria-selected="true"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-bottom: var(--rule-strong) solid var(--ui-strong);
+    pointer-events: none;
+  }
+
+  .tab:active {
+    background: var(--ui-pressed);
+    color: var(--ui-title);
+  }
+
+  /* Inside the row, which would cut it. */
+  .tab:focus-visible {
+    --focus-ring: var(--no-ring);
+
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--ui-title);
+    }
+  }
+
+  /* Under a finger it answers across a finger's reach, though its words are narrower. */
+  @media (pointer: coarse) {
     .tab::after {
       content: "";
       position: absolute;
-      inset-block: var(--reach-y);
+      inset-block: 0;
       inset-inline: var(--reach-x);
     }
   }
 
-  .tabCount {
-    margin-left: var(--sp-4);
-    /* So a count that arrives after its tab leaves the row as tall as it was. */
-    line-height: var(--lh-100);
+  /* The room of two figures, there or not. */
+  .count {
+    min-width: 2ch;
+    margin-left: calc(var(--sp-4) + var(--sp-2));
+    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 
-  .tab[aria-current="page"],
-  .tab[aria-current="true"] {
-    border-bottom-color: var(--ui-strong);
-    color: var(--ui-text);
+  .waits {
+    color: var(--status-warning);
   }
 }

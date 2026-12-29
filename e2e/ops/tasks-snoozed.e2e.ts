@@ -25,7 +25,7 @@ const SNOOZED: Board = {
   snoozed: [{ group: group.group, task: asleep, until: UNTIL, snoozed_by: "kavya.rao@maneman.test" }],
 };
 
-const tab = (page: Page, count: number) => page.getByRole("button", { name: views.snoozed(count) });
+const tab = (page: Page, count: number) => page.getByRole("tab", { name: views.snoozed(count) });
 const panel = (page: Page) => page.getByRole("region", { name: copy.title });
 
 /** The board with the task snoozed, until Unsnooze is answered. */

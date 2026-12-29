@@ -17,7 +17,7 @@
 
 @container supplier-tabs (width < 54rem) {
   .tabs {
-    column-gap: var(--sp-16);
+    --tabs-gap: var(--sp-16);
   }
 }
 

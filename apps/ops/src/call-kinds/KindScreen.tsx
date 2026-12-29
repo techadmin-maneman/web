@@ -3,7 +3,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
-import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { TabList, TabPanel } from "@maneman/ui/Tabs";
 import { useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
@@ -28,6 +28,7 @@ import { STATE_TONES } from "../lib/state-tones.ts";
 
 const TABS = ["says", "finds", "knows", "test"] as const;
 type Tab = (typeof TABS)[number];
+const NAMED_TABS = TABS.map((tab) => [tab, copy.tabs[tab]] as const);
 
 type Badge = RecordHead["badges"][number];
 function badgesOf({ live, draft, retired, agent }: Kind, phone: boolean): Badge[] {
@@ -79,20 +80,10 @@ function Parts({ name, parts }: { name: string; parts: Readonly<Record<Tab, Reac
   if (isNarrow) {
     return (
       <>
-        <Tabs label={name}>
-          {TABS.map((each) => (
-            <TabButton
-              key={each}
-              current={each === tab}
-              onClick={() => {
-                setTab(each);
-              }}
-            >
-              {copy.tabs[each]}
-            </TabButton>
-          ))}
-        </Tabs>
-        {parts[tab]}
+        <TabList name="kind" label={name} tabs={NAMED_TABS} value={tab} onChange={setTab} />
+        <TabPanel name="kind" tab={tab} className={styles.column}>
+          {parts[tab]}
+        </TabPanel>
       </>
     );
   }

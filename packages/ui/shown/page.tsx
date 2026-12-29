@@ -15,8 +15,9 @@ import { PopoverItem } from "../Popover.tsx";
 import { SectionHead } from "../SectionHead.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
 import { StatTile } from "../StatTile.tsx";
+import { Link } from "../router.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
-import { TabButton, Tabs } from "../Tabs.tsx";
+import { TAB, TabCount, TabList, TabPanel, Tabs } from "../Tabs.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
@@ -42,22 +43,33 @@ import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 const here = "#library";
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
 
+/** Links, the current one given; `counts` as a client's visits and what waits to be sent, and one on its way. */
+const linkTabs = (current: string, names: readonly string[], counts: readonly (number | null)[] = []) => (
+  <Tabs label={FRAME.tabs}>
+    {names.map((name, at) => (
+      <Link key={name} className={TAB} to={here} current={name === current}>
+        {name}
+        {counts[at] !== undefined && <TabCount count={counts[at]} waits={at === 1} />}
+      </Link>
+    ))}
+  </Tabs>
+);
+
 const tabs = (
   <Kept<string> start={FRAME.tabNames[0]}>
     {(tab, keep) => (
-      <Tabs label={FRAME.tabs}>
-        {FRAME.tabNames.map((name) => (
-          <TabButton
-            key={name}
-            current={tab === name}
-            onClick={() => {
-              keep(name);
-            }}
-          >
-            {name}
-          </TabButton>
-        ))}
-      </Tabs>
+      <>
+        <TabList
+          name="library-views"
+          label={FRAME.tabs}
+          tabs={FRAME.tabNames.map((name) => [name, name])}
+          value={tab}
+          onChange={keep}
+        />
+        <TabPanel name="library-views" tab={tab}>
+          {tab}
+        </TabPanel>
+      </>
     )}
   </Kept>
 );
@@ -130,7 +142,17 @@ const twoPanels = (look: string) => (
 
 export const page: readonly Sample[] = [
   ...shown("PageHeader", [
-    ["Every part of it", () => <PageHeader title={PEOPLE.rohan} under={FRAME.meta} actions={book} tabs={tabs} />],
+    [
+      "Every part of it",
+      () => (
+        <PageHeader
+          title={PEOPLE.rohan}
+          under={FRAME.meta}
+          actions={book}
+          tabs={linkTabs(FRAME.tabNames[0], FRAME.tabNames)}
+        />
+      ),
+    ],
     ["A title alone", () => <PageHeader title={LISTS.payments} />],
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
     [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="smaller" />],
@@ -185,22 +207,16 @@ export const page: readonly Sample[] = [
     over(() => apart("library-apart-over")),
     reached(() => apart("library-apart-reached")),
   ]),
-  ...shown("Tabs", [[STATES.chosen, () => tabs]]),
-  ...shown("TabButton", [
-    ...focused(() => (
-      <Tabs label={FRAME.tabs}>
-        <TabButton current={false}>{FRAME.tabNames[1]}</TabButton>
-      </Tabs>
-    )),
-    [
-      STATES.chosen,
-      () => (
-        <Tabs label={FRAME.tabs}>
-          <TabButton current>{FRAME.tabNames[1]}</TabButton>
-        </Tabs>
-      ),
-    ],
+  ...shown("Tabs", [
+    [STATES.chosen, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames)],
+    ...focused(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
+    [STATES.long, () => linkTabs(PEOPLE.many[2], [LONG_NAME, ...PEOPLE.many])],
   ]),
+  ...shown("TabCount", [
+    [STATES.rest, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames, [7, 128, 0])],
+    [STATES.waiting, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames, [null, null])],
+  ]),
+  ...shown("TabList", [[STATES.chosen, () => tabs]]),
   ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
   ...shown("TabBarItem", [...focused(() => tabBar)]),
   ...shown("ActionBar", [

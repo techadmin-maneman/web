@@ -318,7 +318,7 @@ test("says who was first in sight on a short phone, however far down the button 
   await expect(said).toBeInViewport({ ratio: 1 });
 
   await opened();
-  await button(page, copy.tabs.knows).click();
+  await page.getByRole("tab", { name: copy.tabs.knows }).click();
   await button(page, copy.told.person).click();
   const told = drawerOf(page, copy.told.about);
   await told.getByRole("checkbox").last().check();
