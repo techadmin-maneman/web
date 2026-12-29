@@ -2,8 +2,6 @@
 // and the tabs, the guides, alerts, leave, payslips and what waits to be sent. One file, as the phone keeps them all and
 // they compress together: the calendar's panels too, which only these open.
 
-import "@maneman/ui/picker-panels";
-
 export { CaptureScreen } from "./camera/CaptureScreen.tsx";
 export { ClientHistoryScreen } from "./job/ClientHistoryScreen.tsx";
 export { DoorScreen } from "./job/DoorScreen.tsx";
@@ -27,3 +25,5 @@ export { PayslipsScreen } from "./me/PayslipsScreen.tsx";
 export { PreviewScreen } from "./schedule/PreviewScreen.tsx";
 export { ScheduleScreen } from "./schedule/ScheduleScreen.tsx";
 export { WaitingScreen } from "./waiting/WaitingScreen.tsx";
+
+import "@maneman/ui/picker-panels";

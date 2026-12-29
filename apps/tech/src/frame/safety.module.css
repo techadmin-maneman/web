@@ -55,7 +55,8 @@
   align-self: start;
 }
 
-.failed {
+.failed,
+.sent {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -63,9 +64,6 @@
 
 /* Sent: a box ruled in the error's red, when in red and what now in the ink. */
 .sent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
   padding: calc(var(--sp-12) + var(--sp-2));
   border: var(--rule-strong) solid var(--ui-error);
   border-radius: var(--radius-card);
