@@ -9775,6 +9775,48 @@
    "added": "2026-12-29",
    "ref": "test/worker/app/number-change-devices.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M814",
+   "class": "async",
+   "triggers": [
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a late answer about a record that has ended (safe, handled, closed) while a newer one is open: an answer is compared with the newest known of both kinds, open and over, never dropped in one direction alone",
+   "source": "#76b round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/tech-sos-holds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M815",
+   "class": "async",
+   "triggers": [
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a random or property test that excuses a state (clears its count on sign-out, skips a step) hides a fault there: each excuse is a defect until a rule says otherwise, and its scripted beginnings are seen to reach what they are for with the fix out",
+   "source": "#76b round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "test/dom/tech-sos-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M816",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a part placed absolutely over a head or a row takes the touches of the controls beneath it: at every size and state each control's middle and edges answer elementFromPoint with that control, not only stand in the window",
+   "source": "#76b round 1 (ui)",
+   "added": "2026-12-29",
+   "ref": "e2e/tech/safety-finger.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
