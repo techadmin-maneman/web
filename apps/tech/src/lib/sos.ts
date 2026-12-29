@@ -434,9 +434,10 @@ export async function saySafe(): Promise<void> {
 /** One raised before the app was closed, or before they signed out, that is not known to have gone. */
 async function askAfterUnsent(): Promise<void> {
   const by = who;
-  const lost = lostOf(theirsOf(by));
+  const theirs = theirsOf(by);
+  const lost = lostOf(theirs);
   if (lost === undefined || account.sending) return;
-  set({ jobId: theirsOf(by).alarm?.visit ?? null, by });
+  set({ jobId: theirs.alarm?.visit ?? null, by });
   await askAfter(by, lost);
 }
 
@@ -444,17 +445,16 @@ async function askAfterUnsent(): Promise<void> {
 export function signedInSos(technician: string): void {
   who = technician;
   readingsOf(technician);
+  const theirs = theirsOf(technician);
   const kept = keptUnsentSos();
   if (kept?.technician_id !== technician) forgetUnsentSos();
   // The alarm as it stood before the app was closed.
-  else if (theirsOf(technician).alarm === null) {
-    const theirs = theirsOf(technician);
+  else if (theirs.alarm === null) {
     theirs.alarm = { visit: kept.job_id, place: kept.place, over: false, felt: false };
     newHold(theirs, { key: kept.key, at: kept.at, isGoing: false, isRead: kept.read });
   }
-  const { alarm, holds } = theirsOf(technician);
-  const isLost = lostOf(theirsOf(technician)) !== undefined;
-  const isStanding = !isLost && alarm?.over === false && !holds.some(({ isGoing }) => isGoing);
+  const { alarm, holds } = theirs;
+  const isStanding = alarm?.over === false && lostOf(theirs) === undefined && !holds.some(({ isGoing }) => isGoing);
   const unsaid = unreadSos() !== null;
   if (unsaid) asking += 1;
   if (account.by !== technician) {

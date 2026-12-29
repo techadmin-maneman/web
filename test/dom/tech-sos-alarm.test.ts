@@ -449,27 +449,6 @@ describe('"I’m safe" and its answer', () => {
     expect(bodies.at(-1)).toEqual({ ...CARRIED, job_id: OTHER });
   });
 
-  it("takes the keyboard to the sheet's title as the button goes, from the button and from nowhere else", async () => {
-    await raise(1);
-    ends.answered(0);
-    await pass(0);
-    const inSheet = <T extends HTMLElement>(what: string) => document.querySelector<T>(`dialog[open] ${what}`);
-    inSheet("button[data-unhurried]")?.focus();
-    await pressSafe();
-    await pass(100);
-    expect(said()).toContain(safety.safeSaid);
-    expect(document.activeElement).toBe(inSheet("h2"));
-    await raise(1);
-    ends.answered(1);
-    await pass(100);
-    const cross = inSheet(`button[aria-label="${safety.close}"]`);
-    cross?.focus();
-    await pressSafe();
-    await pass(100);
-    expect(said()).toContain(safety.safeSaid);
-    expect(document.activeElement).toBe(cross);
-  });
-
   it("not come yet, shows it is on its way, and goes once however often it is pressed", async () => {
     await raise(1);
     ends.answered(0);

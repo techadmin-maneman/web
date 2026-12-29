@@ -1,6 +1,8 @@
 // Every screen behind Today, loaded together (./SignedIn.tsx): a job once opened, with its plan, steps, camera and close-out;
 // and the tabs, the guides, alerts, leave, payslips and what waits to be sent. One file, as the phone keeps them all and
-// they compress together.
+// they compress together: the calendar's panels too, which only these open.
+
+import "@maneman/ui/picker-panels";
 
 export { CaptureScreen } from "./camera/CaptureScreen.tsx";
 export { ClientHistoryScreen } from "./job/ClientHistoryScreen.tsx";

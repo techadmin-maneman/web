@@ -73,6 +73,8 @@ test("an SOS held for three seconds goes with the visit and where the phone is, 
     await page.getByRole("button", { name: safety.safe }).click({ timeout: 500 });
     await expect(page.getByText(safety.safeSaid)).toBeVisible({ timeout: 300 });
   }).toPass();
+  // The button pressed has gone, and the keyboard with it, to the sheet it was in.
+  await expect(page.getByRole("heading", { name: safety.title })).toBeFocused();
   // Opened again, the sheet says where the SOS stands, and the SOS is there to raise again.
   await closeUnsent(page);
   await page.getByRole("button", { name: safety.open }).click();

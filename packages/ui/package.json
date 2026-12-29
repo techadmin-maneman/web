@@ -67,6 +67,7 @@
     "./ListRow": "./ListRow.tsx",
     "./keyboard-kept": "./keyboard-kept.ts",
     "./lazyScreen": "./lazyScreen.ts",
+    "./picker-panels": "./picker-panels.ts",
     "./Mark": "./Mark.tsx",
     "./MobileInput": "./MobileInput.tsx",
     "./motion": "./motion.ts",
