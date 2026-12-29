@@ -5,6 +5,8 @@
 
 @layer ui {
   .chart {
+    --local-thick: calc(var(--sp-12) + var(--sp-2));
+
     margin: 0 var(--note-inset);
   }
 
@@ -28,6 +30,7 @@
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     align-items: center;
+    min-height: var(--sp-36);
     padding: var(--sp-4) 0;
   }
 
@@ -35,14 +38,53 @@
     overflow-wrap: anywhere;
   }
 
-  .bar {
-    width: 100%;
-    height: var(--sp-8);
-    background: var(--ui-shade);
+  .track {
+    height: var(--local-thick);
+    border-radius: var(--radius-pill);
+    background: var(--ui-tint);
   }
 
-  .bar rect {
-    fill: var(--ui-accent);
+  /* As long as its share, and from nought to there once, as its chart is first seen. The least figure above nought still
+     shows, as a round end. */
+  .fill {
+    --local-share: auto;
+
+    display: block;
+    width: var(--local-share);
+    min-width: var(--local-thick);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--chart-soft);
+    animation: grow var(--duration-travel) var(--ease-house) backwards paused;
+  }
+
+  .chart[data-seen] .fill {
+    animation-play-state: running;
+  }
+
+  @keyframes grow {
+    from {
+      width: 0;
+      min-width: 0;
+    }
+  }
+
+  /* A page printed before it was scrolled to. */
+  @media print {
+    .fill {
+      animation: none;
+    }
+  }
+
+  .row:first-child .fill {
+    background: var(--ui-strong);
+  }
+
+  @media (forced-colors: active) {
+    .fill,
+    .row:first-child .fill {
+      background: CanvasText;
+    }
   }
 
   .value {

@@ -88,6 +88,8 @@ test("opens the next step all the same, its head whole, and says the phone is no
   // The store's own time runs out first: three seconds, then two.
   await expect(page.getByRole("heading", { level: 1, name: steps.titles.profile })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(visit.step(3, 4))).toBeVisible();
+  // The bar opens the plan, and a screen reader hears the step in its name too.
+  await expect(page.getByRole("link", { name: `${visit.step(3, 4)} ${visit.allSteps}` })).toBeVisible();
   const said = unsavedLine(page);
   await expect(said).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);

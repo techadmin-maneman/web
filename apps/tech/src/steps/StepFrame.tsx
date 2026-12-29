@@ -60,7 +60,7 @@ function useWhere(job: Job): Where | null {
 /** The visit's steps as a bar, with which one this is, opening the visit's plan. */
 function StepBar({ jobId, where }: { jobId: string; where: Where }) {
   return (
-    <Link className={typeLook("secondary", styles.bar)} to={`/jobs/${jobId}/plan`} aria-label={visit.allSteps}>
+    <Link className={typeLook("secondary", styles.bar)} to={`/jobs/${jobId}/plan`}>
       <StepProgress steps={where.states} />
       <span className={styles.barLine}>
         <span>{visit.step(where.at, where.states.length)}</span>

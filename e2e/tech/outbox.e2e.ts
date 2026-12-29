@@ -448,7 +448,10 @@ test("counts a set as sent only as its photographs go up", async ({ page, contex
 
   // The line counts what reached us, and says so to a screen reader.
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuetext", techCopy.queue.sentOf(0, 5));
-  const width = await page.locator("[data-bar] > div").evaluate((bar) => bar.getBoundingClientRect().width);
+  const width = await page
+    .getByRole("progressbar")
+    .locator("> span")
+    .evaluate((bar) => bar.getBoundingClientRect().width);
   expect(width).toBe(0);
 
   fake.online = true;

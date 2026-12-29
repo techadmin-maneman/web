@@ -170,7 +170,7 @@ describe("the library's page", () => {
     expect(held).toEqual(said);
   });
 
-  it("lists the twelve groups", () => {
+  it("lists the thirteen groups", () => {
     expect(LIBRARY_GROUPS).toEqual([
       "buttons",
       "sheets",
@@ -183,13 +183,14 @@ describe("the library's page", () => {
       "tables",
       "facts",
       "page",
+      "marks",
       "pictures",
     ]);
   });
 });
 
 describe("the pictures kept of it", () => {
-  it("are the ones the run takes: a look's twelve groups, and each thing that opens", () => {
+  it("are the ones the run takes: a look's thirteen groups, and each thing that opens", () => {
     const taken = [
       ...LIBRARY_GROUPS,
       ...LIBRARY_SAMPLES.flatMap(({ opens }) => (opens === undefined ? [] : `open-${opens}`)),

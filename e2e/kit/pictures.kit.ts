@@ -22,6 +22,7 @@ const GROUPS = [
   "tables",
   "facts",
   "page",
+  "marks",
   "pictures",
 ] as const;
 
@@ -268,6 +269,8 @@ test("what opens", async ({ page }, { project }) => {
   for (const name of names) {
     await open(page, project.name, { open: name });
     await opened(page, name);
+    // Only where a sample marks one: drawing the page again takes the keyboard from what has opened.
+    if ((await page.locator("[data-force]").count()) > 0) await force(page);
     for (const [control, [width = 0]] of await widths(page)) {
       expect.soft(closed.get(control) ?? [], `${name}: "${control}" is as wide open as closed`).toContain(width);
     }

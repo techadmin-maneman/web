@@ -39,12 +39,14 @@ it("a chosen task's row, shaded, keeps its buttons white", () => {
 
 // The camera's frame is dark in every theme, while the page it opens over is light: the page's pressed grey would leave
 // its white cross unread.
-it("the camera's cross is read while it is pressed or pointed at, over a white photograph too", () => {
-  const rules = new Map(rulesOf("packages/ui/photo-capture.module.css"));
+it("the camera's cross is read while it is pressed, on the frame's own dark", () => {
+  const read = rulesOf("packages/ui/camera-frame.module.css");
+  const rules = new Map(read);
+  // The head is above the view, so no photograph is ever behind the cross.
+  expect(read.find(([selector]) => selector === ".frame")?.[1]).toContain("background: var(--ink-night);");
+  expect(rules.get(".head")).not.toMatch(/position|background/);
   expect(rules.get(".close")).toContain("--ui-pressed: var(--white-016);");
-  expect(rules.get(".closeOver")).toContain("--ui-pressed: var(--ink-night);");
-  // Half the pressed fill, as a pointer over it draws it (packages/ui/icon-button.module.css), on white.
-  const half = [1, 3, 5].map((at) => (Number.parseInt(hexOf("--ink-night").slice(at, at + 2), 16) + 255) / 2);
-  const pointed = `#${half.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
-  expect(ratio("#ffffff", pointed)).toBeGreaterThanOrEqual(3);
+  const lit = [1, 3, 5].map((at) => Number.parseInt(hexOf("--ink-night").slice(at, at + 2), 16) * 0.84 + 255 * 0.16);
+  const pressed = `#${lit.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+  expect(ratio("#ffffff", pressed)).toBeGreaterThanOrEqual(3);
 });

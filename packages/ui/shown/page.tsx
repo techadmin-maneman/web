@@ -1,4 +1,4 @@
-// The library page's parts of a page: its heads, panels, tabs, menus, foot bar, tiles and badges (./LibraryPage.tsx).
+// The library page's parts of a page: its heads, panels, tabs, menus and foot bar (./LibraryPage.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
@@ -20,7 +20,6 @@ import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
 import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
-import { marks } from "./marks.tsx";
 import {
   EVERY_GROUND,
   focused,
@@ -291,7 +290,6 @@ export const page: readonly Sample[] = [
     ],
   ]),
   ...shown("DisclosureSign", [[STATES.rest, () => <DisclosureSign />]]),
-  ...marks,
   ...shown("Stack", [
     [STATES.rest, () => <Stack gap="12">{texts}</Stack>],
     [

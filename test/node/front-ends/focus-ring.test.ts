@@ -53,8 +53,8 @@ describe("the keyboard's ring", () => {
         ),
       );
     expect(taken).toEqual([
+      "packages/ui/camera-frame.module.css var(--focus-over-photo)",
       "packages/ui/day-timeline.module.css var(--visit-fit-text)",
-      "packages/ui/photo-capture.module.css var(--focus-over-photo)",
       "packages/ui/sheet.module.css var(--sheet-ring)",
     ]);
   });

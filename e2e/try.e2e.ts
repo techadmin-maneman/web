@@ -318,6 +318,43 @@ test.describe("upload", () => {
     expect(new URL(page.url()).pathname).toBe("/try");
   });
 
+  // The photo came a moment after the camera was closed, and opened it again on the photo.
+  test("closed while the photo is being made, the camera stays closed", async ({ page }) => {
+    await fakeCamera(page);
+    // The photo is held until the test lets it go.
+    await page.addInitScript(() => {
+      const make = Reflect.get(HTMLCanvasElement.prototype, "toBlob");
+      HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, done, ...how) {
+        window.addEventListener(
+          "let-go",
+          () => {
+            make.call(
+              this,
+              (photo) => {
+                done(photo);
+                document.documentElement.dataset.made = "";
+              },
+              ...how,
+            );
+          },
+          { once: true },
+        );
+      };
+    });
+    await open(page, "upload");
+    await page.getByRole("button", { name: siteCopy.tryOn.upload.camera }).click();
+    const shutter = cameraIn(page).getByRole("button", { name: capture.shutter });
+    await expect(shutter).toBeEnabled();
+    await shutter.click();
+    await expect(shutter).toHaveAttribute("aria-busy", "true");
+    await cameraIn(page).getByRole("button", { name: capture.close }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.evaluate(() => window.dispatchEvent(new Event("let-go")));
+    await expect(page.locator("html[data-made]")).toHaveCount(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[data-screen]")).toHaveAttribute("data-screen", "upload");
+  });
+
   test("a camera the browser blocks says so, and Take a photo then asks for the phone’s own", async ({
     page,
   }, testInfo) => {

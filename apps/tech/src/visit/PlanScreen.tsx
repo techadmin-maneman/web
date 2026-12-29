@@ -139,6 +139,7 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
             <ListRow
               key={screen.id}
               mark={<StepMark state={state} n={index + 1} />}
+              current={state === "now" && "step"}
               title={screen.title}
               meta={line && <span className={state === "fix" ? styles.fix : undefined}>{line}</span>}
               to={opens ? stepPath(job.id, screen.event) : undefined}
@@ -163,6 +164,8 @@ export function PlanScreen({ id }: { id: string }) {
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
   return (
     <Plan
+      // Drawn anew once the phone's own list is read, so a step done before draws no tick in as it arrives.
+      key={String(waiting.read)}
       job={loaded.value}
       queued={waiting.events}
       readAgain={() => {

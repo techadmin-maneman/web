@@ -109,8 +109,9 @@ export function ListRow({
   readonly label?: string | undefined;
   /** The row's own action or steps, apart from what pressing the row opens: beside it at a desk, beneath it on a phone. */
   readonly action?: ReactNode;
-  /** The row whose thing is open beside the list, as a chat is: on the pressed ground, and said to be current. */
-  readonly current?: boolean;
+  /** The row whose thing is open beside the list, as a chat is: on the pressed ground, and said to be current. "step",
+      the one a list of steps is at, is said to be and drawn as any other. */
+  readonly current?: boolean | "step";
   /** A chevron at the end, saying the row opens something here: drawn on every row that does, unless told not to. */
   readonly chevron?: boolean;
   /** With `onClick`: the row opens in place to those beneath it, and whether it has, by its chevron and aloud. */
@@ -146,7 +147,7 @@ export function ListRow({
       {!unfolds && arrow}
     </>
   );
-  const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
+  const row = classes(styles.row, current === true && styles.current, rule !== undefined && styles[rule]);
   return (
     <li className={lineLook(opened, action !== undefined, rule)}>
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
@@ -260,14 +261,14 @@ function RowBody({
   readonly onClick: (() => void) | undefined;
   readonly disabled: boolean;
   readonly label: string | undefined;
-  readonly current: boolean;
+  readonly current: boolean | "step";
   readonly opened: boolean | undefined;
   readonly children: ReactNode;
 }) {
-  const now = current ? "true" : undefined;
+  const now = current === false ? undefined : "true";
   if (to !== undefined)
     return (
-      <Link className={classes(row, styles.opens)} to={to} label={label} current={current ? "within" : false}>
+      <Link className={classes(row, styles.opens)} to={to} label={label} current={current !== false && "within"}>
         {children}
       </Link>
     );

@@ -1,7 +1,7 @@
 // The library page's pictures, charts and visits (./LibraryPage.tsx). Their faces are drawn (./faces.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { BarChart } from "../BarChart.tsx";
 import { classes } from "../classes.ts";
 import { Compare, COMPARE_BEFORE } from "../Compare.tsx";
@@ -11,6 +11,7 @@ import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind
 import { Icon } from "../Icon.tsx";
 import { Initials } from "../Initials.tsx";
 import { LineChart } from "../LineChart.tsx";
+import { NoValue } from "../NoValue.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
 import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
@@ -20,7 +21,19 @@ import { typeLook } from "../type.ts";
 import { faceWithHair, faceWithout } from "./faces.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { focused, Kept, named, nothing, onCards, opening, over, reached, shown, type Sample } from "./sample.tsx";
+import {
+  focused,
+  Kept,
+  named,
+  nothing,
+  onCards,
+  opening,
+  over,
+  pressed,
+  reached,
+  shown,
+  type Sample,
+} from "./sample.tsx";
 import { DAYS, FIELDS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const gone = (what: string) => ({ icon: ACTION_ICONS.eyeOff, gone: what });
@@ -115,18 +128,30 @@ const talk = () => (
   />
 );
 
-const camera = (still: string | null, note: string | null) => (
+const camera = (some: Partial<ComponentProps<typeof PhotoCapture>>) => (
   <PhotoCapture
-    still={still}
-    note={note}
+    takes={PICTURES.takes.slice(0, 1)}
     words={PICTURES.camera}
     onTaken={nothing}
-    onRefused={nothing}
-    onUse={nothing}
     onAgain={nothing}
     onClose={nothing}
+    {...some}
   />
 );
+
+const looked = (src: string, note: string | null) =>
+  camera({ looking: { ...PICTURES.looking, src, note, onUse: nothing } });
+
+/** Several to take, the first `count` of them taken. */
+const several = (count: number, src: string) =>
+  camera({
+    takes: PICTURES.takes,
+    taken: Object.fromEntries(PICTURES.takes.slice(0, count).map(({ key }) => [key, src])),
+    refused: PICTURES.noCamera,
+    done: { label: PICTURES.allTaken, onDone: nothing },
+  });
+
+const twoTaken = () => <Faces>{(before) => several(2, before.src)}</Faces>;
 
 const KINDS = (Object.keys(PICTURES.kindNames) as TimelineKind[]).map((kind) => ({
   kind,
@@ -252,6 +277,13 @@ const column = () => (
   </div>
 );
 
+const UNEVEN = [
+  { key: "long", label: LONG_LINE, value: 1_234_567, shown: "Rs. 12,34,567" },
+  { key: "least", label: PICTURES.chats[1].label, value: 1, shown: "Rs. 1" },
+  { key: "nought", label: PICTURES.chats[0].label, value: 0, shown: "0" },
+  { key: "none", label: PICTURES.chats[2].label, value: null, shown: <NoValue /> },
+];
+
 /** What a panel holds. */
 const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 
@@ -296,11 +328,18 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
     ],
   ]),
   ...shown("Compare", [["A third of the way", compared], reached(compared)]),
-  opening("PhotoCapture", "The photo taken", "photo", () => <Faces>{(before) => camera(before.src, null)}</Faces>),
+  opening("PhotoCapture", "The photo taken", "photo", () => <Faces>{(before) => looked(before.src, null)}</Faces>),
   opening("PhotoCapture", "Too dark", "photo-dark", () => (
-    <Faces>{(before) => camera(before.src, PICTURES.dark)}</Faces>
+    <Faces>{(before) => looked(before.src, PICTURES.dark)}</Faces>
   )),
-  opening("PhotoCapture", "The camera", "camera", () => camera(null, null)),
+  opening("PhotoCapture", "The camera", "camera", () => camera({})),
+  opening("PhotoCapture", "The camera refused", "camera-refused", () => camera({ refused: PICTURES.noCamera })),
+  opening("PhotoCapture", "Several, two taken", "camera-several", twoTaken),
+  // After the frame itself and its cross.
+  opening("PhotoCapture", "Several, a taken one pressed", "camera-pressed", pressed(twoTaken, 2)[1]),
+  opening("PhotoCapture", "Several, all taken", "camera-all", () => (
+    <Faces>{(before) => several(5, before.src)}</Faces>
+  )),
   opening("QrCamera", "No camera", "qr-camera", () => (
     <div className={styles.phone}>
       <QrCamera words={FIELDS.scan} onRead={nothing} />
@@ -348,6 +387,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("BarChart", [
     [STATES.rest, () => <BarChart label={PICTURES.reasons} bars={PICTURES.chats} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
+    ["Nought, none and a long name", () => <BarChart label={PICTURES.reasons} bars={UNEVEN} />],
   ]),
   ...shown("LineChart", [
     [STATES.rest, () => <LineChart {...PICTURES.went} />],

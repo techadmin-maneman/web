@@ -14,6 +14,7 @@ import { days } from "./days.tsx";
 import { facts } from "./facts.tsx";
 import styles from "./library-page.module.css";
 import { lists, tables } from "./lists.tsx";
+import { marks } from "./marks.tsx";
 import { messages } from "./messages.tsx";
 import { choices } from "./one-of-few.tsx";
 import { page } from "./page.tsx";
@@ -38,6 +39,7 @@ const SAMPLES: Readonly<Record<GroupName, readonly Sample[]>> = {
   tables,
   facts,
   page,
+  marks,
   pictures,
 };
 

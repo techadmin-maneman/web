@@ -5,8 +5,8 @@
 @layer ui {
   .shutter {
     position: relative;
-    width: var(--sp-72);
-    height: var(--sp-72);
+    width: var(--shutter-size);
+    height: var(--shutter-size);
     padding: 0;
     border: 0;
     border-radius: 50%;

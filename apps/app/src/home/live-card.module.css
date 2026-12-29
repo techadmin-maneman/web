@@ -25,8 +25,7 @@
 
 /* The track on navy, as the design draws it: gold to where the visit is, a rule's colour for what is still to come. */
 .track {
-  --ui-accent: var(--ui-strong);
-  --ui-tint: var(--ui-line);
+  --progress-now: var(--ui-strong);
 
   margin: var(--sp-16) 0 0;
   container: track / inline-size;
