@@ -133,7 +133,6 @@ test("Photos: before and after at the top, every visit, and a photograph saved t
   await expectUsage(usage, ["before_after_opened"]);
 });
 
-// A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.
 test.describe("under a finger", () => {
   test.use({ hasTouch: true });
 
@@ -205,6 +204,7 @@ test("a before and after that did not load says so on each side, clear of the di
   expect(sides.filter(({ right }) => right <= middle + 1)).toHaveLength(1);
 });
 
+// A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.
 test("a photograph whose link has run out is shown again through a fresh one", async ({ page }) => {
   const client = fittedClient();
   let refused = 0;
