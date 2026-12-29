@@ -1,5 +1,5 @@
 // One campaign's spend for one day typed, brought in by a file, taken off and put back in any order, seeded runs
-// (src/domain/money/spend.ts, spend-import.ts): no cost stands on the figures twice, and none is refused where nothing
+// (src/domain/money/spend.ts, spend-import.ts), a removal now and then landing while a file is brought in: no cost stands on the figures twice, and none is refused where nothing
 // counts it. An entry is in another's place where it was entered while the other was off. A failure names its seed.
 
 import { env } from "cloudflare:workers";
@@ -7,6 +7,7 @@ import { beforeEach, expect, it } from "vitest";
 import { importSpend } from "../../../src/domain/money/spend-import.ts";
 import { addSpend, removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
+import { racedBy } from "../booking/raced-db.ts";
 
 const SEEDS = 120;
 const STEPS = 14;
@@ -63,7 +64,14 @@ it("stands on the figures once, whatever the order", { timeout: 120_000 }, async
       const at = change();
       if (isFile) {
         const rows = [{ day: COST.spent_date, campaign: COST.campaign, amount }];
-        if ((await importSpend(env.DB, { ...at, platform: "google", rows })) === "already_imported") return;
+        // Taken off by another as the file's rows are about to be written, and stamped after them.
+        const crossed = next() < 0.5 ? pick(kept.filter((each) => each.isFile && each.isOn)) : undefined;
+        const db = racedBy(async () => {
+          if (crossed === undefined) return;
+          await removeSpend(env.DB, { ...at, now: new Date(at.now.getTime() + 200), id: crossed.id });
+          crossed.isOn = false;
+        }, "INSERT INTO spend_entries");
+        if ((await importSpend(db, { ...at, platform: "google", rows })) === "already_imported") return;
       } else await addSpend(env.DB, { ...at, ...COST, amount, note: null });
       const inPlaceOf = kept.filter((each) => !each.isOn);
       if (isFile)

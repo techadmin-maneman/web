@@ -211,13 +211,15 @@ const IN_PLACE_OF = (later: string, earlier: string) =>
 
 /**
  * What already counts the cost of `gone`, an entry taken off: its ad account's own entry for that campaign and day, or,
- * for the account's own, any other; or an entry one of the two was entered in place of.
+ * for the account's own, any other; for a file's, another file's, whatever their times say, as a removal can land while a
+ * file is being brought in; or an entry one of the two was entered in place of.
  */
 const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
   WHERE other.id <> gone.id AND other.removed_at IS NULL AND other.channel = gone.channel
     AND other.spent_date IS gone.spent_date
     AND ${SAME_CAMPAIGN("COALESCE(other.campaign, '')", "COALESCE(gone.campaign, '')")}
     AND ((other.source = 'api') <> (gone.source = 'api')
+      OR (other.source = 'csv' AND gone.source = 'csv' AND other.entered_at <> gone.entered_at)
       OR ${IN_PLACE_OF("other", "gone")} OR ${IN_PLACE_OF("gone", "other")})`;
 
 /** Whether `gone` is off because a later file took its place, not because staff took it off: its removal has no entry. */

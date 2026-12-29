@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { importSpend } from "../../../src/domain/money/spend-import.ts";
 import { addSpend, removeSpend, restoreSpend } from "../../../src/domain/money/spend.ts";
 import type { App } from "../../../src/http/context.ts";
+import { racedBy } from "../booking/raced-db.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
@@ -230,6 +231,42 @@ describe("spend taken off, put back", () => {
       const corrected = await file(512_300);
       expect(await back(first)).toBe("not_changeable");
       expect(await standing()).toEqual([corrected]);
+    });
+
+    it.each(["the removal", "the file"] as const)(
+      "does not go back where a corrected file came as it was taken off, %s landing first",
+      async (first) => {
+        const old = await file(500_000);
+        const { now, ...by } = change();
+        const removal = { ...by, now: new Date(now.getTime() + 200), id: old };
+        const rows = [{ day: ADS.day, campaign: ADS.campaign, amount: 512_300 }];
+        const corrected = { ...by, now, platform: "google", rows } as const;
+        if (first === "the removal")
+          await importSpend(
+            racedBy(() => removeSpend(env.DB, removal), "INSERT INTO spend_entries"),
+            corrected,
+          );
+        else
+          await removeSpend(
+            racedBy(() => importSpend(env.DB, corrected), "UPDATE spend_entries"),
+            removal,
+          );
+        expect(await back(old)).toBe("not_changeable");
+        expect(await standing()).toHaveLength(1);
+        expect(await standing()).not.toContain(old);
+      },
+    );
+
+    it("goes back, each of two rows of one file", async () => {
+      const row = { day: ADS.day, campaign: ADS.campaign };
+      const rows = [
+        { ...row, amount: 1000 },
+        { ...row, amount: 2000 },
+      ];
+      await importSpend(env.DB, { ...change(), platform: "google", rows });
+      const both = await standing();
+      for (const id of both) await off(id);
+      for (const id of both) expect(await back(id)).toBe("restored");
     });
 
     it("goes back, each of two costs alike that stood side by side, though the first had been off before", async () => {
