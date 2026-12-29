@@ -6,6 +6,13 @@
   gap: var(--sp-8);
 }
 
+/* A step and what is said beside it, on as many lines as they take. */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
 .quiet {
   color: var(--ui-text-muted);
 }
