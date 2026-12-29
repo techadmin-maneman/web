@@ -10033,6 +10033,20 @@
    "added": "2026-12-29",
    "ref": "e2e/tech/kit-items.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M833",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a change to the shared table or to a screen's table is measured on every screen that draws one, as rows and as cards, with long names and four-figure counts, never on the screens looked at alone",
+   "source": "PR 85a review rounds 1 and 2: a nested place's name, then a cohort's name and flag, each found by eye on one screen",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/table-rows.e2e.ts",
+   "automate": "test"
   }
  ]
 }
