@@ -4,7 +4,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { NumberedSteps } from "../../packages/ui/NumberedSteps.tsx";
+import { NumberedSteps, StepTile } from "../../packages/ui/NumberedSteps.tsx";
 
 const drawn = (props: ComponentProps<typeof NumberedSteps>) => {
   const page = document.createElement("div");
@@ -36,4 +36,13 @@ it("has a line's title over its words, and its picture beneath them", () => {
   expect(first?.textContent).toBe("1DryOvernight.");
   expect(first?.querySelector("p + p + div img")?.getAttribute("alt")).toBe("On its stand");
   expect(second?.querySelectorAll("p, img")).toHaveLength(1);
+});
+
+it("draws a step on its own with its number, where it has one, out of what is read", () => {
+  const picture = createElement("img", { src: "/demo", alt: "At a table" });
+  const props = { title: "Demo at home", text: "We come to you.", note: "Free" };
+  const tile = (number?: string) =>
+    renderToStaticMarkup(createElement(StepTile, { ...props, ...(number !== undefined && { number }) }, picture));
+  expect(tile("01")).toMatch(/^<li.*<span[^>]* aria-hidden="true">01<\/span><h3[^>]*>Demo at home<\/h3>.*<img[^>]*>/);
+  expect(tile()).not.toContain("<span");
 });

@@ -100,6 +100,8 @@
     --fact-size: initial;
     --fact-line: initial;
     --fact-columns: initial;
+    --tile-shape: initial; /* a step's picture and its words (./step-tile.module.css) */
+    --tile-text-least: initial;
     --fact-weight: initial;
     --fact-align: initial;
     /* A consultation and fit in one visit's edge (./DayTimeline.tsx): unset, so it is a consultation's, unless the
