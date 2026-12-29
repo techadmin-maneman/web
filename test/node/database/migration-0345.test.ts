@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_a_number_noted_wrong.sql");
-const at = (day: number) => `2026-12-0${String(day)}T06:30:00.000Z`;
+const at = (day: number) => new Date(Date.UTC(2026, 11, day, 6, 30)).toISOString();
 
 it("keeps the notes that stand, and ends each as its number changes", () => {
   const db = databaseBefore(THIS);
@@ -84,6 +84,17 @@ it("keeps a note the Worker before it writes, which knows of the reason alone, a
   ]);
 });
 
+/** The same chances each time for a seed (mulberry32). */
+function chanceOf(seed: number): () => number {
+  let state = Math.imul(seed, 2_654_435_761) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
 /** A database of made-up records, each on a number of its own, and what the log says of them. */
 function before() {
   const db = databaseBefore(THIS);
@@ -104,14 +115,21 @@ function before() {
     for (const id of ids) {
       const { n } = db.prepare("SELECT COUNT(*) AS n FROM people").get() as { n: number };
       db.exec(`INSERT INTO people (id, created_at, mobile_e164, name)
-          VALUES ('${id}', '${at(1)}', '+9198100001${String(n).padStart(2, "0")}', 'A Lead');
+          VALUES ('${id}', '${at(1)}', '+91981${String(n).padStart(7, "0")}', 'A Lead');
         INSERT INTO person_attribution (person_id, updated_at) VALUES ('${id}', '${at(1)}');`);
     }
+  };
+  /** Left with no number, they sign in with the second one they had last. */
+  const signsIn = (id: string) => {
+    db.exec(`UPDATE people SET mobile_e164 = COALESCE((SELECT mobile_e164 FROM second_numbers WHERE person_id = '${id}'
+        ORDER BY added_at DESC, mobile_e164 LIMIT 1), mobile_e164) WHERE id = '${id}' AND NOT mobile_e164 LIKE '+%';
+      DELETE FROM second_numbers WHERE mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = '${id}')`);
   };
   /** The number of `id` given to a client who proved it. */
   const givesUp = (id: string, day: number) => {
     logs(`change-of-${id}`, day, "number_change.decide", { decision: "confirm", released_from: id });
     db.exec(`UPDATE people SET mobile_e164 = 'released:${id}' WHERE id = '${id}'`);
+    signsIn(id);
   };
   /** One record merged into another by the statements the Worker before this one writes. */
   const merges = (kept: string, merged: string, day: number) => {
@@ -123,15 +141,15 @@ function before() {
       INSERT INTO second_numbers (mobile_e164, person_id, added_at)
         SELECT mobile_e164, '${kept}', '${at(day)}' FROM people WHERE id = '${merged}' AND mobile_e164 LIKE '+%';
       UPDATE people SET mobile_e164 = 'merged:' || id, erased_at = '${at(day)}' WHERE id = '${merged}';
-      UPDATE people SET mobile_e164 = COALESCE((SELECT mobile_e164 FROM second_numbers WHERE person_id = '${kept}'
-        ORDER BY added_at DESC, mobile_e164 LIMIT 1), mobile_e164) WHERE id = '${kept}' AND NOT mobile_e164 LIKE '+%';
-      DELETE FROM second_numbers WHERE mobile_e164 = (SELECT mobile_e164 FROM people WHERE id = '${kept}');
       DELETE FROM person_attribution WHERE person_id = '${merged}'`);
+    signsIn(kept);
   };
   const changes = (id: string, day: number) => {
-    db.exec(`UPDATE people SET mobile_e164 = '+919820000${String(day)}01' WHERE id = '${id}';
+    const { n } = db.prepare("SELECT COUNT(*) AS n FROM number_change_requests").get() as { n: number };
+    const to = `+91982${String(n).padStart(7, "0")}`;
+    db.exec(`UPDATE people SET mobile_e164 = '${to}' WHERE id = '${id}';
       INSERT INTO number_change_requests (id, person_id, created_at, new_mobile_e164, state, decided_at)
-      VALUES ('n-${id}', '${id}', '${at(day)}', '+919820000${String(day)}01', 'confirmed', '${at(day)}')`);
+      VALUES ('n-${String(n)}', '${id}', '${at(day)}', '${to}', 'confirmed', '${at(day)}')`);
   };
   /** Whose own number is noted, and whose second one. */
   const noted = () => ({
@@ -142,27 +160,82 @@ function before() {
   return { db, logs, people, givesUp, merges, changes, noted, wrong };
 }
 
-it("gives a note made before it to the number of a merge made before it, and to nobody whose number is right", () => {
-  const { db, logs, people, givesUp, merges, changes, noted, wrong } = before();
-  const pairs = ["has-own", "had-none", "changed-since", "taken-off", "given-away", "was-given-up"];
-  for (const kept of pairs) people(kept, `${kept}-other`);
-  for (const kept of pairs) wrong(`${kept}-other`, 2);
-  for (const kept of ["had-none", "changed-since", "given-away"]) givesUp(kept, 3);
-  givesUp("was-given-up-other", 3);
-  for (const kept of pairs) merges(kept, `${kept}-other`, 4);
-  changes("changed-since", 5);
-  logs("taken-off", 5, "client.number_remove", null);
-  db.exec("DELETE FROM second_numbers WHERE person_id = 'taken-off'");
-  givesUp("given-away", 5);
-  // One merged into a record that had given its number up, and that one into a record with a number of its own.
-  people("last", "between", "first");
-  wrong("first", 2);
+it("notes every number of whoever a record noted wrong was merged into before it, and of nobody else", () => {
+  const { db, people, givesUp, merges, noted, wrong } = before();
+  people("own-then-given", "a", "given-then-merged", "b", "good", "c", "gone-before", "d", "last", "between", "first");
+  for (const id of ["a", "b", "d", "first"]) wrong(id, 2);
+  // Its own number given away after the merge, and before it.
+  merges("own-then-given", "a", 3);
+  givesUp("own-then-given", 4);
+  givesUp("given-then-merged", 3);
+  merges("given-then-merged", "b", 4);
+  // Nothing was ever noted of the one; the other's number went, before the merge, to a client who proved it.
+  merges("good", "c", 4);
+  givesUp("d", 3);
+  merges("gone-before", "d", 4);
+  // Through a record between, which had no number of its own.
   givesUp("between", 3);
   merges("between", "first", 4);
   merges("last", "between", 5);
 
   apply(db, THIS);
-  expect(noted()).toEqual({ own: [{ person_id: "had-none" }], second: [{ person_id: "has-own" }] });
+  expect(noted()).toEqual({
+    own: [{ person_id: "given-then-merged" }, { person_id: "last" }, { person_id: "own-then-given" }],
+    second: [{ person_id: "last" }],
+  });
+});
+
+it("leaves no number noted wrong without its note, over 200 histories of merges, changes and gifts", () => {
+  const { db, logs, people, givesUp, merges, changes } = before();
+  /** The history of each number noted wrong as it ends. */
+  const told = new Map<string, string>();
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const chance = chanceOf(seed);
+    const standing = [1, 2, 3, 4, 5].map((nth) => `p${String(seed)}-${String(nth)}`);
+    people(...standing);
+    /** Of whom each number was noted, and what each was last lost for. */
+    const notes = new Map<string, Set<string>>();
+    const lostFor = new Map<string, string>();
+    const did: string[] = [];
+    for (let day = 2; day < 12; day += 1) {
+      const nth = Math.floor(chance() * standing.length);
+      const id = standing[nth] ?? "";
+      const { m: mobile } = db.prepare("SELECT mobile_e164 AS m FROM people WHERE id = ?").get(id) as { m: string };
+      const what = Math.floor(chance() * 7);
+      did.push(`${id} ${String(what)}`);
+      if (what < 2 && standing.length > 1) {
+        const [other = ""] = standing.splice((nth + 1) % standing.length, 1);
+        merges(id, other, day);
+      } else if (what === 2 && mobile.startsWith("+")) {
+        givesUp(id, day);
+        notes.delete(mobile);
+      } else if (what === 3) {
+        changes(id, day);
+        notes.delete(mobile);
+      } else if (what === 4 && lostFor.has(id)) {
+        logs(id, day, "client.lost_taken_back", null);
+        if (lostFor.get(id) === "wrong_number") for (const of of notes.values()) of.delete(id);
+        lostFor.delete(id);
+      } else if (what > 4) {
+        const reason = chance() < 0.2 ? "price" : "wrong_number";
+        logs(id, day, "client.lost", { lost_reason: reason });
+        lostFor.set(id, reason);
+        if (reason === "wrong_number" && mobile.startsWith("+"))
+          notes.set(mobile, (notes.get(mobile) ?? new Set<string>()).add(id));
+      }
+    }
+    for (const [mobile, of] of notes) if (of.size > 0) told.set(mobile, did.join(", "));
+  }
+  apply(db, THIS);
+  const without = db
+    .prepare(
+      `SELECT p.mobile_e164 AS mobile FROM people p LEFT JOIN person_attribution a ON a.person_id = p.id
+         WHERE a.number_wrong_at IS NULL
+       UNION ALL SELECT mobile_e164 FROM second_numbers WHERE number_wrong_at IS NULL`,
+    )
+    .all() as { mobile: string }[];
+  expect(told.size).toBeGreaterThan(100);
+  expect(without.flatMap(({ mobile }) => told.get(mobile) ?? [])).toEqual([]);
 });
 
 it("carries a note with its number in the statements of the Worker before it", () => {

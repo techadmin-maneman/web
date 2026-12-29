@@ -62,11 +62,11 @@ BEGIN
   UPDATE person_attribution SET number_wrong_at = NEW.updated_at WHERE person_id = NEW.person_id;
 END;
 
--- backfill: a row a lead noted so, and one a merge of such a lead: a few dozen writes, with no index of the column.
+-- backfill: a row a lead noted so, and each number of whoever such a lead was merged into: a few dozen writes, no index of it.
 -- The notes made before now, of each record, though the lead is lost no more. A loss taken back ends a note only where that
--- loss was for the wrong number; where it cannot be told, the note stands. Another number since ends it, as does theirs given
--- to a client who proved it. Whoever had given their own number up signs in with that of the record then merged into theirs.
-WITH noted_wrong_before AS (
+-- loss was for the wrong number. Another number since ends it, as does theirs given to a client who proved it. Which number a
+-- record merged before now left behind cannot be told, so in doubt the note stands: on every number of the record that stands.
+WITH RECURSIVE noted_wrong_before AS (
   SELECT noted.subject_id AS person_id, MAX(noted.at) AS at FROM audit_log noted
   WHERE noted.subject_kind = 'person' AND noted.action = 'client.lost' AND json_extract(noted.detail, '$.lost_reason') = 'wrong_number'
     AND NOT EXISTS (SELECT 1 FROM audit_log back WHERE back.subject_kind = 'person' AND back.subject_id = noted.subject_id
@@ -79,26 +79,15 @@ WITH noted_wrong_before AS (
     AND NOT EXISTS (SELECT 1 FROM audit_log given WHERE given.action = 'number_change.decide' AND given.at > noted.at
       AND json_extract(given.detail, '$.released_from') = noted.subject_id)
   GROUP BY noted.subject_id
+), theirs (noted_on, person_id, at) AS (
+  SELECT person_id, person_id, at FROM noted_wrong_before
+  UNION
+  SELECT t.noted_on, m.merged_into, t.at FROM theirs t JOIN people m ON m.id = t.person_id WHERE m.merged_into IS NOT NULL
 )
-UPDATE person_attribution SET number_wrong_at = theirs.at FROM (
-  SELECT whose, MAX(at) AS at FROM (
-    SELECT person_id AS whose, at FROM noted_wrong_before
-    UNION ALL
-    SELECT m.merged_into, b.at FROM noted_wrong_before b JOIN people m ON m.id = b.person_id
-      JOIN audit_log merge ON merge.subject_kind = 'person' AND merge.subject_id = m.merged_into AND merge.action = 'client.merge'
-        AND json_extract(merge.detail, '$.merged') = m.id
-    WHERE NOT EXISTS (SELECT 1 FROM second_numbers s WHERE s.person_id = m.merged_into AND s.added_at = m.erased_at)
-      AND merge.at > (SELECT MAX(given.at) FROM audit_log given WHERE given.action = 'number_change.decide'
-        AND json_extract(given.detail, '$.released_from') = m.merged_into)
-      AND NOT EXISTS (SELECT 1 FROM number_change_requests n
-        WHERE n.person_id = m.merged_into AND n.state = 'confirmed' AND n.decided_at > merge.at)
-      AND NOT EXISTS (SELECT 1 FROM audit_log off WHERE off.subject_kind = 'person' AND off.subject_id = m.merged_into
-        AND off.action = 'client.number_remove' AND off.at > merge.at))
-  GROUP BY whose) theirs
-WHERE person_attribution.person_id = theirs.whose;
+UPDATE person_attribution SET number_wrong_at = noted.at
+FROM (SELECT person_id, MAX(at) AS at FROM theirs GROUP BY person_id) noted WHERE noted.person_id = person_attribution.person_id;
 
--- A second number came from the record merged in at that very moment.
-WITH noted_wrong_before AS (
+WITH RECURSIVE noted_wrong_before AS (
   SELECT noted.subject_id AS person_id, MAX(noted.at) AS at FROM audit_log noted
   WHERE noted.subject_kind = 'person' AND noted.action = 'client.lost' AND json_extract(noted.detail, '$.lost_reason') = 'wrong_number'
     AND NOT EXISTS (SELECT 1 FROM audit_log back WHERE back.subject_kind = 'person' AND back.subject_id = noted.subject_id
@@ -111,6 +100,11 @@ WITH noted_wrong_before AS (
     AND NOT EXISTS (SELECT 1 FROM audit_log given WHERE given.action = 'number_change.decide' AND given.at > noted.at
       AND json_extract(given.detail, '$.released_from') = noted.subject_id)
   GROUP BY noted.subject_id
+), theirs (noted_on, person_id, at) AS (
+  SELECT person_id, person_id, at FROM noted_wrong_before
+  UNION
+  SELECT t.noted_on, m.merged_into, t.at FROM theirs t JOIN people m ON m.id = t.person_id WHERE m.merged_into IS NOT NULL
 )
-UPDATE second_numbers SET number_wrong_at = b.at FROM noted_wrong_before b JOIN people m ON m.id = b.person_id
-WHERE m.merged_into = second_numbers.person_id AND m.erased_at = second_numbers.added_at;
+UPDATE second_numbers SET number_wrong_at = noted.at
+FROM (SELECT person_id, MAX(at) AS at FROM theirs WHERE noted_on <> person_id GROUP BY person_id) noted
+WHERE noted.person_id = second_numbers.person_id;

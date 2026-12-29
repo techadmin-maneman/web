@@ -31,7 +31,9 @@ about moves the client could have read, and a technician could not say they were
    them, as it may be whoever holds the number, nor a number proved, a booking, or another record merged in. Staff's note is
    kept apart from why a lead is lost (migration 0345), which much of that does end. It goes where the number goes: merged into
    another record it stays with it as a second number, and is that record's own where it comes to sign in with it, unless they
-   changed to it themselves, with a code entered on it. The database carries it, so the Worker before this one does too. A stop said on a call is one where they had never
+   changed to it themselves, with a code entered on it. The database carries it, so the Worker before this one does too.
+   Of records merged before migration 0345 it cannot be told which number is which, so in doubt the note stands: on every
+   number of the record that stands, until the number changes, staff take the note back or they say yes. A stop said on a call is one where they had never
    answered; it ends where they book in the app themselves, or agree in the form inside WhatsApp, after it. A sign-in alone
    does not end it.
 3. **A message that names no visit asks for something of theirs too**: a visit that stands or was done, a booking, or a hair
