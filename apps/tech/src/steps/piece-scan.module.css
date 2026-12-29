@@ -84,8 +84,6 @@
 }
 
 .read {
-  --step-mark-size: calc(var(--sp-24) + var(--sp-2));
-
   display: flex;
   gap: var(--sp-12);
 }

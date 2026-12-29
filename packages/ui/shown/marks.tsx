@@ -109,10 +109,15 @@ export const marks: readonly Sample[] = [
     [STATES.small, () => <Initials small name={PEOPLE.rohan} />],
   ]),
   ...shown("LeadMark", [[STATES.rest, () => <LeadMark icon={ACTION_ICONS.calendar} />]]),
-  ...shown("StepProgress", [[FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />]]),
+  ...shown("StepProgress", [
+    [FRAME.stepOf, () => <StepProgress steps={stepStates(4, 1)} />],
+    ["With its words", () => <StepProgress steps={stepStates(4, 1)} words={FRAME.stepOf} />],
+  ]),
   ...shown("NamedSteps", [[FRAME.stepOf, () => <NamedSteps names={FRAME.steps} reached={1} label={DAYS.service} />]]),
   ...shown("ProgressLine", [
     ["Half", () => <ProgressLine value={0.5} />],
+    ["None, and all", () => [0, 1].map((value) => <ProgressLine key={value} className={styles.row} value={value} />)],
+    ["With its words", () => <ProgressLine value={0.5} words={FRAME.stepOf} />],
     ["Accent", () => <ProgressLine value={0.4} tone="accent" />],
   ]),
   ...shown("StepMark", [

@@ -1,31 +1,53 @@
-// How far along something is, drawn as a line (docs/prompts/tech-redesign.md, "Visit engine"): a visit's steps as
-// segments, done in the strong ink, the one under way in the brand's metal, the rest on the track; or one line filling,
-// as pieces scanned or a wait counting. Neither says anything itself: the words beside it say how far, so a screen
-// reader hears them once.
+// How far along something is, drawn as a line: a visit's steps as segments, those done and the one now in the titles'
+// ink, the rest on the track; or one line filling, as pieces scanned or a wait counting, gliding from one place to the
+// next. Its words stand over it, or beside it where the screen has its own, so a screen reader hears them once and not
+// the line; a line whose words are nowhere on the screen says them itself (`said`).
 
+import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
+import { useDrawnValue } from "./useDrawnValue.ts";
 import styles from "./progress.module.css";
 
 export type StepState = "done" | "current" | "todo";
 
-const SEGMENT = { done: styles.done, current: styles.current, todo: styles.todo } as const;
+const SEGMENT = { done: undefined, current: styles.current, todo: styles.todo } as const;
+
+/** A line, and its words over it where it has them. */
+const Worded = ({
+  words,
+  className,
+  children,
+}: {
+  words: string;
+  className?: string | undefined;
+  children: ReactNode;
+}) => (
+  <span className={classes(styles.worded, className)}>
+    <span className={typeLook("secondary")}>{words}</span>
+    {children}
+  </span>
+);
 
 export function StepProgress({
   steps,
+  words,
   className,
 }: {
   /** Each step's state, in the visit's order. */
   readonly steps: readonly StepState[];
+  /** Over the line: "Step 2 of 4". */
+  readonly words?: string;
   readonly className?: string | undefined;
 }) {
-  return (
-    <span className={classes(styles.steps, className)} aria-hidden="true">
+  const line = (
+    <span className={classes(styles.steps, words === undefined && className)} aria-hidden="true">
       {steps.map((state, index) => (
         <span key={index} className={classes(styles.segment, SEGMENT[state])} data-state={state} />
       ))}
     </span>
   );
+  return words === undefined ? line : <Worded {...{ words, className }}>{line}</Worded>;
 }
 
 /** Each step's state when the steps go in order and `current` (from 0) is the one under way; past the end, all done. */
@@ -77,16 +99,29 @@ export function NamedSteps({
 export function ProgressLine({
   value,
   tone = "strong",
+  words,
+  said,
   className,
 }: {
   readonly value: number;
   readonly tone?: "strong" | "accent";
+  /** Over the line: "Step 2 of 4". */
+  readonly words?: string;
+  /** What fills and how far, for a screen reader, where nothing on the screen says it. */
+  readonly said?: { readonly label: string; readonly text: string };
   readonly className?: string | undefined;
 }) {
-  const share = Math.min(1, Math.max(0, value));
-  return (
-    <span className={classes(styles.track, className)} aria-hidden="true">
-      <progress className={classes(styles.fill, tone === "accent" && styles.accent)} value={share} max={1} />
+  const at = Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10;
+  const fill = useDrawnValue<HTMLSpanElement>("--local-at", `${String(at)}%`);
+  const line = (
+    <span
+      className={classes(styles.track, words === undefined && className)}
+      {...(said === undefined
+        ? { "aria-hidden": true }
+        : { role: "progressbar", "aria-label": said.label, "aria-valuenow": at, "aria-valuetext": said.text })}
+    >
+      <span ref={fill} className={classes(styles.fill, tone === "accent" && styles.accent)} />
     </span>
   );
+  return words === undefined ? line : <Worded {...{ words, className }}>{line}</Worded>;
 }

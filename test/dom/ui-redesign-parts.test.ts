@@ -10,6 +10,7 @@ import { Radio } from "../../packages/ui/Field.tsx";
 import { ProblemCard } from "../../packages/ui/ProblemCard.tsx";
 import { ProgressLine, StepProgress, stepStates } from "../../packages/ui/Progress.tsx";
 import { SectionHead } from "../../packages/ui/SectionHead.tsx";
+import { StepMark, type MarkState } from "../../packages/ui/StepMark.tsx";
 import { Stepper, stepped } from "../../packages/ui/Stepper.tsx";
 
 let page: HTMLDivElement;
@@ -351,16 +352,63 @@ describe("a problem card", () => {
 });
 
 describe("a progress line", () => {
+  const filled = () => page.querySelector<HTMLElement>("[class*=fill]")?.style.getPropertyValue("--local-at");
+
   it("fills to its share, kept between none and all, hidden from a screen reader", () => {
     for (const [value, shown] of [
-      [0.5, 0.5],
-      [-1, 0],
-      [3, 1],
+      [0.5, "50%"],
+      [-1, "0%"],
+      [3, "100%"],
     ] as const) {
       draw(createElement(ProgressLine, { value }));
-      expect(page.querySelector("progress")?.value).toBe(shown);
+      expect(filled()).toBe(shown);
       expect(page.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     }
+  });
+
+  it("has its words read once, the line itself staying unread", () => {
+    const words = "Step 2 of 4";
+    for (const line of [
+      createElement(ProgressLine, { value: 0.5, words }),
+      createElement(StepProgress, { steps: stepStates(4, 1), words }),
+    ]) {
+      draw(line);
+      expect(page.textContent).toBe(words);
+      expect(page.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+      expect(page.querySelector('[aria-hidden="true"]')?.textContent).toBe("");
+    }
+  });
+
+  it("says how far itself where nothing on the screen does", () => {
+    draw(createElement(ProgressLine, { value: 0.4, said: { label: "Before photos", text: "2 of 5 sent" } }));
+    const line = page.querySelector('[role="progressbar"]');
+    expect(line?.getAttribute("aria-label")).toBe("Before photos");
+    expect(line?.getAttribute("aria-valuetext")).toBe("2 of 5 sent");
+    expect(line?.getAttribute("aria-hidden")).toBeNull();
+  });
+});
+
+describe("a step's mark", () => {
+  const drawnIn = () => page.querySelector("[class*=drawnIn]") !== null;
+  const mark = (state: MarkState, n?: number) => {
+    draw(createElement(StepMark, n === undefined ? { state } : { state, n }));
+  };
+
+  it("draws its tick in as a step is done, and whole where it was done already", () => {
+    mark("done");
+    expect(page.querySelector("svg")).not.toBeNull();
+    expect(drawnIn()).toBe(false);
+    mark("fix");
+    expect(page.textContent).toBe("!");
+    mark("done");
+    expect(drawnIn()).toBe(true);
+  });
+
+  it("numbers a step to do, and no other", () => {
+    mark("todo", 12);
+    expect(page.textContent).toBe("12");
+    mark("now", 12);
+    expect(page.textContent).toBe("");
   });
 });
 

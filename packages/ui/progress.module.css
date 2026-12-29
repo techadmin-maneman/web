@@ -1,4 +1,4 @@
-/* How far along (./Progress.tsx): a line a rule's weight, on the quiet track. */
+/* How far along (./Progress.tsx): one line, on the quiet track. */
 
 @layer base, ui;
 
@@ -12,18 +12,24 @@
     flex: 1;
     height: var(--progress-line);
     border-radius: var(--radius-pill);
-  }
-
-  .done {
-    background: var(--progress-done, var(--ui-title));
+    background: var(--ui-title);
+    transition: background-color var(--duration-travel) var(--ease-house);
   }
 
   .current {
-    background: var(--ui-accent);
+    background: var(--progress-now, var(--ui-title));
   }
 
   .todo {
-    background: var(--progress-todo, var(--ui-tint));
+    background: var(--progress-todo, var(--ui-line));
+  }
+
+  /* Its words, over the line. */
+  .worded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-8);
+    color: var(--ui-text-muted);
   }
 
   .named {
@@ -54,32 +60,38 @@
     height: var(--meter-height);
     overflow: hidden;
     border-radius: var(--radius-pill);
-    background: var(--meter-track);
+    background: var(--ui-line);
   }
 
+  .worded .track {
+    flex: none;
+  }
+
+  /* Until it is told how far there is no width to glide from, so it is first drawn where it stands. */
   .fill {
+    --local-at: auto;
+
     display: block;
-    width: 100%;
+    width: var(--local-at);
     height: 100%;
-    border: 0;
-    background: transparent;
-    color: var(--meter-fill);
-    appearance: none;
-  }
-
-  .fill::-webkit-progress-bar {
-    background: transparent;
-  }
-
-  .fill::-webkit-progress-value {
-    background: currentColor;
-  }
-
-  .fill::-moz-progress-bar {
-    background: currentColor;
+    border-radius: inherit;
+    background: var(--ui-title);
+    transition: width var(--duration-travel) var(--ease-house);
   }
 
   .accent {
-    color: var(--meter-accent);
+    background: var(--meter-accent);
+  }
+
+  @media (forced-colors: active) {
+    .segment,
+    .track {
+      outline: var(--hairline) solid;
+    }
+
+    .segment:not(.todo),
+    .fill {
+      background: CanvasText;
+    }
   }
 }

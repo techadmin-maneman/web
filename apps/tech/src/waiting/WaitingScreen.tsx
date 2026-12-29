@@ -24,8 +24,8 @@ import { lastSynced } from "../store/last-sync.ts";
 import { go, STEP_PATHS, stepPath, type InJobStep } from "../route.ts";
 import { useSession } from "../session.ts";
 import { account, forget, replay, sendAgain, STUCK, type EventKind, type JobAccount } from "../store/outbox.ts";
-import { Progress } from "./Progress.tsx";
 import { IN_A_SET, isSetWrite, photoSets, sentOf, type PhotoSet } from "../lib/sets.ts";
+import { ProgressLine } from "@maneman/ui/Progress";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./waiting.module.css";
@@ -119,7 +119,13 @@ function SetRow(props: { name: string; set: PhotoSet; state: State }) {
         {set.queued ? copy.photos(IN_A_SET) : copy.taken(set.held, IN_A_SET)}
         {state === "failed" && ` · ${copy.sentOf(sentOf(set), IN_A_SET)}`}
       </p>
-      {(state === "waiting" || state === "uploading") && <Progress done={sentOf(set)} total={IN_A_SET} label={title} />}
+      {(state === "waiting" || state === "uploading") && (
+        <ProgressLine
+          className={styles.bar}
+          value={sentOf(set) / IN_A_SET}
+          said={{ label: title, text: copy.sentOf(sentOf(set), IN_A_SET) }}
+        />
+      )}
     </div>
   );
 }

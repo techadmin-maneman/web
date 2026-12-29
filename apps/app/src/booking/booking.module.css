@@ -205,9 +205,6 @@
 }
 
 .changeLine {
-  --ui-tint: var(--ui-accent);
-  --ui-strong: var(--ui-text-muted);
-
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--sp-4) var(--sp-12);

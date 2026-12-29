@@ -76,17 +76,17 @@ interface Wait {
 function useDoor(job: Job, queued: readonly Queued[]) {
   const [marks, setMarks] = useState(0);
   const readArrival = useCallback(() => keptArrival(job.id), [job.id]);
-  const arrival = valueOr(useAsync(readArrival, queued)[0], null);
+  const arrived = useAsync(readArrival, queued)[0];
   const readCalled = useCallback(() => keptCalled(job.id), [job.id]);
-  const calledAt = valueOr(useAsync(readCalled, marks)[0], null);
+  const called = useAsync(readCalled, marks)[0];
   // When the door's photograph was taken, on the API's clock as the close says it, where the phone holds the photograph.
   const readDoor = useCallback(async () => {
     const frame = (await frames()).find((each) => each.id === `${job.id}:door`);
     return frame === undefined ? null : ((await keptPhotographed(job.id)) ?? frame.kept_at);
   }, [job.id]);
-  const photographedAt = valueOr(useAsync(readDoor, marks)[0], null);
+  const photographed = useAsync(readDoor, marks)[0];
 
-  const kept = theWait(job, queued, arrival);
+  const kept = theWait(job, queued, valueOr(arrived, null));
   const now = useNow(kept.endsAt !== null);
   const total = job.no_show_wait_min * 60_000;
   const left = kept.endsAt === null ? total : Math.max(0, kept.endsAt - now);
@@ -101,7 +101,14 @@ function useDoor(job: Job, queued: readonly Queued[]) {
   const again = () => {
     setMarks((was) => was + 1);
   };
-  return { wait, calledAt, photographedAt, again };
+  return {
+    wait,
+    calledAt: valueOr(called, null),
+    photographedAt: valueOr(photographed, null),
+    // Until then what stood already is not known, and is not to be drawn as if it had just been done.
+    known: [arrived, called, photographed].every((read) => read.state !== "pending"),
+    again,
+  };
 }
 
 /** What the line under the timer says: when the wait starts, that it waits for signal, or that it is over. */
@@ -111,7 +118,7 @@ function waitLine(job: Job, wait: Wait, offline: boolean): string {
   return wait.over ? copy.door.over : copy.door.booked(clock(job.starts_at));
 }
 
-function Timer({ job, wait, who }: { job: Job; wait: Wait; who: string }) {
+function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; known: boolean }) {
   const { offline } = useSession();
   return (
     <section className={styles.wait}>
@@ -120,7 +127,7 @@ function Timer({ job, wait, who }: { job: Job; wait: Wait; who: string }) {
         <span className={styles.elapsed}>{countdown(wait.elapsed)}</span>
         <span className={typeLook("secondary", styles.of)}>{copy.door.of(job.no_show_wait_min)}</span>
       </p>
-      <ProgressLine className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
+      <ProgressLine key={String(known)} className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
       <p className={typeLook("secondary", styles.line)} role="status">
         {waitLine(job, wait, offline)}
       </p>
@@ -300,7 +307,7 @@ function useAway(job: Job, queued: readonly Queued[]): boolean {
 
 function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
   const away = useAway(job, queued);
-  const { wait, calledAt, photographedAt, again } = useDoor(job, queued);
+  const { wait, calledAt, photographedAt, known, again } = useDoor(job, queued);
   const [shooting, setShooting] = useState(false);
   // How far the check-in that brought them here was measured, said once over the door.
   const [arrived] = useState(() => takeArrived(job.id));
@@ -330,10 +337,11 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
         </Button>
       }
     >
-      <Timer job={job} wait={wait} who={who} />
+      <Timer job={job} wait={wait} who={who} known={known} />
       <section className={styles.section} aria-labelledby="door-needed">
         <SectionHead title={copy.door.needed} size="list" id="door-needed" />
         <NeededList
+          key={String(known)}
           job={job}
           who={who}
           calledAt={calledAt}

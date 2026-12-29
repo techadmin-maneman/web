@@ -3,11 +3,7 @@
 @layer base, ui;
 
 @layer ui {
-  .done,
-  .now,
-  .todo,
-  .numbered,
-  .fix {
+  .mark {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
@@ -22,28 +18,50 @@
     color: var(--ui-raised);
   }
 
+  .tick {
+    display: flex;
+  }
+
+  .drawnIn {
+    composes: tick;
+
+    animation: draw var(--duration-quick) var(--ease-house);
+  }
+
+  @keyframes draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+
   .now {
-    border: var(--rule-strong) solid var(--ui-accent);
+    border: var(--rule-strong) solid var(--ui-title);
   }
 
   .dot {
     width: calc(var(--sp-8) + var(--sp-2));
     height: calc(var(--sp-8) + var(--sp-2));
     border-radius: 50%;
-    background: var(--ui-accent);
+    background: var(--ui-title);
   }
 
   .todo {
-    border: var(--rule-strong) solid var(--ui-line-control);
+    border: calc(var(--hairline) * 1.5) solid var(--ui-line-control);
+    color: var(--ui-text-soft);
   }
 
   .fix {
     border: var(--rule-strong) solid var(--ui-error);
+    color: var(--ui-error);
   }
 
-  /* A step still to do where the list counts them: its number in a quieter ring. */
-  .numbered {
-    border: var(--rule-strong) solid var(--ui-line);
-    color: var(--ui-text-soft);
+  @media (forced-colors: active) {
+    .done {
+      border: var(--rule-strong) solid;
+    }
+
+    .dot {
+      background: CanvasText;
+    }
   }
 }

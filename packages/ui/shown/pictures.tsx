@@ -11,6 +11,7 @@ import { DayTimeline, DriveSwatch, KindSwatch, TimelineLegend, type TimelineKind
 import { Icon } from "../Icon.tsx";
 import { Initials } from "../Initials.tsx";
 import { LineChart } from "../LineChart.tsx";
+import { NoValue } from "../NoValue.tsx";
 import { PhotoCapture } from "../PhotoCapture.tsx";
 import { QrCamera } from "../QrCamera.tsx";
 import { TextButton } from "../TextLink.tsx";
@@ -262,6 +263,13 @@ const column = () => (
   </div>
 );
 
+const UNEVEN = [
+  { key: "long", label: LONG_LINE, value: 1_234_567, shown: "Rs. 12,34,567" },
+  { key: "least", label: PICTURES.chats[1].label, value: 1, shown: "Rs. 1" },
+  { key: "nought", label: PICTURES.chats[0].label, value: 0, shown: "0" },
+  { key: "none", label: PICTURES.chats[2].label, value: null, shown: <NoValue /> },
+];
+
 /** What a panel holds. */
 const IN_PANELS = ["TimelineDays", "TimelineKinds", "BarChart", "LineChart"];
 
@@ -365,6 +373,7 @@ export const pictures: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("BarChart", [
     [STATES.rest, () => <BarChart label={PICTURES.reasons} bars={PICTURES.chats} />],
     ["Out of a whole", () => <BarChart label={PICTURES.sources} bars={PICTURES.bars} outOf={100} />],
+    ["Nought, none and a long name", () => <BarChart label={PICTURES.reasons} bars={UNEVEN} />],
   ]),
   ...shown("LineChart", [
     [STATES.rest, () => <LineChart {...PICTURES.went} />],

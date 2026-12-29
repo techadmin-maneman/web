@@ -219,9 +219,8 @@ function Camera({ takes, taken = NONE, words, ...props }: CameraProps) {
           <Button
             variant="onNavy"
             size="action"
-            disabled={busy}
             onClick={() => {
-              props.onAgain(last.key);
+              if (!busy) props.onAgain(last.key);
             }}
           >
             {words.again}

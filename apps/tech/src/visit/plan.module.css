@@ -38,8 +38,6 @@
 }
 
 .list {
-  --step-mark-size: calc(var(--sp-24) + var(--sp-2));
-
   margin: var(--sp-8) var(--screen-gutter) 0;
 }
 

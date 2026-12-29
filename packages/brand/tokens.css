@@ -44,6 +44,7 @@
      the brand's own ink and brass. Only the technician app draws these, through its look's roles
      (apps/tech/src/styles/look.css). The rest of the table comes with the screens that draw it: the wash. */
   --navy-900: var(--ink); /* primary buttons, titles, section rules, what is chosen, a job on the day view */
+  --navy-300: #8fa0b8; /* a chart's quieter bars, on light and dark */
   --navy-700: #33435f; /* the primary action pressed, and edges on the camera's dark */
   --line-200: #d9dce1; /* hairlines */
   --ink-900: #1f2328; /* words */
@@ -179,7 +180,7 @@
   --focus-offset: var(--sp-2);
   --focus-offset-wide: 3px; /* a ring clear of a link's underline, or of an edged control's own edge */
   /* The technician app's progress, 3 px: a visit's steps, pieces scanned, the wait. */
-  --progress-line: var(--focus-offset-wide);
+  --progress-line: calc(var(--sp-4) + var(--sp-2));
   --focus-reach: calc(var(--focus-offset) + var(--focus-width)); /* how far a ring stands out in all */
   --no-ring: 0 0 transparent;
   --focus-inset: calc(-1 * var(--focus-width)); /* a ring drawn inside a row or a cell, which would clip one outside */
@@ -291,6 +292,7 @@
   --strong-quiet: var(--words-quiet); /* how much of --ui-on-strong a quieter word takes */
   --ui-accent: var(--brass); /* a rule or a mark in the brand's metal */
   --chart-line: var(--ui-text-soft); /* a figure's line over time */
+  --chart-soft: var(--navy-300); /* every bar but the first */
 
   /* A state's words, and its wash behind them. Gold is never a state. */
   --status-error: var(--red-700); /* wrong, late, failed, out */
