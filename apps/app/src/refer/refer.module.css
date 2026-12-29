@@ -173,7 +173,7 @@
   color: var(--status-error);
 }
 
-.panel .problem {
+.refused {
   margin-top: var(--sp-16);
 }
 

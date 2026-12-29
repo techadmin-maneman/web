@@ -9,7 +9,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/frame": 31,
   "apps/app/src/home": 94,
   "apps/app/src/issues": 15,
-  "apps/app/src/login": 35,
+  "apps/app/src/login": 34,
   "apps/app/src/payments": 18,
   "apps/app/src/photos": 11,
   "apps/app/src/profile": 43,

@@ -289,7 +289,8 @@ function PayFooter(props: {
   moving: MoveTerms | undefined;
   busy: boolean;
   problem: string | null;
-  held: boolean;
+  /** The time held has run out. */
+  lapsed: boolean;
   settling: boolean;
   creditNote: boolean;
   onPay: (event: SyntheticEvent) => void;
@@ -302,7 +303,7 @@ function PayFooter(props: {
         size="action"
         className={styles.primary}
         busy={props.busy}
-        disabled={props.held}
+        disabled={props.lapsed}
         settling={props.settling}
         onClick={props.onPay}
       >
@@ -388,7 +389,7 @@ export function PayStep(
           moving={moving}
           busy={props.busy}
           problem={props.problem}
-          held={left === 0}
+          lapsed={left === 0}
           settling={codeSending}
           creditNote={stake.kind === "credit" && !late}
           onPay={needs.press(props.onPay)}
