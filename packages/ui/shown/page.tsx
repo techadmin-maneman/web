@@ -151,6 +151,8 @@ const save = <Button variant="primary">{ACTS.save}</Button>;
 
 const onScreen = (head: ReactNode) => () => <div className={styles.screen}>{head}</div>;
 
+const headerFold = () => <Disclosure look="link" summary={FRAME.hair} />;
+
 export const page: readonly Sample[] = [
   ...shown("ScreenHead", [
     ["A tab’s", onScreen(<ScreenHead size="tab" title={LISTS.payments} line={FRAME.hairLine} end={bell} />)],
@@ -351,10 +353,7 @@ export const page: readonly Sample[] = [
         </Disclosure>
       ),
     ],
-    ...named(
-      "In a header",
-      focused(() => <Disclosure look="link" summary={FRAME.hair} />),
-    ),
+    ...named("In a header", [[STATES.rest, headerFold], over(headerFold), reached(headerFold)]),
     ...named(
       "An icon in a header",
       focused(() => <Disclosure look="icon" summary={<Icon d={GLYPHS.menu} size="lg" />} label={FRAME.unfold} />),
