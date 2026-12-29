@@ -9902,6 +9902,19 @@
    "added": "2026-12-29",
    "ref": "e2e/ops/library.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M823",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a size worked out from its line is measured at 320 px with the text at 130%, where bigger buttons leave the line shorter: it may be smaller only where its longest word fills that line",
+   "source": "PR 74b, CI of c11fbb6a4",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/text-grows.e2e.ts",
+   "automate": "test"
   }
  ]
 }
