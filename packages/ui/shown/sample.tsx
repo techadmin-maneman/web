@@ -4,6 +4,7 @@
 import { BarPlace } from "../bar-place.ts";
 import { UnderForm } from "../form-bar.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { pressRows } from "../row-press.ts";
 import styles from "./library-page.module.css";
 import { STATES } from "./words.ts";
 
@@ -57,13 +58,13 @@ type Forced = "hover" | "active" | "focus-visible";
 const CONTROLS = "button, a, input, select, textarea, summary, [tabindex], [role=option]";
 
 /**
- * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them. A pointer over a
- * control is over the row and the card that hold it, too: they are marked with it.
+ * Marks the control in `children` for the picture run (e2e/kit/pictures.kit.ts), at `at` among them, counted from their
+ * end below 0. A pointer over a control is over the row and the card that hold it, too: they are marked with it.
  */
 export function Force({ as, at = 0, children }: { as: Forced; at?: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const control = box.current?.querySelectorAll<HTMLElement>(CONTROLS)[at];
+    const control = [...(box.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])].at(at);
     // One that cannot be used is never pressed or reached.
     if (control?.matches(":not(:disabled)") !== true) throw new Error(`no control ${String(at)} to mark ${as}`);
     control.dataset.force = as;
@@ -71,6 +72,11 @@ export function Force({ as, at = 0, children }: { as: Forced; at?: number; child
     for (let held = control.parentElement; held !== null && held !== box.current; held = held.parentElement) {
       held.dataset.force = as;
     }
+    if (box.current === null) return;
+    // A row that opens is marked as the pointer comes over it: told of the row, never its button, whose tip would open.
+    const stop = pressRows(box.current);
+    control.closest("tr")?.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    return stop;
   }, [as, at]);
   return (
     <div className={styles.within} ref={box}>

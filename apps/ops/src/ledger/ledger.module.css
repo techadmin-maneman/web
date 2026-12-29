@@ -1,9 +1,4 @@
-/* What ./LedgerScreen.tsx alone draws: its amounts set right under their heads, in figures of one width. */
-
-.figure {
-  text-align: right;
-  white-space: nowrap;
-}
+/* What ./LedgerScreen.tsx alone draws. */
 
 /* The four figures above the ledger (./MoneyFigures.tsx). */
 .figures {

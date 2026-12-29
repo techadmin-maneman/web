@@ -17,9 +17,8 @@ import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
-import { CellDetail, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { quantity, sumOf } from "@maneman/web-kit/figures";
@@ -66,15 +65,14 @@ const TONES = { live: STATE_TONES.offer.on, ended: STATE_TONES.offer.off, off: S
 function CodeHead({ code, onOpen }: { code: DiscountCode; onOpen: (id: string) => void }) {
   return (
     <th scope="row" className={styles.code}>
-      <TextButton
-        compact
+      <RowOpener
         aria-label={copy.open(code.code)}
-        onClick={() => {
+        onOpen={() => {
           onOpen(code.id);
         }}
       >
         {code.code}
-      </TextButton>
+      </RowOpener>
       <CellDetail once={COVERS}>{coversOf(code)}</CellDetail>
     </th>
   );
@@ -114,11 +112,11 @@ function CodeRow(props: {
     <tr>
       <ChooseRow choosing={props.choosing} row={code} name={code.code} />
       <CodeHead code={code} onOpen={props.onOpen} />
-      <td className={classes(styles.figure, styles.discount)}>{discountOf(code)}</td>
+      <td className={classes(FIGURE, styles.discount)}>{discountOf(code)}</td>
       <td className={givesWay(COVERS)}>{coversOf(code)}</td>
       <td className={classes(styles.day, givesWay(ENDS))}>{endsOf(code, today)}</td>
       <StateCell code={code} today={today} />
-      <td className={styles.figure}>
+      <td className={FIGURE}>
         {usesOf(code)}
         <CellDetail once={LAST_USED}>
           {code.last_used === null ? (
@@ -128,14 +126,14 @@ function CodeRow(props: {
           )}
         </CellDetail>
       </td>
-      <td className={styles.figure}>{quantity(code.clients)}</td>
-      <td className={styles.figure}>
+      <td className={FIGURE}>{quantity(code.clients)}</td>
+      <td className={FIGURE}>
         {sumOrNone(code.given)}
         <CellDetail once={REVENUE} name={columns.paid}>
           {sumOrNone(code.paid)}
         </CellDetail>
       </td>
-      <td className={classes(styles.figure, givesWay(REVENUE))}>{sumOrNone(code.paid)}</td>
+      <td className={classes(FIGURE, givesWay(REVENUE))}>{sumOrNone(code.paid)}</td>
       <td className={classes(styles.day, givesWay(LAST_USED))}>{dayOf(code.last_used)}</td>
     </tr>
   );

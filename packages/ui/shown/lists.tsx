@@ -1,5 +1,6 @@
 // The library page's lists and tables (./LibraryPage.tsx).
 
+import type { ReactNode } from "react";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "../Badge.tsx";
 import { BulletList } from "../BulletList.tsx";
@@ -8,13 +9,12 @@ import { DecisionQueue } from "../DecisionQueue.tsx";
 import { ExpandListRow } from "../ExpandRows.tsx";
 import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
-import { ListTools } from "../ListTools.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
-import { Pager, usePages } from "../Pager.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
+import { PanelLoading } from "../States.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
@@ -23,7 +23,6 @@ import { sections } from "./sections.tsx";
 import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
-  MANY_PAYMENTS,
   headed,
   oneRow,
   OrdersTable,
@@ -50,6 +49,28 @@ const scrolled = (name: string) => (
     <p id={name}>{LISTS.payments}</p>
     <TableScroll labelledBy={name}>{oneRow(PEOPLE.rohan, LISTS.first.end)}</TableScroll>
   </>
+);
+
+/** The same, its columns wider together than the box. */
+const wider = (name: string, table: ReactNode = <WithView>{paymentsTable}</WithView>) => (
+  <div className={styles.wideTable}>
+    <p id={name}>{LISTS.payments}</p>
+    <TableScroll labelledBy={name}>{table}</TableScroll>
+  </div>
+);
+
+/** A table that is a drawing, no phone's cards: its box scrolls there too, as the Day view's hours do. */
+const drawing = (
+  <Table plain className={styles.plainTable}>
+    <tbody>
+      <tr>
+        <th scope="row">
+          <RowButton>{ACTS.change}</RowButton>
+        </th>
+        <td />
+      </tr>
+    </tbody>
+  </Table>
 );
 
 /** A table's rows as a phone lists them. */
@@ -91,11 +112,6 @@ const tight = () => (
   </div>
 );
 
-function Paged() {
-  const pages = usePages(PAYMENTS, 1);
-  return <Pager pages={pages} words={LISTS.pages} />;
-}
-
 /** What a panel holds: a table and its rows, and the bars about it. */
 const IN_PANELS = [
   "ViewRows",
@@ -115,7 +131,6 @@ const IN_PANELS = [
   "TableTotal",
   "ListTotal",
   "TableEnd",
-  "ListTools",
   "ChooseHead",
   "ChooseRow",
   "ChosenActions",
@@ -244,6 +259,8 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
 export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Table", [
     [STATES.rest, () => <WithView>{paymentsTable}</WithView>],
+    ["One row", () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>],
+    [STATES.busy, () => <PanelLoading />],
     [
       "Plain",
       () => (
@@ -269,7 +286,9 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ]),
   ...shown("TableScroll", [
     [STATES.rest, () => scrolled("library-scroll")],
-    reached(() => scrolled("library-scroll-reached")),
+    ["Wider than its panel", () => wider("library-scroll-wide")],
+    reached(() => wider("library-scroll-reached")),
+    ...named("Plain", [reached(() => wider("library-scroll-plain", drawing))]),
   ]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
@@ -333,7 +352,7 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("SortButton", [
     ["Smallest first", () => sorted("ascending")],
     ["Largest first", () => sorted("descending")],
-    over(() => sorted("ascending")),
+    over(() => sorted()),
     reached(() => sorted("ascending")),
   ]),
   ...shown("SortHeads", [[STATES.rest, () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>]]),
@@ -374,18 +393,12 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("TableEnd", [
     ["More to show", () => <WithView page={1}>{(view) => <TableEnd view={view} />}</WithView>],
     [STATES.empty, () => <WithView rows={[]}>{(view) => <TableEnd view={view} empty={LISTS.nothing} />}</WithView>],
-  ]),
-  ...shown("ListTools", [
     [
-      STATES.rest,
-      () => (
-        <ListTools rows={MANY_PAYMENTS} textOf={(each) => each.client} label={LISTS.find}>
-          {viewRows}
-        </ListTools>
-      ),
+      "A page of many",
+      () => <TableEnd foot={{ from: 51, to: 100, total: 312, onPrevious: nothing, onNext: nothing }} />,
     ],
+    ["The last page", () => <TableEnd foot={{ from: 301, to: 312, total: 312, onPrevious: nothing }} />],
   ]),
-  ...shown("Pager", [[STATES.rest, () => <Paged />]]),
   ...choosing,
   ...shown("SelectionBar", [
     [

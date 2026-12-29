@@ -5,13 +5,12 @@
 
 import { NextToOpen } from "./Demand.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { TextButton } from "@maneman/ui/TextLink";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { classes } from "@maneman/ui/classes";
-import { Table } from "@maneman/ui/Table";
+import { RowOpener, Table } from "@maneman/ui/Table";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { Split } from "@maneman/ui/Layout";
@@ -175,9 +174,9 @@ function PincodeWords({ area, onChoose }: { area: Area; onChoose: (() => void) |
   if (!hasPincode(area)) return <NoValue />;
   if (onChoose === null) return area.pincode;
   return (
-    <TextButton tone="muted" compact aria-label={chooseLabel(area)} onClick={onChoose}>
+    <RowOpener aria-label={chooseLabel(area)} onOpen={onChoose}>
       {area.pincode}
-    </TextButton>
+    </RowOpener>
   );
 }
 
@@ -185,9 +184,9 @@ function PincodeWords({ area, onChoose }: { area: Area; onChoose: (() => void) |
 function AreaWords({ area, onChoose }: { area: Area; onChoose: (() => void) | null }) {
   if (!hasPincode(area) && onChoose !== null) {
     return (
-      <TextButton tone="muted" compact aria-label={waitlist.who(area.place ?? "")} onClick={onChoose}>
+      <RowOpener aria-label={waitlist.who(area.place ?? "")} onOpen={onChoose}>
         {waitlist.noPincode}
-      </TextButton>
+      </RowOpener>
     );
   }
   return isHeld(area) ? areaName(area) : <span className={shared.notHeld}>{waitlist.notHeld}</span>;

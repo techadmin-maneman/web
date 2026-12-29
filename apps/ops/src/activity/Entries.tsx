@@ -75,9 +75,10 @@ function Entry({ entry, onOpen }: { entry: ActivityEntry; onOpen: () => void }) 
     <ListRow
       mark={<Initials name={initialsName(sentenceOf(entry).who.words)} small />}
       wrap
+      opensAtEnd
       title={<Sentence entry={entry} />}
       end={
-        <TextButton tone="muted" aria-label={copy.details(clock)} onClick={onOpen}>
+        <TextButton tone="muted" data-opener="" aria-label={copy.details(clock)} onClick={onOpen}>
           {clock}
         </TextButton>
       }

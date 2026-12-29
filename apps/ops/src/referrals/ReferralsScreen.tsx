@@ -255,7 +255,7 @@ function More(props: {
         <Button
           icon={VERBS.showMore}
           variant="secondary"
-          size="small"
+          size="control"
           busy={props.loading}
           busyLabel={referrals.table.loading}
           onClick={props.onMore}

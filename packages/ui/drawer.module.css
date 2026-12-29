@@ -79,7 +79,8 @@
     --row-inset: calc(0 * var(--sp-20));
     --state-inset: 0;
     --place-inset: 0;
-    --heads-top: 0;
+    /* A table's heads are held at its very top, over its own room above. */
+    --heads-top: calc(-1 * var(--focus-reach));
     --setting-label-width: 40%;
 
     flex: 1;

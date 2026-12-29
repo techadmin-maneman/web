@@ -3,9 +3,8 @@
 
 import { ExpandedRow, ExpandListRow, ExpandRows, useOpened } from "@maneman/ui/ExpandRows";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
-import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { fullDate } from "@maneman/web-kit/dates";
@@ -145,15 +144,14 @@ function PieceRow({ tool, costs, onOpen }: { readonly tool: Tool } & Pick<Drawn,
     <ExpandedRow
       head={
         <>
-          <TextButton
-            compact
+          <RowOpener
             aria-label={copy.open(tool.name, tool.label)}
-            onClick={() => {
+            onOpen={() => {
               onOpen(tool);
             }}
           >
             {tool.label}
-          </TextButton>
+          </RowOpener>
           <CellDetail once={BOUGHT} name={copy.columns.bought}>
             {fullDate(tool.bought_on)}
           </CellDetail>

@@ -68,9 +68,6 @@ export const clients = {
         ? everyone
         : `${everyone} · ${keptWhole(`${quantity(needs)} ${needs === 1 ? "needs" : "need"} something`)}`;
     },
-    /** "51–100 of 4,603". */
-    range: (first: number, last: number, total: number) =>
-      keptWhole(`${quantity(first)}–${quantity(last)} of ${quantity(total)}`),
     underWay: "Under way",
     noVisit: "None booked",
     /** A visit whose day has passed and is not yet closed: not a next visit, one to close. */
@@ -78,8 +75,6 @@ export const clients = {
     none: "No clients match.",
     /** Before the first client is added. */
     noneYet: "No clients yet.",
-    previous: "Previous",
-    next: "Next",
     page: (page: number) => keptWhole(`Page ${String(page)}`),
   },
   /**

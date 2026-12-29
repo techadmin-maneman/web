@@ -9,8 +9,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Icon } from "@maneman/ui/Icon";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { classes } from "@maneman/ui/classes";
@@ -147,15 +146,14 @@ function ItemTable({ items, labelledBy, last, kinds, onOpen }: RowsProps) {
           {items.map((item) => (
             <tr key={item.id}>
               <th scope="row" className={styles.name}>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.open(item.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(item.id);
                   }}
                 >
                   {item.name}
-                </TextButton>
+                </RowOpener>
               </th>
               <td>{copy.roles[item.role]}</td>
               {kinds !== null && <Ticks item={item} kinds={kinds} />}

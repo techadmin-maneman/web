@@ -11,8 +11,7 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
 import { classes } from "@maneman/ui/classes";
-import { columnWidth, type ColumnWidth, FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { columnWidth, type ColumnWidth, FIGURE, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -113,13 +112,13 @@ function PackageFigures({ each, costs }: { readonly each: Package; readonly cost
   return (
     <>
       <td className={FIGURE}>{priceOrNot(cheapestHairSystem(each)?.price)}</td>
-      <td className={FIGURE}>
+      <td>
         {each.service.price === null
           ? NOT_PRICED
           : copy.serviceEvery(priceText(each.service.price), each.service.every_days)}
       </td>
       <td className={FIGURE}>{priceOrNot(each.first_fit.from)}</td>
-      <td className={FIGURE}>{copy.replacementAfter(each.replacement.after_months)}</td>
+      <td>{copy.replacementAfter(each.replacement.after_months)}</td>
       <td className={FIGURE}>{cost === null ? <NoValue /> : rupees(cost)}</td>
       <td className={FIGURE}>{margin === null ? <NoValue /> : rupees(margin)}</td>
     </>
@@ -169,15 +168,14 @@ function PackageList(props: {
           {packages.map((each) => (
             <tr key={each.code}>
               <RowHead>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.open(each.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     props.onOpen(each.code);
                   }}
                 >
                   {each.name}
-                </TextButton>
+                </RowOpener>
               </RowHead>
               <td className={FIGURE}>{quantity(each.active_clients)}</td>
               <PackageFigures each={each} costs={props.costs} />

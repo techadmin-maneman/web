@@ -9,8 +9,7 @@ import { Button } from "@maneman/ui/Button";
 import { Disclosure } from "@maneman/ui/Disclosure";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
+import { RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { callKinds as copy } from "../content/call-kinds.ts";
 import { saysType } from "./changed-lines.ts";
 import type { Editing } from "./KindEdits.tsx";
@@ -57,14 +56,13 @@ function Rows({ id, heads, rows, onEdit }: RowsProps) {
                 {onEdit === null ? (
                   name
                 ) : (
-                  <TextButton
-                    compact
-                    onClick={() => {
+                  <RowOpener
+                    onOpen={() => {
                       onEdit(edit);
                     }}
                   >
                     {name}
-                  </TextButton>
+                  </RowOpener>
                 )}
                 {isNew && (
                   <>

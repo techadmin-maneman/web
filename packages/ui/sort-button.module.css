@@ -1,0 +1,68 @@
+/*
+ * A column head that sorts (./sort-button.tsx), in a table's head (./table.module.css). A sheet of its own, so an app
+ * whose tables never sort loads none.
+ */
+
+@layer base, ui;
+
+@layer ui {
+  /* Its name, in the head's own look, and the arrow of its order, a target 24 px tall at a desk. */
+  .sort {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-4);
+    min-height: var(--sp-24);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .arrow,
+  .sort::after {
+    font-size: var(--fs-14);
+  }
+
+  /* One not sorted by shows on the pointer or the keyboard which way it would sort, in the room between two columns. */
+  .sort:not(:has(.arrow))::after {
+    position: absolute;
+    left: calc(100% + var(--sp-2));
+    color: var(--ui-line-control);
+    content: "↑" / "";
+    opacity: 0;
+  }
+
+  .sort:focus-visible::after {
+    opacity: 1;
+  }
+
+  /* The next head's ground would cover half of that arrow. */
+  thead th:has(.sort:is(:hover, :focus-visible)) {
+    z-index: var(--z-sticky-corner);
+  }
+
+  @media (hover: hover) {
+    .sort:hover {
+      color: var(--ui-text);
+    }
+
+    .sort:hover::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* Outside the layer, as a phone's cards are. */
+@media (max-width: 600px) {
+  /* On a phone a column's sort takes a thumb's tap, as the rest of the page's controls do. */
+  .sort {
+    min-height: var(--tap);
+  }
+
+  /* A card's head is not shown, so the keys pass its sort by: the bar's Sort by orders the cards (TableTools). */
+  [data-cards] thead .sort {
+    visibility: hidden;
+  }
+}

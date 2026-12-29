@@ -9,9 +9,8 @@ import form from "@maneman/ui/forms.module.css";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelWaits, WaitingFilters } from "../lib/PanelWaits.tsx";
-import { Table } from "@maneman/ui/Table";
+import { RowOpener, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -95,15 +94,14 @@ function RolesTable({ rows, onOpen }: { rows: readonly Listed[]; onOpen: (id: st
           {view.shown.map((role) => (
             <tr key={role.id}>
               <th scope="row">
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.open(role.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(role.id);
                   }}
                 >
                   {role.name}
-                </TextButton>
+                </RowOpener>
               </th>
               <td>{kindOf(role)}</td>
               <td>{heldBy(role)}</td>

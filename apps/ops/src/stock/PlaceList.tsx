@@ -4,9 +4,8 @@
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
 import { ViewRows, type ViewRow } from "@maneman/ui/ListRow";
-import { FIGURE, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { FIGURE, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { rowId } from "@maneman/ui/target";
-import { TextButton } from "@maneman/ui/TextLink";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Stock } from "../api.ts";
@@ -77,17 +76,16 @@ function PlaceTable({ stock, rows, onOpen, labelledBy }: Listed & { readonly lab
           {rows.map((row) => (
             <tr key={row.place.id}>
               <RowHead>
-                <TextButton
-                  compact
+                <RowOpener
                   id={rowId("place", row.place.id)}
                   className={INDENT[Math.min(row.depth, 3)]}
                   aria-label={copy.open(named(stock, row.place))}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(row.place.id);
                   }}
                 >
                   {named(stock, row.place)}
-                </TextButton>
+                </RowOpener>
               </RowHead>
               <td>{copy.kinds[row.place.kind]}</td>
               <td>{areaOf(row.place)}</td>

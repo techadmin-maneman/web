@@ -1,19 +1,16 @@
 // The counts by where each stands: to count, waiting for a sign-off, or done, a chip each, as Discount codes' views are.
 // Each row says its place, what it covers and the day it is due, and opens its count.
 
-import { VERBS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
-import { ACTIONS, RowActions, RowHead, Table } from "@maneman/ui/Table";
+import { RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { ToggleGroup } from "@maneman/ui/ToggleGroup";
-import type { RowOpener } from "@maneman/ui/useRowPanel";
+import type { RowOpener as Opener } from "@maneman/ui/useRowPanel";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -62,32 +59,26 @@ function State({ task }: { task: CountTask }) {
   return <Badge tone={STATE_TONES.count[task.state]}>{copy.states[task.state]}</Badge>;
 }
 
-function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowOpener }) {
+function CountTable({ view, opener }: { view: TableView<CountTask>; opener: Opener }) {
   return (
     <Table fixed>
       <thead>
         <tr>
           <SortHeads view={view} />
-          <th scope="col" className={styles.next}>
-            <VisuallyHidden>{copy.next}</VisuallyHidden>
-          </th>
         </tr>
       </thead>
       <tbody>
         {view.shown.map((task) => (
           <tr key={task.id}>
-            <RowHead>{task.place}</RowHead>
+            <RowHead>
+              <RowOpener aria-label={openWords(task)} {...opener(task.id)}>
+                {task.place}
+              </RowOpener>
+            </RowHead>
             <td>{keptWhole(whatOf(task))}</td>
             <td>{isOverdue(task) ? <Badge tone={STATE_TONES.due.overdue}>{dueWords(task)}</Badge> : dueWords(task)}</td>
             <td>
               <State task={task} />
-            </td>
-            <td className={ACTIONS}>
-              <RowActions>
-                <RowButton icon={VERBS.count} aria-label={openWords(task)} {...opener(task.id)}>
-                  {copy.act[task.state]}
-                </RowButton>
-              </RowActions>
             </td>
           </tr>
         ))}
@@ -96,7 +87,7 @@ function CountTable({ view, opener }: { view: TableView<CountTask>; opener: RowO
   );
 }
 
-function Listed({ chip, tasks, opener }: { chip: Chip; tasks: readonly CountTask[]; opener: RowOpener }) {
+function Listed({ chip, tasks, opener }: { chip: Chip; tasks: readonly CountTask[]; opener: Opener }) {
   const view = useTableView(tasks, COLUMNS, { search: (task) => `${task.place} ${whatOf(task)}` });
   const phone = useIsPhone();
   if (tasks.length === 0) return <EmptyState look="panel" line={copy.noneIn[chip]} />;
@@ -127,7 +118,7 @@ export function CountList(props: {
   readonly tasks: readonly CountTask[];
   readonly chip: Chip;
   readonly onChip: (chip: Chip) => void;
-  readonly opener: RowOpener;
+  readonly opener: Opener;
   /** The chips, which the keyboard goes back to where the row it left is under another. */
   readonly chips: RefObject<HTMLDivElement | null>;
 }) {

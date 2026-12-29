@@ -11,7 +11,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { classes } from "@maneman/ui/classes";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { ACTIONS, FIGURE, RowActions, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, FIGURE, RowActions, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -82,15 +82,14 @@ function CohortRow({ cohort, onOpen }: { readonly cohort: Cohort; readonly onOpe
     <tr>
       <RowHead>
         <span className={styles.flagged}>
-          <TextButton
-            compact
+          <RowOpener
             aria-label={copy.open(name)}
-            onClick={() => {
+            onOpen={() => {
               onOpen(cohort, { shown: "all", way: null });
             }}
           >
             {name}
-          </TextButton>
+          </RowOpener>
           {differs(cohort) && (
             <Badge tone={STATE_TONES.figures.differ}>{copy.differs(cohort.posthog_count, cohort.our_count)}</Badge>
           )}

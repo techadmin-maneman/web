@@ -25,10 +25,6 @@
   width: 20%;
 }
 
-.next {
-  width: 8%;
-}
-
 /* An item's scans straight under its name, without the rule a group of its own has. */
 .scans > div {
   margin-top: var(--sp-8);

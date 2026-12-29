@@ -9,9 +9,8 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Note } from "@maneman/ui/Note";
 import { RefusedPress } from "@maneman/ui/Refusal";
-import { ACTIONS, columnWidth, FIGURE, RowActions, RowHead, Table } from "@maneman/ui/Table";
+import { ACTIONS, columnWidth, FIGURE, RowActions, RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -157,8 +156,8 @@ function RequestedTable({ request }: { readonly request: Request }) {
             <RowHead>
               <WholeWords text={keptWhole(item.name)} />
             </RowHead>
-            <td>{inSkus(item.quantity, item)}</td>
-            <td>{inSkus(item.held, item)}</td>
+            <td className={FIGURE}>{inSkus(item.quantity, item)}</td>
+            <td className={FIGURE}>{inSkus(item.held, item)}</td>
             <td>{why ?? <NoValue />}</td>
             <td>{when}</td>
           </tr>
@@ -298,7 +297,7 @@ function NotReceivedTable(props: {
             <RowHead>
               <WholeWords text={keptWhole(nameOf(item))} />
             </RowHead>
-            <td>{amountOf(item)}</td>
+            <td className={FIGURE}>{amountOf(item)}</td>
             <td>{sentIn(item)}</td>
             <td>{sentOn(item)}</td>
             {buttons !== null && <td className={ACTIONS}>{buttons(item)}</td>}
@@ -407,9 +406,9 @@ export function TheirTools(props: {
             {view.shown.map((tool) => (
               <tr key={tool.id}>
                 <RowHead>
-                  <TextButton compact aria-label={open(tool).label} onClick={open(tool).onClick}>
+                  <RowOpener aria-label={open(tool).label} onOpen={open(tool).onClick}>
                     <WholeWords text={keptWhole(tool.name)} />
-                  </TextButton>
+                  </RowOpener>
                 </RowHead>
                 <td>{tool.label}</td>
                 <td>

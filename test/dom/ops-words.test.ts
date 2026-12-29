@@ -176,7 +176,7 @@ describe("the Words page", () => {
     expect(sent).toEqual([]);
     await press(EDITING.save);
     expect(sent).toEqual([{ key: REPLY.key, text: reworded }]);
-    expect(document.body.querySelector('[role="status"]')?.textContent).toContain(EDITING.saved);
+    expect(document.body.querySelector('[role="status"]:not(:empty)')?.textContent).toContain(EDITING.saved);
   });
 
   it("says why the words were refused", async () => {
@@ -246,7 +246,7 @@ describe("the Words page", () => {
     await press(copy.publish.openCount(1));
     expect(document.body.textContent).toContain(copy.publish.changed(1));
     await press(review.send);
-    expect(document.body.querySelector('[role="status"]')?.textContent).toBe(copy.publish.done);
+    expect(document.body.querySelector('[role="status"]:not(:empty)')?.textContent).toBe(copy.publish.done);
   });
 });
 

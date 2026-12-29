@@ -8,11 +8,11 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
 import { ProgressLine } from "@maneman/ui/Progress";
-import { CellDetail, FIGURE, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, FIGURE, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { rowPath } from "@maneman/ui/target";
-import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
-import type { RowOpener } from "@maneman/ui/useRowPanel";
+import { textLinkLook } from "@maneman/ui/TextLink";
+import type { RowOpener as Opener } from "@maneman/ui/useRowPanel";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { firstShown } from "@maneman/ui/words";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -181,7 +181,7 @@ const expectedOf = (order: Order): string =>
 
 const orderPath = (order: Order): string => rowPath("/purchasing", "order", order.id);
 
-function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOpener | null }) {
+function OrderRow({ row, opener }: { readonly row: Named; readonly opener: Opener | null }) {
   const { order, supplier, place } = row;
   const number = copy.number(order.number);
   const received = receivedGives(supplier === null);
@@ -193,9 +193,9 @@ function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOp
             {number}
           </OpsLink>
         ) : (
-          <TextButton compact aria-label={copy.open(number)} {...opener(order.id)}>
+          <RowOpener aria-label={copy.open(number)} {...opener(order.id)}>
             {number}
-          </TextButton>
+          </RowOpener>
         )}
         <CellDetail>{draftedOn(order)}</CellDetail>
         {supplier !== null && <CellDetail once={SUPPLIER}>{supplier}</CellDetail>}
@@ -240,7 +240,7 @@ const metaOf = ({ order, supplier, place }: Named): string =>
  */
 export function OrdersTable(props: {
   readonly orders: Orders;
-  readonly opener: RowOpener | null;
+  readonly opener: Opener | null;
   readonly labelledBy?: string;
   readonly show?: Show | null;
 }) {

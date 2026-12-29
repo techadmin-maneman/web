@@ -10,6 +10,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ownPatchList as own } from "../../apps/ops/src/content/own-patch-list.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { LIST_TOOLS } from "../../packages/ui/words.ts";
 
 const words = opsCopy.clients.list;
 
@@ -87,7 +88,7 @@ test("lists every client beneath the search, narrowed to a view and the header's
   await expect.poll(() => asked.at(-1)).toBe("?view=nothing_booked&city=Noida");
   expect(new URL(page.url()).search).toBe("?view=nothing_booked");
 
-  await list.getByRole("button", { name: words.next }).click();
+  await list.getByRole("button", { name: LIST_TOOLS.pages.next }).click();
   await expect.poll(() => asked.at(-1)).toBe("?view=nothing_booked&city=Noida&cursor=MQ");
   await expect(list.getByText("51–52 of 61")).toBeVisible();
 

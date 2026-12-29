@@ -7,6 +7,7 @@ import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { deleting } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { askedIn, tables } from "../../packages/ui/words.ts";
+import { spokenOn } from "./spoken.ts";
 
 // Discount codes (docs/decisions/0108-discount-codes.md), which no board draws. A row opens its code's record, where
 // it is switched off, or changed and deleted while no booking has used it
@@ -340,7 +341,7 @@ test.describe("the discount codes", () => {
       max_uses: 1,
       once_per_client: true,
     });
-    await expect(page.getByRole("status")).toHaveText("Created A2B3C4D5, E6F7G8H9.");
+    await expect(spokenOn(page)).toHaveText("Created A2B3C4D5, E6F7G8H9.");
   });
 
   test("says why the API refused a code, of the box it refused", async ({ page }) => {

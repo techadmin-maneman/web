@@ -138,7 +138,9 @@ describe("Clear", () => {
     await choose("2026-12-02");
     act(() => {
       (document.activeElement as HTMLElement | null)?.blur();
-      clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      clear()?.dispatchEvent(
+        Object.assign(new MouseEvent("click", { bubbles: true, detail: 1 }), { pointerType: "touch" }),
+      );
     });
     expect(clear()).toBeUndefined();
     expect(document.activeElement).toBe(document.body);

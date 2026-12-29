@@ -20,6 +20,7 @@ import { states } from "../../packages/ui/words.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { counts } from "../../apps/ops/src/content/counts.ts";
 import { allBut } from "./fixtures/whoami.ts";
+import { spokenOn } from "./spoken.ts";
 
 const copy = opsCopy.technicians;
 const SENIOR = "9a000000-0000-4000-8000-000000000001";
@@ -274,7 +275,7 @@ test("says what the kit is short of against what it holds now, and asks for a co
   const sent = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/count-tasks");
   await tape.getByRole("button", { name: copy.kit.askCount("Tape strips") }).click();
   expect((await sent).postDataJSON()).toEqual({ place_id: IMRAN, consumable_code: "tape_strips" });
-  await expect(page.getByRole("status")).toContainText(copy.kit.counting("Imran"));
+  await expect(spokenOn(page)).toContainText(copy.kit.counting("Imran"));
 });
 
 test("says in the page when a count is refused", async ({ page }) => {

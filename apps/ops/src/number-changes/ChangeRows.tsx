@@ -12,12 +12,12 @@ import {
   type GivesWay,
   RowActions,
   RowHead,
+  RowOpener,
   Table,
   TableScroll,
 } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { rowId } from "@maneman/ui/target";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -129,15 +129,14 @@ function ChangeRows({ changes, now, mayDecide, busy, onOpen, onConfirm }: RowsPr
           {changes.map((change) => (
             <tr key={change.id} id={rowId(ROW, change.id)} tabIndex={-1}>
               <RowHead>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.openLabel(change.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     onOpen(change.id, false);
                   }}
                 >
                   {change.name}
-                </TextButton>
+                </RowOpener>
                 <CellDetail once={ASKED} name={copy.columns[3]}>
                   {plainDay(indiaDate(change.requested_at))}
                 </CellDetail>

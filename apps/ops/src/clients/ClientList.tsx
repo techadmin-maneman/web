@@ -12,7 +12,7 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { columnWidth, RowHead, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
+import { columnWidth, FIGURE, RowHead, rowRule, type RuleTone, Table, TableScroll } from "@maneman/ui/Table";
 import { ListRow, ListRows, type EndTone } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -32,6 +32,7 @@ import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./client-list.module.css";
 import { ClientFilters } from "./ClientFilters.tsx";
@@ -186,7 +187,7 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
   if (query.hair_patch === "own") return <OwnPatchList clients={listed.clients} phone={phone} />;
   if (phone) return <PhoneRows listed={listed} needs={needs} />;
   return (
-    <div className={styles.listScroll}>
+    <TableScroll labelledBy="all-clients">
       <Table>
         <thead>
           <tr>
@@ -203,7 +204,7 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
             <th scope="col" className={columnWidth("state")}>
               {copy.needs}
             </th>
-            <th scope="col" className={styles.listPaid}>
+            <th scope="col" className={classes(FIGURE, styles.listPaid)}>
               {clients.glance.paid}
             </th>
           </tr>
@@ -234,13 +235,13 @@ function Rows({ listed, needs, query }: { listed: Listed; needs: Needs; query: C
                     </Badge>
                   )}
                 </td>
-                <td className={styles.listPaid}>{client.paid === 0 ? <NoValue /> : keptWhole(rupees(client.paid))}</td>
+                <td className={FIGURE}>{client.paid === 0 ? <NoValue /> : keptWhole(rupees(client.paid))}</td>
               </tr>
             );
           })}
         </tbody>
       </Table>
-    </div>
+    </TableScroll>
   );
 }
 

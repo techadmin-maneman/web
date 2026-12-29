@@ -8,10 +8,9 @@ import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Panel } from "@maneman/ui/Panel";
-import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
+import { FIGURE, RowHead, RowOpener, Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { skuName } from "@maneman/web-kit/figures";
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -65,9 +64,9 @@ function ConsumableRow({ consumable, onOpen }: { consumable: Consumable; onOpen:
   return (
     <tr>
       <RowHead meta={consumable.retired_from === null ? undefined : stateWords(consumable)}>
-        <TextButton compact aria-label={copy.open(consumable.name)} onClick={onOpen}>
+        <RowOpener aria-label={copy.open(consumable.name)} onOpen={onOpen}>
           <WholeWords text={nameOf(consumable)} />
-        </TextButton>
+        </RowOpener>
       </RowHead>
       {inSkus(consumable) && <td>{skuName(consumable)}</td>}
       <td className={FIGURE}>{consumable.sku_cost === 0 ? copy.noCost : rupees(consumable.sku_cost)}</td>

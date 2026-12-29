@@ -9,6 +9,7 @@ import { BarPlace } from "@maneman/ui/bar-place";
 import { UnderForm } from "@maneman/ui/form-bar";
 import { keepTheKeyboard } from "@maneman/ui/keyboard-kept";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { pressRows } from "@maneman/ui/row-press";
 import { refuseSecondTaps } from "@maneman/ui/second-tap";
 import { IconActions, UndoOut } from "@maneman/ui/icon-actions";
 import { useUndoOut } from "@maneman/ui/undo-out";
@@ -17,6 +18,7 @@ import "./styles/global.css";
 reportUncaughtErrors();
 keepTheKeyboard();
 refuseSecondTaps();
+pressRows(document.body);
 // A tap on a notification asks before it leaves a page with words in it (packages/web-kit/sw-open.ts).
 if ("serviceWorker" in navigator) answerTheWorker();
 // The theme chosen in this browser, before anything is drawn.

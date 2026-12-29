@@ -13,7 +13,7 @@ import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed } from "@maneman/ui/States";
 import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { classes } from "@maneman/ui/classes";
-import { CellDetail, columnWidth, type ColumnWidth, givesWay, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, type ColumnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -32,7 +32,6 @@ import { whoWords } from "../lib/who.ts";
 import { personPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import { FIND_AFTER_MS } from "./FindCode.tsx";
-import styles from "./discount-codes.module.css";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
 
@@ -74,7 +73,7 @@ function UseRow({ use }: { use: Use }) {
         <CellDetail once={VISIT}>{visit}</CellDetail>
       </th>
       <td className={givesWay(VISIT)}>{visit}</td>
-      <td className={styles.figure}>{discountOf(use) ?? copy.notPriced}</td>
+      <td className={FIGURE}>{discountOf(use) ?? copy.notPriced}</td>
       <td className={givesWay(BY)}>{appliedBy(use)}</td>
     </tr>
   );
@@ -95,7 +94,7 @@ function UsesTable({ uses }: { uses: readonly Use[] }) {
                 {head}
               </th>
             ))}
-            <th scope="col" className={classes(styles.figure, columnWidth("amount"))}>
+            <th scope="col" className={classes(FIGURE, columnWidth("amount"))}>
               {cols.discount}
             </th>
             <th scope="col" className={givesWay(BY)}>

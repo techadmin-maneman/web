@@ -121,6 +121,7 @@
     --drawer-width: var(--app-column);
     --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
+    --table-pad-y: var(--sp-8);
     /* A box to tick, and the keys either side of a count (./Stepper.tsx). */
     --check-box-size: var(--sp-24);
     --step-key: var(--btn-lg);

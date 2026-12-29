@@ -4,6 +4,7 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./fixtures.ts";
+import { spilling } from "./table-fits.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { usage as copy } from "../../apps/ops/src/content/usage.ts";
 
@@ -136,13 +137,7 @@ test("keeps every figure inside its column from a small tablet up", async ({ pag
   await technicians.getByRole("button", { name: "Imran Qureshi" }).click();
   for (const width of [620, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const spilt = await technicians
-      .locator("table")
-      .evaluate((table) =>
-        [...table.querySelectorAll<HTMLElement>("th, td")]
-          .filter((cell) => cell.offsetWidth > 0 && cell.scrollWidth > cell.clientWidth)
-          .map((cell) => cell.textContent),
-      );
+    const spilt = await spilling(technicians.locator("table"));
     expect(spilt, `at ${String(width)} px`).toEqual([]);
   }
 });

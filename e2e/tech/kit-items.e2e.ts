@@ -440,6 +440,30 @@ test.describe("the tools", () => {
   });
 });
 
+for (const language of ["en", "hi"] as const) {
+  test(`gives how an item stands room past its words on a small phone, in ${language}`, async ({ page }) => {
+    await page.addInitScript((chosen) => {
+      window.localStorage.setItem("mm-tech-language", chosen);
+    }, language);
+    const fake = await fakeTech(page);
+    fake.kit = { ...fake.kit, forecast: [{ ...GLUE, name: "Bonding adhesive", need: 900, have: 145, coming: 0 }] };
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto("/kit");
+    const standing = page.getByRole("table").getByRole("row").nth(1).getByRole("cell").last();
+    await expect(standing).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const room = await standing.evaluate((cell) => {
+      const words = document.createRange();
+      words.selectNodeContents(cell);
+      const { paddingLeft, paddingRight } = getComputedStyle(cell);
+      const inside = cell.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight);
+      return inside - words.getBoundingClientRect().width;
+    });
+    // The few px by which one machine draws its letters wider than another.
+    expect(room).toBeGreaterThanOrEqual(8);
+  });
+}
+
 const SIZES = [360, 390].flatMap((width) => [1, 1.3].map((zoom) => ({ width, zoom })));
 
 for (const language of ["en", "hi"] as const) {

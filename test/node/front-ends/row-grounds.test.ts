@@ -114,6 +114,8 @@ function composedIn(sheet: string): ReadonlyMap<string, ReadonlySet<string>> {
 
 /** What puts a part on the ground, by its selector: the name of the shared inks it needs, or any where it says none. */
 const inksFor = (selector: string): RegExp => {
+  // A table's row lights by its own press, wherever on it that falls (packages/ui/row-press.ts).
+  if (selector.includes("tr[data-opens]:active")) return /^presses$/;
   if (selector.includes(":has(")) return /^holds$/;
   if (selector.includes(":active")) return /^held$/;
   return selector.includes("[aria-expanded") ? /^opened$/ : /./;

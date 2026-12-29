@@ -43,14 +43,15 @@ export function Toolbar({
               variant="secondary"
               size="small"
               icon={VERBS.close}
-              onClick={({ detail: presses, currentTarget }) => {
-                // From the keyboard the focus goes to the row's first box, not the page's top; a finger's press moves
+              onClick={({ nativeEvent, currentTarget }) => {
+                // The focus goes to the row's search, or its first box, not the page's top; a finger's press moves
                 // nothing, as a phone's own keyboard would open.
-                if (presses === 0)
-                  currentTarget
-                    .closest("[role=search]")
-                    ?.querySelector<HTMLElement>("input, select, button[aria-expanded], button[aria-haspopup]")
-                    ?.focus();
+                const row = currentTarget.closest("[role=search]");
+                if ((nativeEvent as PointerEvent).pointerType !== "touch")
+                  (
+                    row?.querySelector<HTMLElement>("input[type=search]") ??
+                    row?.querySelector<HTMLElement>("input, select, button[aria-expanded], button[aria-haspopup]")
+                  )?.focus();
                 onClear();
               }}
             >

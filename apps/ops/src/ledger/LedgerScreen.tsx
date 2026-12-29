@@ -15,8 +15,9 @@ import { classes } from "@maneman/ui/classes";
 import {
   ACTIONS,
   CellDetail,
-  columnWidth,
   type ColumnWidth,
+  columnWidth,
+  FIGURE,
   givesWay,
   type GivesWay,
   RowHead,
@@ -244,7 +245,7 @@ function PaymentRow({ row, onOpen }: { row: Payment; onOpen: (row: Payment) => v
         <td
           key={copy.payments.columns[at + 1]}
           className={classes(
-            FIGURES.has(at + 1) && styles.figure,
+            FIGURES.has(at + 1) && FIGURE,
             at + 1 === CLIENT && styles.client,
             at + 1 === FOR && styles.for,
             givesWay(PAYMENTS_GIVE_WAY[at + 1]),
@@ -322,7 +323,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
                   <th
                     key={column}
                     scope="col"
-                    className={classes(at === 3 ? styles.figure : undefined, columnWidth(LINK_WIDTHS[at]))}
+                    className={classes(at === 3 ? FIGURE : undefined, columnWidth(LINK_WIDTHS[at]))}
                   >
                     {column}
                   </th>
@@ -335,7 +336,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
                   <RowHead>{plainDate(dayOf(link.created_at))}</RowHead>
                   <td>{link.reference ?? <NoValue />}</td>
                   <td>{link.person?.name ?? <NoValue />}</td>
-                  <td className={styles.figure}>{rupees(link.amount)}</td>
+                  <td className={FIGURE}>{rupees(link.amount)}</td>
                   <td>{linkState(link, now)}</td>
                 </tr>
               ))}
@@ -346,7 +347,7 @@ function Links({ links, whole }: { links: readonly Link[]; whole: boolean }) {
                   <RowHead>{copy.links.total}</RowHead>
                   <td />
                   <td />
-                  <td className={styles.figure}>{roundRupees(sumOf(links, (link) => link.amount))}</td>
+                  <td className={FIGURE}>{roundRupees(sumOf(links, (link) => link.amount))}</td>
                   <td />
                 </tr>
               </tfoot>

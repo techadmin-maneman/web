@@ -1,12 +1,9 @@
 // A long list read a page at a time from the API: what it is narrowed to, the pages before the one shown, and the two
 // buttons beneath it, with where it stands between them.
 
-import { VERBS } from "@maneman/brand/action-icons";
-import { Button } from "@maneman/ui/Button";
+import { TableEnd } from "@maneman/ui/TableTools";
 import { useState } from "react";
 import { clients } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
-import styles from "./list-pages.module.css";
 
 const copy = clients.list;
 
@@ -59,28 +56,26 @@ export function ListPages(props: {
   const { pages, nextCursor, shown } = props;
   if (!pages.later && nextCursor === null) return null;
   const { page } = pages;
-  const first = ((page ?? 1) - 1) * shown.perPage + 1;
+  const from = ((page ?? 1) - 1) * shown.perPage + 1;
+  const { total } = shown;
+  // Opened from its address, which page it is is not known.
+  const counted = total === undefined && page !== null ? copy.page(page) : undefined;
+  const words = page === null ? null : counted;
   return (
-    <div className={styles.pages}>
-      <Button icon={VERBS.previous} variant="secondary" size="small" disabled={!pages.later} onClick={pages.previous}>
-        {copy.previous}
-      </Button>
-      {page !== null && (
-        <span className={typeLook("body", styles.page)}>
-          {shown.total === undefined ? copy.page(page) : copy.range(first, first + shown.rows - 1, shown.total)}
-        </span>
-      )}
-      <Button
-        icon={VERBS.next}
-        variant="secondary"
-        size="small"
-        disabled={nextCursor === null}
-        onClick={() => {
-          if (nextCursor !== null) pages.next(nextCursor);
-        }}
-      >
-        {copy.next}
-      </Button>
-    </div>
+    <TableEnd
+      foot={{
+        from,
+        to: from + shown.rows - 1,
+        total,
+        words,
+        onPrevious: pages.later ? pages.previous : undefined,
+        onNext:
+          nextCursor === null
+            ? undefined
+            : () => {
+                pages.next(nextCursor);
+              },
+      }}
+    />
   );
 }

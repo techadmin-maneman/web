@@ -3,19 +3,18 @@
 // answer closes it and writes `grievance.resolve` to the audit log (ADR 0031); it messages nobody, since ops answer the
 // client on the number shown.
 
+import { Note } from "@maneman/ui/Note";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { CaseHead, caseNameLook } from "@maneman/ui/CaseHead";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { Drawer } from "@maneman/ui/Drawer";
 import { EmptyState } from "@maneman/ui/EmptyState";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Panel } from "@maneman/ui/Panel";
 import { classes } from "@maneman/ui/classes";
-import { CellDetail, columnWidth, givesWay, RowHead, Table, TableScroll } from "@maneman/ui/Table";
+import { CellDetail, columnWidth, givesWay, RowHead, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMissing } from "@maneman/ui/useMissing";
@@ -144,15 +143,14 @@ function ConcernRows(props: { items: readonly Grievance[]; now: Date; onOpen: (i
           {props.items.map((each) => (
             <tr key={each.id} id={rowId(ROW, each.id)} tabIndex={-1}>
               <RowHead>
-                <TextButton
-                  compact
+                <RowOpener
                   aria-label={copy.openLabel(each.name)}
-                  onClick={() => {
+                  onOpen={() => {
                     props.onOpen(each.id);
                   }}
                 >
                   {each.name}
-                </TextButton>
+                </RowOpener>
                 <CellDetail once={RAISED} name={raised}>
                   {plainDay(indiaDate(each.raised_at))}
                 </CellDetail>
@@ -219,11 +217,7 @@ export function GrievancesScreen() {
           <TableEnd view={view} />
         </>
       )}
-      {loaded.value.more && (
-        <InlineMessage tone="note" className={styles.first}>
-          {firstShown(loaded.value.grievances.length)}
-        </InlineMessage>
-      )}
+      {loaded.value.more && <Note>{firstShown(loaded.value.grievances.length)}</Note>}
       {said !== null && <Toast key={said.count}>{said.words}</Toast>}
       {opened !== null && (
         <Drawer title={opened.name} onClose={close}>
