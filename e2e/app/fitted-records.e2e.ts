@@ -189,6 +189,22 @@ test.describe("under a finger", () => {
   });
 });
 
+test("a before and after that did not load says so on each side, clear of the divider", async ({ page }) => {
+  const client = fittedClient();
+  await page.route("**/api/photos/file/**", (route) => route.abort());
+  await logIn(page, client.mobile);
+  await tab(page, "Photos").click();
+  const compare = page.getByRole("region", { name: appCopy.photos.compare });
+  const said = compare.getByText(appCopy.photos.largeFailed);
+  await expect(said).toHaveCount(2);
+  const stage = await compare.getByRole("slider").locator("..").boundingBox();
+  const sides = await said.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as DOMRect));
+  if (stage === null) throw new Error("the compare has no stage");
+  const middle = stage.x + stage.width / 2;
+  expect(sides.filter(({ left }) => left >= middle - 1)).toHaveLength(1);
+  expect(sides.filter(({ right }) => right <= middle + 1)).toHaveLength(1);
+});
+
 test("a photograph whose link has run out is shown again through a fresh one", async ({ page }) => {
   const client = fittedClient();
   let refused = 0;

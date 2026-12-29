@@ -34,12 +34,13 @@
   }
 
   /* Where a side did not come its words keep to its own half, so the divider in the middle never cuts them. */
-  .stage > .before [data-lost] {
-    right: 50%;
+  .stage [data-lost] {
+    left: 50%;
   }
 
-  .stage > :not(.before) [data-lost] {
-    left: 50%;
+  .stage .before [data-lost] {
+    right: 50%;
+    left: 0;
   }
 
   .divider {
