@@ -165,7 +165,16 @@ export const visits: readonly Sample[] = [
     over(() => board("library-board-over"), -3),
     reached(() => board("library-board-reached"), -3),
   ]),
-  ...shown("VisitBlock", [...touched(() => blocks("board")), ["In a week", () => blocks("week")]]),
+  ...shown("VisitBlock", [
+    ...touched(() => blocks("board")),
+    ...named("First fit", [
+      reached(
+        () => blocks("board"),
+        KINDS.findIndex(({ key }) => key === "fit"),
+      ),
+    ]),
+    ["In a week", () => blocks("week")],
+  ]),
   ...shown("Legend", [
     [STATES.rest, () => <Legend label={PICTURES.legend} items={KINDS} />],
     ["In their looks", () => <Legend filled label={PICTURES.legend} items={KINDS} />],
