@@ -71,6 +71,7 @@
   --chart-line: var(--console-dark-blue);
   --visit-consultation-edge: var(--console-dark-blue);
   --visit-consultation-ground: var(--console-dark-blue-wash);
+  --visit-state-ground: var(--ui-raised);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -139,5 +140,6 @@
     --chart-line: var(--console-dark-blue);
     --visit-consultation-edge: var(--console-dark-blue);
     --visit-consultation-ground: var(--console-dark-blue-wash);
+    --visit-state-ground: var(--ui-raised);
   }
 }

@@ -161,6 +161,8 @@
     --visit-service-ground: var(--ui-box-off);
     --visit-replacement-edge: var(--ui-accent);
     --visit-replacement-ground: var(--ui-shade);
+    /* Over the wash of a state's badge on a kind's fill: a dark theme lays the card's own ground there. */
+    --visit-state-ground: transparent;
     --badge-height: calc(var(--sp-24) + var(--sp-2)); /* a state's badge (./Badge.tsx) */
     --radio-size: var(--sp-16);
     /* A screen's words from the phone's edge, where a part reaches the edge itself, as the action bar does

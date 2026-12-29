@@ -29,7 +29,8 @@ describe("a visit's block", () => {
       label: "Vikram S., 12:00 pm, Late",
       state: state("Late"),
     });
-    expect(markup).toMatch(/^<button [^>]*>.*Vikram S\..*Late.*12:00 pm · Service visit.*<\/button>$/);
+    expect(markup).toMatch(/^<button [^>]*>.*Vikram S\..*Late.*12:00 pm.*Service visit.*<\/button>$/);
+    expect(markup.replace(/<[^>]+>/g, "")).toContain("12:00 pm · Service visit");
     expect(markup.match(/<(button|a)\b/g)).toHaveLength(1);
     expect(markup).toContain('data-appointment="a1"');
     expect(markup).toContain('aria-label="Vikram S., 12:00 pm, Late"');

@@ -176,6 +176,33 @@
     color: var(--ui-text-muted);
   }
 
+  :is(.consultation, .replacement, .fit) .pill {
+    background-image: linear-gradient(var(--visit-state-ground) 0 0);
+  }
+
+  /* Each part keeps a dot's room before it, and what stands in that room at a line's start is cut off. */
+  .dotted {
+    --local-dot: 0.76em;
+
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: calc(var(--local-dot) * -1);
+    clip-path: inset(calc(var(--sp-2) * -1) calc(var(--sp-4) * -1) calc(var(--sp-2) * -1) var(--local-dot));
+  }
+
+  .dotted > span {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-left: var(--local-dot);
+  }
+
+  .dot {
+    display: inline-block;
+    width: var(--local-dot);
+    margin-left: calc(var(--local-dot) * -1);
+    text-align: center;
+  }
+
   /* A state wider than its block wraps in its pill; its letters take no edge of the fill. */
   .block .pill {
     align-self: flex-start;

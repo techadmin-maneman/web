@@ -10,7 +10,7 @@ import { Legend, LegendMark } from "../Legend.tsx";
 import { VisitBlock, type VisitKind, type VisitLook } from "../VisitBlock.tsx";
 import styles from "./library-page.module.css";
 import { PICTURES } from "./page-words.ts";
-import { nothing, over, reached, shown, type Sample } from "./sample.tsx";
+import { nothing, over, reached, shown, touched, type Sample } from "./sample.tsx";
 import { DAYS, LONG_LINE, PEOPLE, STATES } from "./words.ts";
 
 const KINDS = (Object.keys(PICTURES.kindNames) as VisitKind[]).map((kind) => ({
@@ -165,12 +165,7 @@ export const visits: readonly Sample[] = [
     over(() => board("library-board-over"), -3),
     reached(() => board("library-board-reached"), -3),
   ]),
-  ...shown("VisitBlock", [
-    [STATES.rest, () => blocks("board")],
-    ["In a week", () => blocks("week")],
-    over(() => blocks("board")),
-    reached(() => blocks("board")),
-  ]),
+  ...shown("VisitBlock", [...touched(() => blocks("board")), ["In a week", () => blocks("week")]]),
   ...shown("Legend", [
     [STATES.rest, () => <Legend label={PICTURES.legend} items={KINDS} />],
     ["In their looks", () => <Legend filled label={PICTURES.legend} items={KINDS} />],

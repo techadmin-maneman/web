@@ -91,7 +91,12 @@ const PAIRS = [
     ["--ui-text", ground] as const,
     ["--ui-text-muted", ground] as const,
     ["--status-warning", ground] as const,
+    ["--status-error", ground] as const,
   ]),
+  // Its state's badge, which a dark theme lays on the card's own ground.
+  ...["--status-error", "--status-attention", "--status-done", "--status-note"].map(
+    (words) => [words, "--ui-raised"] as const,
+  ),
   // A chosen day, and a time's name beside its slot (packages/ui/date-strip.module.css, time-choice.module.css).
   ["--pick-on-text", "--pick-on"] as const,
   ["--pick-on-muted", "--pick-on"] as const,

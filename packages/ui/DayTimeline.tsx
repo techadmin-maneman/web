@@ -7,8 +7,9 @@
 //
 //   <DayTimeline label="Thursday's visits" labelledBy="day-title" steps={steps} rows={rows} />
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "./classes.ts";
+import { Hatch, type Stretch } from "./Hatch.tsx";
 import { TableScroll } from "./Table.tsx";
 import { typeLook } from "./type.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -60,11 +61,6 @@ interface Step {
 /** A stretch with nothing drawn over it, which the hours' lines run through. */
 const isOpen = ({ look }: TimelineCell) => look === "idle" || look === "free" || look === "chosen";
 
-interface Stretch {
-  readonly from: number;
-  readonly to: number;
-}
-
 /** The drives along a row, in steps from the day's first: each up to its visit, and never over the visit before. */
 function drivesOf(cells: readonly TimelineCell[]): Stretch[] {
   let at = 0;
@@ -109,19 +105,6 @@ function placed(cells: readonly TimelineCell[], steps: readonly Step[], now: num
         : null,
     };
   });
-}
-
-/** A drive, hatched, from one percent across its box to another: before its visit, and whole in the key to it. */
-export function Hatch({ className, from, to }: Stretch & { readonly className: string | undefined }) {
-  const hatch = useId();
-  return (
-    <svg className={className} data-line="drive" aria-hidden="true" focusable="false">
-      <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="3" height="6" />
-      </pattern>
-      <rect x={`${String(from)}%`} width={`${String(to - from)}%`} height="100%" fill={`url(#${hatch})`} />
-    </svg>
-  );
 }
 
 /** Lines down a cell, each `at` percent across it, in the way of no tap: the hours', or the minute it is now. */

@@ -53,6 +53,20 @@ function NarrowState({ words, tone }: VisitState) {
   return <span className={classes(styles.stateWords, styles[tone])}>{words}</span>;
 }
 
+/** A line's words, "9:00 am · Demo": the dot goes where the second part falls beneath the first. */
+function Dotted({ line }: { readonly line: string }) {
+  return (
+    <span className={styles.dotted}>
+      {line.split(/\s·\s/).map((part, at) => (
+        <span key={part}>
+          {at > 0 && <span className={styles.dot}> · </span>}
+          {part}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 interface Props {
   readonly look: VisitLook;
   readonly size: VisitSize;
@@ -94,7 +108,7 @@ export function VisitBlock(props: Props) {
       </span>
       {lines.map((line, at) => (
         <span key={at} className={styles.line}>
-          {line}
+          {typeof line === "string" && line.includes("·") ? <Dotted line={line} /> : line}
         </span>
       ))}
       {size !== "board" && pill}

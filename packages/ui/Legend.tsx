@@ -4,7 +4,7 @@
 //   <Legend label="Key" items={[{ key: "service", look: "service", name: "Service visit" }]} />
 
 import type { ReactNode } from "react";
-import { Hatch } from "./DayTimeline.tsx";
+import { Hatch } from "./Hatch.tsx";
 import { typeLook } from "./type.ts";
 import { visitLook, type VisitLook } from "./VisitBlock.tsx";
 import styles from "./legend.module.css";

@@ -50,8 +50,9 @@ const MAY: readonly { readonly file: string; readonly line: string; readonly why
   { file: "apps/ops/src/content/flows.ts", line: "zoom:", why: "how far a drawing is zoomed" },
   { file: "packages/ui/BarChart.tsx", line: "--local-share", why: "a style, not words" },
   { file: "packages/ui/Compare.tsx", line: "setProperty(", why: "a style, not words" },
-  { file: "packages/ui/DayTimeline.tsx", line: "<rect x=", why: "a place in a drawing, not words" },
+  { file: "packages/ui/Hatch.tsx", line: "<rect x=", why: "a place in a drawing, not words" },
   { file: "packages/ui/DayTimeline.tsx", line: "const x =", why: "a place in a drawing, not words" },
+  { file: "packages/ui/DayTimeline.tsx", line: "setProperty(", why: "a style, not words" },
   { file: "packages/ui/Progress.tsx", line: "--local-at", why: "a style, not words" },
   { file: "site/src/pages/try.astro", line: "setProperty(", why: "a style, not words" },
 ];
