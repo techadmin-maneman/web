@@ -25,7 +25,7 @@ export const saidNoToVisitsSql = (person: string): string =>
     ELSE ${askedNotSql(person)} OR ${stopStandsSql(person)} END)`;
 
 /** That the person has something with us: a visit that stands or was done, a booking, or a hair patch being made. */
-const hasTheirOwnSql = (person: string): string => `(EXISTS (SELECT 1 FROM appointments own
+export const hasTheirOwnSql = (person: string): string => `(EXISTS (SELECT 1 FROM appointments own
     WHERE own.person_id = ${person} AND own.deleted_at IS NULL AND ${statusNotIn("own.status", VISIT_CALLED_OFF)})
   OR EXISTS (SELECT 1 FROM slot_holds own
     WHERE own.person_id = ${person} AND own.confirmed_at IS NOT NULL AND own.state <> 'released')

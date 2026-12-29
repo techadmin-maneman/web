@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
-import { aConsent, aPerson } from "../fixtures/index.ts";
+import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
 import { ORIGIN, OLD, servedPincode, auditActions } from "./client-profile-fixtures.ts";
 
@@ -280,11 +280,24 @@ describe("news of launches, for someone who waits for a city", () => {
     expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
   });
 
-  it("reads as off to whoever never agreed to hear from us, and to one already told", async () => {
+  it("reads as on, with no date, to one never asked who will hear, and as off once they are told", async () => {
+    expect(await launches()).toMatchObject({ app: { granted: false, since: null } });
     await sayCity();
-    expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
+    expect(await launches()).toMatchObject({ app: { granted: true, since: null }, console: { state: "not_given" } });
     await agreed("contact");
     await env.DB.prepare("UPDATE waitlist_entries SET alerted_at = ?1").bind(NOW.toISOString()).run();
     expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
   });
+});
+
+it("shows messages about visits as on, with no date, to a client never asked who has one, and one tap stops them", async () => {
+  const { id = "" } = await aPerson({ name: "Dev Nair" });
+  cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: id, deviceLabel: null, now: NOW })}`;
+  const visits = async () =>
+    ((await profile()).consents as { purpose: string }[]).find(({ purpose }) => purpose === "whatsapp_visits");
+  expect(await visits()).toMatchObject({ granted: false, since: null });
+  await aVisit({ person_id: id, status: "scheduled" });
+  expect(await visits()).toMatchObject({ granted: true, since: null });
+  expect((await send(client, "PATCH", "/api/consents/whatsapp_visits", { granted: false })).status).toBe(200);
+  expect(await visits()).toMatchObject({ granted: false, since: NOW.toISOString() });
 });

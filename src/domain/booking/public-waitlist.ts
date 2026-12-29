@@ -30,7 +30,8 @@ export interface WaitlistRequest {
   readonly mobile: string;
   readonly pincode: string;
   readonly lossExtent: LossExtent | null;
-  readonly launchAlert: boolean;
+  /** The launch box, from a page that has one; null where joining is itself the yes to that launch, which the entry keeps. */
+  readonly launchAlert: boolean | null;
   readonly turnstileToken: string;
   readonly attribution: LeadAttribution;
   readonly invite: AnyInvite | null;
@@ -82,7 +83,7 @@ function launchAlertTicked(
   request: WaitlistRequest,
   who: { readonly personId: string; readonly knownId: string | null; readonly ipHash: string | null },
 ): D1PreparedStatement[] {
-  if (!request.launchAlert) return [];
+  if (request.launchAlert !== true) return [];
   const consent = recordConsent(db, {
     person: { id: who.personId },
     purpose: "whatsapp_launches",
@@ -97,7 +98,7 @@ function launchAlertTicked(
 }
 
 /**
- * Takes the number for a pincode we do not serve yet, with the launch alert if it was asked for. A number we know is
+ * Takes the number for a pincode we do not serve yet, to be told of its launch. A number we know is
  * answered as a new number is, whatever its invite came to.
  */
 export async function joinTheWaitlist(
@@ -145,7 +146,7 @@ export async function joinTheWaitlist(
         personId,
         clientCodeOf(invite),
         at,
-        request.launchAlert ? 1 : 0,
+        request.launchAlert === false ? 0 : 1,
         city,
       ),
     // Waiting by a pincode there now, they wait for its city no more.

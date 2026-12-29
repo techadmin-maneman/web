@@ -4,7 +4,7 @@
 import { askedNotSql, stoppedOnCallSql } from "../../lib/asked-not.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import type { MessageConsent } from "../../policy/consents.ts";
-import { launchConsentAtSql } from "../booking/city-waitlist.ts";
+import { hearsOfALaunchSql } from "../booking/city-waitlist.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 import { saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 import { heldByCallSql } from "./calls-that-hold.ts";
@@ -26,7 +26,7 @@ interface AskedAtClaim {
 function agreesSql(consent: MessageConsent | null, person: string): string {
   if (consent === null) return "1";
   if (consent === "whatsapp_visits") return `NOT ${saidNoToVisitsSql(person)} AND NOT ${stoppedOnCallSql(person)}`;
-  if (consent === "launches_if_asked") return `${launchConsentAtSql(person)} IS NOT NULL`;
+  if (consent === "launches_if_asked") return hearsOfALaunchSql(person);
   const purposes = consent === "contact_and_launches" ? (["contact", "whatsapp_launches"] as const) : [consent];
   return purposes.map((purpose) => `COALESCE(${latestConsentSql(person, purpose)}, 0) = 1`).join(" AND ");
 }

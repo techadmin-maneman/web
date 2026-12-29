@@ -1,7 +1,8 @@
 // The client's profile: the address a visit goes to, and where the five consents
 // they switch in the app stand. Consents are written in src/domain/privacy/consents.ts.
 
-import { waitsAgreedAt } from "../booking/city-waitlist.ts";
+import { waitsAgreedAt, waitsForALaunch } from "../booking/city-waitlist.ts";
+import { hearsOfTheirOwn } from "../privacy/own-visit-messages.ts";
 import { takesBackSql } from "./consent-taken-back.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { CONSENT_PURPOSES, type ConsentPurpose, type ConsentSource } from "../../policy/consents.ts";
@@ -326,9 +327,22 @@ export async function standingConsentsOf(db: D1Database, personId: string): Prom
   );
 }
 
+/**
+ * What the app's switches show: a WhatsApp one is on, with no date, for whoever is messaged without having answered it
+ * (docs/decisions/0478-told-of-their-own-visit.md), so that one tap stops it.
+ */
 export async function consentsOf(db: D1Database, personId: string): Promise<ConsentState[]> {
-  const records = await standingConsentsOf(db, personId);
-  return records.map(({ purpose, granted, since }) => ({ purpose, granted, since }));
+  const [records, whatsapp_visits, whatsapp_launches] = await Promise.all([
+    standingConsentsOf(db, personId),
+    hearsOfTheirOwn(db, personId),
+    waitsForALaunch(db, personId),
+  ]);
+  const unasked: Partial<Record<ConsentPurpose, boolean>> = { whatsapp_visits, whatsapp_launches };
+  return records.map(({ purpose, granted, since }) => ({
+    purpose,
+    granted: since === null ? granted || unasked[purpose] === true : granted,
+    since,
+  }));
 }
 
 /** "+91 98xxx x4417", as the design shows a number. */

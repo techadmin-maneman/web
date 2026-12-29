@@ -1,18 +1,47 @@
 // Waiting for a city, with no pincode (docs/decisions/0424-a-city-with-no-pincode.md): who does, as the city staff set
-// for them says, and who of them has agreed to hear that we have launched there.
+// for them says; and who hears of a launch, by their city or by the pincode they joined with
+// (docs/decisions/0478-told-of-their-own-visit.md).
 
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { ELSEWHERE } from "../../policy/leads.ts";
 import { leadSql } from "../clients/leads.ts";
 import { waitlistCitySql, withinReach } from "../clients/places.ts";
+import { numberProvedSql } from "../clients/number-checked.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
+import { hasTheirOwnSql, saidNoToVisitsSql } from "../privacy/own-visit-messages.ts";
 
 const givenAt = (person: string, purpose: "contact" | "whatsapp_visits" | "whatsapp_launches"): string =>
   `(SELECT given.created_at FROM consents given WHERE given.person_id = ${person} AND given.purpose = '${purpose}'
     ORDER BY given.created_at DESC, given.rowid DESC LIMIT 1)`;
 
 /**
- * When the person whose ID `person` is agreed to what lets us tell them of a launch, as SQL; null where nothing does.
+ * That the person whose ID `person` is hears of a launch in the city staff set for them, as SQL: once, unless they said no
+ * to news of launches, to messages about their visits or to being contacted. A number only typed on the waitlist's form,
+ * its launch box left empty and nobody having shown it theirs, hears nothing.
+ */
+export const hearsOfCityLaunchSql = (person: string): string =>
+  `(CASE ${latestConsentSql(person, "whatsapp_launches")} WHEN 1 THEN 1 WHEN 0 THEN 0
+    ELSE NOT ${saidNoToVisitsSql(person)} AND NOT ${askedNotSql(person)} AND (${hasTheirOwnSql(person)}
+      OR NOT EXISTS (SELECT 1 FROM waitlist_entries unticked
+                     WHERE unticked.person_id = ${person} AND unticked.pincode IS NOT NULL AND unticked.launch_alert = 0)
+      OR EXISTS (SELECT 1 FROM people shown WHERE shown.id = ${person} AND ${numberProvedSql("shown")})) END)`;
+
+/**
+ * That the person of `row`, a waitlist entry by pincode, hears of its launch, as SQL: joining was the yes, which the entry
+ * keeps, unless they said no to news of launches or to being contacted.
+ */
+export const hearsByTheirEntrySql = (row: string): string =>
+  `(${row}.launch_alert = 1 AND CASE ${latestConsentSql(`${row}.person_id`, "whatsapp_launches")} WHEN 1 THEN 1 WHEN 0 THEN 0
+    ELSE NOT ${askedNotSql(`${row}.person_id`)} END)`;
+
+/** That the person hears of a launch, by their city or by an entry of theirs, as SQL. */
+export const hearsOfALaunchSql = (person: string): string => `(${hearsOfCityLaunchSql(person)}
+  OR EXISTS (SELECT 1 FROM waitlist_entries joined
+    WHERE joined.person_id = ${person} AND joined.pincode IS NOT NULL AND ${hearsByTheirEntrySql("joined")}))`;
+
+/**
+ * When the person whose ID `person` is agreed to what lets us tell them of a launch, as SQL; null where nothing does: the
+ * date their record keeps, and not whether they are told.
  * Their latest word on news of launches decides. Where they never gave one, it is their yes to being contacted or to
  * WhatsApp about their visits, unless they left the launch box empty on the waitlist's form, turned our WhatsApp off or
  * asked us not to contact them.
@@ -43,20 +72,32 @@ export const toldOfItsCitySql = (row: string): string =>
 
 /**
  * Whether `row`, a place by city with no pincode, still waits: nobody has told them of a launch there, and its city is
- * not served yet, or they have agreed to hear of the next pincode in it. The one rule, for a person's page, the list,
+ * not served yet, or they are to hear of the next pincode in it. The one rule, for a person's page, the list,
  * its names and what a launch counts.
  */
 export const stillWaitsSql = (row: string): string =>
-  `(${row}.alerted_at IS NULL AND NOT ${toldOfItsCitySql(row)} AND (${launchConsentAtSql(`${row}.person_id`)} IS NOT NULL
+  `(${row}.alerted_at IS NULL AND NOT ${toldOfItsCitySql(row)} AND (${hearsOfCityLaunchSql(`${row}.person_id`)}
     OR NOT EXISTS (SELECT 1 FROM cities gone_to WHERE gone_to.name = ${row}.city AND gone_to.served = 1
                    AND gone_to.active = 1)))`;
 
 /** Whether the person would be told of a launch now. */
 export const hearsOfLaunches = async (db: D1Database, personId: string): Promise<boolean> =>
   (await db
-    .prepare(`SELECT ${launchConsentAtSql("?1")} AS at`)
+    .prepare(`SELECT 1 WHERE ${hearsOfALaunchSql("?1")}`)
     .bind(personId)
-    .first<string | null>("at")) !== null;
+    .first()) !== null;
+
+/** Whether news of a launch is still to come to them: a place of theirs not told yet, or a message not sent yet. */
+export const waitsForALaunch = async (db: D1Database, personId: string): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 WHERE EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = ?1 AND w.alerted_at IS NULL
+           AND iif(w.pincode IS NULL, ${hearsOfCityLaunchSql("?1")}, ${hearsByTheirEntrySql("w")}))
+         OR (${hearsOfALaunchSql("?1")} AND EXISTS (SELECT 1 FROM outbound_messages m
+           WHERE m.person_id = ?1 AND m.kind = 'launch_alert' AND m.state = 'queued'))`,
+    )
+    .bind(personId)
+    .first()) !== null;
 
 /**
  * When the person agreed to what would tell them of a launch in the city they wait for, or lets a message of one leave
@@ -142,7 +183,7 @@ export async function peopleWaitingIn(db: D1Database, city: string, reach: strin
   const { results } = await db
     .prepare(
       `SELECT p.id, p.name, p.mobile_e164, ${leadSql("p")} AS is_lead, w.created_at AS added_at,
-         ${launchConsentAtSql("p.id")} IS NOT NULL AS hears
+         ${hearsOfCityLaunchSql("p.id")} AS hears
        FROM waitlist_entries w JOIN people p ON p.id = w.person_id
        WHERE w.pincode IS NULL AND w.city = ?1 AND ${stillWaitsSql("w")} AND p.erased_at IS NULL
          AND ${withinReach("waitlist_entry", "w", "?2")}

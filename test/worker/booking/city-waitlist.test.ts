@@ -180,7 +180,7 @@ describe("the city staff set for someone", () => {
     const serve = (served: boolean) =>
       request(ops, "/api/cities/Noida", { method: "PATCH", headers, body: JSON.stringify({ ...NOIDA, served }) });
     expect((await serve(false)).status).toBe(200);
-    expect(await listed()).toMatchObject([{ pincode: null, place: "Noida", waiting: 2, alerts: 1 }]);
+    expect(await listed()).toMatchObject([{ pincode: null, place: "Noida", waiting: 2, alerts: 2 }]);
     // Switched off again, each still has the one place.
     expect((await serve(false)).status).toBe(200);
     expect(await entriesOf(asha)).toHaveLength(1);
@@ -319,8 +319,8 @@ describe("a launch, to those who gave only its city", () => {
     });
   });
 
-  it("leaves nobody waiting in a city it made live who has not agreed to hear, until they do", async () => {
-    const [asha, kiran] = [await lead("Asha Rao"), await lead("Kiran Shah", null)];
+  it("leaves nobody waiting in a city it made live who said no to hearing of it, until they agree", async () => {
+    const [asha, kiran] = [await lead("Asha Rao"), await lead("Kiran Shah", { ...LAUNCHES, granted: 0 })];
     for (const id of [asha, kiran]) await setCity(id, "Mumbai");
     expect(await (await launch("400050")).json()).toMatchObject({ in_city: 2, alerts: 1 });
     // Their page, the list, its names and the next launch all say the same of them.
@@ -340,6 +340,7 @@ describe("a launch, to those who gave only its city", () => {
   it("keeps the place of one who agrees, in joining another pincode's list, once the city is live", async () => {
     const mobile = "9876500001";
     const { id = "" } = await aPerson({ name: "Kiran Shah", contactable: 0, mobile_e164: `+91${mobile}` });
+    await aConsent(id, { ...VISITS, granted: 0 });
     await setCity(id, "Mumbai");
     expect(await (await launch("400050")).json()).toMatchObject({ in_city: 1, alerts: 0 });
     const form = { ...VISITOR, mobile, pincode: "560038", contact_consent: true, launch_alert: true };
@@ -347,6 +348,27 @@ describe("a launch, to those who gave only its city", () => {
     expect(await entriesOf(id)).toMatchObject([{ city: "Mumbai", alerted_at: null }, { pincode: "560038" }]);
     expect(await (await launch("400026")).json()).toMatchObject({ in_city: 1, alerts: 1 });
     expect(await told(id)).toEqual(["400026"]);
+  });
+
+  it.each([
+    ["is told of that launch", null, 1],
+    ["is not, once they said no to news of launches", LAUNCHES, 0],
+    ["is told still where they said no to messages about visits alone", VISITS, 1],
+  ] as const)("somebody who joins by its pincode, on the page with no launch box, %s", async (_, no, alerts) => {
+    const mobile = "9876500002";
+    const form = { ...VISITOR, mobile, pincode: "400050", contact_consent: true };
+    expect((await request(site(), "/api/waitlist", siteForm(form), { CRM_QUEUE: fakeQueue() })).status).toBe(201);
+    const { id, agreed } = (await env.DB.prepare(
+      `SELECT p.id, (SELECT group_concat(c.purpose) FROM consents c WHERE c.person_id = p.id) AS agreed
+       FROM people p WHERE p.mobile_e164 = ?1`,
+    )
+      .bind(`+91${mobile}`)
+      .first<{ id: string; agreed: string }>()) ?? { id: "", agreed: "" };
+    // Their yes is to that launch alone: offers, reviews and nudges go by the consent to launches, which none wrote.
+    expect(agreed).toBe("contact");
+    if (no !== null) await aConsent(id, { ...no, granted: 0 });
+    expect(await (await launch("400050")).json()).toMatchObject({ alerts });
+    expect(await told(id)).toHaveLength(alerts);
   });
 
   it("tells them once of several launched together from Served", async () => {
@@ -369,7 +391,7 @@ describe("a launch, to those who gave only its city", () => {
     ["agreed to be contacted on the site", [CONTACT], true],
     ["agreed to WhatsApp about their visits", [VISITS], true],
     ["agreed to news of launches", [LAUNCHES], true],
-    ["never agreed", [], false],
+    ["were never asked", [], true],
     ["turned launch messages off", [CONTACT, { ...LAUNCHES, granted: 0 }], false],
     ["turned our WhatsApp off", [CONTACT, { ...VISITS, granted: 0 }], false],
   ] as const)("where they %s", async (_, consents, hears) => {
@@ -410,9 +432,10 @@ describe("a launch, to those who gave only its city", () => {
       // Past the consent, the alert stops at a pincode nobody has launched.
       return ["skip" in launched && launched.skip.startsWith("no consent"), "template" in joined && joined.template];
     };
-    expect(await goes([])).toEqual([true, false]);
+    expect(await goes([])).toEqual([false, false]);
+    expect(await goes([CONTACT, { ...LAUNCHES, granted: 0 }])).toEqual([true, "waitlist_listed_v1"]);
     expect(await goes([LAUNCHES])).toEqual([false, false]);
-    expect(await goes([CONTACT])).toEqual([false, "waitlist_listed_v1"]);
+    expect(await goes([CONTACT])).toEqual([false, "waitlist_listed_alert_v1"]);
     expect(await goes([VISITS])).toEqual([false, false]);
     expect(await goes([CONTACT, LAUNCHES])).toEqual([false, "waitlist_listed_alert_v1"]);
     expect(["launch_alert_v1", "waitlist_listed_v1", "waitlist_listed_alert_v1"].map(consentOfMessage)).toEqual([

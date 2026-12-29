@@ -193,7 +193,9 @@ const WaitlistRequestSchema = z
   .object({
     ...Person,
     contact_consent: z.literal(true).openapi({ description: '"You may contact me about this request." Required.' }),
-    launch_alert: z.boolean().openapi({ description: '"Tell me when you launch in my area." Optional.' }),
+    launch_alert: z.boolean().optional().openapi({
+      description: "The launch box, from a page that has one. Left out, joining is itself the yes to that launch.",
+    }),
   })
   .strict();
 
@@ -405,7 +407,7 @@ export function registerConsultations(app: App): void {
       mobile: body.mobile,
       pincode: body.pincode,
       lossExtent: body.loss_extent ?? null,
-      launchAlert: body.launch_alert,
+      launchAlert: body.launch_alert ?? null,
       turnstileToken: body.turnstile_token,
       attribution: body.attribution ?? {},
       invite: await rememberedInvite(c, body),
