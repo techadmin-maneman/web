@@ -9,6 +9,7 @@ import {
   EMPTY,
   isReady,
   requestOf,
+  unreadLimits,
 } from "../../../../../apps/ops/src/discount-codes/discount-draft.ts";
 
 const copy = settings.discountCodes;
@@ -48,6 +49,22 @@ describe("a discount code being made", () => {
       once_per_client: true,
     });
     expect(checkLines(draft, requestOf(draft))[0]).toBe(copy.manyGenerated(25));
+  });
+
+  it.each([
+    [{ cap: "5oo" }, ["cap"]],
+    [{ cap: "1,000" }, ["cap"]],
+    [{ cap: "-5" }, ["cap"]],
+    [{ maxUses: "2.5" }, ["max_uses"]],
+    [{ cap: "e", maxUses: "e" }, ["cap", "max_uses"]],
+    [{ cap: "499.50", maxUses: " 20 " }, []],
+    [{ cap: "", maxUses: "" }, []],
+    [{ kind: "amount" as const, cap: "e" }, []],
+    [{ how: "generated" as const, count: "25", maxUses: "e" }, []],
+  ])("holds back a limit that is no figure, which would be sent as none: %j", (typed, unread) => {
+    const draft = { ...EMPTY, code: "DIWALI10", value: "10", covers: ["service" as const], ...typed };
+    expect(unreadLimits(draft)).toEqual(unread);
+    expect(isReady(draft)).toBe(unread.length === 0);
   });
 
   it("is ready only with a code that can be one, a value, and something it covers", () => {
