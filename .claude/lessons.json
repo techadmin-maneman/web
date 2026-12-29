@@ -10145,6 +10145,19 @@
    "added": "2026-12-29",
    "ref": "test/worker/booking/city-waitlist.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M841",
+   "class": "security",
+   "triggers": [
+    "person"
+   ],
+   "check": "automated",
+   "text": "a rule that reads a field kept for another purpose: list every writer that clears the field, and test the rule after each; what the rule needs to stand is kept apart",
+   "source": "#1232 round 2 (security, logic)",
+   "added": "2026-12-29",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
   }
  ]
 }
