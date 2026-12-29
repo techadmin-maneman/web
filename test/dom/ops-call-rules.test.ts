@@ -33,7 +33,7 @@ let root: Root;
 /** What the API holds, what it was sent, and what becomes of the next change. */
 let held: Rules;
 let sent: { rule: string; value: string; was: string | null }[];
-let next: "kept" | "lost_but_kept" | "lost" | "our_number" | "superseded";
+let next: "kept" | "lost_but_kept" | "lost" | "our_number" | "superseded" | "not_permitted";
 
 const refused = (code: string, status: number, fields?: string[]) =>
   Response.json({ error: { code, request_id: "r-1", ...(fields && { fields }) } }, { status });
@@ -45,6 +45,10 @@ function patched(url: string, body: string): Promise<Response> {
   const now = next;
   next = "kept";
   if (now === "our_number") return Promise.resolve(refused("invalid_request", 400, ["value.our_number"]));
+  if (now === "not_permitted") {
+    held = { ...held, mine: false };
+    return Promise.resolve(refused("not_permitted", 403));
+  }
   if (now === "superseded") {
     held = { ...held, rules: { ...held.rules, [rule]: OTHER } };
     return Promise.resolve(refused("superseded", 409));
@@ -186,6 +190,16 @@ describe("the rules for the calls made to us", () => {
     await give(copy.names.care_number, "98100 00084");
     expect(sent.at(-1)).toEqual({ rule: "care_number", value: "+919810000084", was: OTHER });
     expect(held.rules.care_number).toBe("+919810000084");
+  });
+
+  it("are only to be looked at once the change is refused as somebody else's to make", async () => {
+    await open();
+    next = "not_permitted";
+    await give(copy.names.care_number, "98100 00084");
+    expect(page.textContent).toContain("+91 98100 00081");
+    expect(changes()).toHaveLength(0);
+    expect(document.body.textContent).toContain(copy.errors.not_permitted);
+    expect(held.rules.care_number).toBe(CARE);
   });
 
   it("are looked at again where no answer came: kept, or not known to be", async () => {

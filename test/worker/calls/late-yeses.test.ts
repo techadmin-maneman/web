@@ -14,7 +14,7 @@ import { savedAddress } from "../helpers.ts";
 import { asksWith, FRIDAY, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
 import { heldAt } from "./slow-database.ts";
-import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
+import { aCallTo, MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
 const [FRIDAY_AT, SATURDAY_AT] = ["2026-10-09T06:00:00.000Z", "2026-10-10T06:00:00.000Z"];
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
@@ -161,6 +161,14 @@ describe("keeping it", () => {
     await run("DELETE FROM calls_to_us");
     expect(await keeps(env.DB)).toEqual([]);
     expect(await rows()).toEqual([]);
+  });
+
+  it("keeps one said on a call we placed ourselves", async () => {
+    await run("DELETE FROM calls_to_us");
+    await aCallTo(PERSON, { state: "placed" }, NOW);
+    await run("UPDATE calls SET id = 'c'");
+    expect(await keeps(env.DB)).toEqual([]);
+    expect(await rows()).toHaveLength(1);
   });
 
   it("brings back none taken out while the work went on", async () => {
