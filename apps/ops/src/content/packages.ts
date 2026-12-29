@@ -150,6 +150,8 @@ export const packagesCopy = {
       not_found: "Already withdrawn. Here’s the latest.",
       valid_from: "This price is in force now, so it can’t be withdrawn.",
     },
+    /** An Undo that finds another price there, or none. */
+    changed: "That price has changed.",
     /** A price and the GST in it, which may break before the GST. */
     gstOf: inclGst,
   },

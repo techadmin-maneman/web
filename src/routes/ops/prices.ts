@@ -37,6 +37,9 @@ const PriceFields = {
   valid_from: z.iso.date(),
 };
 
+/** The figures a price still to come must hold to be taken back: another's, set since, stays. */
+const Holds = z.object({ amount: PriceFields.amount, gst_percent: PriceFields.gst_percent }).strict();
+
 const bookAnswer = {
   description: "The book as it now stands",
   ...json(z.object({ prices: z.array(PriceRowSchema) }).strict()),
@@ -77,7 +80,19 @@ const setPriceRoute = opsRoute({
     body: { required: true, ...json(z.object(PriceFields).strict().openapi("PriceChange")) },
   },
   responses: {
-    200: bookAnswer,
+    200: {
+      description: "The book as it now stands, and what was written over",
+      ...json(
+        z
+          .object({
+            prices: z.array(PriceRowSchema),
+            replaced: z
+              .union([Holds, z.null()])
+              .openapi({ description: "That very day's price before; null for none." }),
+          })
+          .strict(),
+      ),
+    },
     400: errorResponse(
       "invalid_request: fields names what was refused, valid_from when it is before today, or before tomorrow " +
         "where a price applies today; tier where no service " +
@@ -98,6 +113,9 @@ const correctPriceRoute = opsRoute({
           .object({
             ...PriceFields,
             was_valid_from: z.iso.date().openapi({ description: "The day the price still to come applies from." }),
+            was_holds: Holds.optional().openapi({
+              description: "Corrected only while it holds these; else not_found.",
+            }),
           })
           .strict()
           .openapi("PriceCorrection"),
@@ -123,7 +141,12 @@ const withdrawPriceRoute = opsRoute({
       required: true,
       ...json(
         z
-          .object({ item: PriceItemSchema, tier: z.string().regex(PRICE_TIER), valid_from: z.iso.date() })
+          .object({
+            item: PriceItemSchema,
+            tier: z.string().regex(PRICE_TIER),
+            valid_from: z.iso.date(),
+            holds: Holds.optional().openapi({ description: "Taken back only while it holds these; else not_found." }),
+          })
           .strict()
           .openapi("PriceWithdrawal"),
       ),
@@ -159,20 +182,20 @@ export function registerOpsPrices(app: App): void {
       c.var.log.warn("price_refused", { item: price.item, field: refusal.field });
       return c.json(priceRefused(c.var.requestId, refusal), 400);
     }
-    await setPrice(c.env.DB, { price, actor: actorOf(c), requestId: c.var.requestId, now });
-    return c.json({ prices: await priceBook(c.env.DB, today) }, 200);
+    const replaced = await setPrice(c.env.DB, { price, actor: actorOf(c), requestId: c.var.requestId, now });
+    return c.json({ prices: await priceBook(c.env.DB, today), replaced }, 200);
   });
 
   app.openapi(correctPriceRoute, async (c) => {
     const now = c.var.deps.now();
     const today = indiaDate(now);
-    const { was_valid_from: wasValidFrom, ...price } = c.req.valid("json");
+    const { was_valid_from: wasValidFrom, was_holds: holds, ...price } = c.req.valid("json");
     const refusal = await priceRefusal(c.env.DB, price, today);
     if (refusal !== null) {
       c.var.log.warn("price_refused", { item: price.item, field: refusal.field });
       return c.json(priceRefused(c.var.requestId, refusal), 400);
     }
-    const was = { item: price.item, tier: price.tier, valid_from: wasValidFrom };
+    const was = { item: price.item, tier: price.tier, valid_from: wasValidFrom, holds };
     const result = await correctPrice(c.env.DB, { was, price, actor: actorOf(c), requestId: c.var.requestId, now });
     if (result === "not_found") return refuse(c, "not_found");
     if (result === "not_to_come") {

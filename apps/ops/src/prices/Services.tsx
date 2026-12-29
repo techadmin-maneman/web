@@ -3,8 +3,7 @@
 // late fees. Every value changes where it reads (docs/decisions/0212-editing-in-place.md). A first fit, any other service
 // visit and a replacement are a package's, set in Settings · Packages (docs/decisions/0211-packages.md).
 
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { ValueRow } from "@maneman/ui/ValueRow";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";

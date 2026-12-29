@@ -10,7 +10,7 @@ import { putBack } from "../api.ts";
 import { kit, me, today } from "../content.ts";
 
 const messages = () =>
-  import("./said-parts.ts").then(({ messagesWith }) => messagesWith(putBack, () => me.incentives.failed));
+  import("./said-parts.ts").then(({ messagesWith }) => messagesWith(putBack, undefined, () => me.incentives.failed));
 const Messages = lazyScreen(messages);
 
 const hasSaid = (): boolean => saidNow() !== null;

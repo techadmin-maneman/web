@@ -42,6 +42,7 @@ export function ClientPackage(props: {
           await props.onChanged();
           return null;
         }}
+        rereads
       />
     </Panel>
   );

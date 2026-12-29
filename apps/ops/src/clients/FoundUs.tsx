@@ -7,8 +7,7 @@ import { Button } from "@maneman/ui/Button";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { ValueRow } from "@maneman/ui/ValueRow";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
@@ -130,6 +129,7 @@ function Rows(props: {
           save={(chosen) => save(chosen, chosen === "other" ? found.heard_from_other : null)}
           // An answer is changed, never taken back.
           undo={found.heard_from === null ? false : undefined}
+          rereads
         />
         {found.heard_from === "other" && (
           <ValueRow
@@ -139,6 +139,7 @@ function Rows(props: {
             mayChange={mayTell}
             value={found.heard_from_other ?? ""}
             undo={found.heard_from_other === null ? false : undefined}
+            rereads
             save={(typed) =>
               typed.trim() === "" ? Promise.resolve(copy.errors.heard_from_other) : save("other", typed.trim())
             }

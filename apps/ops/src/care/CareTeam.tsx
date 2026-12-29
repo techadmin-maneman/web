@@ -18,6 +18,7 @@ import { SAID } from "@maneman/ui/words";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useWrite } from "../lib/write.ts";
 import { clockOf } from "@maneman/web-kit/dates";
+import { quantity } from "@maneman/web-kit/figures";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useCallback, useContext, useState } from "react";
@@ -75,9 +76,10 @@ function DaysOff({
         await onSaved();
         return null;
       }}
+      rereads
     >
       {(control, picked, pick) => (
-        <span className={styles.days} id={control.id}>
+        <span {...control} className={styles.days} role="group" aria-label={copy.columns.daysOff}>
           {copy.weekdays.map((name, day) => (
             <Checkbox
               key={name}
@@ -273,8 +275,9 @@ function MemberRecord(props: {
             await reread();
             return null;
           }}
+          rereads
         />
-        <Fact term={copy.columns.clients} details={member.clients} />
+        <Fact term={copy.columns.clients} details={quantity(member.clients)} />
         <DaysOff member={member} mayChange={mayChange} onSaved={reread} />
         <Fact
           term={copy.columns.leave}

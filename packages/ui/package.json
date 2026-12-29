@@ -103,7 +103,6 @@
     "./PickList": "./PickList.tsx",
     "./Missing": "./Missing.tsx",
     "./StarRating": "./StarRating.tsx",
-    "./SettingsLayout": "./SettingsLayout.tsx",
     "./Sheet": "./Sheet.tsx",
     "./sheetHistory": "./sheetHistory.ts",
     "./page-address": "./page-address.ts",

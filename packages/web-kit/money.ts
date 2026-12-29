@@ -31,7 +31,7 @@ export const roundRupees = (paise: number): string => rupees(toRupee(paise));
 export const roundRupeesChange = (paise: number): string => rupeesChange(toRupee(paise));
 
 /** "499.50", as a form takes rupees, → 49950: the paise the API counts in, to the nearest paisa. */
-export const paiseFromRupees = (typed: string): number => Math.round(Number(typed) * 100);
+export const paiseFromRupees = (typed: string): number => Math.round(Number(typed.replaceAll(",", "")) * 100);
 
 /** An exchange rate as typed in rupees to one unit of a currency, "0.56" or "83.25", in micro-rupees. */
 export const microRupeesFromRupees = (typed: string): number => Math.round(Number(typed) * 1_000_000);

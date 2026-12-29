@@ -105,7 +105,10 @@ test("keeps the roster's rows alike at a desk and its words to their columns on 
 });
 
 test("gives a new technician the grade chosen, once they are added", async ({ page }) => {
-  await openWith(page, { [ADD]: json(TECHNICIAN_ADDED, 201), [gradeOf(TECHNICIAN_ADDED.id)]: json(PAY) });
+  await openWith(page, {
+    [ADD]: json(TECHNICIAN_ADDED, 201),
+    [gradeOf(TECHNICIAN_ADDED.id)]: json({ ...PAY, replaced: { was: null, on_day: false } }),
+  });
   const form = await addNaveen(page);
   await form.getByRole("combobox", { name: words.optional }).selectOption({ label: "Senior" });
   expect(await axeViolations(page)).toEqual([]);
@@ -145,7 +148,11 @@ test("says where the grades did not load, and reads them again on Try again", as
 
 test("changes a technician's grade on their details", async ({ page }) => {
   await openWith(page, {
-    [gradeOf(IMRAN)]: json({ ...PAY, technicians: [{ ...PAY.technicians[0], grade_id: SENIOR }] }),
+    [gradeOf(IMRAN)]: json({
+      ...PAY,
+      technicians: [{ ...PAY.technicians[0], grade_id: SENIOR }],
+      replaced: { was: null, on_day: false },
+    }),
   });
   await pageOf(page, "Imran Qureshi");
   await page.getByRole("button", { name: opsCopy.technicians.head.edit }).click();

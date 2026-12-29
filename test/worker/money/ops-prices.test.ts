@@ -12,7 +12,7 @@ import { aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { lateFeeOn, priceOf } from "../../../src/domain/money/price-book.ts";
+import { correctPrice, lateFeeOn, priceOf, withdrawPrice } from "../../../src/domain/money/price-book.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { POST, auditFor } from "../ops/ops-settings-fixtures.ts";
 
@@ -243,7 +243,9 @@ describe("withdrawing a price still to come", () => {
     gst_percent: 18,
     valid_from: "2026-10-01",
   };
-  const withdraw = (row: { item: string; tier: string; valid_from: string }) => post("/api/prices/withdraw", row);
+  const DAY = { item: OCTOBER.item, tier: OCTOBER.tier, valid_from: OCTOBER.valid_from };
+  const HELD = { amount: OCTOBER.amount, gst_percent: OCTOBER.gst_percent };
+  const withdraw = (row: typeof DAY & { holds?: typeof HELD }) => post("/api/prices/withdraw", row);
   const serviceRows = async () =>
     (
       await (await request(ops, "/api/prices")).json<{ prices: { item: string; tier: string; valid_from: string }[] }>()
@@ -285,4 +287,68 @@ describe("withdrawing a price still to come", () => {
   it("answers not_found for a row the book does not hold", async () => {
     expect((await withdraw({ item: "service", tier: "standard", valid_from: "2026-12-01" })).status).toBe(404);
   });
+
+  it("answers the price of that very day a new one wrote over, somebody else's or its own, and none where it had none", async () => {
+    const replacedBy = async (amount: number) =>
+      (await (await post("/api/prices", { ...OCTOBER, amount })).json<{ replaced: unknown }>()).replaced;
+    expect(await replacedBy(250_000)).toBeNull();
+    expect(await replacedBy(260_000)).toEqual(HELD);
+    expect(await replacedBy(260_000)).toEqual({ ...HELD, amount: 260_000 });
+  });
+
+  it.each([
+    ["withdrawn", () => withdraw({ ...DAY, holds: HELD })],
+    [
+      "corrected",
+      () =>
+        post("/api/prices/correct", { ...OCTOBER, amount: 240_000, was_valid_from: DAY.valid_from, was_holds: HELD }),
+    ],
+  ])("is %s only while it holds what was asked, or another's price set since would go", async (_name, act) => {
+    const october = async () =>
+      (await (await request(ops, "/api/prices")).json<{ prices: (typeof OCTOBER)[] }>()).prices.find(
+        (price) => price.item === "service" && price.tier === "standard" && price.valid_from === DAY.valid_from,
+      )?.amount;
+    await post("/api/prices", { ...OCTOBER, amount: 270_000 });
+    expect((await act()).status).toBe(404);
+    expect(await october()).toBe(270_000);
+    await post("/api/prices", { ...OCTOBER, gst_percent: 5 });
+    expect((await act()).status).toBe(404);
+    await post("/api/prices", OCTOBER);
+    expect((await act()).status).toBe(200);
+    expect(await october()).not.toBe(250_000);
+  });
+
+  it.each([
+    ["withdrawn", withdrawPrice],
+    ["corrected", correctPrice],
+  ] as const)(
+    "is not %s where another's price lands between the look and the write, and nothing is logged",
+    async (_name, act) => {
+      const theirs = () => post("/api/prices", { ...OCTOBER, amount: 270_000 });
+      const db = {
+        prepare: (sql: string) => env.DB.prepare(sql),
+        batch: async (writes: D1PreparedStatement[]) => {
+          await theirs();
+          return env.DB.batch(writes);
+        },
+      } as unknown as D1Database;
+      await post("/api/prices", OCTOBER);
+      const row = { ...DAY, holds: HELD };
+      const price = { ...OCTOBER, amount: 240_000 };
+      const actor = { kind: "staff", id: "ops@maneman.test" } as never;
+      const logged = async () =>
+        (await env.DB.prepare("SELECT count(*) AS n FROM audit_log WHERE action LIKE 'price.%'").first<{ n: number }>())
+          ?.n;
+      const before = (await logged()) ?? 0;
+      const now = { actor, requestId: "r", now: new Date("2026-09-16T06:30:00.000Z") };
+      expect(await act(db, { ...now, row, was: row, price } as never)).toBe("not_found");
+      expect(await logged()).toBe(before + 1);
+      const held = await env.DB.prepare(
+        "SELECT amount_paise FROM price_book WHERE item = 'service' AND valid_from = ?1",
+      )
+        .bind(DAY.valid_from)
+        .all<{ amount_paise: number }>();
+      expect(held.results).toEqual([{ amount_paise: 270_000 }]);
+    },
+  );
 });

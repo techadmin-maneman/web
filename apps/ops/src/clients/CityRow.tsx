@@ -82,6 +82,7 @@ export function CityRow(props: {
       }}
       // Their place on a waitlist would come back at its end.
       undo={false}
+      tall
     >
       {(control, draft, setDraft) => (
         <Suspense

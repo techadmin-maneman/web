@@ -8,6 +8,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { type DiscountCode } from "../api.ts";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Fact } from "@maneman/ui/DescriptionList";
+import { DrawerStep } from "@maneman/ui/DrawerStep";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -30,18 +31,9 @@ export function CodeRecord(props: {
   const { code, reads } = props;
   const access = useAccess();
   const [changing, setChanging] = useState(false);
-  if (changing) {
-    return (
-      <ChangeCodeForm
-        code={code}
-        today={props.today}
-        onChanged={() => void props.onDone(copy.changed)}
-        onClose={() => {
-          setChanging(false);
-        }}
-      />
-    );
-  }
+  const shut = () => {
+    setChanging(false);
+  };
   const rows: readonly (readonly [string, ReactNode])[] = [
     [columns.discount, reads.discount],
     [columns.covers, reads.covers],
@@ -95,6 +87,16 @@ export function CodeRecord(props: {
           />
         )}
       </div>
+      {changing && (
+        <DrawerStep title={copy.changeTitle(code.code)} onBack={shut}>
+          <ChangeCodeForm
+            code={code}
+            today={props.today}
+            onChanged={() => void props.onDone(copy.changed)}
+            onClose={shut}
+          />
+        </DrawerStep>
+      )}
     </>
   );
 }

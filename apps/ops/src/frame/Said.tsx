@@ -3,8 +3,8 @@
 
 import { Messages } from "@maneman/ui/Messages";
 import { oneUndo } from "@maneman/ui/one-undo";
-import { putBack } from "../api.ts";
+import { putBack, saveFresh } from "../api.ts";
 
-const undoes = oneUndo(putBack);
+const undoes = oneUndo(putBack, saveFresh);
 
 export const Said = () => <Messages undoes={undoes} />;

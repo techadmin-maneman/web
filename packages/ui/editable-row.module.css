@@ -30,8 +30,8 @@
     margin-top: 0;
   }
 
-  /* One that stands alone, its unit in it, is as wide as the step. */
-  .boxes > :only-child:has(> span > input) {
+  /* One that stands alone, its unit in it or its name over it, is as wide as the step. */
+  .boxes > :only-child:has(> span > input, > div > select) {
     width: 100%;
   }
 

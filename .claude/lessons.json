@@ -9608,6 +9608,80 @@
   },
   {
    "id": "M802",
+   "class": "form",
+   "triggers": [
+    "form",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a rupee box a comma cannot be typed in: an amount's box is a text box with a decimal keypad, never type=number, which drops \"2,300\" as it is typed though the save would take it",
+   "source": "73e, found by its pictures",
+   "added": "2026-12-28",
+   "ref": "test/dom/ops-undo.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M803",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a value kept to tell whether a page is out of date is what the page showed as Save was pressed, never what the box opened with: a read between the two (after a lost answer) parts them",
+   "source": "73e, found by its random run before review",
+   "added": "2026-12-28",
+   "ref": "test/dom/ui-row-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M804",
+   "class": "async",
+   "triggers": [
+    "async",
+    "form",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a step that saves more than one thing is judged by what it opened with and what it has sent, never by the page read since: after a lost or half refused save that page may show the step's own write",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "test/dom/ops-own-figures-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M805",
+   "class": "ui",
+   "triggers": [
+    "style",
+    "form",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a style that finds a control by its element (fieldset, input) misses the same control drawn as another (span role=group, select): mark by role or attribute, and measure each kind of control a shared part takes",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M806",
+   "class": "concurrency",
+   "triggers": [
+    "data",
+    "api",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a row read in one call and written or deleted in a later one by its key alone takes away what landed between: the write itself carries what was read, and its test lands a colleague's write between the two",
+   "source": "#1219 round 1",
+   "added": "2026-12-28",
+   "ref": "test/worker/money/ops-prices.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M807",
    "class": "logic",
    "triggers": [
     "form",
@@ -9621,7 +9695,7 @@
    "automate": "test"
   },
   {
-   "id": "M803",
+   "id": "M808",
    "class": "logic",
    "triggers": [
     "data",
@@ -9635,7 +9709,7 @@
    "automate": "test"
   },
   {
-   "id": "M804",
+   "id": "M809",
    "class": "logic",
    "triggers": [
     "form",
@@ -9649,7 +9723,7 @@
    "automate": "test"
   },
   {
-   "id": "M805",
+   "id": "M810",
    "class": "logic",
    "triggers": [
     "form",
@@ -9663,7 +9737,7 @@
    "automate": "test"
   },
   {
-   "id": "M806",
+   "id": "M811",
    "class": "security",
    "triggers": [
     "person",
@@ -9677,7 +9751,7 @@
    "automate": "test"
   },
   {
-   "id": "M807",
+   "id": "M812",
    "class": "logic",
    "triggers": [
     "data"

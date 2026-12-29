@@ -97,6 +97,13 @@ const PaySchema = z
   .openapi("TechnicianPay");
 
 const ok = { description: "The pay as it now stands", ...json(PaySchema) };
+/** The pay, and what a dated figure wrote over: in force on its day, `on_day` where it was set from that very day. */
+const okAfter = <T extends z.ZodType>(was: T) => ({
+  description: "The pay as it now stands, and what was written over",
+  ...json(
+    PaySchema.extend({ replaced: z.object({ was: z.union([was, z.null()]), on_day: z.boolean() }).strict() }).strict(),
+  ),
+});
 const GradeName = z.object({ name: z.string().trim().regex(GRADE_NAME) }).strict();
 const GradeId = z.object({ id: z.uuid() });
 
@@ -209,7 +216,7 @@ const setRateRoute = opsRoute({
     },
   },
   responses: {
-    200: ok,
+    200: okAfter(z.number().int()),
     400: errorResponse("invalid_request: fields names from when it is before today, and city when it is not ours"),
     403: errorResponse("not_permitted: every city's rate, and Finance does not reach every city for the caller"),
     404: errorResponse("not_found: no such grade, or a city outside the caller's"),
@@ -239,7 +246,7 @@ const gradeOfRoute = opsRoute({
     },
   },
   responses: {
-    200: ok,
+    200: okAfter(z.uuid()),
     400: errorResponse("invalid_request: a start before today"),
     404: errorResponse("not_found: no such technician in the caller's cities, or no such grade"),
   },
@@ -318,7 +325,7 @@ export function registerOpsTechnicianPay(app: App): void {
       }
       if (!reachesCity(reach, body.city)) return refuse(c, "not_found");
     }
-    const set = await setRate(c.env.DB, {
+    const replaced = await setRate(c.env.DB, {
       ...change(c),
       gradeId: body.grade_id,
       city: body.city,
@@ -326,8 +333,8 @@ export function registerOpsTechnicianPay(app: App): void {
       amount: body.amount,
       from: body.from,
     });
-    if (set === "not_found") return refuse(c, "not_found");
-    return c.json(await list(c), 200);
+    if (replaced === "not_found") return refuse(c, "not_found");
+    return c.json({ ...(await list(c)), replaced }, 200);
   });
 
   app.openapi(gradeOfRoute, async (c) => {
@@ -337,14 +344,14 @@ export function registerOpsTechnicianPay(app: App): void {
     const from = body.from ?? today;
     if (from < today) return refuse(c, "invalid_request", ["from"]);
     if (!(await withinRouteReach(c, "technician", id))) return refuse(c, "not_found");
-    const set = await setTechnicianGrade(c.env.DB, {
+    const replaced = await setTechnicianGrade(c.env.DB, {
       ...change(c),
       technicianId: id,
       gradeId: body.grade_id,
       from,
       today,
     });
-    if (set === "not_found") return refuse(c, "not_found");
-    return c.json(await list(c), 200);
+    if (replaced === "not_found") return refuse(c, "not_found");
+    return c.json({ ...(await list(c)), replaced }, 200);
   });
 }

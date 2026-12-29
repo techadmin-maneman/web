@@ -136,6 +136,7 @@ describe("Undo", () => {
     }
     const undoes = oneUndo(
       (undo) => undo(),
+      undefined,
       () => "Not read.",
     );
     await act(async () => {

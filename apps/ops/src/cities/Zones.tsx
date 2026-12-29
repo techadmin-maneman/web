@@ -83,6 +83,7 @@ function ZoneRecord(props: {
           mayChange={mayChange}
           save={(typed) => rename(zone, typed.trim())}
           undo={(typed) => () => rename(typed.trim(), zone)}
+          rereads
         />
       </div>
       {mayChange && (

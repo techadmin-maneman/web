@@ -48,6 +48,7 @@ export function TrainingRow({
       value={trainingWords(endsOn)}
       start={() => endsOn ?? ""}
       save={(typed) => save(typed === "" ? null : typed)}
+      rereads
     >
       {(control, typed, type) => (
         // The row's name says Training; over the box, which day it asks for, as a price's boxes say theirs.

@@ -11,13 +11,13 @@ import { EditableRow } from "../../packages/ui/EditableRow.tsx";
 import { writeSent } from "../../packages/ui/hold-open.ts";
 import { UndoOut } from "../../packages/ui/icon-actions.ts";
 import { Messages } from "../../packages/ui/Messages.tsx";
-import { oneUndo } from "../../packages/ui/one-undo.ts";
+import { oneUndo, sayKept } from "../../packages/ui/one-undo.ts";
 import { questionPlaced, undoBegun, useUndoOut, workBegun } from "../../packages/ui/undo-out.ts";
-import { say, saidNow } from "../../packages/ui/say.ts";
+import { hearSaid, say, saidNow } from "../../packages/ui/say.ts";
 import { Switch } from "../../packages/ui/Switch.tsx";
 import { dataChanged, readNow, useLiveLoad, useLoad, type Answered } from "../../packages/ui/useLoad.ts";
 import { useModal } from "../../packages/ui/useModal.ts";
-import { EDITING, states, tables } from "../../packages/ui/words.ts";
+import { EDITING, states, tables, TOO_LATE } from "../../packages/ui/words.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -279,6 +279,73 @@ describe("Saved offers an Undo", () => {
     );
     await save();
     expect([saidNow()?.words, saidNow()?.undo]).toEqual([EDITING.saved, undefined]);
+  });
+});
+
+describe("an Undo is offered for a minute at most", () => {
+  const MINUTE = 60_000;
+  const back = vi.fn(undo);
+  const isOffered = () => saidNow()?.undo !== undefined;
+  const pass = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+  const hidePage = () => {
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    hidden.mockRestore();
+  };
+  const keep = () => {
+    act(() => {
+      sayKept("Reach")(back);
+    });
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    back.mockClear();
+    hearSaid();
+  });
+
+  // Nothing draws the message here, so nothing else takes it down: as one pointed at stays.
+  it("and goes by itself after it, but not while it is on its way", () => {
+    keep();
+    pass(MINUTE - 1);
+    expect(isOffered()).toBe(true);
+    pass(1);
+    expect(saidNow()).toBeNull();
+    keep();
+    const end = undoBegun();
+    pass(MINUTE);
+    expect(isOffered()).toBe(true);
+    end();
+  });
+
+  it("and goes as the page is hidden, but not while it is on its way, nor a Saved that has none", () => {
+    draw();
+    keep();
+    const end = undoBegun();
+    hidePage();
+    expect(isOffered()).toBe(true);
+    end();
+    hidePage();
+    expect(saidNow()).toBeNull();
+    act(() => {
+      sayKept("Reach")(null);
+    });
+    hidePage();
+    expect(saidNow()?.words).toBe(EDITING.saved);
+  });
+
+  it("so one pressed after a computer's sleep sends nothing, and says why by the row's name", async () => {
+    keep();
+    const said = saidNow();
+    if (said === null) throw new Error("nothing said");
+    vi.setSystemTime(Date.now() + MINUTE + 1);
+    await act(() => undoes.puts(said));
+    expect([back.mock.calls.length, saidNow()?.words, saidNow()?.tone]).toEqual([0, `Reach: ${TOO_LATE}`, "failed"]);
   });
 });
 

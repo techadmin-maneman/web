@@ -5,8 +5,7 @@
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { Fact } from "@maneman/ui/DescriptionList";
-import { SettingPairs } from "@maneman/ui/SettingsLayout";
-import { ValueRow } from "@maneman/ui/ValueRow";
+import { SettingPairs, ValueRow } from "@maneman/ui/ValueRow";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -76,6 +75,7 @@ function Rows(props: {
         save={(chosen) => save(chosen, lead.lost_objection)}
         // Lost takes the follow-up away, and "Not lost" the day to try again: neither comes back.
         undo={false}
+        rereads
       />
       {lead.lost_reason !== null && (
         <>
@@ -88,6 +88,7 @@ function Rows(props: {
             value={lead.lost_objection ?? ""}
             shown={lead.lost_objection ?? <NoValue />}
             save={(typed) => save(lead.lost_reason ?? "", typed.trim() === "" ? null : typed.trim())}
+            rereads
           />
         </>
       )}

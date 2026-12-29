@@ -11,6 +11,12 @@
   flex-direction: column;
 }
 
+/* Where their day starts: its search as wide as the step. */
+.search,
+.search input {
+  width: 100%;
+}
+
 /* The week's boxes take the dialog's width, so its days and times wrap within it rather than run past its edge. */
 .editor {
   flex: 1 1 100%;

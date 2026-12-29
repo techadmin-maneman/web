@@ -372,16 +372,8 @@ function useVisitPanel(
     if (step === "code") {
       return <EnterCode visit={visit} onCode={onCode} onClose={shut} />;
     }
-    return lost === null ? null : (
-      <LostReason
-        visit={visit}
-        reasons={lost}
-        onChanged={() => {
-          closed(true);
-        }}
-        onClose={shut}
-      />
-    );
+    if (lost === null) return null;
+    return <LostReason visit={visit} reasons={lost} onUndone={onChanged} onClose={closed} />;
   };
   return { rows: { onCode, lost, onOpen }, panel: opened === null ? null : panelOf(opened) };
 }

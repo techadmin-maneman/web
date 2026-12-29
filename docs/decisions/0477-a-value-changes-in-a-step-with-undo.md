@@ -23,8 +23,19 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
    holds the rest of the app meanwhile is [0474](0474-one-undo-at-a-time.md).
 5. **A record sent whole shows the API's answer before it is read again.** Else, where that read fails, its next change sends
    the old value back. A city renamed takes its own rules and prices to its new name in the same change.
-6. **Enter counts at once from a person who has typed in the step** (`packages/ui/useRead.ts`), within the half second in which a sheet takes no
-   other press ([0469](0469-a-second-tap-is-the-firsts.md), 5): nobody types in what they have not read.
+6. **An Undo can be pressed for a minute, and goes as the page is hidden** (`sayKept`, `packages/ui/one-undo.ts`), whatever
+   points at its message: later it could go over a colleague's change. A computer asleep runs no clock, so the press reads the
+   time again, and past the minute sends nothing and says so.
+7. **What holds from a day is put back by what the API says the save wrote over,** never by what the page had read. A price to
+   come is withdrawn, or the one it wrote over set again, and only while that day still holds it: a colleague's stands, and why
+   is said. A rate or a grade is set back from the same day. There is no Undo where no route takes it back (a first price from
+   today, a rate from a later day that had none), nor for a figure that wrote over itself, sent before with its answer lost.
+8. **A row whose value comes only by the read after its save says so** (`rereads`): where that read has failed, its next Save
+   sends what is in the box though nothing was typed, and offers no Undo to a value older than the one kept.
+9. **A Save goes under a new key** (`fresh`, `packages/web-kit/putting-back.ts`) but for the same draft sent again in the same step
+   after a refusal: an earlier save of that value whose answer was lost would else answer for it, with nothing written.
+10. **Enter counts at once from a person who has typed in the step** (`packages/ui/useRead.ts`), within the half second in which a sheet takes no
+    other press ([0469](0469-a-second-tap-is-the-firsts.md), 5): nobody types in what they have not read.
 
 ## Alternatives
 
@@ -33,9 +44,9 @@ drawer, with Save and Cancel in opposite orders. What was saved was said beside 
 
 ## Consequences
 
-- An Undo can write over a colleague's change of the same moments, as a Save can.
+- An Undo can write over a colleague's change of the same minute, as a Save can, but for a price.
 - A flow's rows have no Undo: a draft is put back by "Discard changes".
-- A price, an add-on's own visit, a technician's rate and a technician's grade have none: each holds from a day, so the same save
-  with the old figure would not always put back what stood before.
+- Where a technician's day starts has none: the old address is kept by its words alone, with no place to send.
+- For the minute of a release a new console on the old API says "Saved" with no Undo for what holds from a day.
 - Tests: `test/dom/ui-editable-row.test.ts`, `test/dom/ui-undo.test.ts`, `test/dom/ops-undo.test.ts`,
   `test/node/architecture/edit-step.test.ts`, `test/node/front-ends/web-kit-api.test.ts`.

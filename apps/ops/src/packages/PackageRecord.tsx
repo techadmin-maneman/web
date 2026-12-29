@@ -15,7 +15,7 @@ import { HairSystems } from "./HairSystems.tsx";
 import { PackageFoot } from "./PackageFoot.tsx";
 import { packagesApi, type Package, type PackageChange, type Packages, type ProductCost } from "./packages-api.ts";
 import { pricesApi } from "../prices/index.ts";
-import { paiseFromRupees, rupees, rupeesTyped } from "@maneman/web-kit/money";
+import { paiseFromRupees, rupees } from "@maneman/web-kit/money";
 import styles from "./packages.module.css";
 
 interface Changing {
@@ -95,12 +95,11 @@ function CostRow(props: {
   if (cost === undefined) return null;
   return (
     <ValueRow
-      kind="figure"
+      kind="money"
       label={copy.rows.cost}
       mayChange={mayChange}
-      value={cost.cost === null ? null : rupeesTyped(cost.cost)}
+      paise={cost.cost}
       shown={cost.cost === null ? copy.rows.notSet : rupees(cost.cost)}
-      before="Rs."
       undo={cost.cost === null ? false : undefined}
       save={async (typed) => {
         const answer = await pricesApi.setStandardCost({

@@ -54,6 +54,9 @@ export const isUnconfirmed = (said: string): boolean => UNCONFIRMED.has(said);
 /** What a value changed where it reads says (@maneman/ui/EditableRow). */
 export const EDITING = { change: "Change", save: "Save", cancel: "Cancel", saved: "Saved", now: "Now" } as const;
 
+/** An Undo pressed long after its save, as once a computer wakes (./one-undo.ts). */
+export const TOO_LATE = "Too late to undo.";
+
 /** What stands in for a page that failed to draw (./ErrorBoundary.tsx). */
 export const broken = {
   message: "This page didn’t open.",

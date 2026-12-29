@@ -3,22 +3,17 @@
 // only inside their hours, and counts the drive to their first visit from that place. A technician with no week of their
 // own works their city's hours every day.
 
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { AddressSearch } from "@maneman/ui/AddressSearch";
-import { EditableRow, OpenRow } from "@maneman/ui/EditableRow";
-import { Drawer } from "@maneman/ui/Drawer";
-import { Checkbox, ChoiceGroup, Field, NumberInput, Radio } from "@maneman/ui/Field";
+import { EditableRow } from "@maneman/ui/EditableRow";
+import { Checkbox, ChoiceGroup, Field, NumberInput, Radio, type FieldControl } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { TimePicker } from "@maneman/ui/TimePicker";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { Technician } from "../api.ts";
-import { FormActions } from "@maneman/ui/FormActions";
 import { EDITING } from "../content/common.ts";
 import { technicians } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
-import { useWrite } from "../lib/write.ts";
-import { Refused } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./technician-hours.module.css";
 import { techniciansApi } from "./technicians-api.ts";
@@ -81,12 +76,21 @@ const weekOf = (hours: readonly Day[]): Week => ({
   ends: hours[0]?.ends ?? "20:00",
 });
 
+type Refusal = Pick<FieldControl, "aria-describedby" | "aria-invalid">;
+/** What of a week was refused: that no day is worked, or when they end. */
+type WeekBox = "days" | "ends";
+
 /**
  * The week's two ways, every box in view: the city's hours, or their own week, its days and when they start and end,
  * at rest while the city's are chosen. A day or a time changed chooses their own week; the city's chosen again keeps
  * what was typed, for a change of mind.
  */
-function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void }) {
+function WeekBoxes(props: {
+  readonly week: Week;
+  readonly onWeek: (week: Week) => void;
+  readonly refusedIn: (box: WeekBox) => Refusal | undefined;
+}) {
+  const { week, onWeek, refusedIn } = props;
   const name = useId();
   const own = (change: Partial<Week>) => {
     onWeek({ ...week, ...change, city: false });
@@ -117,7 +121,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
           own({});
         }}
       >
-        <span className={styles.days} role="group" aria-label={copy.worksOn}>
+        <span className={styles.days} role="group" aria-label={copy.worksOn} {...refusedIn("days")}>
           {WEEK.map((weekday) => (
             <Checkbox
               key={weekday}
@@ -141,6 +145,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
             label={copy.ends}
             value={week.ends}
             start={week.starts}
+            refusal={refusedIn("ends")}
             onChange={(ends) => {
               own({ ends });
             }}
@@ -155,6 +160,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
 function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: () => Promise<void> }) {
   const { technician } = props;
   const { hours } = technician;
+  const [wrong, setWrong] = useState<WeekBox>("days");
   const send = async (days: Parameters<typeof techniciansApi.setHours>[1]) => {
     const answer = await techniciansApi.setHours(technician.id, days);
     if (!answer.ok) return errorText(copy.errors, answer);
@@ -175,7 +181,9 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
       }
       start={() => weekOf(technician.hours)}
       save={async (week) => {
-        if (!week.city && week.worked.length === 0) return copy.errors.no_days;
+        const noDays = !week.city && week.worked.length === 0;
+        setWrong(noDays ? "days" : "ends");
+        if (noDays) return copy.errors.no_days;
         if (!week.city && week.ends <= week.starts) return copy.errors.ends;
         return send(week.city ? [] : week.worked.map((weekday) => ({ weekday, starts: week.starts, ends: week.ends })));
       }}
@@ -185,10 +193,15 @@ function WeekRow(props: { technician: Technician; mayChange: boolean; onChange: 
         hours.length !== WEEK.length &&
         (() => () => send(hours.map(({ weekday, starts, ends }) => ({ weekday, starts, ends }))))
       }
+      rereads
     >
-      {(control, week, setWeek) => (
-        <span id={control.id} className={styles.editor}>
-          <WeekBoxes week={week} onWeek={setWeek} />
+      {({ id, ...refusal }, week, setWeek) => (
+        <span id={id} className={styles.editor} role="group" aria-describedby={refusal["aria-describedby"]}>
+          <WeekBoxes
+            week={week}
+            onWeek={setWeek}
+            refusedIn={(box) => (box === wrong && refusal["aria-invalid"] === true ? refusal : undefined)}
+          />
         </span>
       )}
     </EditableRow>
@@ -227,6 +240,7 @@ function ReachRow(props: {
         await props.onChange();
         return null;
       }}
+      rereads
     >
       {(control, typed, setTyped) => (
         <NumberInput
@@ -252,6 +266,8 @@ export function TimeField(props: {
   value: string;
   /** For the end, the hour it starts. */
   start?: string;
+  /** Why it was refused, where a step of several boxes says it beneath them all. */
+  refusal?: Refusal | undefined;
   onChange: (time: string) => void;
   className?: string | undefined;
 }) {
@@ -260,6 +276,7 @@ export function TimeField(props: {
       {(control) => (
         <TimePicker
           {...control}
+          {...props.refusal}
           label={props.label}
           quarters
           earliest={EARLIEST}
@@ -272,64 +289,47 @@ export function TimeField(props: {
   );
 }
 
-function HomeForm(props: { technician: Technician; onDone: () => void; onCancel: () => void }) {
-  const session = useRef(crypto.randomUUID());
-  const [typed, setTyped] = useState("");
-  const { busy, failure, send } = useWrite<unknown>(props.onDone);
-  return (
-    <div>
-      <AddressSearch
-        value={typed}
-        search={async (query) => {
-          const answer = await techniciansApi.homeSuggestions(props.technician.id, query, session.current);
-          return answer.ok ? { ok: true, suggestions: answer.body.suggestions } : { ok: false };
-        }}
-        onType={setTyped}
-        onChoose={(chosen) => {
-          setTyped(chosen.primary);
-          void send(() => techniciansApi.setHome(props.technician.id, chosen.place_id, session.current));
-        }}
-        words={{ ...copy.search, hint: null }}
-      />
-      <Refused failed={failure} errors={copy.errors} />
-      <FormActions>
-        <CancelButton disabled={busy} onClick={props.onCancel} />
-      </FormActions>
-    </div>
-  );
-}
-
-/** Where their day starts, as the rows above read, and the search that sets it in a drawer beside the page. */
+/** Where their day starts, searched for by name: the place chosen fills the box, and Save sends it. */
 function HomeRow(props: { technician: Technician; mayChange: boolean; onChange: () => Promise<void> }) {
   const { technician } = props;
-  const [open, setOpen] = useState(false);
-  const close = () => {
-    setOpen(false);
-  };
   return (
-    <>
-      <OpenRow
-        label={copy.home}
-        value={technician.home?.label ?? copy.noHome}
-        words={EDITING}
-        mayChange={props.mayChange}
-        onOpen={() => {
-          setOpen(true);
-        }}
-      />
-      {open && (
-        <Drawer title={copy.home} onClose={close}>
-          <HomeForm
-            technician={technician}
-            onDone={() => {
-              close();
-              void props.onChange();
-            }}
-            onCancel={close}
-          />
-        </Drawer>
+    <EditableRow<{ readonly typed: string; readonly place: string | null; readonly session: string }>
+      label={copy.home}
+      words={EDITING}
+      mayChange={props.mayChange}
+      value={technician.home?.label ?? copy.noHome}
+      start={() => ({ typed: "", place: null, session: crypto.randomUUID() })}
+      save={async ({ place, session }) => {
+        if (place === null) return copy.search.label;
+        const answer = await techniciansApi.setHome(technician.id, place, session);
+        if (!answer.ok) return errorText(copy.errors, answer);
+        await props.onChange();
+        return null;
+      }}
+      // The old one is kept by its words alone, with no place to send.
+      undo={false}
+      rereads
+      tall
+    >
+      {(control, draft, setDraft) => (
+        <AddressSearch
+          className={styles.search}
+          value={draft.typed}
+          search={async (query) => {
+            const answer = await techniciansApi.homeSuggestions(technician.id, query, draft.session);
+            return answer.ok ? { ok: true, suggestions: answer.body.suggestions } : { ok: false };
+          }}
+          onType={(typed) => {
+            setDraft({ ...draft, typed, place: null });
+          }}
+          onChoose={(chosen) => {
+            setDraft({ ...draft, typed: chosen.primary, place: chosen.place_id });
+          }}
+          words={{ ...copy.search, hint: null }}
+          error={control["aria-invalid"] === true ? "" : null}
+        />
       )}
-    </>
+    </EditableRow>
   );
 }
 
