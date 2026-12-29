@@ -276,6 +276,7 @@ describe("the phone, once someone signs in", () => {
     const hook = renderHook(() => useSessionLifecycle());
     await turns();
     const unsent = {
+      key: "c1000000-0000-4000-8000-000000000001",
       at: "2026-11-12T10:42:00.000Z",
       job_id: "a1000000-0000-4000-8000-000000000001",
       technician_id: IMRAN.id,
