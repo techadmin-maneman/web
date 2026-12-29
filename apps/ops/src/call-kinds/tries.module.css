@@ -1,5 +1,10 @@
 /* A kind's test calls: what one came to, how each caller did, and both calls of one caller. */
 
+/* The part the one rung plays, beneath its heading (./TestKind.tsx). */
+.part {
+  margin-top: var(--sp-16);
+}
+
 .mark {
   margin: 0 0 var(--sp-12);
 }

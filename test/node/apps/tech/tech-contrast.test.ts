@@ -59,6 +59,7 @@ const LIGHT_PAIRINGS: readonly Pairing[] = [
   { text: "--white", ground: "--green-700", where: "a day's mark, done" },
   { text: "--ink-900", ground: "--ui-tint", where: "a quiet button’s words" },
   { text: "--ink-900", ground: "--cool-100", where: "what did not load, a list with nothing in it" },
+  { text: "--ink", ground: "--cool-100", where: "a step’s number on its disc" },
   { text: "--ink-500", ground: "--cool-100", where: "why a list has nothing in it, a code being checked" },
   { text: "--ink-900", ground: "--red-wash", where: "a problem card’s title" },
   { text: "--ink-500", ground: "--red-wash", where: "a problem card’s words" },

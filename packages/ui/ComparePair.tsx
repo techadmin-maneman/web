@@ -1,14 +1,16 @@
 // A before and an after side by side, both seen whole (docs/decisions/0422-one-profile-one-timeline.md): each half its
-// picture with its name on it, or, where there is none, why. With both there the pair is pressed to see them large,
-// one over the other, which is CompareLarge: the shared slider (./Compare.tsx) with the same two pictures.
+// picture with its name on it, or, where there is none, why. With both there the whole pair is one button, which its
+// mark says, to see them large, one over the other: CompareLarge, the shared slider (./Compare.tsx) with the same two.
 //
 //   <ComparePair before={{ src, alt, name: "Before" }} after={{ icon: ACTION_ICONS.eyeOff, gone: "Look deleted" }}
 //     caption="Crown" aside="28 Oct 2026" />
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { classes } from "./classes.ts";
 import { Compare, COMPARE_BEFORE } from "./Compare.tsx";
 import { Icon } from "./Icon.tsx";
-import { Tile } from "./Tile.tsx";
+import { Photo } from "./Photo.tsx";
+import { Pressable } from "./Pressable.tsx";
 import { typeLook } from "./type.ts";
 import styles from "./compare-pair.module.css";
 
@@ -26,17 +28,23 @@ export interface NoPicture {
 }
 
 const Named = ({ picture, after = false }: { picture: ComparePicture; after?: boolean }) => (
-  <>
-    <img src={picture.src} alt={picture.alt} />
-    <span className={classes(typeLook("caption", styles.name), after && styles.right)}>{picture.name}</span>
-  </>
+  <Photo
+    src={picture.src}
+    alt={picture.alt}
+    shape="own"
+    corner="none"
+    label={picture.name}
+    labelAt={after ? "end" : "start"}
+  />
 );
 
 function Half({ side, after = false }: { side: ComparePicture | NoPicture; after?: boolean }) {
   return (
     <span className={styles.half}>
       {"src" in side ? (
-        <Named picture={side} after={after} />
+        <span className={styles.layer}>
+          <Named picture={side} after={after} />
+        </span>
       ) : (
         <span className={typeLook("caption", styles.gone)}>
           <Icon d={side.icon} size="sm" />
@@ -66,9 +74,12 @@ export function ComparePair(props: {
   return (
     <figure className={styles.pair}>
       {open !== undefined && "src" in before && "src" in after ? (
-        <Tile className={styles.press} aria-label={open.label} onClick={open.onOpen}>
+        <Pressable className={styles.press} aria-label={open.label} onClick={open.onOpen}>
           {halves}
-        </Tile>
+          <span className={styles.expand}>
+            <Icon d={ACTION_ICONS.expand} size="sm" />
+          </span>
+        </Pressable>
       ) : (
         halves
       )}

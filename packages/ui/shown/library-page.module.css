@@ -203,20 +203,9 @@
   inset: 0;
 }
 
-/* A side's name on its photograph, whatever the theme. */
-.side {
-  position: absolute;
-  top: var(--sp-8);
-  left: var(--sp-8);
-  padding: var(--sp-2) var(--sp-8);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-night) 78%, transparent);
-  color: var(--white);
-}
-
-.sideAfter {
-  right: var(--sp-8);
-  left: auto;
+/* A photograph in a row of three. */
+.photo {
+  inline-size: calc(var(--sp-8) * 15);
 }
 
 /* A visit's name over when and what it is. */

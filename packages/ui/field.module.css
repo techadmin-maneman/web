@@ -650,30 +650,4 @@
     flex-wrap: wrap;
     gap: var(--sp-8) var(--sp-20);
   }
-
-  /* ---- A value along a scale ------------------------------------------------- */
-
-  .range {
-    width: 100%;
-    margin: 0;
-    accent-color: var(--ui-strong);
-  }
-
-  .rangeOver {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    background: transparent;
-    appearance: none;
-    cursor: ew-resize;
-  }
-
-  .rangeOver:focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline: none;
-  }
 }

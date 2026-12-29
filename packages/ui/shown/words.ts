@@ -163,7 +163,6 @@ export const FIELDS = {
   typeStrips: "Type how many tape strips",
   fewer: "One fewer",
   extra: "One more",
-  share: "Grey hair",
   report: "Report",
   reportName: "Spends, December.csv",
   reportLongName: "Spends by campaign and by city, December 2026, second copy.csv",

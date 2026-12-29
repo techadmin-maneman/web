@@ -80,6 +80,9 @@ export function withoutRetry(words: string, retry: string): string {
   return stop === undefined ? words : words.slice(0, -` ${retry}${stop}`.length);
 }
 
+/** Over a picture made by AI (./PhotoLabel.tsx). */
+export const ILLUSTRATION = "Illustration";
+
 /** What the message at the foot of the window says of a change (./say.ts), and its way back, its second try or a look. */
 export const SAID = {
   saved: EDITING.saved,

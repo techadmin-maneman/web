@@ -32,6 +32,7 @@ import { kindsApi, type Kind, type Tries } from "./kinds-api.ts";
 import { readSince, triesOver, whyGone, type Tried } from "./sending.ts";
 import { afterPress, afterRead, gaveUp, TO_RING, type Came, type Trying, type TryRead } from "./trying.ts";
 import { TryResult } from "./TryResult.tsx";
+import styles from "./tries.module.css";
 
 const copy = callKinds.test;
 const ASK_EVERY_MS = 3000;
@@ -126,7 +127,7 @@ function Asked(props: {
       {part !== null && (
         <section className={form.group}>
           <h3 className={typeLook("card", form.ruleTitle)}>{copy.part(who)}</h3>
-          <NumberedSteps steps={part.split("\n")} />
+          <NumberedSteps className={styles.part} steps={part.split("\n")} />
         </section>
       )}
     </>
