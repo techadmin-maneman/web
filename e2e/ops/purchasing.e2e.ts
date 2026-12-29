@@ -327,9 +327,8 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
   const add = draft.getByRole("button", { name: copy.draft.addLine });
   await expect(add).toBeFocused();
   await add.click();
-  await quantity.fill("36");
   await draft.getByLabel(copy.draft.expected).fill("2026-10-20");
-  await draft.getByLabel(copy.draft.expected).press("Tab");
+  await quantity.fill("36");
   const sent = posted(page, "/api/purchase-orders");
   await draft.getByRole("button", { name: copy.draft.send }).click();
   expect((await sent).postDataJSON()).toEqual({
