@@ -15,18 +15,18 @@ import styles from "./visit-block.module.css";
 export type VisitKind = "consultation" | "service" | "replacement" | "fit" | "one_visit";
 
 /**
- * A kind's; one no kind was recorded for; `strong`, every visit of one person's own day; `plain`, a line in a list, with
+ * A kind's; one no kind was recorded for; `plain`, a line in a list, with
  * neither bar nor fill; `proposed`, where a move would take it, and `nobody`, one with nobody on it: both dashed.
  */
-export type VisitLook = VisitKind | "unknown" | "strong" | "plain" | "proposed" | "nobody";
+export type VisitLook = VisitKind | "unknown" | "plain" | "proposed" | "nobody";
 
 export interface VisitState {
   readonly words: string;
   readonly tone: BadgeTone;
 }
 
-/** Along the hours; in a week's day; a list's line; down the hours, two lines or one. */
-export type VisitSize = "board" | "week" | "row" | "hours" | "short";
+/** Along the hours; in a week's day; a list's line. */
+export type VisitSize = "board" | "week" | "row";
 
 const LOOKS: Readonly<Record<VisitLook, string | undefined>> = {
   consultation: styles.consultation,
@@ -35,7 +35,6 @@ const LOOKS: Readonly<Record<VisitLook, string | undefined>> = {
   fit: styles.fit,
   one_visit: classes(styles.fit, styles.oneVisit),
   unknown: undefined,
-  strong: styles.strong,
   plain: styles.plain,
   proposed: styles.proposed,
   nobody: styles.nobody,

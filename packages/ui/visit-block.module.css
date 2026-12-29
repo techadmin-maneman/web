@@ -30,9 +30,8 @@
     --visit-bar: var(--visit-replacement-edge);
   }
 
-  /* What stands on the filled looks takes the fill's own words, a warning too: its red reads on neither. */
-  .fit,
-  .strong {
+  /* What stands on the filled look takes the fill's own words, a warning too: its red reads on neither. */
+  .fit {
     --visit-fill: var(--visit-fit-ground);
     --visit-bar: var(--visit-fit-edge);
     --ui-text: var(--visit-fit-text);
@@ -47,7 +46,6 @@
     --visit-bar: var(--visit-consultation-edge);
   }
 
-  .strong,
   .plain {
     --visit-bar: transparent;
   }
