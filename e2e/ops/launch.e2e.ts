@@ -70,6 +70,7 @@ test("takes the day a technician started coming, and sends it only when ops chos
   await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
   const panel = page.getByRole("dialog", { name: "Mark 400050 live" });
   await panel.getByLabel(areasCopy.waitlist.date).fill("2027-02-01");
+  await panel.getByLabel(areasCopy.waitlist.date).press("Tab");
 
   // The preview was the first call; the next is the launch.
   const sent = page.waitForRequest((request) => request.url().endsWith(BANDRA) && request.method() === "POST");
@@ -88,6 +89,7 @@ test("sends no launch dated to a day still to come", async ({ page }) => {
     if (request.method() === "POST") sent += 1;
   });
   await panel.getByLabel(areasCopy.waitlist.date).fill("2027-02-20");
+  await panel.getByLabel(areasCopy.waitlist.date).press("Tab");
   await panel.getByRole("button", { name: "Send to 84" }).click();
   await expect(panel.getByLabel(areasCopy.waitlist.date)).toBeFocused();
   await expect(panel.getByLabel(areasCopy.waitlist.date)).toHaveAttribute("aria-invalid", "true");
