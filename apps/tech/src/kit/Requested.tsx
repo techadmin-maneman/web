@@ -63,7 +63,7 @@ export function Requested(props: {
     });
   return (
     <section className={styles.section} aria-labelledby="kit-requested">
-      <SectionHead id="kit-requested" size="list" title={copy.title} end={askedAt(asked.asked_at, props.today)} />
+      <SectionHead ruled id="kit-requested" size="card" title={copy.title} end={askedAt(asked.asked_at, props.today)} />
       <ul className={styles.rows}>
         {asked.items.map((item) => (
           <li key={item.code} className={styles.row}>

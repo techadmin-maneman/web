@@ -161,7 +161,7 @@ export function LeaveScreen() {
       <div className={styles.page}>
         <SectionHead title={copy.askTitle} ruled={false} />
         <Ask offline={offline} balances={asks?.balances ?? null} onAsked={setAfter} />
-        <SectionHead title={copy.askedTitle} size="list" className={styles.section} />
+        <SectionHead ruled title={copy.askedTitle} size="card" className={styles.section} />
         {asks === null && loaded.state === "loading" && <Loading onPaper shape="rows" />}
         {asks === null && loaded.state === "failed" && (
           <Failed

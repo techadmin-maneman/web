@@ -5,7 +5,7 @@
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Field, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { rowId } from "@maneman/ui/target";
 import type { Success } from "@maneman/web-kit/api";
 import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -104,7 +104,7 @@ export function CountClasses(props: {
         const id = `counted-${each}`;
         return (
           <div key={each} role="group" aria-labelledby={id}>
-            <RowGroupTitle id={id}>{copy.classGroup(copy.classes[each], those.length)}</RowGroupTitle>
+            <SectionHead size="group" level={3} id={id} title={copy.classGroup(copy.classes[each], those.length)} />
             {those.map((item) => (
               <ClassRow
                 key={item.consumable_code}

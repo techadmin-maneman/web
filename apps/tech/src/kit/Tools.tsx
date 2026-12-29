@@ -137,8 +137,9 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
   return (
     <section className={styles.section} aria-labelledby="kit-tools">
       <SectionHead
+        ruled
         id="kit-tools"
-        size="list"
+        size="card"
         title={copy.title}
         end={kit.check_by === null ? undefined : copy.checkBy(plainDate(kit.check_by))}
       />

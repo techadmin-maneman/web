@@ -298,5 +298,6 @@ export const SAID = {
   reference: "7F2A",
   requestId: "7f2a41c0-5b6c-7d8e-9f00-112233445566",
   waits: "Two photos to go",
+  left: "2 days left",
   preview: `Hi Rohan, your visit is on Sat 26 Dec at ${keptWhole("2:30 pm")}.\n\nReply here to change it.`,
 } as const;

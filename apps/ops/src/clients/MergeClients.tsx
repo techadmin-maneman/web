@@ -14,7 +14,7 @@ import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Notice } from "@maneman/ui/Notice";
 import { Refusal, Refused } from "@maneman/ui/Refusal";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { whenLoaded, type Loaded } from "@maneman/ui/useLoad";
@@ -233,7 +233,7 @@ function After({ records, kept }: { records: Records; kept: string }) {
   const numbers = after.second_numbers.map((number) => <span key={number}>{phoneWords(number)}</span>);
   return (
     <div className={styles.after}>
-      <RowGroupTitle>{copy.after}</RowGroupTitle>
+      <SectionHead size="group" level={3} title={copy.after} />
       <DescriptionList
         items={[
           { term: copy.rows.name, details: hasName(after.name) ? after.name : <NoValue /> },

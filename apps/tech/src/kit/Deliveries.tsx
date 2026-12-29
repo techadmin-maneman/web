@@ -114,8 +114,9 @@ export function DeliverySection(props: {
   return (
     <section className={styles.section} aria-labelledby={headId}>
       <SectionHead
+        ruled
         id={headId}
-        size="list"
+        size="card"
         title={copy.titles[delivery.kind]}
         end={kitCopy.coming.sent(plainDate(indiaDate(delivery.sent_at)))}
       />

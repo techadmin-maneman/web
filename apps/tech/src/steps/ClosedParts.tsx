@@ -90,7 +90,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
     <section className={styles.section} aria-labelledby="closed-payment">
-      <SectionHead id="closed-payment" size="list" title={copy.payment.title} />
+      <SectionHead ruled id="closed-payment" size="card" title={copy.payment.title} />
       <div className={styles.linkLine}>
         <span className={typeLook("secondary", classes(strong, link.paid ? styles.paid : styles.notPaid))}>
           {state}
@@ -158,7 +158,7 @@ export function FinishTheWork({ job, closing }: { job: Job; closing: boolean }) 
     });
   return (
     <section className={styles.section} aria-labelledby="closed-finish">
-      <SectionHead id="closed-finish" size="list" title={copy.finish.title} />
+      <SectionHead ruled id="closed-finish" size="card" title={copy.finish.title} />
       <p className={typeLook("caption", styles.finishAsk)}>{copy.finish.ask}</p>
       <div className={styles.asks}>
         {ASKS.map((each) => (
@@ -182,8 +182,9 @@ export function NextUp({ next, name }: { next: JobSummary; name: string }) {
   return (
     <section className={styles.section} aria-labelledby="closed-next">
       <SectionHead
+        ruled
         id="closed-next"
-        size="list"
+        size="card"
         title={copy.next.title}
         end={
           next.leave_by === null ? undefined : (
@@ -204,8 +205,9 @@ export function DoneForToday({ first }: { first: JobSummary }) {
   return (
     <section className={styles.section} aria-labelledby="closed-next">
       <SectionHead
+        ruled
         id="closed-next"
-        size="list"
+        size="card"
         title={copy.next.title}
         end={<span className={styles.leaveBy}>{copy.next.doneForToday}</span>}
       />

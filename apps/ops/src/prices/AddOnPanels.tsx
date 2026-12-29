@@ -9,7 +9,7 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Checkbox, Select } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { SettingPairs } from "@maneman/ui/ValueRow";
 import { Toast } from "@maneman/ui/Toast";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -270,7 +270,7 @@ function AddOnPanel(props: {
       </SettingPairs>
       {differing.length > 0 && (
         <div className={styles.differentFor}>
-          <RowGroupTitle>{copy.differentFor}</RowGroupTitle>
+          <SectionHead size="group" level={3} title={copy.differentFor} />
           <SettingPairs>
             {differing.map((visit) => (
               <OwnVisit

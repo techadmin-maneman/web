@@ -12,7 +12,6 @@ import { ListTools } from "../ListTools.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
 import { Pager, usePages } from "../Pager.tsx";
-import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
@@ -120,7 +119,6 @@ const IN_PANELS = [
   "ChooseRow",
   "ChosenActions",
   "ChosenPlace",
-  "RowGroupTitle",
 ];
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
@@ -220,7 +218,6 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
       ),
     ],
   ]),
-  ...shown("RowGroupTitle", [[STATES.rest, () => <RowGroupTitle>{LISTS.visits}</RowGroupTitle>]]),
   ...shown("NumberedSteps", [
     [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
     [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],

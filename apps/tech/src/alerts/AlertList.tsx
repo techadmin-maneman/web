@@ -54,7 +54,7 @@ export function SendMe(props: {
 }) {
   return (
     <>
-      <SectionHead title={copy.sendMe} size="list" className={styles.section} />
+      <SectionHead ruled title={copy.sendMe} size="card" className={styles.section} />
       <ListRows className={styles.rows} label={copy.sendMe}>
         {ALERT_KINDS.map((kind) => (
           <ListRow

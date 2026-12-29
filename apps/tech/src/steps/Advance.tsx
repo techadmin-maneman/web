@@ -217,7 +217,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   const blocked = standing === "no_system" || standing === "unpriced";
   return (
     <section className={styles.section} aria-labelledby="closed-advance">
-      <SectionHead id="closed-advance" size="list" title={copy.title} />
+      <SectionHead ruled id="closed-advance" size="card" title={copy.title} />
       <div className={styles.linkLine}>
         <span className={typeLook("secondary", classes(strong, paid ? styles.paid : styles.notPaid))}>{state}</span>
         {button !== undefined && !blocked && (

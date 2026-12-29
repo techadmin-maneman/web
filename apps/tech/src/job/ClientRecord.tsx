@@ -33,7 +33,12 @@ export function visitsOf(job: Pick<Job, "client_visits" | "date">): string | nul
 function Handoff({ handoff }: { handoff: NonNullable<Job["handoff"]> }) {
   return (
     <div>
-      <SectionHead title={copy.handoff} size="list" end={copy.handoffBy(handoff.technician, plainDate(handoff.date))} />
+      <SectionHead
+        ruled
+        title={copy.handoff}
+        size="card"
+        end={copy.handoffBy(handoff.technician, plainDate(handoff.date))}
+      />
       <p className={typeLook("secondary", styles.handoffNote)}>{handoff.note}</p>
       {handoff.photos.length > 0 && (
         <>

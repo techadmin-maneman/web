@@ -323,7 +323,16 @@ describe("the action bar", () => {
 
 describe("a section's head", () => {
   it("is a heading at the level asked, with what stands at the line's end", () => {
-    draw(createElement(SectionHead, { title: "Later today", level: 3, size: "list", end: "Day view", id: "later" }));
+    draw(
+      createElement(SectionHead, {
+        title: "Later today",
+        level: 3,
+        size: "card",
+        ruled: true,
+        end: "Day view",
+        id: "later",
+      }),
+    );
     const heading = page.querySelector("h3");
     expect(heading?.textContent).toBe("Later today");
     expect(heading?.id).toBe("later");

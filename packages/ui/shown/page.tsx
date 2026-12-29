@@ -1,10 +1,9 @@
 // The library page's parts of a page: its heads, panels, tabs, menus, foot bar, tiles and badges (./LibraryPage.tsx).
 
-import { ACTION_ICONS, VERBS } from "@maneman/brand/action-icons";
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ActionBar } from "../ActionBar.tsx";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
-import { Card } from "../Card.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
 import { Initials } from "../Initials.tsx";
 import { Split, Stack } from "../Layout.tsx";
@@ -12,18 +11,17 @@ import { Lockup, Mark, Wordmark } from "../Mark.tsx";
 import { PageHeader } from "../PageHeader.tsx";
 import { Panel } from "../Panel.tsx";
 import { PopoverItem } from "../Popover.tsx";
-import { SectionHead } from "../SectionHead.tsx";
 import { NavAccount, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems } from "../SideNav.tsx";
-import { StatTile } from "../StatTile.tsx";
 import { Link } from "../router.tsx";
 import { TabBar, TabBarItem } from "../TabBar.tsx";
 import { TAB, TabCount, TabList, TabPanel, Tabs } from "../Tabs.tsx";
 import { typeLook, type TextStyle } from "../type.ts";
 import { ICONS_OF, nav, navItems } from "./menu.tsx";
 import { FRAME, LISTS } from "./page-words.ts";
-import { PAYMENTS, paymentsTable, WithView } from "./tables.tsx";
+import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
+import { sections } from "./sections.tsx";
 import {
   EVERY_GROUND,
   focused,
@@ -38,7 +36,7 @@ import {
   touched,
   type Sample,
 } from "./sample.tsx";
-import { ACTS, LONG_LINE, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
+import { ACTS, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
 const here = "#library";
 const TEXT: readonly TextStyle[] = ["display", "page", "section", "card", "body", "secondary", "caption", "figure"];
@@ -82,12 +80,6 @@ const book = (
 
 const crumbs = (
   <Breadcrumbs label={FRAME.where} crumbs={[{ label: FRAME.clients, to: here }, { label: PEOPLE.rohan }]} />
-);
-
-const folded = (id: string) => (
-  <Panel folded titleId={id} title={LISTS.payments} count={PAYMENTS.length}>
-    <WithView>{paymentsTable}</WithView>
-  </Panel>
 );
 
 const texts = (
@@ -151,65 +143,7 @@ export const page: readonly Sample[] = [
     [STATES.long, () => <PageHeader title={LONG_NAME} />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
-  ...shown("SectionHead", [
-    [STATES.rest, () => <SectionHead size="list" title={LISTS.visits} />],
-    [
-      "With an action",
-      () => (
-        <SectionHead
-          size="list"
-          title={LISTS.visits}
-          end={
-            <Button variant="secondary" size="small">
-              {ACTS.all}
-            </Button>
-          }
-        />
-      ),
-    ],
-    ["Over a list", () => <SectionHead size="list" ruled={false} title={LISTS.visits} />],
-  ]),
-  ...shown("Panel", [
-    [
-      STATES.rest,
-      () => (
-        <Panel
-          titleId="library-panel"
-          title={FRAME.hair}
-          actions={
-            <Button icon={VERBS.change} variant="secondary" size="small">
-              {ACTS.change}
-            </Button>
-          }
-        >
-          <p className={styles.roomed}>{FRAME.hairLine}</p>
-        </Panel>
-      ),
-    ],
-    [
-      STATES.lines,
-      () => (
-        <Panel titleId="library-panel-long" title={LONG_LINE}>
-          <p className={styles.roomed}>{FRAME.hairLine}</p>
-        </Panel>
-      ),
-    ],
-    [STATES.folded, () => folded("library-folded")],
-    over(() => folded("library-folded-over")),
-    reached(() => folded("library-folded-reached")),
-  ]),
-  ...shown("Card", [
-    [STATES.rest, () => <Card>{FRAME.hairLine}</Card>],
-    [
-      "In a card",
-      () => (
-        <Card>
-          <Card look="tint">{FRAME.hairLine}</Card>
-        </Card>
-      ),
-    ],
-    ["Navy", () => <Card look="ink">{FRAME.hairLine}</Card>],
-  ]),
+  ...sections,
   ...shown("Tabs", [
     over(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
     pressed(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),

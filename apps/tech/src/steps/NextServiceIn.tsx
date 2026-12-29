@@ -109,7 +109,7 @@ function NextServiceIn({
   };
   return (
     <section aria-labelledby={head}>
-      <SectionHead id={head} size="list" title={copy.outcome.nextService} className={styles.summaryHead} />
+      <SectionHead ruled id={head} size="card" title={copy.outcome.nextService} className={styles.summaryHead} />
       <ul className={shared.list}>
         <li className={shared.count}>
           <span className={shared.countLabel}>
