@@ -178,6 +178,9 @@
   --ui-ground: var(--site-ground);
   --ui-quiet-line: var(--ui-strong);
   --outline-off-ground: transparent;
+  /* WhatsApp's and the call's edged icons, in navy. */
+  --icon-button-edge: var(--site-navy);
+  --icon-button-mark: var(--site-navy);
   /* Its three largest text styles, at its own fluid sizes. */
   --type-display-size: var(--site-fs-turning);
   --type-page-size: var(--site-fs-page-title);

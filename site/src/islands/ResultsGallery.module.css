@@ -71,6 +71,5 @@
 .arrow {
   --icon-button-size: var(--site-icon-button);
 
-  border-color: var(--site-line);
-  color: var(--site-navy);
+  --icon-button-edge: var(--site-line);
 }
