@@ -198,6 +198,21 @@ describe("where the page stands", () => {
     expect(brought).toEqual([row("B")]);
   });
 
+  it("brings it out from under a bar the page scrolls beneath", () => {
+    slidesTakeTime();
+    host.style.overflowY = "auto";
+    vi.spyOn(host, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 56, 300, 700));
+    draw("A B C");
+    isAt(30);
+    press("A");
+    endSlide(0);
+    expect(brought).toEqual([row("B")]);
+    isAt(56);
+    press("B");
+    endSlide(1);
+    expect(brought).toHaveLength(1);
+  });
+
   it("does not move where its top is in view, nor where the keyboard has gone on", () => {
     slidesTakeTime();
     draw("A B C");

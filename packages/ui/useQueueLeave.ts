@@ -62,10 +62,20 @@ function slideOut(row: HTMLElement | null, gone: () => void): void {
   sliding.onfinish = gone;
 }
 
+/** Where the page around it is seen: what scrolls it, which can stand beneath a bar, or the window. */
+function seenIn(at: HTMLElement): { readonly top: number; readonly bottom: number } {
+  for (let box = at.parentElement; box !== null; box = box.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box.getBoundingClientRect();
+  }
+  return { top: 0, bottom: window.innerHeight };
+}
+
 /** Its top in view: an item can be taller than the screen, and the one it follows was scrolled through. */
 function showTop(at: HTMLElement): void {
   const { top } = at.getBoundingClientRect();
-  if (top >= 0 && top < window.innerHeight) return;
+  const seen = seenIn(at);
+  // A pixel's part is a rounding.
+  if (top >= seen.top - 1 && top < seen.bottom) return;
   at.scrollIntoView({ block: "start", behavior: wantsLessMotion() ? "auto" : "smooth" });
 }
 
