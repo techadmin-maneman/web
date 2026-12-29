@@ -174,6 +174,11 @@ function usePresses(stage: Stage, divider: Divider) {
     onPointerMove: (event: PointerEvent) => {
       const now = press.current;
       if (now?.id !== event.pointerId) return;
+      // A mouse let go of off the stage, which never heard of it.
+      if (event.pointerType === "mouse" && event.buttons === 0) {
+        letGo();
+        return;
+      }
       const way = now.taken ? "across" : wayOf(now, event);
       if (way === "along") letGo();
       if (way !== "across") return;

@@ -22,6 +22,17 @@ function numbers(seed: number): () => number {
   };
 }
 
+/** A press as it goes: where it is and began, whether it holds the divider, and whether a mouse was let go of unseen. */
+interface Hand {
+  readonly x: number;
+  readonly y: number;
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly type: string;
+  readonly holds: boolean;
+  readonly isGone: boolean;
+}
+
 let page: HTMLDivElement;
 let root: Root;
 let frames: Map<number, FrameRequestCallback>;
@@ -93,7 +104,8 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed))("stands where it was l
   /** Where the divider was last put. */
   let at = 50;
   /** The finger or button that is down, as the stage may still count it. */
-  let hand: { x: number; y: number; fromX: number; fromY: number; type: string; holds: boolean } | null = null;
+  let hand: Hand | null = null;
+  const isHeld = (): boolean => hand?.holds === true;
   let lastTap = { time: Number.NEGATIVE_INFINITY, x: 0, y: 0 };
 
   const send = (type: string, x: number, y: number, over: PointerEventInit = {}) => {
@@ -112,29 +124,33 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed))("stands where it was l
   };
   const events: Record<string, () => void> = {
     down: () => {
-      if (hand !== null) return;
+      if (hand !== null && !hand.isGone) return;
       const type = next() < 0.7 ? "touch" : "mouse";
       // Often where the last tap was, as a double tap is.
       const [x, y] = next() < 0.5 ? [lastTap.x, lastTap.y] : [between(0, WIDTH), between(0, 250)];
       at = Math.round(drawn());
-      hand = { x, y, fromX: x, fromY: y, type, holds: false };
-      send("pointerdown", x, y, { pointerType: type });
+      hand = { x, y, fromX: x, fromY: y, type, holds: false, isGone: false };
+      send("pointerdown", x, y, { pointerType: type, buttons: 1 });
     },
     move: () => {
       if (hand === null) return;
       const [x, y] = [hand.x + between(-30, 30), hand.y + between(-30, 30)];
       const [across, along] = [Math.abs(x - hand.fromX), Math.abs(y - hand.fromY)];
-      const { type } = hand;
+      const { type, isGone } = hand;
       const isScroll = !hand.holds && type === "touch" && along >= 8 && along >= across;
-      if (isScroll) hand = null;
+      if (isScroll || isGone) hand = null;
       else {
         hand = { ...hand, x, y, holds: hand.holds || across >= 8 };
         if (hand.holds) at = placeOf(x);
       }
-      send("pointermove", x, y, { pointerType: type });
+      send("pointermove", x, y, { pointerType: type, buttons: isGone ? 0 : 1 });
+    },
+    "let go of off the stage": () => {
+      // Once it holds the divider the stage hears of it wherever it is.
+      if (hand?.type === "mouse" && !hand.holds) hand = { ...hand, isGone: true };
     },
     up: () => {
-      if (hand === null) return;
+      if (hand === null || hand.isGone) return;
       const { x, y, holds, type } = hand;
       hand = null;
       if (!holds) {
@@ -208,10 +224,10 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed))("stands where it was l
     expect(drawn(), said).toBeGreaterThanOrEqual(0);
     expect(drawn(), said).toBeLessThanOrEqual(100);
     // With no frame to come it has arrived, and one that is held is under the finger.
-    if (frames.size === 0 || hand?.holds === true) expect(drawn(), said).toBeCloseTo(at, 6);
-    expect(stage().hasAttribute("data-held"), said).toBe(hand?.holds === true);
+    if (frames.size === 0 || isHeld()) expect(drawn(), said).toBeCloseTo(at, 6);
+    expect(stage().hasAttribute("data-held"), said).toBe(isHeld());
     const touch = new Event("touchmove", { bubbles: true, cancelable: true });
     stage().dispatchEvent(touch);
-    expect(touch.defaultPrevented, said).toBe(hand?.holds === true);
+    expect(touch.defaultPrevented, said).toBe(isHeld());
   }
 });
