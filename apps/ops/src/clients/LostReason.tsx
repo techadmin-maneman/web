@@ -7,7 +7,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Field, Select } from "@maneman/ui/Field";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
@@ -66,6 +66,25 @@ export function LostReasonButton({
   );
 }
 
+/** A reason sent again after a refusal goes under the key it had, as its answer may be what was lost; any other under a new one. */
+function useSentAgain<T>(send: (code: string) => Promise<T>): (code: string) => Promise<T> {
+  const tried = useRef<string | null>(null);
+  return (code) => {
+    const isAgain = tried.current === code;
+    tried.current = code;
+    return isAgain ? send(code) : savesFresh(() => send(code));
+  };
+}
+
+/** The reason kept here since a visit was read, "" for none: what stands until the visit is read again, as another object. */
+const keptSince = new WeakMap<ClientVisit, string>();
+
+async function sendReason(visit: ClientVisit, code: string) {
+  const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
+  if (answer.ok) keptSince.set(visit, code);
+  return answer;
+}
+
 /** The panel the reason is chosen in, kept on Save. */
 export function LostReason({
   visit,
@@ -79,14 +98,13 @@ export function LostReason({
   onUndone: () => Promise<void>;
   onClose: (changed: boolean) => void;
 }) {
-  const kept = visit.lost_reason;
-  const was = kept?.code ?? "";
+  const was = keptSince.get(visit) ?? visit.lost_reason?.code ?? "";
   const [chosen, setChosen] = useState(was);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
-  const send = (code: string) => clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
+  const sendAgain = useSentAgain((code) => sendReason(visit, code));
   const undo = async () => {
-    const answer = await send(was);
+    const answer = await sendReason(visit, was);
     if (!answer.ok) return errorText(copy.errors, answer);
     await onUndone();
     return null;
@@ -99,7 +117,7 @@ export function LostReason({
       }
       setFailure(null);
       const kept = sayKept(copy.label);
-      const answer = await (failure === null ? savesFresh(() => send(chosen)) : send(chosen));
+      const answer = await sendAgain(chosen);
       if (answer.ok) {
         onClose(true);
         kept(undo);
@@ -136,7 +154,7 @@ export function LostReason({
             }}
           >
             <option value="">{visit.going_ahead === true ? copy.goingAhead : copy.notSaid}</option>
-            {choicesFor(reasons, kept).map((reason) => (
+            {choicesFor(reasons, visit.lost_reason).map((reason) => (
               <option key={reason.code} value={reason.code}>
                 {reason.label}
               </option>
