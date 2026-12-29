@@ -234,7 +234,7 @@ async function run(seed: number): Promise<void> {
   /** What each raised here since the app was opened. */
   const raisedHere = new Map<string, string[]>();
   /** Signed in since they last raised one, and not one sheet closed since. */
-  let isBack = false;
+  let isBack = false as boolean;
   /** How much was heard of whoever holds the phone, and whether "Not sent" may go by what was, or was done, since the last look. */
   let heard = 0;
   let mayGo = false;

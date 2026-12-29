@@ -8,6 +8,7 @@ import { safety } from "../../apps/tech/src/content.ts";
 import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { putAway, raiseSos, signedOutSos } from "../../apps/tech/src/lib/sos.ts";
 import { keepUnsentSos, keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
+import { isFree } from "../../packages/web-kit/mid-act.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { FakeSos } from "./fake-sos.ts";
@@ -310,6 +311,45 @@ it("lost with another over a sign-out, the later first, is not still said to be 
   await pass(6_000);
   expect(said()).toContain(safety.failed);
   expect(said()).not.toContain(safety.sending);
+});
+
+it("sent as they signed out is shown as they sign in again, once ops can be asked, and not again once closed", async () => {
+  const one = await hold();
+  await then(one.answers);
+  await shut();
+  act(signedOutSos);
+  draw(null, null);
+  isUnasked = true;
+  draw(null);
+  await pass(100);
+  expect(said()).toBe("");
+  isUnasked = false;
+  await pass(5_000);
+  expect(said()).toContain(safety.sentBody);
+  expect(said()).toContain(safety.safe);
+  await shut();
+  await pass(20_000);
+  expect(said()).toBe("");
+});
+
+it("answered once another's did not go, leaves that said, and is said as its own technician signs in", async () => {
+  const one = await hold();
+  act(signedOutSos);
+  isUnasked = true;
+  draw(null, technician.replace("7e", "7f"));
+  const others = await hold();
+  await then(others.isLost);
+  await pass(6_000);
+  expect(said()).toContain(safety.failed);
+  act(signedOutSos);
+  draw(null, null);
+  await then(one.answers);
+  expect(said()).toContain(safety.failed);
+  expect(isFree()).toBe(false);
+  isUnasked = false;
+  draw(null);
+  await pass(100);
+  expect(said()).toContain(safety.sentBody);
 });
 
 it("said not to have gone is said no more once ops are known to have had it, and handled it", async () => {

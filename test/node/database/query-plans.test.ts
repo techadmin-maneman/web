@@ -665,7 +665,7 @@ describe("what an Undo puts back", () => {
     for (const [table, key] of things)
       await dayPutBack(db, { table, key, took: "consumable.retire", undo, entry, now });
     const price = {
-      item: "refill",
+      item: "hair_system",
       tier: "x",
       amount: 1,
       gst_percent: 18,

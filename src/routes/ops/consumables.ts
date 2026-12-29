@@ -391,6 +391,28 @@ export function registerOpsConsumables(app: App): void {
     return c.json(await answer(c), 200);
   });
 
+  registerRetirement(app);
+
+  app.openapi(deleteRoute, async (c) => {
+    const deleted = await deleteConsumable(c.env.DB, c.req.valid("param").code, written(c));
+    if (deleted === null) return refuse(c, "not_found");
+    if (deleted !== "deleted") return refuse(c, deleted);
+    return c.json(await answer(c), 200);
+  });
+
+  app.openapi(usageRoute, async (c) => {
+    const body = c.req.valid("json");
+    const saved = await setExpectedUse(c.env.DB, {
+      service: { visitType: body.visit_type, tier: body.tier },
+      items: body.items,
+      ...written(c),
+    });
+    if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
+    return c.json(await answer(c), 200);
+  });
+}
+
+function registerRetirement(app: App): void {
   app.openapi(retireRoute, async (c) => {
     const today = indiaDate(c.var.deps.now());
     const { from } = c.req.valid("json");
@@ -410,24 +432,6 @@ export function registerOpsConsumables(app: App): void {
     const today = indiaDate(c.var.deps.now());
     const saved = await retireConsumable(c.env.DB, c.req.valid("param").code, null, { ...written(c), today });
     if (saved === null) return refuse(c, "not_found");
-    return c.json(await answer(c), 200);
-  });
-
-  app.openapi(deleteRoute, async (c) => {
-    const deleted = await deleteConsumable(c.env.DB, c.req.valid("param").code, written(c));
-    if (deleted === null) return refuse(c, "not_found");
-    if (deleted !== "deleted") return refuse(c, deleted);
-    return c.json(await answer(c), 200);
-  });
-
-  app.openapi(usageRoute, async (c) => {
-    const body = c.req.valid("json");
-    const saved = await setExpectedUse(c.env.DB, {
-      service: { visitType: body.visit_type, tier: body.tier },
-      items: body.items,
-      ...written(c),
-    });
-    if (!saved.ok) return refuse(c, "invalid_request", saved.fields);
     return c.json(await answer(c), 200);
   });
 }

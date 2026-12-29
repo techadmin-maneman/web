@@ -489,23 +489,12 @@ export async function restoreService(
   db: D1Database,
   input: ServiceWrite & { readonly kind: VisitType; readonly tier: string },
 ): Promise<Service | ServiceRefusal> {
-  const { kind, tier, actor, requestId, now } = input;
+  const { kind, tier, actor, now } = input;
   const service = await serviceOf(db, kind, tier);
   if (service === null) return { refused: "not_found" };
   if (service.retired_date === null) return { refused: "invalid", field: "retired_date" };
   await db.batch([
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor,
-        action: "service.restore",
-        subject: subjectOf(kind, tier),
-        requestId,
-        detail: { was: service.retired_date },
-      },
-      now,
-    ),
+    auditStatement(db, opsEntry(input, "service.restore", subjectOf(kind, tier), { was: service.retired_date }), now),
     db
       .prepare(
         "UPDATE services SET retired_date = NULL, updated_by = ?3, updated_at = ?4 WHERE kind = ?1 AND tier = ?2",
