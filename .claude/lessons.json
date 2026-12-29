@@ -10187,6 +10187,20 @@
    "added": "2026-12-29",
    "ref": "test/worker/merging/a-wrong-number-goes-along.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M844",
+   "class": "test",
+   "triggers": [
+    "ui",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a wrapper put round a part, or one taken off: every test that finds the part as a direct child (git grep for > in locator strings under e2e/) is found and run by name, and it counts the parts it must find, so a selector that finds too few fails and never passes on what is left",
+   "source": "#1235 round 1 (logic)",
+   "added": "2026-12-29",
+   "ref": "e2e/header.e2e.ts",
+   "automate": "test"
   }
  ]
 }
