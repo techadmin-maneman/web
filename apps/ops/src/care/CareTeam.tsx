@@ -139,8 +139,7 @@ function LeaveList(props: { leave: readonly Leave[]; mayManage: boolean; onChang
       const was = answer.ok ? answer.body.leave : undefined;
       const isIn = ({ team }: { readonly team: readonly CareMember[] }) =>
         team.some((each) => each.leave.some(({ id }) => id === leave.id));
-      const undo = was && undoOf(() => careApi.restoreLeave(leave.id, was), careApi.careTeam, isIn);
-      if (answer.ok) gone(undo ?? null);
+      if (answer.ok) gone(was ? undoOf(() => careApi.restoreLeave(leave.id, was), careApi.careTeam, isIn) : null);
       return answer;
     });
   if (props.leave.length === 0) return <>{copy.noLeave}</>;

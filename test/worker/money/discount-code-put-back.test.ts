@@ -9,7 +9,7 @@ import { enterOnVisit, restoreOnVisit } from "../../../src/domain/money/discount
 import { makeCodes, type NewCodes } from "../../../src/domain/money/discount-codes.ts";
 import type { App } from "../../../src/http/context.ts";
 import { addOnsSet, DYE } from "../booking/add-on-fixtures.ts";
-import { aPerson, aVisit } from "../fixtures/index.ts";
+import { aPayment, aPerson, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -70,14 +70,7 @@ const standing = async () => (await uses()).filter((use) => use.off === 0);
 const restores = () =>
   env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'discount_code.restore'").first<number>("n");
 
-const paidFor = () =>
-  env.DB.prepare(
-    `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, status, captured_at,
-       created_at, updated_at)
-     VALUES ('pay-1', ?1, ?2, 'pay_1', 200000, 'INR', 'captured', ?3, ?3, ?3)`,
-  )
-    .bind(PERSON, VISIT, NOW.toISOString())
-    .run();
+const paidFor = () => aPayment({ person_id: PERSON, appointment_id: VISIT, amount: 200_000 });
 
 beforeEach(async () => {
   await markDatabase();

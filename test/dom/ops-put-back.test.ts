@@ -317,7 +317,6 @@ describe.each(CASES)("$what taken off", (each) => {
 
   it("whose removal was refused offers no Undo", async () => {
     const isRefused = { ...each, off: ["", null] as const };
-    vi.stubGlobal("fetch", undefined);
     await draw({ ...isRefused });
     vi.stubGlobal(
       "fetch",
