@@ -20,7 +20,7 @@ export const askedNotSql = (person: string): string => `EXISTS (SELECT 1 FROM pe
  * That the person whose ID `person` is came back to us since `at`: by our form inside WhatsApp, which proves the number, or
  * by a visit they booked in the app themselves.
  */
-export const cameBackSinceSql = (person: string, at: string): string => `(EXISTS (SELECT 1 FROM consents again
+const cameBackSinceSql = (person: string, at: string): string => `(EXISTS (SELECT 1 FROM consents again
     WHERE again.person_id = ${person} AND again.granted = 1 AND again.source = 'whatsapp_booking' AND again.created_at > ${at})
   OR EXISTS (SELECT 1 FROM slot_holds booked WHERE booked.person_id = ${person} AND booked.confirmed_at > ${at}
     AND booked.state <> 'released' AND booked.moves_appointment_id IS NULL AND booked.booked_from = 'app'))`;
