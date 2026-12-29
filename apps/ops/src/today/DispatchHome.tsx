@@ -14,6 +14,7 @@ import { useHeading } from "../frame/PageHead.tsx";
 import { dispatchPath, stockPath } from "../route.ts";
 import { AsideList, HomeLayout, pendingFigure, type AsideRow, type Shown } from "./HomeLayout.tsx";
 import { isDone, isLate, unassignedToday, useRoadState, type Block, type Road } from "./road.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /**
  * The day's visits, how many have no technician, and how many are running late, the longest late named beneath; each
@@ -43,13 +44,13 @@ export function roadFigures(road: Road | null, pending: boolean): { visits: Show
     unassigned: {
       label: copy.tiles.unassigned,
       value: unassignedToday(road).length,
-      tone: "attention",
+      tone: STATE_TONES.visit.unassigned,
       page: "dispatch",
     },
     late: {
       label: copy.road.late,
       value: late.length,
-      tone: "error",
+      tone: STATE_TONES.visit.late,
       note:
         longest === undefined
           ? undefined
@@ -64,10 +65,10 @@ const kindOf = (block: Pick<Block, "type">): string | null =>
 
 /** A visit's state, each on its pill as the redesign draws them: late, the technician there, or booked. */
 function stateOf(block: Block, now: number): { words: string; tone: BadgeTone } {
-  if (isLate(block, now)) return { words: copy.road.late, tone: "error" };
+  if (isLate(block, now)) return { words: copy.road.late, tone: STATE_TONES.visit.late };
   if (block.begun === "arrived" || block.begun === "started")
-    return { words: dispatch.board.begun[block.begun], tone: "attention" };
-  return { words: copy.road.booked, tone: "neutral" };
+    return { words: dispatch.board.begun[block.begun], tone: STATE_TONES.visit[block.begun] };
+  return { words: copy.road.booked, tone: STATE_TONES.visit.booked };
 }
 
 /** Today's visits not yet done, and those with no technician, in the order they start. */
@@ -94,7 +95,7 @@ function comingUp(road: Road): AsideRow[] {
       lead: clockOf(job.starts_at),
       title: job.person?.name ?? job.client ?? dispatch.unnamed,
       meta: kindOf(job) ?? undefined,
-      state: { words: taskWords.groups.unassigned_visit, tone: "error" as const },
+      state: { words: taskWords.groups.unassigned_visit, tone: STATE_TONES.visit.unassigned },
       to: open(job.appointment_id),
     },
   }));
@@ -110,7 +111,7 @@ export function DispatchHome({ board, needs }: { readonly board: Tasks; readonly
   const lowStock: Shown = {
     label: copy.tiles.lowStock,
     value: board.low_stock_places,
-    tone: "attention",
+    tone: STATE_TONES.stock.low,
     page: "stock",
     to: stockPath("on-hand"),
   };

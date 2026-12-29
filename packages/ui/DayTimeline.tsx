@@ -45,7 +45,7 @@ export interface TimelineRow {
   /** How much of the day shown is booked, 0 to 1, as a bar beneath. */
   readonly load?: number | undefined;
   /** A row that warns, as the visits with nobody on them, pinned at the top. */
-  readonly tone?: "warning" | undefined;
+  readonly tone?: "error" | undefined;
   readonly cells: readonly TimelineCell[];
 }
 
@@ -180,7 +180,7 @@ export function TimelineLegend({
 
 function RowHead({ row }: { readonly row: TimelineRow }) {
   return (
-    <th scope="row" className={classes(styles.head, row.tone === "warning" && styles.warning)}>
+    <th scope="row" className={classes(styles.head, row.tone === "error" && styles.error)}>
       <span className={styles.who}>
         {row.mark}
         <span className={styles.words}>

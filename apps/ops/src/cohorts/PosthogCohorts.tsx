@@ -101,7 +101,7 @@ function CohortRow({ cohort, onOpen }: { readonly cohort: Cohort; readonly onOpe
         {untouched === 0 ? (
           quantity(0)
         ) : (
-          <Badge tone="attention">
+          <Badge tone={STATE_TONES.lead.new}>
             <TextButton
               tight="figure"
               aria-label={copy.openOn(copy.standing(untouched, "not_contacted"), name)}

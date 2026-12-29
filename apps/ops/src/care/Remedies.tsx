@@ -175,8 +175,6 @@ export function RemedyForm({ personId }: { readonly personId: string }) {
   );
 }
 
-/** Given is done; awaiting a manager is to act on; declined is quiet. */
-
 type Remedy = Success<paths["/api/remedies"]["get"]>["remedies"][number];
 
 const [client, visits, why, given, status, note] = copy.columns;

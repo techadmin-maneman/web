@@ -11,6 +11,7 @@
 }
 
 .late {
+  font-weight: var(--weight-medium);
   color: var(--status-error);
 }
 

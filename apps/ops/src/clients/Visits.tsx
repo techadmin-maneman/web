@@ -46,6 +46,7 @@ import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./Lo
 import { CodeLines, EnterCode, EnterCodeButton, type OnCode } from "./VisitCode.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = clients.visits;
 
@@ -53,27 +54,30 @@ const copy = clients.visits;
 const TIME_GIVES_WAY = "second";
 const WHO_GIVES_WAY = "third";
 
-/** Where a visit stands: to come, by its stage; done, by how it was closed; else its status. */
-function stateOf(visit: ClientVisit): string {
-  if (visit.stage !== null) return copy.stages[visit.stage];
-  if (visit.outcome !== null) return copy.outcomes[visit.outcome];
+type VisitState = keyof typeof STATE_TONES.visit;
+
+/** Where a visit stands, in its words and its tone: to come, by its stage; done, by how it was closed; else its status. */
+function stateOf(visit: ClientVisit): { readonly words: string; readonly state: VisitState } | null {
+  if (visit.stage !== null) return { words: copy.stages[visit.stage], state: visit.stage };
+  if (visit.outcome !== null) return { words: copy.outcomes[visit.outcome], state: visit.outcome };
   // Closed with no outcome kept, as a consultation is: done all the same.
-  if (visit.status === "completed") return copy.outcomes.done;
-  if (visit.status === "cancelled" || visit.status === "terminated") return copy.statuses[visit.status];
-  return clients.unknown;
+  if (visit.status === "completed") return { words: copy.outcomes.done, state: "done" };
+  if (visit.status === "cancelled" || visit.status === "terminated")
+    return { words: copy.statuses[visit.status], state: visit.status };
+  return null;
 }
 
 const paidAhead = (visit: ClientVisit): boolean => visit.stage !== null && visit.prepaid;
 
-/** Booked or under way is still to happen; done is done; cancelled is quiet; a visit with no standing, a gap. */
+/** A visit's state as a badge; one with no standing, a gap. */
 function StateBadge({ visit, paid = false }: { visit: ClientVisit; /** Says it is paid ahead too. */ paid?: boolean }) {
-  const words = stateOf(visit);
-  if (words === clients.unknown) return <NoValue />;
-  if (visit.stage !== null) {
-    return <Badge tone="attention">{paid && paidAhead(visit) ? `${words} · ${copy.prepaid}` : words}</Badge>;
-  }
-  const done = visit.outcome !== null || visit.status === "completed";
-  return <Badge tone={done ? "done" : "neutral"}>{words}</Badge>;
+  const stands = stateOf(visit);
+  if (stands === null) return <NoValue />;
+  return (
+    <Badge tone={STATE_TONES.visit[stands.state]}>
+      {paid && paidAhead(visit) ? `${stands.words} · ${copy.prepaid}` : stands.words}
+    </Badge>
+  );
 }
 
 /**

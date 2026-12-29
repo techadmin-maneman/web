@@ -20,11 +20,9 @@ import {
 } from "./on-hand-words.ts";
 import type { State } from "./stock-state.tsx";
 import type { Act } from "./to-send-parts.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
-const endToneOf = (state: State | null): EndTone => {
-  if (state === null) return "plain";
-  return state.tone === "error" ? "error" : "warning";
-};
+const endToneOf = (state: State | null): EndTone => (state === null ? "plain" : STATE_TONES.stock[state.need]);
 
 const BELOW = { rule: "error" } as const;
 

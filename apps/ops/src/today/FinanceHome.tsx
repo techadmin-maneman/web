@@ -20,6 +20,7 @@ import { countOf } from "./homes.ts";
 import { useReadState } from "./reads.ts";
 import { todayApi } from "./today-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Payment = Success<paths["/api/payments/ledger"]["get"]>["payments"][number];
 
@@ -52,7 +53,7 @@ function latest(payments: readonly Payment[]): AsideRow[] {
       ]
         .filter((part) => part !== null && part !== undefined)
         .join(" · "),
-      state: { words: rupees(payment.amount), tone: "done" as const },
+      state: { words: rupees(payment.amount), tone: STATE_TONES.payment.captured },
       ...(payment.person === null ? {} : { to: clientPath(payment.person.id, "payments") }),
     }));
 }
@@ -63,13 +64,18 @@ export function FinanceHome({ board, needs }: { readonly board: Tasks; readonly 
   useHeading(collected.amount === null ? undefined : copy.greeting.finance(collected.amount));
   const figures: Shown[] = [
     collected.figure,
-    { label: copy.tiles.upi, value: countOf(board, "upi_due"), tone: "attention", page: "tasks" },
+    { label: copy.tiles.upi, value: countOf(board, "upi_due"), tone: STATE_TONES.payment.upi_due, page: "tasks" },
     {
       label: copy.tiles.charges,
       value: countOf(board, "no_show_decision") + countOf(board, "no_show_dispute"),
       page: "payments",
     },
-    { label: taskWords.groups.payment_owed, value: countOf(board, "payment_owed"), tone: "attention", page: "tasks" },
+    {
+      label: taskWords.groups.payment_owed,
+      value: countOf(board, "payment_owed"),
+      tone: STATE_TONES.payment.owed,
+      page: "tasks",
+    },
   ];
   return (
     <HomeLayout

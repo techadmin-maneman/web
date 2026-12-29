@@ -98,17 +98,17 @@ export function entryStatus(entry: Entry, withSpeed = false): string {
 }
 
 /**
- * A state's tone in the list: paid or refunded is done, a refund on its way is to watch, one delayed went wrong, and one
- * made again is neither, as its new entry says how it goes.
+ * A state's tone in the list: paid is done, refunded asks nothing more, a refund on its way is to watch, one delayed
+ * went wrong, and one made again is neither, as its new entry says how it goes.
  */
 export function entryTone(entry: Entry): BadgeTone {
   if (entry.kind === "refund") {
-    if (entry.status === "processed") return "done";
-    if (entry.made_again) return "neutral";
+    if (entry.status === "processed" || entry.made_again) return "neutral";
     return entry.status === "failed" ? "error" : "attention";
   }
   if (entry.charge !== null || entry.no_show !== null) return "neutral";
-  return entry.status === "captured" || entry.status === "refunded" ? "done" : "attention";
+  if (entry.status === "refunded" || entry.status === "partially_refunded") return "neutral";
+  return entry.status === "captured" ? "done" : "attention";
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

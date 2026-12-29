@@ -388,7 +388,7 @@ export function PhoneRows({ leads, own }: { readonly leads: readonly Lead[]; rea
             title={calledFor(lead)}
             meta={own ? ownMetaOf(lead, today) : metaOf(lead)}
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
-            endTone={late ? "error" : "muted"}
+            endTone={late ? STATE_TONES.due.overdue : "muted"}
             rule={rule}
             to={personPath(lead.id)}
           />

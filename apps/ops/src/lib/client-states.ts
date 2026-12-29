@@ -1,19 +1,11 @@
-// How far along a client is, as its pill's tone: a lead to win, consulted on the way, fitted and active done.
+// How far along a client is, in words: a lead, consulted, fitted, active. Its colour is in ./state-tones.ts.
 
-import type { BadgeTone } from "@maneman/ui/Badge";
 import type { ClientRecord } from "../api.ts";
 import { clients } from "../content.ts";
 
 type Stage = ClientRecord["stage"];
 
 export const STAGES = ["lead", "consulted", "fitted", "active"] as const satisfies readonly Stage[];
-
-export const STAGE_TONES: Readonly<Record<Stage, BadgeTone>> = {
-  lead: "attention",
-  consulted: "neutral",
-  fitted: "done",
-  active: "done",
-};
 
 /** Whether they are a client: a first fit, a service of any hair patch, or a replacement is done. */
 export const isFittedStage = (stage: Stage): boolean => stage === "fitted" || stage === "active";

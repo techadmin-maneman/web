@@ -25,6 +25,7 @@ import styles from "./grid.module.css";
 import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** "Fri 19", as a column is headed. */
 const dayHead = (date: string) => plainDay(date).split(" ").slice(0, 2).join(" ");
@@ -77,9 +78,9 @@ interface BlockButtonProps {
 /** A block's state where it is no longer simply booked: done, not done, or a move the client is asked about. */
 function StateChip({ block }: { block: Block }) {
   const chips = dispatch.chips;
-  if (block.status === "completed") return <Badge tone="done">{chips.completed}</Badge>;
-  if (block.status === "terminated") return <Badge tone="error">{chips.terminated}</Badge>;
-  if (block.proposal !== null) return <Badge tone="attention">{chips.proposal}</Badge>;
+  if (block.status === "completed") return <Badge tone={STATE_TONES.visit.completed}>{chips.completed}</Badge>;
+  if (block.status === "terminated") return <Badge tone={STATE_TONES.visit.terminated}>{chips.terminated}</Badge>;
+  if (block.proposal !== null) return <Badge tone={STATE_TONES.visit.move_asked}>{chips.proposal}</Badge>;
   return null;
 }
 
@@ -143,7 +144,7 @@ const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost;
         <span className={styles.at}>{at}</span>
       </span>
       <span className={styles.what}>{whatOf(block)}</span>
-      <Badge tone="attention">{dispatch.chips.proposed}</Badge>
+      <Badge tone={STATE_TONES.visit.move_asked}>{dispatch.chips.proposed}</Badge>
     </Tile>
   );
 });
@@ -313,8 +314,8 @@ export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
             {dispatch.drawer.rows.drive}
           </span>
         )}
-        <Badge tone="done">{dispatch.chips.completed}</Badge>
-        <Badge tone="error">{dispatch.chips.terminated}</Badge>
+        <Badge tone={STATE_TONES.visit.completed}>{dispatch.chips.completed}</Badge>
+        <Badge tone={STATE_TONES.visit.terminated}>{dispatch.chips.terminated}</Badge>
       </span>
     </Tag>
   );

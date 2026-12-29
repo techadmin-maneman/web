@@ -77,7 +77,7 @@ function ChatRow({ conversation, open, onOpen }: RowProps) {
       }
       meta={<span className={styles.said}>{lineOf(conversation)}</span>}
       end={endOf(conversation, now)}
-      endTone={rule === "error" ? "error" : "muted"}
+      endTone={rule === "error" ? STATE_TONES.due.overdue : "muted"}
       rule={rule}
       current={open}
       onClick={() => {

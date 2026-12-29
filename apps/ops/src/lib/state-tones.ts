@@ -1,15 +1,12 @@
-// The colour of every state the console shows (docs/design-standard.md, rule 19): grey for nothing to do, green for
-// done, amber for waiting, red for late or failed. A screen reads a state's tone here and writes none by hand
-// (test/node/architecture/state-tones.test.ts), so a state has one colour wherever it is met. By what the state is of,
-// then by its name, the API's own where it has one: a state the API adds has no tone until it is given one here.
-//
-//   <Badge tone={STATE_TONES.order[order.state]}>{copy.states[order.state]}</Badge>
+// The colour of every state the console shows (docs/design-standard.md, rule 19): grey for nothing to do, green for done,
+// amber for waiting, red for late or failed. By what the state is of, then its name, the API's own where it has one; no
+// screen writes a tone by hand (test/node/architecture/state-tones.test.ts).
 
 import type { BadgeTone } from "@maneman/ui/Badge";
 
 export const STATE_TONES = {
-  /** Anything past its day, wherever it is counted. */
-  due: { overdue: "error", today: "attention", week: "neutral", later: "neutral" },
+  /** Anything by its day, wherever it is counted; open, a task of any day where a client's row names only one. */
+  due: { overdue: "error", today: "attention", open: "attention", week: "neutral", later: "neutral" },
   /** A client's visit, by its stage, then by how it ended: over early is red, whether partly done or nobody was home. */
   visit: {
     ...{ booked: "neutral", arrived: "neutral", started: "neutral", in_progress: "neutral" },
@@ -26,7 +23,7 @@ export const STATE_TONES = {
   },
   client: {
     ...{ number_unchecked: "attention", same_as: "attention", no_consent: "attention" },
-    ...{ consent_withdrawn: "error", replacement_late: "error", not_a_client: "neutral", own_patch: "neutral" },
+    ...{ replacement_late: "error", not_a_client: "neutral", own_patch: "neutral" },
   },
   payment: {
     ...{ authorized: "attention", captured: "done", failed: "error" },
