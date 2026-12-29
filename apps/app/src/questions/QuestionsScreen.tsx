@@ -4,7 +4,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { HairQuestions } from "@maneman/ui/HairQuestions";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Refusal } from "@maneman/ui/Refusal";
 import { say } from "@maneman/ui/say";
 import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -18,7 +18,7 @@ import { useStillDrawn } from "../lib/still-drawn.ts";
 import { leaveFor } from "../route.ts";
 import { useSession } from "../session.ts";
 import { NO_PATCH_ANSWERS, PatchQuestions, patchAnswersSent } from "./PatchQuestions.tsx";
-import { typeLook } from "@maneman/ui/type";
+
 import styles from "./questions.module.css";
 
 type Asked = NonNullable<Me["questions"]>;
@@ -41,10 +41,11 @@ function Questions({ asked }: { asked: Asked }) {
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const stillDrawn = useStillDrawn();
-  // What is missing is said beside Send; a day typed that is none holds it too.
-  const unread = useMissing({});
   const left = unanswered(asked, answers);
-  const waiting = left.stage || left.remedies ? missing.questions(left.stage, left.remedies) : null;
+  const needs = useMissing({
+    stage: left.stage ? missing.questions.stage : null,
+    remedies: left.remedies ? missing.questions.remedies : null,
+  });
 
   const send = () =>
     once(async () => {
@@ -69,30 +70,33 @@ function Questions({ asked }: { asked: Asked }) {
       tab={null}
       footer={
         <>
-          {failed && (
-            <p className={typeLook("secondary", styles.problem)} role="alert">
-              {copy.failed}
-            </p>
-          )}
+          {failed && <Refusal said={copy.failed} className={styles.refused} />}
           <Button
             variant="primary"
             size="action"
             className={styles.send}
             busy={busy}
             busyLabel={copy.sending}
-            disabled={waiting !== null}
-            aria-describedby={describedBy("questions-missing", waiting !== null)}
-            onClick={unread.press(send)}
+            onClick={(event) => {
+              setFailed(false);
+              needs.press(send)(event);
+            }}
           >
             {copy.send}
           </Button>
-          <Missing id="questions-missing" what={waiting} className={styles.footerLine} />
         </>
       }
     >
       {patchAsked !== null && <PatchQuestions asked={patchAsked} answers={patch} onAnswers={setPatch} />}
       {(asked.stage || asked.remedies || asked.skin) && (
-        <HairQuestions className={styles.page} asked={asked} answers={answers} words={copy} onAnswers={setAnswers} />
+        <HairQuestions
+          className={styles.page}
+          asked={asked}
+          answers={answers}
+          words={copy}
+          missed={{ stage: needs.at("stage"), remedies: needs.at("remedies") }}
+          onAnswers={setAnswers}
+        />
       )}
     </Shell>
   );

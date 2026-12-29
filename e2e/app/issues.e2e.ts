@@ -26,7 +26,9 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   // The visit it came from is chosen; the category and the words are the client's.
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.raise })).toBeVisible();
   const send = page.getByRole("button", { name: copy.raise.send });
-  await expect(send).toBeDisabled();
+  await send.click();
+  await expect(page.getByText(appCopy.missing.raise.about)).toBeVisible();
+  await expect(page.getByText(appCopy.missing.raise.words)).toBeVisible();
   await expect(page.getByRole("radio", { name: new RegExp(fullDate(client.firstFit.date)) })).toBeChecked();
   await page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.edges_lifting }).click();
   await page.getByRole("textbox", { name: copy.raise.what }).fill("The front lifts after the gym.");

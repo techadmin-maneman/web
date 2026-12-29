@@ -123,7 +123,11 @@ test("asks the client to sign off the fit in their own app, once every check is 
   const copy = live.signOff;
   await expect(page.getByRole("heading", { level: 3, name: copy.check("Imran") })).toBeVisible();
   const happy = page.getByRole("button", { name: copy.happy });
-  await expect(happy).toBeDisabled();
+  // Pressed with none ticked, it sends nothing and marks each box, with no words.
+  await happy.click();
+  for (const check of Object.values(copy.checks))
+    await expect(page.getByRole("checkbox", { name: check })).toHaveAttribute("aria-invalid", "true");
+  expect(sent()).toBeNull();
   for (const check of Object.values(copy.checks)) await page.getByRole("checkbox", { name: check }).click();
   expect(await axeViolations(page)).toEqual([]);
   await happy.click();
@@ -193,5 +197,5 @@ test("asked again after what isn't right was put right, starts the sign-off from
   await expect(page.getByRole("heading", { level: 3, name: copy.check("Imran") })).toBeVisible();
   await expect(page.getByRole("textbox", { name: copy.whatsWrong })).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: copy.checks.hairline })).not.toBeChecked();
-  await expect(page.getByRole("button", { name: copy.happy })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: copy.checks.hairline })).not.toHaveAttribute("aria-invalid", "true");
 });

@@ -9,13 +9,14 @@ import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
 import { Button } from "@maneman/ui/Button";
 import { CodeField } from "@maneman/ui/CodeField";
 import { say, type Undo } from "@maneman/ui/say";
+import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { mobileDigits } from "@maneman/web-kit/mobile";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState, type ReactNode } from "react";
 import { api, type Answer, type NumberChange, type Profile } from "../api.ts";
-import { login, profile } from "../content.ts";
+import { login, profile, missing } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 
@@ -159,21 +160,28 @@ function ProvingCodes({
   const proven = (which: Which) =>
     notes[which] === copy.proven || (which === "old" ? change.old_verified : change.new_verified);
   const labels = { old: copy.oldCode, new: copy.newCode(change.new_mobile) };
+  const pending = (["old", "new"] as const).filter((which) => !proven(which));
+  // One code may be checked before the other has come: a box is missing only while none is whole.
+  const isShort = pending.every((which) => codes[which].length < ONE_TIME_CODE.digits);
+  const needs = useMissing({
+    old: isShort && !proven("old") ? missing.codeDigits : null,
+    new: isShort && !proven("new") ? missing.codeDigits : null,
+  });
+  const said = (which: Which) => notes[which] ?? needs.at(which);
   return (
     <form
       noValidate
       aria-busy={busy}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onCheck((["old", "new"] as const).filter((which) => !proven(which)));
-      }}
+      onSubmit={needs.press(() => {
+        onCheck(pending);
+      })}
     >
       {(["old", "new"] as const).map((which) => (
         <Field
           key={which}
           className={styles.formField}
           label={labels[which]}
-          error={proven(which) ? null : notes[which]}
+          error={proven(which) ? null : said(which)}
         >
           {(control) =>
             proven(which) ? (
@@ -185,7 +193,7 @@ function ProvingCodes({
                 id={control.id}
                 label={labels[which]}
                 value={codes[which]}
-                invalid={notes[which] !== null}
+                invalid={said(which) !== null}
                 describedBy={control["aria-describedby"]}
                 checking={checking}
                 onChange={(digits) => {

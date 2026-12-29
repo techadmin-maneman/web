@@ -265,7 +265,7 @@ test("picks another time when one has just gone, and pays for that one", async (
   await windows.getByRole("button", { name: appCopy.booking.when.continue, exact: true }).click();
   await expect(windows.getByRole("alert")).toHaveText(TAKEN);
   // Nothing is chosen any more: the day's times have been asked for again, and the client picks from those.
-  await expect(windows.getByRole("button", { name: appCopy.booking.when.continue, exact: true })).toBeDisabled();
+  await expect(windows.locator('input[name="booking-time"]:checked')).toHaveCount(0);
   await redrawn();
   // The start refused is not offered again in this sheet, though the API, planning on its estimate, offers it.
   await expect(open).toHaveCount(offered - 1);

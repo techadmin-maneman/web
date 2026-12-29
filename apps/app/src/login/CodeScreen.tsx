@@ -16,7 +16,7 @@ import { Field } from "@maneman/ui/Field";
 import { typeLook } from "@maneman/ui/type";
 import { usePressed, type Pressed } from "@maneman/ui/usePressed";
 import styles from "./login.module.css";
-import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
+import { useMissing } from "@maneman/ui/useMissing";
 import { MessageUs } from "./MessageUs.tsx";
 import { masked } from "./mobile.ts";
 
@@ -191,7 +191,10 @@ export function CodeScreen(props: Props) {
     if (problem !== null) field.current?.focus();
   }, [problem]);
 
-  const message = problem !== null && problem === typedSince && !closed ? null : problemLine(problem);
+  const needs = useMissing({ code: !closed && code.length < ONE_TIME_CODE.digits ? missing.codeDigits : null });
+  const refused = problem !== null && problem === typedSince && !closed ? null : problemLine(problem);
+  // Why the last code was refused, until it is typed over: only then is it a code too short.
+  const message = refused ?? needs.at("code");
   const sent = challenge.channel === "sms" ? copy.sentSms : copy.sentWhatsapp;
   const offerSms = challenge.sms_in_s !== null && smsIn === 0 && challenge.channel !== "sms" && !closed;
 
@@ -204,8 +207,9 @@ export function CodeScreen(props: Props) {
         className={classes(styles.body, styles.form)}
         noValidate
         onSubmit={(event) => {
-          event.preventDefault();
-          if (code.length === ONE_TIME_CODE.digits && !closed) props.onVerify(code);
+          needs.press(() => {
+            if (!closed) props.onVerify(code);
+          })(event);
         }}
       >
         <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
@@ -223,7 +227,7 @@ export function CodeScreen(props: Props) {
             if (!closed && !props.busy) props.onVerify(typed);
           }}
         />
-        {message !== null && problem?.kind === "limited" && <MessageUs />}
+        {refused !== null && problem?.kind === "limited" && <MessageUs />}
         <Links offerSms={offerSms} closed={closed} resendIn={resendIn} {...another} onHelp={props.onHelp} />
         {closed && <div ref={props.turnstileBox} className={styles.turnstile} />}
         {/* Said once, as the countdown runs out; the count itself is shown and not spoken. */}
@@ -231,16 +235,17 @@ export function CodeScreen(props: Props) {
           {resendIn === 0 && !closed ? copy.canResend : ""}
         </VisuallyHidden>
         <div className={styles.foot}>
-          <ActionWithMissing
-            id="code-digits"
-            missing={!closed && code.length < ONE_TIME_CODE.digits ? missing.codeDigits : null}
-            held={closed}
-            {...submit}
+          {/* A code closed takes no more tries: only a new one helps. */}
+          <Button
+            variant="primary"
+            size="action"
             type="submit"
             className={styles.primary}
+            disabled={closed}
+            {...submit}
           >
             {copy.submit}
-          </ActionWithMissing>
+          </Button>
         </div>
       </form>
     </main>

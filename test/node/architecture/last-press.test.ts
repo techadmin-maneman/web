@@ -21,7 +21,7 @@ interface Drawn {
 }
 
 /** The library's buttons, and links drawn as one, that take a look. */
-const BUTTONS_THAT_LOOK = new Set(["ActionWithMissing", "Button", "ButtonLink", "DrawerButton", "OpsButtonLink"]);
+const BUTTONS_THAT_LOOK = new Set(["Button", "ButtonLink", "DrawerButton", "OpsButtonLink"]);
 
 /** Every button in a file, its words, and what it is given. */
 function buttonsIn(file: string, source: string): Drawn[] {

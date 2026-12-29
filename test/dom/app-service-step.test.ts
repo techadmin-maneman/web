@@ -2,9 +2,10 @@
 // is marked beside its name, with who recommended it, and no other is; each price in its parts, and GST said once
 // (docs/decisions/0361-prices-after-the-consultation.md).
 
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OfferedService } from "../../apps/app/src/api.ts";
 import {
   oneVisitService,
@@ -14,6 +15,7 @@ import {
   wantedOf,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
 import { booking, home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
@@ -109,8 +111,33 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
     expect(both).toContain(home.oneVisit.unpriced);
     expect(both).not.toMatch(/Free|Rs\./);
     expect(shown.textContent).not.toContain(pricesIncludeGst);
-    // Nothing chosen yet: Continue waits for a visit, the step's own word.
-    expect(shown.textContent).toContain(missing.pickVisit);
+  });
+
+  it("goes nowhere with nothing chosen: Continue asks for a visit, the step's own word, and goes to the first", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    openDialogsAsJsdomCan();
+    const shown = document.createElement("div");
+    document.body.append(shown);
+    const root = createRoot(shown);
+    const onNext = vi.fn();
+    const step = {
+      ...{ step: { at: 1, of: 2 }, services: SERVICES, chosen: null, addOns: { ticked: [], onChange: vi.fn() } },
+      ...{ onClose: vi.fn(), onChoose: vi.fn(), onNext },
+    };
+    act(() => {
+      root.render(createElement(ServiceStep, step));
+    });
+    act(() => {
+      [...shown.querySelectorAll("button")].find((each) => each.textContent === booking.service.continue)?.click();
+    });
+    expect(onNext).not.toHaveBeenCalled();
+    expect(shown.textContent).toContain(missing.pickHairSystem);
+    expect(document.activeElement).toBe(shown.querySelector('input[type="radio"]'));
+    act(() => {
+      root.unmount();
+    });
+    shown.remove();
+    vi.unstubAllGlobals();
   });
 });
 

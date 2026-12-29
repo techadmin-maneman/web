@@ -253,7 +253,7 @@ export const states = {
   },
 } as const;
 
-/** What a disabled action waits for, one line beneath it (docs/prompts/client-redesign.md, "Copy"). */
+/** What a form still needs, said at each part a press found missing. */
 export const missing = {
   pickDate: "Pick a date",
   pickVisit: "Choose a visit",
@@ -265,16 +265,9 @@ export const missing = {
   concernWords: "Write your concern",
   discountCode: "Enter a code",
   codeDigits: "Enter 6 digits",
-  signOffChecks: "Tick all three to sign off.",
   notRightWords: "Say what’s wrong",
-  raise: (about: boolean, words: boolean) => {
-    if (!about && !words) return "Choose what it’s about, and say what’s happening.";
-    return about ? "Say what’s happening" : "Choose one";
-  },
-  questions: (stage: boolean, remedies: boolean) => {
-    if (stage && remedies) return "Choose your stage, and what you’ve tried.";
-    return stage ? "Choose your stage" : "Choose any, or None";
-  },
+  raise: { about: "Choose one", words: "Say what’s happening" },
+  questions: { stage: "Choose your stage", remedies: "Choose any, or None" },
   updateWords: "Write an update",
   reopenWords: "Say what’s happening",
 } as const;

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Hold, MoveTerms } from "../../apps/app/src/api.ts";
 import { PayStep } from "../../apps/app/src/booking/steps/PayStep.tsx";
-import { booking } from "../../apps/app/src/content.ts";
+import { booking, missing } from "../../apps/app/src/content.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { holdOf, minutesFromNow } from "./app-holds.ts";
 
@@ -108,16 +108,21 @@ describe("the review", () => {
   });
 
   // Counsel asks for a tick of the client's own wherever they pay, the terms and the privacy policy each a link.
-  it("holds Pay until the client agrees to the terms and the privacy policy, each a link in a new tab", () => {
+  it("sends nothing until the client agrees to the terms and the privacy policy, each a link in a new tab", () => {
     draw(holdOf());
-    expect(payButton().disabled).toBe(true);
+    const box = page.querySelector('input[type="checkbox"]');
+    act(() => {
+      payButton().click();
+    });
+    expect([paid, box?.getAttribute("aria-invalid"), document.activeElement]).toEqual([0, "true", box]);
+    expect(page.textContent).toContain(missing.agreeTerms);
     const links = [...page.querySelectorAll("a")].filter((link) => /\/(terms|privacy)$/.test(link.href));
     expect(links.map((link) => [link.textContent.split("\u2060")[0], link.target])).toEqual([
       [copy.agree.terms, "_blank"],
       [copy.agree.privacy, "_blank"],
     ]);
     agree();
-    expect(payButton().disabled).toBe(false);
+    expect(page.textContent).not.toContain(missing.agreeTerms);
   });
 
   it("names the agreement's box by its line alone, and leaves the new tab to its links", () => {
@@ -158,7 +163,11 @@ describe("the review", () => {
 
   it("holds Pay while the booking is starting, and once the hold has run out", () => {
     draw(holdOf(), { busy: true });
-    expect(payButton().disabled).toBe(true);
+    agree();
+    act(() => {
+      payButton().click();
+    });
+    expect(paid).toBe(0);
     draw(holdOf({ expires_at: minutesFromNow(-1) }));
     expect(payButton().disabled).toBe(true);
     draw(holdOf());

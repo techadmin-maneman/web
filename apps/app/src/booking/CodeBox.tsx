@@ -8,7 +8,7 @@ import { Field, TextInput } from "@maneman/ui/Field";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Button } from "@maneman/ui/Button";
 import { useEffect, useState, type ReactNode } from "react";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { useMissing } from "@maneman/ui/useMissing";
 import { booking, missing } from "../content.ts";
 import { amountOff } from "../lib/money.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -74,7 +74,7 @@ function Applied(props: {
   );
 }
 
-/** The box: the code as typed, and Apply beside it, waiting for a code, with what is missing beneath. */
+/** The box: the code as typed, and Apply beside it. */
 function CodeForm(props: {
   typed: string;
   problem: string | null;
@@ -83,18 +83,12 @@ function CodeForm(props: {
   onTyped: (typed: string) => void;
   onApply: () => void;
 }) {
-  const empty = props.typed.trim() === "";
+  const needs = useMissing({ code: props.typed.trim() === "" ? missing.discountCode : null });
   return (
-    <form
-      className={styles.code}
-      onSubmit={(event) => {
-        event.preventDefault();
-        props.onApply();
-      }}
-    >
+    <form className={styles.code} noValidate onSubmit={needs.press(props.onApply)}>
       <Field
         label={copy.label}
-        error={props.problem}
+        error={needs.at("code") ?? props.problem}
         look={{
           label: typeLook("secondary", classes(strong, shared.label)),
         }}
@@ -118,16 +112,13 @@ function CodeForm(props: {
               size="control"
               busy={props.sending}
               busyLabel={copy.applying}
-              settling={props.held && !props.sending && !empty}
-              disabled={empty}
-              aria-describedby={describedBy("discount-code", empty)}
+              settling={props.held && !props.sending}
             >
               {copy.apply}
             </Button>
           </div>
         )}
       </Field>
-      <Missing id="discount-code" what={empty ? missing.discountCode : null} />
     </form>
   );
 }

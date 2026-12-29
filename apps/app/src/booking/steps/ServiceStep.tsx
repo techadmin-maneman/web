@@ -5,7 +5,8 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import type { Me, OfferedService, Wanted } from "../../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../../frame/Marked.tsx";
 import { rupees } from "@maneman/web-kit/money";
 import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -107,63 +108,56 @@ export function ServiceStep(props: {
   const hairSystems = kinds.length === 1 && kinds[0] === "first_fit";
   const title = hairSystems ? copy.titleFirstFit : copy.title;
   const toChoose = hairSystems ? missing.pickHairSystem : missing.pickVisit;
+  const needs = useMissing({ service: props.chosen === null ? toChoose : null });
   return (
     <Frame
       title={title}
       step={props.step}
       onClose={props.onClose}
       footer={
-        <>
-          <Button
-            variant="primary"
-            size="action"
-            className={bookingSheet.primary}
-            disabled={props.chosen === null}
-            aria-describedby={describedBy("pick-service", props.chosen === null)}
-            onClick={props.onNext}
-          >
-            {copy.continue}
-          </Button>
-          <Missing id="pick-service" what={props.chosen === null ? toChoose : null} />
-        </>
+        <Button variant="primary" size="action" className={bookingSheet.primary} onClick={needs.press(props.onNext)}>
+          {copy.continue}
+        </Button>
       }
     >
       {props.services.some((service) => service.price.amount > 0) && (
         <p className={typeLook("caption", styles.gst)}>{pricesIncludeGst}</p>
       )}
-      {kinds.map((kind) => (
-        <div key={kind} className={bookingSheet.kind}>
-          <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
-          <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
-            {props.services
-              .filter((service) => kindOf(service) === kind)
-              .map((service) => (
-                <ChoiceCard
-                  key={service.tier}
-                  className={styles.serviceCard}
-                  name="booking-service"
-                  checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
-                  onChange={() => {
-                    props.onChoose(service);
-                  }}
-                >
-                  <span className={styles.serviceWords}>
-                    <span className={NAME_LOOK}>{service.name}</span>
-                    {service.type === "first_fit" && service.tier === props.recommended?.tier && (
-                      <span className={typeLook("caption", classes(strong, styles.recommended))}>
-                        {booking.recommended(props.recommended.by)}
-                      </span>
-                    )}
-                    {service.description !== null && <span className={LINE_LOOK}>{service.description}</span>}
-                    <span className={TIME_LOOK}>{booking.length(service.minutes)}</span>
-                    {service.oneVisit === true && <span className={TIME_LOOK}>{home.oneVisit.unpriced}</span>}
-                  </span>
-                  {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
-                </ChoiceCard>
-              ))}
+      <Marked words={needs.at("service")}>
+        {kinds.map((kind) => (
+          <div key={kind} className={bookingSheet.kind}>
+            <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
+            <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
+              {props.services
+                .filter((service) => kindOf(service) === kind)
+                .map((service) => (
+                  <ChoiceCard
+                    key={service.tier}
+                    className={styles.serviceCard}
+                    name="booking-service"
+                    checked={service.type === props.chosen?.type && service.tier === props.chosen.tier}
+                    onChange={() => {
+                      props.onChoose(service);
+                    }}
+                  >
+                    <span className={styles.serviceWords}>
+                      <span className={NAME_LOOK}>{service.name}</span>
+                      {service.type === "first_fit" && service.tier === props.recommended?.tier && (
+                        <span className={typeLook("caption", classes(strong, styles.recommended))}>
+                          {booking.recommended(props.recommended.by)}
+                        </span>
+                      )}
+                      {service.description !== null && <span className={LINE_LOOK}>{service.description}</span>}
+                      <span className={TIME_LOOK}>{booking.length(service.minutes)}</span>
+                      {service.oneVisit === true && <span className={TIME_LOOK}>{home.oneVisit.unpriced}</span>}
+                    </span>
+                    {service.oneVisit !== true && <ServicePrice price={service.price} parts={service.parts} />}
+                  </ChoiceCard>
+                ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </Marked>
       <AddOnChoice chosen={props.chosen} {...props.addOns} />
     </Frame>
   );

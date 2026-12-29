@@ -4,20 +4,9 @@
   padding: var(--sp-16) var(--screen-gutter) var(--sp-24);
 }
 
-/* Above Send, in the footer, so it is seen wherever the page is scrolled. */
-.problem {
-  margin: 0 0 var(--sp-8);
-  color: var(--status-error);
-}
-
 /* Send, the width of the page. */
 .send {
   width: 100%;
-}
-
-/* What Send waits for, beneath it in the footer. */
-.footerLine {
-  padding-top: var(--sp-8);
 }
 
 /* Of another brand's hair patch (./PatchQuestions.tsx), above the shared questions. */
@@ -38,4 +27,9 @@
 .hairPatchHint {
   margin: 0;
   color: var(--ui-text-muted);
+}
+
+/* Why the last press failed, over the button. */
+.refused {
+  margin-bottom: var(--sp-12);
 }

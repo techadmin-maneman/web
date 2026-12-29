@@ -131,6 +131,7 @@ function Remedies(props: {
         role="group"
         aria-labelledby={titleId}
         aria-describedby={describedBy(titleId, missed)}
+        data-missing={missed === null ? undefined : ""}
       >
         {REMEDIES.map((remedy) => (
           <ToggleButton

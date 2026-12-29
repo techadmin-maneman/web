@@ -348,8 +348,9 @@
   color: var(--status-error);
 }
 
-.footer .problem {
-  margin: 0 0 var(--sp-12);
+/* Why the last press failed, over the button. */
+.refused {
+  margin-bottom: var(--sp-12);
 }
 
 /* The outcome step. */
