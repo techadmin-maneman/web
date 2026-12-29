@@ -307,7 +307,7 @@ export const ALERT_WORDS = {
     'Look at how the main line is forwarded (runbook, "Calls made to us"): a call to the assistant showed a number of ' +
     "our own.",
   call_line: (a: { readonly why: "missing" | "taken" | "refused" }) =>
-    'Look at the number set for the assistant (runbook, "Calls made to us"): the assistant does not answer it. ' +
+    'Look at the assistant\'s number in Settings, Calls, Call rules (runbook, "Calls made to us"): it is not answered. ' +
     {
       missing: "The call provider's account has no such number.",
       taken: "Another agent on the call provider's account answers it.",
