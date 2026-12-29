@@ -108,6 +108,73 @@ describe("days off", () => {
     expect((await post(lead, `/api/care-team/leave/${id}/delete`)).status).toBe(404);
   });
 
+  const leaveGone = async (app: App) => {
+    const asked = { email: RAVI, from: "2026-09-21", to: "2026-09-23", leave_type: "sick" };
+    const { id } = await (await post(app, "/api/care-team/leave", asked)).json<{ id: string }>();
+    const gone = await post(app, `/api/care-team/leave/${id}/delete`);
+    return { id, ...(await gone.json<{ leave: Record<string, unknown> }>()) };
+  };
+
+  it("put back leave taken back, by what taking it back answered, once", async () => {
+    const lead = opsAs(person(LEAD));
+    const { id, leave } = await leaveGone(lead);
+    expect(leave).toEqual({ email: RAVI, from: "2026-09-21", to: "2026-09-23", leave_type: "sick" });
+
+    expect((await post(lead, `/api/care-team/leave/${id}/restore`, leave)).status).toBe(204);
+    expect(await memberOf(RAVI)).toMatchObject({
+      leave: [{ id, from: "2026-09-21", to: "2026-09-23" }],
+      off_today: true,
+    });
+    const kept = await env.DB.prepare("SELECT leave_type, set_by, hr_queued_at FROM care_leave WHERE id = ?1")
+      .bind(id)
+      .first();
+    expect(kept).toEqual({ leave_type: "sick", set_by: LEAD, hr_queued_at: NOW.toISOString() });
+    expect((await post(lead, `/api/care-team/leave/${id}/restore`, leave)).status).toBe(404);
+
+    // Nothing in the log says what kind of leave it was, as that may say someone is ill.
+    const { results } = await env.DB.prepare(
+      "SELECT action, subject_id, detail FROM audit_log WHERE action IN ('care_leave.delete', 'care_leave.restore') ORDER BY id",
+    ).all();
+    expect(results).toEqual([
+      {
+        action: "care_leave.delete",
+        subject_id: RAVI,
+        detail: JSON.stringify({ leave: id, from: "2026-09-21", to: "2026-09-23" }),
+      },
+      {
+        action: "care_leave.restore",
+        subject_id: RAVI,
+        detail: JSON.stringify({ from: "2026-09-21", to: "2026-09-23" }),
+      },
+    ]);
+  });
+
+  it("put back no leave that is not as it was taken back, nor of someone who has left the team", async () => {
+    const lead = opsAs(person(LEAD));
+    const { id, leave } = await leaveGone(lead);
+    for (const [at, change] of [
+      [id, { to: "2026-09-30" }],
+      [id, { from: "2026-09-20" }],
+      [id, { email: ASHA }],
+      [crypto.randomUUID(), {}],
+    ] as const) {
+      const refused = await post(lead, `/api/care-team/leave/${at}/restore`, { ...leave, ...change });
+      expect(refused.status, JSON.stringify(change)).toBe(404);
+    }
+    await env.DB.prepare("DELETE FROM staff_roles WHERE email = ?1").bind(RAVI).run();
+    const left = await post(lead, `/api/care-team/leave/${id}/restore`, leave);
+    expect(left.status).toBe(409);
+    expect(await left.json()).toMatchObject({ error: { code: "not_changeable" } });
+    const restored = "SELECT 1 FROM audit_log WHERE action = 'care_leave.restore' UNION ALL SELECT 1 FROM care_leave";
+    expect((await env.DB.prepare(restored).all()).results).toEqual([]);
+  });
+
+  it("are a manager's to put back, once the Staff list is enforced", async () => {
+    const { id, leave } = await leaveGone(opsAs(person(LEAD)));
+    await enforce();
+    expect((await post(opsAs(person(ASHA)), `/api/care-team/leave/${id}/restore`, leave)).status).toBe(403);
+  });
+
   it("refuse someone off the Care team, and leave that has ended or ends before it starts", async () => {
     const lead = opsAs(person(LEAD));
     const outsider = await post(lead, "/api/care-team/days-off", { email: "viewer@maneman.test", weekdays: [0] });

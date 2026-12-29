@@ -4,8 +4,9 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { restoreSpend } from "../../../src/domain/money/spend.ts";
 import type { App } from "../../../src/http/context.ts";
-import { captureLogs, markDatabase, request } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 const GROWTH = "growth@maneman.test";
@@ -85,6 +86,100 @@ describe("spend typed in", () => {
     expect((await request(opsAs(person(LOOKER)), "/api/spend")).status).toBe(200);
     expect((await post(opsAs(person(LOOKER)), "/api/spend", FLYERS)).status).toBe(403);
     expect((await post(opsAs(person(LOOKER)), "/api/spend/import", { platform: "google", rows: [] })).status).toBe(403);
+  });
+});
+
+describe("spend taken off, put back", () => {
+  const LATER = new Date(NOW.getTime() + 60_000);
+  const ADS = { ...FLYERS, channel: "google_ads", campaign: "gurgaon-search" };
+
+  /** An entry of FLYERS' day in its ad account's name, or brought in or typed, entered a minute after NOW. */
+  const entered = (entry: { id: string; source: "api" | "csv" | "manual"; campaign: string; amount?: number }) =>
+    env.DB.prepare(
+      `INSERT INTO spend_entries (id, month, spent_date, city, channel, account_campaign_id, campaign, amount, source,
+         entered_by, entered_at)
+       VALUES (?1, '2026-09', '2026-09-18', 'Gurgaon', 'google_ads', ?2, ?3, ?4, ?5, 'test', ?6)`,
+    )
+      .bind(
+        entry.id,
+        entry.source === "api" ? "camp-1" : null,
+        entry.campaign,
+        entry.amount ?? FLYERS.amount,
+        entry.source,
+        LATER.toISOString(),
+      )
+      .run();
+
+  const takenOff = async (app: App, entry: object) => {
+    const { id } = await (await post(app, "/api/spend", entry)).json<{ id: string }>();
+    expect((await post(app, `/api/spend/${id}/remove`)).status).toBe(200);
+    return id;
+  };
+
+  it("is as it was, once, and audited under who put it back", async () => {
+    const growth = opsAs(person(GROWTH));
+    const { id } = await (await post(growth, "/api/spend", FLYERS)).json<{ id: string }>();
+    const before = (await listed(growth)).entries;
+    expect((await post(growth, `/api/spend/${id}/restore`)).status).toBe(404);
+    await post(growth, `/api/spend/${id}/remove`);
+    expect((await post(growth, `/api/spend/${id}/restore`)).status).toBe(204);
+    expect((await listed(growth)).entries).toEqual(before);
+    expect((await post(growth, `/api/spend/${id}/restore`)).status).toBe(404);
+    expect((await post(growth, `/api/spend/${crypto.randomUUID()}/restore`)).status).toBe(404);
+    expect(await audited()).toEqual(["spend.add", "spend.remove", "spend.restore"]);
+    const entry = await env.DB.prepare(
+      "SELECT actor, subject_id FROM audit_log WHERE action = 'spend.restore'",
+    ).first();
+    expect(entry).toEqual({ actor: GROWTH, subject_id: id });
+  });
+
+  it.each([
+    [
+      "its ad account gives that campaign's cost for the day",
+      { source: "api", campaign: " Gurgaon-Search ", amount: 1 },
+    ],
+    ["a file has brought that campaign and day since", { source: "csv", campaign: "gurgaon-search", amount: 1 }],
+    ["the same sum has been typed again since", { source: "manual", campaign: "gurgaon-search" }],
+  ] as const)("is refused where %s", async (_, counted) => {
+    const growth = opsAs(person(GROWTH));
+    const id = await takenOff(growth, ADS);
+    await entered({ id: "since", ...counted });
+    const refused = await post(growth, `/api/spend/${id}/restore`);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "not_changeable" } });
+    expect((await listed(growth)).entries.map((entry) => entry.id)).toEqual(["since"]);
+    expect(await audited()).toEqual(["spend.add", "spend.remove"]);
+  });
+
+  it("goes back beside another sum typed since, or another campaign's", async () => {
+    const growth = opsAs(person(GROWTH));
+    const id = await takenOff(growth, ADS);
+    await entered({ id: "other-sum", source: "manual", campaign: "gurgaon-search", amount: 1 });
+    await entered({ id: "other-campaign", source: "api", campaign: "gurgaon-brand" });
+    expect((await post(growth, `/api/spend/${id}/restore`)).status).toBe(204);
+    expect((await listed(growth)).entries).toHaveLength(3);
+  });
+
+  it("of the ad account's own goes back only where nobody typed its cost, and never where the account took it off", async () => {
+    const change = { actor: { kind: "staff", id: GROWTH }, now: LATER, requestId: "r" } as const;
+    await entered({ id: "own", source: "api", campaign: "gurgaon-search" });
+    const off = (by: string) =>
+      env.DB.prepare("UPDATE spend_entries SET removed_by = ?1, removed_at = ?2 WHERE id = 'own'")
+        .bind(by, LATER.toISOString())
+        .run();
+    await off("ad_accounts");
+    expect(await restoreSpend(env.DB, { ...change, id: "own" })).toBe("not_found");
+    await off(GROWTH);
+    await entered({ id: "typed", source: "manual", campaign: "gurgaon-search", amount: 1 });
+    expect(await restoreSpend(env.DB, { ...change, id: "own" })).toBe("not_changeable");
+    await env.DB.prepare("DELETE FROM spend_entries WHERE id = 'typed'").run();
+    expect(await restoreSpend(env.DB, { ...change, id: "own" })).toBe("restored");
+  });
+
+  it("is growth's to put back, as to take off", async () => {
+    const id = await takenOff(opsAs(person(GROWTH)), FLYERS);
+    await enforce();
+    expect((await post(opsAs(person(LOOKER)), `/api/spend/${id}/restore`)).status).toBe(403);
   });
 });
 
