@@ -104,3 +104,42 @@ it("opens nothing for a middle press, a name switched off, or a row in a drawer"
   press("words");
   expect(opened).not.toHaveBeenCalled();
 });
+
+it("hands a middle press and one with Shift to a name that is a link, and starts nothing of the browser's own", () => {
+  const seen: Pick<MouseEvent, "ctrlKey" | "shiftKey">[] = [];
+  act(() => {
+    root.render(
+      createElement(
+        Table,
+        null,
+        createElement(
+          "tbody",
+          null,
+          createElement(
+            "tr",
+            null,
+            createElement(RowHead, null, createElement("a", { href: "#asha" }, "Asha Rao")),
+            createElement("td", { id: "words" }, "Gurgaon"),
+          ),
+        ),
+      ),
+    );
+  });
+  box.querySelector("a")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    seen.push({ ctrlKey: event.ctrlKey, shiftKey: event.shiftKey });
+  });
+  /** Whether the browser is left to do what it does with the press. */
+  const send = (type: string, keys: MouseEventInit) =>
+    document.getElementById("words")?.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...keys }));
+  // Its own scrolling, and a selection from the last place pressed.
+  expect(send("mousedown", { button: 1 })).toBe(false);
+  expect(send("mousedown", { shiftKey: true })).toBe(false);
+  expect(send("mousedown", {})).toBe(true);
+  send("auxclick", { button: 1 });
+  send("click", { shiftKey: true });
+  expect(seen).toEqual([
+    { ctrlKey: true, shiftKey: false },
+    { ctrlKey: false, shiftKey: true },
+  ]);
+});
