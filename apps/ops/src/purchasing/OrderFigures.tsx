@@ -13,7 +13,7 @@ import type { Order, SupplierClaims } from "./types.ts";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 function Figure({ show, count, note = "" }: { readonly show: Show; readonly count: number; readonly note?: string }) {
-  const waiting = show === "late" ? STATE_TONES.order.late : STATE_TONES.order.approved;
+  const waiting = show === "late" ? STATE_TONES.order.late : STATE_TONES.order.waits;
   return (
     <StatTile
       label={copy.figures[show]}

@@ -10,7 +10,7 @@ import { showPath } from "../../apps/ops/src/purchasing/order-show.ts";
 
 it.each([
   { state: "loading" },
-  { state: "failed", requestId: null },
+  { state: "failed", notFound: false, requestId: null },
   { state: "loaded", value: { claims: [], returns: [], more: false } },
 ] as const)("opens the claims while they are $state", (claims) => {
   const page = document.createElement("div");

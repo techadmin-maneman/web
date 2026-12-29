@@ -20,6 +20,8 @@ export const STATE_TONES = {
   lead: {
     ...{ new: "attention", trying: "attention", booked: "done" },
     ...{ talking: "neutral", deciding: "neutral", lost: "neutral" },
+    /** A cohort's people nobody has contacted, by their count. */
+    not_contacted: "attention",
   },
   client: {
     ...{ number_unchecked: "attention", same_as: "attention", no_consent: "attention" },
@@ -40,6 +42,8 @@ export const STATE_TONES = {
   order: {
     ...{ drafted: "attention", approved: "attention", sent: "attention", part_received: "attention" },
     ...{ received: "done", closed: "done", cancelled: "neutral", late: "error" },
+    /** What Purchasing counts as waiting on someone, its open claims with it. */
+    waits: "attention",
   },
   claim: { open: "attention" },
   recall: { open: "attention", closed: "done" },
