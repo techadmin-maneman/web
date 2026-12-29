@@ -4,12 +4,11 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ActionBar, HELPER } from "../ActionBar.tsx";
-import { BarPlace } from "../bar-place.ts";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { Button } from "../Button.tsx";
+import { classes } from "../classes.ts";
 import { BackButton, CancelButton } from "../CancelButton.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
-import { UnderForm } from "../form-bar.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { Initials } from "../Initials.tsx";
 import { Split, Stack } from "../Layout.tsx";
@@ -40,6 +39,7 @@ import {
   Stage,
   touched,
   type Sample,
+  underForm,
 } from "./sample.tsx";
 import { ACTS, LONG_NAME, PEOPLE, SAID, STATES } from "./words.ts";
 
@@ -139,7 +139,7 @@ function ScrolledAway() {
     if (at.current !== null) at.current.scrollTop = at.current.scrollHeight;
   }, []);
   return (
-    <div ref={at} className={styles.scrolls}>
+    <div ref={at} className={classes(styles.scrolls, styles.screen)}>
       <ScreenHead size="page" title={LONG_NAME} back={nothing} end={bell} />
       <div className={styles.tall} />
     </div>
@@ -147,16 +147,17 @@ function ScrolledAway() {
 }
 
 const save = <Button variant="primary">{ACTS.save}</Button>;
-const underForm = (bar: ReactNode) => () => <BarPlace value={UnderForm}>{bar}</BarPlace>;
+
+const onScreen = (head: ReactNode) => () => <div className={styles.screen}>{head}</div>;
 
 export const page: readonly Sample[] = [
   ...shown("ScreenHead", [
-    ["A tab’s", () => <ScreenHead size="tab" title={LISTS.payments} line={FRAME.hairLine} end={bell} />],
+    ["A tab’s", onScreen(<ScreenHead size="tab" title={LISTS.payments} line={FRAME.hairLine} end={bell} />)],
     [
       "A page’s",
-      () => <ScreenHead size="page" title={LISTS.payments} line={FRAME.hairLine} back={nothing} end={bell} />,
+      onScreen(<ScreenHead size="page" title={LISTS.payments} line={FRAME.hairLine} back={nothing} end={bell} />),
     ],
-    [STATES.long, () => <ScreenHead size="page" title={LONG_NAME} back={nothing} end={bell} />],
+    [STATES.long, onScreen(<ScreenHead size="page" title={LONG_NAME} back={nothing} end={bell} />)],
     ["Scrolled away", () => <ScrolledAway />],
   ]),
   ...shown("PageHeader", [

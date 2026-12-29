@@ -158,6 +158,11 @@
   min-height: calc(var(--sp-64) * 11);
 }
 
+/* The room a screen keeps at its sides, which its head's ground reaches over. */
+.screen {
+  padding-inline: var(--screen-gutter);
+}
+
 /* What scrolls in a box of its own, and something in it to scroll past. */
 .scrolls {
   overflow-y: auto;

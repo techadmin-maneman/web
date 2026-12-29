@@ -61,7 +61,7 @@ export function ScreenHead(props: {
             {...(typeof back === "string" ? { to: back } : { onClick: back })}
           />
         )}
-        <span className={typeLook("card", styles.small)} aria-hidden="true">
+        <span className={typeLook("card", styles.small)} aria-hidden="true" data-cut-end="">
           {title}
         </span>
         {end !== undefined && <div className={styles.end}>{end}</div>}

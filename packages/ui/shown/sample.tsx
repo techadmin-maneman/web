@@ -1,6 +1,8 @@
 // What a part shown on the library's page is (./LibraryPage.tsx), and the few helpers its samples are written with: a
 // part with its states, a state only a mouse or a keyboard makes, a value the sample keeps, and one pressed open.
 
+import { BarPlace } from "../bar-place.ts";
+import { UnderForm } from "../form-bar.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./library-page.module.css";
 import { STATES } from "./words.ts";
@@ -211,3 +213,6 @@ export function Given({ file, children }: { file: File; children: ReactNode }) {
     </div>
   );
 }
+
+/** A form's bar where the console's pages stand it, whichever app draws the library: under its form. */
+export const underForm = (what: ReactNode) => () => <BarPlace value={UnderForm}>{what}</BarPlace>;
