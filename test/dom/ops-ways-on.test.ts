@@ -1,11 +1,13 @@
-// The ways on from a client's page: a task open on a client leads to no tab that is open already
-// (apps/ops/src/clients/OpenTasks.tsx). Every name is made up.
+// The ways on from a client's page and a visit's drawer: a task open on a client leads to no tab that is open already
+// (apps/ops/src/clients/OpenTasks.tsx), and two calls of one visit are told apart where they are read out
+// (apps/ops/src/lib/on-a-call.tsx). Every name is made up.
 
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpenTasks } from "../../apps/ops/src/clients/OpenTasks.tsx";
 import { tasks } from "../../apps/ops/src/content.ts";
+import { callRowsOf } from "../../apps/ops/src/lib/on-a-call.tsx";
 import { CLIENT_TABS, clientPath, type ClientTab } from "../../apps/ops/src/route.ts";
 import { EVERY_KIND } from "../../e2e/ops/fixtures/every-task.ts";
 import { signedInLocally } from "../../e2e/ops/fixtures/whoami.ts";
@@ -77,4 +79,12 @@ describe.each([
     }
     expect([...elsewhere]).toContain(clientPath(CLIENT, "follow-up"));
   });
+});
+
+it("a visit's two calls are told apart by the words of their links alone", async () => {
+  const on = (call: string) => ({ at: "2026-12-21T13:20:00.000Z", call });
+  const marks = { booked: on("c-1"), moved: { ...on("c-2"), was_start: "2026-12-24T05:30:00.000Z" } };
+  await draw(callRowsOf(marks, CLIENT).map(({ key, value }) => createElement(Fragment, { key }, value)));
+  const links = [...page.querySelectorAll("a")].map((link) => link.textContent);
+  expect(links).toEqual(["Booked · On a call", "Moved · On a call"]);
 });
