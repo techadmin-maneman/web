@@ -80,7 +80,6 @@ async function pay(hold: Hold): Promise<ReturnType<typeof usePay>> {
       dialog: { current: null },
       dispatch: (event) => events.push(event),
       movingId: undefined,
-      beforeStarting: () => Promise.resolve(),
       once: (work) => work(),
       setProblem: (problem) => problems.push(problem),
     }),
@@ -125,7 +124,6 @@ describe("a visit moved", () => {
       dialog: { current: null },
       dispatch: (event: BookingEvent) => events.push(event),
       movingId,
-      beforeStarting: () => Promise.resolve(),
       once: (work: () => Promise<void>) => work(),
       setProblem: (problem: string | null) => problems.push(problem),
     };

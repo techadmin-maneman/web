@@ -146,5 +146,6 @@ it("says no message can go where the confirmation was skipped just before their 
 
 it("takes a word that is no answer for none", async () => {
   const reference = await rings(NEW);
-  expect(await books(reference, { messages: "constructor" })).toMatchObject({ answer: "booked", messages: "no" });
+  expect(await books(reference, { messages: "constructor" })).toMatchObject({ answer: "booked", messages: "yes" });
+  expect(await words()).toEqual([]);
 });

@@ -8,6 +8,7 @@ import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { composeMoveProposed } from "../../../src/domain/messages/move-proposal-text.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { App } from "../../../src/http/context.ts";
+import { aCallTo } from "../calls/someone-to-call.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import {
   A,
@@ -203,12 +204,28 @@ describe("a move to another day ops ask the client to confirm", () => {
     expect(await expires()).toBe(threeHours);
   });
 
-  it("sends nothing to a client who has not agreed to WhatsApp about visits, and ops call them", async () => {
+  it("messages a client never asked about WhatsApp the day proposed", async () => {
+    const answer = await propose(toSameerWednesdayMorning(A));
+    const { proposal_id: proposalId, ...said } = await answer.json<{ proposal_id: string }>();
+    expect(said).toMatchObject({ client_notice: "messaged" });
+    const messages = await env.DB.prepare("SELECT kind, subject_id FROM outbound_messages").all();
+    expect(messages.results).toEqual([{ kind: "move_proposed", subject_id: proposalId }]);
+    expect(await composeMoveProposed(env.DB, proposalId, ROHIT, NOW)).toMatchObject({ template: "move_proposed_v1" });
+  });
+
+  it("sends nothing to a number a call of ours found to be somebody else's", async () => {
+    await aCallTo(ROHIT, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
+    const answer = await propose(toSameerWednesdayMorning(A));
+    expect(await answer.json()).toMatchObject({ client_notice: "call" });
+    expect((await env.DB.prepare("SELECT kind FROM outbound_messages").all()).results).toEqual([]);
+  });
+
+  it("sends nothing to a client who said no to WhatsApp about visits, and ops call them", async () => {
     await agreeToVisitMessages(false);
     const answer = await propose(toSameerWednesdayMorning(A));
     expect(await answer.json()).toMatchObject({ client_notice: "call" });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages").first("n")).toBe(0);
-    // Told in their app alone, as they agreed to no WhatsApp (docs/decisions/0255-client-alerts-and-push.md).
+    // Told in their app alone, as they said no to WhatsApp (docs/decisions/0255-client-alerts-and-push.md).
     const alerts = await env.DB.prepare("SELECT kind, subject_kind, subject_id FROM client_app_alerts").all();
     expect(alerts.results).toEqual([expect.objectContaining({ kind: "move_proposed", subject_kind: "move_proposal" })]);
     // The alert is all they hear of it, so it opens the visit they are to answer about.

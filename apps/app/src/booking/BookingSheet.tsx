@@ -155,7 +155,6 @@ function DayAndTime(props: {
  * once the hold has a Razorpay order, which the API would hand back unchanged for the next time picked.
  */
 interface HeldActions {
-  readonly onRemind: (remind: boolean) => void;
   readonly onPay: (hold: Hold) => void;
   readonly onHeld: (hold: Hold) => void;
   readonly leavable: (hold: Hold) => boolean;
@@ -174,13 +173,12 @@ function HeldSteps(
     address: Address | null;
     busy: boolean;
     problem: string | null;
-    reminders: boolean | null;
-    remind: boolean;
+    hears: boolean;
     /** The hold whose Checkout was closed unpaid, said on the review. */
     dismissedOn: string | null;
   },
 ) {
-  const { step, reminders } = props;
+  const { step } = props;
   switch (step.kind) {
     // The same review, a failed payment said at its head, so what the client ticked stays ticked.
     case "pay":
@@ -195,9 +193,6 @@ function HeldSteps(
           step={stepOf(2, props.before)}
           busy={props.busy}
           problem={props.problem}
-          askToRemind={reminders !== true}
-          remind={props.remind}
-          onRemind={props.onRemind}
           onPay={() => {
             props.onPay(step.hold);
           }}
@@ -237,7 +232,7 @@ function HeldSteps(
       return (
         <WaitStep
           title={booking.slow.title}
-          line={step.paid || reminders === true ? booking.slow.line : booking.slow.quiet}
+          line={step.paid || props.hears ? booking.slow.line : booking.slow.quiet}
           onClose={props.onClose}
         />
       );
@@ -351,9 +346,8 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const [picked, setPicked] = useState(() => services.find((service) => service.tier === tier) ?? null);
   const [busy, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
-  const [remind, setRemind] = useState(false);
   const sheet = useSheetData({ dispatch, movingId, firstDay: from, offeredDate, offeredWindow, wanted, setWanted });
-  const { days, reminders, switchOnReminders, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
+  const { days, hears, address, addressFirst, askForAddress, showNotServed, load, pick } = sheet;
 
   // Each step's heading takes the focus the last step's button took with it, as it does when "Later dates" goes with
   // the last of them.
@@ -368,9 +362,6 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
     dialog,
     dispatch,
     movingId,
-    beforeStarting: async () => {
-      if (remind && reminders !== true) await switchOnReminders();
-    },
     once,
     setProblem,
   });
@@ -428,10 +419,8 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           address={address}
           busy={busy}
           problem={problem}
-          reminders={reminders}
-          remind={remind}
+          hears={hears}
           dismissedOn={dismissedOn}
-          onRemind={setRemind}
           onPay={(hold) => void payFor(hold)}
           onHeld={(hold) => {
             dispatch({ kind: "held", hold });

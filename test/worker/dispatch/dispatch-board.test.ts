@@ -280,6 +280,7 @@ describe("what the board carries of each visit", () => {
   });
 
   it("names the move the client was not told of on the visit it moved", async () => {
+    await agreeToVisitMessages(false);
     await insertJob(A, { type: "service", start: TUESDAY["09:00"], technician: IMRAN });
     const { move_id: moveId } = await (await move(askedForWednesdayMorning(A))).json<{ move_id: string }>();
 

@@ -42,10 +42,13 @@ export const firstContactBy = (at: Date, rules: LeadRules, hours: CareHours): Da
 /** How many days a new lead nobody has called stays a task; on Leads it stays until somebody does. */
 export const NEW_LEAD_TASK_DAYS = 7;
 
+/** The reason of a lead lost whose number is somebody else's. */
+export const WRONG_NUMBER = "wrong_number";
+
 /** Why a lead is lost that no visit tells, beside the job sheet's lost reasons, which technicians are offered too. */
 export const LEADS_OWN_REASONS = [
   { id: "never_answered", label: "Never answered" },
-  { id: "wrong_number", label: "Wrong number" },
+  { id: WRONG_NUMBER, label: "Wrong number" },
 ] as const;
 
 /** The city of someone in none of ours, as staff set it. */

@@ -203,9 +203,9 @@ describe("asked again, or beside another", () => {
 });
 
 describe("messages about the visit", () => {
-  it("go only by a yes: none said and none on record is no", async () => {
+  it("go where they were not asked, and no yes is written for them", async () => {
     const reference = await rings();
-    expect(await books(reference)).toMatchObject({ answer: "booked", messages: "no" });
+    expect(await books(reference)).toMatchObject({ answer: "booked", messages: "yes" });
     expect(await agreed()).toEqual([]);
     expect(await books(reference, { messages: "Yes" })).toMatchObject({ answer: "booked", messages: "yes" });
     expect(await agreed()).toEqual([YES]);
@@ -277,7 +277,7 @@ describe("in time, whatever happens", () => {
     setTimeout(() => {
       slow.letGo(undefined);
     }, 2200);
-    expect(await asked).toEqual({ answer: "not_yet", messages: "no" });
+    expect(await asked).toEqual({ answer: "not_yet", messages: "yes" });
     await expect.poll(visits, { timeout: 5000 }).toBe(1);
   });
 

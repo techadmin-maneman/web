@@ -155,7 +155,9 @@ const WaitlistRequestSchema = z
     ...Person,
     pincode: PincodeSchema,
     contact_consent: z.literal(true).openapi({ description: '"You may contact me about this request." Required.' }),
-    launch_alert: z.boolean().openapi({ description: '"Tell me when you launch in my area." Optional.' }),
+    launch_alert: z.boolean().optional().openapi({
+      description: "The launch box, from a page that has one. Left out, joining is itself the yes to that launch.",
+    }),
   })
   .strict();
 
@@ -434,7 +436,7 @@ function registerReferralForms(app: App): void {
       mobile: body.mobile,
       pincode: body.pincode,
       lossExtent: null,
-      launchAlert: body.launch_alert,
+      launchAlert: body.launch_alert ?? null,
       turnstileToken: body.turnstile_token,
       attribution: {},
       invite: await invite(c, code),

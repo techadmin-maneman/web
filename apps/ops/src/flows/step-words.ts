@@ -17,6 +17,7 @@ import {
   FACTS,
   MESSAGES,
   NOT_FACTS,
+  NOT_FACTS_IN,
   OFTEN,
   ONCE_FOR,
   PLACES,
@@ -135,7 +136,8 @@ export function waitLength(flow: FlowRead, { id, until }: Of<"wait">): string {
 /** What a branch's condition says, as a path's label. */
 function conditionWords(flow: FlowRead, asked: Condition): string {
   if ("fact" in asked) return FACTS[asked.fact];
-  if ("not" in asked) return NOT_FACTS[asked.not] ?? copy.not(lower(FACTS[asked.not]));
+  if ("not" in asked)
+    return NOT_FACTS_IN[`${flow.id}.${asked.not}`] ?? NOT_FACTS[asked.not] ?? copy.not(lower(FACTS[asked.not]));
   if ("event" in asked) return upper(EVENTS[asked.event]);
   if ("sent" in asked) {
     return "days" in asked.within ? copy.remindedToday : copy.toldWithin(lengthWords(flow, asked.within));

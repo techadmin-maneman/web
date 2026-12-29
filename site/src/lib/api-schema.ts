@@ -759,8 +759,8 @@ export interface paths {
                          * @enum {boolean}
                          */
                         contact_consent: true;
-                        /** @description "Tell me when you launch in my area." Optional. */
-                        launch_alert: boolean;
+                        /** @description The launch box, from a page that has one. Left out, joining is itself the yes to that launch. */
+                        launch_alert?: boolean;
                     };
                 };
             };
@@ -1992,8 +1992,8 @@ export interface paths {
                          * @enum {boolean}
                          */
                         contact_consent: true;
-                        /** @description "Tell me when you launch in my area." Optional. */
-                        launch_alert: boolean;
+                        /** @description The launch box, from a page that has one. Left out, joining is itself the yes to that launch. */
+                        launch_alert?: boolean;
                     };
                 };
             };

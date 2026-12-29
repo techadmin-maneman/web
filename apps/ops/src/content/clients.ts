@@ -101,7 +101,7 @@ export const clients = {
   /** The button beside the name, which opens a chat with the client. */
   whatsapp: "WhatsApp",
   whatsappLabel: (name: string) => keptWhole(`WhatsApp ${name}`),
-  /** The number as a way to call, since a client who never agreed to WhatsApp is called. */
+  /** The number as a way to call, since a client who takes no WhatsApp is called. */
   callLabel: (name: string, mobile: string) =>
     keptWhole(name === mobile ? `Call ${mobile}` : `Call ${name} on ${mobile}`),
   /** How far along a client is, as the prototype writes it (docs/decisions/0307-the-people-rulings.md). */

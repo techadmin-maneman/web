@@ -1,12 +1,12 @@
 // A technician's word to the client from the job card (docs/decisions/0145-technician-presets.md): on the way, at the
 // gate, or running late, sent from our number. Recorded once by the phone's event ID, and sent as a message about the
-// visit, under the client's consent to WhatsApp about visits. Word that reaches us too late to help is kept, unsent.
+// visit, unless the client said no to them. Word that reaches us too late to help is kept, unsent.
 
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { unnamedTechnician } from "../../policy/hindi-messages.ts";
-import { underVisitsConsent, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
+import { unlessSaidNo, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -137,7 +137,7 @@ export async function composeTechnicianUpdate(
   if (update === null) return { skip: "no such word, or not this client's visit" };
   if (["completed", "cancelled", "terminated"].includes(update.status)) return { skip: "the visit has closed" };
   if (tooLate(update.preset, new Date(update.written_at), now)) return { skip: "too late to help the client" };
-  return underVisitsConsent(db, personId, {
+  return unlessSaidNo(db, personId, {
     template: TEMPLATES[update.preset],
     // A visit's params, as the visit messages number them: {{1}} the first name, {{5}} the technician, {{9}} minutes.
     params: [firstNameOf(update.name), "", "", "", YOUR_TECHNICIAN, "", "", "", String(update.minutes ?? "")],

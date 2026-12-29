@@ -2,6 +2,7 @@
 // lead and a client, on WhatsApp or to staff; one said on a call leaves the messages of a visit booked. It stands until
 // they agree anew to be contacted, from a number that is theirs for certain.
 
+import { wrongOnCallSql } from "../../lib/asked-not.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { ConsentSource } from "../../policy/consents.ts";
 import { fittedSql } from "../clients/fitted.ts";
@@ -22,13 +23,12 @@ export const noStopStandsSql = (person: string): string => `NOT EXISTS (SELECT 1
  * That the person whose ID `person` is has not asked us to stop calling, or has agreed since to be contacted. Care's tick
  * that they asked not to be called about their patch counts too, whatever they agreed to since, until it is taken off or
  * we have fitted them: it was about the patch they wore before ours. Nor may one whose number a call of ours found to be
- * somebody else's, until it changes: who says so on a call to us had rung a wrong number themselves.
+ * somebody else's.
  */
 export const mayBeCalledSql = (person: string): string => `(${noStopStandsSql(person)}
   AND NOT EXISTS (SELECT 1 FROM current_patches worn WHERE worn.person_id = ${person} AND worn.replaced_at IS NULL
     AND worn.calls_stopped_at IS NOT NULL AND NOT ${fittedSql(person)})
-  AND NOT EXISTS (SELECT 1 FROM calls rung WHERE rung.person_id = ${person} AND rung.made_to_us = 0
-    AND rung.state = 'ended' AND rung.result = 'wrong_number' AND rung.number_left_at IS NULL))`;
+  AND NOT ${wrongOnCallSql(person)})`;
 
 /** Records that they asked, for the batch that writes the rest of their STOP. */
 export const stopCalls = (

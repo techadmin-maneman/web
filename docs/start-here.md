@@ -275,7 +275,8 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 ### Privacy
 
 - **Database work** (`src/domain/privacy/`): `consents`, `booking-consents`, `deletion`, `erasure`, `erasure-statements`,
-  `erasure-files`, `data-export`, `my-data-page`, `retention`, `terms-acceptances`, `reached-by` (how a cohort's member
+  `erasure-files`, `data-export`, `my-data-page`, `retention`, `terms-acceptances`, `own-visit-messages` (who hears about
+  their own visit), `app-switches` (the consents the app shows), `reached-by` (how a cohort's member
   may be reached: WhatsApp, a call, or neither)
 - **Rules** (`src/policy/`): `consents`, `account-deletion`, `retention`, `personal-data`
 - **Data** (`src/config/`): `notices`, `my-data`, `legal-versions`

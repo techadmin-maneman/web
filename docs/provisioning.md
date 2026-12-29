@@ -536,7 +536,7 @@ Evolution reports each message as delivered and read to `POST /api/hooks/evoluti
    - `evolution_hook_unauthorized`: the token in Evolution's Authorization header is wrong, or missing;
    - no `evolution_receipts` line at all: Access or Bot Fight Mode is stopping the webhook.
 
-   Then reply STOP from that handset, if its person has agreed to WhatsApp about visits or launches. The handset gets one answer, the client's page in the console shows the consents withdrawn by "STOP reply", and Workers Logs has an `evolution_replies` line with `stopped: 1`. Switch the consents back on in the app afterwards.
+   Then reply STOP from that handset, if its person has a visit with us or has agreed to WhatsApp about visits or launches. The handset gets one answer, the client's page in the console shows the consents withdrawn by "STOP reply", and Workers Logs has an `evolution_replies` line with `stopped: 1`. Switch the consents back on in the app afterwards.
 
 ---
 

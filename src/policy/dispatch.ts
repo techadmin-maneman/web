@@ -92,13 +92,13 @@ export type MoveRefusal =
 
 /**
  * How the client hears of a move ops made. The rule above ends "messages the
- * client with the new window"; a WhatsApp message about a visit goes only to a
- * client who agreed to them (the whatsapp_visits consent), so any other is
- * called by ops, and the call waits on the Tasks board until ops say it was
+ * client with the new window"; a WhatsApp message about a visit goes to every
+ * client but one who said no to them (docs/decisions/0479-told-of-their-own-visit.md),
+ * who is called by ops, and the call waits on the Tasks board until ops say it was
  * made (docs/decisions/0069-dispatch-under-concurrency.md).
  *
  *   messaged    the new window was queued to go on WhatsApp
- *   call        the client has not agreed to WhatsApp about their visits: ops call them
+ *   call        the client said no to WhatsApp about their visits: ops call them
  *   unchanged   only the technician changed: the client's day and window are as they were
  */
 export const CLIENT_NOTICES = ["messaged", "call", "unchanged"] as const;
@@ -107,16 +107,16 @@ export type ClientNotice = (typeof CLIENT_NOTICES)[number];
 /**
  * Why a client has not heard of a move, so the call ops make starts from the right place:
  *
- *   no_consent   they have not agreed to WhatsApp about their visits, or took it back before the message went
- *   not_sent     they had agreed, but the WhatsApp was skipped or failed
+ *   no_consent   they said no to WhatsApp about their visits, before the move or before its message went
+ *   not_sent     they had not, but the WhatsApp was skipped or failed
  */
 export const UNTOLD_REASONS = ["no_consent", "not_sent"] as const;
 export type UntoldReason = (typeof UNTOLD_REASONS)[number];
 
 export function clientNotice(move: {
   readonly timeChanged: boolean;
-  readonly client: { readonly agreedToWhatsApp: boolean };
+  readonly client: { readonly saidNoToWhatsApp: boolean };
 }): ClientNotice {
   if (!move.timeChanged) return "unchanged";
-  return move.client.agreedToWhatsApp ? "messaged" : "call";
+  return move.client.saidNoToWhatsApp ? "call" : "messaged";
 }

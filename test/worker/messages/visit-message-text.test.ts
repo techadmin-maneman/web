@@ -168,13 +168,13 @@ describe("what a visit message says", () => {
   });
 
   // A receipt or a refund is transactional, so it goes whatever the client's consent to visit messages.
-  it("sends a receipt without the client's consent to WhatsApp about visits, and nothing else", async () => {
+  it("tells a client never asked of their visit, and after a no sends a receipt and nothing else", async () => {
     await visit();
     await paid();
     expect(await text("payment_receipt")).toContain(
       "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with your technician. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
     );
-    expect(await text("visit_reminder")).toEqual({ skip: "no consent to WhatsApp about visits" });
+    expect(await text("visit_reminder")).toContain("Thu 24 Sep");
     await consent(true, "2026-09-20T06:30:00.000Z");
     await consent(false);
     expect(await text("payment_receipt")).toContain(
@@ -183,7 +183,7 @@ describe("what a visit message says", () => {
     expect(await text("reschedule_confirmation")).toEqual({ skip: "no consent to WhatsApp about visits" });
   });
 
-  it("tells of a cancel's refund without that consent, but not of a cancel with nothing to give back", async () => {
+  it("tells a client never asked of a cancel with nothing to give back, and after a no only of a refund", async () => {
     await visit("service", THURSDAY_NOON, "cancelled");
     await paid();
     await env.DB.prepare(
@@ -197,7 +197,11 @@ describe("what a visit message says", () => {
       "Hi Rohit, your booking is cancelled.\nThat's your service visit on Thu 24 Sep. We've refunded Rs. 2,000 to your UPI (5 to 7 working days).",
     );
     await env.DB.prepare("UPDATE visit_changes SET refund_amount = 0").run();
+    expect(await text("cancel_confirmation")).toContain("Thu 24 Sep");
+    await consent(false);
     expect(await text("cancel_confirmation")).toEqual({ skip: "no consent to WhatsApp about visits" });
+    await env.DB.prepare("UPDATE visit_changes SET refund_amount = 200000").run();
+    expect(await text("cancel_confirmation")).toContain("We've refunded Rs. 2,000");
   });
 
   it("sends no reminder or move for a visit no longer booked", async () => {

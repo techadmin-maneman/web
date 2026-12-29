@@ -18,7 +18,7 @@ import {
   type Path,
   type TreeNode,
 } from "../../../../apps/ops/src/flows/flow-tree.ts";
-import type { FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
+import { askWords, type FlowRead } from "../../../../apps/ops/src/flows/step-words.ts";
 import { FLOW_READS as FLOWS, flowRead } from "./flow-reads.ts";
 
 const drops = ({ falls, asides, steps }: FlowTree) => [
@@ -104,6 +104,29 @@ describe("the tree of a flow", () => {
         ],
       ]
     `);
+  });
+
+  it("keeps from a launch only who didn’t ask or said no, on the Waitlist flow", () => {
+    const labels = (nodes: readonly TreeNode[]): string[] =>
+      nodes.flatMap((node) =>
+        node.kind === "step" ? node.paths.flatMap((path) => [`${node.id}: ${path.label}`, ...labels(path.steps)]) : [],
+      );
+    const flow = flowRead("waitlist");
+    expect(labels(treeOf(flow).steps).filter((line) => !line.startsWith("what: "))).toEqual([
+      "asked: Didn’t ask to be told or said no to launches",
+      "asked: Asked to be told",
+      "told: Already told it opened",
+      "told: Gave a city, no pincode",
+      "city_agreed: Yes",
+      "city_agreed: No",
+      "told: Didn’t ask to be told or said no to launches",
+      "told: Asked to be told",
+    ]);
+    expect(["asked", "told", "city_agreed"].map((id) => askWords(flow, id))).toEqual([
+      "Asked to be told?",
+      "May we tell them?",
+      "Takes our messages?",
+    ]);
   });
 
   it("parts a flow by what started it, in the order of its starts", () => {

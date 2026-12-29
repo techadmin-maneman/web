@@ -94,7 +94,13 @@ it.each([
   const say = (id: string, said: string) =>
     ({ id, kind: "message", template: said, goes: "any_time", late: "any", next: "end" }) as const;
   const [check, behind] = [say("check", "first_check_in_v1"), say("behind", template)];
-  const agreed = { agreedToVisits: true, agreedToLaunches: true, hourCame: true, hourTooLate: false };
+  const agreed = {
+    hearsOfVisits: true,
+    saidNoToVisits: false,
+    agreedToLaunches: true,
+    hourCame: true,
+    hourTooLate: false,
+  };
   const reach = {
     ...agreed,
     erased: false,

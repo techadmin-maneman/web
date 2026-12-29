@@ -334,9 +334,9 @@ export function Listed(props: {
   heading: HeadingRef;
 }) {
   const { listed } = referral;
-  const { area, credits, invite, pincode, alerted } = props.listing;
+  const { area, credits, invite, pincode } = props.listing;
   const lines = [
-    ...(alerted ? [fill(listed.alerted, { pincode })] : []),
+    fill(listed.alerted, { pincode }),
     ...(credits
       ? [
           props.name === null

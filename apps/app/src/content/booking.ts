@@ -214,11 +214,6 @@ export const booking = {
       note: (hours: number) =>
         keptWhole(`Free service visit lost if cancelled under ${counted(hours, "hour", "hours")} before.`),
     },
-    /**
-     * Ticked, it records the client's yes to WhatsApp about their
-     * visits, the reminder, moves and changes among them, on a notice of this line alone.
-     */
-    remind: "Send me visit updates on WhatsApp",
     /** Ticked before a new booking can be paid for or confirmed; the booking records it with each version. */
     agree: {
       before: "I agree to the ",
@@ -319,7 +314,7 @@ export const booking = {
   slow: {
     title: "This is taking longer than usual",
     line: TOLD_WHEN_BOOKED,
-    /** For a free visit to a client who has not agreed to WhatsApp about visits: nothing will be sent. */
+    /** For a free visit to a client who said no to WhatsApp about visits: nothing will be sent. */
     quiet: "Check Home in a minute.",
   },
   refunded: {

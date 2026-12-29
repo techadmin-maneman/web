@@ -6,7 +6,7 @@ import { fullDate } from "@maneman/web-kit/dates";
 import { serviceVisits, type TemplateName } from "../../config/message-templates.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { hindiFullDate } from "../../policy/hindi-dates.ts";
 import { hindiServiceVisits } from "../../policy/hindi-messages.ts";
@@ -65,15 +65,15 @@ export async function composeFriendFitted(
 /**
  * The friend's message: the invite's credits are theirs, and until when, a client's invite or a partner's
  * (docs/decisions/0123-partner-referral-channels.md). It does not name the referrer, whose
- * name the invite itself shows only with their consent. Sent with the friend's consent to WhatsApp
- * about visits, which the landing's consultation line records; the credits are service visits.
+ * name the invite itself shows only with their consent. Sent unless the friend said no to messages about their visits;
+ * the credits are service visits.
  */
 export async function composeFriendCredited(
   db: D1Database,
   attributionId: string,
   friendId: string,
 ): Promise<Composed> {
-  if (!(await consentGiven(db, friendId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, friendId)) return { skip: NO_VISITS_CONSENT };
   const row = await db
     .prepare(
       `SELECT fp.name, g.visits, g.expires_at FROM (
@@ -97,8 +97,8 @@ export async function composeFriendCredited(
 }
 
 /**
- * A rejected grant, told to each side without ops' reason, which stays with the decision. The friend's goes with
- * their consent to WhatsApp about visits. The referrer's, like the message of a fit, needs none of its own: the
+ * A rejected grant, told to each side without ops' reason, which stays with the decision. The friend's goes
+ * unless they said no to messages about their visits. The referrer's, like the message of a fit, needs none of its own: the
  * referrer is told (ADR 0025, "The messages people are owed").
  */
 export async function composeReferralRejected(
@@ -121,6 +121,6 @@ export async function composeReferralRejected(
     return { template: "referral_rejected_referrer_v1", params, hindi: {} };
   }
   if (personId !== row.friend_id) return { skip: "not a party to the referral" };
-  if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, personId)) return { skip: NO_VISITS_CONSENT };
   return { template: "referral_rejected_friend_v1", params: [firstNameOf(row.friend)], hindi: {} };
 }

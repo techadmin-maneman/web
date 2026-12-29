@@ -17,7 +17,7 @@ afterEach(() => {
 describe("an untold move on the Tasks board", () => {
   it("says the client has not agreed to WhatsApp", () => {
     expect(plain(untoldMoveOf({ starts_at: "2026-09-23T03:30:00.000Z", reason: "no_consent" }))).toBe(
-      "Moved to Wed 23 Sep, 9:00 am · not opted in to WhatsApp",
+      "Moved to Wed 23 Sep, 9:00 am · doesn’t take WhatsApp updates",
     );
   });
 

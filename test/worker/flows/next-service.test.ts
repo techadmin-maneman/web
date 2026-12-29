@@ -1,13 +1,13 @@
 // The reminder of the next service as the engine sends it (src/domain/flows/next-service.ts): counted from the due day as
-// it stands, though the cadence changed while the run was open, once a last visit, twenty a pass, written without
-// consent too, ended once the client is at risk, and seen by the sender of the release before. When it goes is held in
+// it stands, though the cadence changed while the run was open, once a last visit, twenty a pass, written after
+// a no too, ended once the client is at risk, and seen by the sender of the release before. When it goes is held in
 // test/worker/booking/next-visit.test.ts. Every number here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
-import { aPerson, aVisit } from "../fixtures/index.ts";
+import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
 import { countRowsRead, markDatabase } from "../basics.ts";
 import { remindOfNextService } from "./timed-pass.ts";
 
@@ -66,8 +66,9 @@ describe("the reminder of the next service", () => {
     expect(await runs()).toEqual([{ subject_id: "v1", step: null, outcome: "done" }]);
   });
 
-  it("is written without consent too, for the client's app, and says it was not sent", async () => {
+  it("is written after a no too, for the client's app, and says it was not sent", async () => {
     await served("v1");
+    await aConsent(PERSON, { granted: 0 });
     expect(await remind(evening())).toHaveLength(1);
     expect(await results()).toEqual([{ step: "due_reminder", result: "not_sent" }]);
   });
@@ -75,7 +76,7 @@ describe("the reminder of the next service", () => {
   it("goes past its day until the client is at risk, a pass late or a week", async () => {
     await served("v1");
     expect(await remind(evening(13))).toHaveLength(1);
-    expect(await results()).toEqual([{ step: "overdue_reminder", result: "not_sent" }]);
+    expect(await results()).toEqual([{ step: "overdue_reminder", result: "sent" }]);
   });
 
   it("goes twenty a pass, the earliest visits first, and one left over follows a cadence changed since", async () => {
@@ -197,6 +198,7 @@ describe("the reminder of the next service", () => {
 
   it("leaves no run open past any day it could go, whatever ops set", async () => {
     await served("v1");
+    await aConsent(PERSON, { granted: 0 });
     await remind(evening());
     await run("UPDATE appointments SET status = 'cancelled'");
     await remind(evening(100));

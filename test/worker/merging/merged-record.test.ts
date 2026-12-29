@@ -282,7 +282,7 @@ describe("the client's copy of their data", () => {
 
     const data = await readPersonData(env.DB, env.BACKUPS, KEPT);
     expect(data.person).toMatchObject({ name: "Arjun Mehta", mobile: FIRST });
-    expect(data.second_numbers).toEqual([{ mobile: SECOND, added_at: AT }]);
+    expect(data.second_numbers).toEqual([{ mobile: SECOND, added_at: AT, number_wrong_at: null }]);
     expect(data.number_changes).toMatchObject([{ new_mobile_e164: SECOND, replaced_mobile_e164: "+919876599999" }]);
     expect(data.chats).toMatchObject([{ text: "From my other phone" }]);
     expect(data.hair_profile).toMatchObject([{ colour: "2" }]);

@@ -10,12 +10,12 @@ import { hindiServiceVisits } from "../../policy/hindi-messages.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { GRANT_REMAINING } from "./credits.ts";
-import { consentGiven } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 
 /**
  * What the reminder says as it is sent: how many of the visits ending with the grant's are still to book, and their
- * last day. Not sent without the client's consent to WhatsApp about their visits, nor once none are left.
+ * last day. Not sent to a client who said no to messages about their visits, nor once none are left.
  */
 export async function composeCreditsExpiring(
   db: D1Database,
@@ -23,7 +23,7 @@ export async function composeCreditsExpiring(
   personId: string,
   now: Date,
 ): Promise<Composed> {
-  if (!(await consentGiven(db, personId, "whatsapp_visits"))) return { skip: NO_VISITS_CONSENT };
+  if (await saidNoToVisits(db, personId)) return { skip: NO_VISITS_CONSENT };
   const row = await db
     .prepare(
       `SELECT p.name, named.expires_at,

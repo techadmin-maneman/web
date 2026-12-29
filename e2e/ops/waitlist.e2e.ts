@@ -49,6 +49,16 @@ test("lists the pincodes with their counts, and marks the ones we already come t
   await expect(served.getByRole("button")).toHaveAccessibleName("Tell those waiting in 122018, Sector 65");
 });
 
+/** How many lines each heading's words stand on. */
+const linesOfHeadings = (page: Page) =>
+  page.getByRole("table").evaluate((table) =>
+    [...table.querySelectorAll("thead th")].map((head) => {
+      const words = document.createRange();
+      words.selectNodeContents(document.createTreeWalker(head, NodeFilter.SHOW_TEXT).nextNode() ?? head);
+      return new Set([...words.getClientRects()].map((line) => Math.round(line.bottom))).size;
+    }),
+  );
+
 // The area was packed into what the figure columns left, each drawn wider than it needs.
 test("gives the area and the city the room the figures leave, and each figure its own width", async ({ page }) => {
   await open(page);
@@ -63,8 +73,10 @@ test("gives the area and the city the room the figures leave, and each figure it
     ),
   }));
   const width = (name: string) => widths.columns[name] ?? 0;
+  // Each heading on one line: a word too long for its column stands on two.
+  expect(await linesOfHeadings(page)).toEqual(areasCopy.waitlist.columns.map(() => 1));
   // The first and the last hold the panel’s 20 px edge too.
-  const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "Opted in": 82 };
+  const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "To tell": 82 };
   for (const [name, wide] of Object.entries(figures)) expect(Math.round(width(name)), name).toBe(wide);
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);
   const [area, city] = [width("Area"), width(areasCopy.waitlist.columns[2])];

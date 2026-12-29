@@ -3,19 +3,19 @@
 // said stands however late it lands.
 
 import { ON_CALL_LINE } from "../../config/notices-whatsapp-lines.ts";
-import { standingRecordSql } from "../../lib/second-numbers.ts";
-import { latestConsentSql, recordConsent } from "../privacy/consents.ts";
+import { standingRecord } from "../../lib/second-numbers.ts";
+import { recordConsent } from "../privacy/consents.ts";
+import { saidNoToVisits } from "../privacy/own-visit-messages.ts";
 import { withdrawalStatements } from "./stop-messages.ts";
 
 /** Whether a WhatsApp about the visit can go. */
 export type Messages = "yes" | "no";
 
-/** Whether the latest word of theirs is yes: of whoever's record stands for them by now. */
-export const visitMessagesAgreed = async (db: D1Database, personId: string): Promise<boolean> =>
-  (await db
-    .prepare(`SELECT ${latestConsentSql(standingRecordSql("?1"), "whatsapp_visits")} AS granted`)
-    .bind(personId)
-    .first<number>("granted")) === 1;
+/** Whether a message about the visit booked on the call goes to them: to whoever's record stands for them by now. */
+export const hearsOfTheVisit = async (db: D1Database, personId: string): Promise<boolean> => {
+  const standing = await standingRecord(db, personId);
+  return standing !== null && !(await saidNoToVisits(db, standing));
+};
 
 export interface SaidOnCall {
   readonly callId: string;

@@ -1,6 +1,6 @@
 # 0145. A technician's word from the job card
 
-- Status: accepted
+- Status: accepted. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): a message about their own visit goes unless the client has said no.
 - Date: 2026-10-12
 - Topic: Messages and the CRM
 

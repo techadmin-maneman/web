@@ -1,6 +1,6 @@
 # 0359. A reminder before a consultation, and the nudges
 
-- Status: accepted, on the owner's brief of 2 December 2026
+- Status: accepted, on the owner's brief of 2 December 2026. Amended 29 December 2026 by [0479](0479-told-of-their-own-visit.md): a message about their own visit goes unless the client has said no.
 - Amends [0300](0300-payment-links-on-whatsapp.md) on what a template awaiting approval holds back
 - Date: 2026-12-02
 - Topic: Messages and the CRM

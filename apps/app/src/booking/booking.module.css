@@ -263,8 +263,8 @@
   color: var(--ui-text-muted);
 }
 
-/* "Remind me on WhatsApp the day before": the whole line is the target. */
-.remind {
+/* "I agree to the Terms and Conditions": the whole line is the target. */
+.agree {
   margin-top: var(--sp-16);
 }
 

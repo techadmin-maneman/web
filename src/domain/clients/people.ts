@@ -142,7 +142,8 @@ export function becameClients(db: D1Database, whose: string, list: string, at: s
 
 /**
  * For a caller's batch: someone left with no number to sign in with signs in with the second one they had last. Nothing
- * for anyone who has one, or has no second.
+ * for anyone who has one, or has no second. A note that it is somebody else's comes with it, by migration 0345's triggers,
+ * as nobody entered a code on it.
  */
 export const signInWithSecond = (db: D1Database, personId: string): D1PreparedStatement[] => [
   db
