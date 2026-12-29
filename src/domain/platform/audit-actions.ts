@@ -76,6 +76,7 @@ export const AUDIT_ACTIONS = [
   "care_rota.set",
   "care_leave.add",
   "care_leave.delete",
+  "care_leave.restore",
   "city_matter.raise",
   "care_name.set",
   "quick_reply.add",
@@ -106,6 +107,7 @@ export const AUDIT_ACTIONS = [
   // A month's offline spend added, or taken off the figures (docs/decisions/0150-spend.md).
   "spend.add",
   "spend.remove",
+  "spend.restore",
   // Attribution (docs/decisions/0288-attribution-and-conversions.md): spend taken from an ad account's CSV, a campaign
   // link made or retired, a lead taken on a call, and what a client told ops of how they heard of us.
   "spend.import",
@@ -163,6 +165,7 @@ export const AUDIT_ACTIONS = [
   // and to the dispatch board alike (ADR 0062).
   "technician.leave",
   "technician.leave_cancelled",
+  "technician.leave_restored",
   // A technician's ask for leave declined; an approved one records the leave, as technician.leave.
   "technician.leave_declined",
   // Ops adding a technician, changing their name, number or zone, and switching them off or back on.
@@ -341,6 +344,7 @@ export const AUDIT_ACTIONS = [
   "plan_line.reject",
   "demand_event.add",
   "demand_event.remove",
+  "demand_event.restore",
   "count_task.start",
   "count_task.count",
   "count_task.recount",
@@ -385,19 +389,23 @@ export const AUDIT_ACTIONS = [
   // client and the note, never a word of it.
   "staff_note.write",
   "staff_note.take_off",
+  "staff_note.restore",
   // A client's alerts, which technicians see before they start: one raised by staff, and one taken off. The entry
   // names the client and the alert, never a word of it.
   "client_alert.raise",
   "client_alert.take_off",
+  "client_alert.restore",
   // Discount codes (docs/decisions/0108-discount-codes.md): ops making codes, switching one off, and entering one on
   // a client's visit or taking it off.
   "discount_code.make",
   "discount_code.switch_off",
+  "discount_code.switch_on",
   // One made by mistake, deleted before any booking took it.
   "discount_code.delete",
   "discount_code.change",
   "discount_code.apply",
   "discount_code.remove",
+  "discount_code.restore",
   // The Staff list: a member of staff added or changed, the list enforced or not, and a service token let in or
   // taken off.
   "staff.set",

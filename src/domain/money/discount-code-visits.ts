@@ -7,6 +7,7 @@ import type { OneVisitState } from "../../policy/one-visit.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import {
   type EnteredBy,
+  type GivenOnce,
   enteredAs,
   type Entered,
   codeOnVisit,
@@ -21,6 +22,7 @@ import { visitPriceOf } from "../booking/client-prices.ts";
 import { amountOff } from "../../policy/discount-codes.ts";
 import { auditStatementIfWritten, type AuditEntry, auditStatementIfStamped } from "../platform/audit.ts";
 import { termsOf } from "./discount-codes.ts";
+import type { PutBack } from "../platform/put-back.ts";
 import { typedForVisit } from "./requested-codes.ts";
 
 // ---------------------------------------------------------------------------
@@ -73,7 +75,14 @@ async function priceOfVisit(db: D1Database, visit: VisitRow): Promise<Price | nu
  */
 export async function enterOnVisit(
   db: D1Database,
-  entry: { readonly visitId: string; readonly text: string; readonly by: EnteredBy; readonly requestId?: string },
+  entry: {
+    readonly visitId: string;
+    readonly text: string;
+    readonly by: EnteredBy;
+    readonly requestId?: string;
+    /** Staff putting back a code taken off: who had entered it. */
+    readonly given?: GivenOnce;
+  },
   now: Date,
 ): Promise<Entered> {
   const visit = await visitOf(db, entry.visitId);
@@ -102,20 +111,61 @@ export async function enterOnVisit(
     visitId: visit.id,
     amountOff: price === null ? null : amountOff(termsOf(checked.code), price.amount_ex_gst),
     by: entry.by,
+    given: entry.given,
     typedAt: typedAt ?? now,
   };
   const { by } = entry;
-  const audit = by.kind === "ops" ? [visitAudit("discount_code.apply", by, entry, checked.code.code)] : [];
+  const action = entry.given === undefined ? "discount_code.apply" : "discount_code.restore";
+  const audit = by.kind === "ops" ? [visitAudit(action, by, entry, checked.code.code)] : [];
   await db.batch([
     useStatement(db, use, "open_visit", now),
     ...audit.map((each) => auditStatementIfWritten(db, each, now, { table: "discount_code_uses", id: use.id })),
+    ...(entry.given === undefined ? [] : [addOnsUnder(db, use)]),
   ]);
   return enteredAs(db, use.id, checked.code.code);
 }
 
+/** The visit's add-ons priced under an earlier use of the same code, moved to this one: its one limit covers them all. */
+const addOnsUnder = (db: D1Database, use: { readonly id: string; readonly codeId: string; readonly visitId: string }) =>
+  db
+    .prepare(
+      `UPDATE appointment_add_ons SET code_use_id = ?1
+       WHERE appointment_id = ?2 AND code_use_id IN (SELECT id FROM discount_code_uses WHERE code_id = ?3)
+         AND EXISTS (SELECT 1 FROM discount_code_uses WHERE id = ?1)`,
+    )
+    .bind(use.id, use.visitId, use.codeId);
+
+/**
+ * Staff put back a code staff took off a visit. A use taken off is kept as it was written, so the code is entered again,
+ * by the same checks, as given by whoever first gave it.
+ */
+export async function restoreOnVisit(
+  db: D1Database,
+  entry: { readonly visitId: string; readonly useId: string; readonly by: ByOps; readonly requestId: string },
+  now: Date,
+): Promise<PutBack> {
+  const { visitId, by, requestId } = entry;
+  const taken = await db
+    .prepare(
+      `SELECT c.code, u.given_by, u.given_by_id FROM discount_code_uses u JOIN discount_codes c ON c.id = u.code_id
+       WHERE u.id = ?1 AND u.removed_by = 'ops' AND u.removed_at IS NOT NULL
+         AND (u.appointment_id = ?2 OR u.hold_id IN (SELECT id FROM slot_holds WHERE appointment_id = ?2))`,
+    )
+    .bind(entry.useId, visitId)
+    .first<GivenOnce & { code: string }>();
+  if (taken === null) return "not_found";
+  const { code: text, ...given } = taken;
+  const isBack = async () => (await codeOnVisit(db, visitId))?.code === text;
+  if (await isBack()) return "not_found";
+  const entered = await enterOnVisit(db, { visitId, text, by, requestId, given }, now);
+  if (entered.kind === "applied") return "restored";
+  // Another may have put it back a moment before.
+  return entered.kind === "not_found" || (await isBack()) ? "not_found" : "not_changeable";
+}
+
 /** Ops' entry for a code entered on a visit or taken off it: the visit's ID and the code, and nothing else. */
 function visitAudit(
-  action: "discount_code.apply" | "discount_code.remove",
+  action: "discount_code.apply" | "discount_code.remove" | "discount_code.restore",
   by: ByOps,
   entry: { readonly visitId: string; readonly requestId?: string },
   code: string,
@@ -130,11 +180,19 @@ function visitAudit(
   };
 }
 
+type TakenOff = Exclude<Removed, "removed" | "expired"> | { readonly use: string };
+
+/** Takes the code off as `takeOffVisit` does, for the client, whom its use's ID is nothing to. */
+export async function removeFromVisit(...given: Parameters<typeof takeOffVisit>): Promise<Exclude<Removed, "expired">> {
+  const taken = await takeOffVisit(...given);
+  return typeof taken === "string" ? taken : "removed";
+}
+
 /**
  * Ops take the code off a visit not yet paid for, linked or invoiced, audited; or the client, off a one visit whose
  * hair system they are approving before it is paid (./fit-approvals.ts). Its use is marked removed.
  */
-export async function removeFromVisit(
+export async function takeOffVisit(
   db: D1Database,
   entry: {
     readonly visitId: string;
@@ -142,7 +200,7 @@ export async function removeFromVisit(
     readonly requestId: string;
   },
   now: Date,
-): Promise<Exclude<Removed, "expired">> {
+): Promise<TakenOff> {
   const visit = await visitOf(db, entry.visitId);
   if (visit === null) return "not_found";
   if (visit.open !== 1) return "price_settled";
@@ -168,7 +226,7 @@ export async function removeFromVisit(
       .bind(code.useId, now.toISOString(), by.kind === "ops" ? by.actor.id : by.id, visit.id, by.kind),
     ...audit,
   ]);
-  return "removed";
+  return { use: code.useId };
 }
 
 /**

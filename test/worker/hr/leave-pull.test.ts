@@ -35,6 +35,7 @@ const application = (overrides: Partial<HrLeave> = {}): HrLeave => ({
   halfDayOn: null,
   cancelled: false,
   byIntegration: false,
+  cancelledByUs: false,
   marker: null,
   modified: "2026-09-21 12:30:00.000000",
   ...overrides,

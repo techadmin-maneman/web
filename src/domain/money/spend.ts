@@ -6,6 +6,7 @@
 
 import type { SpendChannel } from "../../policy/channels.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 
 /** Where an entry came from. */
 type SpendSource = "manual" | "csv" | "link" | "api";
@@ -44,6 +45,9 @@ export type NewSpend = Omit<SpendEntry, "id" | "month" | "entered_by" | "entered
   /** The CSV it came in with, for an imported row. */
   readonly import_id?: string | null;
 };
+
+/** Who the hourly read of the ad accounts (./ad-spend.ts) writes and removes as. */
+export const READER = "ad_accounts";
 
 /** Whether two campaigns' names, as SQL, are one's, however each was typed. */
 export const SAME_CAMPAIGN = (one: string, other: string) => `LOWER(TRIM(${one})) = LOWER(TRIM(${other}))`;
@@ -192,3 +196,37 @@ export async function removeSpend(db: D1Database, change: Change & { readonly id
   ]);
   return true;
 }
+
+/**
+ * What already counts the cost of `gone`, an entry taken off: its ad account's own entry for that campaign and day, or,
+ * for the account's own, any other; a file brought in since; or the same sum typed again since.
+ */
+const COUNTED_SINCE = `SELECT 1 FROM spend_entries other
+  WHERE other.id <> gone.id AND other.removed_at IS NULL AND other.channel = gone.channel
+    AND other.spent_date IS gone.spent_date
+    AND ${SAME_CAMPAIGN("COALESCE(other.campaign, '')", "COALESCE(gone.campaign, '')")}
+    AND ((other.source = 'api') <> (gone.source = 'api')
+      OR (other.source <> 'api' AND other.entered_at > gone.removed_at
+        AND (other.source = 'csv' OR (other.city IS gone.city AND other.amount = gone.amount))))`;
+
+/** Puts an entry staff took off back on the figures, unless they count its cost already. */
+export const restoreSpend = (db: D1Database, change: Change & { readonly id: string }): Promise<PutBack> =>
+  putBack(db, {
+    update: db
+      .prepare(
+        `UPDATE spend_entries AS gone SET removed_by = NULL, removed_at = NULL
+         WHERE id = ?1 AND removed_at IS NOT NULL AND removed_by <> '${READER}' AND NOT EXISTS (${COUNTED_SINCE})`,
+      )
+      .bind(change.id),
+    takenOff: db
+      .prepare(`SELECT 1 FROM spend_entries WHERE id = ?1 AND removed_at IS NOT NULL AND removed_by <> '${READER}'`)
+      .bind(change.id),
+    entry: {
+      surface: "ops",
+      actor: change.actor,
+      action: "spend.restore",
+      subject: { kind: "spend", id: change.id },
+      requestId: change.requestId,
+    },
+    now: change.now,
+  });

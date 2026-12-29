@@ -5,7 +5,7 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { addEvent, removeEvent, upcomingEvents } from "../../domain/purchasing/demand-events.ts";
+import { addEvent, removeEvent, restoreEvent, upcomingEvents } from "../../domain/purchasing/demand-events.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -70,6 +70,19 @@ const removeRoute = opsRoute({
   responses: { 200: EVENTS, 403: ACCESS, 404: errorResponse("not_found: no such event on the calendar") },
 });
 
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/demand-events/{id}/restore",
+  summary: "An event taken off put back on the calendar",
+  request: { params: z.object({ id: z.string().min(1).max(64) }) },
+  responses: {
+    200: EVENTS,
+    403: ACCESS,
+    404: errorResponse("not_found: no such event was taken off, or it is back already"),
+    409: errorResponse("not_changeable: the same event has been added again since"),
+  },
+});
+
 async function eventsAnswer(c: Context<AppEnv>) {
   const [events, cities] = await Promise.all([
     upcomingEvents(c.env.DB, indiaDate(c.var.deps.now())),
@@ -111,5 +124,10 @@ export function registerOpsDemandEvents(app: App): void {
   app.openapi(removeRoute, async (c) => {
     if (!(await removeEvent(c.env.DB, c.req.valid("param").id, written(c)))) return refuse(c, "not_found");
     return c.json(await eventsAnswer(c), 200);
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const back = await restoreEvent(c.env.DB, c.req.valid("param").id, written(c));
+    return back === "restored" ? c.json(await eventsAnswer(c), 200) : refuse(c, back);
   });
 }

@@ -5,7 +5,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { importSpend } from "../../domain/money/spend-import.ts";
-import { addSpend, removeSpend, spendSince } from "../../domain/money/spend.ts";
+import { addSpend, removeSpend, restoreSpend, spendSince } from "../../domain/money/spend.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -153,6 +153,20 @@ const removeRoute = opsRoute({
   },
 });
 
+const restoreRoute = opsRoute({
+  method: "post",
+  path: "/api/spend/{id}/restore",
+  summary: "Put an entry taken off back on the figures",
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    204: { description: "Back on the figures" },
+    404: errorResponse("not_found: staff took no such entry off, or it is back already"),
+    409: errorResponse(
+      "not_changeable: the figures count its cost already, from its ad account, a file or typed again",
+    ),
+  },
+});
+
 const changeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 /** India's day now, and the first day of the earliest month the page lists. */
@@ -210,5 +224,10 @@ export function registerOpsSpend(app: App): void {
   app.openapi(removeRoute, async (c) => {
     const removed = await removeSpend(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
     return removed ? c.json({ ok: true as const }, 200) : refuse(c, "not_found");
+  });
+
+  app.openapi(restoreRoute, async (c) => {
+    const back = await restoreSpend(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id });
+    return back === "restored" ? c.body(null, 204) : refuse(c, back);
   });
 }

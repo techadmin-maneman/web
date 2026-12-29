@@ -319,7 +319,7 @@ describe("a Care member's leave", () => {
     expect(submitted()).toEqual([
       { employeeId: "HR-EMP-00007", type: "casual", from: "2026-09-24", to: "2026-09-25", halfDayOn: null },
     ]);
-    expect(await deleteLeave(env.DB, { ...change, id })).toBe(true);
+    expect(await deleteLeave(env.DB, { ...change, id })).not.toBeNull();
     expect(await pushPending(context())).toBe(1);
     expect([...hr.applications.values()].map((a) => a.cancelled)).toEqual([true]);
     expect(await links(id)).toEqual([]);

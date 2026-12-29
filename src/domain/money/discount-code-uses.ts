@@ -123,6 +123,12 @@ export async function checkDiscountCode({
   return refusal === null ? { ok: true, code } : { ok: false, reason: refusal };
 }
 
+/** Who entered a use, as it keeps them. */
+export interface GivenOnce {
+  readonly given_by: GivenBy;
+  readonly given_by_id: string;
+}
+
 /** A use about to be written. */
 interface NewUse {
   readonly id: string;
@@ -133,6 +139,8 @@ interface NewUse {
   /** Paise before GST; null while the booking's price is not known. */
   readonly amountOff: number | null;
   readonly by: EnteredBy;
+  /** Who had entered it, where staff put back one taken off; left out, `by`. */
+  readonly given?: GivenOnce | undefined;
   /** When a code typed on /book was typed, which it is honoured as at; left out, now. */
   readonly typedAt?: Date;
 }
@@ -180,8 +188,8 @@ export function useStatement(
       use.holdId,
       use.visitId,
       use.amountOff,
-      use.by.kind,
-      idOf(use.by),
+      use.given?.given_by ?? use.by.kind,
+      use.given?.given_by_id ?? idOf(use.by),
       now.toISOString(),
       (use.typedAt ?? now).toISOString(),
     );

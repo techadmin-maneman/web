@@ -4,6 +4,7 @@
 // One taken off is marked so, never deleted, so what was raised, by whom and when stays.
 
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { standingRecordSql } from "../../lib/second-numbers.ts";
 
@@ -109,6 +110,27 @@ export async function takeOffAlert(
     }),
   ]);
 }
+
+/** An alert taken off put back on the client. */
+export const restoreAlert = (
+  db: D1Database,
+  input: { readonly personId: string; readonly alertId: string; readonly now: Date; readonly audit: Audit },
+): Promise<PutBack> => {
+  const off = "WHERE id = ?1 AND person_id = ?2 AND taken_off_at IS NOT NULL";
+  return putBack(db, {
+    update: db
+      .prepare(`UPDATE client_alerts SET taken_off_at = NULL, taken_off_by = NULL ${off}`)
+      .bind(input.alertId, input.personId),
+    takenOff: db.prepare(`SELECT 1 FROM client_alerts ${off}`).bind(input.alertId, input.personId),
+    entry: {
+      ...input.audit,
+      action: "client_alert.restore",
+      subject: { kind: "person", id: input.personId },
+      detail: { alert: input.alertId },
+    },
+    now: input.now,
+  });
+};
 
 /** An alert a technician raised at a visit's close: once however often the phone sends it, and never once they are erased. */
 export function alertAtClose(

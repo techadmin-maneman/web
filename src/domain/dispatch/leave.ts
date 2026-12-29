@@ -6,6 +6,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDateSql, indiaInstant, indiaTimeSql } from "../../lib/india-time.ts";
 import { isDayTime } from "../../policy/start-times.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { putBack, type PutBack } from "../platform/put-back.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import type { HrLeaveType } from "../../providers/hr/index.ts";
 
@@ -256,3 +257,24 @@ export async function cancelLeave(
   ]);
   return true;
 }
+
+/** Leave taken back put back, and queued for Frappe HR again; not for a technician switched off since. */
+export const restoreLeave = (
+  db: D1Database,
+  input: { readonly technicianId: string; readonly leaveId: string; readonly audit: AuditEntry },
+  now: Date,
+): Promise<PutBack> => {
+  const off = "id = ?1 AND technician_id = ?2 AND cancelled_at IS NOT NULL";
+  return putBack(db, {
+    update: db
+      .prepare(
+        `UPDATE technician_leave SET cancelled_at = NULL, cancelled_by = NULL, hr_queued_at = ?3, hr_synced_at = NULL,
+           hr_error = NULL, hr_tried_at = NULL
+         WHERE ${off} AND EXISTS (SELECT 1 FROM technicians WHERE id = ?2 AND active = 1)`,
+      )
+      .bind(input.leaveId, input.technicianId, now.toISOString()),
+    takenOff: db.prepare(`SELECT 1 FROM technician_leave WHERE ${off}`).bind(input.leaveId, input.technicianId),
+    entry: input.audit,
+    now,
+  });
+};
