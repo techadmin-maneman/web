@@ -4,7 +4,8 @@
 // holds a job: an empty tray is not drawn.
 
 import { shortWeekday } from "@maneman/web-kit/dates";
-import { Tile } from "@maneman/ui/Tile";
+import { VisitBlock } from "@maneman/ui/VisitBlock";
+import type { ReactNode } from "react";
 import type { BookingWindow, Unassigned } from "../api.ts";
 import { dispatch } from "../content.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -26,27 +27,20 @@ export const askedWord = (each: Unassigned) =>
 /** The client asked for one window and is being offered another. */
 const isOtherThanAsked = (each: Unassigned) => each.asked_window !== null && each.asked_window !== each.offered_window;
 
-function TrayLines({ each }: { each: Unassigned }) {
+/** What was asked for, what is offered, who sent them, and whose the visit was. */
+function linesOf(each: Unassigned): ReactNode[] {
   const referredBy = each.person === null ? null : each.person.referred_by;
   const offered = offeredWord(each.date, each.offered_window);
-  return (
-    <>
-      <span className={styles.trayTop}>
-        <span>{each.person?.name ?? nameOf({ kind: "unassigned", job: each })}</span>
-        <span className={styles.trayType}>{each.type === null ? <NoValue /> : dispatch.typeNames[each.type]}</span>
-      </span>
-      <span className={styles.trayLine}>{askedWord(each)}</span>
-      {offered !== null && (
-        <span className={isOtherThanAsked(each) ? styles.trayOffered : styles.trayLine}>
-          {dispatch.tray.offered(offered)}
-        </span>
-      )}
-      {referredBy !== null && <span className={styles.trayLine}>{dispatch.tray.referred(referredBy)}</span>}
-      {each.was_technician !== null && (
-        <span className={styles.trayWas}>{dispatch.tray.was(each.was_technician.name)}</span>
-      )}
-    </>
-  );
+  return [
+    askedWord(each),
+    offered !== null && (
+      <span className={isOtherThanAsked(each) ? styles.trayNeeds : undefined}>{dispatch.tray.offered(offered)}</span>
+    ),
+    referredBy !== null && dispatch.tray.referred(referredBy),
+    each.was_technician !== null && (
+      <span className={styles.trayNeeds}>{dispatch.tray.was(each.was_technician.name)}</span>
+    ),
+  ].filter((line) => line !== false);
 }
 
 type Take = (job: Job, from: HTMLElement) => void;
@@ -55,15 +49,17 @@ type Take = (job: Job, from: HTMLElement) => void;
 function TrayJob({ each, onOpen }: { each: Unassigned; onOpen: Take }) {
   const job: Job = { kind: "unassigned", job: each };
   return (
-    <Tile
-      className={styles.trayJob}
-      data-appointment={each.appointment_id}
-      onClick={(event) => {
-        onOpen(job, event.currentTarget);
+    <VisitBlock
+      look="plain"
+      size="row"
+      data={{ "data-appointment": each.appointment_id }}
+      title={each.person?.name ?? nameOf(job)}
+      time={each.type === null ? <NoValue /> : dispatch.typeNames[each.type]}
+      lines={linesOf(each)}
+      onOpen={(from) => {
+        onOpen(job, from);
       }}
-    >
-      <TrayLines each={each} />
-    </Tile>
+    />
   );
 }
 

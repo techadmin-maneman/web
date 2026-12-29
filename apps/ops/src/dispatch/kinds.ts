@@ -1,7 +1,7 @@
 // The board's visits by kind: a consultation and fit in one visit is a kind of its own beside the
 // four types, and ops may show one kind alone on the day and the week.
 
-import type { TimelineKind } from "@maneman/ui/DayTimeline";
+import type { VisitKind as Look } from "@maneman/ui/VisitBlock";
 import { indiaDate } from "@maneman/web-kit/dates";
 import type { Block, Board, BoardRow } from "../api.ts";
 
@@ -13,13 +13,23 @@ type VisitKind = Exclude<BoardKind, "all">;
 export const kindOfBlock = (block: Pick<Block, "type" | "one_visit">): VisitKind | null =>
   block.one_visit ? "one_visit" : block.type;
 
-/** How the day's timeline draws each kind. */
-export const TIMELINE_KINDS: Readonly<Record<VisitKind, TimelineKind>> = {
+/** The look each kind is drawn in. */
+export const KIND_LOOKS: Readonly<Record<VisitKind, Look>> = {
   service: "service",
   consultation: "consultation",
   one_visit: "one_visit",
   first_fit: "fit",
   replacement: "replacement",
+};
+
+/** The key's kinds, each its look and its name. */
+export const kindsKeyed = (names: Readonly<Record<VisitKind, string>>) =>
+  (Object.keys(KIND_LOOKS) as VisitKind[]).map((kind) => ({ key: kind, look: KIND_LOOKS[kind], name: names[kind] }));
+
+/** The look a visit is drawn in; one with no kind recorded has none of theirs. */
+export const lookOf = (block: Pick<Block, "type" | "one_visit">): Look | "unknown" => {
+  const kind = kindOfBlock(block);
+  return kind === null ? "unknown" : KIND_LOOKS[kind];
 };
 
 /** Whether a visit is of the kind chosen; every one is of all. */

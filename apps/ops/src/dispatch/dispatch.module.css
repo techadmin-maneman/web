@@ -97,29 +97,6 @@
   margin: 0;
 }
 
-/* The board's day along the hours (./DayBoard.tsx): a visit's client over its start and kind. */
-.dayVisit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
-.dayVisitWhat,
-.dayVisitDrive,
-.dayVisitTight {
-  font-size: var(--fs-13);
-}
-
-.dayVisitWhat {
-  color: var(--ui-text-muted);
-}
-
-/* A late visit's time takes the warning's colour, and the drive to it does not (packages/ui/day-timeline.module.css). */
-.dayVisitDrive {
-  color: var(--visit-aside, var(--ui-text-muted));
-}
-
 /* A drive longer than the gap before its visit. */
 .dayVisitTight {
   color: var(--visit-warning, var(--status-warning));
@@ -225,5 +202,5 @@
   justify-content: center;
   width: calc(var(--fs-16) * 1.75);
   height: calc(var(--fs-16) * 1.75);
-  color: var(--status-error);
+  color: var(--status-warning);
 }

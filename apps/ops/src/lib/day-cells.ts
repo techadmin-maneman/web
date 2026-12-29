@@ -40,12 +40,19 @@ export function stepsOf(spans: readonly { readonly from: number; readonly to: nu
 
 export type DayCell<Busy, Free> =
   | { readonly kind: "idle"; readonly from: number; readonly span: number }
-  | { readonly kind: "busy"; readonly from: number; readonly span: number; readonly busy: Busy }
+  | {
+      readonly kind: "busy";
+      readonly from: number;
+      readonly span: number;
+      readonly busy: Busy;
+      readonly within: readonly Busy[];
+    }
   | { readonly kind: "free"; readonly from: number; readonly span: 1; readonly free: Free };
 
 /**
  * The row's cells over the steps: a visit from the step it starts in for as many steps as it holds, a start in its
- * step where no visit is, and the rest run together. A visit over another's time is drawn from where the first ends.
+ * step where no visit is, and the rest run together. A visit over another's time is drawn from where the first ends, and
+ * one that ends no later than the first's last step is within the first's cell, once.
  */
 export function cellsOf<
   Busy extends { readonly from: number; readonly to: number },
@@ -53,14 +60,19 @@ export function cellsOf<
 >(steps: readonly number[], busy: readonly Busy[], free: readonly Free[]): DayCell<Busy, Free>[] {
   const cells: DayCell<Busy, Free>[] = [];
   const byStart = [...busy].sort((a, b) => a.from - b.from);
+  const drawn = new Set<Busy>();
   let at = 0;
   while (at < steps.length) {
     const minute = steps[at] ?? 0;
-    const visit = byStart.find((each) => down(each.from) <= minute && each.to > minute);
+    const visit = byStart.find((each) => !drawn.has(each) && down(each.from) <= minute && each.to > minute);
     if (visit !== undefined) {
       const span = Math.max(1, steps.filter((step) => step >= minute && step < visit.to).length);
-      cells.push({ kind: "busy", from: minute, span, busy: visit });
       at += span;
+      const end = steps[at] ?? Infinity;
+      drawn.add(visit);
+      const within = byStart.filter((each) => !drawn.has(each) && each.to <= end && down(each.from) < end);
+      for (const each of within) drawn.add(each);
+      cells.push({ kind: "busy", from: minute, span, busy: visit, within });
       continue;
     }
     const start = free.find((each) => down(each.at) === minute);

@@ -26,7 +26,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/counts": 2,
   "apps/ops/src/deletion-requests": 5,
   "apps/ops/src/discount-codes": 3,
-  "apps/ops/src/dispatch": 135,
+  "apps/ops/src/dispatch": 91,
   "apps/ops/src/driving": 1,
   "apps/ops/src/frame": 40,
   "apps/ops/src/funnel": 1,
@@ -97,7 +97,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/ops/src/clients": 3,
   "apps/ops/src/cohorts": 2,
   "apps/ops/src/discount-codes": 1,
-  "apps/ops/src/dispatch": 11,
+  "apps/ops/src/dispatch": 6,
   "apps/ops/src/driving": 1,
   "apps/ops/src/flows": 33,
   "apps/ops/src/frame": 4,
@@ -130,7 +130,7 @@ export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/tech/src/steps": 13,
   "apps/tech/src/today": 6,
   "apps/tech/src/visit": 1,
-  "packages/ui": 98,
+  "packages/ui": 119,
   "site/src/components": 49,
   "site/src/islands": 37,
   "site/src/layouts": 4,
@@ -155,6 +155,8 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   // How many wait, inside a pill 18 px high on an icon's corner.
   "packages/ui/icon-button.module.css": ["--fs-11"],
   "packages/ui/tab-bar.module.css": ["--fs-11"],
+  // The time it is now, in a pill at the head of its line.
+  "packages/ui/day-timeline.module.css": ["--fs-11"],
   // A name, its initials in a circle, and SOS on its button.
   "apps/app/src/profile/profile-screen.module.css": ["--fs-18"],
   "apps/tech/src/frame/safety.module.css": ["--fs-18"],

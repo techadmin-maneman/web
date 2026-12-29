@@ -4,16 +4,16 @@
 // show changes.
 
 import { inTraining } from "@rules/policy/training.ts";
-import { kindOfBlock } from "./kinds.ts";
+import { kindsKeyed, lookOf } from "./kinds.ts";
 import { Button } from "@maneman/ui/Button";
 import { Table } from "@maneman/ui/Table";
-import { Tile } from "@maneman/ui/Tile";
 import { Badge } from "@maneman/ui/Badge";
 import { classes } from "@maneman/ui/classes";
-import { DriveSwatch } from "@maneman/ui/DayTimeline";
+import { Legend } from "@maneman/ui/Legend";
+import { VisitBlock } from "@maneman/ui/VisitBlock";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useNearView } from "@maneman/ui/useNearView";
-import { clockOf } from "@maneman/web-kit/dates";
+import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole } from "@maneman/web-kit/kept-whole";
 import { memo, useMemo } from "react";
 import type { Block, Board, BoardRow } from "../api.ts";
@@ -21,7 +21,7 @@ import { dispatch } from "../content.ts";
 import { dayKey, daysOf, NO_BLOCKS, NO_GHOSTS, waitingOn, type Days, type Ghost } from "./days.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./grid.module.css";
-import { begunWord, isMovable, nameOf, windowWord, type Job } from "./job.ts";
+import { blockSaid, nameOf, standOf, windowWord, type Job, type Standing } from "./job.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { STATE_TONES } from "../lib/state-tones.ts";
@@ -44,17 +44,6 @@ const whatOf = (block: Block) =>
 /** "10:30 am", "4:00 pm": when a block starts, as every surface writes a time. */
 const startOf = (block: Block): string => clockOf(block.starts_at);
 
-/** Each kind's ink, as the redesign draws it: a first fit, alone or with its consultation, on ink; the rest edged. */
-const INKS = {
-  service: styles.svc,
-  consultation: styles.con,
-  one_visit: styles.oneVisit,
-  first_fit: styles.fit,
-  replacement: styles.repl,
-} as const;
-
-const inkOf = (block: Block): string | undefined => INKS[kindOfBlock(block) ?? "service"];
-
 /** "Blocks are sized by slot: consultation and service 1, replacement 1.5, first fit 2." */
 function sizeOf(block: Block): string | undefined {
   if (block.slots >= 2) return styles.slots2;
@@ -71,56 +60,37 @@ interface BlockButtonProps {
   readonly date: string;
   /** The search found it, so it is outlined and says so. */
   readonly matched: boolean;
+  /** How it stands, which alone changes as the clock does. */
+  readonly state: Standing | null;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
 }
 
-/** A block's state where it is no longer simply booked: done, not done, or a move the client is asked about. */
-function StateChip({ block }: { block: Block }) {
-  const chips = dispatch.chips;
-  if (block.status === "completed") return <Badge tone={STATE_TONES.visit.completed}>{chips.completed}</Badge>;
-  if (block.status === "terminated") return <Badge tone={STATE_TONES.visit.terminated}>{chips.terminated}</Badge>;
-  if (block.proposal !== null) return <Badge tone={STATE_TONES.visit.move_asked}>{chips.proposal}</Badge>;
-  return null;
-}
-
-/** The block as a screen reader names it: the visit, its day and start, and done or how far it has got. */
-function blockLabel(job: Job & { readonly kind: "block" }): string {
-  const { block } = job;
-  const where = [nameOf(job), plainDay(job.date), clockOf(block.starts_at)] as const;
-  if (block.status === "completed") return dispatch.board.doneBlock(...where);
-  const begun = begunWord(block);
-  return begun === null ? dispatch.board.block(...where) : dispatch.board.begunBlock(...where, begun);
-}
-
-/** One visit on a technician's day, which opens its drawer. A visit done, or one the technician has begun, is drawn as such. */
-const BlockButton = memo(function BlockButton({ block, technician, date, matched, onOpen }: BlockButtonProps) {
+/** One visit on a technician's day, which opens its drawer. */
+const BlockButton = memo(function BlockButton({ block, technician, date, matched, state, onOpen }: BlockButtonProps) {
   const job = { kind: "block", block, technician, date } as const;
-  const movable = isMovable(block);
-  const begun = begunWord(block);
+  const drive = block.drive_minutes === null ? null : dispatch.day.drive(block.drive_minutes);
+  const label = blockSaid(job, { date, at: startOf(block), area: true, drive, state: state?.words ?? null });
   return (
-    <Tile
-      className={classes(styles.block, inkOf(block), sizeOf(block), !movable && styles.finished)}
-      data-appointment={block.appointment_id}
-      data-match={matched ? "" : undefined}
-      aria-label={matched ? dispatch.board.found(blockLabel(job)) : blockLabel(job)}
-      onClick={(event) => {
-        onOpen(job, event.currentTarget);
-      }}
-    >
-      <span className={styles.who}>
-        <span className={styles.name} title={block.client ?? undefined}>
-          {block.client ?? <NoValue />}
-        </span>
-        <span className={styles.at}>{startOf(block)}</span>
-      </span>
-      <span className={styles.what}>{whatOf(block)}</span>
-      {begun !== null && <span className={styles.what}>{begun}</span>}
-      <StateChip block={block} />
-    </Tile>
+    <span className={classes(styles.block, sizeOf(block))}>
+      <VisitBlock
+        look={lookOf(block)}
+        size="week"
+        title={block.client ?? <NoValue />}
+        time={startOf(block)}
+        lines={[whatOf(block)]}
+        state={state}
+        label={matched ? dispatch.board.found(label) : label}
+        marked={matched}
+        data={{ "data-appointment": block.appointment_id, "data-match": matched ? "" : undefined }}
+        onOpen={(from) => {
+          onOpen(job, from);
+        }}
+      />
+    </span>
   );
 });
 
-/** A proposed move's new place: the visit drawn faint, at the start proposed, opening the visit's own drawer. */
+/** A proposed move's new place: the visit dashed, at the start proposed, opening the visit's own drawer. */
 const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost; onOpen: BlockButtonProps["onOpen"] }) {
   const { block } = ghost;
   if (block.proposal === null) return null;
@@ -128,23 +98,21 @@ const GhostButton = memo(function GhostButton({ ghost, onOpen }: { ghost: Ghost;
   const job = { kind: "block", block, technician: ghost.technician, date: ghost.date } as const;
   const at = proposal.starts_at === null ? windowWord(proposal.window) : clockOf(proposal.starts_at);
   return (
-    <Tile
-      className={classes(styles.block, styles.ghost, sizeOf(block))}
-      data-ghost={block.appointment_id}
-      aria-label={dispatch.board.ghost(nameOf(job), plainDay(proposal.date), at)}
-      onClick={(event) => {
-        onOpen(job, event.currentTarget);
-      }}
-    >
-      <span className={styles.who}>
-        <span className={styles.name} title={block.client ?? undefined}>
-          {block.client ?? <NoValue />}
-        </span>
-        <span className={styles.at}>{at}</span>
-      </span>
-      <span className={styles.what}>{whatOf(block)}</span>
-      <Badge tone={STATE_TONES.visit.move_asked}>{dispatch.chips.proposed}</Badge>
-    </Tile>
+    <span className={classes(styles.block, sizeOf(block))}>
+      <VisitBlock
+        look="proposed"
+        size="week"
+        title={block.client ?? <NoValue />}
+        time={at}
+        lines={[whatOf(block)]}
+        state={{ words: dispatch.chips.proposed, tone: STATE_TONES.visit.move_asked }}
+        label={dispatch.board.ghost(nameOf(job), plainDay(proposal.date), at)}
+        data={{ "data-ghost": block.appointment_id }}
+        onOpen={(from) => {
+          onOpen(job, from);
+        }}
+      />
+    </span>
   );
 });
 
@@ -159,6 +127,8 @@ interface CellProps {
   /** Leave over part of the day, "2:00 pm to 5:00 pm": the day still takes jobs outside it. */
   readonly awayHours: string | null;
   readonly found: Found;
+  /** The time; nought on a day still ahead, which nothing is late on, so it is not drawn again as the clock turns. */
+  readonly now: number;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
 }
 
@@ -203,7 +173,7 @@ function AwayHoursMark({ technician, date, hours }: { technician: BoardRow; date
  * One technician's day: the blocks on it. A day marked away still draws whatever it holds — leave recorded after a job
  * was assigned must not hide that job.
  */
-const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHours, found, onOpen }: CellProps) {
+const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHours, found, now, onOpen }: CellProps) {
   // In training on this day, as booking judges it (ADR 0278).
   const training = inTraining(technician.training_until, date);
   return (
@@ -221,6 +191,7 @@ const Cell = memo(function Cell({ technician, date, blocks, ghosts, away, awayHo
           technician={technician}
           date={date}
           matched={found?.(block) === true}
+          state={standOf(block, now)}
           onOpen={onOpen}
         />
       ))}
@@ -236,7 +207,8 @@ interface RowProps extends Omit<CellProps, "date" | "blocks" | "ghosts" | "away"
   readonly days: Days;
 }
 
-const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...cell }: RowProps) {
+const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, now, ...cell }: RowProps) {
+  const today = indiaDate(new Date(now).toISOString());
   return (
     <tr>
       <th className={styles.tech} scope="row">
@@ -255,6 +227,7 @@ const TechnicianRow = memo(function TechnicianRow({ technician, dates, days, ...
           blocks={days.blocks.get(dayKey(technician.technician_id, date)) ?? NO_BLOCKS}
           ghosts={days.ghosts.get(dayKey(technician.technician_id, date)) ?? NO_GHOSTS}
           date={date}
+          now={date > today ? 0 : now}
           key={date}
           technician={technician}
         />
@@ -285,46 +258,46 @@ interface GridProps {
   /** The technicians to draw: the board's, narrowed by what ops searched for. */
   readonly rows: readonly BoardRow[];
   readonly found: Found;
+  readonly now: number;
   readonly onOpen: (job: Job, from: HTMLElement) => void;
   /** Opens a day's routes; null where the person's access does not reach them. */
   readonly onRoutes: ((date: string) => void) | null;
 }
 
-const KEYS = ["service", "consultation", "one_visit", "first_fit", "replacement"] as const;
-
 /**
- * Beneath the board, the week's as its table's caption and the day's as a line: what each block's edge and each state
- * on a block says, and the day's drives.
+ * Beneath the board, the week's as its table's caption and the day's as a line: each kind in its block's look, the
+ * day's drives, and the states a block may say.
  */
-export function Legend({ as: Tag = "caption" }: { as?: "caption" | "p" }) {
-  const words = dispatch.legend;
+export function BoardKey({ as: Tag = "caption" }: { as?: "caption" | "div" }) {
+  const day = Tag === "div";
+  const { chips } = dispatch;
   return (
-    <Tag className={classes(styles.legend, Tag === "p" && styles.dayLegend)}>
-      <span className={styles.keys}>
-        {KEYS.map((kind) => (
-          <span key={kind} className={classes(typeLook("secondary", styles.key), INKS[kind])}>
-            {dispatch.kinds[kind]}
-          </span>
-        ))}
-        <span className={classes(typeLook("secondary", styles.key), styles.ghost)}>{words.ghost}</span>
-        {Tag === "p" && (
-          <span className={typeLook("secondary", styles.driveKey)}>
-            <DriveSwatch />
-            {dispatch.drawer.rows.drive}
-          </span>
-        )}
-        <Badge tone={STATE_TONES.visit.completed}>{dispatch.chips.completed}</Badge>
-        <Badge tone={STATE_TONES.visit.terminated}>{dispatch.chips.terminated}</Badge>
-      </span>
+    <Tag className={classes(styles.legend, day && styles.dayLegend)}>
+      <Legend
+        filled
+        label={dispatch.tools.key}
+        items={[
+          ...kindsKeyed(dispatch.kinds),
+          { key: "proposed", look: "proposed", name: dispatch.legend.ghost },
+          ...(day ? [{ key: "drive", look: "drive" as const, name: dispatch.drawer.rows.drive }] : []),
+        ]}
+      >
+        <li>
+          <Badge tone={STATE_TONES.visit.completed}>{chips.completed}</Badge>
+        </li>
+        <li>
+          <Badge tone={STATE_TONES.visit.terminated}>{chips.terminated}</Badge>
+        </li>
+      </Legend>
     </Tag>
   );
 }
 
-export const Grid = memo(function Grid({ board, rows, found, onOpen, onRoutes }: GridProps) {
+export const Grid = memo(function Grid({ board, rows, found, now, onOpen, onRoutes }: GridProps) {
   const days = useMemo(() => daysOf(board), [board]);
   return (
     <Table plain className={styles.grid}>
-      <Legend />
+      <BoardKey />
       <thead>
         <tr>
           <td className={styles.corner} />
@@ -367,6 +340,7 @@ export const Grid = memo(function Grid({ board, rows, found, onOpen, onRoutes }:
               dates={board.dates}
               days={days}
               found={found}
+              now={now}
               onOpen={onOpen}
             />
           );

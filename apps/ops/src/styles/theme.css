@@ -29,7 +29,6 @@
   --ui-strong: var(--gilt);
   --ui-on-strong: var(--ink);
   --ui-on-strong-soft: var(--ink);
-  --ui-on-strong-warning: var(--red-700);
   --ui-strong-pressed: var(--gilt-pressed);
   --strong-quiet: var(--words-whole);
   --ui-accent: var(--gilt);
@@ -63,13 +62,15 @@
   --pick-on-text: var(--ui-on-strong);
   --pick-on-muted: var(--ui-on-strong);
 
-  /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
-  --visit-fit-ground: var(--ui-text);
-  --visit-fit-text: var(--ink);
+  /* A visit by its kind on the board. A first fit is a mid blue, seen at once and never a glare. */
+  --visit-fit-ground: var(--console-dark-fit);
+  --visit-fit-soft: var(--white);
+  --visit-fit-edge: var(--console-dark-fit-edge);
   --visit-service-edge: var(--ui-text);
   --chart-line: var(--console-dark-blue);
   --visit-consultation-edge: var(--console-dark-blue);
   --visit-consultation-ground: var(--console-dark-blue-wash);
+  --visit-state-ground: var(--ui-raised);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -96,7 +97,6 @@
     --ui-strong: var(--gilt);
     --ui-on-strong: var(--ink);
     --ui-on-strong-soft: var(--ink);
-    --ui-on-strong-warning: var(--red-700);
     --ui-strong-pressed: var(--gilt-pressed);
     --strong-quiet: var(--words-whole);
     --ui-accent: var(--gilt);
@@ -130,12 +130,14 @@
     --pick-on-text: var(--ui-on-strong);
     --pick-on-muted: var(--ui-on-strong);
 
-    /* A visit by its kind on the board. A first fit is light, not gold: gold is for what to press and what is chosen. */
-    --visit-fit-ground: var(--ui-text);
-    --visit-fit-text: var(--ink);
+    /* A visit by its kind on the board. A first fit is a mid blue, seen at once and never a glare. */
+    --visit-fit-ground: var(--console-dark-fit);
+    --visit-fit-soft: var(--white);
+    --visit-fit-edge: var(--console-dark-fit-edge);
     --visit-service-edge: var(--ui-text);
     --chart-line: var(--console-dark-blue);
     --visit-consultation-edge: var(--console-dark-blue);
     --visit-consultation-ground: var(--console-dark-blue-wash);
+    --visit-state-ground: var(--ui-raised);
   }
 }

@@ -71,4 +71,17 @@ describe("a technician's day on the board", () => {
       [10 * 60, 2],
     ]);
   });
+
+  it("draws every visit once, one inside another's half hours in that one's cell", () => {
+    const steps = [540, 570, 600, 630];
+    const long = { from: 540, to: 630, name: "long" };
+    const inside = { from: 570, to: 600, name: "inside" };
+    const same = { from: 540, to: 555, name: "same half hour" };
+    const past = { from: 600, to: 660, name: "past its end" };
+    const cells = cellsOf(steps, [long, inside, same, past], []);
+    const drawn = cells.flatMap((cell) =>
+      cell.kind === "busy" ? [[cell.busy.name, ...cell.within.map(({ name }) => name)]] : [],
+    );
+    expect(drawn).toEqual([["long", "same half hour", "inside"], ["past its end"]]);
+  });
 });

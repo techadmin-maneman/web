@@ -26,7 +26,6 @@ const NAMES: Readonly<Record<string, number>> = {
   "care/ChatPhoto.tsx": 1,
   "cohorts/LeadGroups.tsx": 2,
   "cohorts/PosthogCohorts.tsx": 1,
-  "dispatch/DayBoard.tsx": 2,
   "library/FileField.tsx": 1,
   "marketing/Brought.tsx": 1,
   "marketing/Name.tsx": 1,

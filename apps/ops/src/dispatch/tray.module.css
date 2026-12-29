@@ -43,63 +43,16 @@
   border-width: 0 0 var(--hairline) var(--hairline);
 }
 
-/*
- * The board draws no control on a tray job; the job is the control that places it. It fills its cell, so the jobs on
- * a row end on one rule however many lines each has, and start on one line.
- */
-.trayJob {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  /* Its words in line with the board above. */
+/* A job fills its cell, so the jobs on a row end on one rule however many lines each has, its words in line with the
+   board above. */
+.trayList > li > button {
   padding: var(--sp-12) var(--sp-32);
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs-13);
-  color: var(--ui-text);
-  text-align: left;
-  cursor: grab;
 }
 
-.trayTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--sp-8);
-}
-
-/* The name, over the kind of visit where larger text leaves the two no room side by side. */
-.trayTop > :first-child {
-  flex: 1 1 calc(var(--fs-16) * 5);
-}
-
-.trayType {
-  color: var(--ui-text-muted);
-  white-space: nowrap;
-}
-
-.trayLine,
-.trayOffered,
-.trayWas {
-  display: block;
-  line-height: var(--lh-145);
-  color: var(--ui-text-muted);
-}
-
-/*
- * An offered window the client did not ask for, lettered in amber as the board draws it, and a job left on a
- * technician who was switched off, which needs someone as much.
- */
-.trayOffered,
-.trayWas {
+/* An offered window the client did not ask for, and a job left on a technician who was switched off: each needs
+   someone. */
+.trayNeeds {
   color: var(--status-warning);
-}
-
-.trayTop + .trayLine {
-  margin-top: var(--sp-4);
 }
 
 /* On a phone the jobs are one list down the page, which scrolls: the tray is as tall as they are. */
@@ -110,18 +63,7 @@
   }
 
   .trayHead,
-  .trayJob {
+  .trayList > li > button {
     padding-inline: var(--sp-16);
   }
-}
-
-.trayJob:hover {
-  background: var(--ui-shade);
-}
-
-.trayJob:focus-visible {
-  --focus-ring: var(--no-ring);
-
-  outline: var(--focus-width) solid var(--focus-colour);
-  outline-offset: var(--focus-inset);
 }
