@@ -9,13 +9,16 @@ import { enterOnVisit, restoreOnVisit, takeOffVisit } from "../../../src/domain/
 import { makeCodes, type NewCodes } from "../../../src/domain/money/discount-codes.ts";
 import type { App } from "../../../src/http/context.ts";
 import { addOnsSet, DYE } from "../booking/add-on-fixtures.ts";
-import { aPayment, aPerson, aVisit } from "../fixtures/index.ts";
+import { aHold, aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const OTHER = "11111111-1111-4111-8111-111111111112";
 const VISIT = "22222222-2222-4222-8222-222222222222";
 const ELSEWHERE = "22222222-2222-4222-8222-222222222223";
+const TECH = "33333333-3333-4333-8333-333333333333";
+const HOLD = "55555555-5555-4555-8555-555555555555";
+const ON_HOLD = "66666666-6666-4666-8666-666666666666";
 const OPS = { kind: "ops", actor: { kind: "staff", id: "ops@localhost" } } as const;
 
 let ops: App;
@@ -199,6 +202,24 @@ describe("a code staff took off a visit, put back", () => {
     expect(await restoreOnVisit(racing, entry, NOW)).toBe("not_found");
     expect(await standing()).toHaveLength(1);
     expect(await restores()).toBe(1);
+  });
+
+  it("goes back on the visit where the client gave it as they booked, on the hold, still as theirs", async () => {
+    await aTechnician({ id: TECH });
+    await aHold({ id: HOLD, person_id: PERSON, technician_id: TECH, state: "booked", appointment_id: VISIT });
+    await env.DB.prepare(
+      `INSERT INTO discount_code_uses (id, code_id, person_id, hold_id, amount_off, given_by, given_by_id, created_at)
+       SELECT ?1, id, ?2, ?3, 0, 'client', ?2, ?4 FROM discount_codes WHERE code = 'TENPC'`,
+    )
+      .bind(ON_HOLD, PERSON, HOLD, NOW.toISOString())
+      .run();
+    expect(await takeOff()).toBe(ON_HOLD);
+    expect((await putBack(ON_HOLD, ELSEWHERE)).status).toBe(404);
+
+    expect((await putBack(ON_HOLD)).status).toBe(204);
+    expect(await standing()).toMatchObject([{ code: "TENPC", given_by: "client", given_by_id: PERSON }]);
+    expect((await putBack(ON_HOLD)).status).toBe(404);
+    expect(await uses()).toHaveLength(2);
   });
 
   it("takes the visit's add-ons priced under it along, so its one limit covers them too", async () => {

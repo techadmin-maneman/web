@@ -14,8 +14,9 @@ question, and only typing it again brought one back.
 
 1. **Each has a route that puts it back,** asking the removal's own permission and reach: 404 where nothing is taken off by that
    ID, 409 where it can no longer go back.
-2. **Every reason to refuse stands in the write's own `WHERE`** (`src/domain/platform/put-back.ts`), and its audit entry is written
-   only where a row changed: two people at once leave one of each.
+2. **A reason to refuse stands in the write's own `WHERE`** (`src/domain/platform/put-back.ts`), and its audit entry is written
+   only where a row changed: two people at once leave one of each. One is read before the write: that a Care member is still
+   on the team, as in entering their leave.
 3. **Nothing is counted twice.** Spend stays off where its ad account, a later file or the same sum typed since counts it; an event,
    where the same one has been added again.
 4. **A visit's code is entered again as a new use,** by the checks of entering it and in the name of whoever first gave it: a use is
