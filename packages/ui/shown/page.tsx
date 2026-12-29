@@ -21,7 +21,6 @@ import { FRAME, LISTS } from "./page-words.ts";
 import { paymentsTable, WithView } from "./tables.tsx";
 import styles from "./library-page.module.css";
 import { marks } from "./marks.tsx";
-import { sections } from "./sections.tsx";
 import {
   EVERY_GROUND,
   focused,
@@ -143,7 +142,6 @@ export const page: readonly Sample[] = [
     [STATES.long, () => <PageHeader title={LONG_NAME} />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
-  ...sections,
   ...shown("Tabs", [
     over(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
     pressed(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
@@ -309,7 +307,7 @@ export const page: readonly Sample[] = [
   ]),
   ...shown(
     "Split",
-    (["side", "wide", "even", "pair"] as const).map((look) => [
+    (["side", "wide", "even"] as const).map((look) => [
       `Look: ${look}`,
       () => <Split look={look}>{twoPanels(look)}</Split>,
     ]),

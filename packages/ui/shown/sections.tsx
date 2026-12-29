@@ -1,4 +1,4 @@
-// The library page's column, sections, cards and panels, and the head of a case (./page.tsx).
+// The library page's column, sections, cards and panels, and the head of a case (./lists.tsx).
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button } from "../Button.tsx";

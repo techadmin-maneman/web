@@ -19,6 +19,7 @@ import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
+import { sections } from "./sections.tsx";
 import { Kept, named, nothing, onCards, over, pressed, reached, shown, touched, type Sample } from "./sample.tsx";
 import {
   GIVING_WAY,
@@ -122,6 +123,7 @@ const IN_PANELS = [
 ];
 
 export const lists: readonly Sample[] = onCards(IN_PANELS, [
+  ...sections,
   ...shown("ListRow", [
     ...touched(() => row({ onClick: nothing })),
     ["With its time", () => row({ lead: LISTS.first.lead, end: undefined, onClick: nothing })],
