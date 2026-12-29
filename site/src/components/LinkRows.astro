@@ -2,7 +2,7 @@
 // Rows that each open a page, between hairlines, a chevron at the end: the guides' list, the cities, and beneath a guide
 // or a city the others. In the guides' list each name is larger, in navy, with a line beneath it; a row underlines only
 // its name when pointed at.
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import Icon from "./Icon.astro";
 
@@ -32,15 +32,17 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
 <ul class:list={["rows", look, { ruled }]}>
   {rows.map((row) => (
     <li data-city={row.city}>
-      <a class={textLinkLook({ quiet: true, className: "row" })} href={row.href}>
-        <span class="words">
-          <span class="name">{row.title}</span>
-          {row.summary !== undefined && <span class={typeLook("secondary", "summary")}>{row.summary}</span>}
+      <TextLink quiet block href={row.href}>
+        <span class="row">
+          <span class="words">
+            <span class="name">{row.title}</span>
+            {row.summary !== undefined && <span class={typeLook("secondary", "summary")}>{row.summary}</span>}
+          </span>
+          <span class="chevron">
+            <Icon name="chevron" size="sm" />
+          </span>
         </span>
-        <span class="chevron">
-          <Icon name="chevron" size="sm" />
-        </span>
-      </a>
+      </TextLink>
     </li>
   ))}
 </ul>
@@ -62,13 +64,11 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
   }
   .row {
     display: flex;
-    width: 100%;
     align-items: center;
     gap: var(--sp-12);
     padding: var(--sp-16) 0;
     border-bottom: var(--hairline) solid var(--site-line);
     line-height: var(--lh-155);
-    text-decoration-line: none;
   }
   .guides .row {
     align-items: flex-start;
@@ -105,7 +105,7 @@ const { rows, look = "others", ruled = look === "guides" } = Astro.props;
     font-size: var(--site-fs-guide-title);
   }
   @media (hover: hover) {
-    .row:hover .name {
+    li:hover .name {
       text-decoration-line: underline;
       text-underline-offset: var(--sp-4);
     }

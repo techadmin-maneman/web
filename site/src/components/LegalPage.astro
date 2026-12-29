@@ -1,7 +1,7 @@
 ---
 // The privacy policy or the terms, as counsel's documents lay them out: the version, the opening paragraphs, the
 // numbered sections and their clauses, and a table after them where there is one.
-import { tableLook } from "@maneman/ui/Table";
+import { Table, tableLook } from "@maneman/ui/Table";
 import { typeLook } from "@maneman/ui/type";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import type { LegalPage } from "../content/site.ts";
@@ -52,24 +52,26 @@ const anchorOf = (heading: string): string =>
   {page.annex !== undefined && (
     <section>
       <h2>{keptWhole(page.annex.heading)}</h2>
-      <table class={tableLook({ plain: true, className: typeLook("secondary", "annex") })}>
-        <thead>
-          <tr>
-            {page.annex.head.map((cell) => (
-              <th scope="col">{keptWhole(cell)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {page.annex.rows.map((row) => (
+      <div class={typeLook("secondary", "annex")}>
+        <Table plain>
+          <thead>
             <tr>
-              {row.map((cell) => (
-                <td>{keptWhole(cell)}</td>
+              {page.annex.head.map((cell) => (
+                <th scope="col">{keptWhole(cell)}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {page.annex.rows.map((row) => (
+              <tr>
+                {row.map((cell) => (
+                  <td>{keptWhole(cell)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
       <p>{keptWhole(page.annex.note)}</p>
     </section>
   )}
@@ -77,7 +79,8 @@ const anchorOf = (heading: string): string =>
 
 <style>
   /* Columns at the widths given here, whatever a cell holds. */
-  table {
+  table,
+  .annex :global(table) {
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;

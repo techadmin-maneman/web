@@ -1,6 +1,6 @@
 ---
 // The four hair systems, each a photograph and its name that open its own page: on /hair-patches and the home page.
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { strong, typeLook } from "@maneman/ui/type";
 import { hairSystems } from "../../content/hair-systems.ts";
@@ -19,7 +19,7 @@ const { priority = false } = Astro.props;
 <ul class="cards">
   {hairSystems.map((system) => (
     <li>
-      <a class={textLinkLook({ quiet: true, className: "card" })} href={hairSystemPath(system.slug)}>
+      <TextLink quiet block href={hairSystemPath(system.slug)}>
         <span class="frame photo">
           <DesignPicture
             file={system.picture.file}
@@ -32,7 +32,7 @@ const { priority = false } = Astro.props;
         </span>
         <span class={typeLook("body", classes(strong, "name"))}>{system.name}</span>
         <span class={typeLook("secondary", "made-for")}>{system.madeFor}</span>
-      </a>
+      </TextLink>
     </li>
   ))}
 </ul>
@@ -46,9 +46,6 @@ const { priority = false } = Astro.props;
     margin: var(--site-gap-list) 0 0;
     padding: 0;
     list-style: none;
-  }
-  .card {
-    display: block;
   }
   .photo {
     display: block;
@@ -75,10 +72,7 @@ const { priority = false } = Astro.props;
   }
   /* Pointed at, a card underlines its name alone. */
   @media (hover: hover) {
-    .card:hover {
-      text-decoration-line: none;
-    }
-    .card:hover .name {
+    li:hover .name {
       text-decoration-line: underline;
       text-underline-offset: var(--sp-4);
     }

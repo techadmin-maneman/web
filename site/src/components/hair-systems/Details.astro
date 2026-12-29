@@ -1,7 +1,7 @@
 ---
 // A hair system's details, on white: each part's name and what it is, beside the title on a laptop, as the questions
 // stand (../home/Faq.astro).
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import { hairSystemPage, type HairSystem } from "../../content/hair-systems.ts";
 import { detailsOf } from "../../lib/hair-systems.ts";
@@ -19,9 +19,9 @@ const { title, more } = hairSystemPage.details;
     <div>
       <h2 class={typeLook("section", "section-title")}>{title}</h2>
       <p class="lead">
-        <a class={textLinkLook({ tone: "muted", tight: true })} href="/guides/hair-patch-materials">
+        <TextLink tone="muted" tight href="/guides/hair-patch-materials">
           {more}
-        </a>
+        </TextLink>
       </p>
     </div>
     <dl class="list">

@@ -3,7 +3,7 @@
 // fit guarantee's days are drawn in a span of their own, which the site's Worker fills with the days ops set
 // (site/src/worker.ts; docs/decisions/0256-fit-guarantee-setting.md). Each value in it is kept on one line
 // (@maneman/web-kit/kept-whole), the days with the word after them, once its links are found.
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { GUARANTEE_DAYS } from "@rules/policy/fit-guarantee.ts";
 import { GUARANTEE_HOLE, legalDays } from "../lib/legal-days.ts";
@@ -22,9 +22,11 @@ const pieces = text.split(GUARANTEE_HOLE).map((piece, index) => (index > 0 ? pie
     {index > 0 && <span data-guarantee-days>{legalDays(GUARANTEE_DAYS)}</span>}
     {withLinks(piece).map((part) =>
       "href" in part ? (
-        <a class={textLinkLook({ inline: true, className: "own-underline" })} href={part.href}>
-          {keptWhole(part.text)}
-        </a>
+        <span class="own-underline">
+          <TextLink inline href={part.href}>
+            {keptWhole(part.text)}
+          </TextLink>
+        </span>
       ) : (
         keptWhole(part.text)
       ),

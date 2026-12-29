@@ -3,7 +3,7 @@
 // the list it belongs to, the title and its lead, then the page's own sections. The guides, the cities, the policies
 // and the notices are drawn in it.
 import { classes } from "@maneman/ui/classes";
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { strong, typeLook } from "@maneman/ui/type";
 import Icon from "../components/Icon.astro";
 import { placeholderTag } from "../content/site.ts";
@@ -46,10 +46,12 @@ const {
       <div class={typeLook("caption", classes(strong, "label tag"))}>{placeholderTag}</div>
     )}
     {back !== undefined && (
-      <a class={textLinkLook({ quiet: true, className: typeLook("secondary", "back") })} href={back.href}>
-        <Icon name="back" size="sm" />
-        {back.label}
-      </a>
+      <div class={typeLook("secondary", "back")}>
+        <TextLink quiet href={back.href}>
+          <Icon name="back" size="sm" />
+          {back.label}
+        </TextLink>
+      </div>
     )}
     <h1 class={typeLook("page", "page-title")}>{title}</h1>
     <slot name="lead">{lead !== undefined && <p class="page-lede">{lead}</p>}</slot>
@@ -71,12 +73,15 @@ const {
   }
   /* A thumb's height to tap, its words where the boards draw their line, 24 px tall. */
   .back {
+    --link-quiet: var(--site-navy);
+
     display: flex;
     width: fit-content;
-    gap: var(--sp-4);
-    color: var(--site-navy);
     font-weight: var(--weight-medium);
     margin: calc((var(--sp-24) - var(--tap)) / 2) 0 calc(var(--site-gap-near) + (var(--sp-24) - var(--tap)) / 2);
+  }
+  .back :global(a) {
+    gap: var(--sp-4);
   }
   /* The page's prose, at no weight of its own: a page's own heading or paragraph, the lede and a list's heading keep
      the look their own rules give them. */
