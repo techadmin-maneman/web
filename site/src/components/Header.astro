@@ -46,7 +46,7 @@ const current = (href: string) => {
 ---
 
 <div class:list={["space", flow && "framed"]} aria-hidden="true"></div>
-<header class:list={["bar", flow && "flow", flow && "framed"]}>
+<header class:list={["bar", flow && "flow", flow && "framed"]} data-site-header="">
   <div class="home">
     <TextLink quiet href="/" aria-label={header.homeLabel}>
       <Lockup size="header" tone="navy" />
@@ -198,10 +198,8 @@ const current = (href: string) => {
   .sections :global([aria-current]) {
     text-decoration-thickness: var(--rule-strong);
   }
-  /* The header's button is lower than any other, and answers across a finger's reach. */
   .book,
   .back {
-    --small-height: var(--site-header-button);
     --small-pad: calc(var(--sp-12) + var(--hairline));
     --small-text: var(--fs-14);
 
@@ -342,7 +340,6 @@ const current = (href: string) => {
       padding-inline: var(--site-gutter);
     }
     .book {
-      --small-height: var(--site-header-button-wide);
       --small-pad: calc(var(--sp-16) + var(--hairline));
       --small-text: var(--fs-16);
 
@@ -360,7 +357,6 @@ const current = (href: string) => {
     }
     .flow .book,
     .flow .back {
-      --small-height: var(--site-header-button-wide);
       --small-text: var(--fs-15);
     }
     .flow .back {

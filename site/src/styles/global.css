@@ -105,6 +105,11 @@
   --link-mark: none;
 }
 
+/* The header's button is lower than any other, and answers across a finger's reach. */
+[data-site-header] {
+  --small-height: var(--site-header-button);
+}
+
 /* A link in a page of text, underlined in its own colour. */
 .own-underline {
   --link-underline: currentcolor;

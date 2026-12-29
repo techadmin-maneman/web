@@ -53,8 +53,7 @@
   --site-gutter: clamp(20px, calc(12.57px + 1.905vw), 40px);
   --site-section-y: clamp(56px, calc(41.14px + 3.81vw), 96px);
   --site-button-h: var(--btn-client); /* 52 */
-  --site-header-button: var(--sp-40); /* the header's button on a phone, 14 px words */
-  --site-header-button-wide: var(--tap); /* the header's button on a laptop, 16 px words; also a phone's Sign in */
+  --site-header-button: var(--sp-40); /* the header's button, 14 px words: --tap on a laptop, 16 px words */
   --site-header-h: 60px; /* the header, and what scrolling stops below: 72 px on a laptop */
   --site-bar-pad-top: var(--sp-12); /* the phone's sticky bar, around its 52 px buttons */
   --site-bar-pad-bottom: var(--sp-16);
@@ -161,6 +160,7 @@
 @media (min-width: 761px) {
   :root {
     --site-header-h: var(--sp-72);
+    --site-header-button: var(--tap);
     --site-lockup-header: var(--sp-40);
     --site-lockup-footer: var(--sp-40);
   }

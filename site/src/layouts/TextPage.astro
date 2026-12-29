@@ -2,9 +2,9 @@
 // A long-form page of text in the site layout: the design's "Placeholder" tag while its wording waits, the way back to
 // the list it belongs to, the title and its lead, then the page's own sections. The guides, the cities, the policies
 // and the notices are drawn in it.
-import { classes } from "@maneman/ui/classes";
+import { Badge } from "@maneman/ui/Badge";
 import { TextLink } from "@maneman/ui/TextLink";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import Icon from "../components/Icon.astro";
 import { placeholderTag } from "../content/site.ts";
 import { SHOW_PLACEHOLDER_TAGS } from "../lib/build.ts";
@@ -43,7 +43,9 @@ const {
 <Site title={pageTitle} description={description} structuredData={structuredData} ogType={ogType}>
   <article class:list={["text-page", short && "short"]}>
     {SHOW_PLACEHOLDER_TAGS && !publish && (
-      <div class={typeLook("caption", classes(strong, "tag"))}>{placeholderTag}</div>
+      <div class="tag">
+        <Badge>{placeholderTag}</Badge>
+      </div>
     )}
     {back !== undefined && (
       <div class={typeLook("secondary", "back")}>
@@ -67,14 +69,8 @@ const {
     font-variant-numeric: normal; /* prose, with no column of figures to line up */
     overflow-wrap: anywhere;
   }
-  /* As a word over a picture is drawn (packages/ui/PhotoLabel.tsx), standing in the page. */
   .tag {
-    display: inline-block;
     margin-bottom: var(--sp-12);
-    padding: var(--sp-4) calc(var(--sp-8) + var(--sp-2));
-    border-radius: var(--radius-inner);
-    background: var(--site-navy);
-    color: var(--site-on-navy);
   }
   /* A thumb's height to tap, its words where the boards draw their line, 24 px tall. */
   .back {
