@@ -2,6 +2,7 @@
 // person, the Care inbox, the conversions and the visits; and a lead lost, kept beside the person's attribution with why
 // (./lost-words.ts), the client's objection, and the day to try them again (docs/decisions/0413-leads-for-growth.md).
 
+import { WRONG_NUMBER } from "../../policy/leads.ts";
 import { isLost } from "../attribution/lost-again.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
 import { askedNot, askedNotSql, staffNotedSql } from "../../lib/asked-not.ts";
@@ -43,7 +44,8 @@ const neverAgain = (db: D1Database, { personId, actor, requestId, now }: LostCha
  * A lead lost or taken back, with its audit entry, for a batch of the caller's, whose reason is one known: one still lost
  * keeps the day it was first lost however often the rest of it changes, and has no follow-up left. The day to try them
  * again stands where a change names none; and that they asked us not to contact them stands whatever the change says, with
- * no day to try them again, until they agree (askedNotSql). Nothing is kept of someone erased meanwhile.
+ * no day to try them again, until they agree (askedNotSql). That their number is somebody else's is noted apart, and goes
+ * only as that very loss is taken back or given another reason. Nothing is kept of someone erased meanwhile.
  */
 export function lostStatements(db: D1Database, change: LostChange): D1PreparedStatement[] {
   const { personId, lost, actor, requestId, now } = change;
@@ -57,7 +59,8 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
     db
       .prepare(
         `INSERT INTO person_attribution (person_id, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
-           updated_at) SELECT id, ?2, ?3, iif(?2 IS NULL, NULL, ?6), ?4, ?5, ?6 FROM people
+           number_wrong_at, updated_at)
+         SELECT id, ?2, ?3, iif(?2 IS NULL, NULL, ?6), ?4, ?5, iif(?2 = '${WRONG_NUMBER}', ?6, NULL), ?6 FROM people
          WHERE id = ?1 AND erased_at IS NULL
          ON CONFLICT (person_id) DO UPDATE SET lost_reason = excluded.lost_reason,
            lost_objection = excluded.lost_objection,
@@ -65,6 +68,8 @@ export function lostStatements(db: D1Database, change: LostChange): D1PreparedSt
              COALESCE(?4, person_attribution.lost_try_on)),
            lost_at = iif(?2 IS NULL, NULL, COALESCE(person_attribution.lost_at, ?6)),
            lost_no_contact = iif(?5 = 1 OR ${staffNotedSql("?1")}, 1, 0),
+           number_wrong_at = CASE WHEN ?2 = '${WRONG_NUMBER}' THEN ?6
+             WHEN person_attribution.lost_reason = '${WRONG_NUMBER}' THEN NULL ELSE person_attribution.number_wrong_at END,
            updated_at = excluded.updated_at`,
       )
       .bind(

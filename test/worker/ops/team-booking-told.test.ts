@@ -4,6 +4,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { isLost } from "../../../src/domain/attribution/lost-again.ts";
+import { setLost } from "../../../src/domain/leads/lead-stages.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
@@ -130,6 +132,17 @@ describe("a visit staff booked for a client who said no to WhatsApp about visits
     await rohit();
     await aCallTo(ROHIT, { state: "ended", result: "wrong_number", seconds: 12 }, NOW);
     await book("consultation");
+    expect(await goesOut()).toEqual([]);
+    expect(await theEveningBefore()).toEqual([]);
+  });
+
+  it("is not told of, though never asked and lost no more, where staff noted the number to be somebody else's", async () => {
+    await rohit();
+    const by = { actor: { kind: "staff", id: "asha@maneman.test" }, requestId: "r" } as const;
+    const lost = { reason: "wrong_number", objection: null, tryOn: null, noContact: false };
+    await setLost(env.DB, { ...by, personId: ROHIT, lost, now: new Date(NOW.getTime() - 3_600_000) });
+    await book("consultation");
+    expect(await isLost(env.DB, ROHIT)).toBe(false);
     expect(await goesOut()).toEqual([]);
     expect(await theEveningBefore()).toEqual([]);
   });

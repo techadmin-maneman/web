@@ -58,12 +58,14 @@ export const wrongOnCallSql = (person: string): string =>
 
 /**
  * That the number of the person whose ID `person` is was found to be somebody else's, so that no message goes to it for want
- * of a no: by a call of ours, unless they agreed since (agreedSinceSql), or by staff, whose note ends as they come back
- * (src/domain/attribution/lost-again.ts). Words from the number lift neither: whoever holds it may have written them.
+ * of a no: by a call of ours, or by staff, whose note is kept apart from why a lead is lost (lostStatements). Either ends as
+ * the number changes, or they agree since (agreedSinceSql); staff may take theirs back too. Words from the number lift
+ * neither: whoever holds it may have written them.
  */
 export const numberFoundWrongSql = (person: string): string => `(EXISTS (SELECT 1 FROM calls rung
     WHERE ${foundWrongSql(person)} AND NOT ${agreedSinceSql(person, "rung.ended_at")})
-  OR EXISTS (SELECT 1 FROM person_attribution wrong WHERE wrong.person_id = ${person} AND wrong.lost_reason = 'wrong_number'))`;
+  OR EXISTS (SELECT 1 FROM person_attribution wrong WHERE wrong.person_id = ${person} AND wrong.number_wrong_at IS NOT NULL
+    AND NOT ${agreedSinceSql(person, "wrong.number_wrong_at")}))`;
 
 /** That a stop of theirs stands which left no answer about their visits, as one said on a call does. */
 const stopStandsSql = (person: string): string => `EXISTS (SELECT 1 FROM call_stops stop

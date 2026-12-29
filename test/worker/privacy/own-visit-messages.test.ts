@@ -5,6 +5,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bookingUnderWay } from "../../../src/domain/booking/holds.ts";
 import { contactableOnceBooked } from "../../../src/domain/clients/people.ts";
+import { lostWhoWrote } from "../../../src/domain/attribution/lost-again.ts";
+import { setLost } from "../../../src/domain/leads/lead-stages.ts";
 import { stopOfLead } from "../../../src/domain/leads/stopped.ts";
 import { stopByReply, toldToStop } from "../../../src/domain/messages/stop-messages.ts";
 import { recordConsent } from "../../../src/domain/privacy/consents.ts";
@@ -16,6 +18,7 @@ import { aCustomOrder, aHold, aPerson, aTechnician, aVisit } from "../fixtures/i
 /** Whoever the test is about: the ledger only gains rows, so each of the 300 is somebody new. */
 let person = "p";
 let mobile = "+919810000061";
+let numbers = 0;
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
 const answers = (granted: boolean, at: Date) =>
@@ -25,6 +28,12 @@ const answers = (granted: boolean, at: Date) =>
       ...({ notice: "whatsapp-visits-v1", rule: "if_changed", ipHash: null, givenAt: at.toISOString() } as const),
     }).statement,
   ]);
+
+const staffSay = (reason: string | null, at: Date) =>
+  setLost(env.DB, {
+    ...({ personId: person, actor: { kind: "staff", id: "care@example.com" }, requestId: "r", now: at } as const),
+    lost: reason === null ? null : { reason, objection: null, tryOn: null, noContact: false },
+  });
 
 /** What somebody may do, each as the code itself writes it. */
 const DOES = {
@@ -45,13 +54,15 @@ const DOES = {
       ...toldToStop(env.DB, { personId: person, source: "on_call", requestId: "r", now: at }),
       ...stopOfLead(env.DB, { personId: person, now: at }),
     ]),
-  isAWrongNumberToStaff: (at: Date) =>
-    env.DB.prepare(
-      `INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES (?1, 'wrong_number', ?2, ?2)
-       ON CONFLICT (person_id) DO UPDATE SET lost_reason = excluded.lost_reason, lost_at = excluded.lost_at`,
-    )
-      .bind(person, at.toISOString())
-      .run(),
+  isAWrongNumberToStaff: (at: Date) => staffSay("wrong_number", at),
+  isLostForAnotherReason: (at: Date) => staffSay("never_answered", at),
+  isLostNoMoreToStaff: (at: Date) => staffSay(null, at),
+  writes: (at: Date) => lostWhoWrote(env.DB, mobile, at.toISOString()).run(),
+  changesNumber: async () => {
+    numbers += 1;
+    mobile = `+9198200${String(10_000 + numbers)}`;
+    await env.DB.prepare("UPDATE people SET mobile_e164 = ?2 WHERE id = ?1").bind(person, mobile).run();
+  },
   isAWrongNumberOnACall: (at: Date) =>
     env.DB.prepare(
       `INSERT INTO calls (id, person_id, flow_id, flow_step, flow_version, state, tries, tries_most, due_at, provider,
@@ -72,22 +83,31 @@ const DOES = {
 type Does = keyof typeof DOES;
 
 /**
- * The rule in a few words: the last answer decides; with none, a stop or a call that found a wrong number does, until they
- * book in the app themselves, and so does staff's note of one.
+ * The rule in a few words: the last answer decides; with none, a stop or a number found wrong does, until they book in the
+ * app themselves. A number found wrong ends as it changes too, and staff's note of one as they take back that very loss, or
+ * give it another reason: not as somebody writes from the number, who may be anybody, though the lead is lost no more.
  */
 function modelOf(done: readonly Does[]) {
   let word: "yes" | "no" | null = null;
   let isStopped = false;
   let isBooked = false;
-  let isWrong = false;
+  let isWrongByCall = false;
+  let isWrongByStaff = false;
+  let lostFor: "wrong" | "other" | null = null;
   for (const each of done) {
     if (each === "yes") word = "yes";
     else if (each === "no" || each === "stop" || each === "tellsStaff") word = "no";
-    else if (each === "books") [isStopped, isBooked] = [false, true];
-    else if (each === "isAWrongNumberToStaff") isWrong = true;
-    else isStopped = true;
+    else if (each === "books") [isStopped, isWrongByCall, isWrongByStaff, isBooked] = [false, false, false, true];
+    else if (each === "changesNumber") [isWrongByCall, isWrongByStaff] = [false, false];
+    else if (each === "isAWrongNumberOnACall") isWrongByCall = true;
+    else if (each === "isAWrongNumberToStaff") [isWrongByStaff, lostFor] = [true, "wrong"];
+    else if (each === "writes") lostFor = null;
+    else if (each === "isLostForAnotherReason" || each === "isLostNoMoreToStaff") {
+      if (lostFor === "wrong") isWrongByStaff = false;
+      lostFor = each === "isLostNoMoreToStaff" ? null : "other";
+    } else isStopped = true;
   }
-  const saidNo = word === "no" || (word === null && (isStopped || isWrong));
+  const saidNo = word === "no" || (word === null && (isStopped || isWrongByCall || isWrongByStaff));
   return { saidNo, hears: word === "yes" || (!saidNo && isBooked) };
 }
 
@@ -135,7 +155,7 @@ describe("a message about their own visit", () => {
     for (let seed = 1; seed <= 300; seed += 1) {
       const chance = chanceOf(seed);
       const done = Array.from(
-        { length: Math.floor(chance() * 6) },
+        { length: Math.floor(chance() * 8) },
         () => all[Math.floor(chance() * all.length)] ?? "no",
       );
       [person, mobile] = [`p${String(seed)}`, `+9198100${String(10_000 + seed)}`];

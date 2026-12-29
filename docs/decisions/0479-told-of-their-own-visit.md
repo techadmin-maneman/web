@@ -27,8 +27,11 @@ about moves the client could have read, and a technician could not say they were
    `test/node/architecture/own-visit-rule.test.ts` fails where another file reads the record for itself.
 2. **A no is** a yes taken back, a no said to us, a STOP, or an ask not to be contacted. Their latest word decides. No answer
    is not a no, nor is a box left empty. Where they never answered, a number that staff, or a call of ours, found to be somebody
-   else's counts as a no: staff's note until they come back to us, a call's until the number changes or they come back. A stop said on a call is one where they had never answered; it ends where they
-   book in the app themselves, or agree in the form inside WhatsApp, after it. A sign-in alone does not end it.
+   else's counts as a no, until the number changes, they prove it is theirs, or they book in the app themselves; staff may take
+   their note back too. Hearing from them does not end it, as it may be whoever holds the number. Staff's note is kept apart
+   from why a lead is lost (migration 0345), which hearing from them does end. A stop said on a call is one where they had never
+   answered; it ends where they book in the app themselves, or agree in the form inside WhatsApp, after it. A sign-in alone
+   does not end it.
 3. **A message that names no visit asks for something of theirs too**: a visit that stands or was done, a booking, or a hair
    patch being made. So a lead with no visit, and a number only typed on the site, get nothing they did not get before.
 4. **What needs its own yes still does**: offers, reviews, nudges, cohort messages and photos. Receipts, refunds and payment

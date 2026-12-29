@@ -1828,6 +1828,7 @@ export interface Rows {
     readonly tagged_channel: string | null;
     readonly tagged_by: string | null;
     readonly tagged_at: string | null;
+    readonly number_wrong_at: string | null;
   };
   readonly photo_sets: {
     readonly id: string;
