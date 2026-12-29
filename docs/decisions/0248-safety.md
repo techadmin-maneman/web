@@ -1,6 +1,6 @@
 # 0248. A technician's safety on a visit
 
-- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 27 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen; an alarm is one record; and nothing on the Safety sheet moves (items 4, 5, 7 and Consequences).
+- Status: accepted. Amended 18 November 2026: Operations see the SOS of their own cities' technicians, a national grant every one (item 6). Amended 27 December 2026: the technician is told what became of an SOS within 20 seconds, over anything on the screen; an alarm is one record; and nothing on the Safety sheet moves (items 4, 5, 7 and Consequences). Amended 29 December 2026: each hold of the SOS has a key of its own (items 4, 5 and Consequences).
 - Date: 2026-11-11
 - Topic: Field work
 
@@ -41,15 +41,23 @@ sent every two minutes.
    second request leaves at once. A request waits three seconds at most for the phone's position, a question about the
    location left unanswered included, and goes without one; put away or locked meanwhile, the phone sends it then and
    there, and the browser carries it on though the page stops. The phone vibrates once it is sent, and as it fails.
-   Every SOS raised until ops have one is one alarm: once one of them is answered, nothing is said of another that fails
-   or hangs, and after "I'm safe" one still waiting for its position never leaves, as it would call ops again. Where one
-   already sent reaches ops after "I'm safe" all the same, the sheet says "SOS sent" again, as ops have it open.
+   Each hold has a key of its own and the next number on the phone. The key goes with the request, as every other write's
+   does (`X-Client-Event-Id`), and the SOS keeps the newest 50 it stands for (`sos_alerts.holds`): a key it has already
+   never raises, reopens or pages again, however late or often it comes. All holds up to the last one ops are known to
+   have, or that "I'm safe" was said after, are settled, and nothing is said of one of them that fails or hangs. A hold
+   lost after that is always said, though ops handled another meanwhile. After "I'm safe" one still waiting for its
+   position never leaves, as it would call ops again.
    An alarm is one record on the phone, from its first hold until the technician says they are safe, ops have handled it
    or one is raised on another visit: the visit, whose it is and the last place known. Every request of it carries them.
    A sheet closed, a failure, the app read again or a sign-out changes what is shown of it and never the record. One
    held outside a visit names the alarm's, else the visit under way, else none.
 5. **While it is open,** each position the phone sends updates it too. The phone shows "SOS sent <time>" and
-   "I'm safe". "I'm safe" records `safe_at` and tells the urgent space once (`sos_safe:<id>`); the SOS stays open. Held
+   "I'm safe". "I'm safe" records `safe_at` and tells the urgent space once (`sos_safe:<id>`); the SOS stays open. It
+   names when that SOS was sent and every hold it is said after. The SOS takes on the keys that have not reached us, so
+   such a hold joins it as it comes and calls nobody. One said of an SOS raised again since, or that does not name each
+   hold the SOS stands for, as one held on another phone, writes nothing, and the technician is told to call ops or say
+   it again: it never stands ops down from a hold made after it. An app from before holds had keys names none, and is
+   taken as it was. Held
    again after "I'm safe", it is raised again from that moment, on the visit it carries, its position brought up to date where it carries a later one. Each
    page goes again at most once in five minutes (`PAGE_AGAIN_AFTER_MINUTES`, kept in `paged_at` and `safe_paged_at`),
    so a session cannot flood the urgent space, but an SOS raised again after a "safe" ops were told is always paged:
@@ -60,12 +68,15 @@ sent every two minutes.
    and the two calls each stand in a place of their own, kept while they are not drawn, and only the words change, in a
    room as tall as the tallest at that width, language and size of text. What became of an SOS stands with it in the
    sheet's foot, which never scrolls, so no window is too short to show it; "I'm safe" takes the location line's place,
-   to the left of the cross. The SOS's place says "SOS sent" once ops have
+   to the left of the cross. In a window 480 px high or less and 600 px wide or more, a phone on its side, the sheet is up
+   to 640 px wide, the words stand beside the SOS, and "I'm safe" is in the head's row by the title, so nothing is
+   scrolled to. The SOS's place says "SOS sent" once ops have
    it. "I'm safe" is a finger's width (48 px) or more clear of every other control (`e2e/tech/safety-finger.e2e.ts`).
    No press on the sheet counts that began before, or within half a second after, what it says now was drawn: a
    finger still down from the hold, or a tap meant for what the sheet opened over (`says` on `Sheet` in packages/ui).
    "I'm safe" waits besides for half a second with no press anywhere on the sheet, so one spot tapped over and over never
-   says it. What will not take a press is not drawn pressed. Holding the SOS always counts.
+   says it. What will not take a press is not drawn pressed. Holding the SOS always counts, and a hold ends by the finger
+   or key that began it, by the window losing focus or by the page put away: a panel that opens by itself does not end it.
 6. **Operations see each open SOS of a technician in their cities as a red banner on every console screen**
    (`GET /api/sos`, Operations · View); a national grant sees every one, and a technician with no city only a national grant. It names the technician, the visit's client and time, when it was sent, and whether they said they are safe.
    While there is a position it gives a map link and the time of that position, which is where they were, not
@@ -102,7 +113,13 @@ sent every two minutes.
   mark goes once ops have the SOS. It names
   whose it is and outlasts a sign-out: the sheet stays over the sign-in with the two calls alone, opens there too where
   the app was closed and its session ended since, and goes, unsaid, as another technician signs in. Whoever holds the
-  phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first, and says it did not go only where the API holds none, or
-  cannot be asked.
+  phone sees it there, and its cross ends it for good. An answer can be lost and the SOS still have reached ops, so the phone asks `GET /api/tech/sos` first,
+  by the hold's own key, and is told of the SOS that is open, or of the one that has that key, handled included. It says
+  the hold did not go only where the API has neither, or cannot be asked. While it says so, or that "I'm safe" was not
+  told, it asks again every five seconds, so it puts itself right once the signal is back.
+- An app opened again knows only the key of the last hold. An older one, or one from another phone, that lands after
+  "I'm safe" then calls ops again, and the sheet says so once it next asks: it errs to a call.
+- Migration 0343 adds the keys to `sos_alerts`, empty to begin with. The Worker already deployed names its columns, so it
+  writes and reads as before, and an app that sends no key raises an SOS as it did.
 - Migration 0207 adds two tables and a trigger that writes only to one of them, so the Worker already deployed is
   unaffected.
