@@ -5,7 +5,7 @@
 import { buttonLook } from "@maneman/ui/Button";
 import { Link } from "@maneman/ui/router";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
+import { FIGURE, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { amountOf, isMeasure, quantity, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -49,9 +49,9 @@ function Line(props: {
 }) {
   return (
     <tr>
-      <RowHead>
+      <th scope="row">
         <WholeWords text={keptWhole(props.name)} />
-      </RowHead>
+      </th>
       <td className={FIGURE}>{quantity(props.need)}</td>
       <td className={FIGURE}>{quantity(props.have)}</td>
       <td className={props.standing.short ? styles.short : styles.enough}>{props.standing.words}</td>

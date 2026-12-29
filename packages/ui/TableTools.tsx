@@ -11,7 +11,7 @@ import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { CellDetail, columnWidth, FIGURE, FOOT, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
+import { CellDetail, columnWidth, FIGURE, givesWay, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CountSaid } from "./count-said.tsx";
@@ -19,6 +19,7 @@ import { hiddenLook } from "./VisuallyHidden.tsx";
 import { LIST_TOOLS, tables as copy } from "./words.ts";
 import type { Column, GivesWay, Period, TableView } from "./useTableView.ts";
 import { typeLook } from "./type.ts";
+import table from "./table.module.css";
 import styles from "./table-tools.module.css";
 
 /** The table's column heads, each that sorts a button; the caller's row holds them, with any of its own. */
@@ -285,7 +286,7 @@ function FootCells<Row>({ row, drawn, span }: { row: FootRow; drawn: readonly Co
     return (
       <td
         key={column.label}
-        className={classes(here !== at && NO_SUM, column.figure === true && FIGURE, givesWay(column.givesWay))}
+        className={classes(here !== at && table.noSum, column.figure === true && FIGURE, givesWay(column.givesWay))}
       >
         {here === at && row.figure}
         {here === beneath && own?.givesWay !== undefined && (
@@ -322,7 +323,7 @@ export function TableTotal<Row>({
   if (view.matching === 0 || drawn.every((column) => column.total === undefined)) return null;
   const span = nameSpan(drawn);
   return (
-    <tfoot className={classes(rows !== undefined && FOOT.over)}>
+    <tfoot className={classes(rows !== undefined && table.footOver)}>
       <tr>
         {before > 0 && <td colSpan={before} />}
         <th scope="row" colSpan={span}>
@@ -334,7 +335,7 @@ export function TableTotal<Row>({
             key={column.label}
             className={classes(
               SUM,
-              column.total === undefined && NO_SUM,
+              column.total === undefined && table.noSum,
               column.figure === true && FIGURE,
               givesWay(column.givesWay),
             )}
@@ -346,11 +347,11 @@ export function TableTotal<Row>({
         {after > 0 && <td colSpan={after} />}
       </tr>
       {rows?.map((row) => (
-        <tr key={row.label} className={classes(FOOT.row, row.sum === true && FOOT.sum)}>
+        <tr key={row.label} className={classes(table.footRow, row.sum === true && table.footSum)}>
           {before > 0 && <td colSpan={before} />}
           <th scope="row" colSpan={span}>
-            <span className={FOOT.name}>{row.label}</span>
-            {row.note !== undefined && <span className={FOOT.note}>{row.note}</span>}
+            <span className={table.footName}>{row.label}</span>
+            {row.note !== undefined && <span className={table.footNote}>{row.note}</span>}
           </th>
           <FootCells row={row} drawn={drawn} span={span} />
           {after > 0 && <td colSpan={after} />}

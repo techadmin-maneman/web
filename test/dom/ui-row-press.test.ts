@@ -4,6 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { pressRows } from "../../packages/ui/row-press.ts";
 import { RowHead, RowOpener, Table } from "../../packages/ui/Table.tsx";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -12,6 +13,7 @@ const opened = vi.fn();
 const own = vi.fn();
 let box: HTMLElement;
 let root: Root;
+let stop: () => void;
 
 const draw = (within: "div" | "dialog", disabled = false) => {
   act(() => {
@@ -47,12 +49,14 @@ const press = (id: string, type = "click", button = 0) => {
 beforeEach(() => {
   box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);
+  stop = pressRows(document.body);
 });
 afterEach(() => {
   act(() => {
     root.unmount();
   });
   box.remove();
+  stop();
   vi.clearAllMocks();
 });
 
@@ -76,6 +80,19 @@ it("opens nothing while words in the row are selected", () => {
   press("words");
   expect(opened).not.toHaveBeenCalled();
   getSelection()?.removeAllRanges();
+});
+
+it("marks the row under the pointer as one that opens, and not one whose name is switched off", () => {
+  const marked = () => {
+    press("words", "pointerover");
+    return box.querySelector("tr")?.hasAttribute("data-opens");
+  };
+  draw("div");
+  expect(marked()).toBe(true);
+  draw("div", true);
+  expect(marked()).toBe(false);
+  draw("dialog");
+  expect(marked()).toBe(false);
 });
 
 it("opens nothing for a middle press, a name switched off, or a row in a drawer", () => {

@@ -14,6 +14,7 @@ import { RowGroupTitle } from "../RowGroupTitle.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
+import { PanelLoading } from "../States.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
 import { LISTS } from "./page-words.ts";
@@ -47,6 +48,16 @@ const scrolled = (name: string) => (
     <p id={name}>{LISTS.payments}</p>
     <TableScroll labelledBy={name}>{oneRow(PEOPLE.rohan, LISTS.first.end)}</TableScroll>
   </>
+);
+
+/** The same, its columns wider together than the box. */
+const wider = (name: string) => (
+  <div className={styles.narrowTable}>
+    <p id={name}>{LISTS.payments}</p>
+    <TableScroll labelledBy={name}>
+      <WithView>{paymentsTable}</WithView>
+    </TableScroll>
+  </div>
 );
 
 /** A table's rows as a phone lists them. */
@@ -236,6 +247,8 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
 export const tables: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("Table", [
     [STATES.rest, () => <WithView>{paymentsTable}</WithView>],
+    ["One row", () => <WithView rows={PAYMENTS.slice(0, 1)}>{paymentsTable}</WithView>],
+    [STATES.busy, () => <PanelLoading />],
     [
       "Plain",
       () => (
@@ -259,7 +272,11 @@ export const tables: readonly Sample[] = onCards(IN_PANELS, [
     [STATES.chosen, () => <WithChoosing>{oneToChoose}</WithChoosing>],
     [STATES.long, () => oneRow(LONG_NAME, LONG_LINE)],
   ]),
-  ...shown("TableScroll", [[STATES.rest, () => scrolled("library-scroll")]]),
+  ...shown("TableScroll", [
+    [STATES.rest, () => scrolled("library-scroll")],
+    ["Wider than its panel", () => wider("library-scroll-wide")],
+    reached(() => wider("library-scroll-reached")),
+  ]),
   ...shown("ExpandRows", [
     ["One open, one folded", () => <OrdersTable />],
     over(() => <OrdersTable only={0} />),

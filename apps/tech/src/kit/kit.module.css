@@ -83,6 +83,10 @@
   text-align: end;
 }
 
+.forecast tbody th {
+  font-weight: var(--weight-medium);
+}
+
 /* Need and Have, each a figure's width; how an item stands, a line's; its name takes the rest. */
 .figureHead {
   width: var(--tech-column-figure);

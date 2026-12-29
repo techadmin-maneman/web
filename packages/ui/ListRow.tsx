@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { Link } from "./router.tsx";
-import { pressRows } from "./row-press.ts";
 import type { RuleTone } from "./Table.tsx";
 import { strong, typeLook } from "./type.ts";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
@@ -161,18 +160,12 @@ export function ListRow({
     opensAtEnd && styles.opens,
   );
   return (
-    <li
-      ref={opensAtEnd ? pressLine : undefined}
-      data-opens={opensAtEnd ? "" : undefined}
-      className={lineLook(opened, action !== undefined, rule)}
-    >
+    <li data-opens={opensAtEnd ? "" : undefined} className={lineLook(opened, action !== undefined, rule)}>
       <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
 }
-
-const pressLine = (line: HTMLLIElement | null) => (line === null ? undefined : pressRows(line));
 
 /** The look of the line round a row: one that unfolds, on the tint once open, and one with an action, on the row's rule. */
 function lineLook(opened: boolean | undefined, acting: boolean, rule: RuleTone | "done" | undefined) {

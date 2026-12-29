@@ -261,7 +261,7 @@ test("each look drawn", async ({ page }, { project }) => {
 test("what opens", async ({ page }, { project }) => {
   await open(page, project.name, {});
   const names = await page
-    .locator("[data-opens]")
+    .locator("a[data-opens]")
     .evaluateAll((links) => links.map((link) => link.getAttribute("data-opens") ?? ""));
   expect(names.length).toBeGreaterThan(0);
   const closed = await widths(page);

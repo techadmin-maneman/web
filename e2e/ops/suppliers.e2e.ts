@@ -246,13 +246,14 @@ test("keeps the items ticked as a search hides them, and says how many may be ad
   await search.fill("Item");
   await expect(all).toBeChecked();
   await search.fill("Clip");
-  // Fifty a page: the box takes the rows shown, so each page is ticked in turn.
+  // Fifty at a time: the box takes the rows shown, so it is ticked again once more of them are.
   await all.check();
-  for (const from of [51, 101, 151, 201]) {
-    await picker.getByRole("button", { name: LIST_TOOLS.pages.next }).click();
-    await expect(picker.getByText(LIST_TOOLS.pages.range(from, Math.min(from + 49, 201), 201))).toBeVisible();
+  for (const to of [100, 150, 200, 201]) {
+    await picker.getByRole("button", { name: tables.more }).click();
+    await expect(picker.getByText(LIST_TOOLS.pages.range(1, to, 201))).toBeAttached();
     await all.check();
   }
+  await expect(picker.getByRole("button", { name: tables.more })).toHaveCount(0);
   await expect(picker.getByText(`${tables.chosen(212)} · ${copy.item.atOnce}`, { exact: true })).toBeVisible();
   await expect(picker.getByRole("button", { name: copy.item.addCount(212) })).toBeDisabled();
 });

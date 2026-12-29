@@ -54,6 +54,7 @@ const DRAWS_NOTHING = [
   "refresh",
   "say",
   "scanned",
+  "row-press",
   "second-tap",
   "sheetHistory",
   "target",

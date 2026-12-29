@@ -1,16 +1,16 @@
 // The ops console's table: rows of one height, the head's names small and muted over a rule and held in view as the
 // rows scroll, a row marked under the pointer, and a figure set right in figures of one width. A row opens where its
-// name does, a page or a drawer, pressed anywhere on it (./row-press.ts). Each column's head says how wide it is by what it holds (ColumnWidth). On a phone each
-// row is a card, every value beside its column's name (./table.module.css).
+// name does, a page or a drawer, pressed anywhere on it (./row-press.ts). Each column's head says how wide it is by what
+// it holds (ColumnWidth). On a phone each row is a card, every value beside its column's name (./table.module.css).
 
-import { useEffect, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Checkbox } from "./Field.tsx";
-import { nameOf, pressRows } from "./row-press.ts";
-import { watchBox } from "./table-box.ts";
 import { typeLook } from "./type.ts";
 import styles from "./table.module.css";
 import type { ColumnWidth, GivesWay } from "./useTableView.ts";
+
+export { TableScroll } from "./table-scroll.tsx";
 
 /** What a cell's head says aloud: its words, less any hidden from a screen reader, as a sort's arrow is. */
 function spokenText(node: Node): string {
@@ -70,14 +70,6 @@ function nameCells(table: HTMLTableElement): void {
   alignHeads(table);
 }
 
-/** Marks each row that opens where its name does (data-opens). In a drawer only the name itself opens. */
-function markRows(table: HTMLTableElement): void {
-  const pressed = table.closest("dialog") === null;
-  for (const row of Array.from(table.tBodies).flatMap((body) => Array.from(body.rows))) {
-    row.toggleAttribute("data-opens", pressed && nameOf(row)?.matches(":disabled") === false);
-  }
-}
-
 /**
  * `plain` keeps a table's meaning and none of the console's look, for a table that is a drawing of its own: the
  * dispatch board's week, or a sheet printed for a supplier. `controls` is for rows that hold boxes and buttons, which
@@ -106,17 +98,13 @@ export function Table({
   useEffect(() => {
     const table = ref.current;
     if (table === null || plain) return;
-    const read = () => {
+    nameCells(table);
+    const watch = new MutationObserver(() => {
       nameCells(table);
-      markRows(table);
-    };
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(table, { childList: true, subtree: true, characterData: true, attributeFilter: ["disabled"] });
-    const stop = pressRows(table);
+    });
+    watch.observe(table, { childList: true, subtree: true, characterData: true });
     return () => {
       watch.disconnect();
-      stop();
     };
   }, [plain]);
   return (
@@ -138,26 +126,6 @@ export function Table({
 /** The table's classes, for an Astro page, which renders no component of this package's: `plain` as Table takes it. */
 export const tableLook = ({ plain = false, className }: { plain?: boolean; className?: string } = {}): string =>
   classes(plain ? styles.plain : typeLook("body", styles.table), className);
-
-/**
- * What a table that may be wider than its panel stands in. While it fits, its heads are held at the page's top; wider,
- * it scrolls inside its box, heads and all (./table-box.ts). The keyboard can then reach the box, so the columns past
- * the edge can be scrolled to with the arrow keys, and it is named by its panel's title (`labelledBy`).
- */
-export function TableScroll({ labelledBy, children }: { readonly labelledBy: string; readonly children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  // After every draw, as its table may have come in place of another; before it is painted, so it never jumps.
-  useLayoutEffect(() => (box.current === null ? undefined : watchBox(box.current)));
-  return (
-    // Its panel knows it by data-table, and lets it run to its foot (./panel.module.css). The columns give way by its
-    // width, which no scroll bar in the box changes.
-    <div className={styles.holder} data-table="">
-      <div ref={box} className={styles.scroll} role="group" aria-labelledby={labelledBy}>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /**
  * A row's first cell, which names the row: a screen reader says it before each of the row's other cells. A line beneath
@@ -222,23 +190,25 @@ export function RowOpener({
   );
 }
 
-const GIVES_WAY: Record<GivesWay, string | undefined> = {
+// Each of these looks its class up as it is called: read as the file loads, they would stay in an app that uses none.
+
+const givesWays = (): Record<GivesWay, string | undefined> => ({
   early: styles.givesEarly,
   first: styles.givesFirst,
   second: styles.givesSecond,
   third: styles.givesThird,
-};
+});
 
-const BENEATH: Record<GivesWay, string | undefined> = {
+const beneaths = (): Record<GivesWay, string | undefined> => ({
   early: styles.beneathEarly,
   first: styles.beneathFirst,
   second: styles.beneathSecond,
   third: styles.beneathThird,
-};
+});
 
 /** The class of a column that gives way, on its head and on each of its cells, whose value CellDetail's `once` draws. */
 export const givesWay = (when: GivesWay | undefined): string | undefined =>
-  when === undefined ? undefined : GIVES_WAY[when];
+  when === undefined ? undefined : givesWays()[when];
 
 interface CellDetailProps {
   /** The value of a column that gives way, drawn here once it has. */
@@ -251,7 +221,7 @@ interface CellDetailProps {
 /** A line of detail beneath a cell's value, as a row opener's beneath its name: a step below, smaller and muted. */
 export function CellDetail({ once, name, children }: CellDetailProps) {
   return (
-    <span className={classes(typeLook("secondary", styles.openerMeta), once !== undefined && BENEATH[once])}>
+    <span className={classes(typeLook("secondary", styles.openerMeta), once !== undefined && beneaths()[once])}>
       {name !== undefined && `${name}: `}
       {children}
     </span>
@@ -263,18 +233,6 @@ export const FIGURE = styles.figure;
 
 /** A total's cell (./TableTools.tsx's TableTotal), whose sums may stand one over the next. */
 export const SUM = styles.sum;
-
-/** The same where the column adds up to nothing itself, and only its neighbour's total comes beneath: none on a card. */
-export const NO_SUM = styles.noSum;
-
-/** A total with rows beneath it, of what the table's rows leave out (./TableTools.tsx's FootRow), and those rows. */
-export const FOOT = {
-  over: styles.footOver,
-  row: styles.footRow,
-  sum: styles.footSum,
-  name: styles.footName,
-  note: styles.footNote,
-};
 
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
@@ -302,17 +260,17 @@ export function ChooseAll({
   );
 }
 
-const WIDTHS: Record<ColumnWidth, string | undefined> = {
+const widths = (): Record<ColumnWidth, string | undefined> => ({
   count: styles.widthCount,
   short: styles.widthShort,
   amount: styles.widthAmount,
   state: styles.widthState,
   fit: styles.widthFit,
-};
+});
 
 /** A head cell's class for its column's width, none for the column that takes what is left: `columnWidth("amount")`. */
 export const columnWidth = (width: ColumnWidth | undefined): string | undefined =>
-  width === undefined ? undefined : WIDTHS[width];
+  width === undefined ? undefined : widths()[width];
 
 /** A body row that cannot be chosen, its words muted, as a pincode already added: `<tr className={MUTED_ROW}>`. */
 export const MUTED_ROW = styles.muted;
@@ -328,15 +286,15 @@ export function RowActions({ children }: { readonly children: ReactNode }) {
  */
 export type RuleTone = "attention" | "warning" | "error";
 
-const RULES: Readonly<Record<RuleTone, string | undefined>> = {
+const rules = (): Readonly<Record<RuleTone, string | undefined>> => ({
   attention: styles.ruleAttention,
   warning: styles.ruleAttention,
   error: styles.ruleError,
-};
+});
 
 /** A body row's class for its rule: `<tr className={rowRule(tone)}>`. */
 export const rowRule = (tone: RuleTone | undefined): string | undefined =>
-  tone === undefined ? undefined : RULES[tone];
+  tone === undefined ? undefined : rules()[tone];
 
 const ARROWS = { ascending: "↑", descending: "↓" } as const;
 

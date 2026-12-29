@@ -1,4 +1,4 @@
-// Whether a table fits the box it stands in (./Table.tsx's TableScroll). One that does scrolls with its page, its heads
+// Whether a table fits the box it stands in (./table-scroll.tsx). One that does scrolls with its page, its heads
 // held at the page's top; one that is wider scrolls both ways in the box (data-wide), which the keyboard can then reach.
 
 /** The first row in sight beneath the held heads, once rows have gone under them; none while the first row shows. */
