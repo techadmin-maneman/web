@@ -9876,6 +9876,32 @@
    "added": "2026-12-29",
    "ref": "test/node/front-ends/css-file-order.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M821",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part that loses its line or its ground: whatever stands first in it, a table's heads above all, is measured against the page behind it, so the part still has a top",
+   "source": "PR 74b round 1",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/row-grounds.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M822",
+   "class": "a11y",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a control named by two pieces of its own words, a title and a count, is read with a space between them: its accessible name is asserted whole, not the pieces",
+   "source": "PR 74b round 1",
+   "added": "2026-12-29",
+   "ref": "e2e/ops/library.e2e.ts",
+   "automate": "test"
   }
  ]
 }
