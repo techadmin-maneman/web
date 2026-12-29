@@ -69,7 +69,7 @@
   --ops-tray: 236px; /* a job in the dispatch board's unassigned tray, beneath the board */
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
   --ops-measure: 560px; /* the widest a line of words runs, and the narrowest a list of people goes */
-  --ops-nav: var(--ops-tray); /* the navigation column, 236 px, as wide as a job in the tray is */
+  --ops-nav: 232px; /* the navigation column */
   --ops-ten: calc(
     var(--sp-8) + var(--sp-2)
   ); /* between the scale's 8 and 12 px: a notice's room, and the square below */
@@ -78,20 +78,13 @@
   --ops-untouchable: var(
     --border-subtle
   ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
-  --ops-nav-folded: var(--header-h); /* the navigation folded to its icons, as wide as the header is tall */
+  --ops-nav-folded: var(--sp-64); /* the navigation folded to its icons, each 44 px wide */
   --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
   --ops-pair: 420px; /* the narrowest one of two parts side by side on Today goes */
   --ops-compare: 320px; /* the narrowest a try-on's before and after go beside another's, or one test call beside another */
   --ops-tile-phone: calc(var(--fs-16) * 8.75); /* a figure's tile on a phone, two to a row */
   --ops-tile-strip: calc(var(--ops-column) * 2); /* a strip's figure above a phone: a lakh fits, five a row */
   --ops-setting-label: 280px; /* a setting's label beside its box, and a list's search */
-  /* The phone's tab bar as drawn (packages/ui/tab-bar.module.css), less the home indicator's room: its rule, a tab's
-     padding, the md icon's 22 px (@maneman/brand/icons), the gap and the name's line. A toast stands above it, held
-     there by e2e/ops/campaign-links.e2e.ts. */
-  --ops-tab-bar: calc(
-    var(--hairline) + var(--sp-8) * 2 + 22px + var(--sp-4) + var(--type-caption-size) * var(--lh-115)
-  );
-
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
   --drawer-wide-width: var(--ops-panel-wide);

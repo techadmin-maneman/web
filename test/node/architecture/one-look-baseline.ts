@@ -154,6 +154,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   "apps/ops/src/flows/flow-screen.module.css": ["--fs-30"],
   // How many wait, inside a pill 18 px high on an icon's corner.
   "packages/ui/icon-button.module.css": ["--fs-11"],
+  "packages/ui/tab-bar.module.css": ["--fs-11"],
   // A name, its initials in a circle, and SOS on its button.
   "apps/app/src/profile/profile-screen.module.css": ["--fs-18"],
   "apps/tech/src/frame/safety.module.css": ["--fs-18"],

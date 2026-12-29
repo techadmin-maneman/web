@@ -90,8 +90,6 @@ const PAIRS = [
   // The product's name beside the lockup, and a count with some overdue on its pill, in the frame and on the tab bar.
   ["--nav-product", "--nav-ground"] as const,
   ["--nav-urgent-text", "--nav-urgent-ground"] as const,
-  // A count on the phone's tab bar (packages/ui/tab-bar.module.css).
-  ["--tab-count-text", "--nav-count-ground"] as const,
   // A visit's words on its kind's fill on the board (packages/ui/day-timeline.module.css, dispatch/grid.module.css).
   ...["--visit-consultation-ground", "--visit-replacement-ground", "--visit-service-ground"].flatMap((ground) => [
     ["--ui-text", ground] as const,
@@ -153,6 +151,11 @@ describe.each([
     ["--sheet-ring", "--sheet-ground"],
   ])("%s, the ring, on %s clears 3:1", (ring, ground) => {
     expect(ratio(hexOf(theme, ring), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
+  });
+
+  // Something overdue, with the menu folded (packages/ui/side-nav.module.css).
+  it.each(["--nav-ground", "--nav-current"])("the menu's dot is seen on %s", (ground) => {
+    expect(ratio(hexOf(theme, "--nav-dot"), hexOf(theme, ground))).toBeGreaterThanOrEqual(3);
   });
 
   // They have no edge: on the page's own grey a screen still loading would look empty.

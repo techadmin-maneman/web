@@ -43,7 +43,7 @@
 
   .list {
     display: flex;
-    gap: var(--tabs-gap, var(--sp-24));
+    gap: var(--tabs-gap);
     width: max-content;
   }
 
@@ -117,7 +117,7 @@
 
   /* The room of two figures, there or not. */
   .count {
-    min-width: 2ch;
+    min-width: var(--tab-count-room);
     margin-left: calc(var(--sp-4) + var(--sp-2));
     font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);

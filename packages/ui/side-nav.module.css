@@ -11,7 +11,6 @@
     flex-direction: column;
     flex-shrink: 0;
     width: var(--nav-width);
-    border-right: var(--hairline) solid var(--nav-rule);
     background: var(--nav-ground);
     color: var(--nav-text);
   }
@@ -22,8 +21,7 @@
     align-items: center;
     gap: var(--sp-12);
     min-height: var(--header-h);
-    padding: 0 var(--sp-20);
-    border-bottom: var(--hairline) solid var(--nav-rule);
+    padding: 0 calc(var(--sp-20) + var(--sp-2));
     color: var(--nav-text-current);
   }
 
@@ -36,7 +34,7 @@
     gap: var(--sp-2);
     min-height: 0;
     margin: 0;
-    padding: var(--sp-12) var(--sp-8);
+    padding: 0 calc(var(--sp-8) + var(--sp-2)) var(--sp-12);
     overflow-x: hidden;
     overflow-y: auto;
     list-style: none;
@@ -67,7 +65,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
-    padding: var(--sp-8);
+    margin: 0 calc(var(--sp-8) + var(--sp-2));
+    padding: var(--sp-8) 0 var(--sp-12);
     border-top: var(--hairline) solid var(--nav-rule);
   }
 
@@ -125,19 +124,23 @@
     align-items: baseline;
     gap: var(--sp-12);
     width: 100%;
-    min-height: var(--sp-36);
+    min-height: var(--sp-32);
     padding: 0 var(--sp-12);
     border: 0;
+    border-radius: var(--radius-control);
     background: none;
     color: var(--nav-text);
     text-decoration: none;
     cursor: pointer;
   }
 
-  .item[aria-current] {
+  .item:is([aria-current], :active) {
     background: var(--nav-current);
     color: var(--nav-text-current);
-    box-shadow: inset var(--rule-strong) 0 0 0 var(--nav-mark);
+  }
+
+  .item[aria-current] {
+    font-weight: var(--weight-semibold);
   }
 
   .item:focus-visible {
@@ -244,6 +247,7 @@
 
     .nav[data-folded="true"] .item {
       justify-content: center;
+      min-height: var(--sp-36);
       padding: 0;
     }
 
@@ -278,6 +282,7 @@
       width: var(--sp-8);
       height: var(--sp-8);
       padding: 0;
+      background: var(--nav-dot);
       font-size: 0;
     }
   }
@@ -300,7 +305,8 @@
       visibility: visible;
     }
 
-    /* Opened over the page, as on a tablet, a page's line is a finger's height. */
+    /* Opened over the page, as on a tablet, each is a finger's height. */
+    .item,
     .subItem {
       min-height: var(--tap);
     }
