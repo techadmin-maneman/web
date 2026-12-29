@@ -76,12 +76,26 @@ function useSentAgain<T>(send: (code: string) => Promise<T>): (code: string) => 
   };
 }
 
-/** The reason kept here since a visit was read, "" for none: what stands until the visit is read again, as another object. */
-const keptSince = new WeakMap<ClientVisit, string>();
+/** The reason that stands, "" for none; not sure once an answer was lost, as what was sent may have been kept. */
+interface Stands {
+  readonly code: string;
+  readonly isSure: boolean;
+}
+/** By what was sent since a visit was read: read again, it is another object, and its own word stands. */
+const sentSince = new WeakMap<ClientVisit, Stands>();
+const standing = (visit: ClientVisit): Stands =>
+  sentSince.get(visit) ?? { code: visit.lost_reason?.code ?? "", isSure: true };
+
+let drawn: readonly ClientVisit[] = [];
+/** Told the visits on the page at each read, as an Undo is pressed on what was read after its save. */
+export const visitsDrawn = (visits: readonly ClientVisit[]): void => {
+  drawn = visits;
+};
 
 async function sendReason(visit: ClientVisit, code: string) {
   const answer = await clientsApi.setLostReason(visit.id, { lost_reason: code === "" ? null : code });
-  if (answer.ok) keptSince.set(visit, code);
+  const now = drawn.find(({ id }) => id === visit.id) ?? visit;
+  sentSince.set(now, answer.ok ? { code, isSure: true } : { ...standing(now), isSure: false });
   return answer;
 }
 
@@ -98,7 +112,7 @@ export function LostReason({
   onUndone: () => Promise<void>;
   onClose: (changed: boolean) => void;
 }) {
-  const was = keptSince.get(visit) ?? visit.lost_reason?.code ?? "";
+  const { code: was, isSure } = standing(visit);
   const [chosen, setChosen] = useState(was);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
@@ -111,7 +125,7 @@ export function LostReason({
   };
   const save = () =>
     once(async () => {
-      if (chosen === was && failure === null) {
+      if (chosen === was && isSure && failure === null) {
         onClose(false);
         return;
       }

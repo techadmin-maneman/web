@@ -27,7 +27,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { clockOf, indiaTimeOf, longDate, todayInIndia } from "@maneman/web-kit/dates";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClientRecord, ClientVisit } from "../api.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
@@ -42,7 +42,7 @@ import { AutoRefunds } from "./AutoRefunds.tsx";
 import type { Booking } from "./BookOne.tsx";
 import { CancelVisit } from "./CancelVisit.tsx";
 import { CloseVisit } from "./CloseVisit.tsx";
-import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine } from "./LostReason.tsx";
+import { isGoingAhead, LostReason, LostReasonButton, LostReasonLine, visitsDrawn } from "./LostReason.tsx";
 import { CodeLines, EnterCode, EnterCodeButton, type OnCode } from "./VisitCode.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -415,6 +415,9 @@ export function VisitRecords({
   const today = todayInIndia(apiNow());
   const phone = useIsPhone();
   const { rows: opening, panel } = useVisitPanel(name, lostReasons, { onCode, onChanged });
+  useEffect(() => {
+    visitsDrawn(visits.past);
+  }, [visits]);
   const rows: Listed[] = [
     ...visits.upcoming.map((visit) => ({
       visit,

@@ -550,7 +550,7 @@ describe("why a client is not going ahead", () => {
     );
     await show(
       createElement(LostReason, {
-        visit,
+        visit: { ...visit },
         reasons: [...reasons, { code: "far", label: "Too far" }],
         onUndone: done,
         onClose: closed,
