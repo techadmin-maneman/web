@@ -83,7 +83,7 @@ import { registerMsg91Hook } from "./routes/hooks/msg91.ts";
 import { registerWhatsappFormsHook } from "./routes/hooks/whatsapp-forms.ts";
 import { registerRazorpayHook } from "./routes/hooks/razorpay.ts";
 import { registerCallBookingsHook } from "./routes/hooks/call-bookings.ts";
-import { registerCallTestHook } from "./routes/hooks/call-test.ts";
+import { registerCallTestHook } from "./routes/hooks/call-bookings.tests.ts";
 import { registerCallersHook } from "./routes/hooks/callers.ts";
 import { registerCallsHook } from "./routes/hooks/calls.ts";
 import { registerFrappeHook } from "./routes/hooks/frappe.ts";

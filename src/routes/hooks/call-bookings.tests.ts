@@ -12,8 +12,8 @@ import { bearerToken } from "../../http/inbound-context.ts";
 import { json } from "../../http/openapi.ts";
 import { cappedBody } from "../../lib/capped-body.ts";
 import { secretsMatch } from "../../lib/hash.ts";
-import { ITS_NAME, isItsAddress } from "../../providers/calling/bolna-heard.ts";
-import { Answer, MAX_BODY_BYTES, read, TimesAsked } from "./call-bookings.ts";
+import { TEST_CALL_BY } from "../../providers/calling/index.ts";
+import { Answer, given, MAX_BODY_BYTES, read, TimesAsked } from "./call-bookings.ts";
 
 const testRoute = createRoute({
   method: "post",
@@ -31,10 +31,7 @@ const testRoute = createRoute({
 
 /** Which of its questions it is, as it came; null where it does not say. */
 const Asked = TimesAsked.extend({
-  nth: z
-    .unknown()
-    .optional()
-    .transform((value) => (value === undefined || value === null ? null : String(value).slice(0, 10))),
+  nth: given(z.string().transform((value) => value.slice(0, 10))),
 });
 
 const HELD_MS: ReadonlyMap<string | null, number> = new Map([
@@ -64,7 +61,7 @@ export function registerCallTestHook(app: App): void {
     // As a real question is worked out: counted, its call looked for, and the times read.
     const work = async (): Promise<TimesAnswer> => {
       if (!(await takeOne(db, "call_booking", "all", { now, settings }))) return CARE;
-      await liveCall(db, { reference, provider: ITS_NAME, now });
+      await liveCall(db, { reference, provider: TEST_CALL_BY.name, now });
       const nobody = { id: "", personId: null, began: now, mobileE164: null, books: "demo" } as const;
       return timesOnCall({ db, now, call: nobody }, asked);
     };
@@ -76,7 +73,7 @@ export function registerCallTestHook(app: App): void {
     const which = { reference: reference.slice(0, 100), nth };
     log.info("call_test_asked", {
       ...{ ...which, came_to: answer.answer, took_ms: took, is_late: took > ANSWERED_WITHIN_MS },
-      is_its_address: isItsAddress(c.req.header("CF-Connecting-IP") ?? null),
+      is_its_address: TEST_CALL_BY.isItsAddress(c.req.header("CF-Connecting-IP") ?? null),
     });
     await new Promise((resolve) => setTimeout(resolve, heldFor(nth)));
     // Missing from the logs where the provider hung up on us meanwhile.

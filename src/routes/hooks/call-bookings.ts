@@ -119,7 +119,7 @@ const moveRoute = createRoute({
 export const MAX_BODY_BYTES = 16 * 1024;
 
 /** A field as it was said; null for one missing or empty, and for one the assistant left unfilled or filled with "None". */
-const given = (shape: z.ZodType<string, string>) =>
+export const given = (shape: z.ZodType<string, string>) =>
   z
     .union([z.string(), z.number()])
     .transform((value) => String(value).trim())

@@ -46,7 +46,7 @@ export function readCalling(
 }
 
 /**
- * What the one test call asks us with (src/routes/hooks/call-test.ts): on staging alone, whatever is set elsewhere, and
+ * What the one test call asks us with (src/routes/hooks/call-bookings.tests.ts): on staging alone, whatever is set elsewhere, and
  * whether or not anybody places calls there. Null has its route answer 404.
  */
 export function readCallTestToken(read: Reader, environment: EnvironmentName | undefined): string | null {

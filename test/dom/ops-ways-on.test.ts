@@ -13,6 +13,7 @@ import { EVERY_KIND } from "../../e2e/ops/fixtures/every-task.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { answered } from "./render-hook.ts";
 
 /** Whoever may do anything here. */
 const WHO = {
@@ -53,10 +54,10 @@ afterEach(() => {
 });
 
 const draw = async (drawn: ReactNode) => {
-  await act(async () => {
+  act(() => {
     root.render(drawn);
-    await new Promise((resolve) => setTimeout(resolve, 0));
   });
+  await answered();
 };
 const leadTo = () => [...page.querySelectorAll("a")].map((link) => link.getAttribute("href"));
 

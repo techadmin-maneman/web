@@ -191,7 +191,7 @@ Each with a suggestion, all on 24 December 2026.
   tools with their words, and what a call's review says of a visit booked or moved on it.
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
-- No test call has been rung for real. The one for the assistant's tools is ready, with a route of its own on staging (`src/routes/hooks/call-test.ts`), which goes
+- No test call has been rung for real. The one for the assistant's tools is ready, with a route of its own on staging (`src/routes/hooks/call-bookings.tests.ts`), which goes
   once the tools are built. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
 - Revises answers of the 22 December 2026 ticket (`docs/planner/tickets/2026-12-22-ai-calls-in-flows.md`): the agents carry our knowledge and briefs, and a
   step's questions become its kind's fields.

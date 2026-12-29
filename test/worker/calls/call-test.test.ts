@@ -1,9 +1,9 @@
-// The free times the one test call asks for (src/routes/hooks/call-test.ts): by its own token alone, for nobody on record, and
+// The free times the one test call asks for (src/routes/hooks/call-bookings.tests.ts): by its own token alone, for nobody on record, and
 // with nothing written but the count. NOW is Monday 5 October 2026. Everyone in it is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { heldFor } from "../../../src/routes/hooks/call-test.ts";
+import { heldFor } from "../../../src/routes/hooks/call-bookings.tests.ts";
 import { appFor, fakeDependencies, request } from "../helpers.ts";
 import { type Answer, CARE, FRIDAY, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
