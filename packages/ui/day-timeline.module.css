@@ -234,12 +234,11 @@
     --visit-aside: var(--ui-on-strong-soft);
   }
 
-  /* A visit nobody is on: dashed, in the error's tone. */
+  /* A visit nobody is on: its edge dashed, in the error's tone. */
   .unassigned {
     padding: var(--sp-4) var(--sp-8);
     outline: var(--hairline) dashed var(--status-error);
     outline-offset: calc(var(--hairline) * -1);
-    color: var(--status-error);
   }
 
   /* Leave, across the hours it takes: a hatched band, its word held beside the names however far along the day is
