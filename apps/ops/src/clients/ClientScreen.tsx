@@ -7,7 +7,7 @@ import { FoundUs } from "./FoundUs.tsx";
 import { LeadStages } from "./LeadStages.tsx";
 import { SiteUse } from "./SiteUse.tsx";
 import { PageTitle } from "@maneman/ui/PageHeader";
-import { NamedSteps } from "@maneman/ui/Progress";
+import { NamedSteps } from "@maneman/ui/NamedSteps";
 import { Stack } from "@maneman/ui/Layout";
 import { Panel } from "@maneman/ui/Panel";
 import { Tabs, TAB, TabCount } from "@maneman/ui/Tabs";

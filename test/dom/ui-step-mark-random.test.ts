@@ -25,9 +25,9 @@ it.each(Array.from({ length: 40 }, (_, nth) => nth + 1))("draws a tick in once s
     act(() => {
       root.render(createElement(StepMark, { state, n: 3 }));
     });
-    const tick = host.querySelector("svg")?.parentElement?.className;
-    const drawnIn = did.some((each) => each !== "done") ? styles.drawnIn : styles.tick;
-    expect(tick, did.join(", ")).toBe(state === "done" ? drawnIn : undefined);
+    const tick = host.querySelector("svg")?.parentElement?.classList.contains(styles.drawnIn ?? "");
+    const seenUndone = did.some((each) => each !== "done");
+    expect(tick, did.join(", ")).toBe(state === "done" ? seenUndone : undefined);
   }
   act(() => {
     root.unmount();

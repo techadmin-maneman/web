@@ -6,28 +6,20 @@
 import type { ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { typeLook } from "./type.ts";
-import { useDrawnValue } from "./useDrawnValue.ts";
 import styles from "./progress.module.css";
 
 export type StepState = "done" | "current" | "todo";
 
-const SEGMENT = { done: undefined, current: styles.current, todo: styles.todo } as const;
-
-/** A line, and its words over it where it has them. */
-const Worded = ({
-  words,
-  className,
-  children,
-}: {
-  words: string;
-  className?: string | undefined;
-  children: ReactNode;
-}) => (
-  <span className={classes(styles.worded, className)}>
-    <span className={typeLook("secondary")}>{words}</span>
-    {children}
-  </span>
-);
+/** A line, with its words over it where it has them. */
+function worded(words: string | undefined, className: string | undefined, line: (look?: string) => ReactNode) {
+  if (words === undefined) return line(className);
+  return (
+    <span className={classes(styles.worded, className)}>
+      <span className={typeLook("secondary")}>{words}</span>
+      {line()}
+    </span>
+  );
+}
 
 export function StepProgress({
   steps,
@@ -40,14 +32,13 @@ export function StepProgress({
   readonly words?: string;
   readonly className?: string | undefined;
 }) {
-  const line = (
-    <span className={classes(styles.steps, words === undefined && className)} aria-hidden="true">
+  return worded(words, className, (look) => (
+    <span className={classes(styles.steps, look)} aria-hidden="true">
       {steps.map((state, index) => (
-        <span key={index} className={classes(styles.segment, SEGMENT[state])} data-state={state} />
+        <span key={index} className={classes(styles.segment, state !== "done" && styles[state])} data-state={state} />
       ))}
     </span>
-  );
-  return words === undefined ? line : <Worded {...{ words, className }}>{line}</Worded>;
+  ));
 }
 
 /** Each step's state when the steps go in order and `current` (from 0) is the one under way; past the end, all done. */
@@ -56,43 +47,6 @@ export function stepStates(total: number, current: number): StepState[] {
     if (index < current) return "done";
     return index === current ? "current" : "todo";
   });
-}
-
-/**
- * Steps named beneath their line, a client's way from lead to active: each step up to the one reached in the done
- * colour, that one named in the ink and heard as the current step, the rest to come.
- */
-export function NamedSteps({
-  names,
-  reached,
-  label,
-  className,
-}: {
-  readonly names: readonly string[];
-  /** The step reached, from 0. */
-  readonly reached: number;
-  /** What the steps are, as a screen reader names the list. */
-  readonly label: string;
-  readonly className?: string | undefined;
-}) {
-  const steps = names.map((_, index): StepState => (index <= reached ? "done" : "todo"));
-  return (
-    <div className={classes(styles.named, className)}>
-      <StepProgress steps={steps} />
-      {/* eslint-disable-next-line jsx-a11y-x/no-redundant-roles -- a list drawn without markers is no list to Safari's VoiceOver unless it says so */}
-      <ol className={typeLook("caption", styles.names)} aria-label={label} role="list">
-        {names.map((name, index) => (
-          <li
-            key={name}
-            className={index === reached ? styles.reached : undefined}
-            aria-current={index === reached ? "step" : undefined}
-          >
-            {name}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }
 
 /** A line filling to `value`, a share from 0 to 1: the strong ink, or the metal for the one thing a screen marks. */
@@ -112,16 +66,20 @@ export function ProgressLine({
   readonly className?: string | undefined;
 }) {
   const at = Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10;
-  const fill = useDrawnValue<HTMLSpanElement>("--local-at", `${String(at)}%`);
-  const line = (
+  return worded(words, className, (look) => (
     <span
-      className={classes(styles.track, words === undefined && className)}
+      className={classes(styles.track, look)}
       {...(said === undefined
         ? { "aria-hidden": true }
         : { role: "progressbar", "aria-label": said.label, "aria-valuenow": at, "aria-valuetext": said.text })}
     >
-      <span ref={fill} className={classes(styles.fill, tone === "accent" && styles.accent)} />
+      <span
+        ref={(fill) => {
+          // Through the CSSOM, which the policy allows where it refuses a style attribute; there before the first paint.
+          fill?.style.setProperty("--local-at", `${String(at)}%`);
+        }}
+        className={classes(styles.fill, tone === "accent" && styles.accent)}
+      />
     </span>
-  );
-  return words === undefined ? line : <Worded {...{ words, className }}>{line}</Worded>;
+  ));
 }

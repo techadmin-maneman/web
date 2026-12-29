@@ -16,12 +16,11 @@ export function StepMark({ state, n }: { readonly state: MarkState; readonly n?:
   const [undone, setUndone] = useState(state !== "done");
   if (state !== "done" && !undone) setUndone(true);
   return (
-    <span className={typeLook("caption", classes(strong, styles.mark, styles[state]))} aria-hidden="true">
-      {state === "done" && (
-        <span className={undone ? styles.drawnIn : styles.tick}>
-          <Icon d={ICONS.tick} size="xs" />
-        </span>
-      )}
+    <span
+      className={typeLook("caption", classes(strong, styles.mark, styles[state], undone && styles.drawnIn))}
+      aria-hidden="true"
+    >
+      {state === "done" && <Icon d={ICONS.tick} size="xs" />}
       {state === "now" && <span className={styles.dot} />}
       {state === "todo" && n}
       {state === "fix" && "!"}

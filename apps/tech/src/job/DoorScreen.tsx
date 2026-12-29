@@ -105,8 +105,8 @@ function useDoor(job: Job, queued: readonly Queued[]) {
     wait,
     calledAt: valueOr(called, null),
     photographedAt: valueOr(photographed, null),
-    // Until then what stood already is not known, and is not to be drawn as if it had just been done.
-    known: [arrived, called, photographed].every((read) => read.state !== "pending"),
+    // A key: until all are read what stood already is not known, and is not to be drawn as if it had just been done.
+    known: String([arrived, called, photographed].every((read) => read.state !== "pending")),
     again,
   };
 }
@@ -118,7 +118,7 @@ function waitLine(job: Job, wait: Wait, offline: boolean): string {
   return wait.over ? copy.door.over : copy.door.booked(clock(job.starts_at));
 }
 
-function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; known: boolean }) {
+function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; known: string }) {
   const { offline } = useSession();
   return (
     <section className={styles.wait}>
@@ -127,7 +127,7 @@ function Timer({ job, wait, who, known }: { job: Job; wait: Wait; who: string; k
         <span className={styles.elapsed}>{countdown(wait.elapsed)}</span>
         <span className={typeLook("secondary", styles.of)}>{copy.door.of(job.no_show_wait_min)}</span>
       </p>
-      <ProgressLine key={String(known)} className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
+      <ProgressLine key={known} className={styles.bar} value={wait.elapsed / wait.total} tone="accent" />
       <p className={typeLook("secondary", styles.line)} role="status">
         {waitLine(job, wait, offline)}
       </p>
@@ -341,7 +341,7 @@ function AtTheDoor({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       <section className={styles.section} aria-labelledby="door-needed">
         <SectionHead title={copy.door.needed} size="list" id="door-needed" />
         <NeededList
-          key={String(known)}
+          key={known}
           job={job}
           who={who}
           calledAt={calledAt}

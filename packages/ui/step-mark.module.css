@@ -18,13 +18,7 @@
     color: var(--ui-raised);
   }
 
-  .tick {
-    display: flex;
-  }
-
-  .drawnIn {
-    composes: tick;
-
+  .drawnIn svg {
     animation: draw var(--duration-quick) var(--ease-house);
   }
 

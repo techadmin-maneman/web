@@ -95,7 +95,7 @@ const open = () =>
 
 const ticks = () => ({
   all: page.querySelectorAll("li svg").length,
-  drawnIn: page.querySelectorAll("li [class*=drawnIn]").length,
+  drawnIn: page.querySelectorAll("li [class*=drawnIn] svg").length,
 });
 
 describe("the door's marks", () => {

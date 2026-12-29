@@ -389,7 +389,7 @@ describe("a progress line", () => {
 });
 
 describe("a step's mark", () => {
-  const drawnIn = () => page.querySelector("[class*=drawnIn]") !== null;
+  const drawnIn = () => page.querySelector("[class*=drawnIn] svg") !== null;
   const mark = (state: MarkState, n?: number) => {
     draw(createElement(StepMark, n === undefined ? { state } : { state, n }));
   };

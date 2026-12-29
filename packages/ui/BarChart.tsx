@@ -4,7 +4,6 @@
 
 import type { ReactNode } from "react";
 import { typeLook } from "./type.ts";
-import { useDrawnValue } from "./useDrawnValue.ts";
 import { useNearView } from "./useNearView.ts";
 import styles from "./bar-chart.module.css";
 
@@ -18,10 +17,17 @@ export interface Bar {
 }
 
 function Track({ share }: { readonly share: number }) {
-  const fill = useDrawnValue<HTMLSpanElement>("--local-share", `${String(share * 100)}%`);
   return (
     <span className={styles.track} aria-hidden="true">
-      {share > 0 && <span ref={fill} className={styles.fill} />}
+      {share > 0 && (
+        <span
+          ref={(fill) => {
+            // Through the CSSOM, which the policy allows where it refuses a style attribute; there before the first paint.
+            fill?.style.setProperty("--local-share", `${String(share * 100)}%`);
+          }}
+          className={styles.fill}
+        />
+      )}
     </span>
   );
 }
