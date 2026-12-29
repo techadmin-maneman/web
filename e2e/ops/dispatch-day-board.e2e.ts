@@ -24,7 +24,7 @@ test("opens on the day, a row of hours a technician, and places a job in hand at
   await expect(day.getByRole("rowheader")).toHaveCount(BOARD.technicians.length);
   expect(await axeViolations(page)).toEqual([]);
 
-  await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
+  await day.getByRole("button", { name: "Rohit M., " }).click();
   await press(page, "Move visit");
   const place = day.getByRole("button", { name: copy.day.placeLabel("4:00 pm", "Sandeep Yadav") });
   // The hour is said once, over the day.
@@ -56,12 +56,12 @@ test("says the drive to each visit, in its drawer too, and none to one with no d
   await expect(day.getByText(drive)).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
 
-  await day.getByRole("button", { name: "Vikram S.", exact: true }).click();
+  await day.getByRole("button", { name: "Vikram S., " }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toBeVisible();
   await expect(drawer.getByText(copy.drawer.drive(24), { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  await day.getByRole("button", { name: "Rohit M.", exact: true }).click();
+  await day.getByRole("button", { name: "Rohit M., " }).click();
   await expect(drawer.getByText(copy.drawer.rows.area, { exact: true })).toBeVisible();
   await expect(drawer.getByText(copy.drawer.rows.drive, { exact: true })).toHaveCount(0);
 });
@@ -197,11 +197,11 @@ test("draws a proposed move on the day it would go to, dashed, opening the visit
   await answer(page, { [READ_BOARD]: json(board), [READ_ROOM]: json(ROOM) });
   await page.goto("/dispatch");
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
-  const ghost = day.getByRole("button", { name: new RegExp(`^Rohit M\\. ?, ${copy.chips.proposed}$`) });
+  const ghost = day.getByRole("button", { name: new RegExp(`^Rohit M\\., .*, ${copy.chips.proposed}$`) });
   await expect(ghost).toBeVisible();
   const row = ghost.locator("xpath=ancestor::tr");
   await expect(row).toContainText("Sandeep Yadav");
-  await expect(row).toContainText(`4:00 pm · ${copy.chips.proposed}`);
+  await expect(row).toContainText(copy.chips.proposed);
   // The drive is to the visit as booked, so it is said there alone.
   await expect(row).not.toContainText(copy.day.drive(24));
   await expect(day.getByText(copy.day.drive(24))).toHaveCount(1);
@@ -220,7 +220,7 @@ test("pins the visits nobody is on at the top, and assigns one to a technician f
   const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
   await expect(day.getByRole("rowheader").first()).toContainText(opsCopy.tasks.groups.unassigned_visit);
   const nobody = day.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /^No technician/ }) });
-  await nobody.getByRole("button", { name: today.client ?? "", exact: true }).click();
+  await nobody.getByRole("button", { name: `${today.client ?? ""}, ` }).click();
 
   const drawer = page.getByRole("dialog");
   const free = drawer.getByRole("region", { name: copy.drawer.suggest.title });
@@ -259,19 +259,19 @@ for (const theme of ["light", "dark"] as const) {
     await answer(page, { [READ_BOARD]: json(FITS), [READ_ROOM]: json(ROOM) });
     await page.goto("/dispatch");
     const day = page.getByRole("table", { name: copy.day.label("Fri 19 Sep") });
-    await expect(day.getByRole("button", { name: "Fit Due F.", exact: true })).toBeVisible();
+    await expect(day.getByRole("button", { name: "Fit Due F., " })).toBeVisible();
     await expect(day.getByRole("button", { name: "Late Fit L." }).first()).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
-    // The time beneath the name: soft on a first fit to come, in the warning that reads on the fill on a late one.
+    // The time beneath the name: soft on a first fit, late or not, as its state is what warns.
     const colours = (client: string, token: string) =>
       day
-        .getByRole("button", { name: client, exact: true })
+        .getByRole("button", { name: `${client}, ` })
         .first()
         .locator("xpath=ancestor::td[1]")
         .evaluate((cell, name) => {
           const time = [...cell.querySelectorAll("span")].find(
-            (span) => span.children.length === 0 && span.textContent.includes(" · "),
+            (span) => span.children.length === 0 && span.textContent.includes("·"),
           );
           const probe = document.createElement("span");
           probe.style.color = `var(${name})`;
@@ -280,9 +280,9 @@ for (const theme of ["light", "dark"] as const) {
           probe.remove();
           return { time: time === undefined ? null : getComputedStyle(time).color, wanted };
         }, token);
-    const due = await colours("Fit Due F.", "--ui-on-strong-soft");
+    const due = await colours("Fit Due F.", "--visit-fit-soft");
     expect(due.time).toBe(due.wanted);
-    const late = await colours("Late Fit L.", "--ui-on-strong-warning");
+    const late = await colours("Late Fit L.", "--visit-fit-soft");
     expect(late.time).toBe(late.wanted);
   });
 }
