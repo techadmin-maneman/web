@@ -70,6 +70,31 @@ test("counts what waits on someone, and each figure narrows the list to those it
   await expect(listed(page)).toHaveText(opens([3]));
 });
 
+test("gives each figure the colour of the badges it counts, and lights one whole under the pointer", async ({
+  page,
+}) => {
+  await open(page, { "GET /api/purchase-orders": json(WAITING) });
+  const row = (number: number) => page.getByRole("row").filter({ hasText: copy.number(number) });
+  const badges = {
+    to_approve: row(4).getByText(copy.states.drafted, { exact: true }),
+    to_send: row(3).getByText(copy.states.approved, { exact: true }),
+    late: row(2).getByText(copy.late, { exact: true }),
+  };
+  const colours = new Set<string>();
+  for (const [name, badge] of Object.entries(badges)) {
+    const colour = await badge.evaluate((drawn) => getComputedStyle(drawn).color);
+    const count = figure(page, copy.figures[name as keyof typeof badges]).getByText("1", { exact: true });
+    await expect(count, name).toHaveCSS("color", colour);
+    colours.add(colour);
+  }
+  // What waits on someone is one colour, and what is late another.
+  expect(colours.size).toBe(2);
+  const tile = figure(page, copy.figures.late);
+  await expect(tile).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await tile.hover();
+  await expect(tile).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
+});
+
 test("keeps what the list is narrowed to as a drawer closes", async ({ page }) => {
   await open(page, { "GET /api/purchase-orders": json(WAITING) });
   await figure(page, copy.figures.late).click();
