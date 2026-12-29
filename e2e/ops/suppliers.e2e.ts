@@ -254,6 +254,17 @@ test("keeps the items ticked as a search hides them, and says how many may be ad
     await all.check();
   }
   await expect(picker.getByRole("button", { name: tables.more })).toHaveCount(0);
+  // Down to the last of them, the heads are at the very top of what scrolls: no row shows above them.
+  await picker.getByRole("row").last().scrollIntoViewIfNeeded();
+  const above = await picker
+    .getByRole("columnheader")
+    .first()
+    .evaluate((head) => {
+      let scroller = head.parentElement;
+      while (scroller !== null && getComputedStyle(scroller).overflowY !== "auto") scroller = scroller.parentElement;
+      return head.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0);
+    });
+  expect(Math.abs(above)).toBeLessThanOrEqual(1);
   await expect(picker.getByText(`${tables.chosen(212)} · ${copy.item.atOnce}`, { exact: true })).toBeVisible();
   await expect(picker.getByRole("button", { name: copy.item.addCount(212) })).toBeDisabled();
 });

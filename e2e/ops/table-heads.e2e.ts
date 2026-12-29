@@ -3,9 +3,11 @@
 
 import type { Locator, Page } from "@playwright/test";
 import { clients } from "../../apps/ops/src/content.ts";
+import { marketing } from "../../apps/ops/src/content/marketing.ts";
 import { supplyPlan } from "../../apps/ops/src/content/supply-plan.ts";
 import { expect, test } from "../support.ts";
 import { answer, json, type OpsReply } from "./fixtures.ts";
+import { NOW, READ } from "./fixtures/marketing.ts";
 
 const LISTED = {
   clients: Array.from({ length: 40 }, (_, at) => ({
@@ -122,4 +124,21 @@ test("opens a row from a word in it, in a tab of its own with Ctrl, and never wh
   expect(new URL(page.url()).pathname).toBe("/clients");
   await list.getByRole("row").nth(2).getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(new RegExp(LISTED.clients[1]?.id ?? "none"));
+});
+
+test("stands a phone's cards as far from one side of a fold as from the other", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(NOW);
+  await answer(page, { "GET /api/growth/marketing": json(READ) });
+  await page.goto("/marketing");
+  const days = page.getByRole("region", { name: marketing.byDay.title });
+  await days.getByText(marketing.byDay.every, { exact: true }).click();
+  const card = days.getByRole("row").last();
+  await expect(card).toBeVisible();
+  const room = await card.evaluate((each) => {
+    const fold = each.closest("details")?.getBoundingClientRect();
+    const { left, right } = each.getBoundingClientRect();
+    return { left: left - (fold?.left ?? 0), right: (fold?.right ?? 0) - right };
+  });
+  expect(Math.abs(room.left - room.right)).toBeLessThanOrEqual(1);
 });

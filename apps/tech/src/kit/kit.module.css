@@ -27,11 +27,7 @@
   padding: 0 var(--screen-gutter);
 }
 
-.updated {
-  margin: var(--sp-2) 0 0;
-  color: var(--ui-text-soft);
-}
-
+.updated,
 .note {
   margin: var(--sp-2) 0 0;
   color: var(--ui-text-soft);
@@ -64,7 +60,6 @@
    edge to edge of its section. Its heads go with its rows, as the screen has a bar of its own. */
 .forecast {
   --table-row-height: calc(var(--sp-48) + var(--sp-4));
-  --table-start: 0;
 
   margin-top: var(--sp-8);
 }
@@ -76,6 +71,11 @@
 
 .forecast thead th::after {
   animation: none;
+}
+
+/* Closer than the console's columns, so how an item stands keeps to one line on a phone. */
+.forecast :is(th, td) {
+  padding-inline: 0 var(--sp-8);
 }
 
 .forecast :is(th, td):last-child {
@@ -96,13 +96,26 @@
   width: var(--tech-column-status);
 }
 
-.forecast .short {
+.section:has(.forecast) {
+  container-type: inline-size;
+}
+
+/* A small phone whose text is drawn larger: every column stays on the screen. */
+@container (width < 15.5rem) {
+  .forecast :is(th, td) {
+    font-size: var(--type-caption-size);
+  }
+}
+
+.forecast :is(.short, .enough) {
   font-weight: var(--weight-semibold);
+}
+
+.forecast .short {
   color: var(--ui-error);
 }
 
 .forecast .enough {
-  font-weight: var(--weight-semibold);
   color: var(--ui-text-soft);
 }
 

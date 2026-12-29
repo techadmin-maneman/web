@@ -46,6 +46,8 @@ export const CONTAINER = {
   chatHead: "(width < 21rem)",
   /** Under it the line saying how long a chat has waited has no room beside those actions: beneath them, then. */
   chatWaiting: "(width < 30rem)",
+  /** Under it the forecast's four columns run past a small phone whose text is drawn larger: smaller words, then. */
+  forecastColumns: "(width < 15.5rem)",
   /** Under it a page's title at a phone's size cuts a phone number, or breaks a word of eleven letters or more, as "Ramachandran": a smaller title, then. */
   pageTitle: "(width < 10.5rem)",
   /** Under each it breaks its longest word, by that word's letters: ten, as "Purchasing"; eight or nine, as "Packages"; or fewer. */

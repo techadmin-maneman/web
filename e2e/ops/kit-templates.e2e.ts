@@ -9,6 +9,7 @@ import { KITS, KITS_UNCOSTED, NO_ITEMS, SENIOR, STARTER } from "./fixtures/kits.
 import { allBut } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { FAIZAN, SANDEEP } from "./technicians-fixtures.ts";
+import { spilling } from "./table-fits.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { deleting } from "../../packages/ui/words.ts";
 
@@ -163,13 +164,7 @@ test("keeps every figure in its column, whatever the room", async ({ page }) => 
   await opener(page, "Starter kit").click();
   for (const width of [1440, 1180, 1024, 820, 620]) {
     await page.setViewportSize({ width, height: 900 });
-    const over = await page
-      .getByRole("table")
-      .evaluate((table) =>
-        [...table.querySelectorAll<HTMLElement>("th, td")]
-          .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
-          .map((cell) => cell.textContent),
-      );
+    const over = await spilling(page.getByRole("table"));
     expect(over, `at ${String(width)} px`).toEqual([]);
   }
 });

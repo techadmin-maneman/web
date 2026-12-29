@@ -527,11 +527,9 @@ test("gives a long name two lines at a desk, what is retired in the same columns
   await openLibrary(page, keptLibrary({ items: [OWN, { ...TONE, name: LONG }, OLD_OFFER] }));
   const name = button(page, copy.open(LONG));
   await expect(name).toBeVisible();
-  const lines = await name.evaluate((shown) => {
-    const range = document.createRange();
-    range.selectNodeContents(shown);
-    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
-  });
+  const lines = await name.evaluate((shown) =>
+    Math.round(shown.getBoundingClientRect().height / parseFloat(getComputedStyle(shown).lineHeight)),
+  );
   expect(lines).toBe(2);
   await page.getByRole("heading", { name: copy.retiredTitle, exact: true }).click();
   const lefts = await page

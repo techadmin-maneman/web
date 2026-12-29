@@ -87,14 +87,15 @@
   }
 
   /* The heads' rule, in the room of their own border: a border's last pixel would lie under the next head's ground. Each
-     reaches back over the head before it, never on past its own, which would give a scrolled table more to scroll. Once
-     rows have gone beneath, their shadow, on the rows alone and never on the head beside it. */
+     reaches back over the head before it, past that head's ground and a part pixel of its own, never on past its own end,
+     which would give a scrolled table more to scroll. Once rows have gone beneath, their shadow, on the rows alone and
+     never on the head beside it. */
   .table thead th::after {
     position: absolute;
     top: 0;
     right: 0;
     bottom: calc(-1 * var(--hairline));
-    left: calc(-1 * var(--hairline));
+    left: calc(-2 * var(--hairline));
     border-bottom: var(--hairline) solid var(--ui-line);
     clip-path: inset(0 0 calc(-1 * var(--sp-8)));
     content: "";
