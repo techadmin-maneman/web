@@ -40,6 +40,7 @@ import { technicianPayApi } from "./technician-pay-api.ts";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = technicianPay.statement;
 
@@ -103,7 +104,11 @@ function GradeCell({ pay, technicianId, beneath = false }: { pay: Pay; technicia
   const grade = pay.grades.find((each) => each.id === technician.grade_id)?.name;
   if (grade !== undefined) return grade;
   const words = technicianPay.technicians.noGrade;
-  return beneath ? <span className={styles.noGrade}>{words}</span> : <Badge tone="warning">{words}</Badge>;
+  return beneath ? (
+    <span className={styles.noGrade}>{words}</span>
+  ) : (
+    <Badge tone={STATE_TONES.technician.no_grade}>{words}</Badge>
+  );
 }
 
 const amountOf = (paise: number | null): string => (paise === null ? copy.noRate : rupees(paise));
@@ -214,7 +219,7 @@ function StatementTable({ lines, pay }: { lines: readonly Line[]; pay: Pay }) {
                 <td className={FIGURE}>
                   {/* Why it falls short, and the amount: one block, so a phone's card keeps the amount at its edge. */}
                   <span className={styles.amount}>
-                    {technician.unpriced && <Badge tone="attention">{copy.unpriced}</Badge>}
+                    {technician.unpriced && <Badge tone={STATE_TONES.offer.unpriced}>{copy.unpriced}</Badge>}
                     {rupees(technician.total)}
                   </span>
                 </td>

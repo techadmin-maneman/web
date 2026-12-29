@@ -177,9 +177,9 @@
   padding-block: var(--sp-4);
 }
 
-/* A technician with no grade is not paid: said in amber, as something to look at. */
+/* A technician with no grade is not paid: red, as its badge is on the pay pages. */
 .noGrade {
-  color: var(--status-attention);
+  color: var(--status-error);
 }
 
 /* The period's segments on a phone: one row of fewer words, nearer their sides; two rows with larger text. */

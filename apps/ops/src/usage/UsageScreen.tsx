@@ -16,6 +16,7 @@ import { usageApi } from "./usage-api.ts";
 import { Places } from "./Places.tsx";
 import { Technicians } from "./Technicians.tsx";
 import { expectedBy, lostBy, lostShare, overBy, overShare, type Usage } from "./usage-shares.tsx";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const loadUsage = () => usageApi.usage();
 
@@ -32,7 +33,7 @@ function Figures({ usage: { technicians, places } }: { usage: Usage }) {
       <StatTile
         label={words.over}
         value={copy.overValue(over)}
-        tone={over > 0 ? "warning" : "plain"}
+        tone={over > 0 ? STATE_TONES.sum.watch : "plain"}
         note={share === null ? "" : words.overOn(share, roundRupees(expectedBy(technicians)))}
       />
       <StatTile
@@ -43,7 +44,7 @@ function Figures({ usage: { technicians, places } }: { usage: Usage }) {
       <StatTile
         label={copy.flagged}
         value={people + kits}
-        tone={people + kits > 0 ? "warning" : "plain"}
+        tone={people + kits > 0 ? STATE_TONES.limit.over : "plain"}
         note={words.flagged(people, kits)}
       />
     </StatTiles>

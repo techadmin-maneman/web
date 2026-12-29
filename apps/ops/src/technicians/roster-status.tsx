@@ -3,7 +3,7 @@
 // (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md), or working. And their pay grade, read from pay's own route for those whose access gives grades
 // (docs/decisions/0307-the-people-rulings.md); nobody else sees one.
 
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
+import { Badge } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useMemo } from "react";
@@ -13,6 +13,7 @@ import { useAccess, useAccessSettled } from "../lib/access.ts";
 import { stockApi } from "../stock/index.ts";
 import { technicianPayApi } from "../technician-pay/index.ts";
 import { inTraining } from "@rules/policy/training.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 export type RosterState = "training" | "away" | "kit_short" | "working" | "unread";
 
@@ -32,17 +33,9 @@ export function stateOf(row: Row, today: string, short: ReadonlySet<string> | nu
   return "working";
 }
 
-/** Kit short is to act on, in the red the Kit tab draws it; away and in training to look at, as the head draws them. */
-const TONES: Readonly<Record<Exclude<RosterState, "unread">, BadgeTone>> = {
-  working: "done",
-  away: "attention",
-  kit_short: "warning",
-  training: "attention",
-};
-
 export function StateBadge({ state }: { state: RosterState }) {
   if (state === "unread") return <NoValue />;
-  return <Badge tone={TONES[state]}>{technicians.states[state]}</Badge>;
+  return <Badge tone={STATE_TONES.technician[state]}>{technicians.states[state]}</Badge>;
 }
 
 /** One stock code a kit is short of for its technician's visits already allotted. */

@@ -27,6 +27,7 @@ import styles from "./technician-pay.module.css";
 import { Drawer } from "@maneman/ui/Drawer";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { technicianPayApi } from "./technician-pay-api.ts";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 const copy = technicianPay.technicians;
 
@@ -115,7 +116,7 @@ function PayTable({ pay, onOpen }: { pay: Pay; onOpen: (id: string) => void }) {
                 <td>{technician.city ?? <NoValue />}</td>
                 {/* With no grade, a warning: nothing they do is paid until they have one. */}
                 <td>
-                  {gradeName(pay, technician) ?? <Badge tone="warning">{copy.noGrade}</Badge>}
+                  {gradeName(pay, technician) ?? <Badge tone={STATE_TONES.technician.no_grade}>{copy.noGrade}</Badge>}
                   <LaterGrade pay={pay} technician={technician} />
                 </td>
               </tr>

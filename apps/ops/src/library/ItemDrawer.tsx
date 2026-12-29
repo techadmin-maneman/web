@@ -33,6 +33,7 @@ import { libraryApi, type Item, type Listed, type Role } from "./library-api.ts"
 import { ReplaceFile } from "./ReplaceFile.tsx";
 import { useItemActs, type ItemActs } from "./useItemActs.ts";
 import styles from "./library.module.css";
+import { STATE_TONES } from "../lib/state-tones.ts";
 
 /** Where what our own item says is changed: the site's words, the areas, and the rules it reads. */
 const CHANGED_ON: readonly SettingsTab[] = ["words", "areas", "moves", "services", "referrals"];
@@ -52,7 +53,7 @@ function Standing({ item: { own, checked, retired, due, versions } }: { item: It
   return (
     <p className={typeLook("secondary", styles.checked)}>
       {keptWhole(said())}
-      {due && <Badge tone="attention">{copy.due}</Badge>}
+      {due && <Badge tone={STATE_TONES.words.waiting}>{copy.due}</Badge>}
     </p>
   );
 }
