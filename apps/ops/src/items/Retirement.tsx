@@ -111,7 +111,7 @@ export function Retiring({ consumable, today, onSaved }: Props & { readonly toda
       </Field>
       <p className={styles.question}>{question(consumable.name, from === "" ? "" : longDate(from))}</p>
       {refused !== null && <Refusal said={refused} />}
-      <div className={form.actions}>
+      <div className={form.actions} data-panel-foot="">
         <CancelButton
           onClick={() => {
             setAsking(false);

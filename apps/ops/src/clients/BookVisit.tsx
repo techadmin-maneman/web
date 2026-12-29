@@ -174,7 +174,7 @@ function Unreadable({ onRetry }: { onRetry: () => void }) {
   return (
     <div>
       <Refusal className={shared.error} said={copy.unreadable} />
-      <div className={form.actions}>
+      <div className={form.actions} data-panel-foot="">
         <Button icon={VERBS.retry} variant="secondary" onClick={onRetry}>
           {copy.retry}
         </Button>

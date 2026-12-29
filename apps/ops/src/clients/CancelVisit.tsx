@@ -170,7 +170,7 @@ function Body({ visitId, onCancelled }: { visitId: string; onCancelled: (gives: 
       <div>
         <Refusal className={styles.error} said={unreadable.said} />
         {!unreadable.final && (
-          <div className={form.actions}>
+          <div className={form.actions} data-panel-foot="">
             <Button icon={VERBS.retry} variant="secondary" onClick={readAgain}>
               {copy.retry}
             </Button>

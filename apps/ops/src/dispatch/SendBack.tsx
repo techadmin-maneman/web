@@ -60,7 +60,7 @@ export function SendBackForm({
         )}
       </Field>
       {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <div className={form.actions}>
+      <div className={form.actions} data-panel-foot="">
         <CancelButton disabled={busy} onClick={onCancel} />
         <Button type="submit" variant="primary" busy={busy} busyLabel={copy.sending}>
           {copy.confirm}
