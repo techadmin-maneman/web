@@ -44,6 +44,7 @@
 
 /* The sheet (packages/ui/Sheet.tsx): a photograph large, then Photos' download line. */
 .large {
+  width: 100%;
   aspect-ratio: 3 / 4;
   max-height: var(--photo-max-h);
 }
