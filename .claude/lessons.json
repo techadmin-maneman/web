@@ -9744,7 +9744,7 @@
     "data"
    ],
    "check": "automated",
-   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that stopped it, and for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
+   "text": "a route that puts back what a person stopped on their account (a change of number): only the session that asked for it, and only what that session stopped itself, for a short time, or another device signed in brings back what they stopped; the time counts from the stopping, not only from the asking",
    "source": "#1220 round 1 (security)",
    "added": "2026-12-28",
    "ref": "test/worker/app/client-number-change.test.ts",

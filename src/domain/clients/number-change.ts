@@ -28,7 +28,7 @@ export interface NumberChange {
   readonly oldVerified: boolean;
   readonly newVerified: boolean;
   readonly createdAt: string;
-  /** The session that asked; null for a change asked for before it was kept. */
+  /** The session that asked; null for a change asked for before it was kept, or withdrawn from another. */
   readonly sessionId: string | null;
 }
 
