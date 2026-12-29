@@ -5,7 +5,7 @@
 // prices include GST, under the four (docs/decisions/0361-prices-after-the-consultation.md).
 
 import { Badge } from "@maneman/ui/Badge";
-import { BulletList } from "@maneman/ui/BulletList";
+import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { Loading } from "@maneman/ui/States";
 import { useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { rangeFactsOf } from "@maneman/web-kit/range";
@@ -43,7 +43,7 @@ function Package({ offered, me }: { offered: Offered; me: Me }) {
       {offered.description !== null && (
         <p className={typeLook("secondary", styles.description)}>{offered.description}</p>
       )}
-      {facts !== null && <BulletList points={copy.points(facts)} />}
+      {facts !== null && <NumberedSteps mark="dot" steps={copy.points(facts)} />}
       <PackageFacts
         priceTerm={fitted ? copy.replacementPrice : copy.firstFit}
         price={price}

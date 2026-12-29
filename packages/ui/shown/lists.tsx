@@ -1,9 +1,8 @@
 // The library page's lists and tables (./LibraryPage.tsx).
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "../Badge.tsx";
-import { BulletList } from "../BulletList.tsx";
 import { Button, RowButton } from "../Button.tsx";
 import { DecisionQueue } from "../DecisionQueue.tsx";
 import { ExpandListRow } from "../ExpandRows.tsx";
@@ -11,12 +10,14 @@ import { Initials } from "../Initials.tsx";
 import { ListRow, ListRows, ViewRows } from "../ListRow.tsx";
 import { NoValue } from "../NoValue.tsx";
 import { NumberedSteps } from "../NumberedSteps.tsx";
+import { Photo } from "../Photo.tsx";
 import { SelectionBar } from "../SelectionBar.tsx";
 import { ACTIONS, CellDetail, RowActions, RowHead, rowRule, RowOpener, Table, TableScroll } from "../Table.tsx";
 import { ListTotal, Narrowing, PeriodRange, SortOnce, TableEnd } from "../TableTools.tsx";
 import { PanelLoading } from "../States.tsx";
 import { WholeWords } from "../WholeWords.tsx";
 import { choosing, oneToChoose } from "./choosing.tsx";
+import { faceWithHair } from "./faces.tsx";
 import { LISTS } from "./page-words.ts";
 import styles from "./library-page.module.css";
 import { sections } from "./sections.tsx";
@@ -42,6 +43,14 @@ const row = (props: Partial<Parameters<typeof ListRow>[0]>) => (
     <ListRow title={LISTS.first.title} meta={LISTS.first.meta} end={LISTS.first.end} endTone="plain" {...props} />
   </ListRows>
 );
+
+/** Steps with titles, the last with a picture: its colours are the page's own, so it is drawn once a sample. */
+function Titled() {
+  const [src] = useState(faceWithHair);
+  const [first, last] = LISTS.titled;
+  const picture = <Photo src={src} alt={LISTS.stand} shape="4/3" corner="small" />;
+  return <NumberedSteps items={[first, { ...last, picture }]} />;
+}
 
 /** A table in the box it scrolls in, named by the line above it. */
 const scrolled = (name: string) => (
@@ -238,10 +247,9 @@ export const lists: readonly Sample[] = onCards(IN_PANELS, [
   ...shown("NumberedSteps", [
     [STATES.rest, () => <NumberedSteps steps={LISTS.steps} />],
     [STATES.lines, () => <NumberedSteps steps={[LONG_LINE]} />],
-  ]),
-  ...shown("BulletList", [
-    [STATES.rest, () => <BulletList points={LISTS.points} />],
-    [STATES.lines, () => <BulletList points={[LONG_LINE]} />],
+    ["Dots", () => <NumberedSteps mark="dot" steps={LISTS.points} />],
+    ["Ticks", () => <NumberedSteps mark="tick" steps={LISTS.points} />],
+    ["Titles and a picture", () => <Titled />],
   ]),
   ...shown("WholeWords", [
     [

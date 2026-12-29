@@ -161,7 +161,7 @@ export function HairSystemScreen() {
             <h2 className={typeLook("secondary", classes(strong, styles.section))} id="involves">
               {replacement.title}
             </h2>
-            <NumberedSteps steps={replacement.lines} />
+            <NumberedSteps className={styles.steps} steps={replacement.lines} />
           </section>
         )}
         <WornBefore today={todayInIndia(apiNow())} />
