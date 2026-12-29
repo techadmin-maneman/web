@@ -4,7 +4,7 @@
 // the tap. The tap puts the film in the poster's place with the browser's own controls, plays it, and
 // pauses any other playing, so one voice speaks at a time. What is said in each film is written into it.
 import { getImage } from "astro:assets";
-import { buttonLook } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import type { Film } from "../content/site.ts";
 import { designImage, designMedia } from "../lib/images.ts";
@@ -34,9 +34,11 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
       decoding="async"
     />
   </div>
-  <button type="button" class={buttonLook({ variant: "gold", size: "small", className: "play" })} data-film-start>
-    {film.play}
-  </button>
+  <div class="play" data-film-play>
+    <Button variant="gold" data-film-start="">
+      {film.play}
+    </Button>
+  </div>
   {film.caption !== undefined && <figcaption class={typeLook("body")}>{film.caption}</figcaption>}
 </figure>
 
@@ -61,7 +63,7 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
           }
         });
         frame.replaceChildren(video);
-        start.remove();
+        (start.closest("[data-film-play]") ?? start).remove();
         video.focus();
         video.play().catch(() => undefined);
       },
@@ -76,7 +78,7 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
     position: relative;
     margin: 0;
   }
-  /* Not the site's .frame, whose hidden overflow would clip the film's focus ring. */
+  /* Not the shared photo frame, whose hidden overflow would clip the film's focus ring. */
   .screen {
     display: grid;
     aspect-ratio: 4 / 5;
@@ -93,13 +95,15 @@ const poster = await getImage({ src: image, format: "webp", widths: [360, 720] }
     object-fit: cover;
     display: block;
   }
-  /* Its place is the film's, not its own, so what follows covers the poster. */
   .play {
-    position: static;
-    margin-top: var(--sp-16);
+    width: fit-content;
+    margin-top: var(--sp-12);
   }
-  /* The whole poster plays it. */
-  .play::after {
+  /* Its place is the film's, not its own, so the whole poster plays it. */
+  .play :global(button) {
+    position: static;
+  }
+  .play :global(button)::after {
     content: "";
     position: absolute;
     inset: 0;

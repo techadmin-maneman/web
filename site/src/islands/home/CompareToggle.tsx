@@ -6,6 +6,7 @@
 // toggle, so none are drawn and the page does not run this at all (components/Compare.astro).
 
 import "../refs-as-props.ts";
+import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Segmented } from "@maneman/ui/Segmented";
 import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { useEffect, useState } from "preact/hooks";
@@ -83,16 +84,14 @@ export default function CompareToggle(props: {
         ) : (
           <div key={name} {...shown}>
             <p class={typeLook("secondary", classes(strong, styles.option))}>{name}</p>
-            <dl class={styles.list}>
-              {props.rows.map((row) => (
-                <div class={typeLook("body", styles.row)} key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd>
-                    <Cell cell={row.cells[chosen]} yes={props.yes} no={props.no} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <div class={styles.list}>
+              <DescriptionList
+                items={props.rows.map((row) => ({
+                  term: row.label,
+                  details: <Cell cell={row.cells[chosen]} yes={props.yes} no={props.no} />,
+                }))}
+              />
+            </div>
           </div>
         );
       })}

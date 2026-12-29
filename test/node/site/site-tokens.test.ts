@@ -101,6 +101,20 @@ describe("design tokens", () => {
     expect([...new Set(set)].filter((name) => !read.has(name))).toEqual([]);
   });
 
+  it("gives a shared part's navy again on a navy ground", () => {
+    const css = readFileSync(SITE_TOKENS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, on = "", body = ""]) => ({
+      on: on.trim(),
+      body,
+    }));
+    const bodyOn = (ground: string) => blocks.flatMap(({ on, body }) => (on === ground ? body : [])).join("\n");
+    const inNavy = [...bodyOn(":root").matchAll(/(--(?!site-)[a-z0-9-]+):\s*var\(--site-navy\)/g)].map(
+      ([, name = ""]) => name,
+    );
+    expect(inNavy).not.toEqual([]);
+    expect(inNavy.filter((name) => !bodyOn('[data-ground="ink"]').includes(`${name}:`))).toEqual([]);
+  });
+
   // The code's boxes and the times drew at their words' height, since their height was the apps' alone.
   it("defines every token the shared controls it uses read", () => {
     // The shared base the site loads with its tokens (site/src/styles/global.css) sets the controls' sizes.

@@ -9,6 +9,7 @@ import { Button } from "../Button.tsx";
 import { classes } from "../classes.ts";
 import { BackButton, CancelButton } from "../CancelButton.tsx";
 import { Disclosure, DisclosureSign } from "../Disclosure.tsx";
+import { Icon } from "../Icon.tsx";
 import { IconButton } from "../IconButton.tsx";
 import { Initials } from "../Initials.tsx";
 import { Split, Stack } from "../Layout.tsx";
@@ -149,6 +150,8 @@ function ScrolledAway() {
 const save = <Button variant="primary">{ACTS.save}</Button>;
 
 const onScreen = (head: ReactNode) => () => <div className={styles.screen}>{head}</div>;
+
+const headerFold = () => <Disclosure look="link" summary={FRAME.hair} />;
 
 export const page: readonly Sample[] = [
   ...shown("ScreenHead", [
@@ -350,6 +353,11 @@ export const page: readonly Sample[] = [
         </Disclosure>
       ),
     ],
+    ...named("In a header", [[STATES.rest, headerFold], over(headerFold), reached(headerFold)]),
+    ...named(
+      "An icon in a header",
+      focused(() => <Disclosure look="icon" summary={<Icon d={GLYPHS.menu} size="lg" />} label={FRAME.unfold} />),
+    ),
   ]),
   ...shown("DisclosureSign", [[STATES.rest, () => <DisclosureSign />]]),
   ...shown("Stack", [

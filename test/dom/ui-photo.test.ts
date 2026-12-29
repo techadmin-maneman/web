@@ -3,8 +3,10 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Photo, type PhotoProps } from "../../packages/ui/Photo.tsx";
+import { PhotoFrame } from "../../packages/ui/PhotoFrame.tsx";
 import { ILLUSTRATION, states } from "../../packages/ui/words.ts";
 import { NOT_RECORDED } from "../../packages/web-kit/usage.ts";
 
@@ -42,6 +44,13 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+});
+
+it("frames a page's own picture as it is given, which shows with no script", () => {
+  const picture = createElement("picture", null, createElement("img", { src: "/one", alt: "Front" }));
+  expect(renderToStaticMarkup(createElement(PhotoFrame, null, picture))).toMatch(
+    /^<span class="[^"]*room[^"]*card[^"]*"><picture><img src="\/one" alt="Front"\/><\/picture><\/span>$/,
+  );
 });
 
 it("keeps one room, unrecorded, while it comes, once it is here and where it did not come", async () => {

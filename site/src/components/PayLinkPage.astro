@@ -2,7 +2,8 @@
 // Where a payment link's WhatsApp button lands when it does not open Razorpay's page: the link has closed, or mm-api
 // could not be asked (docs/decisions/0300-payment-links-on-whatsapp.md). mm-site's Worker sends the client here from
 // /pay/<token>, so the address never holds the token. Its actions are a chat with us, and a call (ADR 0344).
-import { buttonLook } from "@maneman/ui/Button";
+import { BRAND_MARKS, GLYPHS } from "@maneman/brand/icons";
+import { ButtonLink } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { call, whatsapp } from "../content/site.ts";
@@ -25,13 +26,18 @@ const { title, heading, body, chat, greeting } = Astro.props;
     <h1 class={typeLook("page", "page-title")}>{heading}</h1>
     <p class="page-lede">{body}</p>
     <div class="ways">
-      <a class={buttonLook({ variant: "primary", size: "action" })} href={whatsappChat(whatsapp.number, greeting)}>
+      <ButtonLink
+        variant="primary"
+        size="action"
+        icon={BRAND_MARKS.whatsapp}
+        href={whatsappChat(whatsapp.number, greeting)}
+      >
         {chat}
-      </a>
+      </ButtonLink>
       {isShown(call) && (
-        <a class={buttonLook({ variant: "secondary", size: "action" })} href={call.href}>
+        <ButtonLink variant="secondary" size="action" icon={GLYPHS.phone} href={call.href}>
           {call.action}
-        </a>
+        </ButtonLink>
       )}
     </div>
   </section>

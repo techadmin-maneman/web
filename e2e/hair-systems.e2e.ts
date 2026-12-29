@@ -157,13 +157,19 @@ test.describe("every row stands between two lines", () => {
         return [...lists].filter(shown).flatMap((list) => {
           const rows = [...list.children].filter(shown);
           const [first] = rows;
+          // A shared list's first and last lines are drawn by the box that holds it alone.
+          const box = list.parentElement?.children.length === 1 ? list.parentElement : null;
+          const edged = (side: "Top" | "Bottom") =>
+            parseFloat(box ? getComputedStyle(box)[`border${side}Width`] : "0") >= 1;
           // A comparison's first row is its options' names, over a navy line; a phone's toggles stand just above theirs.
           const heads = first?.matches('[role=row], [class*="head"]') ?? false;
           const named = heads || list.closest('[class*="toggle"]') !== null;
-          const open = named || ruled(list, "Top") || (first !== undefined && ruled(first, "Top"));
+          const open = named || edged("Top") || ruled(list, "Top") || (first !== undefined && ruled(first, "Top"));
           return [
             ...(open ? [] : [`above ${first?.textContent ?? ""}`]),
-            ...rows.filter((row) => !ruled(row, "Bottom")).map((row) => `beneath ${row.textContent}`),
+            ...rows
+              .filter((row) => !ruled(row, "Bottom") && !(row === rows.at(-1) && edged("Bottom")))
+              .map((row) => `beneath ${row.textContent}`),
           ];
         });
       });
@@ -182,7 +188,7 @@ test.describe("without scripts", () => {
     await expect(lists).toHaveCount(hairSystems.length);
     for (const list of await lists.all()) {
       await expect(list).toBeVisible();
-      await expect(list).toHaveCSS("border-top-style", "solid");
+      await expect(list.locator("..")).toHaveCSS("border-top-style", "solid");
     }
   });
 });

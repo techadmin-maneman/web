@@ -6,7 +6,7 @@
 .more {
   margin-top: var(--sp-4);
 }
-.summary {
+.more :global(summary) {
   font-weight: var(--weight-medium);
   color: var(--site-navy);
 }

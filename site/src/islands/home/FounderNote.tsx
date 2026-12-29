@@ -11,18 +11,15 @@ export default function FounderNote(props: { paragraphs: readonly string[]; more
     <div>
       {first !== undefined && <p class={typeLook("body", styles.paragraph)}>{first}</p>}
       {rest.length > 0 && (
-        <Disclosure
-          look="site"
-          summary={props.more}
-          className={styles.more}
-          summaryClassName={typeLook("body", styles.summary)}
-        >
-          {rest.map((paragraph) => (
-            <p class={typeLook("body", styles.paragraph)} key={paragraph}>
-              {paragraph}
-            </p>
-          ))}
-        </Disclosure>
+        <div class={typeLook("body", styles.more)}>
+          <Disclosure look="site" summary={props.more}>
+            {rest.map((paragraph) => (
+              <p class={typeLook("body", styles.paragraph)} key={paragraph}>
+                {paragraph}
+              </p>
+            ))}
+          </Disclosure>
+        </div>
       )}
     </div>
   );

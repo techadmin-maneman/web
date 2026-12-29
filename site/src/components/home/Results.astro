@@ -21,7 +21,6 @@ const pairs: ShownPair[] = await Promise.all(
     before: await shown(pair.before.file, pair.before.alt),
     after: await shown(pair.after.file, pair.after.alt),
     caption: pair.caption,
-    illustration: pair.illustration === true,
   })),
 );
 ---

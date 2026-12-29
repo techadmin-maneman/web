@@ -1,6 +1,7 @@
 // Every page links the privacy notice and the terms, and each form that books asks the visitor to agree to them, each
 // a link.
 
+import { linesOfLastTwo } from "./holds.ts";
 import { expect, test } from "./support.ts";
 import { referral } from "../site/src/content/referral.ts";
 
@@ -58,4 +59,14 @@ test("the booking form asks the visitor to agree to the terms and the privacy po
   const agreement = form.locator("label").filter({ has: page.getByRole("checkbox", named) });
   await expect(agreement.getByRole("link", { name: referral.form.agree.terms })).toHaveAttribute("href", "/terms");
   await expect(agreement.getByRole("link", { name: referral.form.agree.privacy })).toHaveAttribute("href", "/privacy");
+});
+
+test("a policy's date stands on one line on the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 664 });
+  for (const path of ["/privacy", "/terms", "/aftercare"]) {
+    await page.goto(path);
+    const date = page.locator("main dl dd").nth(1);
+    await expect(date).toHaveText(/\d{4}$/);
+    expect(await linesOfLastTwo(date), path).toBe(1);
+  }
 });

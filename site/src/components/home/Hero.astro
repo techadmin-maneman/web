@@ -11,7 +11,7 @@
 // may give its own footage, as Gurgaon's gives its clients'; in its two buttons' place, at the hero's foot, it books
 // (docs/decisions/0364-the-form-in-the-city-hero.md).
 import { classes } from "@maneman/ui/classes";
-import { buttonLook } from "@maneman/ui/Button";
+import { Button, ButtonLink } from "@maneman/ui/Button";
 import { strong, typeLook } from "@maneman/ui/type";
 import { booking, hero, heroFootage, type HeroFootage } from "../../content/site.ts";
 import { ENVIRONMENT, isShown, isTaggedPlaceholder } from "../../lib/build.ts";
@@ -66,18 +66,14 @@ const showFootage = isShown(footage);
   <div class="scrim scrim--up"></div>
   <div class="scrim scrim--side"></div>
   {isTaggedPlaceholder(footage) && showFootage && (
-    <div class={typeLook("caption", classes(strong, "label tag"))}>{footage.tag}</div>
+    <div class={typeLook("caption", classes(strong, "tag"))}>{footage.tag}</div>
   )}
   <p class={typeLook("secondary", "area")}>{area}</p>
-  <button
-    type="button"
-    class={buttonLook({ variant: "onNavy", size: "small", className: "pause" })}
-    data-hero-toggle
-    data-pause={hero.pause}
-    data-play={hero.play}
-  >
-    {hero.pause}
-  </button>
+  <div class="pause">
+    <Button variant="onNavy" data-hero-toggle="" data-pause={hero.pause} data-play={hero.play}>
+      {hero.pause}
+    </Button>
+  </div>
   <div class="content">
     <p class="sequence" aria-live="polite">
       {hero.sequence.map((phrase, index) => (
@@ -113,12 +109,16 @@ const showFootage = isShown(footage);
       </>
     ) : (
       <div class="actions">
-        <a class={buttonLook({ variant: "gold", size: "action", className: "act book" })} href="/book">
-          {hero.book}
-        </a>
-        <a class={buttonLook({ variant: "onNavy", size: "action", className: "act try" })} href="/try">
-          {hero.tryOn}
-        </a>
+        <div class="act book">
+          <ButtonLink variant="gold" size="action" href="/book">
+            {hero.book}
+          </ButtonLink>
+        </div>
+        <div class="act try">
+          <ButtonLink variant="onNavy" size="action" href="/try">
+            {hero.tryOn}
+          </ButtonLink>
+        </div>
       </div>
     )}
   </div>
@@ -295,6 +295,10 @@ const showFootage = isShown(footage);
     top: calc(var(--hero-tag-top) + var(--tap));
     left: var(--hero-edge);
     padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--radius-inner);
+    background: var(--site-navy);
+    line-height: var(--lh-100);
+    color: var(--site-on-navy);
   }
   /* Where the page's column starts and ends, for what is set over the footage at its corners. */
   .hero {
@@ -313,15 +317,14 @@ const showFootage = isShown(footage);
     font-weight: var(--weight-medium);
     color: var(--site-on-navy);
   }
-  /* The way to stop the footage (WCAG 2.2.2). */
+  /* The way to stop the footage (WCAG 2.2.2), its middle on the area line's. */
   .pause {
+    --control-pad: calc(var(--sp-16) + var(--hairline));
+
     position: absolute;
     z-index: var(--z-raised);
-    top: var(--hero-tag-top);
+    top: calc(var(--hero-tag-top) - var(--sp-2));
     right: var(--hero-edge);
-    padding: 0 var(--sp-16);
-    font-size: var(--fs-16);
-    font-weight: var(--weight-medium);
   }
   .content {
     position: relative;
@@ -388,10 +391,7 @@ const showFootage = isShown(footage);
     gap: var(--sp-16);
     margin-top: var(--hero-actions-gap);
   }
-  /* The hero's own buttons, in Plex's medium, as the board draws them. */
   .act {
-    padding: 0 var(--sp-16);
-    font-size: var(--fs-16);
-    font-weight: var(--weight-medium);
+    --action-pad: calc(var(--sp-16) + var(--hairline));
   }
 </style>

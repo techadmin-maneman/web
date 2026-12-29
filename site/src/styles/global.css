@@ -105,6 +105,11 @@
   --link-mark: none;
 }
 
+/* The header's button is lower than any other, and answers across a finger's reach. */
+[data-site-header] {
+  --small-height: var(--site-header-button);
+}
+
 /* A link in a page of text, underlined in its own colour. */
 .own-underline {
   --link-underline: currentcolor;
@@ -223,36 +228,6 @@
   border-top: var(--rule-strong) solid var(--site-navy);
   font-weight: var(--weight-semibold);
   color: var(--site-navy);
-}
-
-/* ---- Labels on images: tags, numerals, Before and After ---------------- */
-
-.label {
-  background: var(--site-navy);
-  padding: var(--site-tag-pad-y) var(--site-tag-pad-x);
-  line-height: var(--lh-100);
-  color: var(--site-on-navy);
-  white-space: nowrap;
-}
-
-/* An image frame: a coloured ground with the picture covering it. */
-.frame {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--site-navy);
-}
-.frame picture,
-.frame img,
-.frame video {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.frame img,
-.frame video {
-  object-fit: cover;
 }
 
 /* The design's framings of people. */

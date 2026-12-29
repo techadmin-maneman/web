@@ -1,42 +1,33 @@
 ---
-// A ruled disclosure, in the shared package's look (packages/ui/Disclosure.tsx): a row whose plus turns to a minus as
-// it opens. The home page's questions and its materials are drawn in it.
-import { DisclosureSign, ruledDisclosureLook as ruled } from "@maneman/ui/Disclosure";
+// A question and its answer, in the shared fold's ruled look (packages/ui/Disclosure.tsx): a row whose plus turns to a
+// minus as it opens.
+import { Disclosure } from "@maneman/ui/Disclosure";
 
 interface Props {
   summary: string;
-  /** A question reads as a sentence; a group of materials as a heading. */
-  look: "question" | "heading";
-  /** Disclosures sharing a name open one at a time, with no script. */
-  name?: string;
+  /** Questions sharing a name open one at a time, with no script. */
+  name: string;
   open?: boolean;
 }
 
-const { summary, look, name, open = false } = Astro.props;
+const { summary, name, open = false } = Astro.props;
 ---
 
-<details name={name} open={open} class={ruled.details} data-look={look}>
-  <summary class={ruled.summary}>
-    <span>{summary}</span>
-    <DisclosureSign />
-  </summary>
-  <slot />
-</details>
+<div class="question">
+  <Disclosure look="ruled" summary={summary} name={name} open={open}>
+    <slot />
+  </Disclosure>
+</div>
 
 <style>
-  [data-look="question"] {
-    border-color: var(--site-line);
+  .question {
+    --ruled-height: var(--site-question-h);
+    --ruled-pad: var(--site-question-pad);
   }
-  [data-look="question"] > summary {
-    min-height: var(--site-question-h);
-    padding-block: var(--site-question-pad);
+  .question > :global(details > summary) {
     font-size: var(--site-fs-lead);
     font-weight: var(--weight-medium);
     line-height: var(--lh-145);
     color: var(--site-text);
-  }
-  [data-look="heading"] > summary {
-    font-size: var(--fs-h5);
-    line-height: var(--lh-115);
   }
 </style>

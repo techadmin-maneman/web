@@ -1,7 +1,7 @@
 ---
 // The range, on the cool ground: the four hair systems' cards, each the way to its own page, and the way to all four
 // side by side (ADR 0380).
-import { textLinkLook } from "@maneman/ui/TextLink";
+import { TextLink } from "@maneman/ui/TextLink";
 import { typeLook } from "@maneman/ui/type";
 import Cards from "../hair-systems/Cards.astro";
 import { range } from "../../content/site.ts";
@@ -12,9 +12,9 @@ import { range } from "../../content/site.ts";
     <h2 class={typeLook("section", "section-title")}>{range.title}</h2>
     <p class="lead">
       {range.intro}{" "}
-      <a class={textLinkLook({ inline: true, tight: true })} href="/hair-patches#side-by-side">
+      <TextLink inline tight href="/hair-patches#side-by-side">
         {range.more}
-      </a>
+      </TextLink>
     </p>
     <Cards />
   </div>
@@ -22,7 +22,7 @@ import { range } from "../../content/site.ts";
 
 <style>
   /* Its words go to the next line together, leaving none alone. */
-  .lead a {
+  .lead :global(a) {
     display: inline-block;
     text-wrap: balance;
   }

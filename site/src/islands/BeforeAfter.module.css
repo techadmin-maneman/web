@@ -1,13 +1,18 @@
-/* The teaser's band (./BeforeAfter.tsx): the shared compare's stage at the band's height, its divider at 46% from the
-   first paint, and the labels in its corners. */
+/* The teaser's band (./BeforeAfter.tsx): a box at the band's height, which the shared compare's stage fills, its divider
+   at 46% from the first paint. A label fades before its picture is narrower than it. */
 .teaser {
-  --at: 46%;
-  --at-n: 46;
-  /* The handle's size, over the shared compare's own on this element: 40 px on a phone, 44 on a laptop. */
-  --compare-handle: var(--site-compare-handle);
+  --compare-from: 46;
+  --compare-height: 100%;
+  /* The least of the stage's width, in per cent, that a label's picture may have with the label still seen. */
+  --label-least: 30;
 
   width: 100%;
   height: var(--teaser-frame-h);
+}
+@media (min-width: 761px) {
+  .teaser {
+    --label-least: 20;
+  }
 }
 
 .layer {
@@ -25,22 +30,9 @@
   object-fit: cover;
 }
 
-/* Two classes, so the size wins over the global .label rule. */
-.teaser .corner {
-  position: absolute;
-  top: 0;
+.left {
+  opacity: clamp(0, calc((var(--at-n) - var(--label-least)) / 10), 1);
 }
-.teaser .left {
-  left: 0;
-  /* Gone before its picture narrows to less than the label. */
-  opacity: clamp(0, calc((var(--at-n) - 14) / 10), 1);
-}
-.teaser .right {
-  right: 0;
-  opacity: clamp(0, calc((86 - var(--at-n)) / 10), 1);
-}
-.teaser .tag {
-  position: absolute;
-  left: var(--sp-20);
-  bottom: var(--sp-20);
+.right {
+  opacity: clamp(0, calc((100 - var(--at-n) - var(--label-least)) / 10), 1);
 }

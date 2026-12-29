@@ -2,7 +2,7 @@
 // Areas we cover (src/content/guides.ts), at /areas, and a link to each city's own page. The build adds the route only
 // once its wording is shown (site/astro.config.ts): for staging under the design's "Placeholder" tag until it is
 // approved, for production then.
-import { buttonLook } from "@maneman/ui/Button";
+import { ButtonLink } from "@maneman/ui/Button";
 import { typeLook } from "@maneman/ui/type";
 import LinkRows from "../components/LinkRows.astro";
 import { areasPage, cityPage, guidesPage } from "../content/guides.ts";
@@ -31,9 +31,11 @@ const trail = [
     {areasPage.lead}
   </p>
   <p class="next">{areasPage.next}</p>
-  <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
-    {areasPage.check}
-  </a>
+  <div class="book">
+    <ButtonLink variant="primary" size="action" href="/book">
+      {areasPage.check}
+    </ButtonLink>
+  </div>
   {isShown(cityPage) && SERVED_CITIES.length > 0 && (
     <nav class="cities" aria-labelledby="city-pages">
       <h2 id="city-pages" class={typeLook("card", "list-head")}>
