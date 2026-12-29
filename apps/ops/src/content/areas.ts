@@ -44,14 +44,14 @@ export const areas = {
       waiting: "Waiting",
       /** Those who gave the pincode's city and no pincode. */
       inCity: (city: string) => `In ${city}, no pincode`,
-      alerts: "To message",
+      alerts: "To tell",
       referred: "Referred",
     },
     /** One line a pincode, for a save on Served. */
     line: (pincode: string, area: string, people: number) =>
-      keptWhole(`${pincode}, ${area}: ${String(people)} to message.`),
+      keptWhole(`${pincode}, ${area}: ${String(people)} to tell.`),
     /** And one a city, for those who gave it and no pincode. */
-    cityLine: (city: string, people: number) => keptWhole(`${city}, no pincode: ${String(people)} to message.`),
+    cityLine: (city: string, people: number) => keptWhole(`${city}, no pincode: ${String(people)} to tell.`),
     /**
      * What each of them gets. The words are those of the launch alert the
      * queue sends (`inForce`, src/config/template-versions.ts);
@@ -68,7 +68,7 @@ export const areas = {
     saveAndSend: (alerts: number) => keptWhole(`Save and send to ${String(alerts)}`),
     sending: "Sending…",
     /** The board's note beneath the panel, with the figures filled in. */
-    note: (quiet: number) => keptWhole(`${String(quiet)} not to message.`),
+    note: (quiet: number) => keptWhole(`${String(quiet)} won’t be told.`),
     /** The messages leave in a paced line, so they are on their way, not sent. */
     done: (alerts: number) => {
       if (alerts === 0) return "Live.";
@@ -407,7 +407,7 @@ export const areas = {
 export const waitlist = {
   /** Beside the page's title: everyone waiting, "and more" where the list holds only the first. */
   waitingCount: (count: number, more: boolean) => keptWhole(`${quantity(count)}${more ? "+" : ""} waiting`),
-  columns: ["Pincode", "Area", "City", "Waiting", "Oldest", "Referred", "To message"],
+  columns: ["Pincode", "Area", "City", "Waiting", "Oldest", "Referred", "To tell"],
   narrow: "Filter the waitlist",
   /** A pincode the service area does not hold, which is added before it is marked live. */
   notHeld: "Not in service area",
@@ -418,7 +418,7 @@ export const waitlist = {
   people: {
     sub: "No pincode given",
     added: (isLead: boolean, day: string) => `${isLead ? "Lead" : "Client"} · Added ${day}`,
-    optedIn: "Gets a message at launch",
+    optedIn: "Gets a message",
     noConsent: "No consent",
   },
   /** A pincode we already come to. Our words: the board draws only those waiting. */
