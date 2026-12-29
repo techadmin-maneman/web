@@ -38,5 +38,8 @@ question, and only typing it again brought one back.
 - A code a late move carried past its limits may be refused where it stood before.
 - For the minute of a release, a visit's code and Care leave go with no Undo where the API is the old one.
 - Several taken off together still ask first, and have no Undo.
+- Leave whose sending landed in Frappe with its answer lost has no link until the next pass. Taken back before that, it
+  cancels nothing there, and Frappe keeps the application.
 - Tests: `test/worker/money/discount-code-put-back.test.ts`, `test/worker/hr/leave-put-back.test.ts`,
-  `test/dom/ops-put-back.test.ts`, and each thing's own.
+  `test/dom/ops-put-back.test.ts`, each thing's own, and random runs in `test/worker/hr/leave-put-back-by-chance.test.ts`
+  and `test/dom/ops-put-back-random.test.ts`.

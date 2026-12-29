@@ -153,7 +153,7 @@ const CASES: readonly Case[] = [
     what: "a note",
     draws: createElement(StaffNotes, { clientId: CLIENT }),
     press: staffNotes.takeOff,
-    ...{ says: SAID.removed, named: "Prefers mornings." },
+    ...{ says: SAID.removed, named: "Prefers mornings" },
     ...{ list: `/api/clients/${CLIENT}/notes`, listed: notes },
     off: [`/api/clients/${CLIENT}/notes/${ID}/take-off`, notes(false)],
     ...{ back: `/api/clients/${CLIENT}/notes/${ID}/restore`, answers: notes },
@@ -162,7 +162,7 @@ const CASES: readonly Case[] = [
     what: "an alert",
     draws: createElement(ClientAlerts, { clientId: CLIENT }),
     press: clientAlerts.takeOff,
-    ...{ says: SAID.removed, named: "Allergic to latex." },
+    ...{ says: SAID.removed, named: "Allergic to latex" },
     ...{ list: `/api/clients/${CLIENT}/alerts`, listed: alerts },
     off: [`/api/clients/${CLIENT}/alerts/${ID}/take-off`, alerts(false)],
     ...{ back: `/api/clients/${CLIENT}/alerts/${ID}/restore`, answers: alerts, neverChanged: true },
@@ -311,6 +311,7 @@ describe.each(CASES)("$what taken off", (each) => {
     await press(SAID.undo);
     expect(said()).toContain(PUT_BACK.not_changeable);
     expect(said()).toContain(each.named.replaceAll("\u00a0", " "));
+    expect(said()).not.toContain(".:");
     expect(button(SAID.again)).toBeUndefined();
     expect(button(SAID.undo)).toBeUndefined();
   });
