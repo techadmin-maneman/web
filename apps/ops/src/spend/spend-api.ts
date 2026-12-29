@@ -14,6 +14,5 @@ export const spendApi = {
   list: () => client.get("/api/spend"),
   add: (entry: SpendNew) => client.post("/api/spend", { body: entry }),
   remove: (id: string) => client.post("/api/spend/{id}/remove", { path: { id } }),
-  restore: (id: string) => client.post("/api/spend/{id}/restore", { path: { id } }),
   import: (file: SpendImport) => client.post("/api/spend/import", { body: file }),
 };

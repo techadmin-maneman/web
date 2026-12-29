@@ -295,7 +295,6 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/lost": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/stop-sharing": inOwnPlaces("clients_care", "manage"),
   "POST /api/spend/{id}/remove": need("growth", "manage"),
-  "POST /api/spend/{id}/restore": need("growth", "manage"),
   ...WORDS_ROUTES,
   "POST /api/referral-channels": need("settings_growth", "manage"),
   "PATCH /api/referral-channels/{id}": need("settings_growth", "manage"),

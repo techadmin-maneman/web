@@ -97,7 +97,6 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "partner_payout.delete": "Partner payment deleted",
   "spend.add": "Spend added",
   "spend.remove": "Spend taken off",
-  "spend.restore": "Spend put back",
   "spend.import": "Ad spend imported",
   "campaign_link.add": "Campaign link made",
   "campaign_link.retire": "Campaign link retired",

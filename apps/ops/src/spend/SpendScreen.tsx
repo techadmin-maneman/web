@@ -12,7 +12,6 @@ import { DatePicker } from "@maneman/ui/DatePicker";
 import { Field, SelectField, TextField } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { Toast } from "@maneman/ui/Toast";
-import { sayKept } from "@maneman/ui/one-undo";
 import { say } from "@maneman/ui/say";
 import { SAID } from "@maneman/ui/words";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -22,7 +21,6 @@ import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useRef, useState } from "react";
 import { spend as copy } from "../content/spend.ts";
 import { useAccess } from "../lib/access.ts";
-import { undoOf } from "../lib/put-back.ts";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 import { Refused, RefusedPress } from "@maneman/ui/Refusal";
 import { spendApi, type SpendChannel, type SpendEntry, type SpendList } from "./spend-api.ts";
@@ -202,14 +200,11 @@ function useRemoving(takeOff: (ids: ReadonlySet<string>) => void) {
     if (going.current.has(entry.id)) return;
     going.current.add(entry.id);
     setKept(null);
-    const gone = sayKept(entryName(entry), SAID.removed);
     const answer = await spendApi.remove(entry.id);
     going.current.delete(entry.id);
-    if (answer.ok) {
-      takeOff(new Set([entry.id]));
-      const isIn = (list: SpendList) => list.entries.some(({ id }) => id === entry.id);
-      gone(undoOf(() => spendApi.restore(entry.id), spendApi.list, isIn));
-    } else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
+    if (answer.ok) say({ words: SAID.removed });
+    if (answer.ok) takeOff(new Set([entry.id]));
+    else setKept({ entry, failure: { code: answer.code, fields: answer.fields } });
   };
   return { kept, remove };
 }

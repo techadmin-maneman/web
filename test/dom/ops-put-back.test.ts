@@ -1,4 +1,4 @@
-// The eight things the console takes off with a press and puts back with Undo (apps/ops/src/lib/put-back.ts;
+// The seven things the console takes off with a press and puts back with Undo (apps/ops/src/lib/put-back.ts;
 // docs/decisions/0478-what-is-taken-off-is-put-back.md): what each Undo sends, and what is said where it can't be put back or
 // nothing answered. The API here keeps whether the thing is on, as the real one does. Every name and number is made up.
 
@@ -15,18 +15,15 @@ import { clientAlerts, staffNotes } from "../../apps/ops/src/content/client-note
 import { clients } from "../../apps/ops/src/content/clients.ts";
 import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
-import { spend } from "../../apps/ops/src/content/spend.ts";
 import { supplyPlan } from "../../apps/ops/src/content/supply-plan.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { DiscountCodes } from "../../apps/ops/src/discount-codes/DiscountCodes.tsx";
-import { SpendScreen } from "../../apps/ops/src/spend/SpendScreen.tsx";
 import { EventsPanel, type Calendar } from "../../apps/ops/src/supply-plan/DemandEvents.tsx";
 import { Leave } from "../../apps/ops/src/technicians/TechnicianLeave.tsx";
 import { DISCOUNT_CODES } from "../../e2e/ops/fixtures/settings.ts";
 import { SANDEEP_LEAVE } from "../../e2e/ops/fixtures/technicians.ts";
 import { oneUndo } from "../../packages/ui/one-undo.ts";
 import { SAID, TOO_LATE } from "../../packages/ui/words.ts";
-import { fullDate } from "../../packages/web-kit/dates.ts";
 import { plainDate } from "../../packages/web-kit/plain-date.ts";
 import { contractChecked, olderApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -78,15 +75,6 @@ const team = (isOn: boolean) => ({
   ],
   me: "ravi@maneman.test",
 });
-const SPENT = {
-  ...{ id: ID, month: "2027-08", spent_date: "2027-08-14", city: "Gurgaon", channel: "partner", campaign: null },
-  ...{ amount: 2_500_000, note: null, source: "manual", link_id: null, cost_line: null, entered_at: AT },
-  entered_by: "growth@maneman.test",
-};
-const spent = (isOn: boolean) => ({
-  entries: isOn ? [SPENT] : [],
-  ...{ cities: ["Gurgaon"], channels: ["partner"], first_day: "2026-09-01", today: "2027-09-21" },
-});
 const codes = (isOn: boolean) => ({
   ...DISCOUNT_CODES,
   codes: [{ ...WEDDING, switched_off: isOn ? null : { by: "ops@maneman.test", at: AT } }],
@@ -133,14 +121,6 @@ interface Case {
 
 const LEAVE_PATH = `/api/technicians/t-1/leave`;
 const CASES: readonly Case[] = [
-  {
-    what: "spend",
-    draws: createElement(SpendScreen),
-    press: spend.removeLabel(fullDate("2027-08-14"), "Gurgaon", "Rs. 25,000"),
-    ...{ says: SAID.removed, named: fullDate("2027-08-14") },
-    ...{ list: "/api/spend", listed: spent, off: [`/api/spend/${ID}/remove`, { ok: true }] },
-    back: `/api/spend/${ID}/restore`,
-  },
   {
     what: "an event",
     draws: createElement(Events),
