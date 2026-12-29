@@ -14,7 +14,7 @@ import { savedAddress } from "../helpers.ts";
 import { asksWith, FRIDAY, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { approve } from "./made-up-agents.ts";
 import { heldAt } from "./slow-database.ts";
-import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
+import { aCallTo, MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
 
 const [FRIDAY_AT, SATURDAY_AT] = ["2026-10-09T06:00:00.000Z", "2026-10-10T06:00:00.000Z"];
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
@@ -86,6 +86,13 @@ describe("a yes answered too late to know", () => {
 });
 
 describe("keeping it", () => {
+  beforeEach(async () => {
+    await run(
+      "INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at) VALUES ('c', 'bolna', 'theirs', ?1)",
+      NOW.toISOString(),
+    );
+  });
+
   const YES = { callId: "c", what: "demo", startsAt: FRIDAY_AT, askedAt: at(2).toISOString() } as const;
   /** The database, whose first writes of a yes refuse, or never answer though they land. */
   const failing = (times: number, how: "refuses" | "hangs") => {
@@ -148,6 +155,20 @@ describe("keeping it", () => {
       },
     );
     expect(await rows()).toMatchObject([{ starts_at: FRIDAY_AT, visit_id: "v", was_start: SATURDAY_AT }]);
+  });
+
+  it("keeps none of a call that is not ours, or was erased as it was said", async () => {
+    await run("DELETE FROM calls_to_us");
+    expect(await keeps(env.DB)).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("keeps one said on a call we placed ourselves", async () => {
+    await run("DELETE FROM calls_to_us");
+    await aCallTo(PERSON, { state: "placed" }, NOW);
+    await run("UPDATE calls SET id = 'c'");
+    expect(await keeps(env.DB)).toEqual([]);
+    expect(await rows()).toHaveLength(1);
   });
 
   it("brings back none taken out while the work went on", async () => {

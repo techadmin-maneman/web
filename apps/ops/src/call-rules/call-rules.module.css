@@ -1,0 +1,4 @@
+/* What does not work yet, above the rules that would mend it, inset as they are. */
+.notices {
+  margin: var(--sp-16) var(--sp-20);
+}

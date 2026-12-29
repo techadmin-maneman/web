@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { noToMessages } from "../../../src/domain/calls/calls-heard.ts";
 import { agreedOnCall, refusedBeforeKnown } from "../../../src/domain/messages/said-on-a-call.ts";
+import { recordConsent } from "../../../src/domain/privacy/consents.ts";
 import { asksWith, CARE, erase, FRIDAY, NEW, rings, SERVED, setUp } from "./asked-on-a-call.ts";
 import { heldAt } from "./slow-database.ts";
 import { MOBILE, NOW, PERSON, run } from "./someone-to-call.ts";
@@ -68,6 +69,26 @@ describe("somebody erased while they are on a call", () => {
     expect(await words()).toEqual([
       [1, "on_call"],
       [0, "erasure"],
+    ]);
+  });
+
+  it("has the erasure's no as their last word on the app's own first yes, given as it ran", async () => {
+    const yes = recordConsent(env.DB, {
+      ...{ person: { id: PERSON }, purpose: "photos_marketing", granted: true, notice: "photos-marketing-v1" },
+      ...{ source: "app_profile", rule: "if_changed", ipHash: null, givenAt: at(5).toISOString() },
+    });
+    const db = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        if (statements.length > 20) await yes.statement.run();
+        return env.DB.batch(statements);
+      },
+    } as unknown as D1Database;
+    expect(await erase(db)).not.toBeNull();
+    const { results } = await env.DB.prepare("SELECT purpose, granted FROM consents ORDER BY created_at, rowid").all();
+    expect(results).toEqual([
+      { purpose: "photos_marketing", granted: 1 },
+      { purpose: "photos_marketing", granted: 0 },
     ]);
   });
 

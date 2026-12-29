@@ -40,6 +40,9 @@ export function heardFrom({
   return { mobileE164: NUMBER.test(from) ? from : null, passed: passed ? took : null, at: at ?? null };
 }
 
+/** As CALLING_PROVIDER names it. */
+export const ITS_NAME = "bolna";
+
 /**
  * "Bolna calls your endpoint from a fixed set of source IPs": https://www.bolna.ai/docs/tool-calling/custom-function-calls.md
  * It says so of tools and webhooks, and nothing of the question it asks as a call comes in.

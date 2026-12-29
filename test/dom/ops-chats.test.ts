@@ -12,6 +12,7 @@ import type { ChatThread, Conversation, ThreadItem } from "../../apps/ops/src/ca
 import { MessagesScreen } from "../../apps/ops/src/care/MessagesScreen.tsx";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { clients } from "../../apps/ops/src/content/clients.ts";
+import { timeline } from "../../apps/ops/src/content/timeline.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { personPath } from "../../apps/ops/src/route.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -204,7 +205,8 @@ describe("a chat", () => {
   });
 
   it("has the calls they made to us in their place, each the way to their Timeline", async () => {
-    const toUs = { kind: "call_to_us", passed: null, told_problem: false, new_lead: false } as const;
+    const about = { passed: null, told_problem: false, new_lead: false, led_to: [] as never[], visit: null };
+    const toUs = { kind: "call_to_us", ...about } as const;
     items = [
       {
         ...{ ...toUs, id: "55555555-5555-4555-8555-555555555501", at: "2026-09-21T04:30:00.000Z", result: "done" },
@@ -214,6 +216,11 @@ describe("a chat", () => {
         ...{ ...toUs, id: "55555555-5555-4555-8555-555555555502", at: "2026-09-21T04:40:00.000Z" },
         ...{ result: "hung_up", seconds: 0, text: null },
       },
+      ...[[], [{ group: "asked_for_person" as const, open: true }]].map((led_to, nth) => ({
+        ...{ ...toUs, led_to, id: `55555555-5555-4555-8555-55555555551${String(nth)}` },
+        ...{ at: `2026-09-21T04:5${String(nth)}:00.000Z`, seconds: 20, text: "Wants no more calls." },
+        result: "asked_not_to_be_called" as const,
+      })),
     ];
     await show();
     await open(ARJUN);
@@ -221,9 +228,11 @@ describe("a chat", () => {
       thread.today,
       "Called us, told us of a problem · 10:00 am · 2 min 10 secThe front edge lifts since the gym.",
       "Called us, hung up · 10:10 am",
+      `Called us, asked not to be called · 10:20 am · 20 sec${timeline.call.stopped}`,
+      "Called us, asked not to be called · 10:21 am · 20 secWants no more calls.",
     ]);
     const ways = [...(chatOpen()?.querySelectorAll("ol a") ?? [])].map((each) => each.getAttribute("href"));
-    expect(ways).toEqual([personPath(ARJUN.person?.id ?? ""), personPath(ARJUN.person?.id ?? "")]);
+    expect(ways).toEqual(Array<string>(4).fill(personPath(ARJUN.person?.id ?? "")));
   });
 
   it("says why it comes first beside the name, how long it has waited, and when our reply is due today", async () => {

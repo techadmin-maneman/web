@@ -7,9 +7,9 @@ import type { Answers, ToldResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { NAME_SAID } from "../../policy/said-names.ts";
 import type { Turn } from "../../providers/calling/index.ts";
-import { ledTo, ledToSql, NOT_CONFIRMED, type LedToRow } from "../calls/call-tasks.ts";
+import { NOT_CONFIRMED } from "../calls/call-tasks.ts";
 import { askedSql } from "../calls/calls.ts";
-import { toldLateOf, visitOfCallSql, type VisitOfCall } from "../calls/came-of-calls.ts";
+import { cameOfCall, type CameOfCallRow, cameOfCallSql, toldLateOf } from "../calls/came-of-calls.ts";
 import { toldToUs, toldToUsSql, type ToldToUsRow } from "../calls/told-of-calls.ts";
 import { CLIENT, newest, NOBODY, rowsOf, type TimelineLine } from "./lines.ts";
 
@@ -43,16 +43,13 @@ interface CallRow {
 }
 
 const TO_US = `SELECT c.id, c.placed_at AS at, ${toldToUsSql("c")}, COALESCE(c.answers, '{}') AS answers, ${askedSql("c")} AS asked,
-    ${ledToSql("c")},
-    ${visitOfCallSql("c")} AS visit
+    ${cameOfCallSql("c")}
   FROM calls c WHERE c.person_id = ?1 AND c.made_to_us = 1 ${newest("c.placed_at")}`;
 
-interface ToUsRow extends ToldToUsRow, LedToRow {
-  readonly id: string;
+interface ToUsRow extends ToldToUsRow, CameOfCallRow {
   readonly at: string;
   readonly answers: string;
   readonly asked: string;
-  readonly visit: string | null;
 }
 
 /** What the call was to find out, with what they said; their name only where they gave it. */
@@ -74,8 +71,8 @@ export async function callsToUsLines(
   return calls.map((call) => ({
     ...{ id: call.id, at: call.at, by: CLIENT, kind: "call_to_us" as const },
     ...toldToUs(call),
-    ...{ found: foundOn(call), led_to: [told.get(call.id) ?? [], ledTo(call)].flat() },
-    visit: call.visit === null ? null : (JSON.parse(call.visit) as VisitOfCall),
+    found: foundOn(call),
+    ...cameOfCall(call, told),
   }));
 }
 

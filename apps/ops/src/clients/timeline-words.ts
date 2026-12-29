@@ -154,15 +154,6 @@ function paymentSaid(line: Of<"payment">): Said {
 export const noteOf = ({ result, text }: Of<"call">): string | null =>
   result === "asked_not_to_be_called" ? copy.call.stopped : text;
 
-/** What they were told is so and is not: a task a stop does not clear, as they wait for what they were told. */
-const TOLD: ReadonlySet<string> = new Set(["told_booked", "told_moved"]);
-
-/** The same of a call they made to us. One that left Care any other task has stopped nothing: that is theirs to ask about. */
-export const noteToUs = ({ result, text, passed, led_to }: Of<"call_to_us">): string =>
-  result === "asked_not_to_be_called" && led_to.every(({ group }) => TOLD.has(group))
-    ? copy.call.stopped
-    : copy.callToUs.note(text, passed);
-
 function saidOf(line: Line, about: About): Said {
   const followUp = about.isLead ? "follow-up" : null;
   switch (line.kind) {
@@ -175,7 +166,7 @@ function saidOf(line: Line, about: About): Said {
       return { icon: ACTION_ICONS.phoneOutgoing, ...said, opens: null };
     }
     case "call_to_us": {
-      const said = { what: copy.callToUs.what(line), text: noteToUs(line) };
+      const said = { what: copy.callToUs.what(line), text: copy.callToUs.note(line) };
       const beside = line.new_lead ? { beside: copy.callToUs.newLead } : {};
       return { icon: ACTION_ICONS.phoneIncoming, ...said, ...beside, opens: null };
     }

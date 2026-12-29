@@ -15,18 +15,9 @@ import type { ChoiceRule, NumberRule, OpsSetting, SettingValue } from "../api.ts
 import { Refusal } from "@maneman/ui/Refusal";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
+import { clockText } from "../lib/written.ts";
 import { MINUTE_OF_DAY } from "@rules/config/setting-units.ts";
-import {
-  boundsOf,
-  choiceLabel,
-  clockText,
-  keyLabel,
-  minuteOf,
-  rangeWords,
-  READ_AS,
-  ruleRefusal,
-  whole,
-} from "./rule-drafts.ts";
+import { boundsOf, choiceLabel, keyLabel, minuteOf, rangeWords, READ_AS, ruleRefusal, whole } from "./rule-drafts.ts";
 import { settingsApi } from "./settings-api.ts";
 import styles from "./rules.module.css";
 

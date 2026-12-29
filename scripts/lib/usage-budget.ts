@@ -87,8 +87,8 @@ export const CRON_STATEMENTS_PER_RUN = 200;
  * board's week: a board load read 484 rows, about 66 and 13.5 for each visit, and a look at Tasks 364.
  * test/worker/jobs/cron-reads.test.ts holds one load of each, and one look at the version, to the figures below. A visit
  * worked through, whose card has everything on it (two answers on each kind of message, an invite, a credit, every step
- * of the technician's), reads 19.5, two of them for whether it was booked or moved on a call, and the same where it was
- * booked on one. The look at Tasks was at 400 before the two queues of who was told on a call that WhatsApp will confirm
+ * of the technician's), reads 19.5, two of them for whether it was booked or moved on a call; one that was reads a little
+ * more, for the call. The look at Tasks was at 400 before the two queues of who was told on a call that WhatsApp will confirm
  * (docs/decisions/0476-a-visit-moved-on-a-call.md): four each, however long the history.
  */
 export const BOARD_ROWS_READ_FIXED = 70;

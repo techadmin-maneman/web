@@ -15,7 +15,7 @@ import { goOnFrom } from "../lib/go-on-from.ts";
 import { Left } from "../lib/Left.tsx";
 import { useIsPhone } from "../lib/media.ts";
 import { decidedAt } from "../lib/task-links.ts";
-import { mayFollow } from "../route.ts";
+import { clientPath, mayFollow, type ClientTab } from "../route.ts";
 import {
   AskStep,
   BookFromTask,
@@ -33,6 +33,13 @@ import styles from "./clients.module.css";
 import { clientsApi } from "./clients-api.ts";
 
 type Group = TaskGroup["group"];
+
+interface OpenTasksProps {
+  readonly clientId: string;
+  /** The tab of their page that is open. */
+  readonly tab: ClientTab;
+  readonly name: string;
+}
 
 interface Open {
   readonly group: Group;
@@ -52,11 +59,13 @@ interface StepsProps {
   readonly open: Open;
   readonly name: string;
   readonly acting: Acting;
+  /** Where it is decided; undefined where there is no way on to offer. */
+  readonly to: string | undefined;
   readonly onRefused: (why: string | null) => void;
 }
 
 /** Take it, where nobody has, then the way to where it is decided, the call, or the booking it waits for. */
-function Steps({ open, name, acting, onRefused }: StepsProps) {
+function Steps({ open, name, acting, to, onRefused }: StepsProps) {
   const { group, task } = open;
   const isOver = acting.asked.stands !== null;
   // Over, they leave their room empty, so nothing before them moves. Keyed, so the one pressed is gone from the page
@@ -67,7 +76,7 @@ function Steps({ open, name, acting, onRefused }: StepsProps) {
       {calledFromHere(task) ? (
         <CallClient task={task} subject={name} primary />
       ) : (
-        <DecideLink group={group} task={task} subject={name} primary />
+        to !== undefined && <DecideLink group={group} task={task} subject={name} primary />
       )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
       <AskStep
@@ -84,7 +93,6 @@ const isTold = (group: Group): boolean => group === "told_booked" || group === "
 
 interface TaskProps extends Omit<StepsProps, "onRefused"> {
   readonly now: Date;
-  readonly to: string | undefined;
 }
 
 /** One task; why an answer on it did not go through, or came too late, on a line of its own beneath it. */
@@ -107,14 +115,19 @@ function OpenTask({ open, name, acting, now, to }: TaskProps) {
         endFigure={false}
         rule={dueRule(task.due, now) ?? "attention"}
         to={to}
-        action={leavesNone ? undefined : <Steps {...{ open, name, acting, onRefused }} />}
+        action={leavesNone ? undefined : <Steps {...{ open, name, acting, to, onRefused }} />}
       />
       {beneath}
     </>
   );
 }
 
-function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoard) => void; name: string }) {
+interface ListProps extends OpenTasksProps {
+  readonly board: Tasks;
+  readonly onBoard: (change: OnBoard) => void;
+}
+
+function List({ board, onBoard, clientId, tab, name }: ListProps) {
   const now = new Date(apiNow());
   const access = useAccess();
   const mayCall = useMayCall();
@@ -124,11 +137,12 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
     board.groups.flatMap((group) => group.tasks.map((task) => ({ group: group.group, task }))),
   );
   if (open.length === 0) return null;
-  // A phone leaves a row's actions out: the row itself goes to where the task is decided.
+  // A phone leaves a row's actions out: the row itself goes to where the task is decided. The tab already open is no way on.
   const placeOf = (each: Open): string | undefined => {
     if (calledFromHere(each.task)) return undefined;
     const where = decidedAt(each.group, each.task);
-    return where !== null && mayFollow(mayCall, where) ? where : undefined;
+    if (where === null || where === clientPath(clientId, tab) || !mayFollow(mayCall, where)) return undefined;
+    return where;
   };
   const actingOn = (each: Open): Acting => ({
     me,
@@ -155,15 +169,16 @@ function List({ board, onBoard, name }: { board: Tasks; onBoard: (change: OnBoar
   );
 }
 
-function Read({ clientId, name }: { clientId: string; name: string }) {
+function Read(props: OpenTasksProps) {
+  const { clientId } = props;
   const load = useCallback(() => clientsApi.clientTasks(clientId), [clientId]);
   const [loaded, retry, setBoard] = useLoad(load);
   const board = valueOfLoad(loaded);
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  return board === null ? null : <List board={board} onBoard={setBoard} name={name} />;
+  return board === null ? null : <List board={board} onBoard={setBoard} {...props} />;
 }
 
-export function OpenTasks({ clientId, name }: { clientId: string; name: string }) {
+export function OpenTasks(props: OpenTasksProps) {
   const mayRead = useAccess().mayCall("GET /api/tasks");
-  return mayRead ? <Read clientId={clientId} name={name} /> : null;
+  return mayRead ? <Read {...props} /> : null;
 }

@@ -15,6 +15,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 import { ADD_ON_MINUTES_BOUNDS, ADD_ON_NAME_MAX } from "@rules/policy/add-ons.ts";
 import { SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
+import type { CallRuleKey } from "@rules/policy/call-rules.ts";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
@@ -72,6 +73,13 @@ export const settings = {
     { name: "Move proposals", also: "Move to another day", flow: "moves", step: "answer" },
     { name: "Reminder before a service is due", also: "Next visits", flow: "next", step: "before_due" },
   ],
+  /** The rules for the calls made to us, on a page of their own (./call-rules.ts), each found by its name too. */
+  callRules: {
+    care_number: "Care’s number",
+    line_number: "Assistant’s number",
+    away_en: "Said when Care are away, English",
+    away_hi: "Said when Care are away, Hindi",
+  } satisfies Record<CallRuleKey, string>,
   pageIn: (group: string) => keptWhole(`${group} page`),
   ruleIn: (group: string, page: string) => keptWhole(`${group}, ${page}`),
   /** On a phone, where the navigation is not drawn: the groups, a tab each. */

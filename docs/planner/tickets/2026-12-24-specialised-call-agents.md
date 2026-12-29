@@ -182,17 +182,17 @@ Each with a suggestion, all on 24 December 2026.
 
 - Built: all but "Booking on the call" and a caller written by hand, for which this ticket stays open. "Calls made to us" is built as
   `docs/decisions/0470-calls-to-us.md`, `docs/decisions/0471-what-a-call-to-us-comes-to.md` and `docs/decisions/0472-the-main-line-answered.md` say.
-- Left of "Calls made to us": the page Call rules in Settings, Calls, built as approved, which comes with "Booking on the call" (until then its rules are set
-  through the API alone, as the runbook says, and calls are off); the chat's words for a call that asked us to stop, with it; and the hour a caller asks to be
-  rung at, on Care's task and on the board, drawn and approved first. That hour has to be there before a number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
+- The page Call rules in Settings, Calls is built, with the chat's words for a call that asked us to stop, or that booked or moved a visit.
+- Left of "Calls made to us": the hour a caller asks to be rung at, on Care's task and on the board, drawn and approved first. That hour has to be there before a number is set. Then the owner's: a number for the assistant and one for Care, the forward of the main line, and switching calls on, in the order of
   `docs/runbook/calls.md`, "Having it answer the main line". The rules for booking and moving a visit join Call rules with "Booking on the call".
 - Of "Booking on the call", the free times, the demo and moving a visit are built, as `docs/decisions/0473-free-times-on-a-call.md`,
   `docs/decisions/0475-a-demo-booked-on-a-call.md` and `docs/decisions/0476-a-visit-moved-on-a-call.md` say, with Care's two tasks for whoever was told of a
   visit they do not have. The marks of a call are on the console: Dispatch, Visits, the Timeline, the call's drawer and Activity. Left of it: the assistant's
-  tools with their words, and with them what a chat and a call's review say of a visit booked or moved on it.
+  tools with their words, and what a call's review says of a visit booked or moved on it.
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
-- No test call has been rung for real. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
+- No test call has been rung for real. The one for the assistant's tools is ready, with a route of its own on staging (`src/routes/hooks/call-bookings.tests.ts`), which goes
+  once the tools are built. The first, on staging, shows whether the provider takes a version that is not live, and answers with our reference.
 - Revises answers of the 22 December 2026 ticket (`docs/planner/tickets/2026-12-22-ai-calls-in-flows.md`): the agents carry our knowledge and briefs, and a
   step's questions become its kind's fields.
 - The hair profile, address, money, notes and chats go to the calling provider, whose retention is "ask support" and which has no way to delete one call.

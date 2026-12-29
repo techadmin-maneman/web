@@ -11,7 +11,15 @@ import { SAID_RESULTS, SPOKE, type CallResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { CARE_AWAY, CARE_THERE } from "../../policy/words-to-us.ts";
 import { vendorFetch, VendorUnreachable, type VendorCall, type VendorFetchDependencies } from "../vendor-fetch.ts";
-import { callerAskedIn, callsHeardIn, callsToUsAt, HeardFields, heardFrom, isItsAddress } from "./bolna-heard.ts";
+import {
+  callerAskedIn,
+  callsHeardIn,
+  callsToUsAt,
+  HeardFields,
+  heardFrom,
+  isItsAddress,
+  ITS_NAME,
+} from "./bolna-heard.ts";
 import { isStopHeard } from "./bolna-held.ts";
 import { isSameId } from "./bolna-line.ts";
 import { CATEGORIES, keyIn, NAME_KEY, namesOf, RESULT_KEY, SPOKE_KEY, TO_US_KEYS } from "./bolna-questions.ts";
@@ -355,7 +363,7 @@ export function createBolnaCalling(
   const ring = ringerOf(ask, settings.fromNumber);
 
   return {
-    name: "bolna",
+    name: ITS_NAME,
     callers: CALLERS,
     kindsReady: async () => (await deps.agents()).map(({ kind }) => kind),
     hearsStop: async (kind) => {

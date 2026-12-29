@@ -101,9 +101,9 @@ test("the board's drawer says which calls booked and moved a visit, and leads to
   page,
 }) => {
   await openBoard(page, BOARD_MARKS);
-  // The first call is not on the Timeline yet: words alone.
+  // The first call is not on the Timeline yet: words alone. A link's says its row's name first, unseen.
   expect(await row(page, copy.rows.booked)).toBe("On a call, Mon 15 Sep, 2:35 pm");
-  expect(await row(page, copy.rows.moved)).toBe("On a call, Wed 17 Sep, 6:50 pm\nWas Sat 20 Sep, 11:00 am");
+  expect(await row(page, copy.rows.moved)).toBe("Moved ·\nOn a call, Wed 17 Sep, 6:50 pm\nWas Sat 20 Sep, 11:00 am");
   await expect(visitDrawer(page).getByRole("link", { name: copy.how })).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
   await visitDrawer(page).getByRole("link", { name: copy.how }).click();

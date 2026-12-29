@@ -133,7 +133,7 @@ describe("a fit guarantee claim", () => {
     const [claim] = await claims();
     expect((await close(claim?.id ?? "")).status).toBe(204);
     const { personalDataStatements } = await import("../../../src/domain/privacy/erasure-statements.ts");
-    await env.DB.batch(await personalDataStatements(env.DB, ROHIT, NOW.toISOString()));
+    await env.DB.batch(personalDataStatements(env.DB, ROHIT, NOW.toISOString()));
     expect(
       await env.DB.prepare("SELECT reason FROM task_closures WHERE task_group = 'fit_guarantee_claim'").first("reason"),
     ).toBeNull();
