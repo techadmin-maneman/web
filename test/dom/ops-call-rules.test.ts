@@ -249,6 +249,20 @@ describe("the rules for the calls made to us", () => {
       expect(page.textContent.includes(copy.notSet)).toBe(name === copy.names.care_number && back.value === "");
     });
 
+    it.each([
+      ["a number", "care_number", "98100 00084", OTHER],
+      ["words", "away_en", "Care will call you back.", "Care are out until nine."],
+    ] as const)("that puts back %s somebody else set first, once it was saved over", async (_, key, typed, theirs) => {
+      await open();
+      held = { ...held, rules: { ...held.rules, [key]: theirs } };
+      await give(copy.names[key], typed);
+      expect(document.body.textContent).toContain(copy.errors.superseded);
+      await give(copy.names[key], typed);
+      expect(held.rules[key]).not.toBe(theirs);
+      await undo();
+      expect(held.rules[key]).toBe(theirs);
+    });
+
     it("that leaves what somebody else has set since, and says so", async () => {
       await open();
       await give(copy.names.care_number, "98100 00084");

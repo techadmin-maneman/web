@@ -54,7 +54,8 @@ export function CallRules() {
     label: copy.names[key],
     mayChange: mayCall && mine,
     save: (typed: string) => setRule({ key, typed, was: rules[key] }, setLatest),
-    undo: (saved: string, was: string) => () => putBackRule({ key, saved, was }, setLatest),
+    // To what the row held as it was saved over: its box may have opened before somebody else set it.
+    undo: (saved: string) => () => putBackRule({ key, saved, was: rules[key] ?? "" }, setLatest),
   });
   const unset = NUMBERS.filter((key) => rules[key] === null);
   return (

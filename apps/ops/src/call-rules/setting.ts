@@ -41,7 +41,7 @@ export async function setRule({ key, typed, was }: Change, onRead: (rules: Rules
   return again.body.rules[key] === kept.value ? null : words;
 }
 
-/** Puts back what a rule's box opened with, only while the rule is still what was then saved. */
+/** Puts back what a rule was before it was saved, only while the rule is still what was then saved. */
 export const putBackRule = (
   { key, saved, was }: { readonly key: CallRuleKey; readonly saved: string; readonly was: string },
   onRead: (rules: Rules) => void,
