@@ -25,7 +25,8 @@ import {
 } from "../../policy/services.ts";
 import { isServiceLength } from "../../policy/visit-length.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, type AuditActor, opsEntry } from "../platform/audit.ts";
+import { auditIfChanged, dayPutBack, type PutBack, type TakenOff } from "../platform/put-back.ts";
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { priceByParts } from "../../policy/packages.ts";
 import { hairSystemPricesOn, type HairSystemPrice } from "../money/hair-system-prices.ts";
@@ -424,7 +425,7 @@ export async function retireService(
     readonly from: string;
     readonly today: string;
   },
-): Promise<Service | ServiceRefusal> {
+): Promise<(Service & { readonly undo?: TakenOff }) | ServiceRefusal> {
   const { kind, tier, from, today, actor, requestId, now } = input;
   const service = await serviceOf(db, kind, tier);
   if (service === null) return { refused: "not_found" };
@@ -448,25 +449,39 @@ export async function retireService(
     ).map((other) => ({ retiredDate: other.retired_date, pricedBy: other.priced === 1 })),
   );
   if (refusal !== null) return { refused: refusal };
+  const was = service.retired_date;
+  if (was === from) return service;
 
-  await db.batch([
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor,
-        action: "service.retire",
-        subject: subjectOf(kind, tier),
-        requestId,
-        detail: { from },
-      },
-      now,
-    ),
+  const entry = opsEntry({ actor, requestId, now }, "service.retire", subjectOf(kind, tier), { from, was });
+  const [changed] = await db.batch([
     db
-      .prepare("UPDATE services SET retired_date = ?3, updated_by = ?4, updated_at = ?5 WHERE kind = ?1 AND tier = ?2")
-      .bind(kind, tier, from, actor.id, now.toISOString()),
+      .prepare(
+        `UPDATE services SET retired_date = ?3, updated_by = ?4, updated_at = ?5
+          WHERE kind = ?1 AND tier = ?2 AND retired_date IS ?6`,
+      )
+      .bind(kind, tier, from, actor.id, now.toISOString(), was),
+    auditIfChanged(db, entry, now),
   ]);
-  return (await serviceOf(db, kind, tier)) ?? { refused: "not_found" };
+  // Another day was set since it was read: that one is what this takes.
+  if (changed?.meta.changes !== 1) return retireService(db, input);
+  const retired = await serviceOf(db, kind, tier);
+  return retired === null ? { refused: "not_found" } : { ...retired, undo: { from, was } };
+}
+
+/** Takes one retirement of a package back, to the day that stood before it. */
+export function undoPackageRetirement(
+  db: D1Database,
+  { tier, undo, ...written }: ServiceWrite & { readonly tier: string; readonly undo: TakenOff },
+): Promise<PutBack> {
+  const subject = subjectOf("first_fit", tier);
+  return dayPutBack(db, {
+    table: "services",
+    key: { kind: "first_fit", tier },
+    took: "service.retire",
+    undo,
+    entry: opsEntry(written, "service.restore", subject, { was: undo.from, to: undo.was }),
+    now: written.now,
+  });
 }
 
 /** Offers a retired service again, or takes back a retirement still to come. Its prices are as they were. */

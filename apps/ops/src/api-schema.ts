@@ -16216,6 +16216,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -34000,7 +34018,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sell a retired package again, or take back a retirement still to come */
+        /** Sell a retired package again, or take back a retirement still to come; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -34010,7 +34028,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every package as it now stands */
                 200: {
@@ -34075,7 +34097,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description service_exists: another service has one of its names, or another package its code (fields names which); in_use: something was sold under it, a client is on it or a hair system is in it, so it is retired instead */
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -34084,7 +34106,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "service_exists" | "in_use";
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -35294,7 +35316,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Offer a retired consumable again */
+        /** Offer a retired consumable again; with undo, as it stood before that retirement */
         post: {
             parameters: {
                 query?: never;
@@ -35304,7 +35326,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every consumable and each service's expected use */
                 200: {
@@ -35315,7 +35341,7 @@ export interface paths {
                         "application/json": components["schemas"]["Consumables"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: undo is not what a removal answers */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -35361,6 +35387,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -37792,7 +37836,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every supplier */
                 200: {
@@ -37803,7 +37851,7 @@ export interface paths {
                         "application/json": components["schemas"]["Suppliers"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: undo is not what a removal answers */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -37849,6 +37897,24 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -37884,7 +37950,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PutBack"];
+                };
+            };
             responses: {
                 /** @description Every supplier */
                 200: {
@@ -37895,7 +37965,7 @@ export interface paths {
                         "application/json": components["schemas"]["Suppliers"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: undo is not what a removal answers */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -37949,6 +38019,24 @@ export interface paths {
                         });
                     };
                 };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
             };
         };
         delete?: never;
@@ -37966,7 +38054,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What a supplier supplies of one stock code, set afresh */
+        /** What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo */
         post: {
             parameters: {
                 query?: never;
@@ -38019,6 +38107,42 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: with priced_for, the supplier or the stock code is gone */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_changeable: with undo, it has been changed since it was taken off */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken" | "not_changeable";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -48804,6 +48928,11 @@ export interface components {
                 max_days: number;
                 max_commission: number;
             };
+            undo?: components["schemas"]["TakenOff"];
+        };
+        TakenOff: {
+            from: string;
+            was: string | null;
         };
         ReferralChannelAdd: {
             name: string;
@@ -48823,6 +48952,7 @@ export interface components {
         };
         ReferralChannelPause: {
             paused: boolean;
+            undo?: components["schemas"]["TakenOff"] & unknown;
         };
         Flow: {
             id: string;
@@ -53593,6 +53723,7 @@ export interface components {
             max_description: number;
             max_amount: number;
             max_gst_percent: number;
+            undo?: components["schemas"]["TakenOff"];
         };
         Package: {
             /** @description The code its services and hair systems name it by; never changed. */
@@ -53677,6 +53808,9 @@ export interface components {
             /** Format: date */
             from: string;
         };
+        PutBack: {
+            undo?: components["schemas"]["TakenOff"];
+        };
         ClientName: {
             /** @description Letters, spaces, dots, apostrophes and hyphens, starting with a letter. */
             name: string;
@@ -53751,6 +53885,7 @@ export interface components {
             max_unit_cost: number;
             max_expected: number;
             max_reorder_level: number;
+            undo?: components["schemas"]["TakenOff"];
         };
         Consumable: {
             code: string;
@@ -54583,6 +54718,29 @@ export interface components {
             }[];
             /** @description The GST rates an item may carry, in percent. */
             gst_rates: number[];
+            undo?: components["schemas"]["TakenOff"];
+            undo_item?: components["schemas"]["SupplierItem"];
+        };
+        /** @description One taken off, to be sent back as it is. */
+        SupplierItem: {
+            consumable_code: string;
+            their_code: string | null;
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
+            unit_price: number | null;
+            /**
+             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
+             * @default 0
+             */
+            gst_percent: number;
+            pack_size: number;
+            minimum_order: number;
+            /** @description As the supplier promises; null until filled in. */
+            lead_time_days: number | null;
+            priced_for?: {
+                sku: string;
+                sku_size: number;
+                currency: string;
+            };
         };
         SupplierFields: {
             name: string;
@@ -54599,21 +54757,6 @@ export interface components {
             payment_terms_days: number;
             /** @description How long after a piece is fitted the supplier takes it back if it fails; nought for none. */
             warranty_days: number;
-        };
-        SupplierItem: {
-            consumable_code: string;
-            their_code: string | null;
-            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
-            unit_price: number | null;
-            /**
-             * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
-             * @default 0
-             */
-            gst_percent: number;
-            pack_size: number;
-            minimum_order: number;
-            /** @description As the supplier promises; null until filled in. */
-            lead_time_days: number | null;
         };
         SupplierItemsAdded: {
             /** @description Stock codes put on the list with their price and lead time left to fill in. */

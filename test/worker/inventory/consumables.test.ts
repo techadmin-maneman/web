@@ -13,10 +13,15 @@ import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 
 let ops: App;
 
-const POST = { "Content-Type": "application/json", Origin: "https://maneman.test" };
+const ORIGIN = { Origin: "https://maneman.test" };
 
 const post = (path: string, body?: unknown) =>
-  request(ops, path, { method: "POST", headers: POST, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  request(ops, path, {
+    method: "POST",
+    ...(body === undefined
+      ? { headers: ORIGIN }
+      : { headers: { ...ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
 
 interface Consumable {
   code: string;

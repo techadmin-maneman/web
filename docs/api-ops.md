@@ -21689,6 +21689,43 @@ Request body:
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/flows/{id}/draft
 
 Keep an edit as the flow's draft, which nothing is sent from; one that changes nothing leaves no draft
@@ -47201,7 +47238,15 @@ Request body:
 
 ### POST /api/packages/{code}/restore
 
-Sell a retired package again, or take back a retirement still to come
+Sell a retired package again, or take back a retirement still to come; with undo, as it stood before that retirement
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
 
 **200**: Every package as it now stands
 
@@ -47320,7 +47365,7 @@ Sell a retired package again, or take back a retirement still to come
 }
 ```
 
-**409**: service_exists: another service has one of its names, or another package its code (fields names which); in_use: something was sold under it, a client is on it or a hair system is in it, so it is retired instead
+**409**: not_changeable: with undo, it has been changed since it was taken off
 
 ```json
 {
@@ -47337,8 +47382,8 @@ Sell a retired package again, or take back a retirement still to come
             "code": {
               "type": "string",
               "enum": [
-                "service_exists",
-                "in_use"
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -49021,7 +49066,15 @@ Request body:
 
 ### POST /api/consumables/{code}/restore
 
-Offer a retired consumable again
+Offer a retired consumable again; with undo, as it stood before that retirement
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
 
 **200**: Every consumable and each service's expected use
 
@@ -49031,7 +49084,7 @@ Offer a retired consumable again
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: undo is not what a removal answers
 
 ```json
 {
@@ -49122,6 +49175,43 @@ Offer a retired consumable again
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -52259,6 +52349,14 @@ Request body:
 
 A supplier taken off new orders
 
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
+
 **200**: Every supplier
 
 ```json
@@ -52267,7 +52365,7 @@ A supplier taken off new orders
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: undo is not what a removal answers
 
 ```json
 {
@@ -52357,6 +52455,43 @@ A supplier taken off new orders
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -52379,6 +52514,14 @@ A supplier taken off new orders
 
 A retired supplier put back
 
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PutBack"
+}
+```
+
 **200**: Every supplier
 
 ```json
@@ -52387,7 +52530,7 @@ A retired supplier put back
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: undo is not what a removal answers
 
 ```json
 {
@@ -52495,9 +52638,46 @@ A retired supplier put back
 }
 ```
 
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/suppliers/{id}/items
 
-What a supplier supplies of one stock code, set afresh
+What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo
 
 Request body:
 
@@ -52569,6 +52749,79 @@ Request body:
               "type": "string",
               "enum": [
                 "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: with priced_for, the supplier or the stock code is gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: with undo, it has been changed since it was taken off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "taken",
+                "not_changeable"
               ]
             }
           },
@@ -82607,11 +82860,56 @@ Request body:
         "max_commission"
       ],
       "additionalProperties": false
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
     "channels",
     "limits"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TakenOff
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "was": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "from",
+    "was"
   ],
   "additionalProperties": false
 }
@@ -82725,6 +83023,16 @@ Request body:
   "properties": {
     "paused": {
       "type": "boolean"
+    },
+    "undo": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/TakenOff"
+        },
+        {
+          "description": "To take off that pause alone, with paused false."
+        }
+      ]
     }
   },
   "required": [
@@ -107004,6 +107312,9 @@ Request body:
     },
     "max_gst_percent": {
       "type": "integer"
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
@@ -107405,6 +107716,20 @@ Request body:
 }
 ```
 
+### PutBack
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
 ### ClientName
 
 ```json
@@ -107724,6 +108049,9 @@ Request body:
     },
     "max_reorder_level": {
       "type": "integer"
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
     }
   },
   "required": [
@@ -111743,6 +112071,12 @@ Request body:
         "type": "number"
       },
       "description": "The GST rates an item may carry, in percent."
+    },
+    "undo": {
+      "$ref": "#/components/schemas/TakenOff"
+    },
+    "undo_item": {
+      "$ref": "#/components/schemas/SupplierItem"
     }
   },
   "required": [
@@ -111751,6 +112085,96 @@ Request body:
     "gst_rates"
   ],
   "additionalProperties": false
+}
+```
+
+### SupplierItem
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumable_code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "their_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^\\p{Cc}]+$/u"
+    },
+    "unit_price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000000,
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
+    },
+    "gst_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
+    },
+    "pack_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "minimum_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "lead_time_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 365,
+      "description": "As the supplier promises; null until filled in."
+    },
+    "priced_for": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sku_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "sku",
+        "sku_size",
+        "currency"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "consumable_code",
+    "their_code",
+    "unit_price",
+    "pack_size",
+    "minimum_order",
+    "lead_time_days"
+  ],
+  "additionalProperties": false,
+  "description": "One taken off, to be sent back as it is."
 }
 ```
 
@@ -111830,72 +112254,6 @@ Request body:
     "contact_email",
     "payment_terms_days",
     "warranty_days"
-  ],
-  "additionalProperties": false
-}
-```
-
-### SupplierItem
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "consumable_code": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    },
-    "their_code": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "minLength": 1,
-      "maxLength": 40,
-      "pattern": "^[^\\p{Cc}]+$/u"
-    },
-    "unit_price": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 0,
-      "maximum": 100000000,
-      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
-    },
-    "gst_percent": {
-      "type": "number",
-      "default": 0,
-      "description": "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN."
-    },
-    "pack_size": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 10000
-    },
-    "minimum_order": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100000
-    },
-    "lead_time_days": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 0,
-      "maximum": 365,
-      "description": "As the supplier promises; null until filled in."
-    }
-  },
-  "required": [
-    "consumable_code",
-    "their_code",
-    "unit_price",
-    "pack_size",
-    "minimum_order",
-    "lead_time_days"
   ],
   "additionalProperties": false
 }

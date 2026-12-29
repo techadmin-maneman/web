@@ -31,7 +31,7 @@ export function opsEntry(
   action: AuditAction,
   subject: { readonly kind: string; readonly id: string },
   detail: AuditEntry["detail"] = {},
-): AuditEntry {
+): AuditEntry & Required<Pick<AuditEntry, "subject">> {
   return { surface: "ops", actor: written.actor, action, subject, requestId: written.requestId, detail };
 }
 

@@ -3,7 +3,8 @@
 // commission; the code opens the same invite page a client's does, naming the partner. A person comes through one
 // invite only, a client's or a partner's, whichever they used first.
 
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, type AuditActor, opsEntry } from "../platform/audit.ts";
+import { auditIfChanged, dayPutBack, type PutBack, type TakenOff } from "../platform/put-back.ts";
 import type { DiscountKind, DiscountTerms } from "../../policy/discount-codes.ts";
 import { inviteLapsed } from "../../policy/invites.ts";
 import { OWED } from "./partner-statements.ts";
@@ -281,30 +282,40 @@ export async function changeChannel(
   return "changed";
 }
 
-/** Pauses a partner, so nobody new comes through their code, or takes the pause off. */
+/**
+ * Pauses a partner, so nobody new comes through their code, or takes the pause off. The time a pause wrote is answered,
+ * for its Undo; null where it changed nothing.
+ */
 export async function pauseChannel(
   db: D1Database,
   change: Change & { readonly id: string; readonly paused: boolean },
-): Promise<"not_found" | "set"> {
+): Promise<"not_found" | TakenOff | null> {
   const at = change.now.toISOString();
-  const [updated] = await db.batch([
+  const action = change.paused ? "channel.pause" : "channel.resume";
+  const [updated, , stands] = await db.batch([
     db
-      .prepare("UPDATE referral_channels SET paused_at = ?2, changed_by = ?3, changed_at = ?4 WHERE id = ?1")
+      .prepare(
+        `UPDATE referral_channels SET paused_at = ?2, changed_by = ?3, changed_at = ?4
+          WHERE id = ?1 AND (?2 IS NULL) <> (paused_at IS NULL)`,
+      )
       .bind(change.id, change.paused ? at : null, change.actor.id, at),
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor: change.actor,
-        action: change.paused ? "channel.pause" : "channel.resume",
-        subject: { kind: "referral_channel", id: change.id },
-        requestId: change.requestId,
-      },
-      change.now,
-    ),
+    auditIfChanged(db, opsEntry(change, action, { kind: "referral_channel", id: change.id }), change.now),
+    db.prepare("SELECT 1 FROM referral_channels WHERE id = ?1").bind(change.id),
   ]);
-  return updated?.meta.changes === 1 ? "set" : "not_found";
+  if (stands?.results.length !== 1) return "not_found";
+  return change.paused && updated?.meta.changes === 1 ? { from: at, was: null } : null;
 }
+
+/** Takes one pause off, and no other set since. */
+export const undoPause = (db: D1Database, id: string, undo: TakenOff, change: Change): Promise<PutBack> =>
+  dayPutBack(db, {
+    table: "referral_channels",
+    key: { id },
+    took: "channel.pause",
+    undo,
+    entry: opsEntry(change, "channel.resume", { kind: "referral_channel", id }),
+    now: change.now,
+  });
 
 export interface Channel {
   readonly id: string;

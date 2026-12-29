@@ -9,8 +9,11 @@ import {
   allSuppliers,
   addSupplier,
   changeSupplier,
+  putBackSupplierItem,
   retireSupplier,
   setSupplierItem,
+  takeOffSupplierItem,
+  undoSupplierRetirement,
   addSupplierItems,
 } from "../../domain/purchasing/suppliers.ts";
 import { written } from "../../http/audit.ts";
@@ -19,6 +22,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { COUNTRY, CURRENCY, GSTIN, SUPPLIER_BOUNDS } from "../../policy/suppliers.ts";
+import { TakenOffSchema, UNDO_LATE, UNDO_WRONG, UndoBody } from "./taken-off.schemas.ts";
 
 const Words = (max: number) =>
   z
@@ -77,6 +81,14 @@ const ItemSchema = z
   })
   .strict();
 
+/** What taking one off answers as its `undo`: every figure it had, and what its price was agreed for. */
+const ItemTakenOffSchema = ItemSchema.extend({
+  priced_for: z
+    .object({ sku: z.string().max(100), sku_size: z.number().int().min(1), currency: z.string().max(3) })
+    .strict()
+    .optional(),
+}).openapi("SupplierItem");
+
 const AddItemsSchema = z
   .object({
     consumable_codes: z
@@ -134,6 +146,8 @@ const SuppliersSchema = z
       )
       .openapi({ description: "Every stock code, by name, for a supplier's items to name." }),
     gst_rates: z.array(z.number()).openapi({ description: "The GST rates an item may carry, in percent." }),
+    undo: TakenOffSchema.optional(),
+    undo_item: ItemTakenOffSchema.optional().openapi({ description: "One taken off, to be sent back as it is." }),
   })
   .strict()
   .openapi("Suppliers");
@@ -173,16 +187,29 @@ const retirementRoute = (which: "retire" | "restore") =>
     method: "post",
     path: `/api/suppliers/{id}/${which}`,
     summary: which === "retire" ? "A supplier taken off new orders" : "A retired supplier put back",
-    request: supplierPath,
-    responses: { 200: SUPPLIERS, 403: ADMIN, 404: errorResponse("not_found: no such supplier") },
+    request: { ...supplierPath, body: UndoBody },
+    responses: {
+      200: SUPPLIERS,
+      400: errorResponse(UNDO_WRONG),
+      403: ADMIN,
+      404: errorResponse("not_found: no such supplier"),
+      409: errorResponse(UNDO_LATE),
+    },
   });
 
 const itemRoute = opsRoute({
   method: "post",
   path: "/api/suppliers/{id}/items",
-  summary: "What a supplier supplies of one stock code, set afresh",
-  request: { ...supplierPath, body: { required: true, ...json(ItemSchema.openapi("SupplierItem")) } },
-  responses: { 200: SUPPLIERS, 400: REFUSED, 403: ADMIN },
+  summary:
+    "What a supplier supplies of one stock code, set afresh; with priced_for, one taken off put back by its Undo",
+  request: { ...supplierPath, body: { required: true, ...json(ItemTakenOffSchema) } },
+  responses: {
+    200: SUPPLIERS,
+    400: REFUSED,
+    403: ADMIN,
+    404: errorResponse("not_found: with priced_for, the supplier or the stock code is gone"),
+    409: errorResponse(UNDO_LATE),
+  },
 });
 
 const addItemsRoute = opsRoute({
@@ -265,9 +292,15 @@ export function registerOpsSuppliers(app: App): void {
 
   for (const which of ["retire", "restore"] as const) {
     app.openapi(retirementRoute(which), async (c) => {
-      const done = await retireSupplier(c.env.DB, c.req.valid("param").id, which === "retire", written(c));
-      if (!done) return refuse(c, "not_found");
-      return c.json(await suppliersAnswer(c), 200);
+      const { id } = c.req.valid("param");
+      const { undo } = c.req.valid("json");
+      if (undo !== undefined && which === "restore") {
+        const back = await undoSupplierRetirement(c.env.DB, id, undo, written(c));
+        return back === "restored" ? c.json(await suppliersAnswer(c), 200) : refuse(c, back);
+      }
+      const done = await retireSupplier(c.env.DB, id, which === "retire", written(c));
+      if (done === "not_found") return refuse(c, "not_found");
+      return c.json({ ...(await suppliersAnswer(c)), undo: done ?? undefined }, 200);
     });
   }
 
@@ -281,7 +314,13 @@ export function registerOpsSuppliers(app: App): void {
       minimumOrder: body.minimum_order,
       leadTimeDays: body.lead_time_days,
     };
-    const set = { supplierId: c.req.valid("param").id, code: body.consumable_code, item };
+    const { id: supplierId } = c.req.valid("param");
+    if (body.priced_for !== undefined) {
+      const back = { supplierId, item: { code: body.consumable_code, ...item }, for: body.priced_for };
+      const put = await putBackSupplierItem(c.env.DB, back, written(c));
+      return put === "restored" ? c.json(await suppliersAnswer(c), 200) : refuse(c, put);
+    }
+    const set = { supplierId, code: body.consumable_code, item };
     const done = await setSupplierItem(c.env.DB, set, written(c));
     if (!done.ok) return refuse(c, "invalid_request", done.fields);
     return c.json(await suppliersAnswer(c), 200);
@@ -296,8 +335,9 @@ export function registerOpsSuppliers(app: App): void {
 
   app.openapi(removeRoute, async (c) => {
     const { id, code } = c.req.valid("param");
-    const done = await setSupplierItem(c.env.DB, { supplierId: id, code, item: null }, written(c));
-    if (!done.ok) return refuse(c, "invalid_request", done.fields);
-    return c.json(await suppliersAnswer(c), 200);
+    const took = await takeOffSupplierItem(c.env.DB, { supplierId: id, code }, written(c));
+    const undo_item =
+      took === null ? undefined : { consumable_code: code, ...took.figures, priced_for: took.pricedFor };
+    return c.json({ ...(await suppliersAnswer(c)), undo_item }, 200);
   });
 }

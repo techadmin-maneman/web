@@ -133,8 +133,13 @@ export async function working(
       path,
       {
         method,
-        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        // As the console sends one: a call with no body names no type for it.
+        ...(body === undefined
+          ? { headers: { Origin: "https://maneman.test" } }
+          : {
+              headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }),
       },
       bindings,
     );
