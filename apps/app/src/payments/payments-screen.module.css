@@ -29,6 +29,13 @@
   padding: 0 var(--screen-gutter);
 }
 
+/* It takes the width the amount leaves it, and never sets it: the amount stays beside a long name. */
+.what {
+  display: block;
+  width: 0;
+  min-width: 100%;
+}
+
 .line {
   display: block;
 }

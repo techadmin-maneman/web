@@ -103,7 +103,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
   const advance = owed.purpose === "advance";
   return (
     <ListRow
-      title={advance ? home.owed.advanceFor(owed.product) : owed.product}
+      title={<span className={styles.what}>{advance ? home.owed.advanceFor(owed.product) : owed.product}</span>}
       wrap
       meta={
         <>
