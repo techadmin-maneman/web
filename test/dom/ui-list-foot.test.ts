@@ -1,11 +1,12 @@
 // The foot of a long list (packages/ui/TableTools.tsx's TableEnd): Show more brings the next rows and keeps the
 // keyboard, what is then shown is read out and never drawn, and a second read of the rows leaves the list as long as it
-// was. Every row is made up.
+// was. And its filters: how many match is read out once the typing settles, and Clear gives the keyboard to the search.
+// Every row is made up.
 
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TableEnd } from "../../packages/ui/TableTools.tsx";
+import { Narrowing, TableEnd } from "../../packages/ui/TableTools.tsx";
 import { useTableView, type Column } from "../../packages/ui/useTableView.ts";
 import { hiddenLook } from "../../packages/ui/VisuallyHidden.tsx";
 import { LIST_TOOLS, tables } from "../../packages/ui/words.ts";
@@ -100,5 +101,47 @@ describe("the pages of a list the API pages", () => {
     expect(button(LIST_TOOLS.pages.previous)?.disabled).toBe(true);
     button(LIST_TOOLS.pages.next)?.click();
     expect(next).toHaveBeenCalledTimes(1);
+  });
+});
+
+function Found() {
+  const view = useTableView(some(12), COLUMNS, { search: (row) => `Row ${String(row)}` });
+  return createElement(Narrowing<number>, { view, label: "Rows" });
+}
+
+describe("a list's filters", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("read out how many match half a second after the last key, and give the keyboard to the search at Clear", () => {
+    vi.useFakeTimers();
+    act(() => {
+      root.render(createElement(Found));
+    });
+    const search = page.querySelector<HTMLInputElement>("input[type=search]");
+    const type = (words: string) => {
+      act(() => {
+        if (search !== null) Reflect.set(HTMLInputElement.prototype, "value", words, search);
+        search?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    const wait = (time: number) => {
+      act(() => {
+        vi.advanceTimersByTime(time);
+      });
+    };
+    type("Row 1");
+    wait(400);
+    type("Row 11");
+    wait(400);
+    expect(line()?.textContent).toBe("");
+    wait(100);
+    expect(line()?.textContent).toBe(tables.count(1, 12));
+    act(() => {
+      button(tables.clear)?.click();
+    });
+    expect(document.activeElement).toBe(search);
+    expect(search?.value).toBe("");
   });
 });
