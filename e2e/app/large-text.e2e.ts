@@ -18,7 +18,7 @@ import {
 import { continueToPayment, OPEN_DAYS, WHEN_STEP } from "./picking.ts";
 import { holds, named, signedIn, SIZES } from "./text-sizes.ts";
 import { LOCAL_PRICES } from "../prices.ts";
-import { booking, change, errors, home, login, states, titles } from "../../apps/app/src/content.ts";
+import { booking, change, errors, home, login, payments, states, titles } from "../../apps/app/src/content.ts";
 
 const PAGES = [
   "/",
@@ -58,6 +58,24 @@ const ISSUE = {
       text: "Thank you. Your technician will look at the edge first thing on your next visit.",
     },
   ],
+} as const;
+
+/** A refund the bank turned down: the longest state a payment's row says. */
+const DELAYED = {
+  kind: "refund",
+  id: "6f0f8a52-2f53-4c39-9d43-3b1f5f0b6d22",
+  payment_id: "6f0f8a52-2f53-4c39-9d43-3b1f5f0b6d23",
+  date: "2026-12-25",
+  amount: 100000,
+  amount_ex_gst: 100000,
+  gst_percent: 0,
+  visit: null,
+  booking: null,
+  custom_order: false,
+  status: "failed",
+  made_again: false,
+  destination: "upi",
+  speed: "normal",
 } as const;
 
 /** The booking sheet at its review, Checkout faked as `paid` or refused, nothing real loaded. */
@@ -296,3 +314,13 @@ for (const size of SIZES) {
     await holds(page, size, "refunded");
   });
 }
+
+test("a refund delayed wraps in its badge at 320 px, text at 130%", async ({ page }) => {
+  await signedIn(page);
+  await page.route("**/api/payments", (route) =>
+    route.fulfill({ json: { owed: [], credits: [], entries: [DELAYED] } }),
+  );
+  await page.goto("/profile/payments");
+  await expect(page.getByText(payments.status.failed)).toBeVisible();
+  await holds(page, { width: 320, zoom: 1.3 }, "a refund delayed");
+});
