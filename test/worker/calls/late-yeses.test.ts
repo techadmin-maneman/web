@@ -86,6 +86,13 @@ describe("a yes answered too late to know", () => {
 });
 
 describe("keeping it", () => {
+  beforeEach(async () => {
+    await run(
+      "INSERT INTO calls_to_us (id, provider, provider_call_id, heard_at) VALUES ('c', 'bolna', 'theirs', ?1)",
+      NOW.toISOString(),
+    );
+  });
+
   const YES = { callId: "c", what: "demo", startsAt: FRIDAY_AT, askedAt: at(2).toISOString() } as const;
   /** The database, whose first writes of a yes refuse, or never answer though they land. */
   const failing = (times: number, how: "refuses" | "hangs") => {
@@ -148,6 +155,12 @@ describe("keeping it", () => {
       },
     );
     expect(await rows()).toMatchObject([{ starts_at: FRIDAY_AT, visit_id: "v", was_start: SATURDAY_AT }]);
+  });
+
+  it("keeps none of a call that is not ours, or was erased as it was said", async () => {
+    await run("DELETE FROM calls_to_us");
+    expect(await keeps(env.DB)).toEqual([]);
+    expect(await rows()).toEqual([]);
   });
 
   it("brings back none taken out while the work went on", async () => {
