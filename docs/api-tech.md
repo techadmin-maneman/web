@@ -7284,7 +7284,16 @@ Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/TechnicianSafeSaid"
+  "anyOf": [
+    {
+      "$ref": "#/components/schemas/TechnicianSafeSaid"
+    },
+    {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  ]
 }
 ```
 

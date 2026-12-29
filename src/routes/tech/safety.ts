@@ -9,7 +9,6 @@ import {
   pageDue,
   raiseSos,
   sayingSafe,
-  type SaidOf,
   sosOf,
   technicianNameOf,
   updateSosPosition,
@@ -134,6 +133,17 @@ const sosPositionRoute = techRoute({
   },
 });
 
+const SafeSaidSchema = z
+  .object({
+    sent_at: z.iso.datetime().openapi({ description: "When the SOS it is said of was raised." }),
+    holds: z
+      .array(z.string().regex(HOLD))
+      .max(100)
+      .openapi({ description: "The key of each hold said by then, the oldest first." }),
+  })
+  .strict()
+  .openapi("TechnicianSafeSaid");
+
 const safeRoute = techRoute({
   method: "post",
   path: "/api/tech/sos/{id}/safe",
@@ -141,19 +151,9 @@ const safeRoute = techRoute({
   request: {
     params: z.object({ id: z.uuid() }),
     body: {
-      required: false,
-      ...json(
-        z
-          .object({
-            sent_at: z.iso.datetime().openapi({ description: "When the SOS it is said of was raised." }),
-            holds: z
-              .array(z.string().regex(HOLD))
-              .max(100)
-              .openapi({ description: "The key of each hold said by then, the oldest first." }),
-          })
-          .strict()
-          .openapi("TechnicianSafeSaid"),
-      ),
+      required: true,
+      // An app from before holds had keys sends no body, which is read as an empty one.
+      ...json(z.union([SafeSaidSchema, z.object({}).strict()])),
     },
   },
   responses: {
@@ -221,8 +221,7 @@ export function registerTechSafety(app: App): void {
   app.openapi(safeRoute, async (c) => {
     const id = c.req.valid("param").id;
     const technicianId = technicianOf(c).technicianId;
-    const body: Partial<SaidOf> = c.req.valid("json");
-    const of = body.sent_at === undefined ? null : { sent_at: body.sent_at, holds: body.holds ?? [] };
+    const of = SafeSaidSchema.safeParse(c.req.valid("json")).data ?? null;
     const said = await sayingSafe(c.env.DB, { id, technicianId, of, now: c.var.deps.now() });
     if (said === "not_found") return refuse(c, "not_found");
     // Ops are told once, and again only some minutes on; the SOS's page is closed, so one raised again is told again.

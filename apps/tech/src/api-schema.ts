@@ -5216,9 +5216,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": components["schemas"]["TechnicianSafeSaid"];
+                    "application/json": components["schemas"]["TechnicianSafeSaid"] | Record<string, never>;
                 };
             };
             responses: {
