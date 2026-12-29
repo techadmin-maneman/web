@@ -16,12 +16,18 @@
   .row {
     --ring: var(--focus-reach);
 
-    margin: calc(-1 * var(--ring)) calc(-1 * var(--ring)) calc(-1 * (var(--ring) + var(--hairline)));
-    padding-block: var(--ring);
+    margin: 0 calc(-1 * var(--ring)) calc(-1 * var(--hairline));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--sp-24);
     scrollbar-width: none;
+  }
+
+  /* Over and under the tabs only while a ring is there: a row that fades lies over what stands above it, and would take
+     the presses meant for that. */
+  .row:has(:focus-visible) {
+    margin-block: calc(-1 * var(--ring)) calc(-1 * (var(--ring) + var(--hairline)));
+    padding-block: var(--ring);
   }
 
   /* An edge with more past it fades (./useTabRow.ts). */
