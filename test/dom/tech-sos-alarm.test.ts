@@ -12,8 +12,11 @@ import { type HeldOn, nowOnVisits, putAway, raiseSos, readSos, signedOutSos } fr
 import { keptUnsentSos } from "../../apps/tech/src/store/unsent-sos.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan, wordsInSight } from "./dialogs.ts";
+import { FakeSos } from "./fake-sos.ts";
 
-const RAVI = "7e000000-0000-4000-8000-000000000001";
+/** One of their own for each test: the app remembers what it knew of the last. */
+let RAVI = "";
+let technicians = 0;
 const ID = "5e000000-0000-4000-8000-000000000001";
 const RAISED = "2026-11-12T10:42:00.000Z";
 const VISIT = "a1000000-0000-4000-8000-000000000001";
@@ -32,14 +35,12 @@ const known = {
   },
 };
 
-type Sos = { id: string; sent_at: string; safe: boolean };
-
 let page: HTMLDivElement;
 let root: Root;
-/** What the API holds: one open SOS, as it keeps them (src/domain/field/safety.ts). */
-let api: Sos | null;
+let api: FakeSos;
 /** The requests on their way, in the order they left. */
 let going: PromiseWithResolvers<Response>[];
+let sent: RequestInit[];
 let paths: string[];
 /** What each SOS carried. */
 let bodies: unknown[];
@@ -54,21 +55,18 @@ const pass = (ms: number) =>
     await vi.advanceTimersByTimeAsync(ms);
   });
 
-/** One reaches the API: the first opens it, one after "I'm safe" opens it again, any other joins it. */
-function reachesApi(): Sos {
-  if (api === null || api.safe) api = { id: ID, sent_at: new Date().toISOString(), safe: false };
-  return api;
-}
-
 beforeEach(async () => {
+  technicians += 1;
+  RAVI = `7e000000-0000-4000-8000-${String(technicians).padStart(12, "0")}`;
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const { jsdom } = globalThis as unknown as { jsdom?: { window: Window } };
   if (jsdom !== undefined) vi.stubGlobal("localStorage", jsdom.window.localStorage);
   localStorage.clear();
   vi.useFakeTimers({ now: new Date(RAISED) });
   openDialogsAsJsdomCan();
-  api = null;
+  api = new FakeSos(() => ID);
   going = [];
+  sent = [];
   paths = [];
   bodies = [];
   unanswered = false;
@@ -82,10 +80,10 @@ beforeEach(async () => {
       const path = new URL(url, "https://tech.test").pathname;
       if (init?.method !== "POST" && unanswered) return Promise.reject(new TypeError("Failed to fetch"));
       if (init?.method !== "POST")
-        return path === "/api/tech/sos" ? Promise.resolve(Response.json({ sos: api })) : Promise.resolve(notTheApi());
+        return path === "/api/tech/sos" ? Promise.resolve(api.asked(url)) : Promise.resolve(notTheApi());
       paths.push(path);
       if (path.endsWith("/safe")) {
-        if (api !== null) api = { ...api, safe: true };
+        api.safe(init);
         return safeAnswer();
       }
       if (path !== "/api/tech/sos") return Promise.resolve(notTheApi());
@@ -95,6 +93,7 @@ beforeEach(async () => {
         request.reject(new DOMException("Aborted", "AbortError"));
       });
       going.push(request);
+      sent.push(init);
       return request.promise;
     }),
   );
@@ -166,7 +165,7 @@ async function holdInTheSheet(): Promise<void> {
 type End = "answered" | "fails";
 const ends: Record<End, (number: number) => void> = {
   answered: (number) => {
-    going[number]?.resolve(Response.json(reachesApi(), { status: 201 }));
+    going[number]?.resolve(api.raised(sent[number]));
   },
   fails: (number) => going[number]?.reject(new TypeError("Failed to fetch")),
 };
@@ -235,7 +234,7 @@ describe.each([2, 3])("%i raised for one need of help", (count) => {
     await raise(count);
     // The others had reached the API before they said so.
     if (first !== undefined) ends[first[1]](first[0]);
-    const held = api;
+    const answers = new Map(steps.map(([number]) => [number, api.raised(sent[number])]));
     await saySafe();
     const quiet = () => {
       expect(said()).toContain(safety.safeSaid);
@@ -246,7 +245,7 @@ describe.each([2, 3])("%i raised for one need of help", (count) => {
     vibrate.mockClear();
     for (const [number, end] of steps) {
       if (end === "fails") ends.fails(number);
-      else going[number]?.resolve(Response.json(held, { status: 201 }));
+      else going[number]?.resolve(answers.get(number) ?? notTheApi());
       await pass(100);
       quiet();
     }
@@ -265,17 +264,18 @@ it("one still waiting for its place as they say they are safe never leaves: ops 
   await saySafe();
   await pass(20_000);
   expect(paths.filter((path) => path === "/api/tech/sos")).toHaveLength(1);
-  expect(api?.safe).toBe(true);
+  expect(api.open?.safe).toBe(true);
   expect(said()).toContain(safety.safeSaid);
 });
 
-it("says ops have one open, where one reached them only after they were told", async () => {
+it("says ops know they are safe, and is so, where one reaches them only after they were told: they named it", async () => {
   await raise(2);
   ends.answered(0);
   await saySafe();
   ends.answered(1);
   await pass(100);
-  expect(said()).toContain(safety.sentBody);
+  expect(api.open?.safe).toBe(true);
+  expect(said()).toContain(safety.safeSaid);
 });
 
 it("held again after they said so is another alarm, and its failure is said", async () => {
@@ -288,7 +288,7 @@ it("held again after they said so is another alarm, and its failure is said", as
   ends.fails(1);
   await pass(100);
   expect(said()).not.toContain(safety.failed);
-  api = null;
+  api.handled();
   ends.fails(2);
   await pass(100);
   expect(inSight()).toContain(safety.failed);
@@ -477,12 +477,12 @@ describe('"I’m safe" and its answer', () => {
     expect(said()).toContain(safety.sentBody);
     answer.resolve(new Response(null, { status: 204 }));
     await pass(100);
-    expect(api?.safe).toBe(false);
+    expect(api.open?.safe).toBe(false);
     expect(said()).toContain(safety.sentBody);
     expect(said()).not.toContain(safety.safeSaid);
   });
 
-  it("come after a second SOS that called ops again, says ops have it open", async () => {
+  it("come after a second SOS it named reached them, says ops know", async () => {
     await raise(2);
     ends.answered(0);
     const answer = Promise.withResolvers<Response>();
@@ -493,7 +493,7 @@ describe('"I’m safe" and its answer', () => {
     await pass(100);
     answer.resolve(new Response(null, { status: 204 }));
     await pass(100);
-    expect(said()).toContain(safety.sentBody);
-    expect(said()).not.toContain(safety.safeSaid);
+    expect(said()).toContain(safety.safeSaid);
+    expect(said()).not.toContain(safety.sentBody);
   });
 });

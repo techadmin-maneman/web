@@ -28,7 +28,9 @@ import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
 import {
   type HeldOn,
+  askAgain,
   backInFront,
+  isUnknown,
   onNewScreen,
   putAway,
   raiseSos,
@@ -318,6 +320,22 @@ function useSlow({ sos, sending, sheets }: ReturnType<typeof useSos>): boolean {
   return waits && slow === "now";
 }
 
+/** How long after an answer that did not come, or said nothing new, ops are asked again. */
+const AGAIN_MS = 5_000;
+
+/** Asks again what is said and not known, for as long as it is and the app is in front. */
+function useAskAgain(isAsked: boolean): void {
+  useEffect(() => {
+    if (!isAsked) return undefined;
+    const again = setInterval(() => {
+      if (document.visibilityState === "visible") void askAgain();
+    }, AGAIN_MS);
+    return () => {
+      clearInterval(again);
+    };
+  }, [isAsked]);
+}
+
 /**
  * An SOS that went with no sheet open, did not go, or is slow to, said over whatever screen or panel is showing, and
  * after the app was closed: the same sheet, opened by the app's frame, until the technician closes it. What stands
@@ -327,6 +345,7 @@ export function UnsentSos({ technician }: { readonly technician: string | null }
   const account = useSos();
   const { sos, untold, jobId, by, sheets } = account;
   const slow = useSlow(account);
+  useAskAgain(technician !== null && isUnknown(account));
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (technician === null) {

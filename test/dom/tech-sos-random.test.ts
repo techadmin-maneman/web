@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { safety } from "../../apps/tech/src/content.ts";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan, wordsInSight } from "./dialogs.ts";
+import { FakeSos } from "./fake-sos.ts";
 
 const SEEDS = [...Array(300).keys()];
 const STEPS = 14;
@@ -50,12 +51,6 @@ const BEGINS: readonly (readonly Begin[])[] = [
   [["good", 0], ["look", 2_000], ["late", 0], ["raise", 0], ["shut", 2_000], ["online", 100], "front", ...LONG],
   [["bad", 0], ["raise", 0], ["good", 0], ["late", 0], ["reopen", 100], ["share", 2_000], "look", ...LONG],
 ];
-
-interface Sos {
-  readonly id: string;
-  readonly sent_at: string;
-  readonly safe: boolean;
-}
 
 /** The app's modules, read afresh as the app is opened. */
 async function opened() {
@@ -120,7 +115,13 @@ async function run(seed: number): Promise<void> {
   localStorage.clear();
   vi.setSystemTime(START);
   /** What the API holds, by technician. */
-  const held = new Map<string, Sos>();
+  const held = new Map<string, FakeSos>();
+  const heldOf = (id: string): FakeSos => {
+    const api = held.get(id) ?? new FakeSos(() => uuid("5e000000", (raisedEver += 1)));
+    held.set(id, api);
+    return api;
+  };
+  let raisedEver = 0;
   const done: string[] = [];
   const wrong: string[] = [];
   /** Which opening of the app this is: the answers to one gone are never heard. */
@@ -140,7 +141,7 @@ async function run(seed: number): Promise<void> {
   let went: number | null = null;
   // One they said they are safe after, from earlier in the day.
   if (begins.flat().includes("reopen") || chance(0.3))
-    held.set(person.id, { id: uuid("5e000000", 9), sent_at: "2026-11-12T08:00:00.000Z", safe: true });
+    heldOf(person.id).has({ sent_at: "2026-11-12T08:00:00.000Z", safe: true });
 
   Reflect.set(navigator, "geolocation", {
     getCurrentPosition: (found: PositionCallback, failed: () => void) => {
@@ -153,28 +154,23 @@ async function run(seed: number): Promise<void> {
     },
   });
 
-  const reach = (path: string, body: string, by: Person): Response => {
-    const now = held.get(by.id);
+  const reach = (url: string, init: RequestInit | undefined, by: Person): Response => {
+    const path = new URL(url, "https://tech.test").pathname;
+    const body = (init?.body ?? "") as string;
+    const api = heldOf(by.id);
     if (path === "/api/tech/sos" && body !== "") {
       const { job_id, position } = JSON.parse(body) as { job_id: string | null; position: { lat: number } | null };
       if (job_id !== null && job_id !== by.visit) wrong.push("another's visit");
       if (position !== null && position.lat !== by.lat) wrong.push("another's place");
-      const sos =
-        now === undefined || now.safe
-          ? { id: now?.id ?? uuid("5e000000", 1), sent_at: new Date().toISOString(), safe: false }
-          : now;
-      held.set(by.id, sos);
+      const answer = api.raised(init);
       if (unknown === by.id) {
         unknown = null;
         went = Date.now();
       }
-      return Response.json(sos, { status: 201 });
+      return answer;
     }
-    if (path.endsWith("/safe")) {
-      if (now !== undefined) held.set(by.id, { ...now, safe: true });
-      return new Response(null, { status: 204 });
-    }
-    return path === "/api/tech/sos" ? Response.json({ sos: now ?? null }) : notTheApi();
+    if (path.endsWith("/safe")) return api.safe(init);
+    return path === "/api/tech/sos" ? api.asked(url) : notTheApi();
   };
   /** What left the phone and has not reached ops: it does, though the app is closed. */
   const left = new Map<() => void, number>();
@@ -188,7 +184,6 @@ async function run(seed: number): Promise<void> {
   vi.stubGlobal(
     "fetch",
     contractChecked("tech", (url: string, init?: RequestInit) => {
-      const path = new URL(url, "https://tech.test").pathname;
       const by = person;
       const mine = opening;
       const last = late;
@@ -201,7 +196,7 @@ async function run(seed: number): Promise<void> {
           reject(new DOMException("Aborted", "AbortError"));
         });
         arrives(Date.now() + there, () => {
-          const answer = reached ? reach(path, init?.method === "POST" ? ((init.body ?? "") as string) : "", by) : null;
+          const answer = reached ? reach(url, init, by) : null;
           setTimeout(() => {
             if (mine !== opening) return;
             if (answer === null || lost) reject(new TypeError("Failed to fetch"));
@@ -249,7 +244,7 @@ async function run(seed: number): Promise<void> {
       const button = sheet()?.querySelector("button[aria-describedby]");
       if (button === null || button === undefined) return;
       const byItself = button.closest('[data-look="light"]') !== null;
-      if (held.get(person.id)?.safe !== false) unknown = person.id;
+      if (heldOf(person.id).open?.safe !== false) unknown = person.id;
       act(() => {
         void app.raiseSos(byItself ? { on: "alarm", jobId: null } : { on: "visit", jobId: person.visit });
       });
@@ -282,7 +277,7 @@ async function run(seed: number): Promise<void> {
       void app.api.position(visit, { lat, lng: 77, accuracy_m: 12, at: new Date().toISOString() });
     },
     handled: () => {
-      held.delete(person.id);
+      heldOf(person.id).handled();
       went = null;
     },
     look: () => {
