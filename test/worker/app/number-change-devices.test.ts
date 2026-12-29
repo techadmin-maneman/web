@@ -97,6 +97,18 @@ const confirm = async (change: string) =>
   (await send(ops, "POST", `/api/number-changes/${change}/decision`, { body: { decision: "confirm", reason: null } }))
     .status;
 
+/** What the route decides one with. */
+const deciding = (change: string, decision: "confirm" | "reject") => ({
+  ...{ id: change, decision, staff: "ops@example.test", reason: "Not them", now: NOW, alongside: () => [] },
+  audit: {
+    surface: "ops" as const,
+    actor: { kind: "staff" as const, id: "ops@example.test" },
+    action: "number_change.decide" as const,
+    requestId: null,
+    subject: { kind: "number_change" as const, id: change },
+  },
+});
+
 describe("a change of number, on two devices", () => {
   let client: Device;
   let oldPhone: Device;
@@ -169,18 +181,7 @@ describe("a change of number, on two devices", () => {
         return env.DB.batch(statements);
       },
     } as unknown as D1Database;
-    const decided = await decideNumberChange(meanwhile, {
-      ...{ id: change, decision, staff: "ops@example.test", reason: "Not them", now: NOW, alongside: () => [] },
-      audit: {
-        ...{
-          surface: "ops",
-          actor: { kind: "staff", id: "ops@example.test" },
-          action: "number_change.decide",
-          requestId: null,
-        },
-        subject: { kind: "number_change", id: change },
-      },
-    });
+    const decided = await decideNumberChange(meanwhile, deciding(change, decision));
     expect(decided).toBe("not_waiting");
     expect(await env.DB.prepare("SELECT state, session_id, decided_by FROM number_change_requests").first()).toEqual({
       ...{ state: "withdrawn", session_id: null, decided_by: null },
@@ -191,6 +192,31 @@ describe("a change of number, on two devices", () => {
     expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'number_change.decide'").first()).toBeNull();
     expect(await client.isSignedIn()).toBe(true);
   });
+
+  it.each(["confirm", "reject"] as const)(
+    "whose client is erased as ops %s it, leaves whoever else holds the number as they were",
+    async (decision) => {
+      const change = await oldPhone.ask();
+      await oldPhone.prove(change);
+      const next = await env.DB.prepare("SELECT new_mobile_e164 FROM number_change_requests").first("new_mobile_e164");
+      // A lead with that number, who would give it up to the client.
+      await env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('lead', ?2, ?1, 'Dev Rao')")
+        .bind(next, NOW.toISOString())
+        .run();
+      const meanwhile = {
+        prepare: (sql: string) => env.DB.prepare(sql),
+        batch: async (statements: D1PreparedStatement[]) => {
+          await env.DB.prepare("DELETE FROM otp_challenges").run();
+          await env.DB.prepare("DELETE FROM number_change_requests").run();
+          return env.DB.batch(statements);
+        },
+      } as unknown as D1Database;
+      expect(await decideNumberChange(meanwhile, deciding(change, decision))).toBe("not_waiting");
+      expect(await env.DB.prepare("SELECT mobile_e164 FROM people WHERE id = 'lead'").first("mobile_e164")).toBe(next);
+      expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'number_change.decide'").first()).toBeNull();
+      expect(await env.DB.prepare("SELECT 1 FROM number_change_requests").first()).toBeNull();
+    },
+  );
 
   it("asked before the device was kept, is withdrawn for good", async () => {
     const change = await client.ask();

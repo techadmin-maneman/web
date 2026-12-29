@@ -362,7 +362,7 @@ type Decision = "confirm" | "reject";
  * referral fraud rules compare (src/domain/referrals/referral-grants.ts). It signs out
  * every session of theirs but the one that asked, so a phone that went with the
  * old number is signed in no longer. Only a change waiting for ops can be
- * decided: one withdrawn or replaced as they decide leaves nothing of the decision written. The caller sends a confirmed number on to the client's Books
+ * decided: one withdrawn, replaced or erased as they decide leaves nothing of the decision written. The caller sends a confirmed number on to the client's Books
  * customer and the CRM lead.
  *
  * A second number of another client's (docs/decisions/0397-merging-two-clients.md) is in use as their own is.
@@ -392,16 +392,13 @@ export async function decideNumberChange(
   const at = options.now.toISOString();
   const decide = db
     .prepare(
-      // One no longer waiting is left with no state, which fails the batch whole.
-      `UPDATE number_change_requests SET state = CASE WHEN state = 'awaiting_ops' THEN ?2 END, decided_at = ?3,
-         decided_by = ?4, reason = ?5
-       WHERE id = ?1`,
+      "UPDATE number_change_requests SET state = ?2, decided_at = ?3, decided_by = ?4, reason = ?5 WHERE id = ?1",
     )
     .bind(change.id, options.decision === "confirm" ? "confirmed" : "rejected", at, options.staff, options.reason);
   // The decision's audit entry goes in the same batch as the decision (src/domain/platform/audit.ts).
   const audit = auditStatement(db, options.audit, options.now);
   const decided = { personId: change.personId };
-  if (options.decision === "reject") return (await notWritten(db, [decide, audit])) ?? decided;
+  if (options.decision === "reject") return (await notWritten(db, change, [decide, audit])) ?? decided;
 
   const holder = await db
     .prepare(
@@ -416,7 +413,7 @@ export async function decideNumberChange(
   const released = holder === null ? [] : releaseNumber(db, holder, options);
   const decision = holder === null ? audit : auditStatement(db, releasedIn(options.audit, holder.id), options.now);
   return (
-    (await notWritten(db, [
+    (await notWritten(db, change, [
       ...released,
       decide,
       // Read before the next statements move the person off the one, and make the other second no more.
@@ -447,10 +444,20 @@ export async function decideNumberChange(
 /** The decision written whole, or why none of it was: withdrawn, or its number taken, since either was read. */
 async function notWritten(
   db: D1Database,
+  change: NumberChange,
   statements: D1PreparedStatement[],
 ): Promise<"not_waiting" | "number_in_use" | null> {
+  // Of a change no longer waiting, its row gone with an erasure included, this writes one with no state, which the table
+  // refuses, and the batch fails whole.
+  const stillWaiting = db
+    .prepare(
+      `INSERT INTO number_change_requests (id, person_id, created_at, new_mobile_e164, state)
+       SELECT ?1, ?2, ?3, ?4, NULL
+       WHERE NOT EXISTS (SELECT 1 FROM number_change_requests WHERE id = ?1 AND state = 'awaiting_ops')`,
+    )
+    .bind(change.id, change.personId, change.createdAt, change.newMobileE164);
   try {
-    await db.batch(statements);
+    await db.batch([stillWaiting, ...statements]);
     return null;
   } catch (error) {
     if (failedNotNullOn(error, "number_change_requests.state")) return "not_waiting";

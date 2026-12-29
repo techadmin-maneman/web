@@ -219,7 +219,8 @@ export function registerOpsProfile(app: App): void {
     }
     if (!(await withinRouteReach(c, "number_change", id))) return refuse(c, "not_found");
     const now = c.var.deps.now();
-    const outcome = await decidingTasks(c, { record: "number_change", id }, () =>
+    const isDecided = (done: Awaited<ReturnType<typeof decideNumberChange>>) => typeof done !== "string";
+    const outcome = await decidingTasks(c, { record: "number_change", id, isDecided }, () =>
       decideNumberChange(c.env.DB, {
         id,
         decision,
