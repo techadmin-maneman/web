@@ -49,6 +49,7 @@
 
   /* A tab as short as Kit still gives a 24 px target. */
   .tab {
+    composes: held from "./pressed.module.css";
     position: relative;
     display: flex;
     flex: none;

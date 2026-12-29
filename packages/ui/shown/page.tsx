@@ -209,7 +209,7 @@ export const page: readonly Sample[] = [
   ]),
   ...shown("Tabs", [
     [STATES.chosen, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames)],
-    ...focused(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
+    ...touched(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
     [STATES.long, () => linkTabs(PEOPLE.many[2], [LONG_NAME, ...PEOPLE.many])],
   ]),
   ...shown("TabCount", [
@@ -217,8 +217,9 @@ export const page: readonly Sample[] = [
     [STATES.waiting, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames, [null, null])],
   ]),
   ...shown("TabList", [[STATES.chosen, () => tabs]]),
+  ...shown("TabPanel", [[STATES.chosen, () => tabs]]),
   ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
-  ...shown("TabBarItem", [...focused(() => tabBar)]),
+  ...shown("TabBarItem", [[STATES.rest, () => tabBar], pressed(() => tabBar), reached(() => tabBar)]),
   ...shown("ActionBar", [
     [
       STATES.rest,

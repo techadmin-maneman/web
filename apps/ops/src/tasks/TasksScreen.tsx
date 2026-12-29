@@ -396,10 +396,11 @@ function Counted({
   readonly count: number | null;
 }) {
   return (
-    <>
+    // One run of words: a tab lays its parts side by side, which would drop the space before the count.
+    <span>
       {words(count)}
       <span className={styles.countRoom}>{needsAHand.views.room(count)}</span>
-    </>
+    </span>
   );
 }
 

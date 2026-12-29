@@ -29,6 +29,7 @@
 
   /* Its words grow with a reader's text as far as its share of the bar holds the longest name whole. */
   .tab {
+    composes: held from "./pressed.module.css";
     display: flex;
     flex-direction: column;
     align-items: center;

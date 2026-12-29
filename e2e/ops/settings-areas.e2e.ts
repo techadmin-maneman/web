@@ -414,7 +414,7 @@ test.describe("the service area", () => {
     };
     const area = changedBy(before, after, json({ changed: 1, served: 3, alerted: 3 }));
     await open(page, "/settings/areas", { "GET /api/service-area": area.read, "POST /api/service-area": area.write });
-    await page.getByRole("button", { name: /^Mumbai · / }).click();
+    await page.getByRole("tab", { name: /^Mumbai · / }).click();
     await change(page, "400050", { served: true });
 
     const check = page.getByRole("dialog", { name: "Mark 400050 live" });

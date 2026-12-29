@@ -52,7 +52,7 @@ test("lists the snoozed tasks with when each comes back and who snoozed it, and 
   await expect(panel(page)).toContainText(copy.none);
   await expect(panel(page).getByRole("heading")).toBeFocused();
   await expect(tab(page, 0)).toBeVisible();
-  await page.getByRole("button", { name: new RegExp(`^${opsCopy.tasks.title} ·`) }).click();
+  await page.getByRole("tab", { name: new RegExp(`^${opsCopy.tasks.title} ·`) }).click();
   await expect(row(page, WHO)).toBeVisible();
 });
 
