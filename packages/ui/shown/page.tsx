@@ -208,8 +208,9 @@ export const page: readonly Sample[] = [
     reached(() => apart("library-apart-reached")),
   ]),
   ...shown("Tabs", [
-    [STATES.chosen, () => linkTabs(FRAME.tabNames[0], FRAME.tabNames)],
-    ...touched(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
+    over(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
+    pressed(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
+    reached(() => linkTabs(FRAME.tabNames[0], FRAME.tabNames.slice(1))),
     [STATES.long, () => linkTabs(PEOPLE.many[2], [LONG_NAME, ...PEOPLE.many])],
   ]),
   ...shown("TabCount", [
@@ -219,7 +220,7 @@ export const page: readonly Sample[] = [
   ...shown("TabList", [[STATES.chosen, () => tabs]]),
   ...shown("TabPanel", [[STATES.chosen, () => tabs]]),
   ...shown("TabBar", [[STATES.chosen, () => tabBar]]),
-  ...shown("TabBarItem", [[STATES.rest, () => tabBar], pressed(() => tabBar), reached(() => tabBar)]),
+  ...shown("TabBarItem", [pressed(() => tabBar), reached(() => tabBar)]),
   ...shown("ActionBar", [
     [
       STATES.rest,

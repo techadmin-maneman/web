@@ -95,14 +95,6 @@ export const KNOWN: readonly Known[] = [
   ),
   ...known(["ops-dark"], "its name is underlined in a hairline's grey, dark on dark", "Apart: Pointer over = "),
   ...known(ALL, "nothing says that it opens", "ComparePair: At rest = Opens: At rest"),
-  ...known(
-    APPS,
-    "the console's menu, whose ring is navy on navy in an app",
-    "NavAccount: Keyboard focus (ink) = ",
-    "NavButton: Keyboard focus (ink) = ",
-    "NavItem: Keyboard focus (ink) = ",
-    "NavSubItem: Keyboard focus (ink) = ",
-  ),
   ...known([...APPS, ...CONSOLE], "its ring is the visit's own colour", "DayColumn: Keyboard focus = "),
   ...known(
     ["site-390", "site-1440"],
