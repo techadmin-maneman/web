@@ -228,20 +228,11 @@ function useHeadTold() {
   return { sub, over, heading, record, recordHead, told: { setSub, setOver, setHeading, setRecord, setRecordHead } };
 }
 
-/** A title's size on a small phone, so its longest word stands on one line; words in a name's place are small too. */
-function smallTitleOf(record: string): "long" | "small" | "smaller" | undefined {
-  const longest = Math.max(...record.split(/\s+/).map((word) => word.length));
-  if (longest > 14) return "smaller";
-  if (longest > 12 || markOf(record) === "") return "small";
-  return longest > 9 ? "long" : undefined;
-}
-
 /** A record's initials before its name, its badges beside it and its facts beneath, where its page gives them. */
 function recordParts(record: string | undefined, head: RecordHead | undefined) {
   if (record === undefined || head === undefined) return {};
   return {
     mark: head.icon === undefined ? <Initials name={markOf(record)} /> : <LeadMark icon={head.icon} />,
-    smallTitle: smallTitleOf(record),
     beside: head.badges.map((badge) => (
       <Badge key={badge.words} tone={badge.tone}>
         {badge.words}
@@ -340,7 +331,6 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
                 meta={sub}
                 over={over}
                 mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
-                smallTitle="long"
                 {...recordParts(record, recordHead)}
                 actions={<div className={styles.actions} ref={setActions} />}
                 tabs={

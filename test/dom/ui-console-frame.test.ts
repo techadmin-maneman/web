@@ -48,7 +48,7 @@ describe("a page's head", () => {
   );
 
   it("titles the page in its one first-level heading, which can take the keyboard", () => {
-    expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*>Technicians<\/h1>/);
+    expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*><span[^>]*>Technicians<\/span><\/h1>/);
     expect([...markup.matchAll(/<h1/g)]).toHaveLength(1);
   });
 

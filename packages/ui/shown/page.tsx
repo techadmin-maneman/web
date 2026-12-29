@@ -148,7 +148,7 @@ export const page: readonly Sample[] = [
     ],
     ["A title alone", () => <PageHeader title={LISTS.payments} />],
     ["With a mark", () => <PageHeader title={PEOPLE.rohan} mark={<Initials name={PEOPLE.rohan} />} />],
-    [STATES.long, () => <PageHeader title={LONG_NAME} smallTitle="smaller" />],
+    [STATES.long, () => <PageHeader title={LONG_NAME} />],
   ]),
   ...shown("Breadcrumbs", [[STATES.rest, () => crumbs], over(() => crumbs), reached(() => crumbs)]),
   ...shown("SectionHead", [

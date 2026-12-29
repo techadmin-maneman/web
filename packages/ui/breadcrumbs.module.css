@@ -1,4 +1,4 @@
-/* Where a page sits (./Breadcrumbs.tsx): muted links, a slash between each two, the page itself in the text's ink. */
+/* Where a page sits (./Breadcrumbs.tsx): muted links, a chevron between each two, the page itself in the text's ink. */
 
 @layer base, ui;
 
@@ -7,6 +7,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    min-height: var(--sp-32);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -14,9 +15,15 @@
   }
 
   .crumb + .crumb::before {
-    content: "/";
-    padding: 0 var(--sp-8);
-    color: var(--ui-text-muted);
+    display: inline-block;
+    width: var(--sp-6);
+    height: var(--sp-6);
+    margin: 0 var(--sp-12) 0 var(--sp-8);
+    border: solid var(--ui-text-muted);
+    border-width: var(--hairline) var(--hairline) 0 0;
+    vertical-align: middle;
+    transform: rotate(45deg);
+    content: "";
   }
 
   .link {

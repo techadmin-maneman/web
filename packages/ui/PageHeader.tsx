@@ -4,7 +4,7 @@
 //
 //   <PageHeader title={copy.title} meta={copy.count(rows.length)} actions={<Button …>{copy.add}</Button>} />
 
-import { createContext, type ReactNode, type Ref } from "react";
+import { createContext, type CSSProperties, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
 import styles from "./page-header.module.css";
 import { typeLook } from "./type.ts";
@@ -16,14 +16,11 @@ const isNumber = (title: ReactNode): boolean => typeof title === "string" && !/\
 /** A word that may not fit a phone's line at the title's own size beside an action: "Technicians", "Purchasing". */
 const hasLongWord = (title: ReactNode): boolean => typeof title !== "string" || /\S{9}/.test(title);
 
-/** The class for the room a title's longest word needs at the title's own size, in letters: an "m" or a "w" is two. */
-function lengthOf(title: ReactNode): string | undefined {
-  if (typeof title !== "string") return styles.eleven;
-  const letters = (word: string) => word.length + (word.match(/[mw]/gi) ?? []).length;
-  const longest = Math.max(...title.split(/\s+/).map(letters));
-  if (longest > 10) return styles.eleven;
-  if (longest === 10) return styles.ten;
-  return longest < 8 ? styles.short : undefined;
+/** How many letters wide the title's longest word is, an "m" or a "w" being two; a number, which is never broken, is one. */
+function lettersOf(title: ReactNode): number {
+  if (typeof title !== "string") return 11;
+  const words = isNumber(title) ? [title] : title.split(/\s+/);
+  return Math.max(1, ...words.map((word) => [...word].length + (word.match(/[mw]/gi) ?? []).length));
 }
 
 /** The page's title, as its head shows it, for a panel beneath to know it is titled the same (./Panel.tsx). */
@@ -32,7 +29,6 @@ export const PageTitle = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   titleRef,
-  smallTitle,
   mark,
   beside,
   meta,
@@ -46,8 +42,6 @@ export function PageHeader({
   readonly title: ReactNode;
   /** The heading, which takes the keyboard as another page opens. */
   readonly titleRef?: Ref<HTMLHeadingElement>;
-  /** On a phone, small for words in a name's place or a long word, smaller for the longest; long, a long word only on a short line. */
-  readonly smallTitle?: "long" | "small" | "smaller" | undefined;
   /** Before the title, as a client's initials. */
   readonly mark?: ReactNode;
   /** Beside the title, before its figures: a record's badges. */
@@ -66,7 +60,6 @@ export function PageHeader({
   readonly tabs?: ReactNode;
   readonly className?: string | undefined;
 }) {
-  const small = smallTitle === "long" && !hasLongWord(title) ? undefined : smallTitle;
   return (
     <div className={classes(styles.header, className)}>
       {crumbs}
@@ -78,17 +71,13 @@ export function PageHeader({
             <h1
               className={typeLook(
                 "page",
-                classes(
-                  styles.title,
-                  isNumber(title) && styles.number,
-                  smallTitle === "long" && lengthOf(title),
-                  small && styles[small],
-                ),
+                classes(styles.title, isNumber(title) && styles.number, hasLongWord(title) && styles.long),
               )}
+              style={{ "--local-letters": lettersOf(title) } as CSSProperties}
               ref={titleRef}
               tabIndex={-1}
             >
-              {typeof title === "string" ? <WholeWords text={title} /> : title}
+              <span className={styles.words}>{typeof title === "string" ? <WholeWords text={title} /> : title}</span>
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}
             {meta !== undefined && meta !== null && <span className={typeLook("body", styles.meta)}>{meta}</span>}
