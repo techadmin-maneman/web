@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { fullDate, fullMonth } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { assertInContract } from "../contract.ts";
@@ -188,20 +189,49 @@ test.describe("under a finger", () => {
   });
 });
 
-test("a before and after that did not load says so on each side, clear of the divider", async ({ page }) => {
+for (const text of ["100%", "130%"])
+  test(`a before and after that did not load says so on each side, clear of the handle, text at ${text}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.route("**/api/photos/file/**", (route) => route.abort());
+    await logIn(page, fittedClient().mobile);
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+    }, text);
+    await tab(page, "Photos").click();
+    const compare = page.getByRole("region", { name: appCopy.photos.compare });
+    const said = compare.getByText(appCopy.photos.largeFailed);
+    await expect(said).toHaveCount(2);
+    // The words as they are drawn, line by line, against the round handle in the middle.
+    const [handle, lines] = await Promise.all([
+      compare.getByRole("slider").locator("xpath=preceding-sibling::*[1]").boundingBox(),
+      said.evaluateAll((all) =>
+        all.map((each) => {
+          const words = document.createRange();
+          words.selectNodeContents(each.lastChild ?? each);
+          const { left, right } = words.getBoundingClientRect();
+          return { left, right };
+        }),
+      ),
+    ]);
+    if (handle === null) throw new Error("the compare has no handle");
+    expect(lines.filter(({ right }) => right <= handle.x)).toHaveLength(1);
+    expect(lines.filter(({ left }) => left >= handle.x + handle.width)).toHaveLength(1);
+  });
+
+test("a photograph opened large is as wide as its sheet, on a phone too short for the whole of it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
   const client = fittedClient();
-  await page.route("**/api/photos/file/**", (route) => route.abort());
   await logIn(page, client.mobile);
   await tab(page, "Photos").click();
-  const compare = page.getByRole("region", { name: appCopy.photos.compare });
-  const said = compare.getByText(appCopy.photos.largeFailed);
-  await expect(said).toHaveCount(2);
-  const stage = await compare.getByRole("slider").locator("..").boundingBox();
-  const sides = await said.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().toJSON() as DOMRect));
-  if (stage === null) throw new Error("the compare has no stage");
-  const middle = stage.x + stage.width / 2;
-  expect(sides.filter(({ left }) => left >= middle - 1)).toHaveLength(1);
-  expect(sides.filter(({ right }) => right <= middle + 1)).toHaveLength(1);
+  await page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` }).click();
+  const sheet = page.getByRole("dialog", { name: `Front · ${fullDate(client.service.date)}` });
+  const widthOf = async (each: Locator) => (await each.boundingBox())?.width ?? 0;
+  const close = sheet.getByRole("button", { name: appCopy.booking.close });
+  await expect.poll(async () => (await widthOf(sheet.locator("img"))) - (await widthOf(close))).toBe(0);
 });
 
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.

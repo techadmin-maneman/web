@@ -33,14 +33,17 @@
     clip-path: inset(0 calc(100% - var(--at)) 0 0);
   }
 
-  /* Where a side did not come its words keep to its own half, so the divider in the middle never cuts them. */
+  /* Where a side did not come its words keep to its own half, clear of the handle in the middle. */
   .stage [data-lost] {
     left: 50%;
+    padding-left: calc(var(--compare-handle) / 2 + var(--sp-8));
   }
 
   .stage .before [data-lost] {
     right: 50%;
     left: 0;
+    padding-right: calc(var(--compare-handle) / 2 + var(--sp-8));
+    padding-left: var(--sp-8);
   }
 
   .divider {
