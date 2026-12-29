@@ -1,5 +1,5 @@
-// Who the assistant may call (docs/decisions/0446-who-may-be-called.md): someone who has not asked us to stop, on a number
-// they showed to be theirs, that we have spoken to them on, or that Growth said yes to.
+// Who the assistant may call (docs/decisions/0446-who-may-be-called.md): someone who has not asked us to stop, whom we
+// have already spoken to, who showed their number to be theirs, or whose number Growth said yes to.
 
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
@@ -15,13 +15,13 @@ const agreedToSql = (p: string): string => `EXISTS (SELECT 1 FROM call_asks agre
   WHERE agreed.person_id = ${p}.id AND agreed.outcome = 'call' AND agreed.number_left_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM call_stops since WHERE since.person_id = ${p}.id AND since.at >= agreed.ended_at))`;
 
-/** That we have already spoken to the person in the row `p`, on a call of theirs, on the number they still have. */
+/** That we have already spoken to the person in the row `p`. */
 const spokenToSql = (p: string): string => `EXISTS (SELECT 1 FROM calls spoke WHERE spoke.person_id = ${p}.id
-  AND spoke.made_to_us = 1 AND spoke.on_their_number = 1 AND spoke.number_left_at IS NULL AND spoke.state = 'ended'
+  AND spoke.made_to_us = 1 AND spoke.spoken_to = 1 AND spoke.number_left_at IS NULL AND spoke.state = 'ended'
   AND spoke.result IN ('done', 'asked_for_person', 'call_later'))`;
 
 /**
  * That the number of the person in the row `p` may be rung without asking Growth: they proved it is theirs, we have already
- * spoken to them on it, or Growth said yes to it.
+ * spoken to them, or Growth said yes to it.
  */
 export const mayRingSql = (p: string): string => `(${numberProvedSql(p)} OR ${spokenToSql(p)} OR ${agreedToSql(p)})`;

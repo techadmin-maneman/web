@@ -58,7 +58,7 @@ describe("a flow's call to somebody", () => {
     expect(await goesUnasked(NEW)).toBe(1);
   });
 
-  it("asks Growth of a number of theirs we have not spoken to them on", async () => {
+  it("asks Growth of somebody with a second number", async () => {
     await called(SECOND);
     expect(await goesUnasked(MOBILE)).toBe(0);
   });
@@ -70,7 +70,7 @@ describe("a flow's call to somebody", () => {
     expect(await goesUnasked(NEW)).toBe(0);
   });
 
-  it("asks Growth where the number was given in a call, not the one it was on", async () => {
+  it("asks Growth of a number given for somebody else to ring", async () => {
     await called(null, { told: { number: MOBILE } });
     expect(await goesUnasked(MOBILE)).toBe(0);
   });

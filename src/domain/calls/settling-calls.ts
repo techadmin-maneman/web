@@ -129,8 +129,8 @@ interface Kept {
   readonly ended: Date;
   /** What was asked for on it, and who has that next. */
   readonly next: Next;
-  /** The number it was on; null where that is not the one they called from, or they have given it up since. */
-  readonly number: string | null;
+  /** What settles whether we have spoken to them; null where we have not. */
+  readonly spokenTo: string | null;
 }
 
 /**
@@ -151,7 +151,7 @@ function callKept({ db, now }: Settling, kept: Kept): D1PreparedStatement {
       `INSERT INTO calls (id, person_id, made_to_us, state, tries, tries_most, due_at, placed_at, provider, provider_call_id,
          result, seconds, transcript, note, answers, created_at, ended_at, kind_id, kind_version, scored, score, judged,
          score_now, broken_now, cost_cents, passed, told_problem, first_placed_at,
-         settled_at, call_back_at, on_their_number)
+         settled_at, call_back_at, spoken_to)
        VALUES (?1, (SELECT p.id FROM calls_to_us h JOIN people p ON p.id = ?2
            WHERE h.id = ?1 AND h.settled_at IS NULL AND h.let_go_by IS ?24 AND p.erased_at IS NULL
              AND (?23 = 0 OR ${followUpSeenSql("p.id", "?11")})),
@@ -171,7 +171,7 @@ function callKept({ db, now }: Settling, kept: Kept): D1PreparedStatement {
       isHeard && found.toldUs?.problem === true ? 1 : 0,
       ...[now.toISOString(), next.careAt?.toISOString() ?? null, next.followUp === null ? 0 : 1],
       call.let_go_by,
-      kept.number,
+      kept.spokenTo,
     );
 }
 
@@ -245,10 +245,10 @@ async function settle(settling: Settling, call: HeardRow, found: EndedCall): Pro
     (isNew || owed === "new") && mobileE164 !== null
       ? leadByCalling(db, { ...caller, mobileE164, isOnRecord: !isNew })
       : null;
-  const number = isSaid || call.let_go_by !== null ? null : mobileE164;
+  const spokenTo = isSaid || call.let_go_by !== null ? null : mobileE164;
   const writes = [
     ...(lead?.statements ?? []),
-    callKept(settling, { call, personId, found, next, answers, shape, began, ended, number }),
+    callKept(settling, { call, personId, found, next, answers, shape, began, ended, spokenTo }),
     ...(owed === "theirs" ? leadSinceCall(db, { personId, at: ended }) : []),
     ...(isTheirs ? refusedBeforeKnown(db, { callId: call.id, personId, requestId, now }) : []),
     ...(isNew || !isTheirs ? [] : nameSaidOnCall(db, { personId, name, callId: call.id, at: ended, now })),
