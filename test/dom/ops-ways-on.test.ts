@@ -10,10 +10,18 @@ import { tasks } from "../../apps/ops/src/content.ts";
 import { callRowsOf } from "../../apps/ops/src/lib/on-a-call.tsx";
 import { CLIENT_TABS, clientPath, type ClientTab } from "../../apps/ops/src/route.ts";
 import { EVERY_KIND } from "../../e2e/ops/fixtures/every-task.ts";
-import { signedInLocally } from "../../e2e/ops/fixtures/whoami.ts";
+import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
+/** Whoever may do anything here. */
+const WHO = {
+  signed_in_as: "ops@localhost",
+  sign_out: null,
+  staff: { enforced: false, listed: false, roles: [], may_call: Object.keys(ROUTE_NEEDS) },
+  cities: ["Gurgaon"],
+  every_city: true,
+};
 const CLIENT = "22000000-0000-4000-8000-000000000001";
 /** Every kind of task, each of the one client. */
 const BOARD = {
@@ -33,9 +41,7 @@ beforeEach(() => {
   root = createRoot(page);
   vi.stubGlobal(
     "fetch",
-    contractChecked("ops", (url: string) =>
-      Promise.resolve(Response.json(url.endsWith("/api/whoami") ? signedInLocally(["Gurgaon"]).body : BOARD)),
-    ),
+    contractChecked("ops", (url: string) => Promise.resolve(Response.json(url.endsWith("/api/whoami") ? WHO : BOARD))),
   );
 });
 afterEach(() => {
