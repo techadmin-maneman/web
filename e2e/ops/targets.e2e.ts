@@ -76,6 +76,9 @@ const progressOf = (month: string, figures: Readonly<Record<string, number>>): P
 const rowOf = (page: Page, measure: keyof typeof copy.measures) =>
   page.getByRole("button", { name: `${EDITING.change} ${copy.measures[measure]}` }).locator("xpath=ancestor::div[1]");
 
+/** The filled part of a line (packages/ui/Progress.tsx), by the share it is drawn to. */
+const LINE = '[style*="--local-at"]';
+
 test("says beneath each measure how far the month has come, with a line towards a target set", async ({ page }) => {
   const askedFor = (route: Route) => new URL(route.request().url()).searchParams.get("month");
   await open(page, {
@@ -92,12 +95,12 @@ test("says beneath each measure how far the month has come, with a line towards 
   const newClients = rowOf(page, "new_clients");
   await expect(newClients).toContainText(copy.soFar("9"));
   await expect(newClients).toContainText(copy.target("40"));
-  await expect(newClients.locator("progress")).toHaveJSProperty("value", 9 / 40);
+  await expect(newClients.locator(LINE)).toHaveAttribute("style", /--local-at: 22\.5%/);
   // Leads has no target, so its figure stands with no line; a cost never has one.
   await expect(rowOf(page, "leads")).toContainText(copy.soFar("612"));
-  await expect(rowOf(page, "leads").locator("progress")).toHaveCount(0);
+  await expect(rowOf(page, "leads").locator(LINE)).toHaveCount(0);
   await expect(rowOf(page, "cac")).toContainText(copy.soFar("3,500"));
-  await expect(rowOf(page, "cac").locator("progress")).toHaveCount(0);
+  await expect(rowOf(page, "cac").locator(LINE)).toHaveCount(0);
   // A measure with nothing to count by says nothing beneath its name.
   await expect(rowOf(page, "on_time")).not.toContainText("so far");
   // A month gone says what it came to.
