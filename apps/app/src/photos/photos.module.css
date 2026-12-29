@@ -44,7 +44,14 @@
 
 /* The sheet (packages/ui/Sheet.tsx): a photograph large, then Photos' download line. */
 .large {
+  position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
   max-height: var(--photo-max-h);
+}
+
+/* Held to the block as it is drawn: Safari takes a height of 100% from the 3:4 before its cap. */
+.large > * {
+  position: absolute;
+  inset: 0;
 }
