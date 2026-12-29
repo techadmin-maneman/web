@@ -46,6 +46,7 @@ export function PhotoCell(props: {
   return (
     <Photo
       src={props.thumbnail.url}
+      read={opened.link}
       alt={opened.alt}
       shape="3/4"
       small

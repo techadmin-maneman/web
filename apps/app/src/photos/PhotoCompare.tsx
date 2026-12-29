@@ -62,6 +62,7 @@ function Sides(props: { from: Visit; to: Visit; angle: Angle; className?: string
           <Photo
             key={visit.visit_id}
             src={link.url}
+            read={link}
             alt={photos.alt(photos.angles[angle], shownPhase(visit.photos), date)}
             shape="own"
             corner="none"

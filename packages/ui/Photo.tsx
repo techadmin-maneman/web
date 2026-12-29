@@ -32,6 +32,8 @@ const CORNERS = { card: styles.card, small: styles.smallCorner, none: undefined 
 export interface PhotoProps {
   /** Its address; null while it is asked for. */
   readonly src: string | null;
+  /** What its address was read in: read again, one that did not come is tried again, the same address too. */
+  readonly read?: unknown;
   /** What it shows, for a screen reader, and the button's name where it opens. */
   readonly alt: string;
   /** Its room, width to height; `own` takes the room its caller gives. */
@@ -72,10 +74,10 @@ function stateOf(isLost: boolean, asked: Drawn | null, here: Drawn | null): "wai
 }
 
 /** The picture that is here, the one being asked for, and how the room stands. */
-function useDrawn({ src, srcSet, failed = false, onFailed }: PhotoProps) {
+function useDrawn({ src, srcSet, read, failed = false, onFailed }: PhotoProps) {
   const [tries, setTries] = useState(0);
   const [here, setHere] = useState<Drawn | null>(null);
-  const [lost, setLost] = useState<string | null>(null);
+  const [lost, setLost] = useState<{ readonly key: string; readonly read: unknown } | null>(null);
   const element = useRef<HTMLImageElement>(null);
   const asked: Drawn | null =
     src === null ? null : { key: `${String(tries)} ${src}`, src, srcSet, fades: here === null };
@@ -96,8 +98,9 @@ function useDrawn({ src, srcSet, failed = false, onFailed }: PhotoProps) {
     // One let go of while it was decoded is nobody's.
     if (image.isConnected) setHere(drawn);
   };
-  const state = stateOf(failed || (here === null && key !== undefined && lost === key), asked, here);
-  const coming = asked !== null && here?.key !== key && lost !== key ? asked : null;
+  const isLost = lost !== null && lost.key === key && lost.read === read;
+  const state = stateOf(failed || (here === null && isLost), asked, here);
+  const coming = asked !== null && here?.key !== key && !isLost ? asked : null;
   return {
     state,
     pictures: state === "failed" || asked === null ? [] : [here, coming].filter((each) => each !== null),
@@ -105,7 +108,7 @@ function useDrawn({ src, srcSet, failed = false, onFailed }: PhotoProps) {
     element,
     arrived,
     missed: (drawn: Drawn) => {
-      setLost(drawn.key);
+      setLost({ key: drawn.key, read });
       onFailed?.();
     },
     again: () => {

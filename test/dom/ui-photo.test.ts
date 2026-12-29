@@ -121,6 +121,19 @@ it("asks for the same address again on a press where it did not come, tells its 
   expect(button()?.getAttribute("aria-label")).toBe("Front");
 });
 
+// A link signed twice in one second is the same address.
+it("tries an address that did not come once more as it is read again, though it is the same", async () => {
+  const read = { url: "/one" };
+  draw({ read });
+  await answer("error");
+  draw({ read });
+  expect(page.textContent).toContain(states.failed);
+  draw({ read: { url: "/one" } });
+  expect(page.textContent).toBe("");
+  await answer("load");
+  expect(addresses()).toEqual(["/one"]);
+});
+
 it("has nothing to press where it did not come and offers no other try", async () => {
   draw({ onOpen: vi.fn() });
   await answer("error");
