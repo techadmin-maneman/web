@@ -55,6 +55,7 @@ export const FLOW_TABLES: Readonly<Record<string, PersonalTable>> = {
       "provider",
       "provider_call_id",
       "number_left_at",
+      "on_their_number",
       "missed",
       "missed_on",
       "first_placed_at",

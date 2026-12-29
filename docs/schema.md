@@ -991,7 +991,7 @@ Indexes:
 
 Each AI call a flow makes, and each made to us once it is over: its tries, what it came to, what was said, the note, the answers asked for, how it was scored and how it stands after its reviews; no recording and no number (ADR 0441, ADR 0465, ADR 0470).
 
-Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`.
+Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.sql`, `0335_call_reviews.sql`, `0338_calls_to_us.sql`, `0344_the_number_we_spoke_to_them_on.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1036,6 +1036,7 @@ Made by `0321_calls.sql`; changed by `0328_flow_starts.sql`, `0334_call_agents.s
 | `told_problem` | INTEGER | no | `0` |  | 1 where they told us, on a call to us, of something wrong with their hair patch. |
 | `settled_at` | TEXT | yes |  |  | When a call to us was read and kept, some time after it ended; NULL for one we placed. |
 | `call_back_at` | TEXT | yes |  |  | When Care are to call them about a call to us: when it ended, for no time that can be used. NULL where nothing was asked for, or a follow-up has it. |
+| `on_their_number` | INTEGER | no | `0` |  | Whether we spoke to somebody on the number their record has (docs/decisions/0446-who-may-be-called.md): 1 where that was so as the call was kept, so that a flow may call them without asking Growth. 0 for every call before this one, and for any it was not so of. |
 
 Indexes:
 

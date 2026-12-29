@@ -404,6 +404,7 @@ export interface Rows {
     readonly told_problem: number;
     readonly settled_at: string | null;
     readonly call_back_at: string | null;
+    readonly on_their_number: number;
   };
   readonly calls_to_us: {
     readonly id: string;

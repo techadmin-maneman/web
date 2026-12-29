@@ -211,9 +211,11 @@ describe.each(LINES)("a flow's call, placed by %s", (_name, make: () => Line) =>
 
   it("goes on a whole day later without a result that never comes, and one after it changes no step", async () => {
     await minute(0);
-    expect(await minute(1439)).toEqual([]);
-    expect(await minute(1440)).toHaveLength(1);
+    // The message after it waits for Care to reach them, as that call may hold a wish that we stop.
+    expect([await minute(1439), await minute(1440)]).toEqual([[], []]);
     expect(await theStep()).toEqual({ state: "done", result: "nothing_came" });
+    await logged("c", "spoke", 1441);
+    expect(await minute(1442)).toHaveLength(1);
     line.ends(await reference(), { result: "done", seconds: 9, answers: { bald: true } });
     await minute(1500);
     expect(await minute(1561)).toEqual([]);
