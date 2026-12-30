@@ -470,7 +470,9 @@ function sharedCalls<A extends { readonly ok: boolean }>(
 /** Whether an answer is a service worker's copy, and when that was asked for, where it says. */
 function copyOf({ headers }: Response): { readonly cached: boolean; readonly askedAt?: number } {
   const askedAt = headers.get(ASKED_AT);
-  return { cached: headers.get(SERVED_FROM) === "cache", ...(askedAt === null ? {} : { askedAt: Number(askedAt) }) };
+  // A time to come is from a clock put back since, and says nothing of when.
+  const isKnown = askedAt !== null && Number(askedAt) <= Date.now();
+  return { cached: headers.get(SERVED_FROM) === "cache", ...(isKnown ? { askedAt: Number(askedAt) } : {}) };
 }
 
 export function createClient<Paths, Code extends string = string>(options: ClientOptions = {}): Client<Paths, Code> {

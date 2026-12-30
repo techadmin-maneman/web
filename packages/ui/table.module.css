@@ -380,7 +380,7 @@
   }
 
   /* A figure never breaks across lines: one that wraps reads as two. A table too wide for its figures scrolls. */
-  :is(.table, .plain) .figure {
+  .table .figure {
     text-align: right;
     white-space: nowrap;
   }

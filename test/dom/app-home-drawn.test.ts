@@ -201,12 +201,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function open(): Promise<void> {
+async function open(word = "Home", within = 500): Promise<void> {
   act(() => {
     root.render(createElement(App, { linked: null as never }));
   });
-  await pass(500);
-  expect(shown()).toBe("Home");
+  await pass(within);
+  expect(shown()).toBe(word);
 }
 
 it("draws no answer asked for before a press, though it comes after the press’s own", async () => {
@@ -317,6 +317,47 @@ it("draws whatever comes first once signed in again, however old, and nothing th
   expect([shown(), session().offline]).toEqual(["Kept", true]);
   await pass(8_000);
   expect(shown()).toBe("Next");
+});
+
+function closeApp(): void {
+  act(() => {
+    root.unmount();
+  });
+  document.body.replaceChildren();
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+}
+
+/** Home kept while the phone's clock ran two days fast, which is then put right, and the app opened again. */
+async function keptByAFastClock(): Promise<void> {
+  const now = Date.now();
+  vi.setSystemTime(now + 2 * 24 * 60 * 60_000);
+  await open();
+  closeApp();
+  vi.setSystemTime(now + 60_000);
+}
+
+it("replaces a Home kept by a clock that ran fast, and never draws it over a newer one", async () => {
+  await keptByAFastClock();
+  held.word = "Moved";
+  await open("Moved");
+  void choose(false);
+  await pass(500);
+  expect([shown(), seen.keys.at(-1)]).toEqual(["Moved+", null]);
+  readsTake = [null];
+  session().follow();
+  await pass(500);
+  expect([shown(), seen.keys.at(-1)]).toEqual(["Moved+", null]);
+  closeApp();
+  await open("Moved+");
+});
+
+it("comes back from a Home kept by a clock that ran fast, opened on a slow network", async () => {
+  await keptByAFastClock();
+  held.word = "Moved";
+  readsTake = [5_000, 100];
+  await open("Home", 3_000);
+  await pass(1_000);
+  expect([shown(), session().offline]).toEqual(["Moved", false]);
 });
 
 it("never measures again from a Home read before the choice, nor draws one while it is sent", async () => {

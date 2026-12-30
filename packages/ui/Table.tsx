@@ -77,7 +77,7 @@ function nameCells(table: HTMLTableElement): void {
  * make the row's height: its cells have no room above or below, and the first and last sit in from the panel's edge.
  * `fixed` keeps the widths the caller's class gives the head's cells, whatever the rows hold: a list and the
  * folded one beneath it (./Panel.tsx), given the same class, line up column for column. `cards` is false for a table of
- * a few short columns that a phone draws as a table too. `label` names one with no title beside it.
+ * a few short columns that a phone draws as a table too.
  */
 export function Table({
   className,
@@ -85,7 +85,6 @@ export function Table({
   controls = false,
   fixed = false,
   cards = !plain,
-  label,
   children,
 }: {
   className?: string | undefined;
@@ -93,7 +92,6 @@ export function Table({
   controls?: boolean;
   fixed?: boolean;
   cards?: boolean;
-  label?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLTableElement>(null);
@@ -113,7 +111,6 @@ export function Table({
   return (
     <table
       ref={ref}
-      aria-label={label}
       data-cards={cards ? "" : undefined}
       className={classes(
         plain ? styles.plain : typeLook("body", styles.table),

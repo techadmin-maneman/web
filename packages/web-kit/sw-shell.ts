@@ -25,8 +25,11 @@ export const marked = (kept: Response): Response => withHeader(kept, SERVED_FROM
 export const stamped = (response: Response, askedAt: number): Response =>
   withHeader(response, ASKED_AT, String(askedAt));
 
-/** When a kept copy was asked for: 0 where it does not say. */
-export const askedAtOf = (kept: Response): number => Number(kept.headers.get(ASKED_AT) ?? 0);
+/** When a kept copy was asked for: 0 where it does not say, or names a time to come, from a clock put back since. */
+export function askedAtOf(kept: Response): number {
+  const at = Number(kept.headers.get(ASKED_AT) ?? 0);
+  return at > Date.now() ? 0 : at;
+}
 
 /**
  * Installs the build's `files` as the shell named `prefix` and `version`, drops older shells once it is active, and
