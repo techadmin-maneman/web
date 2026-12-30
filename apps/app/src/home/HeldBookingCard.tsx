@@ -3,12 +3,12 @@
 // waits on it. Where it cannot be read and a visit is held, one line and Try again stand in its place.
 
 import type { Ref } from "react";
-import { TextLink } from "@maneman/ui/TextLink";
 import { clockOf, indiaDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type HeldBooking, type Me } from "../api.ts";
 import { home, VISIT_TYPES } from "../content.ts";
+import { PayLink } from "./PayLink.tsx";
 import { ReadFailed } from "./ReadFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
@@ -57,9 +57,9 @@ export function HeldLines({
           <p className={typeLook("body")}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
           </p>
-          <TextLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url} newTab>
-            <span>{(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}</span>
-          </TextLink>
+          <PayLink ref={at === 0 ? firstPay : undefined} className={styles.promptLink} href={held.pay_url}>
+            {(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}
+          </PayLink>
         </div>
       ))}
     </>

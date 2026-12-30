@@ -55,11 +55,10 @@ export const payments = {
   },
   /** A one visit's payment still owed, above the payments made. */
   owed: {
-    label: "To pay",
+    label: "Payment owed",
     meta: (date: string) => keptWhole(`Fitted ${date}`),
     /** An advance's link, by the day it was sent. */
     sent: (date: string) => keptWhole(`Sent ${date}`),
-    pay: "Pay now",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
     onItsWay: "We’ll message you how to pay.",
   },

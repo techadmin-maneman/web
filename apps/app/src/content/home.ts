@@ -271,11 +271,11 @@ export const home = {
   },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {
-    label: "To pay",
-    line: (product: string, amount: string) => keptWhole(`${product} · ${amount}`),
+    label: "Payment owed",
+    line: (product: string, amount: string) => keptWhole(`${product}, ${amount}`),
     /** An advance's link, named by the hair system it is towards. */
     advanceFor: (product: string) => `Advance for ${product}`,
-    pay: "Pay now",
+    pay: (amount: string) => keptWhole(`Pay ${amount}`),
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */
     onItsWay: "We’ll message you how to pay.",

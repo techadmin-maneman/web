@@ -1,7 +1,6 @@
 // Home's notes beneath its card: a visit nobody was home for while ops decide it, and a one visit's payment while the
 // client owes it; and when the free service visits they hold must be used by.
 
-import { TextLink } from "@maneman/ui/TextLink";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
@@ -9,7 +8,9 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { firstNameOf } from "@rules/lib/names.ts";
 import type { Me } from "../api.ts";
 import { home } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
+import { classes } from "@maneman/ui/classes";
+import { strong, typeLook } from "@maneman/ui/type";
+import { PayLink } from "./PayLink.tsx";
 import styles from "./home.module.css";
 
 /** A visit nobody was home for, while ops decide what follows: said here, so the client is not left with silence. */
@@ -33,18 +34,18 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
   const copy = home.owed;
   return (
     <section className={styles.prompt} aria-labelledby="owed">
-      <h2 className={typeLook("card", styles.label)} id="owed">
+      <h2 className={typeLook("secondary", styles.label)} id="owed">
         {copy.label}
       </h2>
-      <p className={typeLook("body", styles.owedLine)}>
+      <p className={typeLook("body", classes(strong, styles.owedFor))}>
         {copy.line(owed.purpose === "advance" ? copy.advanceFor(owed.product) : owed.product, rupees(owed.amount))}
       </p>
       {owed.url === null ? (
         <p className={typeLook("secondary", styles.owedWait)}>{copy.onItsWay}</p>
       ) : (
-        <TextLink className={styles.promptLink} href={owed.url} newTab>
-          <span>{copy.pay}</span>
-        </TextLink>
+        <PayLink className={styles.promptLink} href={owed.url}>
+          {copy.pay(rupees(owed.amount))}
+        </PayLink>
       )}
     </section>
   );

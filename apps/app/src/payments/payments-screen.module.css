@@ -34,10 +34,18 @@
   display: block;
 }
 
-/* The row is the link; its way to pay reads as Home's does. */
+/* The button that pays it is beneath its words at every width. */
+.owed li {
+  flex-wrap: wrap;
+}
+
+.owed li > :nth-child(2) {
+  flex: 1 1 100%;
+  padding-bottom: var(--sp-12);
+}
+
 .how {
   display: block;
-  min-height: 0;
   margin-top: var(--sp-8);
 }
 

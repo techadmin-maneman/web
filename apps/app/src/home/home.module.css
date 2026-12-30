@@ -216,6 +216,10 @@
   margin-top: var(--sp-8);
 }
 
+.owedFor {
+  margin-top: var(--sp-2);
+}
+
 .owedWait {
   margin-top: var(--sp-8);
   color: var(--ui-text-muted);

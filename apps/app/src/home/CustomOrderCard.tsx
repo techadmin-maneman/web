@@ -4,11 +4,11 @@
 // place.
 
 import type { Ref } from "react";
-import { TextLink } from "@maneman/ui/TextLink";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { api, type CustomOrder } from "../api.ts";
 import { home } from "../content.ts";
+import { PayLink } from "./PayLink.tsx";
 import { ReadFailed } from "./ReadFailed.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./home.module.css";
@@ -33,9 +33,9 @@ function Line({
         <>
           <p className={typeLook("body")}>{copy.awaitingPayment}</p>
           {order.pay_url !== null && (
-            <TextLink ref={pay} className={styles.promptLink} href={order.pay_url} newTab>
-              <span>{copy.pay(rupees(order.amount))}</span>
-            </TextLink>
+            <PayLink ref={pay} className={styles.promptLink} href={order.pay_url}>
+              {copy.pay(rupees(order.amount))}
+            </PayLink>
           )}
         </>
       );
