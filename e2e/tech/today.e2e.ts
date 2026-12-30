@@ -466,6 +466,14 @@ test("Message on the next job opens the job's own sheet, and sends the client th
   });
 });
 
+/** A visit as the day's list has it. */
+interface Listed {
+  readonly id: string;
+  readonly starts_at: string;
+}
+
+const later = (start: string) => new Date(Date.parse(start) + 30 * 60_000).toISOString();
+
 /** Message on the next job, opened. */
 async function messageSheet(page: Page, who: string) {
   await nextJob(page)
@@ -535,6 +543,33 @@ test("the sheet of words stays with its client as the next job changes, and send
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toEqual([]);
 });
+
+for (const [what, change] of [
+  [
+    "moved to another time",
+    (jobs: Listed[]) => jobs.map((job) => (job.id === JOB_ID ? { ...job, starts_at: later(job.starts_at) } : job)),
+  ],
+  ["given away", (jobs: Listed[]) => jobs.filter((job) => job.id !== JOB_ID)],
+] as const) {
+  test(`the sheet of words sends nothing for a visit ${what} while it is open`, async ({ page }) => {
+    await fakeTech(page);
+    await page.goto("/");
+    const sheet = await messageSheet(page, "Rohit");
+    await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeEnabled();
+    const today = await page.evaluate(async (date) => {
+      const answer = await fetch(`/api/tech/jobs?date=${date}`);
+      return (await answer.json()) as { jobs: { id: string; starts_at: string }[] };
+    }, todayInIndia());
+    await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, (route) =>
+      route.fulfill({ status: 200, json: { ...today, jobs: change(today.jobs) } }),
+    );
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeDisabled();
+  });
+}
 
 // A photo set the API stopped showed only as the sync label's count: the prototype draws it a card of its own.
 test("a photo set the API stopped is said on Today, whose Retry opens Pending uploads to send it again", async ({
