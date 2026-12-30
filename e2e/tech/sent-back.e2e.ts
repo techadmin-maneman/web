@@ -23,10 +23,9 @@ test("a count ops sent back is on Today, opens from the job, says why, and close
   await page.goto("/");
 
   // As the prototype words it: that ops refused a step, whose and which, and the way to it.
-  const card = page.getByText(today.toFix(1));
-  await expect(card).toBeVisible();
+  await expect(page.getByText(today.toFix(1))).toBeVisible();
   await expect(page.getByText(new RegExp(` · ${today.toFixSteps.consumables}$`))).toBeVisible();
-  await card.click();
+  await page.getByRole("button", { name: today.fix, exact: true }).click();
 
   await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
   await page.getByRole("button", { name: job.putRight }).click();

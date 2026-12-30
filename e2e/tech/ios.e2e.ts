@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devices, type Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
+import { expectHoursInStep } from "./day-column.ts";
 import { JOB_ID, ONE_VISIT_CHECKLIST } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
 import { heldOnPhone, keepPhotographs, pageScrolls, queuedOnPhone } from "./on-phone.ts";
@@ -26,6 +27,7 @@ import * as techCopy from "../../apps/tech/src/content.ts";
 import { ANGLES } from "../../apps/tech/src/lib/sets.ts";
 import { startedThrough, stepAction } from "./steps-fixtures.ts";
 import { signOut } from "./tabs.ts";
+import { expectKitMends } from "./wrong-part.ts";
 
 /** A 401 with no session: what an installed iOS app's own cookie jar produces on its first call. */
 const noSession = { status: 401, json: { error: { code: "session_required", request_id: "test" } } };
@@ -145,6 +147,19 @@ test("opens on an engine that offers no StorageManager at all", async ({ page })
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+});
+
+// This engine alone gave the hours' words room of their own, and drew each hour 72 px tall where its jobs had 60.
+test("keeps Schedule's hours in step with its jobs and with now", async ({ page }) => {
+  await expectHoursInStep(page);
+});
+
+test.describe("with the app's own worker", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("mends by itself a part the browser keeps the wrong answer of", async ({ page }) => {
+    await expectKitMends(page);
+  });
 });
 
 test("wipes everything the phone holds when the technician signs out", async ({ page }) => {

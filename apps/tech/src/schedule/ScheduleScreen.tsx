@@ -17,6 +17,7 @@ import { addDays, clockAt, indiaTimeOf, minutesBetween, weekdayName } from "@man
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { useCallback, useId, useRef } from "react";
 import { api, type JobSummary, type PastJob } from "../api.ts";
+import frame from "../frame/frame.module.css";
 import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { job as jobCopy, reference, schedule as copy } from "../content.ts";
@@ -24,6 +25,7 @@ import { sayNow } from "../lang/index.ts";
 import { kindName } from "../lib/kind.ts";
 import { rowState } from "../lib/progress.ts";
 import { closedAs } from "../lib/today.ts";
+import { useStill } from "../lib/still.ts";
 import { useNames } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useRefreshTick } from "../lib/useRefreshTick.ts";
@@ -195,9 +197,9 @@ function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry:
   const { noNetwork } = useSession();
   if (noNetwork) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
   return (
-    <div className={typeLook("secondary", styles.daySub)} role="alert">
+    <div className={typeLook("secondary", classes(styles.daySub, styles.unread))} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
-      <Button variant="secondary" size="small" inRow onClick={onRetry}>
+      <Button variant="secondary" size="small" onClick={onRetry}>
         {copy.retry}
       </Button>
       {day.requestId !== null && <ErrorRef requestId={day.requestId} words={reference} />}
@@ -209,12 +211,15 @@ function DayView(props: {
   readonly day: Day;
   readonly today: string;
   readonly stripId: string;
+  /** The phone's writes on their way, and the clients' names it holds. */
+  readonly events: readonly Queued[];
+  readonly names: ReadonlyMap<string, string>;
+  /** The minute it is now, on India's clock. */
+  readonly minute: number;
   readonly onRetry: () => void;
 }) {
   const { day, today, stripId } = props;
-  const { events } = useOutbox();
-  const names = useNames(0);
-  const blocks = day.past ? pastBlocksOf(day.jobs) : blocksOf(day, day.date === today, names, events);
+  const blocks = day.past ? pastBlocksOf(day.jobs) : blocksOf(day, day.date === today, props.names, props.events);
   const hours = hoursOf(blocks);
   const jobs = day.jobs;
   return (
@@ -233,7 +238,7 @@ function DayView(props: {
             to={hours.to}
             hour={hourWords}
             blocks={blocks}
-            now={day.date === today ? minuteOf(apiDate().toISOString()) : null}
+            now={day.date === today ? props.minute : null}
             nowLabel={copy.now}
           />
         </>
@@ -286,12 +291,15 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick is what asks for the read again
     [today, from, tick],
   );
-  const [loaded, retry] = useLoad(read);
+  const [newest, retry] = useLoad(read);
+  const { events } = useOutbox();
+  const drawn = { loaded: newest, events, names: useNames(0), minute: minuteOf(apiDate().toISOString()) };
+  const { loaded, ...rest } = useStill(drawn, { ...drawn, loaded: { state: "loading" } });
   const days = loaded.state === "loaded" ? loaded.value : [];
   const shown = days.find((day) => day.date === date) ?? days[0];
   const jobs = days.reduce((count, day) => count + (day.jobs?.length ?? 0), 0);
   return (
-    <main className={styles.screen} data-ground="card">
+    <main className={styles.screen}>
       <header className={classes(styles.head, styles.weekHead)}>
         <h1 className={typeLook("page", styles.title)} id={stripId} ref={heading} tabIndex={-1}>
           {copy.title}
@@ -299,9 +307,14 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
         <SyncLabel />
         <Weeks from={from} today={today} jobs={days.length > 0 ? jobs : null} />
       </header>
-      {loaded.state === "loading" && <Loading />}
-      {loaded.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
+      {loaded.state !== "loaded" && (
+        <div className={frame.unread}>
+          {loaded.state === "loading" ? (
+            <Loading />
+          ) : (
+            <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
+          )}
+        </div>
       )}
       {shown !== undefined && (
         <>
@@ -315,7 +328,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
               redirect(chosen === today ? "/week" : `/week/${chosen}`);
             }}
           />
-          <DayView day={shown} today={today} stripId={stripId} onRetry={retry} />
+          <DayView day={shown} today={today} stripId={stripId} {...rest} onRetry={retry} />
         </>
       )}
     </main>
