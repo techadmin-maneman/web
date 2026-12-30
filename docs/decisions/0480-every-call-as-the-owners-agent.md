@@ -4,9 +4,7 @@
 - Date: 2026-12-30
 - Topic: Messages and the CRM
 - Amends [0453](0453-kinds-of-call.md): point 9, as a kind begins with a voice; [0454](0454-the-call-library.md): points 8, 9 and 10, as
-  the brand tone goes to every kind;
-  [0457](0457-an-agent-for-each-kind-of-call.md): point 2, as an agent carries it too; and [0471](0471-what-a-call-to-us-comes-to.md): point 5, as a
-  lead who says yes to a call back is Customer Care's.
+  the brand tone goes to every kind; and [0457](0457-an-agent-for-each-kind-of-call.md): point 2, as an agent carries it too.
 
 ## Context
 
@@ -39,6 +37,5 @@ settings. How he has it speak is the brand's voice, which is kept out of this re
 - No agent has his way of speaking until both files are in the library, and nothing on screen says they are missing. The runbook has them put in
   before agents are switched on.
 - An opening line written for another voice keeps the name it says.
-- A changed brand tone reaches every kind at once, untried, as any file of the library does. Whoever manages either team's calls may add,
-  change or retire one, so it reaches the other team's agents without that team's approval. Each act is in Activity.
+- A changed brand tone reaches every kind at once, untried, as any file of the library does.
 - The part on visits goes from a kind once its agent has the tools to book.
