@@ -112,10 +112,22 @@
     color: var(--ui-text-muted);
   }
 
-  /* The page's figures on a line of their own beneath its title, as the design sets a page's lead. */
+  /* An address or an e-mail longer than the line breaks rather than run past it. */
+  .under > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* The page's figures: at a desk beside its title, on its baseline, and beneath it where the line has no room for them;
+     short of one, always on a line of their own, so nothing moves as they are read. */
   .meta {
-    flex-basis: 100%;
     color: var(--ui-text-muted);
+  }
+
+  @media (max-width: 1023px) {
+    .meta {
+      flex-basis: 100%;
+    }
   }
 
   .actions {
@@ -128,8 +140,28 @@
   /* On a phone a page's one action stands on the title's line, before the search; two or more take a line of theirs. */
   @media (max-width: 600px) {
     .row {
+      /* What its longest word takes at the smallest the title is set, with a mark before it, past the room the line has
+         left: any at all, and the title's line is the one beneath what stands at the right, and the whole of it. */
+      --local-past: calc(
+        (var(--local-letters) * 0.58 * var(--local-least) + var(--local-mark) + var(--page-head-right) - 100cqi) * 999
+      );
+      --local-least: var(--fs-18);
+      --local-mark: 0px;
+      --page-head-room: calc(var(--page-head-right) - clamp(0px, var(--local-past), var(--page-head-right)));
+
       align-items: flex-start;
       column-gap: var(--sp-8);
+      padding-top: clamp(0px, var(--local-past), min(var(--page-head-right), var(--touch) + var(--sp-4)));
+      padding-right: var(--page-head-room);
+    }
+
+    .row:has(> .lead > :not(.heading)) {
+      --local-mark: var(--sp-56);
+    }
+
+    /* A number goes smaller instead. */
+    .row:has(.number) {
+      --local-least: 0px;
     }
 
     .row:not(:has(> .actions > * > :is(a, button) ~ :is(a, button))) {
@@ -164,8 +196,8 @@
     }
 
     .row:has(> .actions > * > :is(a, button) ~ :is(a, button)) > .actions {
-      flex: 0 0 calc(100% + var(--page-head-right));
-      margin-right: calc(var(--page-head-right) * -1);
+      flex: 0 0 calc(100% + var(--page-head-room));
+      margin-right: calc(var(--page-head-room) * -1);
     }
 
     /* A number read out whole keeps its line: the action stands beneath it. */
@@ -173,15 +205,15 @@
       flex-wrap: wrap;
 
       > .actions {
-        flex: 0 0 calc(100% + var(--page-head-right));
-        margin-right: calc(var(--page-head-right) * -1);
+        flex: 0 0 calc(100% + var(--page-head-room));
+        margin-right: calc(var(--page-head-room) * -1);
       }
     }
 
     .meta,
     .under {
-      flex: 0 0 calc(100% + var(--page-head-right));
-      margin-right: calc(var(--page-head-right) * -1);
+      flex: 0 0 calc(100% + var(--page-head-room));
+      margin-right: calc(var(--page-head-room) * -1);
     }
   }
 
@@ -189,8 +221,8 @@
   @media (max-width: 600px) {
     @container page-heading (width < 7rem) {
       .beside {
-        flex: 0 0 calc(100% + var(--page-head-right));
-        margin-right: calc(var(--page-head-right) * -1);
+        flex: 0 0 calc(100% + var(--page-head-room));
+        margin-right: calc(var(--page-head-room) * -1);
       }
     }
   }
@@ -202,8 +234,22 @@
       flex-wrap: wrap;
 
       > .actions {
-        flex: 0 0 calc(100% + var(--page-head-right));
-        margin-right: calc(var(--page-head-right) * -1);
+        flex: 0 0 calc(100% + var(--page-head-room));
+        margin-right: calc(var(--page-head-room) * -1);
+      }
+    }
+  }
+
+  /* With text half as large again or more, no phone's line has room for a word and an action. */
+  @media (max-width: 600px) {
+    @container page-head (width < 11.2rem) {
+      .row:not(:has(.number)):has(> .actions > * > :is(a, button)) {
+        flex-wrap: wrap;
+
+        > .actions {
+          flex: 0 0 calc(100% + var(--page-head-room));
+          margin-right: calc(var(--page-head-room) * -1);
+        }
       }
     }
   }

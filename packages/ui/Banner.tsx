@@ -6,7 +6,7 @@
 import type { AriaRole, ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
-import { typeLook } from "./type.ts";
+import { strong, typeLook } from "./type.ts";
 import styles from "./banner.module.css";
 
 export type BannerTone = "navy" | "amber" | "red";
@@ -37,8 +37,8 @@ export function Banner({
       <div className={styles.said} role={role}>
         <Icon className={styles.icon} d={icon} size="sm" />
         <div className={styles.words}>
-          {title !== undefined && <p className={styles.title}>{title}</p>}
-          {children !== undefined && <p className={title === undefined ? undefined : styles.more}>{children}</p>}
+          {title !== undefined && <p className={strong}>{title}</p>}
+          {children !== undefined && <p className={title === undefined ? styles.alone : undefined}>{children}</p>}
         </div>
       </div>
       {action !== undefined && <div className={styles.action}>{action}</div>}

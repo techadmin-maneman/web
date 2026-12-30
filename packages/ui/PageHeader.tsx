@@ -1,4 +1,4 @@
-// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beneath the
+// The head of a console page: where it sits (Breadcrumbs), its title, a line of figures beside the
 // title or the day and place above it, a record's initials, badges and facts where the page is one, the page's actions at the right, and its tabs beneath. Every page has it, so
 // every page reads alike.
 //
@@ -46,7 +46,7 @@ export function PageHeader({
   readonly mark?: ReactNode;
   /** Beside the title, before its figures: a record's badges. */
   readonly beside?: ReactNode;
-  /** Figures on a line beneath the title, a count or a week; never a sentence. */
+  /** Figures beside the title, or beneath it where there is no room: a count or a week; never a sentence. */
   readonly meta?: ReactNode;
   /** A line beneath the title: a record's facts, side by side. */
   readonly under?: ReactNode;
@@ -84,7 +84,7 @@ export function PageHeader({
               <span className={styles.words}>{typeof title === "string" ? <WholeWords text={title} /> : title}</span>
             </h1>
             {beside !== undefined && beside !== null && <span className={styles.beside}>{beside}</span>}
-            {meta !== undefined && meta !== null && <span className={typeLook("body", styles.meta)}>{meta}</span>}
+            {meta !== undefined && meta !== null && <span className={typeLook("secondary", styles.meta)}>{meta}</span>}
             {under !== undefined && under !== null && <span className={typeLook("body", styles.under)}>{under}</span>}
           </div>
         </div>

@@ -128,10 +128,14 @@
   /* A part of the page loading or failed, on no panel, in line with the page's title. */
   --state-inset: 0;
   /* A long table's heads stay at the page's very top, over its room above, so no row shows above them. */
-  --heads-top: calc(-1 * var(--sp-24));
+  --heads-top: calc(-1 * var(--sp-12));
 
-  gap: var(--sp-20);
-  padding: var(--sp-24) var(--sp-32) var(--sp-48);
+  padding-block: var(--sp-12) var(--sp-48);
+}
+
+/* Its body (@maneman/ui/Page), which fills it, as Messages does the window, and runs on past it as it must. */
+.page > * {
+  flex: 1 0 auto;
 }
 
 /*
@@ -139,7 +143,6 @@
  * that scrolls sideways is, may otherwise shrink to nothing once the page runs taller than the window: Stock's views
  * did, on Movements, leaving a line where their tabs were.
  */
-.page > *,
 .lead > * {
   flex-shrink: 0;
 }
@@ -184,13 +187,18 @@
   }
 }
 
+/* Why the page was read again has no room of its own until it says so. */
+.live:empty {
+  position: absolute;
+}
+
 .head {
   max-width: var(--ops-list);
 }
 
 /* The dispatch board runs to the frame's edges beneath its head, and holds its own tray against the right. */
 .flushHead {
-  padding: var(--sp-24) var(--sp-32) var(--sp-12);
+  padding: var(--sp-12) var(--sp-32) var(--sp-12);
 }
 
 /*
@@ -220,11 +228,7 @@
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
   .head,
   .flushHead {
-    --page-head-right: calc(var(--touch) * 2 + var(--sp-8) * 3);
-  }
-
-  :is(.head, .flushHead) > :first-child {
-    padding-right: var(--page-head-right);
+    --page-head-right: calc(var(--touch) * 2 + var(--sp-8) * 2);
   }
 
   .chips {
@@ -241,8 +245,7 @@
   .page {
     --heads-top: calc(-1 * var(--sp-16));
 
-    gap: var(--sp-12);
-    padding: var(--sp-16) var(--sp-16) var(--sp-32);
+    padding-block: var(--sp-16) var(--sp-32);
   }
 
   .flushPage {
@@ -252,11 +255,6 @@
   /* As far beneath the page as a record's panels are from one another. */
   .aside {
     margin-top: var(--sp-8);
-  }
-
-  /* Why the page was read again has no room of its own until it says so. */
-  .live:empty {
-    position: absolute;
   }
 
   .strip {

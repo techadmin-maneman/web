@@ -13,6 +13,7 @@ import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Badge } from "@maneman/ui/Badge";
 import { IconButton } from "@maneman/ui/IconButton";
 import { Initials, LeadMark } from "@maneman/ui/Initials";
+import { Page as PageBody } from "@maneman/ui/Page";
 import { PageHeader, PageTitle } from "@maneman/ui/PageHeader";
 import { Link, usePath, wasRedirected } from "@maneman/ui/router";
 import { SkipLink } from "@maneman/ui/SkipLink";
@@ -312,6 +313,47 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
   const standing = useStandsUnder(route, recordHead);
   const crumbs = crumbsOf(standing, record, useMayCall());
   const title = pageTitleOf(standing, record);
+  // Two columns only where a record sets its facts beside its head (PageAside); otherwise neither is drawn.
+  const body = (
+    <div className={styles.frame}>
+      <div className={styles.lead}>
+        <PageHeader
+          className={flush ? styles.flushHead : styles.head}
+          title={heading ?? title}
+          titleRef={headingRef}
+          meta={sub}
+          over={over}
+          mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
+          {...recordParts(record, recordHead)}
+          actions={<div className={styles.actions} ref={setActions} />}
+          tabs={
+            route.page === "settings" || route.page === "more" || record !== undefined ? undefined : (
+              <GroupTabs route={route} />
+            )
+          }
+        />
+        {phone && (
+          <div className={styles.phoneTools}>
+            <PhoneSearch boxed />
+            <Account />
+          </div>
+        )}
+        {/* Dispatch lists the cities over its own visits; elsewhere the city is on More. */}
+        {phone && route.page === "today" && <CityChips className={styles.chips} />}
+        <div aria-live="polite" className={styles.live}>
+          {note !== null && (
+            <InlineMessage tone="note" className={styles.note}>
+              {note}
+            </InlineMessage>
+          )}
+        </div>
+        <PageHead value={{ ...told, actions, aside }}>
+          <PageTitle value={title}>{children}</PageTitle>
+        </PageHead>
+      </div>
+      <div className={styles.aside} ref={setAside} />
+    </div>
+  );
   return (
     <div className={styles.console}>
       <SkipLink
@@ -329,45 +371,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
         <MessageBanner />
         <NotListed />
         <main id="content" ref={main} tabIndex={-1} className={flush ? styles.flushPage : styles.page}>
-          {/* Two columns only where a record sets its facts beside its head (PageAside); otherwise neither is drawn. */}
-          <div className={styles.frame}>
-            <div className={styles.lead}>
-              <PageHeader
-                className={flush ? styles.flushHead : styles.head}
-                title={heading ?? title}
-                titleRef={headingRef}
-                meta={sub}
-                over={over}
-                mark={phone && route.page === "settings" ? <SettingsBack tab={route.tab} /> : undefined}
-                {...recordParts(record, recordHead)}
-                actions={<div className={styles.actions} ref={setActions} />}
-                tabs={
-                  route.page === "settings" || route.page === "more" || record !== undefined ? undefined : (
-                    <GroupTabs route={route} />
-                  )
-                }
-              />
-              {phone && (
-                <div className={styles.phoneTools}>
-                  <PhoneSearch boxed />
-                  <Account />
-                </div>
-              )}
-              {/* Dispatch lists the cities over its own visits; elsewhere the city is on More. */}
-              {phone && route.page === "today" && <CityChips className={styles.chips} />}
-              <div aria-live="polite" className={styles.live}>
-                {note !== null && (
-                  <InlineMessage tone="note" className={styles.note}>
-                    {note}
-                  </InlineMessage>
-                )}
-              </div>
-              <PageHead value={{ ...told, actions, aside }}>
-                <PageTitle value={title}>{children}</PageTitle>
-              </PageHead>
-            </div>
-            <div className={styles.aside} ref={setAside} />
-          </div>
+          {flush ? body : <PageBody width="full">{body}</PageBody>}
         </main>
         {phone && <PhoneTabs route={route} className={styles.tabs} />}
       </div>

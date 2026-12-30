@@ -18,6 +18,14 @@
     inherits: false;
   }
 
+  /* What a page's head keeps free at the right of its title (./page-header.module.css), worked out once on its line: the
+     parts of the line stand in containers of their own, where the same sum would come to something else. */
+  @property --page-head-room {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+
   @property --focus-ring {
     syntax: "*";
     inherits: false;

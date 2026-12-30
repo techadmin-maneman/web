@@ -8,6 +8,7 @@ import { classes } from "@maneman/ui/classes";
 import { Mark, Wordmark } from "@maneman/ui/Mark";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { FOLDS, NavButton, NavGroup, NavItem, NavSubItem, NavSubItems, SideNav } from "@maneman/ui/SideNav";
+import { strong, typeLook } from "@maneman/ui/type";
 import { useState } from "react";
 import { shell } from "../content.ts";
 import type { MessageAlerts } from "../api.ts";
@@ -172,7 +173,7 @@ export function Navigation({ route, open, className }: { route: Route; open: boo
           <span className={classes(FOLDS, styles.brand)}>
             <Wordmark className={styles.wordmark} />
             <VisuallyHidden>{shell.title}</VisuallyHidden>
-            <span className={styles.product} aria-hidden="true">
+            <span className={typeLook("secondary", classes(strong, styles.product))} aria-hidden="true">
               {shell.product}
             </span>
           </span>
