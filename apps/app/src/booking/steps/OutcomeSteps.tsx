@@ -5,14 +5,16 @@ import { GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Spinner } from "@maneman/ui/Spinner";
-import { TextLink } from "@maneman/ui/TextLink";
 import { shortDate, weekdayDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import type { Address, Hold, MoveTerms } from "../../api.ts";
 import { arrivalHours, booking, home, messages, ONE_VISIT, VISIT_TYPES } from "../../content.ts";
 import { AddToCalendar } from "../../visits/index.ts";
+import { useStillDrawn } from "../../lib/still-drawn.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
+import { WhatsAppButton } from "../../lib/WhatsAppButton.tsx";
+import { useSession } from "../../session.ts";
 import { NoteSheet } from "../NoteSheet.tsx";
 import { DescriptionList, Fact } from "@maneman/ui/DescriptionList";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -147,13 +149,16 @@ export function ConfirmedStep(props: {
  * is not written yet sends it to us on WhatsApp instead.
  */
 function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | null }) {
+  const { refresh } = useSession();
   const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const stillDrawn = useStillDrawn();
   const message = messages.note(hold.one_visit ? ONE_VISIT : VISIT_TYPES[hold.type], shortDate(hold.date));
   if (hold.visit_id === null) {
     return (
-      <TextLink tone="onNavy" className={styles.note} href={whatsappWith(message)}>
+      <WhatsAppButton variant="onNavy" size="small" inRow className={styles.note} href={whatsappWith(message)}>
         {booking.confirmed.note(technician)}
-      </TextLink>
+      </WhatsAppButton>
     );
   }
   return (
@@ -173,8 +178,13 @@ function ConfirmedNote({ hold, technician }: { hold: Hold; technician: string | 
         <NoteSheet
           visitId={hold.visit_id}
           technician={technician}
-          initial={null}
+          initial={note}
           message={message}
+          onSaved={(kept) => {
+            setNote(kept);
+            // Home is read again as the booking closes; read before, it would take this screen away.
+            if (!stillDrawn.current) refresh();
+          }}
           onClose={() => {
             setOpen(false);
           }}

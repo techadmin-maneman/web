@@ -6,14 +6,11 @@
   text-wrap: balance;
 }
 
-.group {
-  margin: var(--sp-16) 0 var(--sp-4);
-  color: var(--ui-text-muted);
-}
-
-/* The rows start straight under their label, with no rule between: the label heads them. */
+/* A card on the page's grey, its label over it. */
 .page .rows {
-  border-top-width: 0;
+  --list-corner: var(--radius-card);
+  --list-edge-block: 0;
+  --row-pad-x: var(--sp-20);
 }
 
 .note {

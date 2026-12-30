@@ -318,7 +318,7 @@ function Prompt({ prompt }: { prompt: NonNullable<Me["prompt"]> }) {
     case "address":
       return (
         <ListRows>
-          <ListRow icon={GLYPHS.pin} title={home.prompt.addAddress} to="/profile/address" chevron />
+          <ListRow icon={GLYPHS.pin} title={home.prompt.addAddress} to="/profile/address" />
         </ListRows>
       );
     case "next_visit":
@@ -464,7 +464,7 @@ function Consulted({
 function NothingBooked({ me, offline }: { me: Me; offline: boolean }) {
   return (
     <section className={typeLook("secondary", styles.nothing)}>
-      <h2 className={styles.nothingTitle}>{home.nothing.title}</h2>
+      <h2 className={typeLook("card", styles.label)}>{home.nothing.title}</h2>
       {me.booking.self_serve_kinds.includes("consultation") || offline ? (
         <BookButton type="consultation" className={styles.book} label={home.nothing.book} message={messages.book} />
       ) : (

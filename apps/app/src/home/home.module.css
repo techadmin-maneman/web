@@ -150,7 +150,6 @@
 
 .proposalNote {
   margin-top: var(--sp-8);
-  color: var(--ui-text-muted);
 }
 
 .accept {
@@ -193,14 +192,6 @@
 .nothing > p {
   margin: 0;
   color: var(--ui-text-muted);
-}
-
-.nothingTitle {
-  margin: 0;
-  color: var(--ui-title);
-  font-size: var(--fs-22);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-115);
 }
 
 .nothing .consultedWhen {

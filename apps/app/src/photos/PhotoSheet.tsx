@@ -8,12 +8,11 @@ import { ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { Photo } from "@maneman/ui/Photo";
-import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
+import { Sheet } from "@maneman/ui/Sheet";
 import { useEffect, useRef, useState } from "react";
 import { photos } from "../content.ts";
 import type { OpenPhoto } from "./PhotoRow.tsx";
 import type { Relink } from "./relink.ts";
-import { typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./photo-sheet.module.css";
 
@@ -67,46 +66,37 @@ function Download({ url, name }: { url: string; name: string }) {
 export function PhotoSheet({ photo, onClose, relink }: { photo: OpenPhoto; onClose: () => void; relink: Relink }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
-  // A tap on the ground around the sheet closes it, as Close does.
   return (
-    <Sheet ref={dialog} labelledBy="photo-title" onClose={onClose}>
-      <SheetPanel>
-        <div className={shared.large} role="status">
-          <Photo
-            src={photo.link.url}
-            alt={photo.alt}
-            shape="own"
-            failedWords={photos.largeFailed}
-            onFailed={() => {
-              setFailed(true);
+    <Sheet ref={dialog} title={photo.title} closeLabel={photos.close} onClose={onClose}>
+      <div className={shared.large} role="status">
+        <Photo
+          src={photo.link.url}
+          alt={photo.alt}
+          shape="own"
+          failedWords={photos.largeFailed}
+          onFailed={() => {
+            setFailed(true);
+          }}
+        />
+      </div>
+      <div className={styles.save}>
+        {failed ? (
+          // The row reads fresh links, and the photograph opens again from it.
+          <Button
+            variant="secondary"
+            size="small"
+            className={styles.download}
+            onClick={() => {
+              relink.reload();
+              dialog.current?.close();
             }}
-          />
-        </div>
-        <div className={styles.save}>
-          <p className={typeLook("body", styles.photoOf)} id="photo-title">
-            {photo.title}
-          </p>
-          {failed ? (
-            // The row reads fresh links, and the photograph opens again from it.
-            <Button
-              variant="secondary"
-              size="small"
-              className={styles.download}
-              onClick={() => {
-                relink.reload();
-                dialog.current?.close();
-              }}
-            >
-              {photos.reloadPhotos}
-            </Button>
-          ) : (
-            <Download url={photo.link.url} name={photo.fileName} />
-          )}
-        </div>
-        <Button variant="secondary" size="control" className={styles.close} onClick={() => dialog.current?.close()}>
-          {photos.close}
-        </Button>
-      </SheetPanel>
+          >
+            {photos.reloadPhotos}
+          </Button>
+        ) : (
+          <Download url={photo.link.url} name={photo.fileName} />
+        )}
+      </div>
     </Sheet>
   );
 }

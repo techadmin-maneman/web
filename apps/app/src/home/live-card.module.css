@@ -109,11 +109,6 @@
   flex-direction: column;
 }
 
-.problem {
-  margin: 0;
-  color: var(--status-error);
-}
-
 /* The technician's last word, in a box of the navy's lighter shade. */
 .word {
   margin: var(--sp-16) 0 0;

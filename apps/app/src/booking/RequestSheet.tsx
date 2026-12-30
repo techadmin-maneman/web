@@ -13,7 +13,10 @@ import { plainDay } from "@maneman/web-kit/plain-date";
 import { useRef, useState } from "react";
 import type { BookingWindow } from "../api.ts";
 import { BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../content.ts";
-import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
+import { BRAND_MARKS } from "@maneman/brand/icons";
+import { Button } from "@maneman/ui/Button";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../frame/Marked.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
 import { useSession } from "../session.ts";
 import type { Offered } from "./BookingSheet.tsx";
@@ -53,6 +56,7 @@ export function RequestSheet(props: {
   const offered = days.some((day) => day.date === props.offer?.date) ? (props.offer?.date ?? null) : null;
   const [day, setDay] = useState<string | null>(offered);
   const [part, setPart] = useState<BookingWindow>(props.offer?.window ?? "morning");
+  const needs = useMissing({ day: day === null ? missing.pickDate : null });
   const send = () => {
     if (day === null) return;
     const asked = booking.asking(props.message, {
@@ -71,16 +75,9 @@ export function RequestSheet(props: {
       title={copy.title}
       closeLabel={booking.close}
       foot={
-        <div>
-          <ActionWithMissing
-            id="request-missing"
-            className={styles.across}
-            missing={day === null ? missing.pickDate : null}
-            onClick={send}
-          >
-            {copy.send}
-          </ActionWithMissing>
-        </div>
+        <Button variant="primary" size="action" icon={BRAND_MARKS.whatsapp} onClick={needs.press(send)}>
+          {copy.send}
+        </Button>
       }
       onClose={props.onClose}
     >
@@ -88,7 +85,9 @@ export function RequestSheet(props: {
         <VisuallyHidden as="p" id="request-day">
           {copy.day}
         </VisuallyHidden>
-        <DateStrip name={copy.day} labelledBy="request-day" days={days} chosen={day} onChoose={setDay} />
+        <Marked words={needs.at("day")}>
+          <DateStrip name={copy.day} labelledBy="request-day" days={days} chosen={day} onChoose={setDay} />
+        </Marked>
         <Segmented
           label={copy.part}
           options={BOOKING_WINDOW_ORDER.map((window) => [window, WINDOW_NAMES[window]] as const)}

@@ -4,6 +4,7 @@
 
 import { CLIENT_ICONS } from "@maneman/brand/icons";
 import { ButtonLink } from "@maneman/ui/Button";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLiveLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { fullDate } from "@maneman/web-kit/dates";
@@ -19,8 +20,7 @@ import { ANGLES, PhotoRow, shownPhase, type OpenPhoto } from "./PhotoRow.tsx";
 import { PhotoSheet } from "./PhotoSheet.tsx";
 import { LINKS_FRESH_MS, type Relink, useRelink } from "./relink.ts";
 import { TryOnGroup } from "./TryOnGroup.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import shared from "./photos.module.css";
 import styles from "./photos-screen.module.css";
 
@@ -45,12 +45,7 @@ function EveryVisit({ visits, onOpen, relink }: { visits: readonly Visit[]; onOp
   const count = visits.reduce((sum, visit) => sum + visit.photos[shownPhase(visit.photos)].length, 0);
   return (
     <section className={styles.every} aria-labelledby="every-visit">
-      <div className={shared.group}>
-        <h2 className={typeLook("secondary", classes(strong, styles.everyTitle))} id="every-visit">
-          {photos.everyVisit}
-        </h2>
-        <p className={typeLook("secondary", shared.groupWhat)}>{photos.count(count)}</p>
-      </div>
+      <SectionHead size="group" stands="plain" id="every-visit" title={photos.everyVisit} end={photos.count(count)} />
       {visits.map((visit) => (
         <section key={visit.visit_id} className={styles.visit} aria-labelledby={`visit-${visit.visit_id}`}>
           <div className={shared.group}>

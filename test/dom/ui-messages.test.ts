@@ -417,17 +417,18 @@ describe("where it stands", () => {
     vi.restoreAllMocks();
   });
 
-  it("gives the page room at its end while one stays, and takes it back as it goes", () => {
+  it("gives the page room at its end while one is up, and takes it back as it goes", () => {
     const { innerHeight } = window;
     placed({ end: [0, innerHeight - 73] });
     const end = () => document.querySelector<HTMLElement>("#end");
     const body = createElement("div", { "data-page-end": "", id: "end", style: { overflowY: "auto" } });
     draw(body);
     tell(() => {
-      say({ words: "Saved" });
+      say({ words: "Saved", undo: () => Promise.resolve(null) });
     });
+    expect(end()?.style.paddingBottom).toBe("39px");
+    pass(8200);
     expect(end()?.style.paddingBottom).toBe("");
-    pass(6200);
     let down: () => void = () => undefined;
     tell(() => {
       down = stand({ words: "New version ready" });
@@ -438,6 +439,20 @@ describe("where it stands", () => {
     tell(down);
     expect(end()?.style.paddingBottom).toBe("");
     expect(end()?.style.scrollPaddingBottom).toBe("");
+    vi.restoreAllMocks();
+  });
+
+  it("gives none to the page beneath a sheet it is said in", () => {
+    placed({ end: [0, window.innerHeight - 73] });
+    draw([
+      createElement("div", { "data-page-end": "", id: "end", key: "end", style: { overflowY: "auto" } }),
+      createElement(Sheet, { title: "A sheet", closeLabel: "Close", onClose: () => undefined, key: "sheet" }),
+    ]);
+    tell(() => {
+      say({ words: "Copied" });
+    });
+    expect(host()?.parentElement?.localName).toBe("dialog");
+    expect(document.querySelector<HTMLElement>("#end")?.style.paddingBottom).toBe("");
     vi.restoreAllMocks();
   });
 

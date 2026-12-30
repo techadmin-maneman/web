@@ -1,4 +1,4 @@
-/* The error, on paper, and a page's own failure (its loading is packages/ui/States.tsx). */
+/* A whole page that failed, in the middle of the window (packages/ui/Broken.tsx draws what it says). */
 
 .failed {
   display: flex;
@@ -10,19 +10,4 @@
   padding: var(--sp-24) var(--sp-20);
   background: var(--ui-ground);
   color: var(--ui-text);
-}
-
-.title {
-  margin: 0;
-}
-
-.actions {
-  display: flex;
-  gap: var(--sp-8);
-}
-
-/* The states screen's two ways on (packages/ui/Button.tsx), a little wider than the app's other small buttons. */
-.retry,
-.message {
-  padding: 0 var(--sp-20);
 }

@@ -2,12 +2,13 @@
 // no days are offered. The step sends ops the client's ask as it opens, a task on their board, and says we'll order it
 // and message them; where the ask cannot reach us, the client asks on WhatsApp instead.
 
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useEffect, useState } from "react";
 import { api, type OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
 import { whatsappWith } from "../../lib/whatsapp.ts";
+import { WhatsAppButton } from "../../lib/WhatsAppButton.tsx";
 import { typeLook } from "@maneman/ui/type";
 import bookingSheet from "../booking.module.css";
 import styles from "./outcome-steps.module.css";
@@ -45,15 +46,14 @@ export function MadeToOrderStep(props: {
       onClose={props.onClose}
       footer={
         ask === "failed" ? (
-          <ButtonLink
+          <WhatsAppButton
             variant="primary"
             size="action"
             className={bookingSheet.primary}
             href={whatsappWith(copy.asking(name))}
-            rel="noopener"
           >
             {copy.ask}
-          </ButtonLink>
+          </WhatsAppButton>
         ) : (
           // Busy until the ask is answered: one that fails asks the client to send it on WhatsApp instead.
           <Button
@@ -75,7 +75,7 @@ export function MadeToOrderStep(props: {
         {ask === "asked" && (
           <p className={typeLook("secondary", styles.line)}>
             {`${copy.ordering} `}
-            <TextLink inline href={whatsappWith(copy.about(name))}>
+            <TextLink inline newTab href={whatsappWith(copy.about(name))}>
               {copy.questions}
             </TextLink>
           </p>

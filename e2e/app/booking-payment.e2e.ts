@@ -98,7 +98,8 @@ test("asks before closing lets the time go, by the cross, Escape or Back", async
   await question.getByRole("button", { name: appCopy.booking.letGo.yes }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => released.length).toBe(1);
-  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toBeNull();
+  // The page's own entry, with nothing of the sheet's in it.
+  await expect.poll(() => page.evaluate(() => window.history.state as unknown)).toEqual({ depth: 1, from: "/" });
 });
 
 // An ordered hold is kept until its grace ends, and the API hands it back for the next time picked.
@@ -265,7 +266,7 @@ test("picks another time when one has just gone, and pays for that one", async (
   await windows.getByRole("button", { name: appCopy.booking.when.continue, exact: true }).click();
   await expect(windows.getByRole("alert")).toHaveText(TAKEN);
   // Nothing is chosen any more: the day's times have been asked for again, and the client picks from those.
-  await expect(windows.getByRole("button", { name: appCopy.booking.when.continue, exact: true })).toBeDisabled();
+  await expect(windows.locator('input[name="booking-time"]:checked')).toHaveCount(0);
   await redrawn();
   // The start refused is not offered again in this sheet, though the API, planning on its estimate, offers it.
   await expect(open).toHaveCount(offered - 1);

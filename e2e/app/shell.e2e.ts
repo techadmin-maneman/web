@@ -34,11 +34,13 @@ function contrast(one: Rgb, other: Rgb): number {
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
-/** Home itself: while its code loads, a frame with the same head and tabs stands in, and is replaced by Home's own. */
+/** Home itself, by its greeting: while it loads, a frame with the same head and tabs stands in, its heading "Home". */
 async function home(page: Page): Promise<void> {
   await logIn(page, fittedClient().mobile);
   await expect(page.getByRole("link", { name: appCopy.titles.profile })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+  const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+  await expect(heading).toBeVisible();
+  await expect(heading).not.toHaveText(appCopy.titles.home);
 }
 
 test("opens on the mobile number, as the design draws it", async ({ page }) => {
@@ -242,7 +244,7 @@ test("gives a page under a tab a way back and no tab bar, while its code loads t
   await expect(tabs).toHaveCount(0);
 
   await page.goto(`/visits/${fittedClient().service.id}`);
-  await expect(page.getByRole("link", { name: appCopy.visits.detail.back })).toHaveAttribute("href", "/visits");
+  await expect(page.getByRole("link", { name: appCopy.profile.back, exact: true })).toHaveAttribute("href", "/visits");
   await expect(tabs).toHaveCount(0);
   await page.goto("/visits");
   await expect(tabs).toBeVisible();

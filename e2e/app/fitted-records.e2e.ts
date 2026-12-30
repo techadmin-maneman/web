@@ -230,8 +230,8 @@ test("a photograph opened large is as wide as its sheet, on a phone too short fo
   await page.getByRole("button", { name: `Front, after the visit, ${fullDate(client.service.date)}` }).click();
   const sheet = page.getByRole("dialog", { name: `Front · ${fullDate(client.service.date)}` });
   const widthOf = async (each: Locator) => (await each.boundingBox())?.width ?? 0;
-  const close = sheet.getByRole("button", { name: appCopy.booking.close });
-  await expect.poll(async () => (await widthOf(sheet.locator("img"))) - (await widthOf(close))).toBe(0);
+  // The sheet's room at each side is 20 px.
+  await expect.poll(async () => (await widthOf(sheet)) - (await widthOf(sheet.locator("img")))).toBe(40);
 });
 
 // A photograph's link lasts 15 minutes, and a page left open past them is read again rather than left blank.
@@ -307,7 +307,7 @@ test("Payments: one list of payments and refunds, an entry’s documents, and a 
     expect(await opensTheFile(page, document)).toMatch(/\.pdf$/);
   }
 
-  await page.getByRole("link", { name: appCopy.payments.back }).click();
+  await page.getByRole("link", { name: appCopy.profile.back, exact: true }).click();
   await entries.nth(2).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.VISIT_TYPES.first_fit })).toBeVisible();
   // Sixty days after the fit, its invoice is late rather than "usually ready within the hour".
@@ -321,7 +321,7 @@ test("Payments: one list of payments and refunds, an entry’s documents, and a 
     new RegExp(encodeURIComponent(`Please send me the receipt for first fit on ${fullDate(client.firstFit.date)}.`)),
   );
 
-  await page.getByRole("link", { name: appCopy.payments.back }).click();
+  await page.getByRole("link", { name: appCopy.profile.back, exact: true }).click();
   await entries.nth(0).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.payments.refund, exact: true })).toBeVisible();
   // Where the money goes back to, which the list no longer says.

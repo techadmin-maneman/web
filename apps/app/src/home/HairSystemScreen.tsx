@@ -9,6 +9,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NumberedSteps } from "@maneman/ui/NumberedSteps";
 import { TextLink } from "@maneman/ui/TextLink";
 import { Timeline, type TimelineItem } from "@maneman/ui/Timeline";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, fullMonth, todayInIndia } from "@maneman/web-kit/dates";
@@ -16,15 +17,14 @@ import { rupees } from "@maneman/web-kit/money";
 import type { components } from "../api-schema.ts";
 import { api, type Me, type VisitSummary } from "../api.ts";
 import { BookButton } from "../booking/index.ts";
-import { hairSystems, messages, profile, replacement, titles } from "../content.ts";
+import { hairSystems, messages, replacement, titles } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { visitName } from "../lib/visit.ts";
 import { useSession } from "../session.ts";
 import { theirsOf, wornOf } from "../lib/counts.ts";
 import { monthsWorn } from "./month-worn.ts";
 import { theirName, theirSpan } from "./their-patch.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./hair-system.module.css";
 
 type TheirPatch = components["schemas"]["TheirPatch"];
@@ -39,7 +39,7 @@ function WearingNow({ name, facts }: { name: string; facts: readonly Fact[] }) {
   return (
     <section aria-labelledby="worn">
       <p className={typeLook("secondary", styles.eyebrow)}>{hairSystems.wearing}</p>
-      <h2 className={typeLook("page", styles.name)} id="worn">
+      <h2 className={typeLook("card", styles.name)} id="worn">
         {name}
       </h2>
       <DescriptionList items={facts} />
@@ -126,9 +126,7 @@ function WornBefore({ today }: { today: string }) {
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="worn-before">
-      <h2 className={typeLook("secondary", classes(strong, styles.section))} id="worn-before">
-        {hairSystems.worn}
-      </h2>
+      <SectionHead size="group" stands="plain" id="worn-before" title={hairSystems.worn} className={styles.section} />
       <Timeline items={items} />
     </section>
   );
@@ -151,16 +149,20 @@ export function HairSystemScreen() {
     />
   ) : undefined;
   return (
-    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/", label: profile.back }} tab={null} footer={book}>
+    <Shell header={{ kind: "back", title: titles.hairSystem, to: "/" }} tab={null} footer={book}>
       <div className={styles.page}>
         {own !== null && <Theirs patch={own} />}
         {own === null && worn === null && <p className={styles.none}>{hairSystems.none}</p>}
         {own === null && worn !== null && <Worn worn={worn} open={open} />}
         {own === null && (
           <section aria-labelledby="involves">
-            <h2 className={typeLook("secondary", classes(strong, styles.section))} id="involves">
-              {replacement.title}
-            </h2>
+            <SectionHead
+              size="group"
+              stands="plain"
+              id="involves"
+              title={replacement.title}
+              className={styles.section}
+            />
             <NumberedSteps className={styles.steps} steps={replacement.lines} />
           </section>
         )}
@@ -171,7 +173,6 @@ export function HairSystemScreen() {
             title={hairSystems.compare}
             meta={own === null ? hairSystems.compareMeta : undefined}
             to="/hair-patches"
-            chevron
           />
         </ListRows>
       </div>

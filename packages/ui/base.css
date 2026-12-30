@@ -75,6 +75,7 @@
     --icon-button-md: var(--touch);
     --icon-button-small: var(--touch);
     --icon-button-ground: none; /* a screen's own beneath it, as over a photograph */
+    --icon-count-ground: var(--red-700); /* how many wait behind it */
     /* How many wait, on such a button's corner. */
     --count-height: var(--icon-sm);
     /* An outline's edge on the ink, 3:1 or more on every ink ground (WCAG 1.4.11), where the boards draw a fainter line. */
@@ -307,8 +308,6 @@
     --step-mark-size: calc(var(--sp-24) + var(--sp-4));
     /* A camera's shutter (./Shutter.tsx), which an app used in gloves sets larger. */
     --shutter-size: var(--sp-72);
-    /* A before and after opened large, under its slider (./ComparePair.tsx): 520 px. */
-    --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
     /* The frame a label is held in, over a camera's picture (./QrCamera.tsx): 84 px. */
     --scan-frame: calc(var(--sp-72) + var(--sp-12));
     /* The picture's height and its ground before it shows: 4:3 on the ink, unless a screen sets its own. */
@@ -324,15 +323,6 @@
        and the rule over its first row. */
     --choice-row-height: var(--tap);
     --choice-rule-top: var(--hairline) solid var(--ui-text);
-    /* A before and after (./Compare.tsx): the ink, its gilt line and handle, unless the app's look sets its own. */
-    --compare-ground: var(--ink-frame);
-    --compare-line: var(--white);
-    --compare-line-width: var(--rule-strong);
-    --compare-knob: var(--white);
-    --compare-knob-edge: var(--white);
-    --compare-knob-text: var(--ink);
-    --compare-knob-shadow: 0 var(--hairline) calc(var(--sp-4) + var(--sp-2))
-      color-mix(in srgb, var(--ink-night) 28%, transparent);
     /* A day or a time to choose (./DateStrip.tsx, ./TimeChoice.tsx): its ground, its words and its quieter words, and a
        chosen one's quieter words, unless the app's look sets its own, as the console's dark theme does. */
     --pick-ground: var(--ui-box);

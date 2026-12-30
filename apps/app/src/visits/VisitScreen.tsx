@@ -9,7 +9,7 @@ import { DisputeSheet } from "../booking/index.ts";
 import { VisitCard } from "../home/index.ts";
 import { LINKS_FRESH_MS, PhotoRow, type OpenPhoto, PhotoSheet, type Relink, useRelink } from "../photos/index.ts";
 import { CLIENT_ICONS, ICONS } from "@maneman/brand/icons";
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
@@ -18,7 +18,7 @@ import { fullDate, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/d
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useState } from "react";
 import { api, documentUrl, receiptUrl, type VisitDetail } from "../api.ts";
-import { issues, messages, ONE_VISIT, payments, visitLength, visits } from "../content.ts";
+import { issues, messages, ONE_VISIT, payments, visitLength, visits, titles } from "../content.ts";
 import { AddToCalendar } from "./AddToCalendar.tsx";
 import { RateVisit } from "./RateVisit.tsx";
 import { OpenDocument } from "../payments/index.ts";
@@ -26,6 +26,7 @@ import { Shell } from "../frame/Shell.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 import { invoiceState, oneVisitOf, visitName, visitTitle } from "../lib/visit.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { Loading } from "@maneman/ui/States";
 import { dayTime, plainDay, plainDate } from "@maneman/web-kit/plain-date";
@@ -43,15 +44,9 @@ function AskForInvoice({ visit, line }: { visit: VisitDetail; line: string }) {
   return (
     <div className={styles.late}>
       <p className={typeLook("body", styles.invoiceLine)}>{line}</p>
-      <ButtonLink
-        variant="secondary"
-        size="small"
-        className={styles.message}
-        href={whatsappWith(message)}
-        rel="noopener"
-      >
+      <WhatsAppButton className={styles.message} href={whatsappWith(message)}>
         {visits.detail.invoice.message}
-      </ButtonLink>
+      </WhatsAppButton>
     </div>
   );
 }
@@ -319,9 +314,9 @@ export function VisitScreen({ id }: { id: string }) {
   useEffect(() => {
     if (replaced) go("/visits");
   }, [replaced]);
-  const title = loaded.state === "loaded" ? titleOf(loaded.value) : visits.title;
+  const title = loaded.state === "loaded" ? titleOf(loaded.value) : titles.visit;
   return (
-    <Shell header={{ kind: "back", title, to: "/visits", label: visits.detail.back }} tab={null}>
+    <Shell header={{ kind: "back", title, to: "/visits" }} tab={null}>
       {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && loaded.notFound && (
         <NotFound message={visits.notFound} back={visits.detail.back} to="/visits" />

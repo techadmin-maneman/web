@@ -1,10 +1,12 @@
 // The service, for a client with more than one open to them (ADR 0085).
 
 import { CARD_NOTE, ChoiceCard } from "@maneman/ui/ChoiceCard";
+import { SectionHead } from "@maneman/ui/SectionHead";
 import { classes } from "@maneman/ui/classes";
 import { Button } from "@maneman/ui/Button";
 import type { Me, OfferedService, Wanted } from "../../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../../frame/Marked.tsx";
 import { rupees } from "@maneman/web-kit/money";
 import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from "../../content.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -106,35 +108,39 @@ export function ServiceStep(props: {
   const hairSystems = kinds.length === 1 && kinds[0] === "first_fit";
   const title = hairSystems ? copy.titleFirstFit : copy.title;
   const toChoose = hairSystems ? missing.pickHairSystem : missing.pickVisit;
+  const needs = useMissing({ service: props.chosen === null ? toChoose : null });
   return (
     <Frame
       title={title}
       step={props.step}
       onClose={props.onClose}
       footer={
-        <>
-          <Button
-            variant="primary"
-            size="action"
-            className={bookingSheet.primary}
-            disabled={props.chosen === null}
-            aria-describedby={describedBy("pick-service", props.chosen === null)}
-            onClick={props.onNext}
-          >
-            {copy.continue}
-          </Button>
-          <Missing id="pick-service" what={props.chosen === null ? toChoose : null} />
-        </>
+        <Button variant="primary" size="action" className={bookingSheet.primary} onClick={needs.press(props.onNext)}>
+          {copy.continue}
+        </Button>
       }
     >
       {props.services.some((service) => service.price.amount > 0) && (
         <p className={typeLook("caption", styles.gst)}>{pricesIncludeGst}</p>
       )}
-      {kinds.map((kind) => (
+      <Services {...props} kinds={kinds} missed={needs.at("service")} />
+      <AddOnChoice chosen={props.chosen} {...props.addOns} />
+    </Frame>
+  );
+}
+
+/** The services themselves, and that none is chosen once a press has found so. */
+function Services(
+  props: Pick<Parameters<typeof ServiceStep>[0], "services" | "chosen" | "recommended" | "onChoose"> & {
+    kinds: readonly ReturnType<typeof kindOf>[];
+    missed: string | null;
+  },
+) {
+  return (
+    <Marked words={props.missed}>
+      {props.kinds.map((kind) => (
         <div key={kind} className={bookingSheet.kind}>
-          <h3 className={typeLook("secondary", classes(strong, bookingSheet.label))} id={`booking-kind-${kind}`}>
-            {VISIT_TYPES[kind]}
-          </h3>
+          <SectionHead size="group" stands="plain" level={3} id={`booking-kind-${kind}`} title={VISIT_TYPES[kind]} />
           <div className={bookingSheet.windows} role="radiogroup" aria-labelledby={`booking-kind-${kind}`}>
             {props.services
               .filter((service) => kindOf(service) === kind)
@@ -165,7 +171,6 @@ export function ServiceStep(props: {
           </div>
         </div>
       ))}
-      <AddOnChoice chosen={props.chosen} {...props.addOns} />
-    </Frame>
+    </Marked>
   );
 }

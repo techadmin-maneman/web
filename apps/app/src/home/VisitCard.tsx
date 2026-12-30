@@ -11,7 +11,7 @@
 
 import { ChangeSheet, type ChangingVisit, NoteSheet, type VisitChange } from "../booking/index.ts";
 import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayMonth, shortDate, todayInIndia, weekdayName } from "@maneman/web-kit/dates";
@@ -21,6 +21,7 @@ import type { OneVisitPrice, VisitSummary } from "../api.ts";
 import { arrivalHours, home, messages, note } from "../content.ts";
 import { oneVisitOf, summaryName, visitTitle } from "../lib/visit.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { useSession } from "../session.ts";
 import { oneVisitLines } from "./one-visit-words.ts";
 import { ProposedMove } from "./ProposedMove.tsx";
@@ -79,15 +80,13 @@ function Reschedule(props: {
   }
   if (props.changing === null || !me.booking.self_serve_kinds.includes(props.changing.type)) {
     return (
-      <ButtonLink
+      <WhatsAppButton
         variant="onNavy"
-        size="control"
         className={styles.action}
         href={whatsappWith(messages.reschedule(props.what, props.date))}
-        rel="noopener"
       >
         {props.label}
-      </ButtonLink>
+      </WhatsAppButton>
     );
   }
   return (
@@ -108,9 +107,9 @@ export interface NotingVisit {
 
 function NoteOnWhatsApp({ message }: { message: string }) {
   return (
-    <ButtonLink variant="onNavy" size="control" className={styles.action} href={whatsappWith(message)} rel="noopener">
+    <WhatsAppButton variant="onNavy" className={styles.action} href={whatsappWith(message)}>
       {home.note}
-    </ButtonLink>
+    </WhatsAppButton>
   );
 }
 
@@ -125,7 +124,7 @@ export function AddNote(props: {
   noting: NotingVisit | null;
   onNoted?: (note: string) => void;
 }) {
-  const { me, offline } = useSession();
+  const { me, offline, refresh } = useSession();
   const [open, setOpen] = useState(false);
   const message = messages.note(props.what, props.date);
   const noting = me.booking.self_serve_kinds.length > 0 ? props.noting : null;
@@ -152,7 +151,10 @@ export function AddNote(props: {
           technician={noting.technician}
           initial={noting.note}
           message={message}
-          onSaved={props.onNoted}
+          onSaved={(note) => {
+            props.onNoted?.(note);
+            refresh();
+          }}
           onClose={() => {
             setOpen(false);
           }}

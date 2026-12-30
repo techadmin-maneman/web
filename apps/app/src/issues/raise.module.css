@@ -75,17 +75,12 @@
   color: var(--ui-text-muted);
 }
 
-.problem {
-  margin: var(--sp-8) 0 0;
-  color: var(--status-error);
-}
-
 /* Send, the width of the page. */
 .send {
   width: 100%;
 }
 
-/* What Send waits for, beneath it in the footer. */
-.footerLine {
-  padding-top: var(--sp-8);
+/* Why the last press failed, over the button. */
+.refused {
+  margin-bottom: var(--sp-12);
 }

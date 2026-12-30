@@ -7,7 +7,7 @@
 // browser.
 
 import { useEffect, useState, type ReactNode } from "react";
-import { afterSheets, atSheetEntry } from "./sheetHistory.ts";
+import { afterSheets, atSheetEntry, entryState, pastLeftSheets, WAIT_MS } from "./sheetHistory.ts";
 
 /** The path shown, which keys each page so it opens at its top. */
 export function usePath(): string {
@@ -35,6 +35,19 @@ export function loadAfreshOnNextMove(): void {
   loadAfresh = true;
 }
 
+/** The pages of this app beneath the one shown, kept in its entry: how many, and the path of the nearest. */
+interface Beneath {
+  readonly depth: number;
+  readonly from?: string;
+}
+
+/** What the entry shown says is beneath it: nothing, unless a move within the app wrote it. */
+function beneath(): Beneath {
+  const { depth, from } = entryState();
+  if (typeof depth !== "number" || !Number.isInteger(depth) || depth < 1) return { depth: 0 };
+  return typeof from === "string" ? { depth, from } : { depth };
+}
+
 /**
  * Moves to `path` as a link within the app does: a new entry in the history, and no reload. An open sheet's entry
  * gives way to the page instead, so Back from it returns to the page the sheet was over.
@@ -49,8 +62,9 @@ export function go(path: string): void {
       return;
     }
     redirected = false;
-    if (atSheetEntry()) window.history.replaceState(null, "", path);
-    else window.history.pushState(null, "", path);
+    const state: Beneath = { depth: beneath().depth + 1, from: window.location.pathname };
+    if (atSheetEntry()) window.history.replaceState(state, "", path);
+    else window.history.pushState(state, "", path);
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
 }
@@ -68,14 +82,54 @@ if (typeof window !== "undefined") {
 /** Whether the path shown is one a redirect put in place of the one before, rather than another page opened. */
 export const wasRedirected = (): boolean => redirected;
 
+/** Puts `path` in the entry shown, with what is beneath it kept. */
+function putInPlace(path: string, moved: boolean): void {
+  if (window.location.pathname === path) return;
+  redirected = moved;
+  const state = beneath();
+  window.history.replaceState(state.depth === 0 ? null : state, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 /** Puts `path` in place of the one shown, as a page that has moved does: no new entry in the history, and no reload. */
 export function redirect(path: string): void {
-  afterSheets(() => {
-    if (window.location.pathname === path) return;
-    redirected = true;
-    window.history.replaceState(null, "", path);
-    window.dispatchEvent(new PopStateEvent("popstate"));
+  pastLeftSheets(() => {
+    putInPlace(path, true);
   });
+}
+
+/** Set while a step back is on its way, so a second press does not take a second step. */
+let steppingBack = false;
+
+/** Steps back to the page beneath where `isThere` says it is the one wanted; else `path` takes the page's place. */
+function stepBackOr(path: string, isThere: (page: Beneath) => boolean): void {
+  if (steppingBack) return;
+  steppingBack = true;
+  pastLeftSheets(() => {
+    if (!isThere(beneath())) {
+      steppingBack = false;
+      putInPlace(path, false);
+      return;
+    }
+    const landed = () => {
+      window.removeEventListener("popstate", landed);
+      window.clearTimeout(timer);
+      steppingBack = false;
+    };
+    const timer = window.setTimeout(landed, WAIT_MS);
+    window.addEventListener("popstate", landed);
+    window.history.back();
+  });
+}
+
+/** Back to the page the person came from; to `parent`, with no new entry, where they came from none in the app. */
+export function back(parent: string): void {
+  stepBackOr(parent, ({ depth }) => depth > 0);
+}
+
+/** Leaves a page that is done with for `path`: back to it where it is the page beneath, else in the page's place. */
+export function leaveFor(path: string): void {
+  stepBackOr(path, ({ from }) => from === path);
 }
 
 /** The parts of a click that say where the person wants the link opened. */
@@ -95,11 +149,15 @@ export interface Click {
 export const followsHere = (click: Click): boolean =>
   click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey;
 
-/** Takes a click on a link within the app to its page in place, or leaves it to the browser. */
-export function followLink(event: Click & { preventDefault: () => void }, to: string): void {
+/** Takes a click on a link within the app to its page in place, by `move`, or leaves it to the browser. */
+export function followLink(
+  event: Click & { preventDefault: () => void },
+  to: string,
+  move: (path: string) => void = go,
+): void {
   if (!followsHere(event)) return;
   event.preventDefault();
-  go(to);
+  move(to);
 }
 
 /**

@@ -138,11 +138,7 @@ describe("the type scale", () => {
 
 /** Each screen of the two apps by its title's style: a tab's own and sign-in's `page`, one under a tab `section`. */
 const TITLES: Readonly<Record<string, readonly string[]>> = {
-  "apps/app/src/frame/LoadFailed.tsx": ["section"],
-  "apps/app/src/frame/Shell.tsx": ["page", "section"],
   "apps/app/src/home/HomeScreen.tsx": ["page"],
-  "apps/app/src/home/RemakeCard.tsx": ["card"], // a card on Home, before anything else is there to head it
-  "apps/app/src/issues/IssueScreen.tsx": ["section"],
   "apps/app/src/login/CodeScreen.tsx": ["page"],
   "apps/app/src/login/HelpScreen.tsx": ["page"],
   "apps/app/src/login/MobileScreen.tsx": ["page"],
@@ -172,6 +168,10 @@ describe("a page's title", () => {
       return titles.length === 0 ? [] : [[path, titles] as const];
     });
     expect(Object.fromEntries(found)).toEqual(TITLES);
+  });
+
+  it("is the page style on a tab and the section style under one, from the head the apps share", () => {
+    expect(read("packages/ui/ScreenHead.tsx")).toMatch(/typeLook\(props\.size === "tab" \? "page" : "section"/);
   });
 
   it("is the page style on every page of the console, from the one head they share", () => {

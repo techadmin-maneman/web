@@ -7,7 +7,7 @@ import { clockOf, todayInIndia } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
 import { useCallback, type ReactNode } from "react";
 import type { Tasks } from "../api.ts";
-import { clients, dispatch, noShows } from "../content.ts";
+import { collectedLabel, dispatch, visitCount } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { useHeading } from "../frame/PageHead.tsx";
 import { useCity } from "../lib/city.ts";
@@ -26,7 +26,7 @@ export function useCollected(note?: string): { figure: Shown; amount: string | n
   const { city } = useCity();
   const read = useCallback(() => todayApi.money(date, city), [date, city]);
   const { value: money, pending } = useReadState(read, "GET /api/payments");
-  const label = noShows.money.figures.collected(true);
+  const label = collectedLabel(true);
   if (money === null && pending) return { figure: pendingFigure(label, "payments", note !== undefined), amount: null };
   if (money === null) return { figure: null, amount: null };
   const amount = rupees(money.collected);
@@ -43,7 +43,7 @@ function technicians(road: Road): AsideRow[] {
     const [first] = visits;
     return {
       key: technician.technician_id,
-      lead: clients.credits.visits(visits.length),
+      lead: visitCount(visits.length),
       title: technician.name,
       ...(first === undefined ? {} : { meta: clockOf(first.block.starts_at) }),
       ...(awayToday(road, technician.technician_id)

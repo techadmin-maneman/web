@@ -151,12 +151,24 @@ test("writes the late fee to move a visit as the review does, and C7's way to C8
 });
 
 test("draws a change’s outcome in Plex’s semibold, a weight the app loads, never a made-up bold", async ({ page }) => {
-  await page.route(/\/api\/appointments\/[0-9a-f-]{36}\/reschedule$/, (route) =>
-    route.fulfill({ status: 500, json: { error: { code: "internal_error", request_id: "e2e" } } }),
-  );
+  const refusals = [
+    { status: 500, code: "internal_error" },
+    { status: 409, code: "not_changeable" },
+  ];
+  await page.route(/\/api\/appointments\/[0-9a-f-]{36}\/reschedule$/, (route) => {
+    const { status, code } = refusals.shift() ?? { status: 500, code: "asked_too_often" };
+    return route.fulfill({ status, json: { error: { code, request_id: "e2e" } } });
+  });
   await logIn(page, fittedClient().mobile);
   await page.getByRole("button", { name: appCopy.home.reschedule }).click();
-  const outcome = page.getByRole("dialog").getByRole("heading", { name: /^That didn’t go through/ });
+  // Its cost not read, the sheet keeps its title over the refusal.
+  const asking = page.getByRole("dialog", { name: CHANGE_SHEET });
+  await expect(asking.getByRole("alert").filter({ hasText: appCopy.change.failed })).toBeVisible();
+  await asking.getByRole("button", { name: appCopy.booking.close }).last().click();
+  await expect(asking).toHaveCount(0);
+
+  await page.getByRole("button", { name: appCopy.home.reschedule }).click();
+  const outcome = page.getByRole("dialog").getByRole("heading", { name: appCopy.change.notChangeable });
   await expect(outcome).toBeVisible();
   expect(await outcome.evaluate((heading) => getComputedStyle(heading).fontWeight)).toBe("600");
   expect(await outcome.evaluate((heading) => getComputedStyle(heading).fontFamily)).toContain("IBM Plex Sans");

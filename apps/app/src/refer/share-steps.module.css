@@ -8,10 +8,6 @@
   color: inherit;
 }
 
-.inkProblem {
-  color: var(--status-error);
-}
-
 .ways {
   display: flex;
   flex-direction: column;

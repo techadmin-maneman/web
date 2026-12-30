@@ -387,7 +387,7 @@ export function Messages({ words = OWN_WORDS, undoes }: { readonly words?: Messa
     if (now === null || on === null) return undefined;
     const place = () => {
       standClear(host);
-      if (now.stays) makeRoom(host);
+      if (on === document.body) makeRoom(host);
     };
     place();
     // A sheet grows as what it holds is read, or a refusal is said in it; a page's foot comes, goes and says what it waits

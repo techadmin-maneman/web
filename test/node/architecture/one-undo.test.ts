@@ -142,7 +142,9 @@ describe("one Undo at a time", () => {
     // What runs an Undo offers it again where its answer was lost. What a toast adds to its words is Try again or a
     // button of its own: it takes no Undo.
     expect(offers).toEqual([
+      "apps/app/src/booking/NoteSheet.tsx",
       "apps/app/src/profile/NumberChangeCard.tsx",
+      "apps/app/src/profile/UsageLine.tsx",
       "apps/tech/src/camera/remove-frame.ts",
       "apps/tech/src/kit/Requested.tsx",
       "packages/ui/Toast.tsx",

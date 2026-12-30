@@ -32,5 +32,21 @@ export function goToMarked(from: Element): void {
   const control = box?.matches(TAKES_FOCUS) === true ? box : box?.querySelector(TAKES_FOCUS);
   if (!(control instanceof HTMLElement)) return;
   control.focus({ preventScroll: true });
-  box?.scrollIntoView({ block: "nearest" });
+  if (box !== null) showWithLine(box);
+}
+
+/** Shows it, then its line, in it or named by it; both again once the line is open, if the keyboard is still there. */
+function showWithLine(box: Element): void {
+  const named = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+  const lines = [box.querySelector('[role="alert"]'), ...named].filter((line) => line !== null);
+  const show = () => {
+    for (const each of [box, ...lines]) each.scrollIntoView({ block: "nearest" });
+  };
+  show();
+  const rooms = lines.map((line) => line.closest("[data-told]") ?? line); // a field's line is opened by its room
+  const opening = rooms.flatMap((room) => ("getAnimations" in room ? room.getAnimations({ subtree: true }) : []));
+  if (opening.length === 0) return;
+  void Promise.allSettled(opening.map(({ finished }) => finished)).then(() => {
+    if (box.matches(MARKED) && box.contains(document.activeElement)) show();
+  });
 }

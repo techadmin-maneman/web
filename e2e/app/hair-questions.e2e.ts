@@ -44,8 +44,11 @@ const stage = (page: Page, name: string | RegExp) =>
 const remedy = (page: Page, name: string) =>
   page.getByRole("group", { name: copy.remedies }).getByRole("button", { name, exact: true });
 const send = (page: Page) => page.getByRole("button", { name: copy.send });
-/** That they were sent, which takes the keyboard. */
-const thanked = (page: Page) => expect(page.locator("div:focus")).toHaveText(copy.sent.join(""));
+/** That they were sent, said over the Home it opens. */
+const thanked = async (page: Page) => {
+  await expect(page.getByRole("status").filter({ hasText: copy.sent[0] })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+};
 const row = (page: Page) => page.getByRole("link", { name: copy.row });
 
 // A request still passing through when a test ends is let go, rather than failing the test it outlived.
@@ -58,12 +61,14 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await signIn(page);
   await row(page).click();
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.questions })).toBeVisible();
-  await expect(send(page)).toBeDisabled();
-  await expect(page.getByText(appCopy.missing.questions(true, true))).toBeVisible();
+  // Pressed with neither answered, each question says its own line, and the first takes the keyboard.
+  await send(page).click();
+  const lines = appCopy.missing.questions;
+  await expect(page.locator("[data-missed]")).toHaveText([lines.stage, lines.remedies]);
   expect(await axeViolations(page)).toEqual([]);
 
   await stage(page, /Stage\sIV/).check();
-  await expect(page.getByText(appCopy.missing.questions(false, true))).toBeVisible();
+  await expect(page.locator("[data-missed]")).toHaveText([lines.remedies]);
   await remedy(page, copy.remedyNames.minoxidil).click();
   await remedy(page, copy.remedyNames.none).click();
   await expect(remedy(page, copy.remedyNames.minoxidil)).toHaveAttribute("aria-pressed", "false");
@@ -84,9 +89,24 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   expect(sent).toEqual([
     { norwood_stage: "IV", remedies: ["transplant", "other_systems"], skin_and_allergies: "Allergic to latex" },
   ]);
-  await page.getByRole("button", { name: copy.done }).click();
   await expect(page.getByRole("heading", { name: appCopy.home.consultation.label })).toBeVisible();
   await expect(row(page)).toHaveCount(0);
+});
+
+test.describe("a stage still missing, with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("shows the line above the stages, pressed from the end of the page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await asking(page, { stage: true, remedies: true, skin: true });
+    await signIn(page);
+    await row(page).click();
+    await remedy(page, copy.remedyNames.none).click();
+    await page.getByRole("textbox", { name: copy.skin }).fill("None");
+    await send(page).click();
+    await expect(page.locator("[data-missed]")).toHaveText([appCopy.missing.questions.stage]);
+    await expect(page.locator("[data-missed]")).toBeInViewport({ ratio: 0.9 });
+  });
 });
 
 test("Home asks beneath each kind of card, one rule between the row and what follows it", async ({ page }) => {

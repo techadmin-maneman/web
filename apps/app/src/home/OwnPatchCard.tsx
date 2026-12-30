@@ -3,7 +3,7 @@
 // to with the line, and its payment takes the line's place (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
 
 import { Button, ButtonLink } from "@maneman/ui/Button";
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { home } from "../content.ts";
@@ -45,7 +45,7 @@ export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
       </h2>
       <Price ask={ask} className={typeLook("body")} />
       <p className={typeLook("body")}>{copy.line}</p>
-      {ask.failed && <InlineMessage tone="error">{copy.failed}</InlineMessage>}
+      {ask.failed && <Refusal said={copy.failed} />}
       <Agree ask={ask} className={styles.accept} />
     </section>
   );
@@ -57,12 +57,8 @@ export function OwnPatchPanel({ ask }: { readonly ask: OwnPatchAsk }) {
     <div className={live.panel} data-ground="card">
       <Price ask={ask} className={typeLook("secondary", live.panelLine)} />
       <p className={typeLook("secondary", live.panelLine)}>{copy.line}</p>
+      {ask.failed && <Refusal said={copy.failed} />}
       <Agree ask={ask} />
-      {ask.failed && (
-        <p className={typeLook("secondary", live.problem)} role="alert">
-          {copy.failed}
-        </p>
-      )}
     </div>
   );
 }

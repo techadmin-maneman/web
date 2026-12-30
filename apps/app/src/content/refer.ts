@@ -157,7 +157,6 @@ export const refer = {
     when: (month: string) => keptWhole(`Fitted ${month}`),
     each: (visits: number) => keptWhole(visits === 1 ? "1 visit earned" : `${String(visits)} visits earned`),
     none: "Nobody fitted yet.",
-    back: "Back to refer",
   },
   revoke: {
     open: "Switch off your photo card",

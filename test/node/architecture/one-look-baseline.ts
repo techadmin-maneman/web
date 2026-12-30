@@ -4,17 +4,17 @@
  */
 export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src": 1,
-  "apps/app/src/alerts": 10,
-  "apps/app/src/booking": 88,
-  "apps/app/src/frame": 37,
-  "apps/app/src/home": 100,
-  "apps/app/src/issues": 20,
-  "apps/app/src/login": 35,
-  "apps/app/src/payments": 21,
-  "apps/app/src/photos": 12,
-  "apps/app/src/profile": 45,
-  "apps/app/src/questions": 6,
-  "apps/app/src/refer": 114,
+  "apps/app/src/alerts": 8,
+  "apps/app/src/booking": 86,
+  "apps/app/src/frame": 31,
+  "apps/app/src/home": 93,
+  "apps/app/src/issues": 15,
+  "apps/app/src/login": 34,
+  "apps/app/src/payments": 18,
+  "apps/app/src/photos": 11,
+  "apps/app/src/profile": 43,
+  "apps/app/src/questions": 4,
+  "apps/app/src/refer": 111,
   "apps/app/src/visits": 39,
   "apps/ops/src/activity": 6,
   "apps/ops/src/areas": 42,
@@ -81,8 +81,8 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
  */
 export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/booking": 8,
-  "apps/app/src/frame": 3,
-  "apps/app/src/home": 17,
+  "apps/app/src/frame": 2,
+  "apps/app/src/home": 14,
   "apps/app/src/issues": 1,
   "apps/app/src/login": 2,
   "apps/app/src/payments": 8,
@@ -148,7 +148,7 @@ export const OWN_SIZES: Readonly<Record<string, readonly string[]>> = {
   "apps/tech/src/today/today.module.css": ["--fs-34"],
   // The titles of sheets and of what a screen says when it holds nothing, until those screens are drawn again.
   "apps/app/src/booking/steps/outcome-steps.module.css": ["--fs-22", "--fs-30"],
-  "apps/app/src/home/home.module.css": ["--fs-22", "--fs-22"],
+  "apps/app/src/home/home.module.css": ["--fs-22"],
   "apps/app/src/refer/refer.module.css": ["--fs-30", "--fs-34", "--fs-24", "--fs-24", "--fs-22"],
   "apps/ops/src/flows/flow-screen.module.css": ["--fs-30"],
   // How many wait, inside a pill 18 px high on an icon's corner.

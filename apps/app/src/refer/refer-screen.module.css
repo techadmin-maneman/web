@@ -110,11 +110,6 @@
   padding: 0 var(--sp-20);
 }
 
-.section {
-  margin: var(--sp-12) 0 var(--sp-4);
-  color: var(--ui-text);
-}
-
 /* How an invite goes, beneath its heading. */
 .steps {
   margin-top: var(--sp-16);

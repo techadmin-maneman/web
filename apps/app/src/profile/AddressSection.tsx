@@ -12,11 +12,10 @@ import type { Address } from "../api.ts";
 import { profile } from "../content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { AddressForm } from "./AddressForm.tsx";
-import { classes } from "@maneman/ui/classes";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 
-const LABEL_LOOK = typeLook("secondary", classes(strong, styles.label));
+const LABEL_LOOK = typeLook("card", styles.cardLabel);
 const MUTED_LOOK = typeLook("secondary", styles.muted);
 
 /** Whether the form is open, and its close: on the section's own heading, so the client lands where they were. */
