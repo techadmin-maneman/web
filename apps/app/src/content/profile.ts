@@ -230,5 +230,4 @@ export const profile = {
   },
   // Signing out ends the session on this device.
   logout: "Sign out",
-  // Only the API can end the session, so a logout it did not answer leaves the client logged in.
 } as const;
