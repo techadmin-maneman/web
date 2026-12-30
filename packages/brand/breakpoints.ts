@@ -32,6 +32,8 @@ export const MEDIA = {
 export const CONTAINER = {
   /** Under it a row of five short names, as the live card's stages, no longer fits at the scale's smallest size. */
   fiveNames: "(width < 13rem)",
+  /** Under it a price's amount leaves no whole word of its name room beside it: beneath the name, then. */
+  amountBeside: "(width < 13rem)",
   /** Under it a drive's line in Hindi has no room for its icon. */
   driveLine: "(width < 12.5rem)",
   /** Under it three times to a row leave a time too narrow for its note, as "Recommended": two to a row, then. */

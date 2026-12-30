@@ -235,16 +235,20 @@ test("takes a paid advance off what Approve and pay asks, and says so", async ({
   expect(await axeViolations(page)).toEqual([]);
 });
 
-/** At 320 px with the text at `zoom`: whether every amount, or the button in its place, ends on one line, inside the panel. */
+/** At 320 px with the text at `zoom`: whether every amount, or the button in its place, ends on one line, inside the panel, with no word of a name broken. */
 async function keepsInside(page: Page, zoom: number) {
   await page.setViewportSize({ width: 320, height: 900 });
   return page.getByRole("table", { name: names.label }).evaluate((table, by) => {
     document.documentElement.style.zoom = String(by);
     const right = (part: Element) => part.getBoundingClientRect().right;
+    const names = [...table.querySelectorAll("th")];
+    for (const name of names) name.style.overflowWrap = "normal";
     const ends = [...table.querySelectorAll("td")].map((cell) => right(cell.querySelector("button") ?? cell));
     const room = right(table.parentElement ?? table) - right(table);
+    const isWhole = names.every((name) => name.scrollWidth <= name.clientWidth);
+    for (const name of names) name.style.overflowWrap = "";
     document.documentElement.style.zoom = "";
-    return { onOneLine: Math.max(...ends) - Math.min(...ends) < 1, isInside: room >= 15 };
+    return { onOneLine: Math.max(...ends) - Math.min(...ends) < 1, isInside: room >= 15, isWhole };
   }, zoom);
 }
 
@@ -255,12 +259,14 @@ test("keeps the price in its panel on a narrow phone with large text, every amou
   const addOns = [{ ...care, price: rupeesOf(80_000), list_price: rupeesOf(80_000) }];
   const visit = await onTheDay(page, asked({ ...ASKED, add_ons: addOns }));
   await expect(page.getByRole("button", { name: names.addCode })).toBeVisible();
-  for (const zoom of [1, 1.3]) expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true });
+  for (const zoom of [1, 1.3])
+    expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true, isWhole: true });
   const coded = { ...ASKED, add_ons: addOns, code: "WELCOME", advance: 500_000, advance_paid_on: "2026-11-20" };
   await answerAgain(page, { ...visit, fit_approval: coded });
   await page.reload();
   await expect(page.getByRole("button", { name: names.removeCode })).toBeVisible();
-  for (const zoom of [1, 1.3]) expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true });
+  for (const zoom of [1, 1.3])
+    expect(await keepsInside(page, zoom)).toEqual({ onOneLine: true, isInside: true, isWhole: true });
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {
