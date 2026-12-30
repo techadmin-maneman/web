@@ -1,12 +1,29 @@
 /*
  * A before and an after (./Compare.tsx): the stage on the frame's ink, the before layer clipped at the divider, a line,
- * and the handle on it, which takes the range's focus ring, in the roles an app's look may set (./base.css). A surface
+ * and the handle on it, which takes the range's focus ring, in the roles an app's look may set (below). A surface
  * sets the stage's size, and what holds it may set where the divider stands before the page runs, a bare number
  * (--compare-from), and the stage's height (--compare-height). --at-n is the divider's place as a bare number, for a
  * label to fade by as its picture narrows.
  */
 
 @layer base, ui;
+
+@layer base {
+  /* Here and not in base.css, so an app that draws no slider doesn't load them. */
+  :root {
+    /* A before and after (./Compare.tsx): the ink, its gilt line and handle, unless the app's look sets its own. */
+    --compare-ground: var(--ink-frame);
+    --compare-line: var(--white);
+    --compare-line-width: var(--rule-strong);
+    --compare-knob: var(--white);
+    --compare-knob-edge: var(--white);
+    --compare-knob-text: var(--ink);
+    --compare-knob-shadow: 0 var(--hairline) calc(var(--sp-4) + var(--sp-2))
+      color-mix(in srgb, var(--ink-night) 28%, transparent);
+    /* A before and after opened large, under its slider (./ComparePair.tsx): 520 px. */
+    --compare-large: calc(var(--measure-form) + var(--sp-64) + var(--sp-16));
+  }
+}
 
 @layer ui {
   .stage {
