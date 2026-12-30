@@ -93,11 +93,21 @@ export function attributionFrom(url: URL, referrer: string, cookies: string): At
 /** Whether a landing carries anything a campaign put there. */
 export const carriesCampaign = (touch: Attribution): boolean => CAMPAIGN.some((key) => touch[key] !== undefined);
 
+/** The click a landing came by: Google's, or where it has none Meta's. A gbraid or a wbraid is not one per click. */
+export const clickOf = (touch: Attribution): string | undefined => touch.gclid ?? touch.fbclid;
+
 /**
- * Whether a page carries the tags of the ad its visitor last landed from and nothing of its own: the ad's browser wrote
- * them there, as a tap on the ad brings a click ID.
+ * Whether a page is a landing its visitor already made, by one of the `clicks` they came by, or by the tags of the ad
+ * they last landed from and nothing of its own: the ad's browser wrote those there, as a tap on the ad brings a click
+ * ID. One with a code of ours never is.
  */
-export const sameAd = (touch: Attribution, last: Attribution): boolean =>
-  (touch.utm_content !== undefined || touch.utm_term !== undefined) &&
-  [...CLICK_IDS, ...CODES].every((key) => touch[key] === undefined) &&
-  (["utm_source", "utm_content", "utm_term"] as const).every((key) => touch[key] === last[key]);
+export function sameAd(touch: Attribution, last: Attribution, clicks: readonly (string | undefined)[]): boolean {
+  if (CODES.some((key) => touch[key] !== undefined)) return false;
+  const click = clickOf(touch);
+  if (click !== undefined) return clicks.includes(click);
+  return (
+    (touch.utm_content !== undefined || touch.utm_term !== undefined) &&
+    CLICK_IDS.every((key) => touch[key] === undefined) &&
+    (["utm_source", "utm_content", "utm_term"] as const).every((key) => touch[key] === last[key])
+  );
+}

@@ -4,6 +4,7 @@
 - Date: 2026-12-13
 - Topic: Platform
 - Amends [0288](0288-attribution-and-conversions.md), points 1 and 2, on which landings a campaign put something in
+- Amended 2026-12-30: point 9, a page opened again
 - Amends [0148](0148-the-channel-rule.md), point 4, on a campaign's city
 
 ## Context
@@ -21,6 +22,9 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
   as a visitor from that ad.
 - A campaign link is made for a city, but a campaign's city was read from its name alone, so ours, named `meta-launch`
   and the like, had none.
+
+Phones also open old tabs again, their address still with its click ID. Each could be kept as a new touch, and move a
+visitor's last touch back to an old ad.
 
 ## Decision
 
@@ -44,10 +48,18 @@ Production's first fortnight, read on 13 December 2026, showed what brought a vi
 8. **The visits already kept are put right by the same rules**, with each client's last touch and each conversion's
    (migration 0276). No first touch moves, so no client changes channel but by point 5 and
    [ADR 0403](0403-the-other-ads.md).
+9. **A page opened again with a click its visitor already landed by, and no code of ours, is the same landing**: no touch,
+   no report, and the last touch stays. A landing's click is its gclid, or where it has none its fbclid; a gbraid or a
+   wbraid is not one per click, so it is never matched. A new click is a new landing. The rule is kept once a side:
+   - The API, in the touch's own insert (`src/domain/attribution/touches.ts`), so two tabs' reports arriving together are
+     one touch. It compares with the visitor's landings, not with a lead's own touch, which can arrive before them.
+   - The site, in `sameAd` (`site/src/lib/attribution.ts`), against the first and last touch the browser keeps and the
+     clicks of those the last one replaced. A landing the API never answered still goes again, under its own key.
 
 ## Consequences
 
+- Point 9 changes no touch already kept: days before it keep their counts.
 - What was already sent to Meta and Google stands: neither takes a channel.
 - The robots already kept as visitors cannot be told apart: a landing keeps no browser. They stay.
 - Tests: `test/node/policy/policy-robots.test.ts`, `test/dom/site-visit.test.ts`, `test/dom/site-campaign-tags.test.ts`, `test/node/policy/channels.test.ts`,
-  `test/worker/attribution/touches.test.ts`, `test/node/database/migration-visits-put-right.test.ts`.
+  `test/worker/attribution/touches.test.ts`, `test/worker/attribution/landings-run.test.ts` (the site's answer against the API's), `test/node/database/migration-visits-put-right.test.ts`.
