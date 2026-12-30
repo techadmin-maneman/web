@@ -274,10 +274,9 @@ function refusalsIn(words: unknown, at: string): [string, object][] {
 
 describe("a write whose answer was lost", () => {
   it("is never said to have failed, on any page but those named here", async () => {
-    const folder = new URL("../../../../apps/ops/src/content/", import.meta.url);
     const lists: [string, object][] = [];
-    for (const file of readdirSync(folder)) {
-      const words = (await import(new URL(file, folder).href)) as Record<string, unknown>;
+    for (const file of readdirSync("apps/ops/src/content")) {
+      const words = (await import(`../../../../apps/ops/src/content/${file.replace(/\.ts$/, "")}.ts`)) as object;
       lists.push(...Object.entries(words).flatMap(([name, each]) => refusalsIn(each, `${file} ${name}`)));
     }
     expect(lists.length).toBeGreaterThan(100);
