@@ -10537,6 +10537,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-holds-place.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M869",
+   "class": "async",
+   "triggers": [
+    "async",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a time kept on the phone and compared later: tried with the clock fast when it was kept and put right since, so a time to come neither blocks a newer answer nor is drawn over one",
+   "source": "#1246 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-drawn.test.ts",
+   "automate": "test"
   }
  ]
 }
