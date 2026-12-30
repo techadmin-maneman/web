@@ -5,7 +5,7 @@
 import type { Undo } from "@maneman/ui/say";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { Answer } from "../api.ts";
-import { PUT_BACK } from "../content/common.ts";
+import { PUT_BACK } from "../content/put-back.ts";
 
 /** Refusals that stay so however often they are asked. */
 const SETTLED: ReadonlySet<string> = new Set([

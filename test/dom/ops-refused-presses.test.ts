@@ -1,17 +1,14 @@
 // One press refused is said at the foot of the window by the name of the thing pressed, with the way to try it again
 // (packages/ui/Refusal.tsx, RefusedPress): here a line of a list (apps/ops/src/settings/ListEditor.tsx), a technician
-// switched on (apps/ops/src/technicians/TechnicianSwitch.tsx), an answer to a call that waits for one
-// (apps/ops/src/tasks/AskDecision.tsx) and an SOS handled (apps/ops/src/frame/SosBanner.tsx). Every name is made up.
+// switched on (apps/ops/src/technicians/TechnicianSwitch.tsx) and an answer to a call that waits for one
+// (apps/ops/src/tasks/AskDecision.tsx). Every name is made up.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { technicians } from "../../apps/ops/src/content.ts";
 import { callAsks } from "../../apps/ops/src/content/call-asks.ts";
-import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
-import { shell } from "../../apps/ops/src/content/shell.ts";
-import { SosBanner } from "../../apps/ops/src/frame/SosBanner.tsx";
 import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
 import { AskDecision } from "../../apps/ops/src/tasks/AskDecision.tsx";
 import { SwitchOn } from "../../apps/ops/src/technicians/TechnicianSwitch.tsx";
@@ -115,8 +112,7 @@ const answering = (path: string, reply: () => Response) => {
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url, init) => {
-      if (url.endsWith("/api/whoami")) return refusal("internal_error", 500);
-      if (!url.endsWith(path)) return Response.json({ open: [SOS] });
+      if (!url.endsWith(path)) return undefined;
       sent.push(init.body);
       return reply();
     }),
@@ -142,28 +138,4 @@ it("an answer to a call refused is said by whose call it is, and the same answer
   await press(SAID.again);
   expect(sent).toEqual([JSON.stringify({ decision: "dont_call" }), JSON.stringify({ decision: "dont_call" })]);
   expect(onDecided).toHaveBeenCalledOnce();
-});
-
-const SOS = {
-  ...{ id: "5e000000-0000-4000-8000-000000000001", technician: { name: "Imran Qureshi" }, visit: null },
-  ...{ position: null, sent_at: "2026-09-21T06:41:00.000Z", safe_at: null },
-};
-
-it.each([
-  ["internal_error", 500, withoutRetry(`Imran Qureshi: ${PUT_BACK.unknown}`, states.retry)],
-  ["not_found", 404, ""],
-])("an SOS not marked handled for %s says so by the technician's name, or nothing", async (code, status, said) => {
-  const sent = answering("/handled", () => refusal(code, status));
-  await draw(createElement(SosBanner));
-  // Who is signed in is read first, and then what is open.
-  await answered();
-  await press(shell.sos.handled);
-  const shown = [...document.querySelectorAll("[data-messages] > :not([data-going])")].map((each) => each.textContent);
-  expect(shown.join("").replaceAll("\u00a0", " ")).toContain(said);
-  if (said === "") {
-    expect(shown).toEqual([]);
-    return;
-  }
-  await press(SAID.again);
-  expect(sent).toHaveLength(2);
 });

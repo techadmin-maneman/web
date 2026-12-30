@@ -5,7 +5,7 @@
 
 import { expect, it } from "vitest";
 import type { Answer } from "../../apps/ops/src/api.ts";
-import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
 import { undoOf } from "../../apps/ops/src/lib/put-back.ts";
 
 const SEEDS = 400;

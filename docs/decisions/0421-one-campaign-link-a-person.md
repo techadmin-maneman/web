@@ -28,7 +28,8 @@ from a society's stall who later searched for us read as Organic search, with no
    its link is. Whoever may write down how a client heard of us may tag them. A tag can be changed, or taken off; each
    is on the audit log with who did it. Staff of some cities alone are offered the links of no one city, of theirs or
    that brought someone there, and the one the client is on already, as Clients' own filter names a link
-   (`broughtWithinReachSql`, `src/domain/clients/places.ts`); any other is refused.
+   (`broughtWithinReachSql`, `src/domain/clients/places.ts`); any other is refused, but for the Undo of a tag just taken
+   off this client ([0478](0478-what-is-taken-off-is-put-back.md)).
 4. **The tag stands over their channel wherever the first touch's is read** (`clientChannelSql`,
    `src/policy/channels.ts`), through every later touch and code. A milestone already recorded keeps its channel and is
    counted under the tag's. Nothing recorded is written over, so taking the tag off puts everything back.

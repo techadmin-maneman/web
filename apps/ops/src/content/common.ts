@@ -48,25 +48,6 @@ export const WHOLE_NUMBER = "A whole number.";
 /** A refusal with no words of its own. */
 export const FAILED = "That didn’t work. Try again.";
 
-const NOT_BACK = "It can’t be put back now.";
-/** Why an Undo did not put back what was taken off, after the thing's name (../lib/put-back.ts). */
-export const PUT_BACK = {
-  not_found: NOT_BACK,
-  not_changeable: NOT_BACK,
-  invalid_request: NOT_BACK,
-  not_permitted: NOT_PERMITTED,
-  offline: OFFLINE,
-  // A second try is safe, as one that is back already stays as it is.
-  unconfirmed: "We couldn’t confirm that went through.",
-  unknown: FAILED,
-} as const;
-
-/** The kinds of leave, as Frappe HR counts balances. */
-export const LEAVE_KINDS = {
-  label: "Type",
-  names: { casual: "Casual", sick: "Sick", privilege: "Privilege", unpaid: "Unpaid" },
-} as const;
-
 /** What a box left empty says once its form is sent (@maneman/ui/useMissing). */
 export const WAITING_FOR = {
   reason: "Write a reason",

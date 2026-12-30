@@ -10,7 +10,7 @@ import { CityPrices } from "../../apps/ops/src/cities/CityPrices.tsx";
 import type { Cities } from "../../apps/ops/src/cities/types.ts";
 import { FoundUs } from "../../apps/ops/src/clients/FoundUs.tsx";
 import { cities as citiesCopy } from "../../apps/ops/src/content/cities.ts";
-import { PUT_BACK } from "../../apps/ops/src/content/common.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { partners as partnersCopy } from "../../apps/ops/src/content/partners.ts";
