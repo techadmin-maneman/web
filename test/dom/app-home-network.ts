@@ -1,6 +1,7 @@
 // The network, the API and the phone that the client app's Home is tested on (./app-home-drawn.test.ts), and its real
 // service worker (apps/app/sw/sw.ts) between them, each as a browser's is where it matters to a Home that comes late.
 
+import { act } from "react";
 import { vi } from "vitest";
 import type { Me } from "../../apps/app/src/api.ts";
 
@@ -14,8 +15,8 @@ interface Net {
 
   writeTakes: number;
 
-  /** What a write answers: taken, refused, the session over, taken with its answer lost, or never sent. */
-  write: "taken" | "refused" | "ended" | "lost" | "unsent";
+  /** What a write answers: taken, refused, the session over, taken with its answer lost or a failure said, or never sent. */
+  write: "taken" | "refused" | "ended" | "lost" | "failed" | "unsent";
 
   /** The word as of the last write the page was told of, by its length. */
   told: number;
@@ -27,6 +28,9 @@ interface Net {
 
   /** The page open now, by number: one closed since is told nothing more. */
   page: number;
+
+  /** The clock the network goes by, whichever page is open. */
+  timer: (run: () => void, ms?: number) => unknown;
 
   /** What the worker has asked the browser to wait for: it is not stopped till then. */
   waiting: number;
@@ -55,7 +59,7 @@ let workers = 0;
 
 export const after = (ms: number) =>
   new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
+    net.timer(resolve, ms);
   });
 export const me = (): Me => ({
   ...{ state: "nothing_booked", refers: false, name: net.held.word, first_name: net.held.word, initials: "MK" },
@@ -116,7 +120,7 @@ export async function answerWrite(url: string, init: RequestInit): Promise<Respo
   const isUsage = url.endsWith("usage-measurement");
   net.writesOut += 1;
   await after(takes / 2);
-  if (now === "taken" || now === "lost") {
+  if (now === "taken" || now === "lost" || now === "failed") {
     if (isUsage) net.held.measured = (JSON.parse(init.body as string) as { measured: boolean }).measured;
     if (isLogout) net.isIn = false;
     else net.held.word = `${net.held.word}+`;
@@ -127,6 +131,7 @@ export async function answerWrite(url: string, init: RequestInit): Promise<Respo
   net.writesOut -= 1;
   if (now === "lost" || now === "unsent") throw new TypeError("no network");
   if (now === "refused") return isLogout ? refusal(503, "unavailable") : refusal(400, "invalid_request");
+  if (now === "failed") return refusal(503, "unavailable");
   if (now === "ended") return refusal(401, "session_required");
   if (!isLogout) net.told = at;
   if (!isUsage) return new Response(null, { status: 204 });
@@ -233,4 +238,54 @@ export function throughWorker(path: string): Promise<Response> {
       },
     });
   });
+}
+
+/**
+ * Lets `ms` go by, a tenth of a second at a time, with a turn of the real loop after each for the answers to be read, and
+ * what changed drawn then, as a browser would.
+ */
+export async function pass(ms: number): Promise<void> {
+  for (let gone = 0; gone <= ms; gone += 100) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(gone === 0 ? 0 : 100);
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+  }
+}
+
+/** The same draws each time for a seed. */
+export const randomOf = (seed: number) => () => {
+  seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+  return seed / 2_147_483_648;
+};
+
+/** What the phone remembers for the app beside its caches. */
+export function marksOfThePhone() {
+  const marks = new Map<string, string>();
+  return {
+    getItem: (key: string) => marks.get(key) ?? null,
+    setItem: (key: string, value: string) => marks.set(key, value),
+    removeItem: (key: string) => marks.delete(key),
+  };
+}
+
+/** A closed app's own timers stop with it, from the page open now on; the network's go on. */
+export function stopWithThePage(): void {
+  const [page, timer] = [net.page, net.timer];
+  vi.stubGlobal("setTimeout", (run: () => void, ms?: number) =>
+    timer(() => {
+      if (page === net.page) run();
+    }, ms),
+  );
+}
+
+/** A client signed in, on a quick network, with a phone that keeps nothing yet. */
+export function begin(): void {
+  net.timer = setTimeout;
+  net.held = { word: "Home", measured: true };
+  [net.readsTake, net.writeTakes, net.write, net.told] = [[100], 100, "taken", 0];
+  [net.writesOut, net.emptying, net.waiting] = [0, 0, 0];
+  net.homesKept = new Map();
+  net.isIn = true;
+  net.phone = { isFull: false, isShut: false, opens: () => 0, saves: () => 0, empties: () => 0 };
 }

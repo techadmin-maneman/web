@@ -4,9 +4,21 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { useSession } from "../../apps/app/src/session.ts";
-import { answerWrite, net, readHome, startWorker, throughWorker, whileOpen } from "./app-home-network.ts";
+import {
+  answerWrite,
+  begin,
+  marksOfThePhone,
+  net,
+  pass,
+  randomOf,
+  readHome,
+  startWorker,
+  stopWithThePage,
+  throughWorker,
+  whileOpen,
+} from "./app-home-network.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
 const seen = vi.hoisted(() => ({
@@ -62,18 +74,6 @@ vi.mock("@maneman/web-kit/usage", async (actual) => {
 const VISIT = "11111111-1111-4111-8111-111111111111";
 let root: Root;
 
-/**
- * Lets `ms` go by, a tenth of a second at a time, with a turn of the real loop after each for the answers to be read, and
- * what changed drawn then, as a browser would.
- */
-async function pass(ms: number): Promise<void> {
-  for (let gone = 0; gone <= ms; gone += 100) {
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(gone === 0 ? 0 : 100);
-      await new Promise((resolve) => setImmediate(resolve));
-    });
-  }
-}
 const shown = () => document.querySelector("h1")?.textContent ?? null;
 function session() {
   if (seen.session === null) throw new Error("not signed in");
@@ -105,19 +105,9 @@ beforeEach(async () => {
     toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
   });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const marks = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => marks.get(key) ?? null,
-    setItem: (key: string, value: string) => marks.set(key, value),
-    removeItem: (key: string) => marks.delete(key),
-  });
-  net.held = { word: "Home", measured: true };
-  [net.readsTake, net.writeTakes, net.write, net.told] = [[100], 100, "taken", 0];
-  [net.writesOut, net.emptying, net.waiting] = [0, 0, 0];
+  vi.stubGlobal("localStorage", marksOfThePhone());
+  begin();
   Object.assign(seen, { session: null, drawn: [], cutOff: false, isMeasured: false });
-  net.homesKept = new Map();
-  net.isIn = true;
-  net.phone = { isFull: false, isShut: false, opens: () => 0, saves: () => 0, empties: () => 0 };
   net.worker = await startWorker();
   vi.stubGlobal(
     "fetch",
@@ -131,8 +121,8 @@ beforeEach(async () => {
 afterEach(() => {
   close();
   vi.clearAllTimers();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function open(within = 500): Promise<void> {
@@ -143,6 +133,7 @@ async function open(within = 500): Promise<void> {
     import("../../apps/app/src/profile/UsageLine.tsx"),
   ]);
   const { App } = await import("../../apps/app/src/App.tsx");
+  stopWithThePage();
   act(() => {
     root.render(createElement(App, { linked: null as never }));
   });
@@ -160,9 +151,15 @@ function close(): void {
 /** The app closed, and opened again with no signal. */
 async function openAgainOffline(): Promise<void> {
   close();
-  net.readsTake = [null];
+  [net.readsTake, net.write, net.writeTakes] = [[null], "unsent", 100];
   await open();
 }
+/** The next to use the phone signs in on the login. */
+const signIn = () => {
+  act(() => {
+    document.querySelector<HTMLElement>("#sign-in")?.click();
+  });
+};
 
 // ---- Signed out ---------------------------------------------------------------
 
@@ -207,14 +204,74 @@ it.each([
   },
 );
 
-it("draws no Home of a person signed out by a log out whose answer was lost", async () => {
+describe.each([{ was: "lost" }, { was: "failed" }, { was: "unsent" }] as const)(
+  "after a log out whose answer was $was, the app closed",
+  ({ was }) => {
+    beforeEach(async () => {
+      await open();
+      [net.write, net.readsTake] = [was, [null]];
+      void session().logOut();
+      await pass(500);
+    });
+
+    it("draws no Home with no signal, and keeps none", async () => {
+      await openAgainOffline();
+      expect([seen.drawn, net.homesKept.size]).toEqual([[], 0]);
+      expect(document.querySelector("#sign-in")).not.toBeNull();
+    });
+
+    it("ends the session at the next opening with a signal, and shows the login", async () => {
+      await openAgainOffline();
+      close();
+      [net.readsTake, net.write] = [[100], "taken"];
+      await open(1_000);
+      expect([seen.drawn, net.homesKept.size, net.isIn]).toEqual([[], 0, false]);
+      expect(document.querySelector("#sign-in")).not.toBeNull();
+    });
+
+    it("neither reads nor keeps their Home on that login as the signal returns, and draws the next person’s alone", async () => {
+      await openAgainOffline();
+      [net.readsTake, net.write] = [[100], "taken"];
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await pass(5_000);
+      expect(net.homesKept.size).toBe(0);
+      net.held.word = "Next";
+      net.readsTake = [5_000];
+      signIn();
+      await pass(12_000);
+      expect(seen.drawn).toEqual(["Next"]);
+    });
+  },
+);
+
+it("empties whatever the phone holds as the next person signs in", async () => {
   await open();
-  [net.write, net.readsTake] = ["lost", [null]];
   void session().logOut();
   await pass(500);
-  await openAgainOffline();
-  expect([seen.drawn, net.homesKept.size]).toEqual([[], 0]);
+  net.homesKept.set("/api/me", Response.json({}));
+  signIn();
+  expect(net.homesKept.size).toBe(0);
 });
+
+it.each([
+  { signal: "comes back", reads: [5_000, 100], isMarked: false },
+  { signal: "stays weak", reads: [5_000], isMarked: true },
+])(
+  "leaves Log out to be pressed again after its answer was lost, where the signal $signal",
+  async ({ reads, isMarked }) => {
+    await open();
+    [net.write, net.readsTake] = ["unsent", reads];
+    void session().logOut();
+    for (let gone = 0; gone < 30; gone += 1) {
+      await pass(900);
+      expect([shown(), session().offline]).toEqual(["Home", false]);
+    }
+    await openAgainOffline();
+    expect(shown()).toBe(isMarked ? null : "Home");
+  },
+);
 
 it("shows the login once Home says a log out went through whose answer was lost", async () => {
   await open();
@@ -260,9 +317,7 @@ it("opens on Home for a person signed in again, the app closed before it was dra
   void session().logOut();
   await pass(500);
   net.readsTake = [1_000];
-  act(() => {
-    document.querySelector<HTMLElement>("#sign-in")?.click();
-  });
+  signIn();
   await pass(200);
   close();
   await pass(1_500);
@@ -327,9 +382,7 @@ it("draws nothing the last person’s session asked for in the next one’s", as
   expect(shown()).toBeNull();
   net.held.word = "Next";
   seen.drawn = [];
-  act(() => {
-    document.querySelector<HTMLElement>("#sign-in")?.click();
-  });
+  signIn();
   await pass(12_000);
   expect(seen.drawn).toEqual(["Next"]);
   await openAgainOffline();
@@ -528,9 +581,7 @@ it("opens for the next person though a press of the last one’s is answered mea
   void session().logOut();
   await pass(500);
   net.readsTake = [2_800];
-  act(() => {
-    document.querySelector<HTMLElement>("#sign-in")?.click();
-  });
+  signIn();
   await pass(9_000);
   expect(shown()).toBe("Home+");
 });
@@ -617,10 +668,6 @@ it("opens at once on a Home kept by a clock that ran fast, and on the newer one 
 // ---- Any order ----------------------------------------------------------------
 
 const DAY = 24 * 60 * 60_000;
-const randomOf = (seed: number) => () => {
-  seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-  return seed / 2_147_483_648;
-};
 
 /** Forty things that happen to an open app, in an order of the seed's, then a network that answers and room to keep it. */
 async function live(seed: number): Promise<void> {
@@ -677,7 +724,7 @@ async function live(seed: number): Promise<void> {
       if (net.writesOut > 0) return;
       net.readsTake = pick([[null], [2_000], [{ body: 2_000 }]]);
       look();
-      net.write = pick(["taken", "taken", "lost"]);
+      net.write = pick(["taken", "taken", "lost", "failed", "unsent"]);
       void session().logOut();
       // Another read as it is sent, and the app closed before its answer or after it.
       await pass(pick([0, 100]));
@@ -688,10 +735,13 @@ async function live(seed: number): Promise<void> {
       await pass(3_000);
       expect(seen.drawn, `${at()}: a Home from before the sign out`).toEqual([]);
       expect(net.homesKept.size, `${at()}: kept after the sign out`).toBe(0);
+      // Opened with a signal, it ends the session if it stands still, and then the client signs in again.
       close();
-      net.isIn = true;
-      net.readsTake = [100];
+      [net.readsTake, net.write] = [[100], "taken"];
       await open(3_500);
+      expect([seen.drawn, net.isIn], `${at()}: still in`).toEqual([[], false]);
+      signIn();
+      await pass(3_500);
       expect(seen.session, `${at()}: does not open`).not.toBeNull();
     },
     wait: () => pass(pick([200, 1_000, 4_000])),
