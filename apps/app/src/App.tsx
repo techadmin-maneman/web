@@ -5,9 +5,9 @@
 // shown on the same page, saying why. Offline, Home is the last one the
 // service worker kept, until the connection is back.
 //
-// While the API is asked, the page shows the loading state. Offline with no
-// Home kept, a phone that signed out opens on the login; any other client
-// sees the error state, since their visit may still be booked.
+// While the API is asked, the page shows the loading state. A phone that
+// signed out opens on the login, with a signal or without. Any other, offline
+// with no Home kept, shows the error state, since a visit may still be booked.
 
 import { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api, endedElsewhere, leaveHome, onSessionEnded, putBack, sendOwedLogOut, sessionNow, type Me } from "./api.ts";

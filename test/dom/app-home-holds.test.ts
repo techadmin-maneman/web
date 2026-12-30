@@ -10,10 +10,16 @@ import { leaveHome } from "../../apps/app/src/api.ts";
 import { App } from "../../apps/app/src/App.tsx";
 import { states } from "../../apps/app/src/content.ts";
 import { login } from "../../apps/app/src/content/login.ts";
-import { rememberOwed, rememberSignedIn, rememberSignedOut, signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
+import {
+  isLogOutOwed,
+  rememberOwed,
+  rememberSignedIn,
+  rememberSignedOut,
+  signedOutHere,
+} from "../../apps/app/src/lib/signed-out.ts";
 import type { LinkedLogin } from "../../apps/app/src/login/linked-mobile.ts";
 import { useSession } from "../../apps/app/src/session.ts";
-import { begin, marksOfThePhone, me, net, randomOf } from "./app-home-network.ts";
+import { begin, locksOfTheBrowser, marksOfThePhone, me, net, randomOf } from "./app-home-network.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
@@ -46,8 +52,11 @@ vi.mock("../../apps/app/src/lib/usage.ts", async (actual) => ({
 const CHALLENGE = "c4000000-0000-4000-8000-000000000001";
 const HANDED: LinkedLogin = { mobile: "9800000001", signIn: { challengeId: CHALLENGE, code: "246810" } };
 
-/** Where the app waits: Home's answer, the copy the phone kept, its body, the phone emptied, a code's answer, its lock let go. */
-const WAITS = ["home", "kept", "body", "emptied", "lock", "code", "let go"] as const;
+/**
+ * Where the app waits: Home's answer, the copy the phone kept, its body, the phone emptied, a code's turn, its answer, that
+ * answer read, as by a window asleep once the cookie has come, and its lock let go.
+ */
+const WAITS = ["home", "kept", "body", "emptied", "lock", "code", "read", "let go"] as const;
 type Wait = (typeof WAITS)[number];
 let held: Wait | null;
 let isWaiting: boolean;
@@ -58,6 +67,7 @@ let home: "in" | "slow" | "over" | "lost";
 /** Whose Home the phone kept, if any. */
 let keptOf: string | null;
 let isCodeRight: boolean;
+/** Its answer never comes; where the code is right, its cookie has. */
 let isCodeLost: boolean;
 let isVisitKept: boolean;
 /** The site's sign in: how often it was sent, and how often once the phone's session had been another's or ended. */
@@ -69,7 +79,18 @@ let isChanged: boolean;
 /** Whether this window has had word of the last thing another did. */
 let isTold: boolean;
 let homesAsked: number;
+/** The log outs the API heard, each of which ends whichever session stands. */
+let logOutsHeard: number;
+/** What has happened, by number, and which of it was the last Log out pressed, on any window. */
+let clock: number;
+let pressedAt: number;
+/** Whether somebody may be in: a code begun since the last Log out was right, and none has been lost since. */
+let mayBeIn: boolean;
+let browser: ReturnType<typeof locksOfTheBrowser>;
 let root: Root;
+
+/** Whose cookie the browser has once a log out was heard. */
+const NOBODY = "";
 
 async function waits(at: Wait): Promise<void> {
   if (at !== held) return;
@@ -80,20 +101,30 @@ async function waits(at: Wait): Promise<void> {
 }
 
 async function answer(path: string): Promise<Response> {
-  if (path === "/api/auth/logout") return new Response(null, { status: 204 });
+  if (path === "/api/auth/logout") {
+    logOutsHeard += 1;
+    net.held.word = NOBODY;
+    return new Response(null, { status: 204 });
+  }
   if (path === "/api/auth/otp")
     return Response.json(
       { challenge_id: CHALLENGE, expires_in_s: 600, resend_in_s: 0, channel: "whatsapp", sms_in_s: 0 },
       { status: 202 },
     );
   if (path === "/api/auth/verify") {
+    const begunAt = (clock += 1);
     await waits("code");
-    if (isCodeLost) throw new TypeError("no network");
-    if (isCodeRight) net.held.word = "Mine";
-    return Response.json(isCodeRight ? { verified: true, first_name: "Kabir" } : { verified: false, attempts_left: 2 });
+    // The cookie comes with the answer, whenever the page reads it.
+    const [isRight, isLost] = [isCodeRight, isCodeLost];
+    if (isRight) net.held.word = "Mine";
+    await waits("read");
+    if (isLost) mayBeIn = false;
+    if (isLost) throw new TypeError("no network");
+    if (isRight) mayBeIn ||= begunAt > pressedAt;
+    return Response.json(isRight ? { verified: true, first_name: "Kabir" } : { verified: false, attempts_left: 2 });
   }
   homesAsked += 1;
-  const finds = home;
+  const finds = net.held.word === NOBODY && home !== "lost" ? "over" : home;
   await waits("home");
   if (finds === "slow" && keptOf !== null) return Response.json({ ...me(), name: keptOf });
   if (finds === "in" || finds === "slow") {
@@ -124,16 +155,22 @@ const phoneCaches = {
   },
 };
 const phoneLocks = {
-  request: async (_name: string, asked: { ifAvailable?: boolean }, work: (lock: object) => Promise<unknown>) => {
-    if (asked.ifAvailable === true) return work({});
+  request: async (
+    name: string,
+    asked: { ifAvailable?: boolean; signal?: AbortSignal },
+    work: (lock: object | null) => Promise<unknown>,
+  ) => {
+    if (asked.ifAvailable === true) return browser.request(name, asked, work);
     if (!isTyping) {
       codes.all += 1;
       if (isChanged) codes.late += 1;
     }
     await waits("lock");
-    const done = await work({});
-    await waits("let go");
-    return done;
+    return browser.request(name, asked, async (lock) => {
+      const done = await work(lock);
+      await waits("let go");
+      return done;
+    });
   },
 };
 
@@ -143,6 +180,7 @@ beforeEach(() => {
   [home, isCodeRight, isVisitKept, isHomeDrawn, isChanged] = ["lost", true, true, false, false];
   [keptOf, isTold] = [null, true];
   [codes, homesAsked, isCodeLost, isTyping] = [{ all: 0, late: 0 }, 0, false, false];
+  [logOutsHeard, clock, pressedAt, mayBeIn, browser] = [0, 0, 0, true, locksOfTheBrowser()];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "fetch",
@@ -182,13 +220,27 @@ async function release(): Promise<void> {
 /** Another window's press, or the next person's sign in there, with no word of it here yet. */
 function elsewhere(does: "log out" | "sign in"): void {
   [isChanged, isTold] = [true, false];
-  if (does === "log out") rememberOwed();
-  else {
+  clock += 1;
+  if (does === "log out") {
+    rememberOwed();
+    [pressedAt, mayBeIn] = [clock, false];
+  } else {
+    mayBeIn = true;
     // A right code empties the phone, which every window shares, and then says that somebody is in.
     net.held.word = "Theirs";
     [isVisitKept, keptOf] = [false, null];
     rememberSignedIn();
   }
+}
+/** That window's log out goes, unless a window holds the lock. */
+function heardElsewhere(): void {
+  void browser.request("", { ifAvailable: true }, (lock) => {
+    if (lock !== null && isLogOutOwed()) {
+      net.held.word = NOBODY;
+      rememberSignedOut();
+    }
+    return Promise.resolve();
+  });
 }
 const says =
   (name: string, by: EventTarget = window) =>
@@ -456,16 +508,84 @@ it("draws the Home of the one whose code was right last where the other’s is f
   expect([homeDrawn(), signedOutHere()]).toEqual(["Mine", false]);
 });
 
-it("lets a code already on its way sign its person in, though Log out is pressed in another window meanwhile", async () => {
+/** Opened by the site on a phone signed out, its code waiting; the log out owed as it opened is heard by then. */
+async function opensWaiting(at: Wait): Promise<void> {
   rememberOwed();
-  held = "code";
+  held = at;
   await open();
+  expect(isWaiting).toBe(true);
+  logOutsHeard = 0;
+}
+/** The login, the API told, and nobody's session left there. */
+const expectSignedOut = () => {
+  expect([homeDrawn(), isHomeDrawn, isAt(login.mobile.title)]).toEqual([null, false, true]);
+  expect([signedOutHere(), isLogOutOwed(), logOutsHeard, net.held.word]).toEqual([true, false, 1, NOBODY]);
+};
+
+it.each(["lock", "code", "read"] as const)(
+  "goes by a Log out pressed in another window since the code was sent, for one person alone: %s",
+  async (wait) => {
+    await opensWaiting(wait);
+    elsewhere("log out");
+    told();
+    expect([signedOutHere(), isAt(login.mobile.title)]).toEqual([true, true]);
+    home = "in";
+    await release();
+    // Its turn come after the press, the code is begun on that mark.
+    if (wait === "lock") expect([homeDrawn(), signedOutHere()]).toEqual(["Mine", false]);
+    else expectSignedOut();
+    expect(codes.all).toBe(1);
+  },
+);
+
+it.each([
+  { wait: "read", whose: "whose cookie went over this one’s" },
+  { wait: "code", whose: "over whose cookie this one’s comes" },
+] as const)("ends at the login where the next person signed in and logged out there, $whose", async ({ wait }) => {
+  await opensWaiting(wait);
+  elsewhere("sign in");
   elsewhere("log out");
-  told();
-  expect([signedOutHere(), isAt(login.mobile.title)]).toEqual([true, true]);
+  // Not sent: the window that waits holds the lock.
+  heardElsewhere();
+  expect([isLogOutOwed(), net.held.word]).toEqual([true, "Theirs"]);
   home = "in";
   await release();
-  expect([homeDrawn(), signedOutHere(), codes.all]).toEqual(["Mine", false, 1]);
+  expectSignedOut();
+});
+
+it("owes the log out anew where one was heard, on a browser with no locks, before a code’s cookie came", async () => {
+  Reflect.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  await opensWaiting("code");
+  elsewhere("log out");
+  heardElsewhere();
+  expect([isLogOutOwed(), net.held.word]).toEqual([false, NOBODY]);
+  home = "in";
+  await release();
+  expect([homeDrawn(), signedOutHere(), isLogOutOwed(), net.held.word]).toEqual([null, true, false, NOBODY]);
+});
+
+it("ends at the login where Log out is pressed as the phone is emptied for a right code", async () => {
+  await opensWaiting("code");
+  [home, held, isWaiting] = ["in", "emptied", false];
+  for (const go of letGo.splice(0)) go();
+  await turns();
+  expect(isWaiting).toBe(true);
+  elsewhere("log out");
+  await release();
+  expectSignedOut();
+});
+
+it("ends at the login where a code’s answer is lost, its cookie come, once the next person is in", async () => {
+  await opensWaiting("code");
+  home = "in";
+  elsewhere("sign in");
+  told();
+  await turns();
+  expect(homeDrawn()).toBe("Theirs");
+  isCodeLost = true;
+  isHomeDrawn = false;
+  await release();
+  expectSignedOut();
 });
 
 it("uses the site’s sign in no second time, its first lost, once a code typed was right and Log out was heard", async () => {
@@ -479,7 +599,8 @@ it("uses the site’s sign in no second time, its first lost, once a code typed 
   await type("246810");
   expect([codes.all, isWaiting]).toEqual([1, true]);
   // Pressed in another window, and heard: the phone's mark is what it was as the app opened.
-  rememberSignedOut();
+  elsewhere("log out");
+  heardElsewhere();
   await release();
   expect([codes.all, signedOutHere(), document.querySelector("input")?.value]).toEqual([1, true, ""]);
 });
@@ -504,7 +625,7 @@ async function live(seed: number): Promise<void> {
       home = pick(["in", "slow", "over", "lost"]);
     },
     "waits a code": () => {
-      if (!isWaiting) held = pick(["lock", "code", "let go"]);
+      if (!isWaiting) held = pick(["lock", "code", "read", "let go"]);
     },
     types: async () => {
       if (isAt(login.mobile.title)) await type("9800000001");
@@ -513,7 +634,7 @@ async function live(seed: number): Promise<void> {
     // A code of this one waits, the next person signs in there, and this window is told: their Home, or its read.
     "two codes": async () => {
       if (isWaiting) return;
-      held = pick(["lock", "code"]);
+      held = pick(["lock", "code", "read"]);
       await steps.types?.();
       if (letGo.length === 0) return;
       [held, home] = [pick([null, null, "home"]), pick(["in", "slow"])];
@@ -532,7 +653,7 @@ async function live(seed: number): Promise<void> {
     },
     "log out heard elsewhere": () => {
       elsewhere("log out");
-      rememberSignedOut();
+      heardElsewhere();
     },
     "sign in elsewhere": () => {
       elsewhere("sign in");
@@ -545,7 +666,8 @@ async function live(seed: number): Promise<void> {
     "log out": () => {
       const pressed = document.querySelector<HTMLElement>("#log-out");
       if (pressed === null) return;
-      isChanged = true;
+      [isChanged, clock] = [true, clock + 1];
+      [pressedAt, mayBeIn] = [clock, false];
       pressed.click();
       expect(signedOutHere(), `${at()}: not signed out by the press`).toBe(true);
     },
@@ -570,6 +692,7 @@ async function live(seed: number): Promise<void> {
     });
     await turns();
     isChanged ||= isHomeDrawn;
+    if (!mayBeIn && !isWaiting) expect(signedOutHere(), `${at()}: in by a code from before the Log out`).toBe(true);
     expect(codes.late, `${at()}: the site's sign in used late`).toBe(0);
     expect(codes.all, `${at()}: the site's sign in used twice`).toBeLessThan(2);
     // Before any more word of it: what is drawn is right by itself.

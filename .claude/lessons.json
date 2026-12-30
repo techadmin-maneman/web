@@ -10932,6 +10932,20 @@
    "added": "2026-12-30",
    "ref": "test/dom/app-home-holds.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M898",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an answer that changes who is in, or takes a mark off, is held to the mark it was asked under: what was pressed in another window meanwhile stands, so read the mark again after the last wait, in one breath with the write; and where the answer came too late or never, its cookie may have come all the same, so end the session, never just write nothing",
+   "source": "#1256 round 1, security and logic",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-holds.test.ts",
+   "automate": "test"
   }
  ]
 }

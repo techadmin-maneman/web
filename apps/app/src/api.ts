@@ -314,19 +314,35 @@ async function oneAtATime<T>(work: () => Promise<T>, ifTaken?: T): Promise<T> {
  * somebody is in. The phone is emptied then, and not before: a Home kept from here on was asked for by them, and one that
  * another window's person had kept while the code was on its way is not. The session's number stays: by it App sees that a
  * Home of theirs, found just before, is over.
+ *
+ * A right code takes off the mark it was begun on, and no later one: Log out pressed since stands. That, or an answer that
+ * never came once the mark is another, may have left this code's cookie over the next person's, so the log out is owed
+ * anew, and ends whichever session stands.
  */
-const signIn = (challengeId: string, code: string) =>
-  oneAtATime(async () => {
+async function signIn(challengeId: string, code: string) {
+  const { proved, isOwedAnew } = await oneAtATime(async () => {
     if (!isLogOutOwed()) rememberOwed();
+    const begunOn = phoneEntry();
     // That person may have come in while this waited for its turn, their Home drawn here: this window looks (App.tsx).
     window.dispatchEvent(new Event("storage"));
     const answer = await client.post("/api/auth/verify", { body: { challenge_id: challengeId, code } });
-    if (answer.ok && answer.body.verified) {
-      await forgetHome();
-      rememberSignedIn();
+    const isRight = answer.ok && answer.body.verified;
+    if (isRight) await forgetHome();
+    // Read after the last wait, in one breath with the write.
+    const isSameMark = phoneEntry() === begunOn;
+    const isIn = isRight && (isSameMark || !signedOutHere());
+    const isLate = !isIn && !isSameMark && (isRight || answer.status === 0);
+    if (isIn) rememberSignedIn();
+    if (isLate) {
+      rememberOwed();
+      window.dispatchEvent(new Event("storage"));
     }
-    return answer;
+    return { proved: answer, isOwedAnew: isLate };
   });
+  // Once the lock is let go.
+  if (isOwedAnew) void sendOwedLogOut();
+  return proved;
+}
 
 /** Sends the log out this phone owes, if any, until the API has heard it or somebody signs in. */
 export async function sendOwedLogOut(): Promise<void> {

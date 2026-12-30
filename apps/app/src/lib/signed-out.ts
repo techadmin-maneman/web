@@ -1,6 +1,6 @@
 // Whether this phone's client logged out, or saw their session end, and has not signed in since: the one mark every
 // window of the app goes by (docs/decisions/0043-client-app.md). A marked phone opens on the login and asks for no Home;
-// only a sign in that has succeeded takes the mark off. It records no one and nothing about them.
+// only a sign in that has succeeded takes the mark off, the one it was begun on. It records no one and nothing about them.
 //
 // One entry, which holds one of three: "1", signed out; "owed:…", signed out, and the API has still to hear of it; or
 // "in:…", somebody signed in since. The two last have a value of their own each time, so a window that slept through a
@@ -41,7 +41,7 @@ const withItsOwnValue = (what: "owed" | "in") => `${what}:${crypto.getRandomValu
 export const rememberSignedOut = (): void => {
   write("1");
 };
-/** They are signed out here, and the API has still to hear of it. */
+/** They are signed out here, and the API has still to hear of it. A new mark each time, so a code can tell a later one. */
 export const rememberOwed = (): void => {
   write(withItsOwnValue("owed"));
 };
