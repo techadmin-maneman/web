@@ -321,6 +321,41 @@ describe("whether a landing's page was ever on screen", () => {
     expect(told()).toEqual([["Cj0_one", true]]);
   });
 
+  it.each([
+    ["the last ad's", false],
+    ["a replaced ad's", true],
+  ])("goes again where another view showed the page while its false was going, and lost: %s", async (_, replaced) => {
+    await land("/");
+    visibility = "hidden";
+    let arrive: (() => void) | undefined;
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        arrive = () => {
+          resolve(Response.json({ ref: "7KQ3M9XP" }));
+        };
+      });
+    await land(GOOGLE);
+    const hidden = pages;
+    pages = new AbortController();
+    visibility = "visible";
+    if (replaced) {
+      online();
+      await land(META);
+    }
+    offline();
+    await land(GOOGLE);
+    pages.abort();
+    arrive?.();
+    await answered();
+    await answered();
+    hidden.abort();
+    online();
+    reported = [];
+    await land(replaced ? GOOGLE : "/guides");
+
+    expect(told()).toEqual([["Cj0_one", true]]);
+  });
+
   it("is told of a visitor who declined, with their answer", async () => {
     visibility = "hidden";
     await land(GOOGLE);

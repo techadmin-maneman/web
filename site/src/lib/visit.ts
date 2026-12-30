@@ -164,6 +164,12 @@ const withConsent = (touch: Attribution): Attribution => {
   return answer === null ? touch : { ...touch, ad_consent: answer };
 };
 
+/** Whether the browser now keeps a landing as seen, whichever page of it was. */
+function keptAsSeen(at: string): boolean {
+  const last = kept(LAST);
+  return [kept(FIRST), last, ...(last?.before ?? [])].some((each) => each?.at === at && each.seen === true);
+}
+
 /** A landing this page has to tell of: `seen` as it stands, and as the API last answered it. */
 interface Due {
   readonly touch: Attribution;
@@ -189,8 +195,8 @@ async function report(landed: Due, leaving = false): Promise<boolean> {
   if (ref === null) return false;
   keep(REF, ref);
   landed.answered = { seen };
-  // Shown since: what was answered is no longer all there is to tell.
-  if (owed(landed)) return true;
+  // Shown since, here or in another view of the page: what was answered is no longer all there is to tell.
+  if (seen !== true && keptAsSeen(landed.at)) return true;
   if (unheardAt() === landed.at) forget(LAST_UNHEARD);
   heardOf(landed.at);
   return true;
