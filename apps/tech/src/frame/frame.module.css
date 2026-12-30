@@ -42,3 +42,67 @@
   margin: 0 0 var(--sp-16);
   color: var(--ui-title);
 }
+
+/* The sync label at a screen's head (./SyncLabel.tsx). */
+.sync {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sp-4);
+  align-items: center;
+  margin: 0;
+  color: var(--ui-text-soft);
+}
+
+/* Where a title or the bell leaves too little, the words wrap once the head's title can wrap no further; the cloud keeps its size. */
+.wraps {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.wraps > svg {
+  flex-shrink: 0;
+}
+
+/* Work the API stopped: said in the error's colour. */
+.stopped {
+  font-weight: var(--weight-semibold);
+  color: var(--ui-error);
+}
+
+/* Two buttons side by side, as Call ops and WhatsApp ops (./ReachOps.tsx, ./Interrupted.tsx); one above the other where a label would break, as at 360 px
+   or with larger text. The labels stand at the middle, so the buttons' own padding gives way to them. */
+.reach {
+  --action-pad: var(--sp-8);
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tech-reach-ops)), 1fr));
+  gap: var(--sp-12);
+}
+
+/* A screen that failed to draw: filling the column as every screen does. */
+.broken {
+  flex: 1;
+  padding: var(--sp-24) var(--screen-gutter);
+}
+
+/* What a card says where it has nothing to list. */
+.quiet {
+  margin: var(--sp-8) 0 0;
+  color: var(--ui-text-soft);
+}
+
+/* A row's chevron (./Chevron.tsx): the prototype's #8C939E, the controls' grey. */
+.chevron {
+  flex-shrink: 0;
+  color: var(--ui-line-control);
+}
+
+/* A job that did not load: the message beneath the head, at the padding the shared failure keeps (./States.tsx), and
+   the way to ops beneath it at the same gutter (./JobFailed.tsx). */
+.unloaded {
+  padding-bottom: var(--sp-24);
+}
+
+.unloadedOps {
+  margin: var(--sp-28) var(--sp-20) 0;
+}

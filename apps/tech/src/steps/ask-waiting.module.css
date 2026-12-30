@@ -28,7 +28,7 @@
   color: var(--ui-text);
 }
 
-/* An upload the API stopped, as Today's own line says it (../frame/sync.module.css). */
+/* An upload the API stopped, as Today's own line says it (../frame/frame.module.css). */
 .stopped {
   color: var(--ui-error);
 }

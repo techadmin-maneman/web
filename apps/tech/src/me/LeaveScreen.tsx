@@ -214,7 +214,7 @@ export function LeaveScreen() {
           )}
           {asks !== null &&
             (asks.requests.length === 0 ? (
-              <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
+              <p className={typeLook("secondary", frame.quiet)}>{copy.none}</p>
             ) : (
               <ul className={styles.list}>
                 {asks.requests.map((each) => (

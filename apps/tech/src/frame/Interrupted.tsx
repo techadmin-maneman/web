@@ -24,7 +24,6 @@ import { go } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./frame.module.css";
-import reach from "./reach-ops.module.css";
 
 /** The jobs already said, for as long as the app is open: Back to Today closes the sheet for that job. */
 const said = new Set<string>();
@@ -101,7 +100,7 @@ function Said({ title, onToday }: { readonly title: string; readonly onToday: ()
         <h2 className={typeLook("section", styles.asked)} id={titleId}>
           {title}
         </h2>
-        <div className={reach.reach}>
+        <div className={styles.reach}>
           <ButtonLink variant="secondary" size="action" href={`tel:+${OPS_NUMBER}`}>
             <Icon d={GLYPHS.phone} size="sm" />
             <span>{ops.call}</span>

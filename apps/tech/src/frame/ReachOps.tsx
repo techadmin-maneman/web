@@ -9,7 +9,7 @@ import { Icon } from "@maneman/ui/Icon";
 import { OPS_NUMBER, whatsappChat } from "@maneman/web-kit/whatsapp";
 import { ops as copy } from "../content.ts";
 import { classes } from "@maneman/ui/classes";
-import styles from "./reach-ops.module.css";
+import styles from "./frame.module.css";
 
 export function ReachOps({
   className,

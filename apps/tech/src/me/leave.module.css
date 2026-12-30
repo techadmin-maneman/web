@@ -13,11 +13,6 @@
   color: var(--ui-error);
 }
 
-.quiet {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-text-soft);
-}
-
 .list {
   margin: 0;
   padding: 0;

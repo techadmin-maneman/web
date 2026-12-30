@@ -18,7 +18,6 @@ import { sayNow } from "../lang/index.ts";
 import { useNoNetwork } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
 import frame from "../frame/frame.module.css";
-import styles from "./payslips.module.css";
 
 function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
   const noNetwork = useNoNetwork();
@@ -27,7 +26,7 @@ function Slips({ slips }: { readonly slips: readonly Payslip[] }) {
     void once(async () => {
       if ((await openDocument(payslipUrl(slip.id))) !== "opened") say({ words: copy.notOpened, tone: "failed" });
     });
-  if (slips.length === 0) return <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>;
+  if (slips.length === 0) return <p className={typeLook("secondary", frame.quiet)}>{copy.none}</p>;
   return (
     <ListRows label={copy.title}>
       {slips.map((slip) => {
