@@ -15,11 +15,6 @@
     margin-top: calc(var(--sp-4) + var(--sp-2));
   }
 
-  /* What its caller gives it stands in the words' own column. */
-  .given {
-    display: contents;
-  }
-
   .body,
   .change {
     margin: 0;

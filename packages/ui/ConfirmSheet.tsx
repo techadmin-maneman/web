@@ -162,7 +162,7 @@ function Words(props: {
       <Changes change={props.change} />
       {isSomething(props.children) && (
         <DrawerChanged value={toNobody}>
-          <div className={styles.given} inert={props.held}>
+          <div data-given="" inert={props.held}>
             {props.children}
           </div>
         </DrawerChanged>
