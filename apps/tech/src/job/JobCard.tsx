@@ -1,12 +1,11 @@
-// The job in the new look (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0243-job-and-the-door.md): the map's
-// place, the address and its landmark, the way in with Copy, the client's note, then Navigate, Call and Message; the
+// The job in the new look (docs/prompts/tech-redesign.md, "Job"; docs/decisions/0243-job-and-the-door.md): the
+// address, the drive there and its landmark, the way in with Copy, the client's note, then Navigate, Call and Message; the
 // client's record; the client block the prototype draws for the kind of visit (docs/decisions/0270-the-design-checks-
 // api-side.md), and a consultation's options. A job further out has none of it: the API withholds the address and the
 // client until the day before, so the job says when they open.
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
-import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { SectionHead } from "@maneman/ui/SectionHead";
@@ -23,6 +22,7 @@ import { keptDay } from "../store/jobs.ts";
 import { HowDone } from "../guides/index.ts";
 import { screensOf } from "../visit/index.ts";
 import { ClientRecord } from "./ClientRecord.tsx";
+import { driveLine, type Drive } from "./drive-line.ts";
 import { Reschedule } from "./Reschedule.tsx";
 import { TellClient } from "./TellClient.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -117,7 +117,7 @@ function Rows({ lines }: { lines: readonly Line[] }) {
 }
 
 /** The drive to the job, its minutes and km, from the day's list the phone keeps; null where it does not know it. */
-function useDrive(job: Job): { readonly minutes: number | null; readonly km: number | null } {
+function useDrive(job: Job): Drive {
   const read = useCallback(async () => {
     const listed = (await keptDay(job.date))?.find((each) => each.id === job.id);
     return { minutes: listed?.drive_minutes ?? null, km: listed?.drive_km ?? null };
@@ -125,18 +125,10 @@ function useDrive(job: Job): { readonly minutes: number | null; readonly km: num
   return valueOr(useAsync(read)[0], { minutes: null, km: null });
 }
 
-/** Where a map will be: the drive there, or that the address has no pin to show. */
-function MapSlot({ job }: { job: Job }) {
-  const drive = useDrive(job);
-  const pinned = job.address?.lat !== null;
-  return (
-    <div className={styles.map} role="img" aria-label={pinned ? copy.map.label : copy.map.noPin}>
-      <Icon className={styles.mapIcon} d={GLYPHS.navigate} size="md" />
-      <span className={typeLook("secondary", styles.mapLine)}>
-        {pinned ? copy.map.line(drive.minutes, drive.km) : copy.map.noPin}
-      </span>
-    </div>
-  );
+/** Under the address: the drive there, or that it has no pin; nothing where the phone does not know the drive. */
+function DriveLine({ job }: { job: Job }) {
+  const line = driveLine(job.address?.lat !== null, useDrive(job));
+  return line === null ? null : <p className={typeLook("secondary", styles.landmark)}>{line}</p>;
 }
 
 /** The way in from the access notes, with Copy for a gate's keypad. */
@@ -190,9 +182,9 @@ export function JobCard({ job }: { job: Job }) {
   const landmark = job.address.landmark?.trim() ?? "";
   return (
     <>
-      <MapSlot job={job} />
       <section className={styles.place}>
         <p className={typeLook("card", styles.address)}>{addressLine(job.address)}</p>
+        <DriveLine job={job} />
         {landmark !== "" && <p className={typeLook("secondary", styles.landmark)}>{landmark}</p>}
         {job.access_notes !== null && <WayIn notes={job.access_notes} />}
         {client !== null && note !== null && (

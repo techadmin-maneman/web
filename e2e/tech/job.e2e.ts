@@ -109,7 +109,7 @@ test("sends Navigate to the typed address when it was saved without a pin, and s
     "href",
     "https://www.google.com/maps/dir/?api=1&destination=Tower%20C%2C%2014th%20floor%2C%20Sector%2065%2C%20Gurgaon%20122018",
   );
-  await expect(page.getByRole("img", { name: techCopy.job.map.noPin })).toBeVisible();
+  await expect(page.getByText(techCopy.job.noPin, { exact: true })).toBeVisible();
 });
 
 test("shows the flat, floor, tower, building and landmark, the way in with Copy, and the client's note", async ({

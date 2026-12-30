@@ -418,13 +418,10 @@ export const job = localised({
   arrive: (range: string) => `Arrive ${range}`,
   // The board writes "1 slot"; the visit's length says more.
   minutes: lengthOf,
-  /** The map's place at the top: the drive there when the day's list knows it; an address with no pin says so. */
-  map: {
-    label: "Map with a pin at the client’s address",
-    noPin: "No map pin for this address",
-    /** "Map · 6.2 km, 18 min drive"; the minutes alone where the km are not known. */
-    line: (drive: number | null, km: number | null) => (drive === null ? "Map" : `Map · ${driveWords(drive, km)}`),
-  },
+  /** In the drive's place, where the address has no pin to measure it from. */
+  noPin: "No map pin for this address",
+  /** "6.2 km, 18 min drive"; the minutes alone where the km are not known. */
+  drive: (minutes: number, km: number | null) => driveWords(minutes, km),
   navigate: "Navigate",
   /** The way in, from the access notes: copied whole, for a gate's keypad. */
   copyWayIn: "Copy access notes",
