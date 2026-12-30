@@ -1,19 +1,26 @@
 // A log out the API never heard, and a sign in given up half way on the login after it (apps/app/src/App.tsx, with its
-// real login): only a code that was right stands for a log out, so the next opening still sends it.
+// real login): only a code that was right stands for a log out, so the next opening still sends it. And a sign in the
+// site handed over, which is for the login the app opens on and for no other.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../apps/app/src/App.tsx";
 import { login } from "../../apps/app/src/content/login.ts";
 import { rememberOwed, signedOutHere } from "../../apps/app/src/lib/signed-out.ts";
-import { marksOfThePhone } from "./app-home-network.ts";
+import { useSession } from "../../apps/app/src/session.ts";
+import { begin, marksOfThePhone, me } from "./app-home-network.ts";
+import type { LinkedLogin } from "../../apps/app/src/login/linked-mobile.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { answered } from "./render-hook.ts";
 
 vi.mock("@maneman/ui/useTurnstile", () => ({
   appSiteKey: () => "",
   useTurnstile: () => ({ box: () => undefined, token: () => Promise.resolve("t"), renew: () => undefined }),
+}));
+
+vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
+  HomeScreen: () => createElement("button", { id: "log-out", onClick: useSession().logOut }, "Home"),
 }));
 
 const CODE = { challenge_id: "c4000000-0000-4000-8000-000000000001", expires_in_s: 600, resend_in_s: 0 };
@@ -23,20 +30,26 @@ let root: Root;
 let asked: string[];
 /** Whether the log out finds the API. */
 let isHeard: boolean;
+/** What a read of Home finds: them in, their session over, or no network. */
+let home: "in" | "over" | "lost";
 
 function answer(path: string): Response {
   asked.push(path);
   if (path === "/api/auth/otp") return Response.json({ ...CODE, channel: "whatsapp", sms_in_s: 0 }, { status: 202 });
   if (path === "/api/auth/verify") return Response.json({ verified: false, attempts_left: 2 });
+  if (path === "/api/me" && home === "in") return Response.json(me());
+  if (path === "/api/me" && home === "over")
+    return Response.json({ error: { code: "session_required", request_id: "r-1" } }, { status: 401 });
   if (path === "/api/auth/logout" && isHeard) return new Response(null, { status: 204 });
   throw new TypeError("no network");
 }
 
-async function open(): Promise<void> {
+const NO_LINK: LinkedLogin = { mobile: "", signIn: null };
+async function open(linked = NO_LINK): Promise<void> {
   asked = [];
   root = createRoot(document.body.appendChild(document.createElement("div")));
   act(() => {
-    root.render(createElement(App, { linked: { mobile: "", signIn: null } }));
+    root.render(createElement(App, { linked }));
   });
   await answered();
   await answered();
@@ -49,6 +62,8 @@ function close(): void {
 }
 
 beforeEach(() => {
+  begin();
+  [home, isHeard] = ["lost", true];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "fetch",
@@ -101,4 +116,56 @@ it.each([
   await open();
   expect(asked).toEqual(["/api/auth/logout"]);
   expect(document.body.textContent).toContain(login.mobile.title);
+});
+
+describe("a sign in the site handed over", () => {
+  const HANDED: LinkedLogin = { mobile: "9800000001", signIn: { challengeId: CODE.challenge_id, code: "246810" } };
+  const verified = () => asked.filter((path) => path === "/api/auth/verify").length;
+  /** Log out pressed in another window. */
+  const elsewhere = () => {
+    rememberOwed();
+    act(() => {
+      window.dispatchEvent(new Event("storage"));
+    });
+  };
+  const here = () => {
+    act(() => {
+      document.querySelector<HTMLElement>("#log-out")?.click();
+    });
+  };
+
+  it.each([
+    { on: "a phone signed out", isMarked: true, finds: "lost" },
+    { on: "a session that is over", isMarked: false, finds: "over" },
+  ] as const)("is used by the login the app opens on, on $on", async ({ isMarked, finds }) => {
+    if (isMarked) rememberOwed();
+    home = finds;
+    await open(HANDED);
+    await vi.waitFor(() => {
+      expect(verified()).toBe(1);
+    });
+  });
+
+  it.each([
+    { pressed: "here", finds: "in", press: here },
+    { pressed: "in another window", finds: "in", press: elsewhere },
+    { pressed: "in another window, over the error state", finds: "lost", press: elsewhere },
+  ] as const)("signs nobody in again once Log out is pressed $pressed", async ({ finds, press }) => {
+    home = finds;
+    await open(HANDED);
+    expect([document.querySelector("#log-out") !== null, verified()]).toEqual([finds === "in", 0]);
+    press();
+    for (let turn = 0; turn < 5; turn += 1) await answered();
+    expect(document.body.textContent).toContain(login.mobile.title);
+    expect([verified(), signedOutHere(), document.querySelector("input")?.value]).toEqual([0, true, ""]);
+  });
+
+  it("signs nobody in where Log out is pressed in another window as the app opens", async () => {
+    home = "in";
+    const opening = open(HANDED);
+    rememberOwed();
+    await opening;
+    for (let turn = 0; turn < 5; turn += 1) await answered();
+    expect([verified(), signedOutHere()]).toEqual([0, true]);
+  });
 });

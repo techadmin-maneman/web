@@ -10,7 +10,17 @@
 // sees the error state, since their visit may still be booked.
 
 import { Suspense, useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { api, keptHome, leaveHome, onSessionEnded, putBack, sendOwedLogOut, sessionNow, type Me } from "./api.ts";
+import {
+  api,
+  endedElsewhere,
+  keptHome,
+  leaveHome,
+  onSessionEnded,
+  putBack,
+  sendOwedLogOut,
+  sessionNow,
+  type Me,
+} from "./api.ts";
 import { errors, titles, update } from "./content.ts";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Messages } from "@maneman/ui/Messages";
@@ -75,6 +85,7 @@ type Session =
 
 const CHECKING: Session = { kind: "checking" };
 const OUT: Session = { kind: "out", ended: false };
+const NO_LINK: LinkedLogin = { mobile: "", signIn: null };
 
 /** The session as PostHog is told of it: nothing while it is being checked, or could not be. */
 function usageSessionOf(session: Session): UsageSession | null {
@@ -166,14 +177,13 @@ function useConnection(
  * What another window did to the session, met as it does it and as this one comes to the front: signed out there, the
  * login; the next person signed in there, this one opens anew on their Home.
  */
-function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAction<Session>>) {
+function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAction<Session>>, letLinkGo: () => void) {
   useEffect(() => {
     const look = () => {
-      const isOver = { checking: false, in: sessionNow() === null, out: !signedOutHere(), failed: signedOutHere() }[
-        kind
-      ];
+      const isOver = { checking: false, in: endedElsewhere(), out: !signedOutHere(), failed: signedOutHere() }[kind];
       if (!isOver) return;
       void leaveHome();
+      letLinkGo();
       if (kind === "in") go("/");
       setSession(signedOutHere() ? OUT : CHECKING);
     };
@@ -183,7 +193,19 @@ function useOtherWindows(kind: Session["kind"], setSession: Dispatch<SetStateAct
       window.removeEventListener("storage", look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [kind, setSession]);
+  }, [kind, setSession, letLinkGo]);
+}
+
+/**
+ * What the site opened the app with, for the login the app opens on and no other: once somebody has been in, or signed
+ * out in another window, it would sign them in again with no press of theirs.
+ */
+function useLink(linked: LinkedLogin) {
+  const [link, setLink] = useState(linked);
+  const letLinkGo = useCallback(() => {
+    setLink(NO_LINK);
+  }, []);
+  return { link, letLinkGo };
 }
 
 /** A log out still owed goes again as the signal returns. */
@@ -214,7 +236,7 @@ function useAppPath(): string {
 }
 
 /** Home as it is read: as the app opens, again without the blank wait, and until a log out ends it. */
-function useHome(setSession: Dispatch<SetStateAction<Session>>) {
+function useHome(setSession: Dispatch<SetStateAction<Session>>, letLinkGo: () => void) {
   /**
    * Home fetched again without the blank wait: after the profile changes it, or when the connection is
    * back. True if the answer came fresh from the API.
@@ -222,7 +244,7 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>) {
   const refresh = useCallback(async () => {
     const answer = await api.me();
     // Another window may have ended the session: this one looks (useOtherWindows).
-    if (sessionNow() === null) window.dispatchEvent(new Event("storage"));
+    if (endedElsewhere()) window.dispatchEvent(new Event("storage"));
     if (answer.ok && !answer.isOld) {
       setSession((now) => (now.kind === "in" ? { kind: "in", me: answer.body, offline: answer.cached } : now));
     } else if (!answer.ok && answer.code === "offline" && !answer.isOld) {
@@ -240,7 +262,9 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>) {
   }, [refresh]);
 
   const check = useCallback(async () => {
-    const answer = signedOutHere() ? null : await api.findHome();
+    const wasMarked = signedOutHere();
+    const answer = wasMarked ? null : await api.findHome();
+    if (answer?.ok === true || (answer === null && !wasMarked)) letLinkGo();
     if (answer === null) {
       void leaveHome();
       setSession(OUT);
@@ -254,7 +278,7 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>) {
       void leaveHome();
       setSession(OUT);
     } else setSession({ kind: "failed", booked: await stillBooked() });
-  }, [refreshSoon, setSession]);
+  }, [refreshSoon, setSession, letLinkGo]);
 
   /** Signed out on this phone at once, whatever the API says; the log out is owed until it has heard. */
   const logOut = useCallback(() => {
@@ -271,7 +295,8 @@ function useHome(setSession: Dispatch<SetStateAction<Session>>) {
 export function App({ linked }: { linked: LinkedLogin }) {
   const [session, setSession] = useState<Session>(CHECKING);
   const path = useAppPath();
-  const { check, refresh, refreshSoon, logOut } = useHome(setSession);
+  const { link, letLinkGo } = useLink(linked);
+  const { check, refresh, refreshSoon, logOut } = useHome(setSession, letLinkGo);
 
   const { kind } = session;
   // As the app opens, as it is tried again, and as somebody signs in.
@@ -282,7 +307,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   const signedIn = kind === "in";
   useSessionEnd(signedIn, setSession);
   useConnection(signedIn, setSession, refreshSoon);
-  useOtherWindows(kind, setSession);
+  useOtherWindows(kind, setSession, letLinkGo);
   useOwedLogOut();
   useKeptPush(signedIn);
   useUsage(usageSessionOf(session));
@@ -316,7 +341,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
       return (
         <Login
           ended={session.ended}
-          linked={linked}
+          linked={link}
           onSignedIn={() => {
             setSession(CHECKING);
           }}

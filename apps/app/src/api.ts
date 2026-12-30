@@ -117,6 +117,8 @@ let sessions = 0;
 let foundBy: string | null = null;
 /** Null too where another window has signed them out since, or signed somebody else in. */
 export const sessionNow = () => (phoneEntry() === foundBy ? session : null);
+/** Whether another window did so; not where this page has left the session itself, and says why. */
+export const endedElsewhere = () => session !== null && sessionNow() === null;
 
 function readAfter(work: Promise<unknown>): void {
   first = Promise.all([first, work]).catch(() => undefined);

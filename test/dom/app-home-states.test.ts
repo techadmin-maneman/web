@@ -10,6 +10,7 @@ import {
   api,
   booked,
   close,
+  flick,
   listsForgotten,
   locks,
   open,
@@ -439,6 +440,20 @@ it("shows the login on the next person’s own session’s end", async () => {
   session().refresh();
   await pass(500);
   expect([atLogin(), signedOutHere(), net.homesKept.size, net.homesAsked - since]).toEqual([true, true, 0, 1]);
+});
+
+it.each([
+  { by: "a read of Home", meets: () => void session().reread() },
+  { by: "the signal, back again", meets: says("online") },
+  { by: "the switch “Help improve the app”", meets: flick },
+])("says that the session ended, and keeps the page, as it is met by $by", async ({ meets }) => {
+  await open();
+  window.history.replaceState(null, "", "/profile");
+  [net.isIn, net.write] = [false, "ended"];
+  meets();
+  await pass(1_000);
+  expect([atLogin(), document.querySelector("[role=alert]")?.textContent]).toEqual([true, "ended"]);
+  expect(window.location.pathname).toBe("/profile");
 });
 
 it("marks the phone as it opens on a session that is over", async () => {

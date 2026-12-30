@@ -62,13 +62,14 @@ vi.mock("../../apps/app/src/home/HomeScreen.tsx", () => ({
   },
 }));
 vi.mock("../../apps/app/src/login/Login.tsx", () => ({
-  Login: ({ onSignedIn }: { onSignedIn: () => void }) => {
+  Login: ({ ended, onSignedIn }: { ended: boolean; onSignedIn: () => void }) => {
     const own = useItsCode();
     const verify = async () => {
       const answer = await own.api.api.verify(VISIT, "246810");
       if (answer.ok && answer.body.verified) onSignedIn();
     };
-    return createElement("button", { id: "sign-in", onClick: () => void verify() }, "Sign in");
+    const button = createElement("button", { id: "sign-in", onClick: () => void verify() }, "Sign in");
+    return createElement("div", null, ended && createElement("p", { role: "alert" }, "ended"), button);
   },
 }));
 /** How many times a window has forgotten the lists its screens kept. */
@@ -127,6 +128,7 @@ beforeEach(async () => {
   });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("localStorage", marksOfThePhone());
+  window.history.replaceState(null, "", "/");
   begin();
   locks = locksOfTheBrowser();
   Reflect.defineProperty(navigator, "locks", { configurable: true, value: locks });
