@@ -4,17 +4,18 @@
 // (./ClientList.tsx). A lead is in none of the three: they are on Leads (../leads/LeadsScreen.tsx) until they are fitted.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { textLinkLook } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { Badge } from "@maneman/ui/Badge";
 import { Initials } from "@maneman/ui/Initials";
 import { Card } from "@maneman/ui/Card";
-import { errorText } from "@maneman/web-kit/refusal";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
+import { Note } from "@maneman/ui/Note";
+import { PanelFailed, PanelLoading, PanelMissing } from "@maneman/ui/States";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { hasName } from "@rules/lib/person-name.ts";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type ClientsFound } from "../api.ts";
-import { OpsLink } from "../frame/Shell.tsx";
 import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
@@ -28,7 +29,6 @@ import { leadsAskedFor } from "./clients-asked.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./clients.module.css";
-import { Refusal } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
@@ -41,16 +41,27 @@ const FIND_AFTER_MS = 300;
 const askable = (typed: string): boolean =>
   (typed.match(/\p{L}/gu) ?? []).length >= 2 || (typed.match(/\d/g) ?? []).length >= 4;
 
-/** What the last search answered, with the words it was for, or why it did not. */
+/** Where the search stands, with the words it was for. */
 type Finding =
   | { readonly step: "idle" }
-  | { readonly step: "finding" }
+  /** `inPlace`, what the last search came to stands in the list's place, and so does the wait for the next. */
+  | { readonly step: "finding"; readonly inPlace: boolean }
   | { readonly step: "found"; readonly text: string; readonly found: ClientsFound }
-  | { readonly step: "failed"; readonly code: string };
+  | { readonly step: "failed"; readonly text: string; readonly failure: Failure; readonly requestId: string | null }
+  /** Asked for with too little typed to find anyone by. */
+  | { readonly step: "short" };
+
+const IDLE: Finding = { step: "idle" };
+
+/** Asked again: its wait stands where the last search's answer did, or behind the list where none had come. */
+const askedAfter = (was: Finding): Finding => ({
+  step: "finding",
+  inPlace: was.step === "finding" ? was.inPlace : was.step !== "idle",
+});
 
 function findingOf(kept: KeptSearch | null): Finding {
   const found = kept?.found ?? null;
-  return kept === null || found === null ? { step: "idle" } : { step: "found", text: kept.text, found };
+  return kept === null || found === null ? IDLE : { step: "found", text: kept.text, found };
 }
 
 /** "Fitted · Next visit Sat 20 Sep, 10:30 am". */
@@ -70,25 +81,50 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
     );
   }
   return (
-    <section aria-label={copy.found}>
-      <ul className={styles.foundList} data-roomed="">
+    <>
+      <ListRows label={copy.found} inPanel>
         {found.clients.map((client) => (
-          <li className={typeLook("body", styles.foundRow)} key={client.id}>
-            <span className={styles.foundWho}>
-              <OpsLink className={textLinkLook({ tight: true })} to={personPath(client.id)}>
-                {calledOf(client.name, client.mobile)}
-              </OpsLink>
-              <span className={typeLook("secondary")}>{standing(client)}</span>
-            </span>
-            {hasName(client.name) && (
-              <span className={styles.foundMobile}>{phoneWords(client.second_number ?? client.mobile)}</span>
-            )}
-          </li>
+          <ListRow
+            key={client.id}
+            title={calledOf(client.name, client.mobile)}
+            meta={standing(client)}
+            end={hasName(client.name) ? phoneWords(client.second_number ?? client.mobile) : undefined}
+            to={personPath(client.id)}
+          />
         ))}
-      </ul>
-      {found.more && <p className={typeLook("body", styles.foundMore)}>{copy.more}</p>}
-    </section>
+      </ListRows>
+      {found.more && <Note>{copy.more}</Note>}
+    </>
   );
+}
+
+/** What stands in the list's place: what a search found or why it did not, or that it is asked again; null for the list. */
+function insteadOf(finding: Finding, again: (text: string) => void): ReactNode {
+  switch (finding.step) {
+    case "idle":
+      return null;
+    case "finding":
+      return finding.inPlace ? <PanelLoading /> : null;
+    case "found":
+      return <Found text={finding.text} found={finding.found} />;
+    case "short":
+      return <PanelMissing line={copy.errors.invalid_request} />;
+    case "failed": {
+      const { text, failure, requestId } = finding;
+      const said = errorText(copy.errors, failure);
+      // Asked again, one not theirs to make is refused again.
+      if (failure.code === "not_permitted") return <PanelMissing line={said} />;
+      return (
+        <PanelFailed
+          message={said}
+          requestId={requestId}
+          onRetry={() => {
+            again(text);
+          }}
+        />
+      );
+    }
+  }
 }
 
 type Opened = ReturnType<typeof recentClients>[number];
@@ -156,26 +192,27 @@ export function FindClientScreen() {
   return leads === null ? <ClientsPage /> : null;
 }
 
-function ClientsPage() {
+/** The search on the page: what is typed, where it stands, and the ways to ask. */
+function useFinding() {
   // A search another page's header sent here, or the one this entry found before Back came back to it.
   const [kept] = useState(keptSearch);
   const [text, setText] = useState(kept?.text ?? "");
   const [finding, setFinding] = useState<Finding>(() => findingOf(kept));
-  const [taken, setTaken] = useState<CallTaken | null>(null);
 
-  // The last search asked, so an answer to an earlier one, arriving late, is dropped.
-  const asked = useRef(kept?.text ?? "");
-  const find = useCallback(async (typed: string) => {
-    asked.current = typed;
-    setFinding({ step: "finding" });
-    const answer = await api.findClients(typed, { clients_only: true });
-    if (asked.current !== typed) return;
+  /** The words last asked, "" once there are none; and the number of that asking, so only its own answer is heard. */
+  const asked = useRef({ words: kept?.text ?? "", nth: 0 });
+  const find = useCallback(async (words: string) => {
+    const nth = asked.current.nth + 1;
+    asked.current = { words, nth };
+    setFinding(askedAfter);
+    const answer = await api.findClients(words, { clients_only: true });
+    if (asked.current.nth !== nth) return;
     if (!answer.ok) {
-      setFinding({ step: "failed", code: answer.code });
+      setFinding({ step: "failed", text: words, failure: answer, requestId: answer.requestId });
       return;
     }
-    setFinding({ step: "found", text: typed, found: answer.body });
-    keepSearch({ text: typed, found: answer.body });
+    setFinding({ step: "found", text: words, found: answer.body });
+    keepSearch({ text: words, found: answer.body });
   }, []);
 
   useEffect(() => {
@@ -184,25 +221,38 @@ function ClientsPage() {
 
   useEffect(() => {
     const typed = text.trim();
-    if (typed === asked.current) return;
     if (!askable(typed)) {
-      asked.current = typed;
-      if (typed === "") setFinding({ step: "idle" });
+      // An answer still on its way is for words no longer there.
+      asked.current = { words: "", nth: asked.current.nth + 1 };
+      setFinding((was) => (typed !== "" && was.step === "found" ? was : IDLE));
       return;
     }
-    const wait = setTimeout(() => void find(typed), FIND_AFTER_MS);
+    if (typed === asked.current.words) return;
+    const wait = setTimeout(() => {
+      if (asked.current.words !== typed) void find(typed);
+    }, FIND_AFTER_MS);
     return () => {
       clearTimeout(wait);
     };
   }, [text, find]);
 
+  const submit = () => {
+    const typed = text.trim();
+    if (askable(typed)) void find(typed);
+    else if (typed !== "") setFinding({ step: "short" });
+  };
+  return { text, setText, finding, find, submit };
+}
+
+function ClientsPage() {
+  const { text, setText, finding, find, submit } = useFinding();
+  const [taken, setTaken] = useState<CallTaken | null>(null);
   const box = (
     <form
       className={styles.find}
       onSubmit={(event) => {
         event.preventDefault();
-        if (askable(text.trim())) void find(text.trim());
-        else setFinding({ step: "failed", code: "invalid_request" });
+        submit();
       }}
     >
       <SearchInput label={copy.label} placeholder={copy.label} value={text} onChange={setText} />
@@ -215,13 +265,7 @@ function ClientsPage() {
       </PageActions>
       {taken !== null && <CallTakenLine taken={taken} className={styles.taken} />}
       {finding.step === "idle" && <Recent />}
-      <ClientList
-        search={box}
-        instead={finding.step === "found" ? <Found text={finding.text} found={finding.found} /> : null}
-      />
-      {finding.step === "failed" && (
-        <Refusal className={styles.error} said={errorText(copy.errors, { code: finding.code })} />
-      )}
+      <ClientList search={box} instead={insteadOf(finding, (words) => void find(words))} />
     </>
   );
 }

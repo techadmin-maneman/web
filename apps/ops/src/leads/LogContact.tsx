@@ -2,6 +2,7 @@
 // contact them next. Once they are spoken to, whether they wear a patch and the city they are in, until each is known;
 // and why they are lost, for one not interested, a wrong number, or one who has not answered as often as ops set.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { DatePicker } from "@maneman/ui/DatePicker";
 import { ChoiceGroup, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
@@ -18,7 +19,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { addDays, indiaInstant, todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { CONTACT_NOTE_MAX, CONTACT_OUTCOMES, CONTACT_WAYS } from "@rules/policy/leads.ts";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { PATCH_BOXES, PatchFields, usePatchAsked, type PatchAsked } from "../clients/index.ts";
 import { leads } from "../content/leads.ts";
 import { calledOf } from "../lib/called.ts";
@@ -273,7 +274,6 @@ export function LogContact(props: {
   readonly onClose: () => void;
 }) {
   const { lead, choices } = props;
-  const id = useId();
   const contact = useContact(lead, choices);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
@@ -298,22 +298,15 @@ export function LogContact(props: {
       else setFailed(answer);
     });
   return (
-    <Drawer
-      title={copy.title(calledOf(lead.name, lead.mobile))}
-      busy={busy}
-      onClose={props.onClose}
-      foot={
-        <>
-          <CancelButton />
-          <Button type="submit" variant="primary" form={id} busy={busy} busyLabel={copy.saving}>
-            {copy.save}
-          </Button>
-        </>
-      }
-    >
-      <form id={id} noValidate onSubmit={missing.press(save)}>
+    <Drawer title={copy.title(calledOf(lead.name, lead.mobile))} busy={busy} onClose={props.onClose}>
+      <form noValidate onSubmit={missing.press(save)}>
         <ContactBoxes lead={lead} choices={choices} contact={contact} busy={busy} refused={missing.at} />
         <Refused failed={failed} errors={copy.errors} boxes={BOXES} />
+        <ActionBar cancel={<CancelButton />}>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+            {copy.save}
+          </Button>
+        </ActionBar>
       </form>
     </Drawer>
   );

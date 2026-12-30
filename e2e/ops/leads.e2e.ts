@@ -25,6 +25,7 @@ import {
   RAJAT,
   VIVEK,
 } from "./fixtures/leads.ts";
+import { linesOf } from "./lines-of.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { LIST_TOOLS, states, withoutRetry } from "../../packages/ui/words.ts";
@@ -362,6 +363,57 @@ test("reopens one lost, and says why one could not be", async ({ page }) => {
   await expect(page.getByText(copy.lost.reopened)).toBeVisible();
   await expect(row(page, GAURAV.name)).toHaveCount(0);
   await expect(list(page).getByRole("heading", { name: copy.title })).toBeFocused();
+});
+
+test("says nobody has a lead yet in the Owner column, in every open step and of those who wear another brand's", async ({
+  page,
+}) => {
+  const owners = ["Neha", copy.page.owner.none];
+  const column = list(page).locator(`td[data-label="${copy.columns.owner}"]`);
+  await open(page, { [FIND]: json(leadsFound([KARAN, { ...VIVEK, owner: null }])) });
+  for (const each of ["open", "new", "trying", "talking", "booked", "deciding"] as const) {
+    await step(page, copy.steps[each]).click();
+    await expect(step(page, copy.steps[each])).toBeChecked();
+    await expect(column).toHaveText(owners);
+  }
+  await page.unrouteAll();
+  const worn = OWN_PATCH_LEADS.slice(0, 2).map((lead, nth) => ({ ...lead, owner: nth === 0 ? KARAN.owner : null }));
+  await open(page, { [FIND]: json(leadsFound(worn)) }, "/leads?patch=wears");
+  await expect(column).toHaveText(owners);
+});
+
+test("opens the page of the row pressed anywhere but its button, its heads in view as the list scrolls", async ({
+  page,
+}) => {
+  const many = Array.from({ length: 40 }, (_, nth) => ({
+    ...KARAN,
+    id: `55000000-0000-4000-8000-0000000000${String(nth + 10)}`,
+    name: `Karan Bhatia ${String(nth + 1)}`,
+  }));
+  await open(page, { [FIND]: json(leadsFound(many)) });
+  const last = list(page).getByRole("row").last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(list(page).getByRole("columnheader", { name: copy.columns.step })).toBeInViewport({ ratio: 1 });
+  await last.getByRole("button").click();
+  await expect(form(page, "Karan Bhatia 40")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/leads");
+  await page.keyboard.press("Escape");
+  await expect(form(page, "Karan Bhatia 40")).toHaveCount(0);
+  await last.getByText("Call, no answer").last().click();
+  await expect(page).toHaveURL(new RegExp(many.at(-1)?.id ?? ""));
+});
+
+test("ends a phone's row with the day over the time, neither cut, down to the narrowest", async ({ page }) => {
+  const nextYear = { ...VIVEK, next: { at: "2027-03-15T05:30:00.000Z", why: "follow_up", late: false } } as const;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { [FIND]: json(leadsFound([KARAN, nextYear])) });
+  const end = (name: string, day: RegExp) => list(page).getByRole("listitem").filter({ hasText: name }).getByText(day);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await linesOf(end(KARAN.name, /^Today,/))).toEqual(["Today,", "11:00 am"]);
+    expect(await linesOf(end(VIVEK.name, /^Mon\s15\sMar/))).toEqual(["Mon 15 Mar 2027,", "11:00 am"]);
+    expect(await pageWidth(page)).toBe(width);
+  }
 });
 
 test("gives those who wear another brand's hair patch their last service and next due", async ({ page }) => {

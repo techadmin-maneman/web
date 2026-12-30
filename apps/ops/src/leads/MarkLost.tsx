@@ -1,5 +1,6 @@
 // A lead marked lost on their own page, without a contact to log, and one reopened, there or from the list.
 
+import { ActionBar } from "@maneman/ui/ActionBar";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Refused } from "@maneman/ui/Refusal";
@@ -8,7 +9,7 @@ import { useMissing } from "@maneman/ui/useMissing";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { clientsApi } from "../clients/index.ts";
 import { leads } from "../content/leads.ts";
 import { calledOf } from "../lib/called.ts";
@@ -24,7 +25,6 @@ export function MarkLost(props: {
   readonly onClose: () => void;
 }) {
   const { lead } = props;
-  const id = useId();
   const asked = useLostAsked({ never: lead.no_contact });
   const [failed, setFailed] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
@@ -46,20 +46,8 @@ export function MarkLost(props: {
       else setFailed(answer);
     });
   return (
-    <Drawer
-      title={copy.title(calledOf(lead.name, lead.mobile))}
-      busy={busy}
-      onClose={props.onClose}
-      foot={
-        <>
-          <CancelButton />
-          <Button type="submit" variant="primary" form={id} busy={busy} busyLabel={copy.saving}>
-            {copy.save}
-          </Button>
-        </>
-      }
-    >
-      <form id={id} noValidate onSubmit={missing.press(save)}>
+    <Drawer title={copy.title(calledOf(lead.name, lead.mobile))} busy={busy} onClose={props.onClose}>
+      <form noValidate onSubmit={missing.press(save)}>
         <div className={form.fields}>
           <LostFields
             asked={asked}
@@ -69,6 +57,11 @@ export function MarkLost(props: {
           />
         </div>
         <Refused failed={failed} errors={copy.errors} boxes={["lost_reason", "lost_objection", "try_on"]} />
+        <ActionBar cancel={<CancelButton />}>
+          <Button type="submit" variant="primary" busy={busy} busyLabel={copy.saving}>
+            {copy.save}
+          </Button>
+        </ActionBar>
       </form>
     </Drawer>
   );
