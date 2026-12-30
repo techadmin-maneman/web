@@ -13,7 +13,7 @@ import { Failed, Loading } from "../frame/States.tsx";
 import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { atRisk as atRiskCopy, changed, queue, titles, today as copy } from "../content.ts";
 import { sayNow } from "../lang/index.ts";
-import { MessageSheet, type Sent } from "../job/index.ts";
+import type { Sent } from "../job/index.ts";
 import { rowState } from "../lib/progress.ts";
 import { keepCards, useDay, useNames } from "../lib/useDay.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
@@ -31,6 +31,7 @@ import { isOfPatch } from "../store/records.ts";
 import { isSetWrite } from "../lib/sets.ts";
 import { LaterToday, Tomorrow } from "./LaterToday.tsx";
 import { NextJob } from "./NextJob.tsx";
+import { TellNext, type Telling } from "./TellNext.tsx";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./today.module.css";
 
@@ -234,12 +235,6 @@ function Problems({ today }: { readonly today: Today }) {
   );
 }
 
-/** The visit whose client is being told something: its own, whatever job is next by then. */
-interface Telling {
-  readonly job: Job;
-  readonly who: string;
-}
-
 export function TodayScreen() {
   const date = todayInIndia();
   const heading = useScreen(titles.today);
@@ -271,13 +266,14 @@ export function TodayScreen() {
         )}
         {next !== undefined && (
           <NextJob
+            key={next.id}
             job={next}
             state={states.get(next.id) ?? null}
             client={next.client_name ?? names.get(next.id)}
             after={after}
             card={today.card}
             onMessage={(job, who) => {
-              setTelling({ job, who });
+              setTelling({ job, who, startsAt: next.starts_at });
             }}
           />
         )}
@@ -299,14 +295,13 @@ export function TodayScreen() {
       </div>
 
       {telling !== null && (
-        <MessageSheet
-          job={telling.job}
-          who={telling.who}
+        <TellNext
+          telling={telling}
+          known={today}
           sent={sent[telling.job.id] ?? {}}
-          onSent={(preset, words) => {
+          onWent={(preset, words) => {
             const at = new Date().toISOString();
             setSent((was) => ({ ...was, [telling.job.id]: { ...was[telling.job.id], [preset]: { words, at } } }));
-            setTelling(null);
           }}
           onClose={() => {
             setTelling(null);

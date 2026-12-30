@@ -466,6 +466,76 @@ test("Message on the next job opens the job's own sheet, and sends the client th
   });
 });
 
+/** Message on the next job, opened. */
+async function messageSheet(page: Page, who: string) {
+  await nextJob(page)
+    .getByRole("button", { name: techCopy.today.message(who) })
+    .click();
+  return page.getByRole("dialog", { name: techCopy.job.tell.title(who) });
+}
+
+test("says at the foot, and on its button, that a word went only once the API has sent it", async ({ page }) => {
+  const { tell } = techCopy.job;
+  await fakeTech(page);
+  let sent = false;
+  await page.route("**/api/tech/jobs/*/updates", (route) => route.fulfill({ status: 200, json: { sent } }));
+  await page.goto("/");
+  const sheet = await messageSheet(page, "Rohit");
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(page.getByText(tell.notSent, { exact: true })).toBeVisible();
+  await messageSheet(page, "Rohit");
+  await expect(sheet.getByRole("button", { name: tell.onTheWay(20) })).toBeEnabled();
+  sent = true;
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(page.getByText(tell.sent(tell.onTheWay(20)))).toBeVisible();
+  await messageSheet(page, "Rohit");
+  await expect(sheet.getByRole("button", { name: /^Sent at / })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
+});
+
+test("with no signal says a word is saved, and takes no second one until it has gone", async ({ page, context }) => {
+  const { tell } = techCopy.job;
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  await expect(nextJob(page).getByRole("button", { name: techCopy.today.message("Rohit") })).toBeVisible();
+  fake.online = false;
+  await context.setOffline(true);
+  const sheet = await messageSheet(page, "Rohit");
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(sheet).toHaveCount(0);
+  await messageSheet(page, "Rohit");
+  // In the sheet, over its words, and in the message at the foot.
+  await expect(sheet.getByRole("status").filter({ hasText: techCopy.today.offline.bar }).first()).toBeVisible();
+  await expect(page.locator("span", { hasText: techCopy.today.offline.bar }).last()).toBeVisible();
+  for (const words of [tell.onTheWay(20), tell.late(20)]) {
+    await expect(sheet.getByRole("button", { name: words })).toBeDisabled();
+  }
+  fake.online = true;
+  await context.setOffline(false);
+  await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
+  expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toHaveLength(1);
+});
+
+test("the sheet of words stays with its client as the next job changes, and sends nothing for one done with", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  const sheet = await messageSheet(page, "Rohit");
+  await expect(sheet).toBeVisible();
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("main")).toContainText("2 jobs left");
+  await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+  await expect(sheet.getByRole("button", { name: techCopy.job.tell.onTheWay(20) })).toBeDisabled();
+  await sheet.getByRole("button", { name: techCopy.job.tell.close }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toEqual([]);
+});
+
 // A photo set the API stopped showed only as the sync label's count: the prototype draws it a card of its own.
 test("a photo set the API stopped is said on Today, whose Retry opens Pending uploads to send it again", async ({
   page,

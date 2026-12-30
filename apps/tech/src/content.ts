@@ -446,6 +446,9 @@ export const job = localised({
     sentAt: (time: string) => `Sent at ${time}`,
     /** "Sent: on my way, 20 min", under the actions. */
     sent: (what: string) => `Sent: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
+    notSent: "Not sent",
+    /** Why no word can go: one of the visit's steps is still on the phone. */
+    unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
     noWhatsApp: (who: string) => `${who} doesn’t take WhatsApp updates.`,
   },
   checkIn: "Check in",
