@@ -339,7 +339,7 @@ describe("an item of the library", () => {
       ).kind;
     expect((await kind({ library: [tone.id] })).status).toBe(200);
     const demo = { id: "demo_booking", name: "Demo booking" };
-    expect(await read(growth, tone.id)).toMatchObject({ used_by: [demo], picked_by: [demo] });
+    expect(await read(growth, tone.id)).toMatchObject({ used_by: [demo] });
     const list = await (
       await request(growth, "/api/library")
     ).json<{ kinds: { id: string }[]; items: (Item & { used_by: string[] })[] }>();
@@ -360,15 +360,21 @@ describe("an item of the library", () => {
     expect(await errorOf(await kind({ library: [tone.id] }))).toEqual([400, "invalid_request", "library"]);
   });
 
-  it("says every kind uses the brand tone and which picked it, and lets it go where none did", async () => {
+  it("says every kind uses the brand tone, and lets it go all the same", async () => {
     const tone = await itemIn(await add(growth), 201);
-    const { used_by: users, picked_by: pickers } = (await read(growth, tone.id)) as unknown as Record<
-      string,
-      unknown[]
-    >;
-    expect([users?.length, pickers]).toEqual([5, []]);
+    const { used_by: users } = (await read(growth, tone.id)) as unknown as { used_by: unknown[] };
+    expect(users).toHaveLength(5);
+    // Picked by a version from before it was for every kind: its page is not told, and nothing waits for it.
+    await env.DB.prepare(
+      "UPDATE call_kind_versions SET shape = json_set(shape, '$.library', json_array(?1)) WHERE kind_id = 'demo_booking'",
+    )
+      .bind(tone.id)
+      .run();
+    const page = await request(growth, "/api/call-kinds/demo_booking");
+    const { kind } = await page.json<{ kind: { draft: { shape: { library: string[] } } } }>();
+    expect(kind.draft.shape.library).toEqual([]);
     const gone = await itemIn(await send(growth, "POST", `/${tone.id}/retire`, { revision: tone.revision }));
-    expect(gone).toMatchObject({ used_by: [], picked_by: [] });
+    expect(gone).toMatchObject({ used_by: [] });
   });
 
   it("is ours to read and nobody's to change where it is made by itself", async () => {

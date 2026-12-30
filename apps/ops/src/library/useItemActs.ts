@@ -41,7 +41,7 @@ export function useItemActs(props: {
     const now = sent.ok ? sent.item : sent.now;
     if (now !== null) onItem(now);
     if (sent.ok) return sent.item;
-    if (sent.failure.code === "in_use" && now !== null && now.picked_by.length > 0) say(USED);
+    if (sent.failure.code === "in_use" && now !== null && now.used_by.length > 0) say(USED);
     else if (sent.first === null) say({ tone: "bad", words: errorText(copy.errors, sent.failure) });
     else say({ tone: "warning", words: saysFirst(sent.first, today()) });
     return null;

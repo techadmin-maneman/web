@@ -30,10 +30,9 @@ const ItemSchema = z
       .union([z.iso.datetime(), z.null()])
       .openapi({ description: "When it is next due a check; null for our own, and for one retired." }),
     used_by: KindsSchema.openapi({
-      description: "The kinds of call that use it, drafts included. Our own and the brand tone, every kind.",
-    }),
-    picked_by: KindsSchema.openapi({
-      description: "Those that picked it, drafts included: none may as it is retired.",
+      description:
+        "The kinds of call that use it, drafts included: none may as it is retired. Every kind uses our own, and the " +
+        "brand tone, which may be retired all the same.",
     }),
     mine: z.boolean().openapi({ description: "Whether the caller may change it." }),
     hidden: z
@@ -70,7 +69,7 @@ const PATH = "/api/library/{item}";
 const NO_ITEM = errorResponse("not_found: there is no such item");
 const NOT_THEIRS = errorResponse("not_permitted: it is a price file, or would be, and the caller may not see prices");
 const LATE = errorResponse(
-  "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which",
+  "superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which",
 );
 const WRONG = errorResponse(
   "invalid_request: `name.` or `text.` with `empty`, `too_long`, `taken` or `twice`, the last with `item.` and the ID " +

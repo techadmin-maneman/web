@@ -57,11 +57,9 @@ type Ops = Context<AppEnv>;
 
 const seesPrices = (c: Ops): Promise<boolean> => wouldPermit(c, SEEING_PRICES);
 
-type Uses = Awaited<ReturnType<typeof kindsByFile>>;
-const pickersOf = ({ id }: LibraryItem, { kinds, using }: Uses) => kinds.filter((kind) => using.get(id)?.has(kind.id));
 /** The kinds that use an item, in their order. */
-const usersOf = (item: LibraryItem, uses: Uses) =>
-  isForEveryKind(item) && item.retired === null ? [...uses.kinds] : pickersOf(item, uses);
+const usersOf = (item: LibraryItem, { kinds, using }: Awaited<ReturnType<typeof kindsByFile>>) =>
+  isForEveryKind(item) && item.retired === null ? [...kinds] : kinds.filter((kind) => using.get(item.id)?.has(kind.id));
 
 /** The fields of a refusal of what was given: `item.` and its ID where another has the same words. */
 function wrongFields(wrong: LibraryWrong): string[] {
@@ -100,7 +98,6 @@ async function asItStands(c: Ops, id: string) {
       due_at: dueAt(item),
       revision: item.revision,
       used_by: usersOf(item, uses),
-      picked_by: pickersOf(item, uses),
       mine: manages && !hidden && !item.own,
       hidden,
       text: hidden ? null : text,

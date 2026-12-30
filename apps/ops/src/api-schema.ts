@@ -19364,7 +19364,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19687,7 +19687,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19822,7 +19822,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19956,7 +19956,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -20090,7 +20090,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -20224,7 +20224,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which */
+                /** @description superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -50795,13 +50795,8 @@ export interface components {
             revision: string;
             /** @description When it is next due a check; null for our own, and for one retired. */
             due_at: string | null;
-            /** @description The kinds of call that use it, drafts included. Our own and the brand tone, every kind. */
+            /** @description The kinds of call that use it, drafts included: none may as it is retired. Every kind uses our own, and the brand tone, which may be retired all the same. */
             used_by: {
-                id: string;
-                name: string;
-            }[];
-            /** @description Those that picked it, drafts included: none may as it is retired. */
-            picked_by: {
                 id: string;
                 name: string;
             }[];

@@ -4,7 +4,9 @@
 - Date: 2026-12-30
 - Topic: Messages and the CRM
 - Amends [0453](0453-kinds-of-call.md): point 9, as a kind begins with a voice; [0454](0454-the-call-library.md): points 8, 9 and 10, as
-  the brand tone goes to every kind; and [0457](0457-an-agent-for-each-kind-of-call.md): point 2, as an agent carries it too.
+  the brand tone goes to every kind;
+  [0457](0457-an-agent-for-each-kind-of-call.md): point 2, as an agent carries it too; and [0471](0471-what-a-call-to-us-comes-to.md): point 5, as a
+  lead who says yes to a call back is Customer Care's.
 
 ## Context
 
@@ -22,8 +24,9 @@ settings. How he has it speak is the brand's voice, which is kept out of this re
    temperature but 1. The provider moves agents to Gemma 4 by a tool of its own, and names no model for its API.
 3. **What the provider's API does not document is not sent.** The runbook lists those settings, to be read back from the first agent.
 4. **A file whose role is brand tone goes to every kind of call**, picked or not, so how we speak is one text in one place. It counts in what
-   a kind's files may be together. It can be retired while kinds have it, and then leaves every agent, unless the newest version of a
-   kind picked it: unticked and saved, that pick holds it no longer, though calls still go by a version with it.
+   a kind's files may be together. It can be retired while kinds have it, and then leaves every agent. A pick of one counts nowhere: not
+   as it is retired, nor on a kind's page, in its approval or its length. The pick stays in the version, and counts again if the file is given
+   another role.
 5. **Lines for booking a demo are a file of their own**, script suggestions, picked by the kinds that are for booking one.
 6. **A kind begins with his voice, and every kind kept takes it.** No voice in a row stands for it, so a release that does not know the voice
    can still read every kind.
@@ -36,5 +39,6 @@ settings. How he has it speak is the brand's voice, which is kept out of this re
 - No agent has his way of speaking until both files are in the library, and nothing on screen says they are missing. The runbook has them put in
   before agents are switched on.
 - An opening line written for another voice keeps the name it says.
-- A changed brand tone reaches every kind at once, untried, as any file of the library does.
+- A changed brand tone reaches every kind at once, untried, as any file of the library does. Whoever manages either team's calls may add,
+  change or retire one, so it reaches the other team's agents without that team's approval. Each act is in Activity.
 - The part on visits goes from a kind once its agent has the tools to book.

@@ -442,8 +442,9 @@ test("keeps the keyboard in a drawer that is changed, and in the page once one h
 });
 
 test("names the kinds of call that use an item, each a link, and retires it from under none", async ({ page }) => {
-  const library = await openLibrary(page);
-  const drawer = await openItem(page, TONE.name);
+  const lines = { ...QUESTIONS, used_by: TONE.used_by.slice(0, 3) };
+  const library = await openLibrary(page, keptLibrary({ items: [lines, CARE] }));
+  const drawer = await openItem(page, lines.name);
   await button(drawer, copy.retire.button).click();
   await expect(
     drawer.getByText(`Demo booking, Visit reminder and Check after a fit${copy.retire.used(3)}`),
@@ -461,8 +462,8 @@ test("names the kinds of call that use an item, each a link, and retires it from
   await expect(care.getByText(`Demo booking${copy.retire.used(1)}`)).toBeVisible();
 });
 
-test("retires the brand tone where no kind picked it, though every kind uses it", async ({ page }) => {
-  await openLibrary(page, keptLibrary({ items: [{ ...TONE, picked_by: [] }, OWN] }));
+test("retires the brand tone, though every kind uses it", async ({ page }) => {
+  await openLibrary(page);
   const drawer = await openItem(page, TONE.name);
   await expect(drawer.getByRole("link")).toHaveCount(TONE.used_by.length);
   await button(drawer, copy.retire.button).click();
@@ -570,6 +571,8 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
 /** An item with the longest words it may have: a name of 60 letters and a file's of one unbroken word. */
 const LONGEST = {
   ...TONE,
+  role: "script" as const,
+  used_by: TONE.used_by.slice(0, 3),
   name: "What people ask us before a first demo, and what we say back",
   versions: TONE.versions.map((version) => ({
     ...version,
@@ -593,7 +596,7 @@ for (const size of [
     await expect(drawer.getByText(copy.history.title, { exact: true })).toBeVisible();
     await holds(page, size, "an item", screen);
     await button(drawer, copy.retire.button).click();
-    await expect(drawer.getByText(copy.retire.used(LONGEST.picked_by.length))).toBeInViewport({ ratio: 1 });
+    await expect(drawer.getByText(copy.retire.used(LONGEST.used_by.length))).toBeInViewport({ ratio: 1 });
     await holds(page, size, "an item in use", screen);
     await button(drawer, copy.replace.button).click();
     const replacing = page.getByRole("dialog", { name: copy.replace.title, exact: true });

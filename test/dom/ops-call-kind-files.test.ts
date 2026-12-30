@@ -162,20 +162,12 @@ describe("a change of a kind of call's library files", () => {
     expect(page.textContent).toContain("Mane Man, Hints, Tone");
   });
 
-  it("lets go of a brand tone file picked before every kind had it, which is then ticked for good", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [TONE.id] }, ASHA, null) });
+  it("has nothing of a brand tone file once it is retired", async () => {
+    kind = kindOf({ files: [HINTS, OWN, { ...TONE, retired: true }] });
     await open();
+    expect(page.textContent).not.toContain("Tone");
     await press(copy.library.title);
-    const toneBox = () =>
-      [...top().querySelectorAll<HTMLInputElement>("input")].find(({ labels }) => labels?.[0]?.textContent === "Tone");
-    expect([toneBox()?.checked, toneBox()?.disabled]).toEqual([true, false]);
-    tick("Tone");
-    expect([toneBox()?.checked, toneBox()?.disabled]).toEqual([false, false]);
-    await press(copy.save);
-    expect(sent.map(({ library }) => library)).toEqual([[]]);
-    expect(page.textContent).toContain("Mane Man, Tone");
-    await press(copy.library.title);
-    expect([toneBox()?.checked, toneBox()?.disabled]).toEqual([true, true]);
+    expect([...top().querySelectorAll("label")].map((each) => each.textContent)).toEqual(["Mane Man", "Hints"]);
   });
 
   it("says where one was retired meanwhile, and shows what is left once it is opened again", async () => {
@@ -200,7 +192,7 @@ describe("a kind of call held back by its library files", () => {
   const nothing = () => undefined;
 
   it("is not approved while one is retired, each named with a link", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [OLD.id, TONE.id] }, ASHA, null) });
+    kind = kindOf({ draft: version(2, { ...DRAFT, library: [OLD.id] }, ASHA, null) });
     await open();
     await press(copy.approve.button);
     expect(top().textContent).toContain(`Old${copy.approve.files(1)}`);
@@ -213,7 +205,7 @@ describe("a kind of call held back by its library files", () => {
   });
 
   it("is not approved once they are too long together, by how much and the longest, told as it is pressed", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [HINTS.id, TONE.id] }, ASHA, null) });
+    kind = kindOf({ draft: version(2, { ...DRAFT, library: [HINTS.id] }, ASHA, null) });
     await open();
     await press(copy.approve.button);
     refusal = { code: "invalid_request", fields: ["library"] };

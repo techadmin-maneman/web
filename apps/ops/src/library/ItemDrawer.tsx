@@ -18,7 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { NAME_AT_MOST } from "@rules/policy/library.ts";
+import { isForEveryKind, NAME_AT_MOST } from "@rules/policy/library.ts";
 import { useCallback, useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { Told } from "../lib/Told.tsx";
@@ -302,7 +302,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
                 setReplacing(true);
               }}
               onRetire={() => {
-                if (item.picked_by.length > 0) acts.sayUsed();
+                if (!isForEveryKind(item) && item.used_by.length > 0) acts.sayUsed();
                 else setAsked({ what: "retire" });
               }}
             />
@@ -326,8 +326,8 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         {acts.came?.why === "used" && (
           <Told
             tone="bad"
-            names={<LinkedNames items={item.picked_by} to={kindPath} />}
-            words={copy.retire.used(item.picked_by.length)}
+            names={<LinkedNames items={item.used_by} to={kindPath} />}
+            words={copy.retire.used(item.used_by.length)}
           />
         )}
       </Drawer>

@@ -43,8 +43,7 @@ export function EditLibrary(props: EditProps) {
             <ChoiceGroup key={role} legend={library.roles[role]} className={wide}>
               {listed.map((file) => {
                 const { id, name, retired } = file;
-                // One picked before it was for every kind can be let go, as it can't be retired until then.
-                const isFixed = isAlwaysUsed(file) && !first.has(id);
+                const isFixed = isAlwaysUsed(file);
                 return (
                   <Checkbox
                     key={id}

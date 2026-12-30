@@ -18,6 +18,7 @@ import {
   replaceLibraryFile,
   restoreLibraryItem,
   retireLibraryItem,
+  setLibraryItem,
 } from "../../../src/domain/calls/library-changes.ts";
 import { keepFile } from "../../../src/domain/calls/library-files.ts";
 import { libraryItem, wholeLibraryItem } from "../../../src/domain/calls/library.ts";
@@ -212,32 +213,51 @@ describe("the brand tone", () => {
     const tone = await added("How we speak", "Short turns.", "tone");
     await change({ library: [tone] }, VISIT);
     for (const id of [DEMO, VISIT, "calls_to_us"]) expect(await given(id)).toEqual([tone]);
-    expect(await retire(tone)).toBe("in_use");
-    await change({ library: [] }, VISIT);
     expect(await retire(tone)).toBe("done");
     for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([]);
   });
 
-  it("is retired once a draft lets its pick go, with nothing left to wait for", async () => {
-    const [tone, lines] = [await added("How we speak", "Short turns.", "tone"), await added("Lines")];
-    await live([tone, lines]);
-    expect([await retire(tone), await retire(lines)]).toEqual(["in_use", "in_use"]);
-    await change({ library: [] });
-    expect([await using(tone), await using(lines)]).toEqual([[], [DEMO]]);
-    expect([await retire(tone), await retire(lines)]).toEqual(["done", "in_use"]);
-    // The version on calls still names it, and stops neither the kind's return nor its approval.
+  it("is retired at once though calls go by a version that picked it, and brought back for every kind", async () => {
+    const tone = await added("How we speak", "Short turns.", "tone");
+    await live([tone]);
+    expect(await using(tone)).toEqual([]);
+    expect(await retire(tone)).toBe("done");
+    expect(await given(DEMO)).toEqual([]);
+    // The pick stops neither a change, its approval, nor the kind's return.
+    expect(await change({ brief: "Ask one thing at a time." })).toBe("done");
+    expect(await approve()).toBe("done");
     expect((await retireCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
     expect((await restoreCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
-    expect(await given(DEMO)).toEqual([]);
-    expect(await approve()).toBe("done");
+    expect(await bringBack(tone)).toBe("done");
+    for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([tone]);
+  });
+
+  it("quiets the picks of a file that takes the role, which count again once it has another", async () => {
+    const lines = await added("Lines");
+    await live([lines]);
+    const role = async (next: LibraryRole) =>
+      (await setLibraryItem(env.DB, { ...(await over(lines)), role: next }, NEHA)).outcome;
+    expect(await using(lines)).toEqual([DEMO]);
+    expect(await role("tone")).toBe("done");
+    expect(await using(lines)).toEqual([]);
+    expect(await given(VISIT)).toEqual([lines]);
+    // A change of the kind's files meanwhile, which is not shown the pick, leaves it.
+    const other = await added("Other");
+    expect(await change({ library: [other] })).toBe("done");
+    expect(await role("script")).toBe("done");
+    expect(await using(lines)).toEqual([DEMO]);
+    expect((await given(DEMO)).toSorted()).toEqual([lines, other].toSorted());
+    expect(await given(VISIT)).toEqual([]);
+    expect(await retire(lines)).toBe("in_use");
   });
 
   it("counts in what a kind's files are together while it is in the library", async () => {
     const [one, two] = [await added("One", "a".repeat(TEXT_AT_MOST)), await added("Two", "b".repeat(TEXT_AT_MOST))];
     const tone = await added("How we speak", "Short turns.", "tone");
     expect(await tooLongTogether(env.DB, [one, two])).toMatchObject({ over: "Short turns.".length });
+    expect(await tooLongTogether(env.DB, [one, two, tone])).toMatchObject({ over: "Short turns.".length });
     await retire(tone);
-    expect(await tooLongTogether(env.DB, [one, two])).toBeNull();
+    expect(await tooLongTogether(env.DB, [one, two, tone])).toBeNull();
   });
 });
 

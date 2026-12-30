@@ -11,7 +11,7 @@ import { FAULTS } from "../../domain/calls/keeping-agents.ts";
 import { tooLongTogether } from "../../domain/calls/kind-library.ts";
 import { lastTests } from "../../domain/calls/kind-tries.ts";
 import { flowsBranchingOn, flowsUsing } from "../../domain/calls/kind-uses.ts";
-import { libraryItems } from "../../domain/calls/library.ts";
+import { libraryItems, type LibraryItem } from "../../domain/calls/library.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -28,7 +28,7 @@ import {
   NEEDED,
   TEAMS,
 } from "../../policy/call-kinds.ts";
-import { LIBRARY_ROLES, pagesLong } from "../../policy/library.ts";
+import { isForEveryKind, LIBRARY_ROLES, pagesLong } from "../../policy/library.ts";
 import { ChangeSchema, params } from "../schemas/call-kinds.ts";
 
 const DidSchema = z.object({ by: z.string(), at: z.iso.datetime() }).strict();
@@ -260,7 +260,11 @@ const addRoute = opsRoute({
 });
 
 export type Ops = Context<AppEnv>;
-const versionShown = ({ version, shape, set, approved }: KindVersion) => ({ version, shape, set, approved });
+/** A version as its page has it: without a pick of a file every kind has, which gives it nothing. */
+const versionShown = ({ version, shape, set, approved }: KindVersion, items: readonly LibraryItem[]) => {
+  const library = shape.library.filter((id) => !items.some((item) => item.id === id && isForEveryKind(item)));
+  return { version, shape: { ...shape, library }, set, approved };
+};
 
 /** How each kind's agent stands; none while no provider is set up. */
 const standingsFor = async (c: Ops): Promise<ReadonlyMap<string, AgentStanding>> => {
@@ -301,8 +305,8 @@ export async function asItStands(c: Ops, id: string) {
       retired: kind.retired,
       keeps: id === ANSWERS_OUR_LINE,
       used_by: [...(await flowsUsing(db, id))],
-      live: live === null ? null : versionShown(live),
-      draft: draft === null ? null : versionShown(draft),
+      live: live === null ? null : versionShown(live, items),
+      draft: draft === null ? null : versionShown(draft, items),
       held_by: lost.length === 0 ? [] : [...(await flowsBranchingOn(db, id, JSON.stringify(lost)))],
       files: items.map(({ role, own, retired, ...item }) => ({
         ...{ id: item.id, name: item.name, role, own, retired: retired !== null },

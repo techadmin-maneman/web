@@ -239,7 +239,7 @@ test("picks the library files a kind uses, our own item fixed among them", async
   await drawer.getByLabel("Demo questions").uncheck();
   await button(drawer, copy.save).click();
   await expect(page.getByRole("cell", { name: `${OURS}, Patch prices, Voice and tone`, exact: true })).toBeVisible();
-  expect(sent).toEqual([["library_prices", "library_tone"]]);
+  expect(sent).toEqual([["library_prices"]]);
 });
 
 test("stands More as tall as Approve beside it, at a desk and at a phone's foot", async ({ page }) => {
@@ -282,11 +282,11 @@ test("names the library files that keep a kind from its approval", async ({ page
   await expect(button(drawer, copy.approve.anyway)).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 
-  server.kind = { ...server.kind, files: FILES.map((file) => ({ ...file, retired: file.id === "library_tone" })) };
+  server.kind = { ...server.kind, files: FILES.map((file) => ({ ...file, retired: file.id === "library_questions" })) };
   await page.reload();
   await button(page, copy.approve.button).click();
   await expect(drawer.getByText(copy.approve.files(1))).toBeVisible();
-  await expect(drawer.getByRole("link")).toHaveText(["Voice and tone"]);
+  await expect(drawer.getByRole("link")).toHaveText(["Demo questions"]);
 });
 
 test("says who was first in sight on a short phone, however far down the button was pressed", async ({ page }) => {
