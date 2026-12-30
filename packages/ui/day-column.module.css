@@ -23,14 +23,13 @@
     text-align: start;
   }
 
-  /* The time sits on its line. */
+  /* The time sits on its line, and takes no height, which would stretch its hour's rows. */
   .hourWords {
     display: block;
     padding-inline-end: var(--sp-4);
-    line-height: var(--lh-130);
+    line-height: 0;
     white-space: nowrap;
     color: var(--ui-text-muted);
-    transform: translateY(-50%);
   }
 
   .cell {
@@ -111,74 +110,25 @@
     stroke-linecap: round;
   }
 
-  /* The block's words fill it from the top, cut where it ends rather than making the rows taller; a block wholly
-     inside it is listed beneath. */
+  /* A block's words fill it from the top, and all of it is its link. */
   .words {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
-    /* None beneath, so a block as short as its two lines cuts neither. */
     padding: var(--sp-4) var(--sp-8) 0;
-    /* Over the cells after it, so a short visit's reach is its own; a block after it, on the same layer, is over it. */
-    z-index: var(--z-raised);
-  }
-
-  /* A block that lists others inside it cuts them all where it ends. */
-  .words:has(> .label + .label) {
-    overflow: hidden;
-  }
-
-  .label {
-    display: flex;
-    flex-direction: column;
     color: inherit;
     text-decoration: none;
   }
 
-  /* A block's own link fills it, its words cut where it ends, and answers a tap a finger's reach tall however short the
-     visit: the reach runs on below a short block, where a block after it, drawn later, keeps its own. */
-  .words > .label:only-child {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .words > a.label:only-child::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: max(100%, var(--press));
-  }
-
-  .drive .words,
-  .drive .label {
-    flex-direction: row;
-    gap: var(--sp-4);
-    align-items: center;
-    white-space: nowrap;
-  }
-
-  /* A drive's line stays inside its hatching, cut where a short visit before it leaves it too little: its way there never
-     takes a tap from the visit on either side of it. */
+  /* A drive's line, at the middle of its hatching. */
   .drive .words {
-    overflow: hidden;
+    flex-direction: row;
+    align-items: center;
     padding-block: 0;
-    padding-right: 0;
-    /* Half the space before it on the narrowest phone with large text, so Hindi's longest line keeps its end. */
-    padding-left: clamp(var(--sp-4), 100% - var(--sp-64) * 3, var(--sp-8));
-    /* A drive's line gives up its icon where the block is narrow (apps/tech/src/schedule/schedule.module.css). */
-    container: drive / inline-size;
   }
 
-  /* Cut where the hatching ends, not at the line's own height: Hindi's marks stand taller than it. */
-  .drive .words > .label:only-child {
-    overflow: visible;
-    min-width: 0;
-  }
-
-  .label:focus-visible {
+  .words:focus-visible {
     --focus-ring: var(--no-ring);
 
     outline: var(--focus-width) solid var(--focus-colour);
@@ -192,16 +142,6 @@
   .drive .title {
     min-width: 0;
     font-size: min(var(--type-caption-size), var(--type-drive-max));
-    overflow-x: clip;
-    text-overflow: ellipsis;
-  }
-
-  /* A drive's link is cut to the title's width, so its ring is drawn inside it, where the cut cannot reach. */
-  .drive .title :focus-visible {
-    --focus-ring: var(--no-ring);
-
-    outline-color: var(--focus-colour);
-    outline-offset: var(--focus-inset);
   }
 
   .meta {

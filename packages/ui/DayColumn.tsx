@@ -1,8 +1,9 @@
 // A day down the hours, for the technician's Schedule (docs/prompts/tech-redesign.md, "Schedule"): a line at each hour
 // with its time, each visit a block as long as it lasts, the drive before it hatched, and a line at the minute it is
 // now. A row of the table for every five minutes, so a block is as tall as its length and nothing is placed by hand,
-// as in DayTimeline. A block that would start inside the one before starts where that one ends, and one wholly inside
-// it is listed in its cell, so no block goes undrawn. DayTimeline draws a day along the hours, a row for each person, on
+// as in DayTimeline. A block too short for a finger or its words has more rows, which stand for no time, so the hours
+// keep in step with what is beside them. A visit that would start inside the block before starts where that one ends and
+// says its own time, and none goes undrawn. DayTimeline draws a day along the hours, a row for each person, on
 // the console; this draws one person's day down the hours, on a phone.
 //
 //   <DayColumn label="Thursday's visits" from={8 * 60} to={20 * 60} hour={clockOf} blocks={blocks} now={null} />
@@ -30,15 +31,20 @@ export interface DayBlock {
   readonly to?: string | undefined;
 }
 
-interface Cell {
+/** A block, or the free time between two, from its first minute to its last. */
+interface Stretch {
   readonly key: string;
   readonly from: number;
   readonly to: number;
   readonly block: DayBlock | null;
-  /** The blocks wholly inside this one, listed in its cell beneath its own words. */
-  readonly within: readonly DayBlock[];
-  /** The block's own words are in the cell it starts in alone. */
-  readonly first: boolean;
+  /** Drawn later than it starts, under the block it starts inside. */
+  readonly late: boolean;
+}
+
+interface Cell extends Stretch {
+  /** How many rows it takes, those that stand for no time counted. */
+  readonly rows: number;
+  /** It is now as the cell starts. */
   readonly atNow: boolean;
   /** How many minutes into the block it is now, where now falls inside it; null otherwise. */
   readonly nowWithin: number | null;
@@ -46,13 +52,13 @@ interface Cell {
 
 const onStep = (minute: number) => Math.round(minute / DAY_STEP) * DAY_STEP;
 
-/** The rows a drive's one line needs: a drive shorter than it is drawn this tall, upward from the visit it leads to. */
-const DRIVE_LINE = 4 * DAY_STEP;
+/** The rows a finger needs, and those a long name and its line do, at large text on a narrow phone. */
+const PRESS_ROWS = 10;
+const WORDS_ROWS = 16;
 
-/** The rows a visit's two lines need, which the drive after it leaves it. */
-const VISIT_LINES = 8 * DAY_STEP;
-
-type Stretch = Omit<Cell, "first" | "atNow" | "nowWithin">;
+/** The least rows a block takes: a visit of an hour has room for its words, but for one that says its time too. */
+const leastRows = (block: DayBlock, late: boolean): number =>
+  block.look !== "drive" && (late || block.minutes < 60) ? WORDS_ROWS : PRESS_ROWS;
 
 /**
  * The minute a block takes its turn at: a visit's start, and for a drive the start of the visit it leads to, since a
@@ -61,67 +67,87 @@ type Stretch = Omit<Cell, "first" | "atNow" | "nowWithin">;
 const turnOf = (block: DayBlock): number => (block.look === "drive" ? block.start + block.minutes : block.start);
 
 /**
- * The day in stretches, gap or block, each block clipped to the hours and to the end of the one before it. A drive
- * too short for its line reaches up into the free time above it; where that is too little, over the end of the visit
- * before, beneath its words.
+ * The day in stretches, free time or block, each block clipped to the hours and to the end of the one before it. One
+ * with no time left of its own starts and ends where that one ends.
  */
 function stretchesOf(from: number, to: number, blocks: readonly DayBlock[]): Stretch[] {
   const stretches: Stretch[] = [];
+  const free = (start: number, end: number) => {
+    if (end <= start) return;
+    stretches.push({ key: `gap-${String(start)}`, from: start, to: end, block: null, late: false });
+  };
   let at = from;
   for (const block of [...blocks].sort((one, other) => turnOf(one) - turnOf(other))) {
-    const end = Math.min(to, onStep(block.start + block.minutes));
-    const drawnFrom = block.look === "drive" ? Math.min(onStep(block.start), end - DRIVE_LINE) : onStep(block.start);
-    let before = stretches.at(-1);
-    if (block.look === "drive" && before !== undefined && before.block !== null && at < end) {
-      const upTo = Math.max(before.from + VISIT_LINES, end - DRIVE_LINE);
-      if (upTo < at) {
-        before = { ...before, to: upTo };
-        stretches[stretches.length - 1] = before;
-        at = upTo;
-      }
-    }
-    const start = Math.max(at, drawnFrom);
-    if (end <= start) {
-      // Wholly inside the block before: listed in its cell. One outside the hours drawn is the caller's to widen.
-      if (before !== undefined && before.block !== null && block.look !== "drive" && start < to) {
-        stretches[stretches.length - 1] = { ...before, within: [...before.within, block] };
-      }
-      continue;
-    }
-    if (start > at) stretches.push({ key: `gap-${String(at)}`, from: at, to: start, block: null, within: [] });
-    stretches.push({ key: block.key, from: start, to: end, block, within: [] });
+    const start = Math.min(to, Math.max(at, onStep(block.start)));
+    const end = Math.max(start, Math.min(to, onStep(block.start + block.minutes)));
+    free(at, start);
+    const late = block.look !== "drive" && start > onStep(block.start);
+    stretches.push({ key: block.key, from: start, to: end, block, late });
     at = end;
   }
-  if (at < to) stretches.push({ key: `gap-${String(at)}`, from: at, to, block: null, within: [] });
+  free(at, to);
   return stretches;
 }
 
 /**
- * Each gap cut where it crosses an hour, so its line shows, and where it is now, so the now-line does. A block is
+ * Free time cut where it crosses an hour, so its line shows, and where it is now, so the now-line does. A block is
  * never cut: the now-line crosses it over its words, as the design draws it, so its words and its link stay whole.
  */
 function cellsOf(from: number, to: number, blocks: readonly DayBlock[], now: number | null): Cell[] {
   const nowAt = now === null || now <= from || now >= to ? null : onStep(now);
   return stretchesOf(from, to, blocks).flatMap((stretch): Cell[] => {
+    const { block } = stretch;
     const nowInside = nowAt !== null && nowAt > stretch.from && nowAt < stretch.to;
-    if (stretch.block !== null) {
-      const nowWithin = nowInside ? nowAt - stretch.from : null;
-      return [{ ...stretch, first: true, atNow: stretch.from === nowAt, nowWithin }];
+    if (block !== null) {
+      const length = (stretch.to - stretch.from) / DAY_STEP;
+      return [
+        {
+          ...stretch,
+          rows: Math.max(length, leastRows(block, stretch.late)),
+          atNow: length > 0 && stretch.from === nowAt,
+          nowWithin: nowInside ? nowAt - stretch.from : null,
+        },
+      ];
     }
     const cuts = new Set<number>();
     for (let hour = Math.ceil((stretch.from + 1) / 60) * 60; hour < stretch.to; hour += 60) cuts.add(hour);
     if (nowInside) cuts.add(nowAt);
     const edges = [stretch.from, ...[...cuts].sort((one, other) => one - other), stretch.to];
-    return edges.slice(0, -1).map((edge, index) => ({
-      ...stretch,
-      key: index === 0 ? stretch.key : `${stretch.key}/${String(edge)}`,
-      from: edge,
-      to: edges[index + 1] ?? stretch.to,
-      first: index === 0,
-      atNow: edge === nowAt,
-      nowWithin: null,
-    }));
+    return edges.slice(0, -1).map((edge, index) => {
+      const end = edges[index + 1] ?? stretch.to;
+      return {
+        ...stretch,
+        key: index === 0 ? stretch.key : `${stretch.key}/${String(edge)}`,
+        from: edge,
+        to: end,
+        rows: (end - edge) / DAY_STEP,
+        atNow: edge === nowAt,
+        nowWithin: null,
+      };
+    });
   });
+}
+
+/** A row of the table: the hour it stands in, the minute it stands for, or null for one that stands for none. */
+interface Row {
+  readonly key: string;
+  readonly hour: number;
+  readonly minute: number | null;
+  /** The cell that starts at it. */
+  readonly cell: Cell | null;
+}
+
+/** The table's rows: a block's added ones follow its last minute, in the hour that minute is in. */
+function rowsOf(from: number, cells: readonly Cell[]): Row[] {
+  let hour = from;
+  return cells.flatMap((cell) =>
+    Array.from({ length: cell.rows }, (_, index): Row => {
+      const at = cell.from + index * DAY_STEP;
+      const minute = at < cell.to ? at : null;
+      if (minute !== null) hour = Math.floor(minute / 60) * 60;
+      return { key: `${cell.key}/${String(index)}`, hour, minute, cell: index === 0 ? cell : null };
+    }),
+  );
 }
 
 const LOOKS: Readonly<Record<DayBlock["look"], string | undefined>> = {
@@ -130,34 +156,36 @@ const LOOKS: Readonly<Record<DayBlock["look"], string | undefined>> = {
   drive: styles.drive,
 };
 
-function Label({ block }: { readonly block: DayBlock }) {
+/** A block's words; `starts`, for a visit drawn later than it starts, is the time it does. */
+function Words({ block, starts }: { readonly block: DayBlock; readonly starts: string | null }) {
+  const meta = starts === null || block.meta === undefined ? (starts ?? block.meta) : [starts, " · ", block.meta];
   const words = (
     <>
       <span className={typeLook("caption", classes(block.look !== "drive" && strong, styles.title))}>
         {block.title}
       </span>
-      {block.meta !== undefined && <span className={typeLook("caption", styles.meta)}>{block.meta}</span>}
+      {meta !== undefined && <span className={typeLook("caption", styles.meta)}>{meta}</span>}
     </>
   );
   return block.to === undefined ? (
-    <span className={styles.label}>{words}</span>
+    <span className={styles.words}>{words}</span>
   ) : (
-    <Link className={styles.label} to={block.to}>
+    <Link className={styles.words} to={block.to}>
       {words}
     </Link>
   );
 }
 
 /**
- * The now-line across a block it falls inside, `at` minutes down its `minutes`, drawn over the block's words and in the
+ * The now-line across a block it falls inside, `at` minutes down its `rows`, drawn over the block's words and in the
  * way of no tap. A minute is a pixel down the column, so the drawing's units down are its minutes; its dot sits at the
  * hours, as the now-line's does outside a block.
  */
-function NowMark({ minutes, at }: { readonly minutes: number; readonly at: number }) {
+function NowMark({ rows, at }: { readonly rows: number; readonly at: number }) {
   return (
     <svg
       className={styles.nowMark}
-      viewBox={`0 0 1 ${String(minutes)}`}
+      viewBox={`0 0 1 ${String(rows * DAY_STEP)}`}
       preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
@@ -165,18 +193,6 @@ function NowMark({ minutes, at }: { readonly minutes: number; readonly at: numbe
       <line className={styles.nowLine} x1={0} x2={1} y1={at} y2={at} />
       <line className={styles.nowDot} x1={0} x2={0} y1={at} y2={at} />
     </svg>
-  );
-}
-
-/** A block's words, and those of any block wholly inside it, from the top of its cell. */
-function Words({ block, within }: { readonly block: DayBlock; readonly within: readonly DayBlock[] }) {
-  return (
-    <span className={styles.words}>
-      <Label block={block} />
-      {within.map((each) => (
-        <Label key={each.key} block={each} />
-      ))}
-    </span>
   );
 }
 
@@ -202,40 +218,40 @@ export function DayColumn({
   /** What a screen reader hears at the now-line. */
   readonly nowLabel?: string | undefined;
 }) {
-  const cells = cellsOf(from, to, blocks, now);
-  const rows = Array.from({ length: (to - from) / DAY_STEP }, (_, index) => from + index * DAY_STEP);
+  const rows = rowsOf(from, cellsOf(from, to, blocks, now));
   return (
     <table className={styles.column} aria-label={label}>
       <tbody>
-        {rows.map((minute) => {
-          const cell = cells.find((each) => each.from === minute);
-          return (
-            <tr key={minute} className={styles.step}>
-              {minute % 60 === 0 && (
-                <th scope="row" className={typeLook("caption", styles.hour)} rowSpan={60 / DAY_STEP}>
-                  <span className={styles.hourWords}>{hour(minute)}</span>
-                </th>
-              )}
-              {cell !== undefined && (
-                <td
-                  className={classes(
-                    styles.cell,
-                    minute % 60 === 0 && styles.onHour,
-                    cell.block !== null && LOOKS[cell.block.look],
-                    cell.atNow && styles.now,
-                  )}
-                  rowSpan={(cell.to - cell.from) / DAY_STEP}
-                >
-                  {cell.block !== null && cell.first && <Words block={cell.block} within={cell.within} />}
-                  {cell.nowWithin !== null && <NowMark minutes={cell.to - cell.from} at={cell.nowWithin} />}
-                  {(cell.atNow || cell.nowWithin !== null) && nowLabel !== undefined && (
-                    <VisuallyHidden>{nowLabel}</VisuallyHidden>
-                  )}
-                </td>
-              )}
-            </tr>
-          );
-        })}
+        {rows.map(({ key, hour: within, minute, cell }, index) => (
+          <tr key={key} className={styles.step}>
+            {within !== rows[index - 1]?.hour && (
+              <th
+                scope="row"
+                className={typeLook("caption", styles.hour)}
+                rowSpan={rows.filter((row) => row.hour === within).length}
+              >
+                <span className={styles.hourWords}>{hour(within)}</span>
+              </th>
+            )}
+            {cell !== null && (
+              <td
+                className={classes(
+                  styles.cell,
+                  minute !== null && minute % 60 === 0 && styles.onHour,
+                  cell.block !== null && LOOKS[cell.block.look],
+                  cell.atNow && styles.now,
+                )}
+                rowSpan={cell.rows}
+              >
+                {cell.block !== null && <Words block={cell.block} starts={cell.late ? hour(cell.block.start) : null} />}
+                {cell.nowWithin !== null && <NowMark rows={cell.rows} at={cell.nowWithin} />}
+                {(cell.atNow || cell.nowWithin !== null) && nowLabel !== undefined && (
+                  <VisuallyHidden>{nowLabel}</VisuallyHidden>
+                )}
+              </td>
+            )}
+          </tr>
+        ))}
         {/* The last hour's line and time, closing the day. */}
         <tr className={styles.end}>
           <th scope="row" className={typeLook("caption", styles.hour)}>
