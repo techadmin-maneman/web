@@ -13,8 +13,7 @@
 }
 
 .group {
-  margin: 0 0 var(--sp-4);
-  color: var(--ui-text);
+  padding-top: 0;
 }
 
 .intro {

@@ -35,6 +35,7 @@ import {
   type NotingVisit,
 } from "./VisitCard.tsx";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import home from "./home.module.css";
@@ -145,15 +146,9 @@ function OnTheWayActions(props: { visit: VisitSummary; noting: NotingVisit; onNo
   return (
     <div className={home.actions}>
       <AddNote what={what} date={shortDate(props.visit.date)} noting={props.noting} onNoted={props.onNoted} />
-      <ButtonLink
-        variant="onNavy"
-        size="control"
-        className={home.action}
-        href={whatsappWith(live.aboutToday(what))}
-        rel="noopener"
-      >
+      <WhatsAppButton variant="onNavy" className={home.action} href={whatsappWith(live.aboutToday(what))}>
         {live.messageUs}
-      </ButtonLink>
+      </WhatsAppButton>
     </div>
   );
 }

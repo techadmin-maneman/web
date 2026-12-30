@@ -9,14 +9,18 @@ import { ToggleGroup } from "@maneman/ui/ToggleGroup";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Field, TextArea } from "@maneman/ui/Field";
 import { PROBLEM_MAX_CHARS } from "@rules/policy/problems.ts";
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { api, type ProblemAbout } from "../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../frame/Marked.tsx";
 import { ISSUE_CATEGORIES, issues, missing, profile, titles } from "../content.ts";
+import { say } from "@maneman/ui/say";
 import { Shell } from "../frame/Shell.tsx";
-import { go } from "../route.ts";
+import { redirect } from "../route.ts";
 import { careHoursOf } from "../lib/counts.ts";
 import { usage } from "../lib/usage.ts";
+import { useStillDrawn } from "../lib/still-drawn.ts";
 import { useSession } from "../session.ts";
 import { RaisePhotos } from "./RaisePhotos.tsx";
 import { RaiseVisit } from "./RaiseVisit.tsx";
@@ -47,12 +51,12 @@ function keyFor(report: unknown): string {
 
 /**
  * Sends the report under its key, so one sent again because its answer never came is answered as the first, not
- * filed twice; then each photograph; opens the issue, saying so where a photograph did not go.
+ * filed twice; then each photograph. Its reference, and whether a photograph did not go; or why it was refused.
  */
 async function sent(report: { about: Category; visit: string | null; text: string; photos: readonly Blob[] }) {
   const key = keyFor([report.about, report.visit, report.text]);
   const answer = await api.reportProblem({ about: report.about, visit_id: report.visit, text: report.text }, key);
-  if (!answer.ok) return answer.status === 429 ? issues.raise.limited : issues.raise.failed;
+  if (!answer.ok) return { refused: answer.status === 429 ? issues.raise.limited : issues.raise.failed };
   // Filed: the same words sent again are another report, under a key of their own.
   lastSent = null;
   usage({ name: "issue_reported" });
@@ -61,29 +65,53 @@ async function sent(report: { about: Category; visit: string | null; text: strin
   for (const photo of report.photos) {
     if (!(await api.problemPhoto(reference, photo)).ok) photosFailed = true;
   }
-  go(`/visits/issues/${reference}${photosFailed ? "?photos=failed" : ""}`);
-  return null;
+  return { reference, photosFailed };
 }
 
 /** Send, and what it waits for beneath it. */
-function SendFoot(props: { busy: boolean; waiting: string | null; onSend: () => void }) {
+function SendFoot(props: { busy: boolean; refused: string | null; onSend: (event: SyntheticEvent) => void }) {
   const copy = issues.raise;
   return (
     <>
+      {props.refused !== null && <Refusal said={props.refused} className={styles.refused} />}
       <Button
         variant="primary"
         size="action"
         className={styles.send}
         busy={props.busy}
         busyLabel={copy.sending}
-        disabled={props.waiting !== null}
-        aria-describedby={describedBy("raise-missing", props.waiting !== null)}
         onClick={props.onSend}
       >
         {copy.send}
       </Button>
-      <Missing id="raise-missing" what={props.waiting} className={styles.footerLine} />
     </>
+  );
+}
+
+/** What the report is about, one of a few. */
+function About(props: { chosen: Category | null; missed: string | null; onChoose: (about: Category) => void }) {
+  const { chosen, missed, onChoose } = props;
+  return (
+    <section aria-labelledby="about">
+      <h2 className={typeLook("section", styles.question)} id="about">
+        {issues.raise.about}
+      </h2>
+      <Marked words={missed}>
+        <ToggleGroup className={styles.chips} labelledBy="about">
+          {CATEGORIES.map(([key, words]) => (
+            <ToggleButton
+              key={key}
+              pressed={chosen === key}
+              onClick={() => {
+                onChoose(key);
+              }}
+            >
+              {words}
+            </ToggleButton>
+          ))}
+        </ToggleGroup>
+      </Marked>
+    </section>
   );
 }
 
@@ -96,41 +124,39 @@ export function RaiseScreen() {
   const [visit, setVisit] = useState<string | null>(preset.visit);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const stillDrawn = useStillDrawn();
   const copy = issues.raise;
   const send = () =>
     once(async () => {
       if (about === null) return;
-      setProblem(await sent({ about, visit, text: text.trim(), photos }));
+      const answer = await sent({ about, visit, text: text.trim(), photos });
+      if (answer.refused !== undefined) {
+        if (stillDrawn.current) setProblem(answer.refused);
+        else say({ words: answer.refused, tone: "failed" });
+      } else if (stillDrawn.current) {
+        // In the form's place, so Back never returns to it empty.
+        redirect(`/visits/issues/${answer.reference}${answer.photosFailed ? "?photos=failed" : ""}`);
+      } else if (answer.photosFailed) say({ words: copy.photoFailed, tone: "failed" });
     });
   const support = profile.support;
-  const waiting = about === null || text.trim() === "" ? missing.raise(about !== null, text.trim() !== "") : null;
+  const needs = useMissing({
+    about: about === null ? missing.raise.about : null,
+    text: text.trim() === "" ? missing.raise.words : null,
+  });
+  const press = (event: SyntheticEvent) => {
+    setProblem(null);
+    needs.press(send)(event);
+  };
   const hours = careHoursOf(me);
   return (
     <Shell
-      header={{ kind: "back", title: titles.raise, to: "/visits/issues", label: profile.back }}
+      header={{ kind: "back", title: titles.raise, to: "/visits/issues" }}
       tab={null}
-      footer={<SendFoot busy={busy} waiting={waiting} onSend={() => void send()} />}
+      footer={<SendFoot busy={busy} refused={problem} onSend={press} />}
     >
       <div className={styles.page}>
-        <section aria-labelledby="about">
-          <h2 className={typeLook("section", styles.question)} id="about">
-            {copy.about}
-          </h2>
-          <ToggleGroup className={styles.chips} labelledBy="about">
-            {CATEGORIES.map(([key, words]) => (
-              <ToggleButton
-                key={key}
-                pressed={about === key}
-                onClick={() => {
-                  setAbout(key);
-                }}
-              >
-                {words}
-              </ToggleButton>
-            ))}
-          </ToggleGroup>
-        </section>
-        <Field label={copy.what}>
+        <About chosen={about} missed={needs.at("about")} onChoose={setAbout} />
+        <Field label={copy.what} error={needs.at("text")}>
           {(control) => (
             <TextArea
               {...control}
@@ -149,11 +175,6 @@ export function RaiseScreen() {
         {hours !== null && (
           <p className={typeLook("caption", styles.note)}>
             {copy.note(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))}
-          </p>
-        )}
-        {problem !== null && (
-          <p className={typeLook("secondary", styles.problem)} role="alert">
-            {problem}
           </p>
         )}
       </div>

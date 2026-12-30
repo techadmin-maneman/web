@@ -4,24 +4,21 @@
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { DISPUTE_REASON_MAX_CHARS } from "@rules/policy/no-show.ts";
 import { Button } from "@maneman/ui/Button";
+import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
 import { Sheet } from "@maneman/ui/Sheet";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { api } from "../api.ts";
-import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { booking, dispute as copy, missing } from "../content.ts";
 import { classes } from "@maneman/ui/classes";
 import styles from "./booking.module.css";
 import { Field, TextArea } from "@maneman/ui/Field";
-
-type Step = "writing" | "sent" | "already" | "closed" | "failed";
-
-/** The refusals the sheet answers in words of its own; any other is "failed". */
-const REFUSALS: Readonly<Record<string, Step>> = { already_disputed: "already", dispute_window_closed: "closed" };
+import { useMissing } from "@maneman/ui/useMissing";
 
 /** The box for what they write. */
-function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
+function Words({ text, error, onText }: { text: string; error: string | null; onText: (text: string) => void }) {
   return (
-    <Field label={copy.label}>
+    <Field label={copy.label} error={error}>
       {(control) => (
         <TextArea
           {...control}
@@ -39,75 +36,62 @@ function Words({ text, onText }: { text: string; onText: (text: string) => void 
 }
 
 export function DisputeSheet(props: { visitId: string; onClose: (disputed: boolean) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   const [text, setText] = useState("");
-  const [step, setStep] = useState<Step>("writing");
+  /** The days to dispute passed while the sheet was open: there is nothing more to send. */
+  const [isLate, setIsLate] = useState(false);
+  const [isRefused, setIsRefused] = useState(false);
   const [busy, once] = useOneAtATime();
+  const needs = useMissing({ why: text.trim() === "" ? missing.disputeWhy : null });
 
-  const close = () => dialog.current?.close();
+  const close = () => {
+    props.onClose(true);
+  };
 
   const send = () =>
     once(async () => {
       const answer = await api.dispute(props.visitId, text.trim());
-      if (answer.ok) setStep("sent");
-      else setStep(REFUSALS[answer.code] ?? "failed");
+      if (answer.ok || answer.code === "already_disputed") {
+        close();
+        say({ words: answer.ok ? copy.sent : copy.already });
+      } else if (answer.code === "dispute_window_closed") setIsLate(true);
+      else setIsRefused(true);
     });
 
-  const foot = {
-    writing: (
-      <div>
-        <ActionWithMissing
-          id="dispute-why"
-          type="submit"
-          form={formId}
-          className={styles.across}
-          busy={busy}
-          missing={text.trim() === "" ? missing.disputeWhy : null}
-        >
-          {busy ? copy.sending : copy.send}
-        </ActionWithMissing>
-      </div>
-    ),
-    failed: (
-      <Button
-        variant="secondary"
-        size="control"
-        onClick={() => {
-          setStep("writing");
-        }}
-      >
-        {copy.tryAgain}
+  const foot = isLate ? (
+    <Button variant="secondary" size="control" onClick={close}>
+      {booking.close}
+    </Button>
+  ) : (
+    <div className={styles.foot}>
+      {isRefused && <Refusal said={copy.failed} />}
+      <Button variant="primary" size="action" type="submit" form={formId} busy={busy}>
+        {busy ? copy.sending : copy.send}
       </Button>
-    ),
-    done: (
-      <Button variant="secondary" size="control" onClick={close}>
-        {booking.close}
-      </Button>
-    ),
-  };
+    </div>
+  );
 
   return (
     <Sheet
-      ref={dialog}
-      title={step === "writing" ? copy.title : copy[step]}
+      title={isLate ? copy.closed : copy.title}
       closeLabel={booking.close}
       held={busy}
-      foot={step === "writing" || step === "failed" ? foot[step] : foot.done}
+      foot={foot}
       onClose={() => {
-        props.onClose(step !== "writing" && step !== "failed");
+        props.onClose(isLate);
       }}
     >
-      {step === "writing" && (
+      {!isLate && (
         <form
           id={formId}
           className={classes(styles.sheet, styles.noteForm)}
+          noValidate
           onSubmit={(event) => {
-            event.preventDefault();
-            void send();
+            setIsRefused(false);
+            needs.press(send)(event);
           }}
         >
-          <Words text={text} onText={setText} />
+          <Words text={text} error={needs.at("why")} onText={setText} />
         </form>
       )}
     </Sheet>

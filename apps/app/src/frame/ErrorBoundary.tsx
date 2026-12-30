@@ -16,7 +16,7 @@ const reload = () => {
 };
 
 const failure = (
-  <main className={styles.failed}>
+  <main className={styles.failed} data-ground="card">
     <Broken
       level={1}
       title={broken.message}

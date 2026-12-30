@@ -10,7 +10,11 @@ import { during } from "@maneman/web-kit/mid-act";
 import { PROBLEM_MAX_CHARS, PROBLEM_PHOTOS_MAX } from "@rules/policy/problems.ts";
 import { useState } from "react";
 import { api, type Issue } from "../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { useMissing } from "@maneman/ui/useMissing";
+import { SAID } from "@maneman/ui/words";
 import { issues, missing } from "../content.ts";
 import { small } from "./RaisePhotos.tsx";
 import { typeLook } from "@maneman/ui/type";
@@ -38,15 +42,6 @@ const photoAdded = (onChanged: () => void) => () => {
   onChanged();
 };
 
-/** Why something did not go, beneath what was pressed. */
-function Problem({ said }: { said: string }) {
-  return (
-    <p className={typeLook("secondary", styles.problem)} role="alert">
-      {said}
-    </p>
-  );
-}
-
 /** A photograph sent to the report as soon as it is picked. */
 function AddPhoto(props: { reference: string; onSent: () => void }) {
   const [busy, once] = useOneAtATime();
@@ -68,7 +63,7 @@ function AddPhoto(props: { reference: string; onSent: () => void }) {
       <PhotoPick look="words" label={issues.page.addPhoto} disabled={busy} onPick={(files) => void send(files[0])}>
         {issues.page.addPhoto}
       </PhotoPick>
-      {problem !== null && <Problem said={problem} />}
+      {problem !== null && <InlineMessage tone="error">{problem}</InlineMessage>}
     </>
   );
 }
@@ -84,36 +79,28 @@ function Resolved({ onReopen }: { onReopen: () => void }) {
   );
 }
 
-/** Send the words, or reopen with them; and, while open, say it is sorted. What is missing beneath. */
+/** Send the words, or reopen with them; and, while open, say it is sorted. */
 function Buttons(props: {
   reopening: boolean;
   busy: boolean;
-  empty: boolean;
+  needs: ReturnType<typeof useMissing>;
   onSend: () => void;
   onSorted: () => void;
 }) {
   const copy = issues.page;
   const pressed = usePressed(props.busy);
-  const wanted = props.reopening ? missing.reopenWords : missing.updateWords;
+  const send = pressed("send", props.onSend);
   return (
-    <>
-      <div className={styles.buttons}>
-        <Button
-          variant="primary"
-          size="action"
-          aria-describedby={describedBy("issue-words", props.empty)}
-          {...pressed("send", props.onSend, props.empty)}
-        >
-          {props.reopening ? copy.reopen : copy.send}
+    <div className={styles.buttons}>
+      <Button variant="primary" size="action" {...send} onClick={props.needs.press(send.onClick)}>
+        {props.reopening ? copy.reopen : copy.send}
+      </Button>
+      {!props.reopening && (
+        <Button variant="secondary" size="action" {...pressed("sorted", props.onSorted)}>
+          {copy.sorted}
         </Button>
-        {!props.reopening && (
-          <Button variant="secondary" size="action" {...pressed("sorted", props.onSorted)}>
-            {copy.sorted}
-          </Button>
-        )}
-      </div>
-      <Missing id="issue-words" what={props.empty ? wanted : null} />
-    </>
+      )}
+    </div>
   );
 }
 
@@ -131,7 +118,7 @@ export function IssueActions({
   const [reopening, setReopening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-  const act = (call: () => Promise<Answer>) =>
+  const act = (call: () => Promise<Answer>, said?: string) =>
     once(async () => {
       setProblem(null);
       const answer = await call();
@@ -143,8 +130,11 @@ export function IssueActions({
       setText((now) => (now === text ? "" : now));
       setReopening(false);
       onChanged();
+      if (said !== undefined) say({ words: said });
     });
   const words = text.trim();
+  const wanted = reopening ? missing.reopenWords : missing.updateWords;
+  const needs = useMissing({ words: words === "" ? wanted : null });
   if (issue.state === "resolved" && !reopening)
     return (
       <Resolved
@@ -159,7 +149,7 @@ export function IssueActions({
       {!reopening && issue.photos < PROBLEM_PHOTOS_MAX && (
         <AddPhoto reference={reference} onSent={photoAdded(onChanged)} />
       )}
-      <Field label={reopening ? copy.againLabel : copy.update}>
+      <Field label={reopening ? copy.againLabel : copy.update} error={needs.at("words")}>
         {(control) => (
           <TextArea
             {...control}
@@ -173,16 +163,18 @@ export function IssueActions({
           />
         )}
       </Field>
+      {problem !== null && <Refusal said={problem} />}
       <Buttons
         reopening={reopening}
         busy={busy}
-        empty={words === ""}
+        needs={needs}
         onSend={() =>
-          void act(() => (reopening ? api.reopenProblem(reference, words) : api.updateProblem(reference, words)))
+          void (reopening
+            ? act(() => api.reopenProblem(reference, words))
+            : act(() => api.updateProblem(reference, words), SAID.added))
         }
         onSorted={() => void act(() => api.problemSorted(reference))}
       />
-      {problem !== null && <Problem said={problem} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // entries over them, and SETTINGS_PAGES the one list of Settings' pages: the navigation draws them, routeOf reads
 // them, and each page is titled from them.
 
-import { clients, settingsGroupNames, settingsPageNames, shell, supplierTabNames, technicians } from "./content.ts";
+import { pageTabs, settingsGroupNames, settingsPageNames, shell, supplierTabNames } from "./content.ts";
 import { RULE_GROUPS, OTHER_GROUP, type RuleGroupId } from "./settings/rule-groups.ts";
 import type { OpsSettingName } from "@rules/policy/ops-settings.ts";
 import { SETTING_AREAS } from "@rules/policy/areas.ts";
@@ -500,7 +500,7 @@ export const NAV_NAMES: Readonly<Record<NavKey, string>> = shell.nav;
 export const NAV_GROUP_NAMES: Readonly<Record<NavGroupKey, string>> = shell.navGroups;
 export const SETTINGS_PAGE_NAMES: Readonly<Record<SettingsTab, string>> = settingsPageNames;
 export const SETTINGS_GROUP_NAMES: Readonly<Record<SettingsGroup, string>> = settingsGroupNames;
-export const TECHNICIAN_TAB_NAMES: Readonly<Record<TechnicianTab, string>> = technicians.tabs;
+export const TECHNICIAN_TAB_NAMES: Readonly<Record<TechnicianTab, string>> = pageTabs.technicians;
 const SUPPLIER_TAB_NAMES: Readonly<Record<SupplierTab, string>> = supplierTabNames;
 
 /**
@@ -516,7 +516,7 @@ export function titleOf(route: Route): string {
   }
   const section = SECTION_NAMES[route.page];
   if (route.page === "clients" && route.clientId !== null) {
-    const tab = clients.tabs.find((each) => each.tab === route.tab);
+    const tab = pageTabs.clients.find((each) => each.tab === route.tab);
     return shell.documentTitle(tab === undefined ? [section] : [tab.label, section]);
   }
   if (route.page === "technicians" && route.technicianId !== null) {

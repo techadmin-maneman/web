@@ -26,11 +26,6 @@
   border-top: var(--hairline) solid var(--ui-text);
 }
 
-.label {
-  margin: var(--sp-24) 0 0;
-  color: var(--ui-text-muted);
-}
-
 /* The documents as a list, as the visit's are: a hairline over the first, each row on the one before, so each name
    stands midway between its rules. */
 .documents {

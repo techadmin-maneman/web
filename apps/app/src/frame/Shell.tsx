@@ -3,14 +3,16 @@
 // a tab's its title; each has the bell and the client's initials at the right. A page under a tab has a way back and
 // its title. Each page pads itself.
 
-import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
+import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
-import { IconButton, iconButtonLook } from "@maneman/ui/IconButton";
+import { IconButton } from "@maneman/ui/IconButton";
+import { Initials } from "@maneman/ui/Initials";
 import { Mark } from "@maneman/ui/Mark";
 import { ARRIVE } from "@maneman/ui/motion";
 import { Link } from "@maneman/ui/router";
+import { ScreenHead } from "@maneman/ui/ScreenHead";
 import { SkipLink } from "@maneman/ui/SkipLink";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
 import { useEffect, type ReactNode } from "react";
@@ -23,15 +25,13 @@ import styles from "./shell.module.css";
 
 type Header =
   | { readonly kind: "home" }
-  | { readonly kind: "tab"; readonly title: string; readonly action?: ReactNode }
+  | { readonly kind: "tab"; readonly title: string }
   | {
       readonly kind: "back";
       /** None where the page's own first heading names it, as the profile's name does. */
       readonly title?: string;
+      /** Where the arrow goes for a person who came from no page of the app. */
       readonly to: string;
-      readonly label: string;
-      /** A small action at the head's right, as Visits' "Edit". */
-      readonly action?: ReactNode;
     };
 
 interface Props {
@@ -42,6 +42,8 @@ interface Props {
   readonly footer?: ReactNode;
   /** The page draws the Home the phone kept, so offline it says it shows the last update. */
   readonly kept?: boolean;
+  /** The page's grey, once what stands on it is in cards; white until then. */
+  readonly ground?: "page" | "card";
   readonly children: ReactNode;
 }
 
@@ -60,7 +62,7 @@ function HeadActions() {
     <span className={styles.actions}>
       <IconButton to="/alerts" d={GLYPHS.bell} count={unread} label={shell.alerts(unread)} />
       <Link className={styles.initials} to="/profile" label={home.profile(me.initials)}>
-        {me.initials}
+        <Initials name={Array.from(me.initials).join(" ")} />
       </Link>
     </span>
   );
@@ -70,7 +72,7 @@ function PageHeader({ header }: { header: Header }) {
   switch (header.kind) {
     case "home":
       return (
-        <header className={styles.header}>
+        <header className={classes(styles.header, styles.home)}>
           <Mark className={styles.mark} />
           <HeadActions />
         </header>
@@ -78,19 +80,13 @@ function PageHeader({ header }: { header: Header }) {
     case "tab":
       return (
         <header className={styles.header}>
-          <h1 className={typeLook("page", styles.tabTitle)}>{header.title}</h1>
-          {header.action}
-          <HeadActions />
+          <ScreenHead size="tab" title={header.title} end={<HeadActions />} endsInPair />
         </header>
       );
     case "back":
       return (
         <header className={classes(styles.header, styles.sub)}>
-          <Link className={iconButtonLook(styles.back)} to={header.to} label={header.label}>
-            <Icon d={ICONS.back} size="md" />
-          </Link>
-          {header.title !== undefined && <h1 className={typeLook("section", styles.name)}>{header.title}</h1>}
-          {header.action}
+          <ScreenHead size="page" title={header.title} back={header.to} />
         </header>
       );
   }
@@ -122,14 +118,17 @@ function Tabs({ tab }: { tab: Tab }) {
   );
 }
 
-export function Shell({ header, tab, footer, kept = false, children }: Props) {
+export function Shell({ header, tab, footer, kept = false, ground = "card", children }: Props) {
   // A page that loaded after the path changed draws its heading after App looked for it, so the page itself asks.
   useEffect(() => {
     focusIfLost(document.querySelector("h1"));
   }, []);
   const { offline } = useSession();
   return (
-    <div className={classes(styles.shell, tab === null ? styles.noTabs : styles.withTabs)}>
+    <div
+      className={classes(styles.shell, tab === null ? styles.noTabs : styles.withTabs)}
+      data-ground={ground === "card" ? "card" : undefined}
+    >
       <SkipLink>{shell.skip}</SkipLink>
       <PageHeader header={header} />
       {/* Always in the page, so a screen reader hears the bar come and go. */}

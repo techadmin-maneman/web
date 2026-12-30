@@ -1,18 +1,11 @@
 /*
- * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): a white ground,
+ * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): the shared grey ground,
  * navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
  * screen, and the shared corners. Its colours are the shared roles
  * (packages/brand/tokens.css and packages/ui/base.css): what is set here is only where this app differs.
  */
 
 :root {
-  /* The page is white until its cards stand on the shared grey (packages/brand/tokens.css), so a quiet button on it is
-     tinted, as in a card. */
-  --ui-ground: var(--white);
-  --ui-quiet: var(--ui-tint);
-
-  --screen-gutter: var(--sp-20);
-
   /* A toast, over the tab bar, as the design sets it. */
   --toast-lift: calc(var(--tab-bar-height) + var(--sp-12) + env(safe-area-inset-bottom));
   /* A choice of views, as Visits' Upcoming, Past and Issues: as wide as the page. */
@@ -27,6 +20,7 @@
   --list-corner: 0;
   --list-edge-block: var(--hairline) solid var(--ui-line);
   --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
+  --row-inset: calc(0 * var(--sp-16));
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
@@ -38,7 +32,6 @@
   --document-edge: 0;
   --document-rule: var(--ui-line);
   --document-ground: transparent;
-  --document-hover: var(--ui-tint);
 
   --compare-ground: var(--ui-tint);
 
@@ -58,12 +51,18 @@
   --time-taken-text: var(--ui-line-control);
 }
 
-/* A card or a sheet opened from a navy card is on the same white page as any other. */
+/* A page still white, and a card or a sheet opened from a navy card. */
 :root [data-ground="card"] {
   --ui-ground: var(--white);
+  --document-hover: var(--ui-tint);
 }
 
 body {
   background: var(--ui-ground);
   color: var(--ui-text);
+}
+
+/* A white page is white to the window's edges, past the column it stands in. */
+body:has(> #root > [data-ground="card"]) {
+  background: var(--white);
 }

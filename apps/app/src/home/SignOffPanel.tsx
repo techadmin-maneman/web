@@ -9,9 +9,10 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Checkbox, Field, TextArea } from "@maneman/ui/Field";
 import { clockOf } from "@maneman/web-kit/dates";
 import { FLAG_MAX_CHARS } from "@rules/policy/sign-off.ts";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, type VisitSummary } from "../api.ts";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { live, missing } from "../content.ts";
 import { AfterPhotos } from "./AfterPhotos.tsx";
 import { useSession } from "../session.ts";
@@ -33,12 +34,19 @@ function Flagged({ technician, words }: { technician: string; words: string | nu
 }
 
 /** What isn't right, in the client's words, sent to the technician; or back to the checks. */
-function NotRight(props: { technician: string; busy: boolean; onSend: (words: string) => void; onBack: () => void }) {
+function NotRight(props: {
+  technician: string;
+  busy: boolean;
+  refused: ReactNode;
+  onSend: (words: string) => void;
+  onBack: () => void;
+}) {
   const copy = live.signOff;
   const [words, setWords] = useState("");
+  const needs = useMissing({ words: words.trim() === "" ? missing.notRightWords : null });
   return (
     <>
-      <Field label={copy.whatsWrong}>
+      <Field label={copy.whatsWrong} error={needs.at("words")}>
         {(control) => (
           <TextArea
             {...control}
@@ -52,19 +60,17 @@ function NotRight(props: { technician: string; busy: boolean; onSend: (words: st
           />
         )}
       </Field>
+      {props.refused}
       <Button
         variant="primary"
         size="action"
         busy={props.busy}
-        disabled={words.trim() === ""}
-        aria-describedby={describedBy("not-right-words", words.trim() === "")}
-        onClick={() => {
+        onClick={needs.press(() => {
           props.onSend(words.trim());
-        }}
+        })}
       >
         {copy.send(props.technician)}
       </Button>
-      <Missing id="not-right-words" what={words.trim() === "" ? missing.notRightWords : null} />
       <Button variant="secondary" size="control" settling={props.busy} onClick={props.onBack}>
         {copy.cancel}
       </Button>
@@ -80,11 +86,16 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const signOff = visit.sign_off;
+  const untickedNeeds = useMissing({
+    hairline: checks.hairline ? null : "",
+    blend: checks.blend ? null : "",
+    secure: checks.secure ? null : "",
+  });
   useAct("signOff", signOff?.state === "asked" && (busy || flagging || CHECKS.some((check) => checks[check])));
   if (signOff === null) return null;
   if (signOff.state === "flagged") return <Flagged technician={technician} words={signOff.flag_text} />;
   if (signOff.state !== "asked") return null;
-  const allTicked = CHECKS.every((check) => checks[check]);
+  const refused = failed ? <Refusal said={copy.failed} /> : null;
   const answer = (body: Answer) =>
     once(async () => {
       setFailed(false);
@@ -108,6 +119,7 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
             row
             label={copy.checks[check]}
             checked={checks[check]}
+            aria-invalid={(!flagging && untickedNeeds.at(check) !== null) || undefined}
             onChange={() => {
               setChecks({ ...checks, [check]: !checks[check] });
             }}
@@ -118,22 +130,21 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
         <NotRight
           technician={technician}
           busy={busy}
+          refused={refused}
           onSend={(words) => void answer({ result: "flagged", checks, flag_text: words })}
           onBack={turnTo(false)}
         />
       ) : (
         <>
+          {refused}
           <Button
             variant="primary"
             size="action"
             busy={busy}
-            disabled={!allTicked}
-            aria-describedby={describedBy("sign-off-checks", !allTicked)}
-            onClick={() => void answer({ result: "signed", checks })}
+            onClick={untickedNeeds.press(() => answer({ result: "signed", checks }))}
           >
             {copy.happy}
           </Button>
-          <Missing id="sign-off-checks" what={allTicked ? null : missing.signOffChecks} />
           <Button variant="secondary" size="control" settling={busy} onClick={turnTo(true)}>
             {copy.notRight}
           </Button>
@@ -141,11 +152,6 @@ export function SignOffPanel({ visit, technician }: { visit: VisitSummary; techn
       )}
       {visit.type === "first_fit" && (
         <p className={typeLook("caption", styles.panelNote)}>{copy.guarantee(me.guarantee_days)}</p>
-      )}
-      {failed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {copy.failed}
-        </p>
       )}
     </div>
   );

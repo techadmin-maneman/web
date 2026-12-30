@@ -4,29 +4,43 @@
 
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CLIENT_NOTE_MAX_CHARS } from "@rules/policy/client-notes.ts";
-import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
+import { Refusal } from "@maneman/ui/Refusal";
+import { say, type Undo } from "@maneman/ui/say";
 import { Sheet } from "@maneman/ui/Sheet";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { api } from "../api.ts";
-import { ActionWithMissing } from "../frame/ActionWithMissing.tsx";
 import { booking, missing, note as copy } from "../content.ts";
 import { whatsappWith } from "../lib/whatsapp.ts";
+import { WhatsAppButton } from "../lib/WhatsAppButton.tsx";
 import { useSession } from "../session.ts";
 import { classes } from "@maneman/ui/classes";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./booking.module.css";
 import { Field, TextArea } from "@maneman/ui/Field";
+import { useMissing } from "@maneman/ui/useMissing";
+import { SAID } from "@maneman/ui/words";
 
-type Step =
-  | { readonly kind: "writing" }
-  | { readonly kind: "saved" }
-  | { readonly kind: "with_ops" }
-  | { readonly kind: "failed" };
+/** Why the note was not kept: this visit's go to ops, or anything else. */
+const refusal = (code: string): string => (code === "ops_assisted" ? copy.withOps : copy.failed);
+
+/** Puts the note before back, and tells its visit's card so. One tried again may have landed: it is the same note. */
+const putBack =
+  (visitId: string, before: string, onSaved: (note: string) => void): Undo =>
+  async () => {
+    const answer = await api.note(visitId, before);
+    if (answer.ok) {
+      onSaved(answer.body.note);
+      return null;
+    }
+    if (answer.code === "ops_assisted") return copy.withOps;
+    return { words: copy.failed, undo: putBack(visitId, before, onSaved) };
+  };
 
 /** The box for what they write. */
-function Words({ text, onText }: { text: string; onText: (text: string) => void }) {
+function Words({ text, error, onText }: { text: string; error: string | null; onText: (text: string) => void }) {
   return (
-    <Field label={copy.label}>
+    <Field label={copy.label} error={error}>
       {(control) => (
         <TextArea
           {...control}
@@ -51,79 +65,67 @@ export function NoteSheet(props: {
   initial: string | null;
   /** The message to ops on WhatsApp, should the app not be able to keep the note. */
   message: string;
-  /** Told the note as it was kept, so the visit's card shows it at once. */
-  onSaved?: (note: string) => void;
+  /** Told the note as it now stands, saved or put back, so the visit's card shows it at once. */
+  onSaved: (note: string) => void;
   onClose: () => void;
 }) {
   const { offline } = useSession();
-  const dialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   const [text, setText] = useState(props.initial ?? "");
-  const [step, setStep] = useState<Step>({ kind: "writing" });
+  const [refused, setRefused] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
-
-  const close = () => dialog.current?.close();
+  const needs = useMissing({ words: text.trim() === "" ? missing.noteWords : null });
 
   const save = () =>
     once(async () => {
       const answer = await api.note(props.visitId, text.trim());
-      if (answer.ok) {
-        setStep({ kind: "saved" });
-        props.onSaved?.(answer.body.note);
-      } else setStep({ kind: answer.code === "ops_assisted" ? "with_ops" : "failed" });
+      if (!answer.ok) {
+        setRefused(refusal(answer.code));
+        return;
+      }
+      // Off the page by its owner: one still held as the browser closes it is opened again.
+      props.onClose();
+      props.onSaved(answer.body.note);
+      say({
+        words: SAID.saved,
+        undo: props.initial === null ? undefined : putBack(props.visitId, props.initial, props.onSaved),
+      });
     });
 
-  const writing = props.initial === null ? copy.title(props.technician) : copy.yours(props.technician);
-  const title = { writing, saved: copy.saved, with_ops: copy.withOps, failed: copy.failed }[step.kind];
-  const toOps = (
-    <ButtonLink variant="secondary" size="control" href={whatsappWith(`${props.message}${text.trim()}`)} rel="noopener">
-      {copy.whatsapp}
-    </ButtonLink>
-  );
-  const foot = {
-    writing: (
-      <div>
-        <ActionWithMissing
-          id="note-words"
-          type="submit"
-          form={formId}
-          className={styles.across}
-          busy={busy}
-          held={offline}
-          missing={text.trim() === "" ? missing.noteWords : null}
-        >
-          {busy ? copy.saving : copy.save}
-        </ActionWithMissing>
-      </div>
-    ),
-    saved: (
-      <Button variant="secondary" size="control" onClick={close}>
-        {booking.close}
-      </Button>
-    ),
-    with_ops: toOps,
-    failed: toOps,
-  }[step.kind];
-
   return (
-    <Sheet ref={dialog} title={title} closeLabel={booking.close} held={busy} foot={foot} onClose={props.onClose}>
-      {step.kind === "writing" && (
-        <form
-          id={formId}
-          className={classes(styles.sheet, styles.noteForm)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <Words text={text} onText={setText} />
-          {offline && (
-            <p className={typeLook("body", styles.offlineLine)} role="status">
-              {copy.offline}
-            </p>
+    <Sheet
+      title={props.initial === null ? copy.title(props.technician) : copy.yours(props.technician)}
+      closeLabel={booking.close}
+      held={busy}
+      foot={
+        <div className={styles.foot}>
+          {refused !== null && <Refusal said={refused} />}
+          <Button variant="primary" size="action" type="submit" form={formId} busy={busy} disabled={offline}>
+            {busy ? copy.saving : copy.save}
+          </Button>
+          {refused !== null && (
+            <WhatsAppButton href={whatsappWith(`${props.message}${text.trim()}`)}>{copy.whatsapp}</WhatsAppButton>
           )}
-        </form>
-      )}
+        </div>
+      }
+      onClose={props.onClose}
+    >
+      <form
+        id={formId}
+        className={classes(styles.sheet, styles.noteForm)}
+        noValidate
+        onSubmit={(event) => {
+          setRefused(null);
+          needs.press(save)(event);
+        }}
+      >
+        <Words text={text} error={needs.at("words")} onText={setText} />
+        {offline && (
+          <p className={typeLook("body", styles.offlineLine)} role="status">
+            {copy.offline}
+          </p>
+        )}
+      </form>
     </Sheet>
   );
 }

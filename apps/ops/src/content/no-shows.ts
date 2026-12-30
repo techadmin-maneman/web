@@ -1,6 +1,6 @@
 // No-shows: the case, the charge, its ruling and a client's dispute.
 
-import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, collectedLabel, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { hoursFromTo } from "../lib/written.ts";
 import { distance } from "@maneman/web-kit/figures";
 import { lengthShort } from "@maneman/web-kit/visit-length";
@@ -26,7 +26,7 @@ export const noShows = {
     pick: "Day",
     /** The board's own three, in its order and its words; "today" only on today's card. */
     figures: {
-      collected: (today: boolean) => (today ? "Collected today" : "Collected"),
+      collected: collectedLabel,
       processing: "Refunds processing",
       charged: "Charges and no-shows",
       /** Under "UPI to record": what makes one, as the redesign words it. */

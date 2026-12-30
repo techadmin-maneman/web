@@ -68,7 +68,10 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
 
   await page.getByRole("button", { name: appCopy.dispute.title }).click();
   const sheet = page.getByRole("dialog", { name: appCopy.dispute.title });
-  await expect(sheet.getByRole("button", { name: appCopy.dispute.send })).toBeDisabled();
+  // Pressed with nothing written, it sends nothing and goes to the box.
+  await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
+  await expect(sheet.getByLabel(appCopy.dispute.label)).toBeFocused();
+  await expect(sheet.getByText(appCopy.missing.disputeWhy)).toBeVisible();
   await sheet.getByLabel(appCopy.dispute.label).fill("I was home all morning. Nobody rang the bell.");
   const sent = page.waitForRequest((request) => request.url().endsWith(disputed) && request.method() === "POST");
   await sheet.getByRole("button", { name: appCopy.dispute.send }).click();
@@ -79,8 +82,8 @@ test("sends the dispute with the client’s words, and says it is with us", asyn
   await page.keyboard.press("Escape");
   await expect(sheet.getByLabel(appCopy.dispute.label)).toBeVisible();
   answer(undefined);
-  // The sheet is named by its title, which now says the dispute is with us, and has the focus, so it is read out.
-  await expect(page.getByRole("dialog").getByRole("heading", { name: appCopy.dispute.sent })).toBeFocused();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: appCopy.dispute.sent })).toBeVisible();
 });
 
 // A charge may be disputed for 30 days after it (src/policy/no-show.ts).

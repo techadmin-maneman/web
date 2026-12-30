@@ -6,8 +6,7 @@ import { longDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { api, type Profile } from "../api.ts";
 import { profile } from "../content.ts";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./profile.module.css";
 
 /** The client's last request to delete their account, which ops rejected, with their reason. */
@@ -46,7 +45,7 @@ export function DeletionCard({ deletion, rejected, law, onRequested }: DeletionC
 
   return (
     <section className={styles.card} aria-labelledby="deletion">
-      <h2 className={typeLook("secondary", classes(strong, styles.cardLabel))} id="deletion">
+      <h2 className={typeLook("card", styles.cardLabel)} id="deletion">
         {copy.label}
       </h2>
       <p className={typeLook("secondary", styles.cardBody)}>{copy.body(law)}</p>

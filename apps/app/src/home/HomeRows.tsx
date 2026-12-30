@@ -3,7 +3,7 @@
 // four hair systems compared, the site's try-on until the consultation, and questions on WhatsApp. Once a visit is booked, the row asking for this phone's
 // notifications, until they are on.
 
-import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { BRAND_MARKS, CLIENT_ICONS } from "@maneman/brand/icons";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -27,7 +27,6 @@ function Credits({ credits }: { credits: NonNullable<Me["credits"]> }) {
       title={home.credits.count(credits.visits)}
       meta={credits.earliest_expiry === null ? undefined : expiryLine(credits, credits.earliest_expiry)}
       to="/rewards"
-      chevron
     />
   );
 }
@@ -37,11 +36,11 @@ function FittedRows({ me }: { me: Me }) {
   const open = openIssues(me);
   return (
     <ListRows>
-      {open > 0 && <ListRow icon={CLIENT_ICONS.flag} title={copy.openIssues(open)} to="/visits/issues" chevron />}
+      {open > 0 && <ListRow icon={CLIENT_ICONS.flag} title={copy.openIssues(open)} to="/visits/issues" />}
       {me.credits !== null && <Credits credits={me.credits} />}
-      <ListRow icon={CLIENT_ICONS.flag} title={copy.report} to="/visits/issues/new" chevron />
+      <ListRow icon={CLIENT_ICONS.flag} title={copy.report} to="/visits/issues/new" />
       {me.refers && (
-        <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" chevron />
+        <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" />
       )}
     </ListRows>
   );
@@ -54,12 +53,12 @@ function LeadRows({ me }: { me: Me }) {
   return (
     <ListRows>
       {me.credits !== null && <Credits credits={me.credits} />}
-      <ListRow icon={CLIENT_ICONS.layers} title={hairSystems.compare} to="/hair-patches" chevron />
+      <ListRow icon={CLIENT_ICONS.layers} title={hairSystems.compare} to="/hair-patches" />
       {me.consulted === null && (
-        <ListRow icon={CLIENT_ICONS.camera} title={copy.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]} chevron />
+        <ListRow icon={CLIENT_ICONS.camera} title={copy.tryOn} href={TRY_ON_URL[import.meta.env.MM_ENV]} />
       )}
       <ListRow
-        icon={CLIENT_ICONS.help}
+        icon={BRAND_MARKS.whatsapp}
         title={me.consulted === null ? copy.questions : copy.questionsFit}
         meta={
           hours === null
@@ -67,10 +66,9 @@ function LeadRows({ me }: { me: Me }) {
             : support.hint(support.within(hours.first_reply), support.hours(hours.opens_minute, hours.closes_minute))
         }
         href={whatsappChat(whatsapp.number)}
-        chevron
       />
       {me.refers && (
-        <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" chevron />
+        <ListRow icon={CLIENT_ICONS.gift} title={copy.invite} meta={promiseOf(rewardOf(me))} to="/rewards" />
       )}
     </ListRows>
   );
@@ -97,7 +95,6 @@ function LastVisit() {
           title={`${plainDate(last.date)} · ${visitTitle(last)}`}
           meta={last.technician === null ? undefined : firstNameOf(last.technician.name)}
           to={`/visits/${last.id}`}
-          chevron
         />
       </ListRows>
     </section>

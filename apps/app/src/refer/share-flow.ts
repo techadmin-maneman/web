@@ -6,6 +6,7 @@
 // step that changes what the invite shows waits for the API's answer, and a refusal says so and changes nothing: an
 // invite must never carry photographs the client thinks are gone.
 
+import { say } from "@maneman/ui/say";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useRef, useState } from "react";
 import { api, cardUrl, makeCard, storedCard, type Refer } from "../api.ts";
@@ -75,7 +76,6 @@ function useFirstFitPair() {
 /** Sending the invite: a way that failed, not one the client backed out of, says the link could not be created. */
 function useSending(link: string, file: File | null, message: string) {
   const [shareFailed, setShareFailed] = useState<(() => Promise<void>) | null>(null);
-  const [copied, setCopied] = useState(false);
 
   async function sharing(attempt: () => Promise<void>) {
     setShareFailed(null);
@@ -91,14 +91,14 @@ function useSending(link: string, file: File | null, message: string) {
   }
   const copyLink = async () => {
     await navigator.clipboard.writeText(link);
-    setCopied(true);
+    say({ words: refer.preview.copied });
   };
   const otherApps = async () => {
     const shared = forOtherApps(navigator, file, message);
     if (shared === null) await copyLink();
     else await navigator.share(shared);
   };
-  return { shareFailed, copied, sharing, copyLink, otherApps };
+  return { shareFailed, sharing, copyLink, otherApps };
 }
 
 export function useShareFlow(opened: Refer) {

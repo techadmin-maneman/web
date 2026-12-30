@@ -3,6 +3,9 @@
 // which reads so while the proposal is open.
 
 import { Button } from "@maneman/ui/Button";
+import { Refusal } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { useState } from "react";
 import { api, type VisitSummary } from "../api.ts";
@@ -30,6 +33,7 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
     if (answer.ok) {
       setAnswered("open");
       refresh();
+      say({ words: SAID.saved });
       return;
     }
     setAnswered(answer.code === "move_gone" || answer.code === "not_found" ? "gone" : "failed");
@@ -38,10 +42,11 @@ export function ProposedMove({ visitId, proposal }: { visitId: string; proposal:
   return (
     <div className={typeLook("secondary", styles.proposal)}>
       <p>{copy.ask(when, technician)}</p>
-      <div aria-live="polite">
-        {answered === "gone" && <p className={typeLook("secondary", styles.proposalNote)}>{copy.gone}</p>}
-        {answered === "failed" && <p className={typeLook("secondary", styles.proposalNote)}>{copy.failed}</p>}
-      </div>
+      {(answered === "gone" || answered === "failed") && (
+        <div className={styles.proposalNote} data-ground="card">
+          <Refusal said={copy[answered]} />
+        </div>
+      )}
       {answered !== "gone" && (
         <Button
           variant="gold"

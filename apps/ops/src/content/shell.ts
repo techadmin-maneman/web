@@ -14,6 +14,24 @@ export const STOCK_VIEW_NAMES = {
 /** A supplier's page, its tabs' names (../route.ts SUPPLIER_TABS). */
 export const supplierTabNames = { items: "Items", orders: "Orders", claims: "Claims" } as const;
 
+/** A client's page and a technician's, their tabs' names (../route.ts CLIENT_TABS, TECHNICIAN_TABS). */
+export const pageTabs = {
+  clients: [
+    { tab: "timeline", label: "Timeline" },
+    // A lead's alone (docs/decisions/0413-leads-for-growth.md).
+    { tab: "follow-up", label: "Follow-up" },
+    { tab: "visits", label: "Visits" },
+    { tab: "pieces", label: "Hair patches" },
+    { tab: "payments", label: "Payments" },
+    { tab: "messages", label: "Messages" },
+    { tab: "referrals", label: "How they found us" },
+    { tab: "consents", label: "Consents" },
+    { tab: "photos", label: "Photos" },
+    { tab: "history", label: "History" },
+  ],
+  technicians: { week: "This week", hours: "Hours", leave: "Leave", phones: "Phones", kit: "Kit" },
+} as const;
+
 /** The five departments, as the navigation heads its sections and the Staff page names a grant. */
 export const DEPARTMENT_NAMES = {
   operations: "Operations",

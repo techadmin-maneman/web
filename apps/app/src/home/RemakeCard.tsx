@@ -10,9 +10,9 @@ export function RemakeCard({ remake }: { remake: NonNullable<Me["remake"]> }) {
   const copy = home.remake;
   return (
     <section className={typeLook("secondary", styles.nothing)} aria-labelledby="remake">
-      <h1 className={typeLook("card", styles.label)} id="remake">
+      <h2 className={typeLook("card", styles.label)} id="remake">
         {copy.label[remake.type]}
-      </h1>
+      </h2>
       <p>{remake.why === "recall" ? copy.recall : copy.partial}</p>
     </section>
   );

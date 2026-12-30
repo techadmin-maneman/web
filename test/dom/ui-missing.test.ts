@@ -5,6 +5,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Field, TextInput } from "../../packages/ui/Field.tsx";
+import { goToMarked } from "../../packages/ui/marked.ts";
 import { useMissing } from "../../packages/ui/useMissing.ts";
 
 let page: HTMLDivElement;
@@ -98,6 +99,44 @@ describe("a form with a box still empty", () => {
     expect(input(1).getAttribute("aria-invalid")).toBe("true");
     expect(input(1).getAttribute("aria-describedby")).toBeNull();
     expect(page.querySelectorAll("p")).toHaveLength(1);
+  });
+
+  it("shows a group of choices, then its line, and both again once the line is open", async () => {
+    const seen: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      seen.push(this);
+    });
+    page.innerHTML = '<div data-missing><input type="radio"><p role="alert">Pick a time</p></div>';
+    goToMarked(page);
+    expect(document.activeElement).toBe(page.querySelector("input"));
+    expect(seen).toEqual([page.querySelector("div"), page.querySelector("p")]);
+
+    // Its line can stand outside it, and be named by it.
+    seen.length = 0;
+    page.innerHTML =
+      '<p id="why">Choose one</p><div aria-invalid="true" aria-describedby="why"><input type="radio"></div>';
+    const opened = Promise.withResolvers<null>();
+    const line = page.querySelector("p");
+    if (line !== null) Reflect.set(line, "getAnimations", () => [{ finished: opened.promise }]);
+    goToMarked(page);
+    const both = [page.querySelector("div"), line];
+    expect(seen).toEqual(both);
+    opened.resolve(null);
+    await vi.waitFor(() => {
+      expect(seen).toEqual([...both, ...both]);
+    });
+
+    // A field's line is opened by what it is in.
+    seen.length = 0;
+    page.innerHTML =
+      '<input aria-invalid="true" aria-describedby="wrong"><div data-told><div><p id="wrong">Write it</p></div></div>';
+    const room = page.querySelector("[data-told]");
+    if (room !== null) Reflect.set(room, "getAnimations", () => [{ finished: Promise.resolve() }]);
+    goToMarked(page);
+    const field = [page.querySelector("input"), page.querySelector("p")];
+    await vi.waitFor(() => {
+      expect(seen).toEqual([...field, ...field]);
+    });
   });
 
   it("clears a box as it is filled, and the next press goes to the one left", () => {

@@ -26,7 +26,9 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   // The visit it came from is chosen; the category and the words are the client's.
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.raise })).toBeVisible();
   const send = page.getByRole("button", { name: copy.raise.send });
-  await expect(send).toBeDisabled();
+  await send.click();
+  await expect(page.getByText(appCopy.missing.raise.about)).toBeVisible();
+  await expect(page.getByText(appCopy.missing.raise.words)).toBeVisible();
   await expect(page.getByRole("radio", { name: new RegExp(fullDate(client.firstFit.date)) })).toBeChecked();
   await page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.edges_lifting }).click();
   await page.getByRole("textbox", { name: copy.raise.what }).fill("The front lifts after the gym.");
@@ -35,7 +37,8 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
 
   // Its own page, named by its reference, with the client's words first in its log and Care still to answer.
   await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}$/);
-  await expect(page.getByRole("heading", { level: 1, name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^MM-ISS-\d{4}$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeVisible();
   await expect(page.getByText("The front lifts after the gym.")).toBeVisible();
   await expect(page.getByText(copy.page.waiting)).toBeVisible();
   await expectUsage(usage, ["issue_reported"]);
@@ -55,7 +58,9 @@ test("raises an issue about a visit, then updates it and says it is sorted, each
   // Visits lists it under Issues, resolved.
   const issue = page.url();
   await page.goto("/visits/issues");
-  const row = page.getByRole("link", { name: new RegExp(appCopy.ISSUE_CATEGORIES.edges_lifting) });
+  const row = page.getByRole("link", {
+    name: new RegExp(`${appCopy.ISSUE_CATEGORIES.edges_lifting}.*${issue.slice(-11)}`),
+  });
   await expect(row).toContainText(copy.states.resolved);
 
   // Happening again, it is reopened with what is happening now, and open once more.
@@ -142,4 +147,33 @@ test("says on the issue's page that a photo didn't upload, until one is added th
   await expect(page.getByText(copy.page.photos(1))).toBeVisible();
   await expect(page.getByText(copy.raise.photoFailed)).toHaveCount(0);
   await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}$/);
+});
+
+test.describe("a category still missing, with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("shows the choices and the line beneath them, pressed from the end of the form", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await logIn(page, fittedClient().mobile);
+    await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+    await page.goto("/visits/issues/new");
+    await page.getByRole("textbox", { name: copy.raise.what }).fill("Hairs come away when I brush.");
+    await page.getByRole("radio").last().scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: copy.raise.send }).click();
+    await expect(page.getByText(appCopy.missing.raise.about)).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeInViewport({
+      ratio: 0.9,
+    });
+  });
+
+  test("shows a box's own line on a short screen, once it has opened", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 300 });
+    await logIn(page, fittedClient().mobile);
+    await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+    await page.goto("/visits/issues/new");
+    await page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.shedding }).click();
+    await page.getByRole("button", { name: copy.raise.send }).click();
+    await expect(page.getByRole("textbox", { name: copy.raise.what })).toBeFocused();
+    await expect(page.getByText(appCopy.missing.raise.words)).toBeInViewport({ ratio: 0.9 });
+  });
 });

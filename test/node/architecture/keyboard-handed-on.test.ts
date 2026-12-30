@@ -68,6 +68,8 @@ const READS = [
   "packages/ui/arrival.ts",
   // Whether the box itself has it, so it stays a stop until the keyboard leaves; it moves nothing.
   "packages/ui/table-box.ts",
+  // Whether it is still in the box a press found wrong, once that box's line has opened: it scrolls, and moves nothing.
+  "packages/ui/marked.ts",
 ].sort();
 
 const ASKS = new Set(["focusIfLost", "focusMeanwhile", "isFocusFree"]);

@@ -5,7 +5,7 @@
 // error, and given the focus. The API refuses a pincode we do not come to, which offers the waitlist, and a move to
 // another city while a visit is booked, which offers a message to ops.
 
-import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Refusal } from "@maneman/ui/Refusal";
 import { TextLink } from "@maneman/ui/TextLink";
 import { AddressFields } from "@maneman/ui/AddressFields";
 import { Button } from "@maneman/ui/Button";
@@ -62,6 +62,29 @@ const ADDRESS_WORDS = {
 
 /** The site's /book, where a pincode we do not come to joins the waitlist. */
 const WAITLIST_URL = BOOKING_URL[import.meta.env.MM_ENV];
+
+/** Why the address was not saved, and the way on where there is one. */
+function WhyNot({ problem, refused }: { problem: string; refused: Refused | null }) {
+  const copy = profile.form;
+  return (
+    <div id={ERROR_ID}>
+      <Refusal said={problem}>
+        {refused === "not_served" && (
+          <div>
+            <TextLink href={WAITLIST_URL}>{copy.waitlist}</TextLink>
+          </div>
+        )}
+        {refused === "visit_booked" && (
+          <div>
+            <TextLink newTab href={whatsappWith(messages.moveCity)}>
+              {copy.message}
+            </TextLink>
+          </div>
+        )}
+      </Refusal>
+    </div>
+  );
+}
 
 export function AddressForm({
   address,
@@ -164,21 +187,7 @@ export function AddressForm({
         words={ADDRESS_WORDS}
         fieldClassName={styles.formField}
       />
-      {problem !== null && (
-        <InlineMessage tone="error" className={styles.error} id={ERROR_ID}>
-          {problem}
-        </InlineMessage>
-      )}
-      {refused === "not_served" && (
-        <TextLink className={styles.link} href={WAITLIST_URL}>
-          {copy.form.waitlist}
-        </TextLink>
-      )}
-      {refused === "visit_booked" && (
-        <TextLink className={styles.link} href={whatsappWith(messages.moveCity)}>
-          {copy.form.message}
-        </TextLink>
-      )}
+      {problem !== null && <WhyNot problem={problem} refused={refused} />}
       <div className={styles.row}>
         <Button variant="primary" size="control" className={styles.primary} type="submit" busy={busy}>
           {saveLabel}

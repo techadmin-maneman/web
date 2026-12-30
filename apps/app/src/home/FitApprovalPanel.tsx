@@ -6,6 +6,7 @@
 
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { during } from "@maneman/web-kit/mid-act";
 import { rupees } from "@maneman/web-kit/money";
@@ -205,6 +206,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
       {price !== null && shown.advance !== null && (
         <p className={typeLook("caption", styles.panelNote)}>{copy.advancePaid(rupees(shown.advance))}</p>
       )}
+      {failed && <Refusal said={copy.failed} />}
       {price === null ? (
         <p className={typeLook("secondary", styles.panelLine)}>{copy.unpriced}</p>
       ) : (
@@ -239,11 +241,6 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
             ask(false);
           }}
         />
-      )}
-      {failed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {copy.failed}
-        </p>
       )}
     </div>
   );

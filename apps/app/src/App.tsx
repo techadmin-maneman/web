@@ -246,7 +246,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
   switch (session.kind) {
     case "checking":
       return (
-        <main className={styles.checking}>
+        <main className={styles.checking} data-ground="card">
           <Loading />
         </main>
       );

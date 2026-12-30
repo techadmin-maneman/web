@@ -2,6 +2,7 @@
 // the original's metadata goes with it (no place, device or time), shown as they will be sent, each with a way to take
 // it out.
 
+import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { ICONS } from "@maneman/brand/icons";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -83,11 +84,7 @@ export function RaisePhotos({
           </PhotoPick>
         )}
       </div>
-      {failed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {copy.photoUnread}
-        </p>
-      )}
+      {failed && <InlineMessage tone="error">{copy.photoUnread}</InlineMessage>}
     </section>
   );
 }

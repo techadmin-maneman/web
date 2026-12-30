@@ -11,9 +11,11 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { dayTime, plainDay } from "@maneman/web-kit/plain-date";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
-import { ActionWithMissing } from "../../frame/ActionWithMissing.tsx";
+import { Marked } from "../../frame/Marked.tsx";
+import { Refusal } from "@maneman/ui/Refusal";
+import { useMissing } from "@maneman/ui/useMissing";
 import { arrivalHours, booking, change, missing, ONE_VISIT, withGst } from "../../content.ts";
 import { priceFigures } from "../../lib/money.ts";
 import { noticeUrl } from "../../lib/notices.ts";
@@ -21,7 +23,7 @@ import { CodeBox, type CodeCalls } from "../CodeBox.tsx";
 import { photoLine } from "../consents.ts";
 import { atStake, insideNotice, type AtStake } from "../late-change.ts";
 import { paysNothing } from "../pay.ts";
-import { strong, typeLook } from "@maneman/ui/type";
+import { typeLook } from "@maneman/ui/type";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
@@ -126,7 +128,7 @@ function ChangingPlans(props: { hold: Hold; moving: MoveTerms | undefined; stake
   const kept = props.moving === undefined || paysNothing(props.hold) ? null : carriedOver(props.moving);
   return (
     <section className={styles.changing}>
-      <h3 className={typeLook("secondary", classes(strong, styles.changingTitle))}>{booking.pay.changing}</h3>
+      <h3 className={typeLook("card", styles.changingTitle)}>{booking.pay.changing}</h3>
       {props.stake.kind !== "nothing" && !props.late && <ChangeLine hold={props.hold} />}
       {kept !== null && <p className={typeLook("secondary", styles.changingLine)}>{kept}</p>}
       <p className={typeLook("secondary", styles.changingLine)}>
@@ -287,30 +289,26 @@ function PayFooter(props: {
   moving: MoveTerms | undefined;
   busy: boolean;
   problem: string | null;
-  held: boolean;
+  /** The time held has run out. */
+  lapsed: boolean;
   settling: boolean;
-  missing: string | null;
   creditNote: boolean;
-  onPay: () => void;
+  onPay: (event: SyntheticEvent) => void;
 }) {
   return (
     <>
-      {props.problem !== null && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {props.problem}
-        </p>
-      )}
-      <ActionWithMissing
-        id="agree-terms"
+      {props.problem !== null && <Refusal said={props.problem} className={styles.refused} />}
+      <Button
+        variant="primary"
+        size="action"
         className={styles.primary}
         busy={props.busy}
-        held={props.held}
+        disabled={props.lapsed}
         settling={props.settling}
-        missing={props.missing}
         onClick={props.onPay}
       >
         {payLabel(props.hold, props.moving)}
-      </ActionWithMissing>
+      </Button>
       {props.creditNote && (
         <p className={typeLook("secondary", styles.creditNote)}>
           {booking.pay.credit.note(props.hold.change_notice_hours)}
@@ -378,6 +376,7 @@ export function PayStep(
   // A new booking agrees to the terms by a tick of the client's own; a move keeps the booking it moves.
   const asksAgreement = moving === undefined;
   const [agreed, setAgreed] = useState(false);
+  const needs = useMissing({ terms: asksAgreement && !agreed ? missing.agreeTerms : null });
   return (
     <Frame
       title={booking.pay.title}
@@ -390,11 +389,10 @@ export function PayStep(
           moving={moving}
           busy={props.busy}
           problem={props.problem}
-          held={left === 0}
+          lapsed={left === 0}
           settling={codeSending}
-          missing={asksAgreement && !agreed ? missing.agreeTerms : null}
           creditNote={stake.kind === "credit" && !late}
-          onPay={props.onPay}
+          onPay={needs.press(props.onPay)}
         />
       }
     >
@@ -419,7 +417,11 @@ export function PayStep(
         />
       )}
       <ChangingPlans hold={hold} moving={inPlace ? moving : undefined} stake={stake} late={late} />
-      {asksAgreement && <Agreement agreed={agreed} onAgree={setAgreed} />}
+      {asksAgreement && (
+        <Marked words={needs.at("terms")}>
+          <Agreement agreed={agreed} missed={needs.at("terms") !== null} onAgree={setAgreed} />
+        </Marked>
+      )}
       <VisitPhotos />
     </Frame>
   );

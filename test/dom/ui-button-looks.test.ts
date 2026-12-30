@@ -232,7 +232,6 @@ describe("a button", () => {
 
 /** The components that hand the class they are given to a button: the shared two, and the client app's own. */
 const HANDS_ITS_CLASS_TO_A_BUTTON = new Set([
-  "ActionWithMissing",
   "Agree",
   "BookButton",
   "BookNext",

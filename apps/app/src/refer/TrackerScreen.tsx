@@ -21,6 +21,7 @@ import { ShareButton } from "./ReferScreen.tsx";
 import { pendingInviteOf, rewardOf, visitsFor } from "./reward.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
+import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./refer.module.css";
 
 /** The empty tracker's revoke: the client's own card comes down only once the API says it has. */
@@ -61,11 +62,7 @@ function RevokeCard({ onRevoked }: { onRevoked: () => void }) {
         {copy.title}
       </h2>
       <p className={typeLook("body", styles.panelBody)}>{copy.body}</p>
-      {failed && (
-        <p className={typeLook("secondary", styles.problem)} role="alert">
-          {copy.failed}
-        </p>
-      )}
+      {failed && <Refusal said={copy.failed} className={styles.refused} />}
       <div className={styles.pair}>
         <Button variant="primary" size="control" className={styles.primary} busy={busy} onClick={() => void revoke()}>
           {copy.yes}
@@ -151,7 +148,7 @@ function Tracker() {
 export function TrackerScreen() {
   const { me } = useSession();
   return (
-    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards", label: refer.fitted.back }} tab={null}>
+    <Shell header={{ kind: "back", title: refer.fitted.title, to: "/rewards" }} tab={null}>
       {me.refers ? (
         <Tracker />
       ) : (

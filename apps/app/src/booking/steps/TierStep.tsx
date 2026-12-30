@@ -7,7 +7,8 @@ import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { ChoiceGroup } from "@maneman/ui/Field";
-import { describedBy, Missing } from "@maneman/ui/Missing";
+import { useMissing } from "@maneman/ui/useMissing";
+import { Marked } from "../../frame/Marked.tsx";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -177,7 +178,7 @@ export function TierChoices(props: {
       )}
       <p className={typeLook("caption", styles.tierNote)}>
         {`${copy.carries} `}
-        <TextLink inline href={whatsappWith(copy.asking)}>
+        <TextLink inline newTab href={whatsappWith(copy.asking)}>
           {copy.ask}
         </TextLink>
       </p>
@@ -200,35 +201,28 @@ export function TierStep(props: {
   const [loaded] = useLoad(api.packages);
   // The facts are a help to choosing, never a condition of it: without them each choice keeps its name and price.
   const packages = loaded.state === "loaded" ? loaded.value.packages : null;
+  const needs = useMissing({ tier: props.chosen === null ? copy.missing : null });
   return (
     <Frame
       title={copy.head}
       step={props.step}
       onClose={props.onClose}
       footer={
-        <>
-          <Button
-            variant="primary"
-            size="action"
-            className={bookingSheet.primary}
-            disabled={props.chosen === null}
-            aria-describedby={describedBy("pick-tier", props.chosen === null)}
-            onClick={props.onNext}
-          >
-            {copy.next}
-          </Button>
-          <Missing id="pick-tier" what={props.chosen === null ? copy.missing : null} />
-        </>
+        <Button variant="primary" size="action" className={bookingSheet.primary} onClick={needs.press(props.onNext)}>
+          {copy.next}
+        </Button>
       }
     >
-      <TierChoices
-        services={props.services}
-        worn={me.hair_system}
-        packages={packages}
-        chosen={props.chosen}
-        today={todayInIndia(apiNow())}
-        onChoose={props.onChoose}
-      />
+      <Marked words={needs.at("tier")}>
+        <TierChoices
+          services={props.services}
+          worn={me.hair_system}
+          packages={packages}
+          chosen={props.chosen}
+          today={todayInIndia(apiNow())}
+          onChoose={props.onChoose}
+        />
+      </Marked>
       <AddOnChoice chosen={props.chosen} {...props.addOns} />
     </Frame>
   );

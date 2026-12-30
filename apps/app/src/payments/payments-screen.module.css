@@ -5,12 +5,6 @@
 }
 
 /* A month's name over its rows, which run between hairlines. */
-.month {
-  margin: 0;
-  padding: var(--sp-16) 0 var(--sp-8);
-  color: var(--ui-text-muted);
-}
-
 /* The amount over its state, at the row's right. */
 .figure {
   display: flex;
@@ -52,6 +46,11 @@
 }
 
 /* What is still to pay is the figure its row is read for, larger than a payment made. */
+/* With no arrow after it, its room is kept, so the amounts stand under one another. */
+.unlinked {
+  margin-right: calc(var(--icon-sm) + var(--sp-12));
+}
+
 .owedAmount {
   font-size: var(--fs-22);
   line-height: var(--lh-100);

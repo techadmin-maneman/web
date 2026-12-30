@@ -46,7 +46,6 @@ export function IssueList() {
                 meta={issues.raised(issue.reference, plainDate(indiaDate(issue.raised_at)))}
                 end={<IssueState state={issue.state} />}
                 to={issuePath(issue)}
-                chevron
               />
             ))}
           </ListRows>
