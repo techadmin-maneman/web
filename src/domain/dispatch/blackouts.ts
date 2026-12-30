@@ -15,7 +15,7 @@
 
 import { addDays } from "../../lib/india-time.ts";
 import { isBlackoutReason } from "../../policy/blackouts.ts";
-import { auditStatement, opsEntry, type AuditActor } from "../platform/audit.ts";
+import { auditStatement, auditStatementOver, opsEntry, type AuditActor } from "../platform/audit.ts";
 import { putBackAsTaken, type PutBack } from "../platform/put-back.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 
@@ -205,18 +205,11 @@ export async function removeBlackouts(db: D1Database, change: Change): Promise<D
   const { table, isIts } = closedIn(city, "?3");
   const entry = opsEntry(change, "blackout.remove", { kind: "blackout", id: from }, { from, to, city, days: 0 });
   const [, opened] = await db.batch<{ date: string; reason: string }>([
-    db
-      .prepare(
-        `INSERT INTO audit_log (at, surface, actor_kind, actor, action, subject_kind, subject_id, request_id, detail)
-         SELECT ?4, ?5, ?6, ?7, ?8, ?9, ?1, ?10, json_set(?11, '$.days', COUNT(*),
-                '$.removed', json_group_array(json_object('date', date, 'set_by', set_by)) || '')
-           FROM (SELECT date, set_by FROM ${table} WHERE date BETWEEN ?1 AND ?2 AND ${isIts} ORDER BY date)
-         HAVING COUNT(*) > 0`,
-      )
-      .bind(
-        ...[from, to, city, now.toISOString(), entry.surface, entry.actor.kind, entry.actor.id, entry.action],
-        ...[entry.subject.kind, entry.requestId, JSON.stringify(entry.detail)],
-      ),
+    auditStatementOver(db, entry, now, {
+      rows: `SELECT date, set_by FROM ${table} WHERE date BETWEEN ?10 AND ?11 AND ${closedIn(city, "?12").isIts} ORDER BY date`,
+      detail: `'$.days', COUNT(*), '$.removed', json_group_array(json_object('date', date, 'set_by', set_by)) || ''`,
+      binds: [from, to, city],
+    }),
     db
       .prepare(`DELETE FROM ${table} WHERE date BETWEEN ?1 AND ?2 AND ${isIts} RETURNING date, reason`)
       .bind(from, to, city),
@@ -230,7 +223,8 @@ export const mayGoBack = ({ days }: DaysTaken): boolean => days.every(({ reason 
 
 /**
  * The days a removal took away closed again, each for its own reason: those still to come, not closed since, and named
- * by that removal's own entry. They are back where every day still to come is closed, and one at least as it was.
+ * by that removal's own entry. They are back where every day still to come is closed, and one at least as it was. The
+ * audit entry names the days this wrote, never the rest of the run.
  */
 export function putBackBlackouts(
   db: D1Database,
@@ -239,7 +233,6 @@ export function putBackBlackouts(
   const { undo, today, actor, now } = back;
   const { from, city } = undo;
   const { table, isIts } = closedIn(city, "?2");
-  const to = undo.days.at(-1)?.date ?? from;
   const days = JSON.stringify(undo.days);
   return putBackAsTaken(db, {
     update: db
@@ -261,7 +254,17 @@ export function putBackBlackouts(
           WHERE day.value ->> 'date' >= ?3`,
       )
       .bind(days, city, today),
-    entry: opsEntry(back, "blackout.add", { kind: "blackout", id: from }, { from, to, city, put_back: true }),
+    entry: auditStatementOver(
+      db,
+      opsEntry(back, "blackout.add", { kind: "blackout", id: from }, { from, to: from, city, put_back: true }),
+      now,
+      {
+        rows: `SELECT date FROM ${table} WHERE changes() > 0 AND ${closedIn(city, "?10").isIts} AND set_by = ?4 AND set_at = ?1
+                  AND EXISTS (SELECT 1 FROM json_each(?11) WHERE value ->> 'date' = date AND value ->> 'reason' = reason) ORDER BY date`,
+        detail: `'$.from', MIN(date), '$.to', MAX(date), '$.days', COUNT(*), '$.closed', json_group_array(date) || ''`,
+        binds: [city, days],
+      },
+    ),
     now,
   });
 }

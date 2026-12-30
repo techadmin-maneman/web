@@ -172,7 +172,7 @@ export function putBackSlotTimes(db: D1Database, input: Written & { readonly und
       .prepare(
         `INSERT INTO slot_times (id, applies_from, unit_starts, day_end, set_by, set_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6
-         WHERE ?2 > ?7 AND (${LAST}) IS ?8 AND ${nothingFrom("?2", "?9")}
+         WHERE ?2 > ?7 AND (${LAST}) IS ?8 AND (?8 IS NULL OR ?8 < ?2) AND ${nothingFrom("?2", "?9")}
            AND EXISTS (SELECT 1 FROM audit_log WHERE subject_kind = 'slot_times' AND subject_id = ?2
              AND action = 'slot_times.withdraw' AND detail ->> 'unit_starts' = ?3 AND detail ->> 'day_end' = ?4)`,
       )

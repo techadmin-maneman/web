@@ -324,6 +324,11 @@ describe.each([
   if (thing === undefined) throw new Error(name);
   const where = city === null ? {} : { city };
   const daysNow = async () => JSON.parse(((await thing.stands()) as { days: string }).days) as string[];
+  const putBackEntry = async () => {
+    const row = await rowOf("SELECT detail FROM audit_log WHERE action = 'blackout.add' ORDER BY id DESC LIMIT 1");
+    const { from, to, days, closed: named } = JSON.parse((row as { detail: string }).detail) as Record<string, string>;
+    return { from, to, days, closed: JSON.parse(named ?? "[]") as string[] };
+  };
 
   it("goes back but for a day a colleague closed since, which stays theirs", async () => {
     const undo = await thing.takeOff();
@@ -331,6 +336,20 @@ describe.each([
     expect((await thing.putBack(undo)).status).toBe(200);
     expect(await daysNow()).toEqual(["2026-10-20 Diwali", "2026-10-21 Rain", "2026-10-22 Staff training"]);
     expect((await thing.putBack(undo)).status).toBe(200);
+    expect(await putBackEntry()).toEqual({
+      from: "2026-10-20",
+      to: "2026-10-22",
+      days: 2,
+      closed: ["2026-10-20", "2026-10-22"],
+    });
+  });
+
+  it("names in its entry the days it closed, in whatever order they are sent, and none it did not", async () => {
+    const undo = (await thing.takeOff()) as { days: { date: string; reason: string }[] };
+    const days = [{ date: "2026-12-25", reason: "Diwali" }, ...undo.days].reverse();
+    expect((await thing.putBack({ ...undo, days })).status).toBe(200);
+    const closed = ["2026-10-20", "2026-10-21", "2026-10-22"];
+    expect(await putBackEntry()).toEqual({ from: "2026-10-20", to: "2026-10-22", days: 3, closed });
   });
 
   it("leaves the days past by then open, and is refused once all of them are", async () => {
@@ -392,6 +411,15 @@ describe("a change of hours withdrawn", () => {
     minutes(20 * 24 * 60);
     expect((await send("/api/slot-times", TIMES)).status).toBe(409);
     expect((await thing.putBack(undo)).status).toBe(200);
+  });
+
+  it("goes under no change set since, on a later day or its own, whatever it is told stood before it", async () => {
+    const undo = (await thing.takeOff()) as Body;
+    for (const since of ["2026-11-20", TIMES.applies_from]) {
+      expect((await send("/api/slot-times", { ...TIMES, applies_from: since, day_end: "21:45" })).status).toBe(201);
+      expect(codeOf(await thing.putBack({ ...undo, before: since }))).toBe("not_changeable");
+      await send("/api/slot-times/withdraw", { applies_from: since });
+    }
   });
 
   it("stays off with a visit booked on its day or later, once its day has come, and with other hours", async () => {
