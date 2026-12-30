@@ -10778,6 +10778,34 @@
    "merged": [
     "M884"
    ]
+  },
+  {
+   "id": "M888",
+   "class": "async",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a page that looks whether another window changed what it shows (a mark, an entry): tried where the page has just changed it itself, before it is drawn again, or its own reason and path are overwritten by the other window's",
+   "source": "#1253 round 1, ui",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-home-states.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M889",
+   "class": "security",
+   "triggers": [
+    "async",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what a link opened the app with (a code, a number, a sign-in), kept for the life of the page: tried with somebody in already, then a log out, as the login drawn later uses it with no press",
+   "source": "#1253 round 1, security",
+   "added": "2026-12-30",
+   "ref": "test/dom/app-sign-in-given-up.test.ts",
+   "automate": "test"
   }
  ]
 }
