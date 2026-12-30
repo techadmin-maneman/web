@@ -6,7 +6,8 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 ([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026; and the reminder that asks
 those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), approved in English and Hindi on
 13 December 2026; and the batch of [ADR 0420](decisions/0420-the-demo-and-the-hair-patch.md)
-([below](#the-batch-of-adr-0420)), approved in English and Hindi on 20 December 2026. A template whose name is in `AWAITING_APPROVAL`
+([below](#the-batch-of-adr-0420)), approved in English and Hindi on 20 December 2026; and the four filed as utility
+([below](#the-four-filed-as-utility)), on 30 December 2026. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91, nor does one whose row says `awaiting` ([Its rows](#its-rows)). Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -82,14 +83,32 @@ The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patc
 `own_patch_care_v1` (utility), in English alone. Who gets each is
 [ADR 0425](decisions/0425-clients-who-wear-their-own-hair-patch.md)'s.
 
-The next batch goes the same way:
+## The four filed as utility
+
+WhatsApp files a template by what it says, and refuses many marketing ones, so four messages have a version with the
+promotion taken out ([ADR 0276](decisions/0276-a-message-whatsapp-refuses.md), point 7). They went in through Meta's own
+API and were approved as utility on 30 December 2026, the Hindi read by the owner first.
+
+| Next version             | Takes over from                             | In Hindi | Header and button                     |
+| ------------------------ | ------------------------------------------- | -------- | ------------------------------------- |
+| `tryon_result_v3`        | `tryon_result_v2`, and so `tryon_result_v1` | yes      | The look above it, no button          |
+| `consultation_booked_v3` | `consultation_booked_v2`, and so its `_v1`  | yes      | "Open the Mane Man app", as before    |
+| `own_patch_care_v2`      | `own_patch_care_v1`                         |          | None; the guide's address in the text |
+| `address_not_served_v4`  | `address_not_served_v3`                     | yes      | "Open the Mane Man app", as before    |
+
+Before a text is submitted as utility, take out what offers, invites or thanks: "free", a link to book, "yet". Check
+after its approval that WhatsApp still files it as utility: it may change that without a word.
+
+## The next batch
+
+It goes the same way:
 
 1. Submit them as above, the Hindi once someone who reads Hindi has read it. One whose header is a picture, as
-   `tryon_result_v2`'s is, goes in through Meta's own API.
+   `tryon_result_v3`'s is, goes in through Meta's own API.
 2. Once one is `APPROVED`, in Hindi too where it has Hindi, a pull request takes its name out of `AWAITING_APPROVAL`, adds
    it to `HINDI_APPROVED` where it has Hindi, marks its rows approved by a migration ([Its rows](#its-rows)), and runs
-   `npm run words`. From then on it is sent in place of its first
-   version (`inForce`, `src/config/template-versions.ts`).
+   `npm run words`. From then on it is sent in place of every
+   version before it (`inForce`, `src/config/template-versions.ts`).
 3. With a launch alert, the same pull request changes the words the console shows before a launch
    (`apps/ops/src/content/areas.ts`), which a test holds to the message sent.
 

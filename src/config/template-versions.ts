@@ -4,8 +4,8 @@
 import type { TemplateName } from "./message-templates.ts";
 
 /**
- * The version of a text that takes over from it, with the same params: everything that writes a message names the first,
- * and `inForce` gives the one to send.
+ * The version of a text that takes over from it, with the same params or fewer: everything that writes a message names
+ * the first, and `inForce` gives the one to send.
  */
 export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
   tryon_result_v1: "tryon_result_v2",
@@ -25,7 +25,17 @@ export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
   no_show_waived_refund_v1: "no_show_waived_refund_v2",
   no_show_waived_credit_back_v1: "no_show_waived_credit_back_v2",
   no_show_waived_credit_gone_v1: "no_show_waived_credit_gone_v2",
+  tryon_result_v2: "tryon_result_v3",
+  consultation_booked_v2: "consultation_booked_v3",
+  own_patch_care_v1: "own_patch_care_v2",
+  address_not_served_v3: "address_not_served_v4",
 };
+
+/** A text and every version that takes over from it, oldest first. */
+export function versionsOf(name: TemplateName): TemplateName[] {
+  const next = NEXT_VERSION[name];
+  return next === undefined ? [name] : [name, ...versionsOf(next)];
+}
 
 /**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
@@ -42,8 +52,7 @@ export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName
   "advance_link_v1",
 ]);
 
-/** The version of a text to send: the next one once WhatsApp has approved it, else the text itself. */
+/** The version of a text to send: the newest WhatsApp has approved, else the text itself. */
 export function inForce(name: TemplateName, awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL): TemplateName {
-  const next = NEXT_VERSION[name];
-  return next === undefined || awaiting.has(next) ? name : next;
+  return versionsOf(name).findLast((version) => !awaiting.has(version)) ?? name;
 }

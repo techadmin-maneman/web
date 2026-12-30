@@ -309,7 +309,7 @@ const GOES_DAYS_LATE: ReadonlySet<string> = new Set<MessageKind>([
 /** And those whose step gives them 45 hours. */
 const GOES_NEXT_MORNING: ReadonlySet<string> = new Set([
   ...GOES_DAYS_LATE,
-  ...(["consultation_follow_up", "fit_aftercare", "referral_nudge"] satisfies MessageKind[]),
+  ...(["consultation_follow_up", "fit_aftercare", "own_patch_care", "referral_nudge"] satisfies MessageKind[]),
 ]);
 /** Those that ask them to book, which nobody booked is sent. What the others say is as true once they have. */
 const ASKS_TO_BOOK: ReadonlySet<string> = new Set<MessageKind>([

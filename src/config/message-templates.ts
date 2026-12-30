@@ -274,6 +274,14 @@ export const TEMPLATES = {
   // Three hours after it: {{2}} the care guide's address.
   own_patch_care_v1:
     "Hi {{1}}, thank you for having us today.\nHow to look after your hair patch: {{2}}\nAny question, reply here.",
+  // The next versions WhatsApp files as utility: they ask for nothing and offer nothing (ADR 0276, point 7).
+  tryon_result_v3: "Hi {{1}}, the look you asked for is ready.\nIt's an illustration made from your photo.",
+  consultation_booked_v3:
+    "Hi {{1}}, you're booked.\nYour demo is {{3}}, {{4}}, at home. To change it, open the Mane Man app.",
+  own_patch_care_v2:
+    "Hi {{1}}, your visit is done.\nHow to look after your hair patch: {{2}}\nAny question, reply here.",
+  address_not_served_v4:
+    "Hi {{1}}, your booking wasn't made.\nPincode {{2}}, your address on file, isn't in our service area. If you've moved, change your address in the Mane Man app.",
 } as const satisfies Readonly<Record<string, string>>;
 
 /** A template's name: a misspelt one is a type error, never a message that does not go. */
