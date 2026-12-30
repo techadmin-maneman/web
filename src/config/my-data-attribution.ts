@@ -58,6 +58,7 @@ const TOUCHES_PART: Part = {
     declared_channel: words("Where you said you came from, on a call"),
     declared_by: words("Noted by"),
     ad_consent: named("Your answer about cookies", COOKIE_ANSWERS),
+    on_screen: yesNo("Page shown on your screen"),
     ad_notice: text("What you were told of our ads"),
     user_agent: text("Your browser"),
     client_ip: text("Your network address"),
