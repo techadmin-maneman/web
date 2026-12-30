@@ -73,6 +73,8 @@ export interface QuestionProps {
   readonly ready?: boolean | undefined;
   /** Yes only leaves, as No always does, so an Undo on its way does not hold it. */
   readonly leaves?: boolean;
+  /** In the console, a step of the drawer already open, with Back, for a question as long as a page. */
+  readonly step?: boolean;
 }
 
 /** More lines than a button of a pair may take before the two stand one under the other. */
@@ -236,6 +238,7 @@ export function ConfirmSheet({
   settle,
   ready = true,
   leaves = false,
+  step = false,
 }: QuestionProps) {
   const place = useContext(QuestionPlace);
   const Place = place ?? InSheet;
@@ -276,6 +279,7 @@ export function ConfirmSheet({
       words={words}
       safe={safe}
       held={held}
+      step={step}
       onNo={onNo}
       answers={(size) => (
         <>
