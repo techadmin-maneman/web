@@ -15,6 +15,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { dotsKept } from "@maneman/web-kit/kept-whole";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Stock, StockUnits } from "../api.ts";
@@ -50,8 +52,12 @@ function Unlabelled(props: {
     once(async () => {
       setLast({ code, refused: null });
       const answer = await stockApi.addUnits({ consumable_code: code, place_id: units.place_id, quantity });
-      if (answer.ok) onLabelled(answer.body);
-      else setLast({ code, refused: errorText(copy.errors, answer) });
+      if (!answer.ok) {
+        setLast({ code, refused: errorText(copy.errors, answer) });
+        return;
+      }
+      onLabelled(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <ChosenPlace count={waiting.length}>

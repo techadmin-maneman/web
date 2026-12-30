@@ -24,6 +24,8 @@ import { alertTitle } from "../lib/alert-title.ts";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { plainDay } from "@maneman/web-kit/plain-date";
 import { typeLook } from "@maneman/ui/type";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import shared from "./tasks.module.css";
 import styles from "./needs-ahand.module.css";
 import { alertDrawn, headlineOf } from "./alert-headline.ts";
@@ -51,8 +53,12 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
       setFailed(null);
       const answer =
         action === "send" ? await tasksApi.sendAlertAgain(alert.id) : await tasksApi.resolveAlert(alert.id);
-      if (answer.ok) onClosed();
-      else setFailed({ action, code: answer.code });
+      if (!answer.ok) {
+        setFailed({ action, code: answer.code });
+        return;
+      }
+      onClosed();
+      say({ words: SAID.saved });
     });
 
   const [sending, closing] = [pressed("send", () => act("send")), pressed("done", () => act("done"))];

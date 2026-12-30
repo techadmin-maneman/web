@@ -78,6 +78,7 @@ function MarkForm(props: {
         return;
       }
       props.onMarked(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <Drawer title={copy.title(props.piece.piece_code)} busy={busy} onClose={props.onCancel}>
@@ -153,13 +154,13 @@ export function PieceFailure(props: {
         setRefused({ code: answer.code });
         return;
       }
+      say({ words: SAID.saved });
       // Taken back: the tab is read again as it now stands, and where that fails the page is, which says why itself.
       const now = await clientsApi.clientPieces(clientId);
       if (now.ok) {
         onChanged(now.body);
         return;
       }
-      say({ words: SAID.saved });
       refresh(null);
     });
   return (

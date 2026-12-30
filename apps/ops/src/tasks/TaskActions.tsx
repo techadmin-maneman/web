@@ -9,6 +9,8 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { Suspense, useRef, useState, type RefObject } from "react";
 import { type Task, type TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
@@ -99,8 +101,12 @@ function useOwning(
       const begun = since.current;
       const answer = await tasksApi.setTaskOwner(group, task.id, owner);
       const isLast = since.current === begun;
-      if (answer.ok) onSet(answer.body.owner, isLast);
-      else setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner, isLast });
+      if (!answer.ok) {
+        setRefused({ said: errorText(tasks.owner.errors, { code: answer.code }), owner, isLast });
+        return;
+      }
+      onSet(answer.body.owner, isLast);
+      say({ words: SAID.saved });
     });
   const refusal = refused !== null && (
     <RefusedPress

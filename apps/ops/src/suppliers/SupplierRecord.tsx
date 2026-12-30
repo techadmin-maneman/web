@@ -10,6 +10,8 @@ import { useState } from "react";
 import { Fact } from "@maneman/ui/DescriptionList";
 import { figureOrNone, ValueRow } from "@maneman/ui/ValueRow";
 import { RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
@@ -57,6 +59,7 @@ function SupplierFoot({ supplier, onSaved }: Props) {
         return;
       }
       onSaved(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <div className={form.recordFoot}>

@@ -7,6 +7,8 @@ import form from "@maneman/ui/forms.module.css";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { FIGURE, RowHead, Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { inSkus } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
@@ -97,8 +99,12 @@ export function RequestDecision(props: {
   };
   // Sending nothing they asked for leaves their request open.
   const decided = (kit: TechnicianItems) => {
-    if (kit.request?.id === props.requestId) cancel();
-    else props.onDecided();
+    if (kit.request?.id === props.requestId) {
+      cancel();
+      return;
+    }
+    props.onDecided();
+    say({ words: SAID.saved });
   };
   if (deciding === "send") {
     return <SendItems technicianId={request.technician_id} autoFocus onSent={decided} onCancel={cancel} />;

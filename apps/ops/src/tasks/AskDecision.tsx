@@ -17,6 +17,8 @@ import { staffName, whoWords } from "../lib/who.ts";
 import type { AskStands, AskStepProps } from "./AskStep.tsx";
 import { tasksApi } from "./tasks-api.ts";
 import { typeLook } from "@maneman/ui/type";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import shared from "./tasks.module.css";
 
 type Answer = "call" | "dont_call";
@@ -85,8 +87,10 @@ export function AskDecision(props: AskStepProps) {
       };
       const answer = await tasksApi.decideAsk(task.id, decision);
       // Before who is signed in is read, an answer that stands as pressed is taken as theirs.
-      if (answer.ok && answer.body.outcome === decision && (me === null || answer.body.decided_by === me)) onDecided();
-      else if (answer.ok) late(answer.body);
+      if (answer.ok && answer.body.outcome === decision && (me === null || answer.body.decided_by === me)) {
+        onDecided();
+        say({ words: SAID.saved });
+      } else if (answer.ok) late(answer.body);
       else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
       else setRefused({ said: errorText(copy.errors, answer), again: () => void decide(decision)() });
     });

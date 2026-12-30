@@ -1,5 +1,5 @@
 // Saves in the console that change a list or close a drawer, each said once at the window's foot (packages/ui/say.ts):
-// a client's note and alert, tasks changed together, a technician let in, and what a move on the dispatch board did, but
+// a client's note and alert, one task done or told by phone, tasks changed together, a technician let in, and what a move on the dispatch board did, but
 // for a call still to make, which stays over the board. Every name and number is made up.
 
 import { act, createElement, type ReactNode } from "react";
@@ -13,6 +13,8 @@ import { LetIn } from "../../apps/ops/src/dispatch/LetIn.tsx";
 import { NoticeLine } from "../../apps/ops/src/dispatch/NoticeLine.tsx";
 import { useOver } from "../../apps/ops/src/dispatch/over.ts";
 import { BulkActions } from "../../apps/ops/src/tasks/BulkActions.tsx";
+import { CallAboutMove } from "../../apps/ops/src/tasks/CallAboutMove.tsx";
+import { StaffTaskDone } from "../../apps/ops/src/tasks/StaffTaskDone.tsx";
 import { SAID, states, withoutRetry } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -137,6 +139,49 @@ describe("a client's note", () => {
     expect(sent).toHaveLength(2);
   });
 });
+
+const TASK = "44444444-4444-4444-8444-444444444444";
+const WRITTEN = "Count the Gurgaon stockroom";
+const PRESSES = {
+  "a written task done": {
+    call: `POST /api/tasks/staff/${TASK}/done`,
+    done: () => new Response(null, { status: 204 }),
+    label: tasks.write.doneLabel(WRITTEN),
+    screen: (gone: () => void) =>
+      createElement(StaffTaskDone, { task: { id: TASK, detail: WRITTEN }, onDone: gone } as unknown as Parameters<
+        typeof StaffTaskDone
+      >[0]),
+  },
+  "a move told by phone": {
+    call: `POST /api/dispatch/moves/${TASK}/told`,
+    done: () => Response.json({ told: true }),
+    label: `${tasks.call.told} · Rohan Bhalla`,
+    screen: (gone: () => void) =>
+      createElement(CallAboutMove, {
+        ...{ group: "untold_move", task: { id: TASK, person: { mobile: "+919810000003" } } },
+        ...{ subject: "Rohan Bhalla", onTold: gone },
+      } as unknown as Parameters<typeof CallAboutMove>[0]),
+  },
+};
+
+for (const [what, { call, done, label, screen }] of Object.entries(PRESSES))
+  it(`says ${what} was saved once its answer is in, and never of one refused`, async () => {
+    const gone = vi.fn();
+    await show(screen(gone));
+    const pressed = document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    act(() => {
+      pressed?.click();
+    });
+    await answered();
+    expect(messages("status")).toEqual([]);
+    expect(messages("alert")).toHaveLength(1);
+
+    answers.set(call, done);
+    await press(SAID.again);
+    expect(messages("status")).toEqual([SAID.saved]);
+    expect(messages("alert")).toEqual([]);
+    expect([gone.mock.calls.length, sent]).toEqual([1, [call, call]]);
+  });
 
 it("says an alert was removed, or why it is still on", async () => {
   const alerts = `/api/clients/${CLIENT}/alerts`;

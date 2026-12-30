@@ -22,6 +22,8 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
 import form from "@maneman/ui/forms.module.css";
 import { DrawerChanged } from "@maneman/ui/hold-open";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import styles from "./care.module.css";
 import { PanelWaits, WaitingAction } from "../lib/PanelWaits.tsx";
 
@@ -215,6 +217,7 @@ function Replies({
                         onAdded={() => {
                           void onChanged();
                           close();
+                          say({ words: SAID.saved });
                         }}
                         onCancel={close}
                       />
@@ -228,7 +231,10 @@ function Replies({
                     words={copy.retiring}
                     send={() => careApi.retireQuickReply(reply.id)}
                     refusal={(code) => errorText(copy.errors, { code })}
-                    onDeleted={onChanged}
+                    onDeleted={() => {
+                      say({ words: SAID.removed });
+                      return onChanged();
+                    }}
                   />
                 </span>
               )}
@@ -267,6 +273,7 @@ export function QuickRepliesPanel() {
                 onAdded={() => {
                   void reread();
                   close();
+                  say({ words: SAID.added });
                 }}
                 onCancel={close}
               />

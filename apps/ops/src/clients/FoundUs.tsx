@@ -12,6 +12,8 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail } from "@maneman/ui/Table";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { channelNamed, DECLARED_CHANNELS, type DeclaredChannel } from "@rules/policy/channels.ts";
@@ -158,7 +160,10 @@ function Rows(props: {
             words={copy.stopping}
             send={() => clientsApi.stopSharing(clientId)}
             refusal={(code) => errorText(copy.errors, { code })}
-            onDeleted={() => void props.onChanged()}
+            onDeleted={() => {
+              say({ words: SAID.saved });
+              void props.onChanged();
+            }}
           />
         </div>
       )}

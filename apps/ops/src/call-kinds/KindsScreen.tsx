@@ -13,6 +13,8 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { callKinds as copy } from "../content/call-kinds.ts";
@@ -63,6 +65,7 @@ function TryAgain({ kind, onStart, onSent }: { kind: KindListed; onStart: () => 
       // Somebody else sent it again first, which the list read again shows.
       if (answer.ok || answer.code === "superseded") {
         await onSent(null);
+        say({ words: SAID.saved });
         return;
       }
       const words = errorText(copy.changeErrors, asUnconfirmed(answer));

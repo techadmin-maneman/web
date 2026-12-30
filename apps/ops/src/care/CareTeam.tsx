@@ -212,6 +212,7 @@ function MoveAll(props: { member: CareMember; team: readonly CareMember[]; onDon
   const missing = useMissing({ to: to === "" ? "" : null });
   const { busy, failure, send } = useSend(() => {
     setAsking(false);
+    say({ words: SAID.saved });
     void props.onDone();
   });
   if (!asking) {

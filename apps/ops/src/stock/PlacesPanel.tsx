@@ -168,6 +168,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
         return;
       }
       props.onChanged(answer.body);
+      say({ words: SAID.saved });
     });
   return (
     <div className={form.recordFoot}>

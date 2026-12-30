@@ -11,6 +11,8 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { RefusedPress } from "@maneman/ui/Refusal";
+import { say } from "@maneman/ui/say";
+import { SAID } from "@maneman/ui/words";
 import { packagesCopy as copy } from "../content/packages.ts";
 import { useAccess } from "../lib/access.ts";
 import { TakeOff } from "../lib/take-off.tsx";
@@ -32,6 +34,7 @@ function useSend(chosen: Package, onChanged: (body: Packages) => void) {
         return;
       }
       onChanged(answer.body);
+      say({ words: SAID.saved });
     });
   const refusal = refused !== null && (
     <RefusedPress row={chosen.name} said={refused.said} again={() => void send(refused.call)} />
@@ -161,6 +164,7 @@ export function PackageFoot(props: {
           onDeleted={async () => {
             await props.refresh();
             props.onGone();
+            say({ words: SAID.removed });
           }}
         />
       )}
