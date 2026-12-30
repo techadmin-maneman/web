@@ -239,6 +239,11 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(toPay).toContainText("Rs. 45,000");
   await expect(toPay.getByText(appCopy.includingGst, { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+
+  // On a laptop too, the button is beneath what it pays for, whose name stands on one line.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const name = await toPay.getByText(owed.product, { exact: true }).boundingBox();
+  expect(name?.height).toBeLessThan(30);
 });
 
 // An advance is owed before any fit: it is named by the hair system it is towards, and by the day it was sent.

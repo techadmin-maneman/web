@@ -39,8 +39,11 @@
   flex-wrap: wrap;
 }
 
-.owed li > :nth-child(2) {
+.owed li > * {
   flex: 1 1 100%;
+}
+
+.owed li > :nth-child(2) {
   padding-bottom: var(--sp-12);
 }
 
