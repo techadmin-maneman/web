@@ -223,8 +223,23 @@ export function OneVisitTerms({ price }: { price: OneVisitPrice }) {
 }
 
 /** Days from today in India to the visit's day: 0 on the day. */
-export function daysAway(date: string): number {
+function daysAway(date: string): number {
   return Math.round((Date.parse(date) - Date.parse(todayInIndia(apiNow()))) / 86_400_000);
+}
+
+/** How far off the visit is and, once it is booked with no move of it asked, that it is confirmed. */
+export function Away({ date, confirmed }: { date: string; confirmed: boolean }) {
+  return (
+    <p className={typeLook("secondary", classes(strong, styles.away))}>
+      {home.away(daysAway(date))}
+      {confirmed && (
+        <span className={styles.confirmed}>
+          <Icon d={ICONS.tick} size="sm" />
+          {home.confirmed}
+        </span>
+      )}
+    </p>
+  );
 }
 
 /** One line of the card's facts, with its icon. */
@@ -281,9 +296,7 @@ export function VisitCard({
         </h2>
       )}
       <p className={typeLook("page", styles.date)}>{keptWhole(`${weekdayName(visit.date)} ${dayMonth(visit.date)}`)}</p>
-      {!begun && (
-        <p className={typeLook("secondary", classes(strong, styles.away))}>{home.away(daysAway(visit.date))}</p>
-      )}
+      {!begun && <Away date={visit.date} confirmed={visit.stage === "booked" && visit.proposed_move === null} />}
       <ul className={typeLook("secondary", styles.facts)}>
         <Fact icon={GLYPHS.clock}>
           {begun ? whenText(visit) : home.next.arrives(arrivalHours(visit), visit.length_minutes)}

@@ -46,6 +46,8 @@ export const home = {
     if (days <= 0) return "Today";
     return days === 1 ? "Tomorrow" : `In ${counted(days, "day", "days")}`;
   },
+  /** Beside it, once the visit is booked and no move of it is asked. */
+  confirmed: "Confirmed",
   technicianFor: "Your technician",
   /** Who is coming, before the day before fixes it (ADR 0290). */
   technicianPending: "Technician confirmed the day before",
