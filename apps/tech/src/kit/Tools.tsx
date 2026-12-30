@@ -3,6 +3,8 @@
 
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { plainDate } from "@maneman/web-kit/plain-date";
@@ -10,7 +12,7 @@ import { useCallback, useState } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
 import { ItemName } from "./ItemName.tsx";
-import { Done, NotDone, type Problem } from "./NotDone.tsx";
+import { NotDone, type Problem } from "./NotDone.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./kit.module.css";
@@ -21,19 +23,16 @@ type Tool = Kit["tools"][number];
 
 /** A tool in the kit: its label, and that it is missing, or in repair. */
 function ToolRow({ tool }: { readonly tool: Tool }) {
+  const inRepair = tool.status === "in_repair" ? copy.inRepair : undefined;
   return (
-    <li className={styles.row}>
-      <div>
-        <p className={typeLook("secondary", classes(strong, styles.name))}>
-          <ItemName name={tool.name} />
-        </p>
-        {tool.status === "in_repair" && <p className={typeLook("secondary", styles.note)}>{copy.inRepair}</p>}
-        {tool.status === "missing" && (
-          <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>
-        )}
-      </div>
-      <p className={typeLook("secondary", classes(strong, styles.amount))}>{tool.label}</p>
-    </li>
+    <ListRow
+      wrap
+      title={<ItemName name={tool.name} />}
+      meta={
+        tool.status === "missing" ? <strong className={classes(strong, styles.out)}>{copy.missing}</strong> : inRepair
+      }
+      end={tool.label}
+    />
   );
 }
 
@@ -45,14 +44,14 @@ function CheckedRow(props: { readonly tool: Tool; readonly missing: boolean; rea
     <li className={styles.item}>
       <div className={styles.line}>
         <div className={styles.what}>
-          <p className={typeLook("secondary", classes(strong, styles.name))} id={nameId}>
+          <p className={typeLook("body", classes(styles.name, styles.itemName))} id={nameId}>
             <ItemName name={tool.name} />
           </p>
           <p className={typeLook("secondary", styles.note)}>{tool.label}</p>
         </div>
         <div className={styles.marks}>
           {missing && <p className={typeLook("secondary", classes(strong, styles.out))}>{copy.missing}</p>}
-          <Button variant="secondary" size="small" inRow aria-describedby={nameId} onClick={props.onMark}>
+          <Button variant="secondary" size="control" inRow aria-describedby={nameId} onClick={props.onMark}>
             {missing ? kitCopy.arriving.undo : copy.missing}
           </Button>
         </div>
@@ -87,7 +86,7 @@ function Check(props: {
     });
   return (
     <>
-      <ul className={styles.list} aria-labelledby="kit-tools" ref={list}>
+      <ul className={styles.rows} aria-labelledby="kit-tools" ref={list}>
         {tools.map((tool) => (
           <CheckedRow
             key={tool.label}
@@ -111,7 +110,7 @@ function Check(props: {
           disabled={offline}
           onClick={() => void confirm()}
         >
-          {offline ? kitCopy.needsSignal : copy.confirm(labels.length, gone.length)}
+          {copy.confirm(labels.length, gone.length)}
         </Button>
         <Button variant="secondary" size="action" className={styles.pair} disabled={busy} onClick={props.onCancel}>
           {copy.cancel}
@@ -121,12 +120,16 @@ function Check(props: {
   );
 }
 
-export function Tools(props: { readonly kit: Kit; readonly offline: boolean; readonly onKit: (kit: Kit) => void }) {
+export function Tools(props: {
+  readonly kit: Kit;
+  readonly offline: boolean;
+  /** The kit once they are checked, and what to say of it. */
+  readonly onKit: (kit: Kit, words: string) => void;
+}) {
   const { kit, offline } = props;
   const [checking, setChecking] = useState(false);
   // The button that opens the check takes the keyboard back once it closes.
   const [closed, setClosed] = useState(false);
-  const [checked, setChecked] = useState(false);
   if (kit.tools.length === 0) return null;
   // One in repair is not with the technician to find.
   const toCheck = kit.tools.filter((tool) => tool.status !== "in_repair");
@@ -135,8 +138,9 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
     setClosed(true);
   };
   return (
-    <section className={styles.section} aria-labelledby="kit-tools">
+    <Card as="section" labelledBy="kit-tools">
       <SectionHead
+        stands="plain"
         id="kit-tools"
         title={copy.title}
         end={kit.check_by === null ? undefined : copy.checkBy(plainDate(kit.check_by))}
@@ -147,28 +151,26 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
           offline={offline}
           onChecked={(fresh) => {
             close();
-            setChecked(true);
-            props.onKit(fresh);
+            props.onKit(fresh, copy.checked);
           }}
           onCancel={close}
         />
       ) : (
         <>
-          <ul className={styles.rows}>
+          <ListRows>
             {kit.tools.map((tool) => (
               <ToolRow key={tool.label} tool={tool} />
             ))}
-          </ul>
-          {checked && <Done words={copy.checked} />}
+          </ListRows>
           {toCheck.length > 0 && (
             <div className={styles.buttons}>
               <Button
                 autoFocus={closed}
                 variant="secondary"
-                size="action"
+                size="control"
+                className={styles.pair}
                 onClick={() => {
                   setChecking(true);
-                  setChecked(false);
                 }}
               >
                 {copy.check}
@@ -177,6 +179,6 @@ export function Tools(props: { readonly kit: Kit; readonly offline: boolean; rea
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

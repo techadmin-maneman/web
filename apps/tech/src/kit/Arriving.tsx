@@ -5,10 +5,12 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { inSkus } from "@maneman/web-kit/figures";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { Button, RowButton } from "@maneman/ui/Button";
+import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { QrCamera } from "@maneman/ui/QrCamera";
 import { scanned as labelOf } from "@maneman/ui/scanned";
@@ -16,12 +18,12 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, type Kit } from "../api.ts";
 import { kit as copy, steps } from "../content.ts";
+import { Lines } from "./Lines.tsx";
 import { inQuestion, NotDone, type Problem } from "./NotDone.tsx";
-import { strong, typeLook } from "@maneman/ui/type";
-import { classes } from "@maneman/ui/classes";
+import { typeLook } from "@maneman/ui/type";
 import styles from "./kit.module.css";
 import { sayKnown, theirs } from "../lang/index.ts";
 
@@ -33,12 +35,6 @@ type Says = (problem: Problem | null) => void;
 function nameParts(name: string): readonly [string, string | null] {
   const at = name.indexOf(" · ");
   return at === -1 ? [name, null] : [name.slice(0, at), name.slice(at + " · ".length)];
-}
-
-/** What the scan button says: that it needs signal, that it stops the camera, or that it opens it. */
-function scanLabel(offline: boolean, scanning: boolean): string {
-  if (offline) return copy.needsSignal;
-  return scanning ? copy.scan.stop : copy.scan.camera;
 }
 
 /**
@@ -61,6 +57,21 @@ async function refused(
 
 /** The day a top-up was sent, as the kit says it. */
 const sentOn = (topUp: Coming): string => plainDate(indiaDate(topUp.sent_at));
+
+/** What a top-up is and how much of it, a hair system's details beneath; and its day, where the head does not say it. */
+function TopUpRow({ topUp, dated }: { readonly topUp: Coming; readonly dated: boolean }) {
+  const [name, details] = topUp.units.length > 0 ? nameParts(topUp.name) : [topUp.name, null];
+  const under = [...(details === null ? [] : [details]), ...(dated ? [copy.coming.sent(sentOn(topUp))] : [])];
+  return (
+    <ListRows>
+      <ListRow
+        wrap
+        title={copy.coming.line(theirs(sayKnown(name)), inSkus(topUp.quantity, topUp))}
+        meta={under.length > 0 ? <Lines of={under} /> : undefined}
+      />
+    </ListRows>
+  );
+}
 
 /** The back camera reading labels one after another; and, for a label it can't read, a box to type it in. */
 function Scanner({ onScan }: { readonly onScan: (label: string) => void }) {
@@ -173,7 +184,7 @@ function PieceActions(props: {
           disabled={offline}
           onClick={props.onReceive}
         >
-          {offline ? copy.needsSignal : copy.coming.receive}
+          {copy.coming.receive}
         </Button>
       ) : (
         <Button
@@ -184,8 +195,8 @@ function PieceActions(props: {
           disabled={offline || busy}
           onClick={props.onScan}
         >
-          {!offline && !props.scanning && <Icon d={GLYPHS.scan} size="md" />}
-          <span>{scanLabel(offline, props.scanning)}</span>
+          {!props.scanning && <Icon d={GLYPHS.scan} size="md" />}
+          <span>{props.scanning ? copy.scan.stop : copy.scan.camera}</span>
         </Button>
       )}
       <Button
@@ -217,6 +228,8 @@ function PieceActions(props: {
 /** A hair system on its way, its pieces scanned in: received once the last is, or with the rest missing or to come. */
 function Pieces(props: {
   readonly topUp: Coming;
+  /** The section's head, on its first card. */
+  readonly head: ReactNode;
   readonly dated: boolean;
   readonly offline: boolean;
   readonly onKit: (kit: Kit) => void;
@@ -227,11 +240,12 @@ function Pieces(props: {
   const [taken, setScanned] = useState<readonly string[]>([]);
   // Only the pieces still on this top-up: one received with the rest to come is no longer on it.
   const scanned = taken.filter((label) => topUp.units.includes(label));
-  const [scanning, setScanning] = useState(false);
+  const [camera, setScanning] = useState(false);
+  // With no network nothing can be received, so the camera is shut until there is one.
+  const scanning = camera && !offline;
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
-  const [product, details] = nameParts(topUp.name);
   const unscanned = topUp.units.length - scanned.length;
   const someIn = scanned.length > 0 && unscanned > 0;
   // Null receives the whole top-up unscanned, its labels lost or unreadable.
@@ -259,19 +273,16 @@ function Pieces(props: {
     }
   };
   return (
-    <li className={styles.item}>
-      <p className={typeLook("secondary", classes(strong, styles.name))}>
-        {copy.coming.line(theirs(sayKnown(product)), inSkus(topUp.quantity, topUp))}
-      </p>
-      {details !== null && <p className={typeLook("secondary", styles.note)}>{details}</p>}
-      {props.dated && <p className={typeLook("secondary", styles.note)}>{copy.coming.sent(sentOn(topUp))}</p>}
+    <Card>
+      {props.head}
+      <TopUpRow topUp={topUp} dated={props.dated} />
       <div className={styles.progress}>
         <ProgressLine className={styles.track} value={scanned.length / topUp.units.length} />
         <span className={typeLook("secondary", styles.count)}>
           {copy.coming.scanned(scanned.length, topUp.units.length)}
         </span>
       </div>
-      {scanning && !offline && <Scanner onScan={add} />}
+      {scanning && <Scanner onScan={add} />}
       <NotDone problem={problem} />
       <PieceActions
         allIn={allIn}
@@ -285,24 +296,25 @@ function Pieces(props: {
         unscanned={someIn ? unscanned : 0}
         onMissing={(say) => receive(scanned, "missing", say)}
       />
-      {someIn && !offline && (
-        <RowButton className={styles.rest} {...pressed("rest", () => receive(scanned, "on_its_way"))}>
-          {copy.coming.restToCome(scanned.length)}
-        </RowButton>
+      {/* Before any piece is scanned the whole top-up may be received; after, only those scanned. */}
+      {unscanned > 0 && (
+        <Button
+          variant="secondary"
+          className={styles.rest}
+          {...pressed("rest", () => receive(someIn ? scanned : null, "on_its_way"), offline)}
+        >
+          {someIn ? copy.coming.restToCome(scanned.length) : copy.coming.receiveAll}
+        </Button>
       )}
-      {/* Offered before any piece is scanned, so it is never beside receiving the pieces scanned. */}
-      {scanned.length === 0 && unscanned > 0 && !offline && (
-        <RowButton className={styles.rest} {...pressed("all", () => receive(null, "on_its_way"))}>
-          {copy.coming.receiveAll}
-        </RowButton>
-      )}
-    </li>
+    </Card>
   );
 }
 
 /** A consumable on its way: received whole, once in hand. */
 function Stock(props: {
   readonly topUp: Coming;
+  /** The section's head, on its first card. */
+  readonly head: ReactNode;
   readonly dated: boolean;
   readonly offline: boolean;
   readonly onKit: (kit: Kit) => void;
@@ -319,20 +331,23 @@ function Stock(props: {
       else await refused(answer, setProblem, props.onSettled);
     });
   return (
-    <li className={styles.item}>
-      <div className={styles.stock}>
-        <div>
-          <p className={typeLook("secondary", classes(strong, styles.name))}>
-            {copy.coming.line(theirs(sayKnown(topUp.name)), inSkus(topUp.quantity, topUp))}
-          </p>
-          {props.dated && <p className={typeLook("secondary", styles.note)}>{copy.coming.sent(sentOn(topUp))}</p>}
-        </div>
-        <Button variant="secondary" size="small" busy={busy} disabled={offline} onClick={() => void receive()}>
-          {offline ? copy.needsSignal : copy.coming.receive}
+    <Card>
+      {props.head}
+      <TopUpRow topUp={topUp} dated={props.dated} />
+      <NotDone problem={problem} />
+      <div className={styles.buttons}>
+        <Button
+          variant="primary"
+          size="action"
+          className={styles.pair}
+          busy={busy}
+          disabled={offline}
+          onClick={() => void receive()}
+        >
+          {copy.coming.receive}
         </Button>
       </div>
-      <NotDone problem={problem} />
-    </li>
+    </Card>
   );
 }
 
@@ -347,36 +362,30 @@ export function Arriving(props: {
   if (first === undefined) return null;
   // Sent the same day, the day is said once, by the head; otherwise beside each.
   const oneDay = coming.every((topUp) => sentOn(topUp) === sentOn(first));
+  const head = (
+    <SectionHead
+      stands="plain"
+      id="kit-coming"
+      title={copy.coming.title}
+      end={oneDay ? copy.coming.sent(sentOn(first)) : undefined}
+    />
+  );
   return (
-    <section className={styles.section} aria-labelledby="kit-coming">
-      <SectionHead
-        id="kit-coming"
-        title={copy.coming.title}
-        end={oneDay ? copy.coming.sent(sentOn(first)) : undefined}
-      />
-      <ul className={styles.list}>
-        {coming.map((topUp) =>
-          topUp.units.length > 0 ? (
-            <Pieces
-              key={topUp.id}
-              topUp={topUp}
-              dated={!oneDay}
-              offline={props.offline}
-              onKit={props.onKit}
-              onSettled={props.onSettled}
-            />
-          ) : (
-            <Stock
-              key={topUp.id}
-              topUp={topUp}
-              dated={!oneDay}
-              offline={props.offline}
-              onKit={props.onKit}
-              onSettled={props.onSettled}
-            />
-          ),
-        )}
-      </ul>
+    <section className={styles.several} aria-labelledby="kit-coming">
+      {coming.map((topUp) => {
+        const Drawn = topUp.units.length > 0 ? Pieces : Stock;
+        return (
+          <Drawn
+            key={topUp.id}
+            topUp={topUp}
+            head={topUp === first && head}
+            dated={!oneDay}
+            offline={props.offline}
+            onKit={props.onKit}
+            onSettled={props.onSettled}
+          />
+        );
+      })}
     </section>
   );
 }

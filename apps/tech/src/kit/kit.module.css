@@ -1,5 +1,5 @@
-/* Kit (./KitBody.tsx) in the new look: a section under each rule, rows split by hairlines, a figure at a row's end;
-   short, low and out in colour. */
+/* Kit (./KitBody.tsx): cards on the grey, their rows split by hairlines, a figure at a row's end; short, low and out in
+   colour. And Request items (./RequestForm.tsx), white, a section under each rule. */
 
 .screen {
   display: flex;
@@ -13,16 +13,13 @@
   gap: var(--sp-12);
   align-items: center;
   justify-content: space-between;
-  min-height: calc(var(--sp-64) - var(--sp-4));
-  padding: var(--sp-8) var(--screen-gutter);
-  border-bottom: var(--hairline) solid var(--ui-line);
+  padding: var(--sp-16) var(--screen-gutter) var(--sp-12);
 }
 
 .title {
   margin: 0;
 }
 
-/* Each section's own rule sets it apart, the first just under the head as the design has it. */
 .section {
   padding: 0 var(--screen-gutter);
 }
@@ -34,26 +31,20 @@
 }
 
 .problem {
-  margin: var(--sp-8) 0 0;
-  color: var(--ui-error);
+  margin-top: var(--sp-8);
 }
 
-.status {
-  margin: var(--sp-20) var(--screen-gutter) 0;
-  color: var(--ui-text);
-}
-
-/* That a write went through, at its section's gutter; it takes the keyboard without an edge, as a heading does. */
-.done {
-  margin: var(--sp-12) 0 0;
-  color: var(--ui-text);
-}
-
-.done:focus,
-.list:focus {
+/* The list takes the keyboard without an edge, as a heading does. */
+.rows:focus {
   --focus-ring: var(--no-ring);
 
   outline: none;
+}
+
+/* The top-ups on their way, a card each. */
+.several {
+  display: grid;
+  gap: var(--sp-12);
 }
 
 /* The forecast: the item's name, then need, have and how it stands, in the shared table's look (@maneman/ui/Table) from
@@ -82,7 +73,9 @@
   text-align: end;
 }
 
-.forecast tbody th {
+/* An item's name, and a row's own as the shared row draws it (@maneman/ui/ListRow). */
+.forecast tbody th,
+.itemName {
   font-weight: var(--weight-medium);
 }
 
@@ -95,7 +88,7 @@
   width: var(--tech-column-status);
 }
 
-.section:has(.forecast) {
+.fits {
   container-type: inline-size;
 }
 
@@ -106,10 +99,22 @@
   }
 }
 
+/* How an item stands keeps its one line, but where a phone is too narrow for it. */
+.forecast td:last-child {
+  white-space: nowrap;
+}
+
+@container (width < 17rem) {
+  .forecast td:last-child {
+    white-space: normal;
+  }
+}
+
 /* A small phone whose text is drawn larger: every column stays on the screen. */
 @container (width < 15.5rem) {
   .forecast :is(th, td) {
-    font-size: var(--type-caption-size);
+    padding-inline: 0 var(--sp-4);
+    font-size: var(--fs-12);
   }
 }
 
@@ -137,12 +142,8 @@
   border-bottom: var(--hairline) solid var(--ui-line);
 }
 
-.row {
-  display: flex;
-  gap: var(--sp-12);
-  justify-content: space-between;
-  padding: var(--sp-12) 0;
-  border-bottom: var(--hairline) solid var(--ui-line);
+.rows > .item:last-child {
+  border-bottom: 0;
 }
 
 .name {
@@ -150,19 +151,12 @@
   color: var(--ui-text);
 }
 
-.amount,
-.low,
+.metaLine {
+  display: block;
+}
+
 .out {
   margin: 0;
-  white-space: nowrap;
-  color: var(--ui-text-soft);
-}
-
-.low {
-  color: var(--status-warning);
-}
-
-.out {
   color: var(--ui-error);
 }
 
@@ -197,6 +191,7 @@
 }
 
 .rest {
+  width: 100%;
   margin-top: var(--sp-8);
 }
 
@@ -216,14 +211,6 @@
 
 .typed > :first-child {
   flex: 1;
-}
-
-/* A consumable on its way: its name, and Receive at the row's end. */
-.stock {
-  display: flex;
-  gap: var(--sp-12);
-  align-items: center;
-  justify-content: space-between;
 }
 
 /* An item and what is said or set of it at its end: beneath it where larger text leaves its name no room. */
@@ -278,5 +265,5 @@
 }
 
 .reach {
-  margin: var(--sp-24) var(--screen-gutter) 0;
+  margin: var(--sp-12) var(--screen-gutter) 0;
 }

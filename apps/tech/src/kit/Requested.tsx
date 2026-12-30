@@ -16,6 +16,7 @@ import { sayNow } from "../lang/index.ts";
 import { clock, stamp } from "../lib/when.ts";
 import { ItemName } from "./ItemName.tsx";
 import { NotDone, type Problem } from "./NotDone.tsx";
+import styles from "./kit.module.css";
 
 const copy = kitCopy.requested;
 
@@ -75,9 +76,18 @@ export function Requested(props: {
         ))}
       </ListRows>
       <NotDone problem={problem} />
-      <Button variant="secondary" size="control" busy={busy} disabled={offline} onClick={() => void cancel()}>
-        {copy.cancel}
-      </Button>
+      <div className={styles.buttons}>
+        <Button
+          variant="secondary"
+          size="control"
+          className={styles.pair}
+          busy={busy}
+          disabled={offline}
+          onClick={() => void cancel()}
+        >
+          {copy.cancel}
+        </Button>
+      </div>
     </Card>
   );
 }

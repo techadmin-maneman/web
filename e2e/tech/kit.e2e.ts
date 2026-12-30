@@ -1,6 +1,6 @@
 // The technician's kit (docs/decisions/0164-the-kit-screen.md): opened from today, it shows what the kit holds with
 // each lot's expiry, receives a top-up by the pieces scanned, and hands back returned pieces and expired stock; its
-// writes need signal and say so without it.
+// writes need a network, and its buttons are greyed under their own names without one.
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -392,6 +392,7 @@ test("hands back once for two taps, and says it did not go through with the refe
   await hand.click();
   await expect(question).toHaveCount(0);
   await expect(back.getByText("MM-STD-4417-B")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: copy.handedBack })).toBeVisible();
   expect(asked).toBe(2);
 });
 
@@ -415,16 +416,34 @@ test("asks of expired stock by its item and how much, or by how many items", asy
   await ask(copy.expired.sureItems(2));
 });
 
-test("says its writes need signal, with none", async ({ page, context }) => {
+test("greys its buttons under their own names with no network, and wakes them with one", async ({ page, context }) => {
   const fake = await fakeTech(page);
   withAKit(fake);
+  const [pieces] = fake.kit.coming;
+  if (pieces === undefined) throw new Error("a top-up on its way");
+  const glue = { ...pieces, id: "tr-2", code: "glue", name: "Bonding glue", units: [] };
+  fake.kit = {
+    ...fake.kit,
+    coming: [pieces, glue],
+    tools: [{ code: "clipper", label: "T-0001", name: "Clipper", status: "in_use" }],
+  };
   await page.goto("/kit");
   // The heading draws before the kit has loaded, so the signal goes only once the kit is on screen.
   await expect(page.getByRole("region", { name: copy.held.title })).toBeVisible();
   // No signal at all: the fake answers nothing either, as the network would not.
   fake.online = false;
   await context.setOffline(true);
-  await expect(page.getByRole("button", { name: copy.needsSignal }).first()).toBeDisabled();
+  const names = [
+    ...[copy.scan.camera, copy.coming.reportMissing, copy.coming.receiveAll],
+    ...[copy.coming.receive, copy.returned.handBack(1), copy.expired.handBack],
+  ];
+  for (const name of names) await expect(page.getByRole("button", { name, exact: true }), name).toBeDisabled();
+  await page.getByRole("button", { name: copy.tools.check }).click();
+  await expect(page.getByRole("button", { name: copy.tools.confirm(1, 0) })).toBeDisabled();
+  await context.setOffline(false);
+  fake.online = true;
+  for (const name of names.filter((each) => each !== copy.coming.reportMissing))
+    await expect(page.getByRole("button", { name, exact: true }), name).toBeEnabled();
 });
 
 test("names a hair system's pieces by its tier in the forecast", async ({ page }) => {
