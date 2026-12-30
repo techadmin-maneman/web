@@ -1,0 +1,47 @@
+/* The price's rows (./PriceTable.tsx): each at least 48 px on a hairline, a long name wrapping, an amount never; the
+   last total larger, with no line beneath it. */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table :is(th, td) {
+  height: var(--sp-48);
+  padding: 0;
+  border-bottom: var(--hairline) solid var(--ui-line);
+  font-weight: inherit;
+  text-align: left;
+}
+
+.table .amount {
+  padding-left: calc(var(--sp-8) + var(--sp-2));
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.table :is(.total, .last) :is(th, td) {
+  font-weight: var(--weight-semibold);
+}
+
+.table .last :is(th, td) {
+  border-bottom: 0;
+}
+
+.table .last .amount {
+  color: var(--ui-title);
+  font-size: var(--fs-22);
+  line-height: calc(28 / 22);
+}

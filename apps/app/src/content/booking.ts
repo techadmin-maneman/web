@@ -265,6 +265,16 @@ export const booking = {
     split: (split: string) => keptWhole(` (${split})`),
     rest: ". The rest is moved or refunded.",
   },
+  /** What a price is made of, as rows (booking/PriceTable.tsx). */
+  priceTable: {
+    label: "Price",
+    code: "Discount code",
+    add: "Add",
+    addCode: "Add a discount code",
+    removeCode: "Remove code",
+    total: "Total, including GST",
+    toPay: "To pay now",
+  },
   // Said to a screen reader, once, a minute before the hold lapses.
   lastMinute: "One minute left to pay.",
   /** On the review, over Pay, which tries again: Checkout offers every way to pay. */
