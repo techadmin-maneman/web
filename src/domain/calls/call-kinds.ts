@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { Rows } from "../../lib/rows.ts";
 import { storedJson } from "../../lib/stored-json.ts";
-import { CallKindShape, workedStill, type Team } from "../../policy/call-kinds.ts";
+import { CallKindShape, voiceKept, voiceRead, workedStill, type Team } from "../../policy/call-kinds.ts";
 import type { Did } from "../messages/wordings.ts";
 
 export interface KindVersion {
@@ -57,11 +57,14 @@ export type KeptShape = Pick<Rows["call_kind_versions"], "shape" | "worked">;
 export function shapeOf({ shape, worked }: KeptShape): CallKindShape {
   const rest = storedJson(Stored, shape, "call_kind_versions.shape");
   const chosen = worked === null ? null : storedJson(Worked, worked, "call_kind_versions.worked");
-  return { ...rest, worked: workedStill({ worked: chosen, finds: rest.finds }) };
+  return { ...rest, voice: voiceRead(rest.voice), worked: workedStill({ worked: chosen, finds: rest.finds }) };
 }
 /** The same two columns, to write. */
 export function asKept({ worked, ...shape }: CallKindShape): KeptShape {
-  return { shape: JSON.stringify(shape), worked: worked === null ? null : JSON.stringify(worked) };
+  return {
+    shape: JSON.stringify({ ...shape, voice: voiceKept(shape.voice) }),
+    worked: worked === null ? null : JSON.stringify(worked),
+  };
 }
 
 const versionOf = (row: Row): KindVersion => ({

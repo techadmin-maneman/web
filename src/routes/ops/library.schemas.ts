@@ -30,7 +30,9 @@ const ItemSchema = z
       .union([z.iso.datetime(), z.null()])
       .openapi({ description: "When it is next due a check; null for our own, and for one retired." }),
     used_by: KindsSchema.openapi({
-      description: "The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind.",
+      description:
+        "The kinds of call that use it, drafts included: none may as it is retired. Every kind uses our own, and the " +
+        "brand tone, which may be retired all the same.",
     }),
     mine: z.boolean().openapi({ description: "Whether the caller may change it." }),
     hidden: z

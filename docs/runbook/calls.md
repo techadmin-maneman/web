@@ -68,6 +68,20 @@ Bolna's shared number may call only numbers verified by a code in its dashboard.
 
 ## The agents
 
+**Before agents are switched on in an environment** ([ADR 0480](../decisions/0480-every-call-as-the-owners-agent.md)), in this order, as nothing on screen says it was not done:
+
+1. In Settings, Calls, Library, add how we speak, with the role **Brand tone**. Every kind of call has it from then on. Retired, it leaves every agent at its next run, until it is brought back.
+2. Add the lines for booking a demo, with the role **Script suggestions**, and tick them on **Demo booking**. Both texts are private, and never in this repository: the owner has them.
+3. Read each kind's opening lines again: one written for another voice may still say that voice's name.
+
+**From the first agent made**, by `GET https://api.bolna.ai/v2/agent/<id>`:
+
+- `check_user_online_message` under `task_config` has our two sentences. It is in the provider's page on messages, and not in its schema.
+- What these are, which its API does not document and we do not send: `optimize_latency` should be on; `use_fillers`, `hinglish_mode`, `expressive_tags`, `user_online_message_in_llm_history` and `discard_pre_welcome_utterance` off; `interruption_backoff_period` 0. Where one is not, tell whoever keeps the code: set in the dashboard, it would be gone with the next version we save.
+- The voice's `temperature` comes back as 0.3. If it comes back as another number the daily check takes it for somebody's change each morning.
+
+**On the first test call**, say yes to a call back and add "tomorrow at 5": its `result` is `asked_for_person`, and never `call_later`.
+
 Each approved kind of call has one agent, named `maneman/<environment>/<kind>` ([ADR 0457](../decisions/0457-an-agent-for-each-kind-of-call.md)). Any other agent on the account is left alone. A job brings one a run in step with its kind and the library, every five minutes, and a daily one, before six in the morning, looks for what was changed there. How each stands:
 
 ```sql

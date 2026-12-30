@@ -29,7 +29,7 @@ const ON_CALLS: Shape = {
   ],
   voice: "asha",
   books: "demo",
-  library: ["library_questions", "library_tone"],
+  library: ["library_questions"],
 };
 
 const DRAFT: Shape = {

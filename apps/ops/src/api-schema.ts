@@ -45784,7 +45784,7 @@ export interface components {
                 said: string;
             }[];
             /** @description Whose voice the assistant spoke in; null for a call of no kind */
-            voice: ("asha" | "meera") | null;
+            voice: ("sia" | "asha" | "meera") | null;
         };
         ClientTimeline: {
             lines: components["schemas"]["TimelineLine"][];
@@ -51041,7 +51041,7 @@ export interface components {
             revision: string;
             /** @description When it is next due a check; null for our own, and for one retired. */
             due_at: string | null;
-            /** @description The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind. */
+            /** @description The kinds of call that use it, drafts included: none may as it is retired. Every kind uses our own, and the brand tone, which may be retired all the same. */
             used_by: {
                 id: string;
                 name: string;
@@ -51245,7 +51245,7 @@ export interface components {
                 at: string;
             } | null;
         };
-        /** @description What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes. */
+        /** @description What a version of a kind holds. A text is empty until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes. */
         CallKindShape: {
             /** @enum {string} */
             team: "growth" | "care";
@@ -51280,7 +51280,7 @@ export interface components {
             /** @enum {string} */
             books: "none" | "demo" | "move";
             model: ("model_1" | "model_2") | null;
-            voice: ("asha" | "meera") | null;
+            voice: ("sia" | "asha" | "meera") | null;
         };
         CallKindAgent: {
             /**
@@ -51368,7 +51368,7 @@ export interface components {
             /** @enum {string} */
             books?: "none" | "demo" | "move";
             model?: ("model_1" | "model_2") | null;
-            voice?: ("asha" | "meera") | null;
+            voice?: ("sia" | "asha" | "meera") | null;
         };
         CallKindApprove: {
             /** Format: uuid */
@@ -51450,7 +51450,7 @@ export interface components {
                 seconds: number | null;
                 score: number | null;
                 /** @description The one it was rung with. */
-                voice: ("asha" | "meera") | null;
+                voice: ("sia" | "asha" | "meera") | null;
                 /**
                  * @description Those it was rung by, against the newest as they are now.
                  * @enum {string}
@@ -51595,7 +51595,7 @@ export interface components {
             } | null;
             /** @description Under what its kind's score was low as it was made. */
             low_below: number;
-            voice: ("asha" | "meera") | null;
+            voice: ("sia" | "asha" | "meera") | null;
             /** @description How many times it was reviewed, which a review names. */
             reviews: number;
             /** @description Whether the caller may review it. */

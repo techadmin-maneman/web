@@ -79,7 +79,7 @@ describe("who a kind of call is open to", () => {
       retired: false,
       approved: false,
       changed: true,
-      missing: ["brief", "opening_en", "opening_hi", "voice"],
+      missing: ["brief", "opening_en", "opening_hi"],
       agent: null,
       last_test: null,
     });
@@ -136,7 +136,6 @@ describe("a kind of call set up", () => {
       "brief",
       "opening_en",
       "opening_hi",
-      "voice",
     ]);
     const finds = [
       { key: null, name: "Wants the offer", type: "yes_no" },

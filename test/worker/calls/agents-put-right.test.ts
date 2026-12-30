@@ -256,6 +256,31 @@ describe("what is added at the provider, that we never sent", () => {
   });
 });
 
+it("puts back the brand tone its words had, which no kind picked, where the file has a newer text since", async () => {
+  const add = (version: number, text: string, minutes: number) =>
+    run(
+      `INSERT INTO library_versions (id, item_id, version, role, text, text_hash, set_at)
+       VALUES (?1, 'speak', ?2, 'tone', ?3, ?1, ?4)`,
+      ...[`speak-${String(version)}`, version, text, later(minutes).toISOString()],
+    );
+  await run(
+    `INSERT INTO library_items (id, name, name_key, role, revision, added_by, added_at, checked_at)
+     VALUES ('speak', 'How we speak', 'how we speak', 'tone', 'r', 'neha', ?1, ?1)`,
+    NOW.toISOString(),
+  );
+  await add(1, "Short turns.", 0);
+  await approve(DEMO);
+  await keep(1);
+  const before = structuredClone(live().composition_by_language);
+  expect(JSON.stringify(before)).toContain("Short turns.");
+  await run("UPDATE library_versions SET replaced_at = ?1 WHERE id = 'speak-1'", later(5).toISOString());
+  await add(2, "Shorter turns.", 5);
+  for (const block of live().composition_by_language.hi ?? [])
+    if (block.text !== undefined) block.text = block.text.replace("Short turns.", "Long turns.");
+  await check(10);
+  expect(live().composition_by_language).toEqual(before);
+});
+
 describe("an address its calls would be sent to", () => {
   const ELSEWHERE = "https://elsewhere.example/calls?token=somebodys-secret";
   const kept = () => env.DB.prepare("SELECT edits FROM call_agent_edits").first<{ edits: string }>();

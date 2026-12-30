@@ -31,7 +31,7 @@ const TONE: Item = {
   due_at: "2028-03-18T06:00:00.000Z",
   retired: null,
   revision: "11111111-1111-4111-8111-000000000002",
-  used_by: KINDS.slice(0, 3),
+  used_by: KINDS,
   mine: true,
   hidden: false,
   text:
@@ -214,7 +214,7 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     })),
     "POST /api/library/{item}/retire": (route) => {
       const item = now.find(({ id }) => id === idIn(route.request().url()));
-      if (item !== undefined && item.used_by.length > 0) return fails(409, "in_use")(route);
+      if (item !== undefined && item.role !== "tone" && item.used_by.length > 0) return fails(409, "in_use")(route);
       return change((kept) => ({ ...kept, ...{ retired: { by: NEHA, at }, due: false, due_at: null } }))(route);
     },
     "POST /api/library/{item}/restore": change((item) => ({ ...item, retired: null, due_at: DUE_AT })),

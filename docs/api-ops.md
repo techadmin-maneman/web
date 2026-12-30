@@ -67109,6 +67109,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -93883,7 +93884,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind."
+      "description": "The kinds of call that use it, drafts included: none may as it is retired. Every kind uses our own, and the brand tone, which may be retired all the same."
     },
     "mine": {
       "type": "boolean",
@@ -95007,6 +95008,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -95034,7 +95036,7 @@ Request body:
     "voice"
   ],
   "additionalProperties": false,
-  "description": "What a version of a kind holds. A text is empty, and the voice null, until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes."
+  "description": "What a version of a kind holds. A text is empty until someone gives it. The opening lines say the first name as {{1}}. A flow and a past call read an answer by its key, which stays as its name changes."
 }
 ```
 
@@ -95490,6 +95492,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -95845,6 +95848,7 @@ Request body:
                 {
                   "type": "string",
                   "enum": [
+                    "sia",
                     "asha",
                     "meera"
                   ]
@@ -96525,6 +96529,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]

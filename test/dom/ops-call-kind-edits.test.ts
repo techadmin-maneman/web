@@ -320,7 +320,7 @@ describe("a kind of call's change", () => {
       "set up",
       copy.setUpRows.voice,
       () => {
-        choose(1);
+        choose(2);
       },
       said.unsaved.choices,
     ],
@@ -504,7 +504,7 @@ const AT_ONCE: AtOnce[] = [
   {
     ...{ part: "team", opener: copy.setUpRows.team, reads: copy.teams.care, again: addYours },
     mine: () => {
-      choose(1);
+      choose(2);
     },
     theirs: { team: "care" },
   },

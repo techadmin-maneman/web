@@ -66,6 +66,9 @@ describe("on their page", () => {
     await keptToUs(FIRST, { kind_version: version });
     const said = (person: string) => request(ops(), `/api/clients/${person}/calls/${FIRST}/transcript`);
     expect(await (await said(PERSON)).json()).toEqual({ turns: TALK, voice: "asha" });
+    // A version kept with no voice is in the first there is.
+    await env.DB.prepare("UPDATE call_kind_versions SET shape = json_set(shape, '$.voice', NULL)").run();
+    expect(await (await said(PERSON)).json()).toEqual({ turns: TALK, voice: "sia" });
     await insertPerson(KEPT, "+919810000074", "Rohan Mehta");
     expect((await said(KEPT)).status).toBe(404);
     expect(await timeline(KEPT)).toEqual([]);

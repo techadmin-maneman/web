@@ -189,6 +189,8 @@ Each with a suggestion, all on 24 December 2026.
   `docs/decisions/0475-a-demo-booked-on-a-call.md` and `docs/decisions/0476-a-visit-moved-on-a-call.md` say, with Care's two tasks for whoever was told of a
   visit they do not have. The marks of a call are on the console: Dispatch, Visits, the Timeline, the call's drawer and Activity. Left of it: the assistant's
   tools with their words, and what a call's review says of a visit booked or moved on it.
+- Every agent has the voice and settings of the owner's own, and the brand tone goes to every kind, as `docs/decisions/0480-every-call-as-the-owners-agent.md` says. Until an
+  agent has tools it never says a visit is booked, and offers a call back. Left: both private files put in the library, before agents are switched on (`docs/runbook/calls.md`, "The agents").
 - "Tried before it goes live" is built as `docs/decisions/0467-a-change-is-tried-first.md` says: a person always approves, tested or not, and is told first where a
   caller did worse or a rule was broken. A changed file of the library reaches calls at once, untried.
 - No test call has been rung for real. The one for the assistant's tools is ready, with a route of its own on staging (`src/routes/hooks/call-bookings.tests.ts`), which goes
