@@ -2,7 +2,7 @@
 // technician is on by then, after the app was closed, over the sign-in, and hours later, with when it was tried; and
 // there to hold again at any time. One whose answer was lost is never said not to have gone where the API holds it.
 
-import type { Page } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { JOB_ID, SECOND_JOB_ID, secondCard, todayInIndia } from "./fixtures.ts";
@@ -206,10 +206,8 @@ test("Today stands still beneath it, whatever the day read again says, and is th
   await expect(page.getByRole("heading", { level: 1, name: "2 jobs left" })).toBeVisible();
 });
 
-test("comes over Today's sheet of words to send, which keeps its client and is there as it closes", async ({
-  page,
-}) => {
-  const { tell, changed } = techCopy.job;
+/** Today's sheet of words to send, open on Vikram, whose visit is next, and the SOS lost over it. */
+async function overWords(page: Page) {
   const { fake, answer } = await raisedAndLeft(page);
   const second = secondCard(todayInIndia());
   await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ status: 200, json: second }));
@@ -219,7 +217,7 @@ test("comes over Today's sheet of words to send, which keeps its client and is t
   await page.evaluate(() => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  const words = page.getByRole("dialog", { name: tell.title("Vikram") });
+  const words = page.getByRole("dialog", { name: techCopy.job.tell.title("Vikram") });
   await expect(async () => {
     if (await sheet(page).isVisible()) await closeSheet(page);
     if (!(await words.isVisible()))
@@ -228,10 +226,22 @@ test("comes over Today's sheet of words to send, which keeps its client and is t
   }).toPass();
   answer("lost");
   await expect(failed(page)).toBeVisible();
+  return words;
+}
+
+async function closeSos(page: Page): Promise<void> {
   await expect(async () => {
     if (await sheet(page).isVisible()) await closeSheet(page);
     await expect(sheet(page)).toHaveCount(0, { timeout: 300 });
   }).toPass();
+}
+
+test("comes over Today's sheet of words to send, which keeps its client and is there as it closes", async ({
+  page,
+}) => {
+  const { tell, changed } = techCopy.job;
+  const words = await overWords(page);
+  await closeSos(page);
   await expect(words.getByRole("button", { name: tell.onTheWay(20) })).toBeEnabled();
   await expect(words.getByText(changed.title)).toHaveCount(0);
   // The phone's Back closes that sheet alone, then.
@@ -239,6 +249,40 @@ test("comes over Today's sheet of words to send, which keeps its client and is t
   await expect(words).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "2 jobs left" })).toBeVisible();
 });
+
+const UNAVAILABLE = { status: 503, json: { error: { code: "unavailable", request_id: "test" } } };
+
+for (const [how, ends, fails] of [
+  ["has no signal", "requestfailed", (route: Route) => route.abort("internetdisconnected")],
+  ["fails", "requestfinished", (route: Route) => route.fulfill(UNAVAILABLE)],
+] as const)
+  test(`a visit given away beneath it is said to have changed as it closes, though the last read ${how}`, async ({
+    page,
+  }) => {
+    const { tell, changed } = techCopy.job;
+    const words = await overWords(page);
+    const path = `/api/tech/jobs?date=${todayInIndia()}`;
+    const day = await page.evaluate(async (from) => {
+      const answer = await fetch(from);
+      return (await answer.json()) as { jobs: { id: string }[] };
+    }, path);
+    const jobs = day.jobs.filter((job) => job.id !== SECOND_JOB_ID);
+    await page.route(`**${path}`, (route) => route.fulfill({ status: 200, json: { ...day, jobs } }));
+    await readAgain(page);
+    await expect(words.getByText(changed.title)).toHaveCount(0);
+
+    await page.route(`**${path}`, fails);
+    const read = (request: Request) => request.url().endsWith(path);
+    const isRead = ends === "requestfailed" ? page.waitForEvent(ends, read) : page.waitForEvent(ends, read);
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await isRead;
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+    await closeSos(page);
+    await expect(words.getByText(changed.title)).toBeVisible();
+    await expect(words.getByRole("button", { name: tell.onTheWay(20) })).toBeDisabled();
+  });
 
 test("slow to go, its sheet closed, says on Today that it is on its way still, with both calls", async ({ page }) => {
   const { fake, answer } = await raisedAndLeft(page);

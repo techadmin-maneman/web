@@ -10646,6 +10646,20 @@
    "added": "2026-12-30",
    "ref": "e2e/tech/schedule.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M877",
+   "class": "state",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part drawn from a copy held still beneath a sheet still hears what is newest: news that comes and goes while the sheet is open is kept, and said as it closes; the two hooks are run together in the random run, never each alone",
+   "source": "#1252 R2",
+   "added": "2026-12-30",
+   "ref": "e2e/tech/unsent-sos.e2e.ts",
+   "automate": "test"
   }
  ]
 }

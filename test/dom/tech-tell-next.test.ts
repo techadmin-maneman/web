@@ -51,10 +51,10 @@ const marked: string[] = [];
 
 /** The sheet, with what the queue holds of the visit, and whether there is signal. */
 function open(events: readonly Queued[], offline = false): void {
-  const day = { state: "loaded", fromPhone: false, value: [{ id: JOB_ID, starts_at: STARTS_AT }] };
   const props = {
     telling: { job: JOB, who: "Rohit", startsAt: STARTS_AT },
-    known: { day, states: new Map(), events },
+    isChanged: false,
+    events,
     sent: {},
     onWent: (preset: string) => marked.push(preset),
     onClose: () => undefined,

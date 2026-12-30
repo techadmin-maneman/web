@@ -37,7 +37,7 @@ vi.mock("@maneman/web-kit/sw-update", async (original) => ({
 }));
 vi.mock("@maneman/web-kit/load-or-reload", () => ({ loadOrReload: (load: () => Promise<unknown>) => load() }));
 
-const { TellNext } = await import("../../apps/tech/src/today/TellNext.tsx");
+const { TellNext, useChanged } = await import("../../apps/tech/src/today/TellNext.tsx");
 const { onlinePart } = await import("../../apps/tech/src/lib/parts.ts");
 
 const SEEDS = Array.from({ length: 40 }, (_, seed) => seed + 1);
@@ -62,6 +62,15 @@ const JOB = {
   progress: { checked_in_at: null, started_at: null, outcome: null },
 } as unknown as Job;
 
+type Tell = Parameters<typeof TellNext>[0];
+type Newest = Parameters<typeof useChanged>[1] & Pick<Tell, "events">;
+
+/** The sheet as Today draws it: a change is heard from the newest list, and shown once no Safety sheet is open. */
+function Sheet({ newest, ...tell }: Omit<Tell, "isChanged" | "events"> & { readonly newest: Newest }) {
+  const now = { events: newest.events, isChanged: useChanged(tell.telling, newest) };
+  return createElement(TellNext, { ...tell, ...useStill(now, now) });
+}
+
 /** What the list may say of the visit, and whether that is a change to it that the API has just told. */
 const LISTS = [
   { rows: [{ id: JOB_ID, starts_at: STARTS_AT }], changed: false },
@@ -82,6 +91,9 @@ describe("what Today and Schedule remember, in any order", () => {
     let marks = 0;
     // Once the API has said so it stays said, whatever is read after, until the sheet closes.
     let isTold = false;
+    const telling = { job: JOB, who: "Rohit", startsAt: STARTS_AT };
+    const safety: (() => void)[] = [];
+    let drawn = { isTold: false, stopped: false, waits: false };
     for (let step = 0; step < STEPS; step += 1) {
       const list = oneOf(next, LISTS);
       const [state, fromPhone] = oneOf(next, [
@@ -96,8 +108,8 @@ describe("what Today and Schedule remember, in any order", () => {
         ...(next() < 0.3 ? [{ ...WORD, id: "other", job_id: "another" }] : []),
       ];
       const props = {
-        telling: { job: JOB, who: "Rohit", startsAt: STARTS_AT },
-        known: {
+        telling,
+        newest: {
           day: { state, fromPhone, value: list.rows },
           states: new Map(closed ? [[JOB_ID, "closed"]] : []),
           events,
@@ -105,21 +117,34 @@ describe("what Today and Schedule remember, in any order", () => {
         sent: {},
         onWent: () => (marks += 1),
         onClose: () => undefined,
-      } as unknown as Parameters<typeof TellNext>[0];
+      } as unknown as Parameters<typeof Sheet>[0];
       const session = { offline } as Parameters<typeof SessionContext.Provider>[0]["value"];
       act(() => {
-        root.render(createElement(SessionContext.Provider, { value: session }, createElement(TellNext, props)));
+        root.render(createElement(SessionContext.Provider, { value: session }, createElement(Sheet, props)));
       });
+      isTold ||= state === "loaded" && !fromPhone && (list.changed || closed);
+      if (safety.length === 0) drawn = { isTold, stopped, waits };
+      if (next() < 0.3) {
+        act(() => {
+          const close = safety.pop();
+          if (close === undefined) safety.push(sheetDrawn());
+          else {
+            close();
+            drawn = { isTold, stopped, waits };
+          }
+        });
+      }
       const sheet = document.querySelector("dialog");
       const button = [...document.querySelectorAll<HTMLButtonElement>("dialog button")].find(
         (each) => each.textContent.trim() === copy.tell.onTheWay(20),
       );
       expect(sheet?.textContent).toContain(copy.tell.title("Rohit"));
-      isTold ||= state === "loaded" && !fromPhone && (list.changed || closed);
-      expect(button?.disabled).toBe(isTold || stopped || waits);
-      if (isTold) expect(sheet?.textContent).toContain(copy.changed.title);
-      else if (stopped) expect(sheet?.textContent).toContain(copy.tell.unsent);
-      else if (waits) expect(sheet?.textContent).toContain(offline ? today.offline.bar : copy.tell.unsent);
+      expect(button?.disabled).toBe(drawn.isTold || drawn.stopped || drawn.waits);
+      if (drawn.isTold) expect(sheet?.textContent).toContain(copy.changed.title);
+      else if (drawn.stopped) expect(sheet?.textContent).toContain(copy.tell.unsent);
+      else if (drawn.waits) expect(sheet?.textContent).toContain(offline ? today.offline.bar : copy.tell.unsent);
+      // Nothing beneath a Safety sheet can be pressed.
+      if (safety.length > 0) continue;
 
       became = oneOf(next, ["sent", "skipped", "no signal", "refused"]);
       const [marked, said] = [marks, saidNow()?.nth];
@@ -133,6 +158,7 @@ describe("what Today and Schedule remember, in any order", () => {
       if (button?.disabled === true || became === "refused") expect(saidNow()?.nth).toBe(said);
     }
     act(() => {
+      safety.pop()?.();
       root.unmount();
     });
     page.remove();

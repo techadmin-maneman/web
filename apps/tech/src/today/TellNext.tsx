@@ -25,7 +25,6 @@ export interface Telling {
 interface Known {
   readonly day: ReturnType<typeof useDay>[0];
   readonly states: ReadonlyMap<string, RowState | null>;
-  readonly events: readonly Queued[];
 }
 
 /** Whether a list the API has just given still has the visit theirs, at that time and to do. */
@@ -33,6 +32,16 @@ function hasChanged({ job, startsAt }: Telling, { day, states }: Known): boolean
   if (day.state !== "loaded" || day.fromPhone) return false;
   const row = day.value.find((each) => each.id === job.id);
   return row?.starts_at !== startsAt || states.get(job.id) === "closed";
+}
+
+/**
+ * Whether the API has said the visit is not as it was, at any time since Message was pressed on it: the phone's own list,
+ * read once the signal goes, may still have it so. `newest` is the list as last read, not as held beneath a Safety sheet.
+ */
+export function useChanged(telling: Telling | null, newest: Known): boolean {
+  const [changed, setChanged] = useState<Telling | null>(null);
+  if (telling !== null && changed !== telling && hasChanged(telling, newest)) setChanged(telling);
+  return telling !== null && changed === telling;
 }
 
 /** Why no word can go now: the queue keeps one a visit, and holds all behind a step that was stopped. */
@@ -82,7 +91,8 @@ async function sayWhatBecame(word: Queued, words: string, isOffline: boolean, on
 
 export function TellNext(props: {
   readonly telling: Telling;
-  readonly known: Known;
+  readonly isChanged: boolean;
+  readonly events: readonly Queued[];
   readonly sent: Sent;
   /** A word the API sent, to be marked on its button. */
   readonly onWent: (preset: keyof Sent, words: string) => void;
@@ -91,9 +101,6 @@ export function TellNext(props: {
   const { telling, onWent, onClose } = props;
   const { offline } = useSession();
   useFocusAfter();
-  // Kept until the sheet closes: the phone's own list, read once the signal goes, may still have the visit as it was.
-  const [isChanged, setIsChanged] = useState(false);
-  if (!isChanged && hasChanged(telling, props.known)) setIsChanged(true);
   const kept: OnSent = (preset, words, word) => {
     onClose();
     if (wordsOf(word) !== words) {
@@ -109,7 +116,7 @@ export function TellNext(props: {
       job={telling.job}
       who={telling.who}
       sent={props.sent}
-      whyNot={isChanged ? jobCopy.changed.title : whyNot(telling.job.id, props.known.events, offline)}
+      whyNot={props.isChanged ? jobCopy.changed.title : whyNot(telling.job.id, props.events, offline)}
       onSent={kept}
       onClose={onClose}
     />
