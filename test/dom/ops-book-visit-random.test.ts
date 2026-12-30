@@ -1,13 +1,16 @@
 // Book a visit (apps/ops/src/clients/BookVisit.tsx) in random orders of what a person may do and of what becomes of the
 // client's address meanwhile: a kind or a time picked, Book pressed, an address saved in the drawer, one changed in
-// another tab. Whatever the order, a booking is sent only for a time the person picked since the days were last theirs
-// to pick from, never the first free one in its place; and nothing of a booking is drawn while the address stops it.
+// another tab; half of them from a task that hands on a window. A booking is sent only for a time the person picked since
+// the days were last theirs to pick from, or the first in the window handed on while they have picked none, never the
+// first free one in its place; nothing of a booking is drawn while the address stops it; and an address saved ends what
+// was said of a time refused before it. The days are one fortnight here: another is not looked at.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { VisitAvailability, VisitToBook } from "../../apps/ops/src/api.ts";
 import { BookVisit } from "../../apps/ops/src/clients/BookVisit.tsx";
+import { copy } from "../../apps/ops/src/clients/book-slot.ts";
 import { clientsApi } from "../../apps/ops/src/clients/clients-api.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -32,7 +35,7 @@ vi.mock("../../apps/ops/src/clients/GivenAddress.tsx", () => ({
 const SEEDS = 30;
 const STEPS = 40;
 /** Where the client may live, and the times free there: a paused pincode takes no demo. */
-const PLACES = { none: [], far: [], paused: ["10:00", "11:00"], near: ["10:30", "11:00"], other: ["09:00", "12:00"] };
+const PLACES = { none: [], far: [], paused: ["10:00", "14:00"], near: ["10:30", "14:00"], other: ["09:00", "15:00"] };
 type Place = keyof typeof PLACES;
 const NAMES = Object.keys(PLACES) as Place[];
 
@@ -40,12 +43,17 @@ let place: Place;
 let random: () => number;
 /** The time the person picked, null once it is let go; and what broke the rule. */
 let mine: string | null;
+/** Whether the window a task handed on still stands: until a time is picked, or a booking in it is refused. */
+let handed: boolean;
 let wrong: string[];
 let root: Root;
 let page: HTMLElement;
 
 const oneOf = <T>(list: readonly T[]): T | undefined => list[Math.floor(random() * list.length)];
+/** Whether an address was saved since Book was last pressed. */
+let saved: boolean;
 const saves = (onSaved: (address: object) => void) => {
+  saved = true;
   place = oneOf(NAMES.slice(1)) ?? "near";
   onSaved({ pincode: "122018" });
 };
@@ -64,11 +72,15 @@ function offered(kind: VisitAvailability["kind"]): VisitAvailability {
     ...{ time, starts_at: startsAt(time) },
     technicians: technicians.map((each) => ({ ...each, added_drive_minutes: 0 })),
   }));
-  const windows = [{ window: "morning" as const, start: "09:00", end: "13:00", technicians }];
+  const windows = [
+    { window: "morning" as const, start: "09:00", end: "13:00", technicians },
+    { window: "afternoon" as const, start: "13:00", end: "17:00", technicians },
+  ];
   return {
     ...{ kind, needs_profile: false, service, recommended: null, pays: "nothing", advance: null, credits: 0 },
     ...{ services: [{ ...service, price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 } }], add_ons: [], owed: [] },
     address: null,
+    address_pincode: place === "none" ? null : "122018",
     address_refusal: refusal,
     days: refusal === null ? [{ date: "2027-09-23", windows, starts }] : [],
   };
@@ -94,9 +106,13 @@ beforeEach(() => {
     Promise.resolve({ ok: true, body: offered(kind) } as never),
   );
   vi.spyOn(clientsApi, "bookVisit").mockImplementation((visit: VisitToBook) => {
-    if (visit.starts_at !== mine) wrong.push(`sent ${String(visit.starts_at)}, picked ${String(mine)}`);
-    mine = null;
-    return Promise.resolve(refused(refusalOf(visit.kind) ?? "taken") as never);
+    const theirs = handed ? startsAt(drawn[0] ?? "") : mine;
+    if (visit.starts_at !== theirs) wrong.push(`sent ${String(visit.starts_at)}, picked ${String(theirs)}`);
+    [mine, handed, saved] = [null, false, false];
+    const code = refusalOf(visit.kind) ?? "taken";
+    // The address may go as the time is refused, so the days read again find it gone.
+    if (random() < 0.3) place = "none";
+    return Promise.resolve(refused(code) as never);
   });
 });
 afterEach(() => {
@@ -113,8 +129,9 @@ const STEPS_OF: Record<string, () => void> = {
   time: () => {
     const at = Math.floor(random() * all('input[name="book-time"]').length);
     const time = all('input[name="book-time"]')[at];
-    if (time?.closest("[inert]") !== null) return;
-    mine = startsAt(drawn[at] ?? "");
+    // One already ticked, as the first in a window handed on is, is no pick when pressed again.
+    if (time?.closest("[inert]") !== null || time.matches(":checked")) return;
+    [mine, handed] = [startsAt(drawn[at] ?? ""), false];
     time.click();
   },
   book: () => {
@@ -127,6 +144,7 @@ const STEPS_OF: Record<string, () => void> = {
     place = oneOf(NAMES) ?? "near";
   },
 };
+const stillSaidTaken = () => saved && document.body.textContent.includes(copy.errors.taken);
 /** The times drawn, as the last read gave them. */
 let drawn: readonly string[] = [];
 
@@ -135,20 +153,25 @@ it.each(Array.from({ length: SEEDS }, (_, seed) => seed + 1))("books only a time
   [place, mine, wrong] = [oneOf(NAMES) ?? "near", null, []];
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
-  const whose = { clientId: "c1", name: "Rohit Malhotra", prefill: { choice: "service" as const } };
+  [handed, saved] = [seed % 2 === 0, false];
+  const prefill = { choice: "service" as const, ...(handed && { window: "morning" as const }) };
+  const whose = { clientId: "c1", name: "Rohit Malhotra", prefill };
   await act(async () => {
     root.render(createElement(BookVisit, { ...whose, onClose: () => undefined }));
     await Promise.resolve();
   });
   for (let step = 0; step < STEPS; step += 1) {
     drawn = all('input[name="book-time"]').map((each) => {
-      const [, hour = "", minute = ""] = /(\d+):(\d+)/.exec(each.closest("label")?.textContent ?? "") ?? [];
-      return `${hour.padStart(2, "0")}:${minute}`;
+      const [, hour, minute = "", half] = /(\d+):(\d+) (am|pm)/.exec(each.closest("label")?.textContent ?? "") ?? [];
+      return `${String((Number(hour) % 12) + (half === "pm" ? 12 : 0)).padStart(2, "0")}:${minute}`;
     });
     await act(async () => {
       STEPS_OF[oneOf(Object.keys(STEPS_OF)) ?? "time"]?.();
       await vi.dynamicImportSettled();
     });
+    if (stillSaidTaken()) {
+      wrong.push("a time is still said to be taken, of an address since replaced");
+    }
     if (all('input[name="book-kind"]').length === 0 || all('input[name="book-day"]').length === 0) {
       mine = null;
       if (submit() !== undefined) wrong.push("Book is drawn while the address stops the visit");

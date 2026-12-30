@@ -204,9 +204,10 @@ function BookingDrawer(props: BookingDrawerProps) {
   if (stopped !== null && picked.start !== undefined) setPicked(unpicked);
   const onSaved = (saved: SavedAddress) => {
     props.onAddress?.(saved);
+    setFailed(null);
     readAgain();
   };
-  const addressing = { clientId, address, finding: reading.finding, onSaved };
+  const addressing = { clientId, address, pincode: offered.address_pincode, finding: reading.finding, onSaved };
   if (stopped === "address_required")
     return (
       <Drawer {...frame}>
