@@ -115,7 +115,8 @@ test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", as
   await page.goto("/clients");
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).fill("malhotra");
   await page.getByRole("searchbox", { name: opsCopy.clients.find.label }).press("Enter");
-  await expect(page.getByRole("link", NAME)).toBeVisible();
+  const found = page.getByRole("region", { name: opsCopy.clients.find.found });
+  await expect(found.getByRole("link", { name: new RegExp(`^${CLIENT.name}`) })).toBeVisible();
   await clean("/clients");
 
   await openClient(page, `/clients/${CLIENT.id}/pieces`);

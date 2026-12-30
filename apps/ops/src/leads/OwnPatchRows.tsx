@@ -10,8 +10,8 @@ import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { leads as copy } from "../content/leads.ts";
 import { ownPatchList as words } from "../content/own-patch-list.ts";
 import { useAccess } from "../lib/access.ts";
+import { Late } from "../lib/Left.tsx";
 import { brandWords, dayGone, kindWords } from "../lib/own-patch-words.ts";
-import { staffName } from "../lib/who.ts";
 import {
   CITY_AND_OWNER,
   isServiceOverdue,
@@ -21,6 +21,7 @@ import {
   Lines,
   LogCell,
   Next,
+  OwnerCell,
   SOURCE_AND_PATCH,
   Step,
   Who,
@@ -37,7 +38,8 @@ function LastService({ lead, today }: { lead: Lead; today: string }) {
 function NextDue({ lead, today }: { lead: Lead; today: string }) {
   const due = lead.patch?.next_service_on ?? null;
   if (due === null) return <NoValue />;
-  return <span className={isServiceOverdue(lead, today) ? styles.late : undefined}>{keptWhole(plainDay(due))}</span>;
+  const day = keptWhole(plainDay(due));
+  return isServiceOverdue(lead, today) ? <Late>{day}</Late> : day;
 }
 
 /** The three columns' values beneath the step, once the table has no room for them. */
@@ -106,7 +108,7 @@ export function OwnPatchRows(props: { readonly leads: readonly Lead[]; readonly 
           <td className={styles.whole}>
             <Next lead={lead} today={today} />
           </td>
-          <td className={givesWay(CITY_AND_OWNER)}>{lead.owner === null ? <NoValue /> : staffName(lead.owner)}</td>
+          <OwnerCell owner={lead.owner} />
           {mayLog && <LogCell lead={lead} onLog={props.onLog} />}
         </tr>
       ))}

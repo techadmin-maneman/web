@@ -136,7 +136,7 @@ test("finds clients by part of a name, and sends it in the body, never in the UR
 
   const found = page.getByRole("region", { name: opsCopy.clients.find.found });
   await expect(found.getByRole("listitem")).toHaveText([`${CLIENT.name}${STANDING}${MOBILE}`]);
-  await found.getByRole("link", NAME).click();
+  await found.getByRole("link", { name: new RegExp(`^${CLIENT.name}`) }).click();
   await expect(page.getByRole("heading", NAME)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(`/clients/${CLIENT.id}/timeline`);
 });

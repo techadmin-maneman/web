@@ -18,11 +18,12 @@ import { clients } from "../content.ts";
 import { ownPatchList as words } from "../content/own-patch-list.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf } from "../lib/called.ts";
+import { Late } from "../lib/Left.tsx";
 import { brandWords, dayGone, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
+import { RowEnd } from "../lib/RowEnd.tsx";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
-import styles from "./client-list.module.css";
 import { STATE_TONES } from "../lib/state-tones.ts";
 
 type Client = Listed["clients"][number];
@@ -60,9 +61,10 @@ function nextDueOf(client: Client, patch: OwnPatch, today: string): NextDue {
 /** The day itself, over what it is where it is a visit: booked, under way, or past its day and not closed. */
 function Due({ client, due }: { client: Client; due: NextDue }) {
   if (due.day === null) return <NoValue />;
+  const day = keptWhole(plainDay(due.day));
   return (
     <>
-      <span className={due.late ? styles.late : undefined}>{keptWhole(plainDay(due.day))}</span>
+      {due.late ? <Late>{day}</Late> : day}
       {due.booked && <CellDetail>{client.under_way ? copy.underWay : words.booked}</CellDetail>}
     </>
   );
@@ -77,7 +79,7 @@ function PhoneRow({ client, patch, today }: { client: Client; patch: OwnPatch; t
       mark={<Initials name={client.name} small />}
       title={calledOf(client.name, client.mobile)}
       meta={dotted(areaWhole(brandWords(patch)), client.city)}
-      end={<span className={styles.listEnd}>{client.under_way ? copy.underWay : (when ?? <NoValue />)}</span>}
+      end={<RowEnd>{client.under_way ? copy.underWay : (when ?? <NoValue />)}</RowEnd>}
       endTone={due.late ? STATE_TONES.due.overdue : "muted"}
       rule={due.late ? "error" : undefined}
       to={personPath(client.id)}

@@ -1,7 +1,6 @@
 /* A queue row's time left, quiet until it has run over, then in red as the Tasks design marks one. */
 
-.left,
-.late {
+.line {
   flex-shrink: 0;
   white-space: nowrap;
 }
