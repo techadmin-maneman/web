@@ -67,7 +67,7 @@ async function answerWrite(url: string, init: RequestInit): Promise<Response> {
   const isKept = write !== "refused";
   const now = write;
   if (isKept && url.endsWith("usage-measurement")) {
-    held.measured = (JSON.parse(String(init.body)) as { measured: boolean }).measured;
+    held.measured = (JSON.parse(init.body as string) as { measured: boolean }).measured;
   }
   if (isKept) held.word = `${held.word}+`;
   await after(writeTakes);

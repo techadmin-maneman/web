@@ -6,6 +6,7 @@ import { ICONS } from "@maneman/brand/icons";
 import { isFocusLost } from "@maneman/ui/arrival";
 import { Button } from "@maneman/ui/Button";
 import { IconButton } from "@maneman/ui/IconButton";
+import { Table } from "@maneman/ui/Table";
 import { typeLook } from "@maneman/ui/type";
 import { rupees } from "@maneman/web-kit/money";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
@@ -120,7 +121,7 @@ export function PriceTable({
       </Row>
     ));
   return (
-    <table className={styles.table} aria-label={copy.label}>
+    <Table plain className={styles.table} label={copy.label}>
       <tbody>
         {lines(rows)}
         {code !== undefined && <Code row={code} />}
@@ -134,6 +135,6 @@ export function PriceTable({
           </Row>
         )}
       </tbody>
-    </table>
+    </Table>
   );
 }

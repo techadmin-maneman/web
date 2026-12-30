@@ -173,10 +173,8 @@ function useAppPath(): string {
   return moved ?? path;
 }
 
-export function App({ linked }: { linked: LinkedLogin }) {
-  const [session, setSession] = useState<Session>({ kind: "checking" });
-  const path = useAppPath();
-
+/** Home read again while the client is signed in, each answer drawn only where it is the newest (./lib/home-reads.ts). */
+function useHomeReads(setSession: Dispatch<SetStateAction<Session>>) {
   // A new one for each session, so what the last one asked for is never drawn in the next.
   const reads = useRef(homeReads());
   const runs = useRef(0);
@@ -185,23 +183,26 @@ export function App({ linked }: { linked: LinkedLogin }) {
    * Home fetched again without the blank wait, and drawn where it is the newest: whether it came fresh from the API,
    * and whether it was a copy too old to draw. `pressed` where it follows something the client did.
    */
-  const read = useCallback(async (pressed: boolean) => {
-    const from = reads.current;
-    const asked = from.ask();
-    if (pressed) from.pressed(asked);
-    const answer = await api.me();
-    if (!answer.ok || from !== reads.current) return { isFresh: answer.ok && !answer.cached, isTooOld: false };
-    // A copy says there is no connection, unless a read asked for later has come fresh since.
-    const isCutOff = answer.cached && from.isSince(asked);
-    const isDrawn = from.draws(answer.cached ? (answer.askedAt ?? 0) : asked);
-    const isBack = isDrawn && !answer.cached;
-    setSession((now) =>
-      now.kind === "in"
-        ? { kind: "in", me: isDrawn ? answer.body : now.me, offline: isCutOff || (now.offline && !isBack) }
-        : now,
-    );
-    return { isFresh: !answer.cached, isTooOld: answer.cached && !isDrawn };
-  }, []);
+  const read = useCallback(
+    async (pressed: boolean) => {
+      const from = reads.current;
+      const asked = from.ask();
+      if (pressed) from.pressed(asked);
+      const answer = await api.me();
+      if (!answer.ok || from !== reads.current) return { isFresh: answer.ok && !answer.cached, isTooOld: false };
+      // A copy says there is no connection, unless a read asked for later has come fresh since.
+      const isCutOff = answer.cached && from.isSince(asked);
+      const isDrawn = from.draws(answer.cached ? (answer.askedAt ?? 0) : asked);
+      const isBack = isDrawn && !answer.cached;
+      setSession((now) =>
+        now.kind === "in"
+          ? { kind: "in", me: isDrawn ? answer.body : now.me, offline: isCutOff || (now.offline && !isBack) }
+          : now,
+      );
+      return { isFresh: !answer.cached, isTooOld: answer.cached && !isDrawn };
+    },
+    [setSession],
+  );
 
   /** A connection is often not usable the moment it returns, so Home is tried a few times. */
   const refreshSoon = useCallback(async () => {
@@ -228,6 +229,15 @@ export function App({ linked }: { linked: LinkedLogin }) {
     };
   }, [refresh]);
 
+  return { reads, read, refresh, refreshSoon, choosing };
+}
+
+export function App({ linked }: { linked: LinkedLogin }) {
+  const [session, setSession] = useState<Session>({ kind: "checking" });
+  const path = useAppPath();
+
+  const { reads, read, refresh, refreshSoon, choosing } = useHomeReads(setSession);
+
   const check = useCallback(async () => {
     setSession({ kind: "checking" });
     const from = homeReads();
@@ -247,7 +257,7 @@ export function App({ linked }: { linked: LinkedLogin }) {
     } else if (answer.code === "offline" && signedOutHere()) {
       setSession({ kind: "out", ended: false });
     } else setSession({ kind: "failed", booked: await stillBooked() });
-  }, [refreshSoon]);
+  }, [reads, refreshSoon]);
 
   useEffect(() => {
     void check();
