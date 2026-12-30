@@ -60,28 +60,33 @@ test("scrolls the days sideways on a 320 px screen, and never the page", async (
 });
 
 // The times stand taller than a small screen, and the line that says one is missing stands beneath them.
-for (const [width, height] of [
-  [320, 640],
-  [360, 640],
-  [390, 664],
-] as const) {
-  test(`shows that a time is missing at ${String(width)} x ${String(height)}, at each press`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await toWindows(page);
-    const sheet = page.getByRole("dialog", { name: appCopy.booking.when.title });
-    await expect(sheet.locator(OPEN_TIMES).first()).toBeAttached();
-    // Another day than the one offered has no time chosen yet.
-    await expect(sheet.locator(CHOSEN_TIME)).toHaveCount(0);
-    const next = sheet.getByRole("button", { name: appCopy.booking.when.continue, exact: true });
-    const line = sheet.getByRole("alert").filter({ hasText: appCopy.missing.pickTime });
-    // Nine tenths of it: the browser rounds where it scrolls to, by half a pixel.
-    await next.click();
-    await expect(line).toBeInViewport({ ratio: 0.9 });
-    await sheet.locator(OPEN_DAYS).first().scrollIntoViewIfNeeded();
-    await next.click();
-    await expect(line).toBeInViewport({ ratio: 0.9 });
-  });
-}
+// It opens from no height, so it is read with motion, as most phones have it.
+test.describe("a time still missing, with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  for (const [width, height] of [
+    [320, 640],
+    [360, 640],
+    [390, 664],
+  ] as const) {
+    test(`shows that a time is missing at ${String(width)} x ${String(height)}, at each press`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await toWindows(page);
+      const sheet = page.getByRole("dialog", { name: appCopy.booking.when.title });
+      await expect(sheet.locator(OPEN_TIMES).first()).toBeAttached();
+      // Another day than the one offered has no time chosen yet.
+      await expect(sheet.locator(CHOSEN_TIME)).toHaveCount(0);
+      const next = sheet.getByRole("button", { name: appCopy.booking.when.continue, exact: true });
+      const line = sheet.getByRole("alert").filter({ hasText: appCopy.missing.pickTime });
+      // Nine tenths of it: the browser rounds where it scrolls to, by half a pixel.
+      await next.click();
+      await expect(line).toBeInViewport({ ratio: 0.9 });
+      await sheet.locator(OPEN_DAYS).first().scrollIntoViewIfNeeded();
+      await next.click();
+      await expect(line).toBeInViewport({ ratio: 0.9 });
+    });
+  }
+});
 
 test("has a Close anyone can see, a full target, ringed in the ink on the white it stands on", async ({ page }) => {
   await openSheet(page);

@@ -32,6 +32,17 @@ export function goToMarked(from: Element): void {
   const control = box?.matches(TAKES_FOCUS) === true ? box : box?.querySelector(TAKES_FOCUS);
   if (!(control instanceof HTMLElement)) return;
   control.focus({ preventScroll: true });
-  // A group can stand taller than the screen, with the line that says what is missing beneath it.
-  (box?.querySelector('[role="alert"]') ?? box)?.scrollIntoView({ block: "nearest" });
+  if (box !== null) showWithLine(box);
+}
+
+/** Shows it, then the line in it or named by it, as it can stand taller than the screen; again once the line is open. */
+function showWithLine(box: Element): void {
+  const named = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id));
+  const lines = [box.querySelector('[role="alert"]'), ...named].filter((line) => line !== null);
+  const show = () => {
+    for (const each of [box, ...lines]) each.scrollIntoView({ block: "nearest" });
+  };
+  show();
+  const opening = lines.flatMap((line) => ("getAnimations" in line ? line.getAnimations({ subtree: true }) : []));
+  if (opening.length > 0) void Promise.allSettled(opening.map(({ finished }) => finished)).then(show);
 }

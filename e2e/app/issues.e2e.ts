@@ -148,3 +148,21 @@ test("says on the issue's page that a photo didn't upload, until one is added th
   await expect(page.getByText(copy.raise.photoFailed)).toHaveCount(0);
   await expect(page).toHaveURL(/\/visits\/issues\/MM-ISS-\d{4}$/);
 });
+
+test.describe("a category still missing, with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("shows the choices and the line beneath them, pressed from the end of the form", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await logIn(page, fittedClient().mobile);
+    await page.getByRole("navigation", { name: appCopy.shell.tabsLabel }).waitFor();
+    await page.goto("/visits/issues/new");
+    await page.getByRole("textbox", { name: copy.raise.what }).fill("Hairs come away when I brush.");
+    await page.getByRole("radio").last().scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: copy.raise.send }).click();
+    await expect(page.getByText(appCopy.missing.raise.about)).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByRole("radio", { name: appCopy.ISSUE_CATEGORIES.edges_lifting })).toBeInViewport({
+      ratio: 0.9,
+    });
+  });
+});

@@ -101,7 +101,7 @@ describe("a form with a box still empty", () => {
     expect(page.querySelectorAll("p")).toHaveLength(1);
   });
 
-  it("shows the line beneath a group of choices, which can stand taller than the screen", () => {
+  it("shows a group of choices, then its line, and both again once the line is open", async () => {
     const seen: Element[] = [];
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
       seen.push(this);
@@ -109,7 +109,22 @@ describe("a form with a box still empty", () => {
     page.innerHTML = '<div data-missing><input type="radio"><p role="alert">Pick a time</p></div>';
     goToMarked(page);
     expect(document.activeElement).toBe(page.querySelector("input"));
-    expect(seen).toEqual([page.querySelector("p")]);
+    expect(seen).toEqual([page.querySelector("div"), page.querySelector("p")]);
+
+    // Its line can stand outside it, and be named by it.
+    seen.length = 0;
+    page.innerHTML =
+      '<p id="why">Choose one</p><div aria-invalid="true" aria-describedby="why"><input type="radio"></div>';
+    const opened = Promise.withResolvers<null>();
+    const line = page.querySelector("p");
+    if (line !== null) Reflect.set(line, "getAnimations", () => [{ finished: opened.promise }]);
+    goToMarked(page);
+    const both = [page.querySelector("div"), line];
+    expect(seen).toEqual(both);
+    opened.resolve(null);
+    await vi.waitFor(() => {
+      expect(seen).toEqual([...both, ...both]);
+    });
   });
 
   it("clears a box as it is filled, and the next press goes to the one left", () => {

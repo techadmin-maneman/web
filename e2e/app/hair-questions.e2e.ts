@@ -93,6 +93,22 @@ test("Home asks, and the answers are sent once there is one to each", async ({ p
   await expect(row(page)).toHaveCount(0);
 });
 
+test.describe("a stage still missing, with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("shows the line above the stages, pressed from the end of the page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await asking(page, { stage: true, remedies: true, skin: true });
+    await signIn(page);
+    await row(page).click();
+    await remedy(page, copy.remedyNames.none).click();
+    await page.getByRole("textbox", { name: copy.skin }).fill("None");
+    await send(page).click();
+    await expect(page.locator("[data-missed]")).toHaveText([appCopy.missing.questions.stage]);
+    await expect(page.locator("[data-missed]")).toBeInViewport({ ratio: 0.9 });
+  });
+});
+
 test("Home asks beneath each kind of card, one rule between the row and what follows it", async ({ page }) => {
   const [today, tomorrow] = [0, 1].map((days) => indiaDate(new Date(Date.now() + days * 86_400_000).toISOString()));
   const firstFit = { type: "first_fit", date: tomorrow, length_minutes: 180 };
