@@ -554,7 +554,7 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
   for (const line of [
     "Prices · Demo booking · checked 14 Sep",
     "Knowledge · Every kind",
-    "Brand tone · 3 kinds · checked 19 Dec",
+    "Brand tone · Every kind · checked 19 Dec",
     "Knowledge · Not used · checked 12 Dec",
   ]) {
     await expect(page.getByText(line, { exact: true })).toBeVisible();
