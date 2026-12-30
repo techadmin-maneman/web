@@ -6,7 +6,16 @@ import { useEffect, useRef } from "react";
 import { onReadAgain } from "../store/failing.ts";
 import { replayInTurn } from "../store/outbox.ts";
 
-export function useReplayTriggers(online: boolean, check: () => Promise<void>): void {
+export function useReplayTriggers({
+  online,
+  noNetwork,
+  check,
+}: {
+  readonly online: boolean;
+  /** The phone's own word (../session.ts, useNoNetwork). */
+  readonly noNetwork: boolean;
+  readonly check: () => Promise<void>;
+}): void {
   // Back on signal: ask the API again, which also replays everything the outbox
   // is holding. Only the return matters, so the check does not run in a circle
   // when the API is reachable and unhappy.
@@ -20,6 +29,14 @@ export function useReplayTriggers(online: boolean, check: () => Promise<void>): 
     lostSignal.current = false;
     void check();
   }, [online, check]);
+
+  // A network found with nothing said of it, as on an iPhone: asking is what finds out whether anything answers on it.
+  const hadNone = useRef(noNetwork);
+  useEffect(() => {
+    const isFound = hadNone.current && !noNetwork;
+    hadNone.current = noNetwork;
+    if (isFound && !online) void check();
+  }, [noNetwork, online, check]);
 
   /*
    * Every time the app comes to the front, the outbox is sent. iOS does not

@@ -89,7 +89,7 @@ describe("the controls' edges, in the client app, the console and the shared fie
       expect(start, opening).toBeGreaterThan(-1);
       return [...css.slice(start, css.indexOf("}", start)).matchAll(/^ {2}(--[\w-]+):/gm)].map(([, role]) => role);
     };
-    const white = new Set(rolesOf(':where([data-ground="ink"]) :is([data-ground="card"], [data-look="light"]),'));
+    const white = new Set(rolesOf(':where([data-ground="ink"], [data-chrome="camera"]) [data-ground="card"],'));
     expect(rolesOf('\n[data-ground="ink"] {').filter((role) => !white.has(role))).toEqual([]);
   });
 

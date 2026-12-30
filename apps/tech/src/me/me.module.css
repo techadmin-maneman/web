@@ -13,29 +13,33 @@
   gap: var(--sp-12);
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--sp-16);
-  border-bottom: var(--hairline) solid var(--ui-line);
 }
 
 .title {
   margin: 0;
+  color: var(--ui-title);
 }
 
 .name {
   margin: var(--sp-20) 0 0;
-  font-size: var(--fs-22);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-130);
+  color: var(--ui-title);
 }
 
 .who {
   margin: var(--sp-2) 0 0;
-  color: var(--ui-text-soft);
 }
 
-.quiet {
+/* Its cards, and signing out beneath them. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  margin-top: var(--sp-16);
+}
+
+.quiet,
+.failed {
   margin: var(--sp-8) 0 0;
-  color: var(--ui-text-soft);
 }
 
 .lines {
@@ -50,18 +54,23 @@
   justify-content: space-between;
   padding: var(--sp-12) 0;
   border-bottom: var(--hairline) solid var(--ui-line);
-  color: var(--ui-text);
+}
+
+.line:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 /* Its value drops beneath it where larger text leaves the name too little. */
 .line dt {
   flex: 1 1 calc(var(--fs-16) * 6);
-  color: var(--ui-text-soft);
 }
 
 .line dd {
   margin: 0;
   max-width: 100%;
+  color: var(--ui-text);
+  font-weight: var(--weight-semibold);
   margin-left: auto;
   text-align: end;
   white-space: nowrap;
@@ -72,30 +81,14 @@
   white-space: nowrap;
 }
 
-.failedLine {
-  margin: 0 0 var(--sp-4);
+.failed {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
 }
 
 .total {
   white-space: nowrap;
   margin: var(--sp-8) 0 var(--sp-4);
   color: var(--ui-text);
-}
-
-/* The Account list, on the gutter's line. */
-.rows {
-  line-height: var(--lh-130);
-}
-
-.signOut {
-  color: var(--ui-error);
-}
-
-.stayed {
-  margin: var(--sp-12) 0 0;
-  color: var(--ui-error);
-}
-
-.section {
-  margin-top: var(--sp-24);
 }

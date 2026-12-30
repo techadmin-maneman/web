@@ -171,8 +171,6 @@ const OFF_THE_SCALE = [
   "--skeleton-label",
   "--skeleton-card",
   "--tech-reach-ops",
-  "--tech-row",
-  "--tech-time",
   "--tech-time-today",
   "--tech-column-figure",
   "--tech-column-status",

@@ -321,7 +321,7 @@ for (const height of [844, 664, 568]) {
       // Seen on the plan, so the version is known to be waiting as the camera opens again.
       await page.getByRole("button", { name: techCopy.capture.close }).click();
       await expect(ready).toBeVisible();
-      await page.goBack();
+      await page.getByRole("button", { name: techCopy.visit.plan.continue }).click();
       await expect(shutter).toBeEnabled();
       await expect(ready).toHaveCount(0);
       await shutter.click();

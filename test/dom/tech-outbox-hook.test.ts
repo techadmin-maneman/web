@@ -165,7 +165,7 @@ describe("the phone’s store answering again after it had stopped", () => {
       throw new DOMException("the store is gone", "UnknownError");
     });
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
     });
     await queue("start", "a", null);
     await act(() => expect(replay()).rejects.toThrow("gone"));
@@ -211,7 +211,7 @@ describe("the phone’s store answering again after it had stopped", () => {
         throw new DOMException("the store is gone", "UnknownError");
       });
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
     });
     await act(() => expect(replay()).rejects.toThrow("gone"));
     await turnsAfter(0);
@@ -249,7 +249,7 @@ describe("the phone’s store answering again after it had stopped", () => {
     refusing("put");
     refusing("delete");
     const hook = renderHook(() => {
-      useReplayTriggers(true, () => Promise.resolve());
+      useReplayTriggers({ online: true, noNetwork: false, check: () => Promise.resolve() });
       return useOutboxSubscription();
     });
     await act(() => expect(replay()).rejects.toThrow("gone"));
@@ -264,6 +264,34 @@ describe("the phone’s store answering again after it had stopped", () => {
     await readsDone();
     expect(isStoreSilent()).toBe(false);
     expect(hook.current()).toMatchObject({ lost: false, events: [] });
+    hook.unmount();
+  });
+});
+
+describe("a network the phone found without saying so", () => {
+  const asks = (check: () => Promise<void>) =>
+    renderHook(
+      (props: { online: boolean; noNetwork: boolean }) => {
+        useReplayTriggers({ ...props, check });
+      },
+      { online: false, noNetwork: true },
+    );
+
+  it("is asked of the API once, though no event came", () => {
+    const check = vi.fn(() => Promise.resolve());
+    const hook = asks(check);
+    expect(check).not.toHaveBeenCalled();
+    hook.rerender({ online: false, noNetwork: false });
+    hook.rerender({ online: false, noNetwork: false });
+    expect(check).toHaveBeenCalledTimes(1);
+    hook.unmount();
+  });
+
+  it("is asked once where the event came too", () => {
+    const check = vi.fn(() => Promise.resolve());
+    const hook = asks(check);
+    hook.rerender({ online: true, noNetwork: false });
+    expect(check).toHaveBeenCalledTimes(1);
     hook.unmount();
   });
 });

@@ -19,6 +19,7 @@ import { areas } from "../../apps/ops/src/content/areas.ts";
 import { AlertsScreen } from "../../apps/tech/src/alerts/AlertsScreen.tsx";
 import { signIn } from "../../apps/tech/src/content.ts";
 import { SignIn } from "../../apps/tech/src/login/SignIn.tsx";
+import { SessionContext, type Session } from "../../apps/tech/src/session.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
@@ -182,7 +183,9 @@ it("leaves Help open as a code asked for before it is sent", async () => {
 });
 
 it("keeps a technician at the number they went back to change as a code comes for the one before", async () => {
-  await show(createElement(SignIn, { why: "signed_out" as never, onSignedIn: () => Promise.resolve() }));
+  await show(
+    createElement(SignIn, { why: "signed_out" as never, noNetwork: false, onSignedIn: () => Promise.resolve() }),
+  );
   type(page.querySelector("input"), "9800000001");
   await press(page.querySelector<HTMLElement>("button[type=submit]"));
   await answer("auth/otp", sent(TECH_CODE));
@@ -196,7 +199,8 @@ it("keeps a technician at the number they went back to change as a code comes fo
 it("keeps both switches of two turned at once, answered in either order", async () => {
   const settings = { time_to_leave: true, day_ahead: true, job_changes: true, running_over: true };
   const inbox = { alerts: [], settings, leave_notice_min: 30, day_ahead_hour: 19, push_key: null };
-  await show(createElement(AlertsScreen, { back: "/" }));
+  const session = { noNetwork: false } as Session;
+  await show(createElement(SessionContext, { value: session }, createElement(AlertsScreen)));
   await answer("alerts", Response.json(inbox));
   await press(switchOf("alert-kind-day_ahead"));
   await press(switchOf("alert-kind-running_over"));

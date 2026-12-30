@@ -2,7 +2,7 @@
 // (apps/ops/src/technicians/TechnicianLeave.tsx) while the answer is on its way: two taps ask once, the days sent are the
 // ones the box said as it was pressed, and a refusal keeps the days that stand there. Every name and day is made up.
 
-import { act, createElement } from "react";
+import { act, cloneElement, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TechnicianSummary } from "../../apps/ops/src/api.ts";
@@ -20,6 +20,9 @@ interface Sent {
   readonly answer: (how: unknown) => void;
 }
 const sent = vi.hoisted(() => [] as Sent[]);
+/** What the technician's list answers, each time it is read; the last one stands. */
+const lists = vi.hoisted(() => [] as unknown[]);
+const readList = () => Promise.resolve(lists.length > 1 ? lists.shift() : lists[0]);
 const held = (body: unknown) =>
   new Promise((answer) => {
     sent.push({ body: body as Sent["body"], answer });
@@ -34,7 +37,7 @@ vi.mock("../../apps/ops/src/technicians/technicians-api.ts", () => ({
 vi.mock("../../apps/tech/src/api.ts", async (original) => ({
   ...(await original<object>()),
   api: {
-    leave: () => Promise.resolve({ ok: true, body: { requests: [], balances: null } }),
+    leave: () => readList(),
     askLeave: (body: unknown) => held(body),
   },
 }));
@@ -43,8 +46,30 @@ const { Leave } = await import("../../apps/ops/src/technicians/TechnicianLeave.t
 const { LeaveScreen } = await import("../../apps/tech/src/me/LeaveScreen.tsx");
 
 const TECHNICIAN = { id: "t-1", name: "Imran Qureshi" } as TechnicianSummary;
-const SESSION = { offline: false } as Session;
+const SESSION = { offline: false, noNetwork: false } as Session;
 const REFUSED = { ok: false, code: "internal_error", status: 500, requestId: null };
+
+const UNANSWERED = { ...REFUSED, code: "unconfirmed", status: 0 };
+/** Each way nothing says what became of an ask: no answer, a fault after the write, and Cloudflare giving up on one. */
+const UNSAID = [UNANSWERED, REFUSED, { ...REFUSED, code: "unknown", status: 524 }];
+
+/** The list with these asks on it, each for the days the page chooses, of its first kind and with no reason. */
+const listOf = (...asks: readonly object[]) => ({
+  ok: true,
+  body: {
+    requests: asks.map((ask) => ({ ...ASK, ...ask })),
+    balances: null,
+  },
+});
+const ASK = {
+  id: "ask-1",
+  from: "2027-10-12",
+  to: "2027-10-14",
+  note: null,
+  state: "asked",
+  requested_at: "2027-10-01T06:00:01.000Z",
+  leave_type: "casual",
+};
 
 let page: HTMLDivElement;
 let root: Root;
@@ -61,13 +86,14 @@ const answer = (at: number, how: unknown) =>
   });
 
 /** Each surface: its form drawn, and the button that sends it. */
+const TECH_APP = {
+  where: "the technician app",
+  draw: createElement(SessionContext, { value: SESSION }, createElement(LeaveScreen)),
+  opens: null,
+  sends: techCopy.ask,
+};
 const SURFACES = [
-  {
-    where: "the technician app",
-    draw: createElement(SessionContext, { value: SESSION }, createElement(LeaveScreen)),
-    opens: null,
-    sends: techCopy.ask,
-  },
+  TECH_APP,
   {
     where: "the console",
     draw: createElement(Leave, { technician: TECHNICIAN }),
@@ -86,6 +112,7 @@ beforeEach(() => {
     contractChecked("ops", () => Promise.reject(new TypeError("offline"))),
   );
   sent.length = 0;
+  lists.splice(0, lists.length, listOf());
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -175,4 +202,90 @@ it("sends part of a day just past as that day, and one soon to come as next year
     });
     expect(sent.map(({ body }) => body.from)).toEqual([day]);
   }
+});
+
+it.each([
+  { list: "holds it", lists: [listOf(), listOf({})], arrived: true },
+  { list: "holds nothing", lists: [listOf()], arrived: false },
+  { list: "held one like it before the press, still with ops", lists: [listOf({})], arrived: true },
+  {
+    list: "holds it, declined since",
+    lists: [listOf(), listOf({ state: "declined" })],
+    arrived: true,
+  },
+  {
+    list: "holds one like it declined before the press",
+    lists: [listOf({ state: "declined", requested_at: "2027-10-01T05:59:00.000Z" })],
+    arrived: false,
+  },
+  {
+    list: "holds one like it approved just before",
+    lists: [listOf({ state: "approved", requested_at: "2027-10-01T05:51:00.000Z" })],
+    arrived: true,
+  },
+  {
+    list: "holds one like it approved long before",
+    lists: [listOf({ state: "approved", requested_at: "2027-10-01T05:49:00.000Z" })],
+    arrived: false,
+  },
+  { list: "holds one for other days", lists: [listOf(), listOf({ to: "2027-10-15" })], arrived: false },
+  { list: "holds one of another kind", lists: [listOf(), listOf({ leave_type: "sick" })], arrived: false },
+  { list: "holds one with another reason", lists: [listOf(), listOf({ note: "A wedding" })], arrived: false },
+  { list: "cannot be read either", lists: [listOf(), UNANSWERED], arrived: false },
+  { list: "was not known, and holds it", lists: [UNANSWERED, listOf({})], arrived: true },
+])("says an unanswered ask was sent only where the list has it: it $list", async ({ lists: read, arrived }) => {
+  for (const unsaid of UNSAID) {
+    sent.length = 0;
+    lists.splice(0, lists.length, ...read);
+    await drawn({ ...TECH_APP, draw: cloneElement(TECH_APP.draw, { key: String(unsaid.status) }) });
+    await act(async () => {
+      button(techCopy.ask)?.click();
+      await answered();
+    });
+    await answer(0, unsaid);
+    await act(answered);
+    expect(page.textContent.includes(techCopy.notDone), String(unsaid.status)).toBe(!arrived);
+  }
+});
+
+// Ops declining an ask is their answer to it, so the same days asked for again are a new ask, which must reach them.
+it("sends the same days again once ops have declined them, and says it went only once it has", async () => {
+  const declined = { state: "declined", requested_at: "2027-10-01T05:59:00.000Z" };
+  const press = async () => {
+    await act(async () => {
+      button(techCopy.ask)?.click();
+      await answered();
+    });
+  };
+  await drawn(TECH_APP);
+  await press();
+  await answer(0, listOf({ requested_at: "2027-10-01T05:59:00.000Z" }));
+  expect(page.textContent).toContain(techCopy.states.asked);
+
+  // Opened again, with ops' answer on it.
+  lists.splice(0, lists.length, listOf(declined));
+  await drawn({ ...TECH_APP, draw: cloneElement(TECH_APP.draw, { key: "declined" }) });
+  expect(page.textContent).toContain(techCopy.states.declined);
+  await press();
+  await answer(1, UNANSWERED);
+  await act(answered);
+  expect(page.textContent).toContain(techCopy.notDone);
+
+  await press();
+  await answer(2, listOf({ id: "ask-2" }, declined));
+  expect(page.textContent).not.toContain(techCopy.notDone);
+  expect(page.textContent).toContain(techCopy.states.asked);
+  expect(sent.map(({ body }) => [body.from, body.to])).toEqual(Array(3).fill(["2027-10-12", "2027-10-14"]));
+});
+
+it("asks the list nothing where the API said the days are wrong", async () => {
+  await drawn(TECH_APP);
+  lists.splice(0, lists.length, listOf({}));
+  await act(async () => {
+    button(techCopy.ask)?.click();
+    await answered();
+  });
+  await answer(0, { ...REFUSED, code: "invalid_request", status: 400 });
+  await act(answered);
+  expect(page.textContent).toContain(techCopy.badDates);
 });

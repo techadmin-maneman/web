@@ -55,8 +55,8 @@ async function pressedWith(waiting: Waiting): Promise<string | null> {
   act(() => {
     root.render(createElement(SessionContext, { value: session }, screen));
   });
-  const button = page.querySelector<HTMLButtonElement>(`button[aria-label="${me.signOut}"]`);
-  if (button === null) throw new Error("No Sign out");
+  const button = [...page.querySelectorAll("button")].find((each) => each.textContent === me.signOut);
+  if (button === undefined) throw new Error("No Sign out");
   await act(async () => {
     button.click();
     await answered();

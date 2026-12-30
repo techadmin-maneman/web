@@ -29,7 +29,7 @@ export function PreviewScreen({ date, id }: { readonly date: string; readonly id
     return (
       <CardFrame title={schedule.title} sub={day} back={back}>
         {loaded.state === "loading" ? (
-          <Loading onPaper />
+          <Loading />
         ) : (
           <Failed message={schedule.failed} retry={schedule.retry} onRetry={retry} requestId={loaded.requestId} />
         )}

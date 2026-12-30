@@ -10,10 +10,13 @@
 // set with where it stands, keeping every action it had (docs/decisions/0246-closed-and-sent-back.md, decision 9).
 
 import { Button } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
+import { Notice } from "@maneman/ui/Notice";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import { CardFrame } from "../frame/CardFrame.tsx";
+import frame from "../frame/frame.module.css";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { broken, queue as copy, reference, whatStopped } from "../content.ts";
 import { jobLabel } from "../lib/kind.ts";
@@ -54,15 +57,13 @@ function Stopped(props: {
   const { jobId, stopped } = props;
   const toCorrect = correctable(stopped);
   return (
-    <div className={styles.stopped} role="alert">
-      <p className={typeLook("body", styles.stoppedLine)}>{whatStopped(stopped, apiDate(), props.startsAt)}</p>
-      {stopped.requestId !== null && (
-        <ErrorRef requestId={stopped.requestId} words={reference} className={styles.reference} />
-      )}
+    <Notice tone="bad">
+      <p role="alert">{whatStopped(stopped, apiDate(), props.startsAt)}</p>
+      {stopped.requestId !== null && <ErrorRef requestId={stopped.requestId} words={reference} />}
       {!props.lost && (
         <div className={styles.buttons}>
           {stopped.note === STUCK && (
-            <Button variant="primary" size="small" className={styles.button} onClick={() => void sendAgain(jobId)}>
+            <Button variant="primary" size="small" onClick={() => void sendAgain(jobId)}>
               {copy.retry}
             </Button>
           )}
@@ -70,7 +71,6 @@ function Stopped(props: {
             <Button
               variant="secondary"
               size="small"
-              className={styles.button}
               onClick={() => {
                 go(stepPath(jobId, toCorrect));
               }}
@@ -78,12 +78,12 @@ function Stopped(props: {
               {PHOTO_STEPS.has(toCorrect) ? copy.retake : copy.correct}
             </Button>
           )}
-          <Button variant="secondary" size="small" className={styles.button} onClick={props.onForget}>
+          <Button variant="secondary" size="small" onClick={props.onForget}>
             {copy.forget.open}
           </Button>
         </div>
       )}
-    </div>
+    </Notice>
   );
 }
 
@@ -113,7 +113,7 @@ function SetRow(props: { name: string; set: PhotoSet; state: State }) {
   const { set, state } = props;
   const title = copy.setOf(props.name, copy.phasesAfter[set.phase]);
   return (
-    <div className={styles.row}>
+    <div>
       <RowTop title={title} state={state} />
       <p className={typeLook("secondary", styles.count)}>
         {set.queued ? copy.photos(IN_A_SET) : copy.taken(set.held, IN_A_SET)}
@@ -149,46 +149,49 @@ function WaitingJob(props: {
   const stopped = line?.stopped ?? null;
   const state = stateOf(stopped !== null, props.offline, props.lost);
   return (
-    <li className={styles.job}>
-      {props.sets.map((set) => (
-        <SetRow key={set.phase} name={props.name} set={set} state={state} />
-      ))}
-      {/* The writes beside the sets, which the prototype does not draw, in a row of the job's own. */}
-      {(actions > 0 || props.sets.length === 0) && (
-        <div className={styles.row}>
-          <RowTop title={props.name} state={state} />
-          {actions > 0 && <p className={typeLook("secondary", styles.count)}>{copy.events(actions)}</p>}
-        </div>
-      )}
-      {/* How long it has been on the phone, which is how much an eviction would take. */}
-      {props.since !== null && (
-        <p className={typeLook("secondary", styles.count)}>{copy.since(clock(new Date(props.since).toISOString()))}</p>
-      )}
-      {stopped !== null && (
-        <Stopped
-          jobId={props.id}
-          stopped={stopped}
-          startsAt={props.startsAt}
-          lost={props.lost}
-          onForget={props.onForget}
-        />
-      )}
-      {state === "uploading" && (
-        <Button
-          variant="secondary"
-          size="small"
-          className={styles.button}
-          busy={trying}
-          onClick={() =>
-            void once(async () => {
-              await replay();
-            })
-          }
-        >
-          {copy.retry}
-        </Button>
-      )}
-    </li>
+    <Card as="li">
+      <div className={styles.job}>
+        {props.sets.map((set) => (
+          <SetRow key={set.phase} name={props.name} set={set} state={state} />
+        ))}
+        {/* The writes beside the sets, which the prototype does not draw, in a row of the job's own. */}
+        {(actions > 0 || props.sets.length === 0) && (
+          <div>
+            <RowTop title={props.name} state={state} />
+            {actions > 0 && <p className={typeLook("secondary", styles.count)}>{copy.events(actions)}</p>}
+          </div>
+        )}
+        {/* How long it has been on the phone, which is how much an eviction would take. */}
+        {props.since !== null && (
+          <p className={typeLook("secondary", styles.count)}>
+            {copy.since(clock(new Date(props.since).toISOString()))}
+          </p>
+        )}
+        {stopped !== null && (
+          <Stopped
+            jobId={props.id}
+            stopped={stopped}
+            startsAt={props.startsAt}
+            lost={props.lost}
+            onForget={props.onForget}
+          />
+        )}
+        {state === "uploading" && (
+          <Button
+            variant="secondary"
+            size="small"
+            busy={trying}
+            onClick={() =>
+              void once(async () => {
+                await replay();
+              })
+            }
+          >
+            {copy.retry}
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -245,13 +248,13 @@ export function WaitingScreen() {
     waiting.events.filter((event) => event.job_id === id && event.state === "waiting" && !isSetWrite(event)).length;
 
   return (
-    <CardFrame title={copy.title} sub={jobs.length > 0 ? copy.jobsWaiting(jobs.length) : undefined}>
+    <CardFrame title={copy.title} sub={jobs.length > 0 ? copy.jobsWaiting(jobs.length) : undefined} ground="page">
       {jobs.length === 0 ? (
         <AllSent lost={waiting.lost} />
       ) : (
         <>
-          {/* Unsent work at risk is Today's card alone, as the prototype has it. */}
-          <ul className={styles.list}>
+          {/* Unsent work at risk is Today's card alone. */}
+          <ul className={classes(frame.cards, styles.list)}>
             {jobs.map((id) => (
               <WaitingJob
                 key={id}

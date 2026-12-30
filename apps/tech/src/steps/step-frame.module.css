@@ -1,13 +1,7 @@
-/* A step of the visit in the new look (./StepFrame.tsx): the head, the step bar under it, the body that scrolls and the
-   action bar at the foot; the step slides in on the house curve, unless motion is reduced. */
+/* A step of the visit in the new look (./StepFrame.tsx): the step bar under the frame's
+   head (../frame/frame.module.css), and the body; the step slides in on the house curve, unless motion is reduced. */
 
 .screen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--ui-ground);
-  color: var(--ui-text);
   animation: var(--duration-quick) var(--ease-house) backwards step-in;
 }
 
@@ -24,56 +18,11 @@
   }
 }
 
-.head {
-  display: flex;
-  flex-shrink: 0;
-  gap: var(--sp-4);
-  align-items: center;
-  min-height: var(--sp-64);
-  padding: var(--sp-8) var(--screen-gutter);
-  border-bottom: var(--hairline) solid var(--ui-line);
-}
-
-.back {
-  --icon-button-size: var(--tech-min);
-
-  margin-left: calc(-1 * var(--sp-12));
-  color: var(--ui-text);
-}
-
-/* The shield at the header's far end, opening Safety: a gloved thumb's target, as the way back is. */
-.safety {
-  --icon-button-size: var(--tech-min);
-
-  margin-right: calc(-1 * var(--sp-12));
-  color: var(--ui-text);
-}
-
-.who {
-  flex: 1;
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-}
-
-.title:focus {
-  --focus-ring: var(--no-ring);
-
-  outline: none;
-}
-
-.sub {
-  margin: 0;
-  color: var(--ui-text-soft);
-}
-
 /* The visit's steps, and the way to the plan: the whole row is the link. */
 .bar {
   display: block;
   flex-shrink: 0;
-  min-height: var(--tech-min);
+  min-height: var(--touch);
   padding: var(--sp-12) var(--screen-gutter);
   border-bottom: var(--hairline) solid var(--ui-line);
   color: var(--ui-text-soft);
@@ -102,11 +51,7 @@
 
 .body {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
-  padding-bottom: var(--sp-24);
 }
 
 /* As tall as its words on a page longer than the window, not pressed down to its least height. */

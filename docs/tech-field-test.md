@@ -49,7 +49,7 @@ Ops do these once. Tick each before the phone leaves the office.
 
 1. Open `https://tech-staging.maneman.in` — in Chrome on an Android phone, in **Safari** on an iPhone. It has to be Safari: only Safari can put a web app on an iPhone's home screen, and Part 0a needs that.
 2. You should see **Sign in**, with +91 and an empty number.
-3. Type the ten digits of the technician's own mobile number. Tap **Get code**.
+3. Type the ten digits of the technician's own mobile number. Tap **Send code on WhatsApp**.
 4. You should see **Code sent to** and the number, under **Sign in**.
 5. The code arrives on WhatsApp. **How long did it take?** \_\_\_\_\_\_\_\_ seconds
 6. Type the six digits. Tap **Sign in**.
@@ -80,7 +80,7 @@ The price is one extra sign-in: the home-screen app is a separate app with its o
 4. Open the new **Mane Man** icon from the home screen.
 5. It should open with **no Safari address bar and no browser buttons at all** — just the app.
 6. It should show **Sign in**.
-7. Sign in again: the ten digits, **Get code**, the six digits, **Sign in**.
+7. Sign in again: the ten digits, **Send code on WhatsApp**, the six digits, **Sign in**.
 8. From now on, **use this icon and not Safari** for the whole day.
 
 | Question                                                                                     | Write it here |

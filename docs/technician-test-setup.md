@@ -43,7 +43,7 @@ In the console: Technicians → Add, with their name, mobile number and zone (AD
 2. Cloudflare Access asks who you are. Sign in with your founders' login. You only do this once on this phone.
 3. You should now see **Sign in**, with **+91** and an empty number box.
 4. Type the **ten digits of your own mobile number**. Do not type +91; it is already there.
-5. Tap **Get code**.
+5. Tap **Send code on WhatsApp**.
 6. You should see **Code sent to** and the number, under **Sign in**.
 7. Within a few seconds a WhatsApp message arrives: "**NNNNNN is your Mane Man code. It works for ten minutes. We will never ask you for it.**" It comes from the number staging's WhatsApp instance sends on, so it will show as an unknown number rather than as Mane Man. **Note how long it took** — the field test asks for that number.
 8. Type the six digits, and tap **Sign in**.

@@ -10,19 +10,19 @@ import { Field } from "@maneman/ui/field-frame";
 import { MobileInput } from "@maneman/ui/MobileInput";
 import { CodeField } from "@maneman/ui/CodeField";
 import { ONE_TIME_CODE } from "@rules/policy/one-time-code.ts";
-import { ActionBar, HELPER } from "@maneman/ui/ActionBar";
-import { Button } from "@maneman/ui/Button";
-import { TextLink } from "@maneman/ui/TextLink";
+import { ActionBar } from "@maneman/ui/ActionBar";
+import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Mark } from "@maneman/ui/Mark";
+import { useMissing } from "@maneman/ui/useMissing";
 import { appSiteKey, useTurnstile } from "@maneman/ui/useTurnstile";
 import { LanguageToggle } from "../lang/index.ts";
 import { fieldDigits, formatMobileField, mobileDigits } from "@maneman/web-kit/mobile";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { apiNow } from "@maneman/web-kit/clock";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import { api, type Challenge } from "../api.ts";
-import { session, signIn as copy } from "../content/first.ts";
+import { ops, session, signIn as copy } from "../content/first.ts";
 import type { Out } from "../session.ts";
 import { deviceId, enrolled } from "../store/device.ts";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -35,23 +35,6 @@ function noteFor(why: Out): string | null {
   if (why === "switched-off") return session.switchedOff;
   if (why === "work-kept") return session.workKept;
   return null;
-}
-
-/**
- * The lines beneath the field: why the screen is showing, only before a code is asked for and only in the app that
- * caused it, and the error or the hint for a number that is not one.
- */
-function linesFor(at: {
-  why: Out;
-  asked: boolean;
-  error: Refusal | null;
-  left: boolean;
-  mobile: string;
-  digits: string | null;
-}): { note: string | null; shown: string | null } {
-  const hint = at.left && !at.asked && at.mobile !== "" && at.digits === null ? copy.mobileError : null;
-  const quiet = !at.asked && at.error === null && hint === null;
-  return { note: quiet ? noteFor(at.why) : null, shown: at.error?.say() ?? hint };
 }
 
 /** The API's error code in the app's words, or the line that fits when the code is one we do not know. */
@@ -90,30 +73,26 @@ function verdictOf(answer: Awaited<ReturnType<typeof api.verify>> | null): Verdi
 /** Once a code is out, the ways on: a number typed wrong, or a code that never came, once WhatsApp has had time. */
 function Again(props: { resendIn: number; resend: Pressed; onChangeNumber: () => void }) {
   return (
-    <div className={styles.again}>
-      <Button variant="secondary" size="small" inRow onClick={props.onChangeNumber}>
+    <div className={styles.row}>
+      <Button variant="secondary" size="small" onClick={props.onChangeNumber}>
         {copy.changeNumber}
       </Button>
-      {props.resendIn > 0 ? (
-        <p className={typeLook("secondary", styles.countdown)}>{copy.resendIn(props.resendIn)}</p>
-      ) : (
-        <Button variant="secondary" size="small" inRow {...props.resend}>
-          {copy.resend}
-        </Button>
-      )}
+      <Button variant="secondary" size="small" {...props.resend}>
+        {props.resendIn > 0 ? copy.resendIn(props.resendIn) : copy.resend}
+      </Button>
     </div>
   );
 }
 
-/** For a number we do not know: the way to ops, one tap in the line beneath the field. */
+/** For a number we do not know: the way to ops, beside the question. */
 function NewNumber() {
   return (
-    <p className={typeLook("secondary", styles.note)}>
-      {copy.notRegistered}{" "}
-      <TextLink inline href={`tel:+${OPS_NUMBER}`}>
-        {copy.callOps}
-      </TextLink>
-    </p>
+    <div className={styles.row}>
+      <p className={typeLook("secondary", styles.asks)}>{copy.notRegistered}</p>
+      <ButtonLink variant="secondary" size="small" href={`tel:+${OPS_NUMBER}`}>
+        {ops.call}
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -121,11 +100,16 @@ function NewNumber() {
 function NumberField(props: {
   number: Ref<HTMLInputElement>;
   mobile: string;
+  /** What is wrong with the number itself, which marks its box. */
+  wrong: string | null;
   onMobile: (typed: string) => void;
-  onLeft: () => void;
 }) {
   return (
-    <Field label={copy.mobileLabel} look={{ label: typeLook("secondary", classes(strong, styles.label)) }}>
+    <Field
+      label={copy.mobileLabel}
+      error={props.wrong}
+      look={{ label: typeLook("secondary", classes(strong, styles.label)) }}
+    >
       {(control) => (
         <MobileInput
           {...control}
@@ -135,7 +119,6 @@ function NumberField(props: {
           onChange={(event) => {
             props.onMobile(fieldDigits(event.target.value));
           }}
-          onBlur={props.onLeft}
           placeholder={copy.mobilePlaceholder}
         />
       )}
@@ -143,7 +126,7 @@ function NumberField(props: {
   );
 }
 
-/** Beneath the number: why the screen is showing, or what is wrong. */
+/** Beneath the number: why the screen is showing, or what the last try came to. */
 function NumberLines({ note, shown }: { note: string | null; shown: string | null }) {
   return (
     <>
@@ -163,24 +146,21 @@ function CodeStep(props: {
   code: string;
   /** What went wrong last, with the code or with asking for another; only a wrong code marks the boxes. */
   error: Refusal | null;
+  /** Pressed with fewer than its six digits. */
+  isShort: boolean;
   checking: boolean;
   onCode: (code: string) => void;
   onComplete: (code: string) => void;
 }) {
   return (
-    <Field
-      className={styles.codeBlock}
-      label={copy.codeLabel}
-      look={{ label: styles.label }}
-      error={props.error?.say() ?? null}
-    >
+    <Field label={copy.codeLabel} look={{ label: styles.label }} error={props.error?.say() ?? null}>
       {(control) => (
         <CodeField
           id={control.id}
           ref={props.boxes}
           value={props.code}
           label={copy.codeLabel}
-          invalid={props.error?.ofCode === true}
+          invalid={props.isShort || props.error?.ofCode === true}
           describedBy={control["aria-describedby"]}
           checking={props.checking}
           onChange={props.onCode}
@@ -201,30 +181,42 @@ function Top() {
   );
 }
 
-/** The one action at the foot, and while it waits, the line that says what it waits for. */
+/** The screen's name, and once a code is out, the number it went to. */
+function Title({ sentTo }: { sentTo: string | null }) {
+  return (
+    <>
+      <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
+      {sentTo !== null && (
+        <p className={typeLook("body", styles.sent)}>{copy.codeSent(`${copy.prefix} ${formatMobileField(sentTo)}`)}</p>
+      )}
+    </>
+  );
+}
+
+/** The one action at the foot: greyed only where there is no network to send on. */
 function Foot(props: {
   asked: boolean;
-  ready: boolean;
+  noNetwork: boolean;
   /** Something of the screen's is on its way: another code asked for, or the number or the code typed. */
   working: boolean;
   resend: Pressed;
 }) {
-  const waiting = props.asked ? copy.codeHelper : copy.numberHelper;
   const sending = props.working && !props.resend.busy;
   return (
-    <ActionBar className={styles.foot} helper={!props.ready && !props.working && waiting}>
-      <Button
-        variant="primary"
-        size="action"
-        type="submit"
-        disabled={!props.ready && !sending}
-        busy={sending}
-        settling={props.resend.busy && props.ready}
-        aria-describedby={HELPER}
-      >
-        {props.asked ? copy.submit : copy.sendCode}
-      </Button>
-    </ActionBar>
+    <div className={styles.foot} data-ground="card">
+      <ActionBar>
+        <Button
+          variant="primary"
+          size="action"
+          type="submit"
+          disabled={props.noNetwork && !sending}
+          busy={sending}
+          settling={props.resend.busy}
+        >
+          {props.asked ? copy.submit : copy.sendCode}
+        </Button>
+      </ActionBar>
+    </div>
   );
 }
 
@@ -233,8 +225,6 @@ async function askForCode(
   digits: string,
   turnstile: ReturnType<typeof useTurnstile>,
 ): Promise<{ readonly ok: true; readonly challenge: Challenge } | { readonly ok: false; readonly error: Refusal }> {
-  // Offline, Turnstile cannot load, so the phone says why before waiting on it.
-  if (!navigator.onLine) return { ok: false, error: refusedWith("offline") };
   const token = await turnstile.token();
   if (token === null) return { ok: false, error: refusedWith("turnstile_failed") };
   try {
@@ -256,17 +246,61 @@ function useAsk() {
   const returns = useRef(0);
   const ask = async (digits: string | null) => {
     if (digits === null) return { ok: false, error: refusal(() => copy.mobileError) } as const;
-    const before = returns.current;
+    const still = stillHere();
     const asked = await askForCode(digits, turnstile);
-    return returns.current === before ? asked : null;
+    return still() ? asked : null;
   };
   const leave = () => {
     returns.current += 1;
   };
-  return { ask, leave, box: turnstile.box };
+  /** Whether they are where they were when this was called, and have not gone back to the number since. */
+  const stillHere = () => {
+    const before = returns.current;
+    return () => returns.current === before;
+  };
+  return { ask, leave, stillHere, box: turnstile.box };
 }
 
-export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promise<void> }) {
+/** The code's boxes, which the keyboard opens on once a code is out: a gloved technician need not tap into them. */
+function useCodeBoxes(challenge: Challenge | null) {
+  const boxes = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (challenge !== null) boxes.current?.focus();
+  }, [challenge]);
+  return boxes;
+}
+
+/** What a press still needs: a whole number, or the code's six digits. A box typed in since is marked no more. */
+function useNeeds(asked: boolean, digits: string | null, code: string) {
+  const [typed, setTyped] = useState(false);
+  const isShort = code.length < ONE_TIME_CODE.digits;
+  const needs = useMissing({
+    number: !asked && digits === null ? copy.mobileError : null,
+    // No words: the boxes say it.
+    code: asked && isShort ? "" : null,
+  });
+  return {
+    at: (box: "number" | "code") => (typed ? null : needs.at(box)),
+    press: (act: () => unknown) => (event: SyntheticEvent) => {
+      setTyped(false);
+      needs.press(act)(event);
+    },
+    onTyped: () => {
+      setTyped(true);
+    },
+  };
+}
+
+export function SignIn({
+  why,
+  noNetwork,
+  onSignedIn,
+}: {
+  why: Out;
+  /** The phone says it has no network: nothing can be sent, and what is typed stays. */
+  noNetwork: boolean;
+  onSignedIn: () => Promise<void>;
+}) {
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<Refusal | null>(null);
@@ -275,18 +309,12 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
   // The code sent, and when a new one may be asked for: time enough after the last for WhatsApp to deliver it.
   const otp = useOtpChallenge<Challenge>(apiNow);
   const { challenge, resendIn, busy: working, once } = otp;
-  // Left with digits that are not a mobile number: the hint says why Send stays off.
-  const [left, setLeft] = useState(false);
   const number = useRef<HTMLInputElement | null>(null);
-  const codeBoxes = useRef<HTMLInputElement | null>(null);
-  const { ask, leave, box } = useAsk();
-
-  // Once a code is out, the keyboard opens on its boxes: a gloved technician need not tap into them.
-  useEffect(() => {
-    if (challenge !== null) codeBoxes.current?.focus();
-  }, [challenge]);
+  const codeBoxes = useCodeBoxes(challenge);
+  const { ask, leave, stillHere, box } = useAsk();
 
   const digits = mobileDigits(mobile);
+  const needs = useNeeds(challenge !== null, digits, code);
 
   async function sendOnce(): Promise<void> {
     const asked = await ask(digits);
@@ -299,7 +327,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
     setError(null);
   }
   const send = () => once(sendOnce);
-  const resend = usePressed(working)("resend", send);
+  const resend = usePressed(working)("resend", send, noNetwork || resendIn > 0);
 
   /** Back to the number, as it was before any code was asked for. */
   function startAgain(): void {
@@ -310,6 +338,7 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
 
   async function verifyOnce(typed: string): Promise<void> {
     if (challenge === null) return;
+    const still = stillHere();
     // A phone store that will not give the device ID is a failure to try again, never a button left busy.
     const answer = await deviceId()
       .then((device) => api.verify(challenge.challenge_id, typed, device))
@@ -327,62 +356,51 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
       setError(refusal(() => copy.errors.unknown));
       return;
     }
+    // Back at the number since, where a refusal of that code says nothing.
+    if (!still()) return;
     if (verdict.again) startAgain();
     else if (verdict.wrong) setCode("");
     setError({ ...verdict.error, ofCode: verdict.wrong });
   }
-  const verify = (typed: string = code) => once(() => verifyOnce(typed));
+  /** Sends the number, or the code typed: from the button, or as the sixth digit lands. */
+  function submit(typed = code): void {
+    if (noNetwork || through || working) return;
+    void (challenge === null ? send() : once(() => verifyOnce(typed)));
+  }
 
-  const ready = !through && (challenge === null ? digits !== null : code.length === ONE_TIME_CODE.digits);
-  const { note, shown } = linesFor({ why, asked: challenge !== null, error, left, mobile, digits });
+  const note = challenge === null && error === null && needs.at("number") === null ? noteFor(why) : null;
 
   return (
-    <form
-      className={styles.screen}
-      data-look="light"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (ready && !working) void (challenge === null ? send() : verify());
-      }}
-    >
+    <form className={styles.screen} noValidate onSubmit={needs.press(submit)}>
       <Top />
-      <h1 className={typeLook("page", styles.title)}>{copy.title}</h1>
-      {challenge !== null && (
-        <p className={typeLook("body", styles.sent)}>{copy.codeSent(`${copy.prefix} ${formatMobileField(mobile)}`)}</p>
-      )}
-
+      <Title sentTo={challenge === null ? null : mobile} />
       {challenge === null && (
         <NumberField
           number={number}
           mobile={mobile}
+          wrong={needs.at("number")}
           onMobile={(typed) => {
             setMobile(typed);
             setError(null);
-            setLeft(false);
-          }}
-          onLeft={() => {
-            setLeft(true);
+            needs.onTyped();
           }}
         />
       )}
-
       {challenge !== null && (
         <CodeStep
           boxes={codeBoxes}
           code={code}
           error={error}
+          isShort={needs.at("code") !== null}
           checking={through || (working && !resend.busy)}
           onCode={(typed) => {
             setCode(typed);
             setError(null);
+            needs.onTyped();
           }}
-          onComplete={(typed) => {
-            if (!working && !through) void verify(typed);
-          }}
+          onComplete={submit}
         />
       )}
-
       {challenge !== null && (
         <Again
           resendIn={resendIn}
@@ -397,14 +415,10 @@ export function SignIn({ why, onSignedIn }: { why: Out; onSignedIn: () => Promis
           }}
         />
       )}
-
-      {challenge === null && <NumberLines note={note} shown={shown} />}
-
+      {challenge === null && <NumberLines note={note} shown={error?.say() ?? null} />}
       <div ref={box} className={styles.turnstile} />
-
       {challenge === null && <NewNumber />}
-
-      <Foot asked={challenge !== null} ready={ready} resend={resend} working={working || through} />
+      <Foot asked={challenge !== null} noNetwork={noNetwork} resend={resend} working={working || through} />
     </form>
   );
 }

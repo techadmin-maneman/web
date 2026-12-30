@@ -9,7 +9,7 @@ import { isSetWrite, photoSets } from "../lib/sets.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
 import { useSession } from "../session.ts";
 import { typeLook } from "@maneman/ui/type";
-import styles from "./light.module.css";
+import styles from "./frame.module.css";
 
 /**
  * How much of the phone's work has not reached us: each photo set not sent, and each other write waiting or stopped by

@@ -1,20 +1,14 @@
 /*
- * The technician app's new look (docs/prompts/tech-redesign.md; docs/decisions/0239-technician-light-look.md): a
- * white ground, navy for what to act on and for titles, the shared corners. Its colours are
- * the shared roles (packages/brand/tokens.css): what is set here is only where this app differs.
- *
- * Only the screens already redrawn carry data-look="light"; a screen not yet redrawn keeps the ink it was drawn for,
- * so a technician never meets one screen half in each. When the last old screen goes, the attribute moves to the
- * app's root.
+ * The technician app's look (docs/decisions/0239-technician-light-look.md): white cards on the shared grey page, navy
+ * for what to act on and for titles. Its colours are the shared roles (packages/brand/tokens.css): what is set here is
+ * only where this app differs. The page's root carries data-look="light" (../../index.html).
  */
 
 [data-look="light"] {
-  /* The page is white until its cards stand on the shared grey, so a quiet button on it is tinted, as in a card. */
-  --ui-ground: var(--white);
-  --ui-quiet: var(--ui-tint);
-
-  --screen-gutter: var(--sp-20);
-  --small-text: var(--fs-15);
+  /* Drawn for a gloved hand: the main action and a field 56 px, nothing under 48. */
+  --action-height: var(--btn-lg);
+  --small-height: var(--touch);
+  --field-height: var(--btn-lg);
   --radio-size: var(--sp-24);
   /* A ruled list's choice as the outcome's Result and the language sheet draw them: the prototype's 60 px from rule to
      rule; no rule over the first, its name in the medium weight. */
@@ -24,25 +18,21 @@
 
   /* The tab bar's tabs under the one column, on a screen wider than a phone's. */
   --tab-bar-max: var(--app-column-max);
-  /* A sheet's panel on white. */
-  --sheet-ground: var(--ui-raised);
-  --sheet-text: var(--ui-text);
-  /* Rows run the column's width under hairlines, with no box, their words on the gutter's line; Today's list keeps its
-     rows 16 px in, beside each row's mark. */
+  /* A block still loading, on the grey. */
+  --loading-ground: var(--white);
+  /* Rows run their card's or their column's width under hairlines, with no box of their own. */
   --list-edge: 0;
   --list-corner: 0;
   --row-pad-x: calc(0 * var(--sp-16)); /* a length, for the sums it is in */
   --row-lead-colour: var(--ui-text);
   --row-lead-wrap: normal;
   --row-lead-align: flex-start;
-
-  background: var(--ui-ground);
-  color: var(--ui-text);
 }
 
-/* A sheet over one of its screens is on the same white page. */
+/* A card, a sheet, and a screen still white. */
 [data-look="light"] [data-ground="card"] {
   --ui-ground: var(--white);
+  --loading-ground: var(--ui-shade);
 }
 
 /* The camera's chrome (../camera/): the look's roles on its dark, so the shared parts draw light on it, with the navy
@@ -66,6 +56,7 @@
   --ui-quiet-line: var(--ui-strong);
   --ui-pressed: var(--camera-700);
   --ui-shade: var(--camera-700);
+  --loading-ground: var(--ui-shade);
   /* A second button not usable yet, as Retake before a shot: clear on the dark, edged in its navy, with no fill. */
   --outline-off-ground: transparent;
   --outline-off-edge: var(--navy-700);

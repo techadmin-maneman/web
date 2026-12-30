@@ -12,11 +12,11 @@ import { Said } from "./frame/Said.tsx";
 import { SharePosition } from "./frame/SharePosition.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
 import { me, update } from "./content.ts";
-import { alertsBack, guideBack, notePage } from "./lib/opened-from.ts";
+import { notePage } from "./lib/opened-from.ts";
 import { routeOf, type Route } from "./route.ts";
 import { useSession } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
-import { drawnLight, hasTabs, Tabs } from "./frame/Tabs.tsx";
+import { hasTabs, Tabs } from "./frame/Tabs.tsx";
 import { ScreenLoading } from "./frame/States.tsx";
 import { TodayScreen } from "./today/TodayScreen.tsx";
 import styles from "./app.module.css";
@@ -83,7 +83,7 @@ function pageFor(route: Route) {
     case "guides":
       return <GuidesScreen />;
     case "guide":
-      return <GuideScreen type={route.type} back={guideBack()} />;
+      return <GuideScreen type={route.type} back="/guides" />;
     case "guideTask":
       return <GuideTaskScreen type={route.type} task={route.task} />;
     case "leave":
@@ -93,7 +93,7 @@ function pageFor(route: Route) {
     case "me":
       return <MeScreen />;
     case "alerts":
-      return <AlertsScreen back={alertsBack()} />;
+      return <AlertsScreen />;
     case "job":
       return <JobScreen id={route.id} />;
     case "options":
@@ -155,7 +155,7 @@ export function SignedIn({ path }: { readonly path: string }) {
       {/* Keyed by the path, so each screen opens at its top with its own data, and one that failed stays behind. */}
       {tabbed ? (
         <>
-          <div className={styles.tabbed} data-look={drawnLight(route.page) ? "light" : undefined} data-page-end="">
+          <div className={styles.tabbed} data-page-end="">
             <ErrorBoundary key={path}>
               <Suspense fallback={<ScreenLoading />}>{pageFor(route)}</Suspense>
             </ErrorBoundary>

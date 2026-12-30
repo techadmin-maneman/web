@@ -4,6 +4,7 @@
 // visit, its count and the rate a visit, with the total (src/routes/tech/month.ts). Incentives a visit, not pay. Each
 // says when it is loading, and when it would not load, with Try again.
 
+import { Card } from "@maneman/ui/Card";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Button } from "@maneman/ui/Button";
@@ -32,12 +33,12 @@ function Waiting(props: { readonly loaded: Loaded<unknown>; readonly failed: str
   if (props.loaded.state === "loading") return <p className={typeLook("secondary", styles.quiet)}>{me.loading}</p>;
   if (props.loaded.state !== "failed") return null;
   return (
-    <div className={typeLook("secondary", styles.quiet)} role="alert">
-      <p className={styles.failedLine}>{props.failed}</p>
-      <Button variant="secondary" size="small" inRow onClick={props.onRetry}>
+    <div className={typeLook("secondary", styles.failed)} role="alert">
+      <span>{props.failed}</span>
+      {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
+      <Button variant="secondary" size="small" onClick={props.onRetry}>
         {me.retry}
       </Button>
-      {props.loaded.requestId !== null && <ErrorRef requestId={props.loaded.requestId} words={reference} />}
     </div>
   );
 }
@@ -46,8 +47,8 @@ export function Quality() {
   const [loaded, retry] = useLoad(api.quality);
   const copy = me.quality;
   return (
-    <section className={styles.section} aria-labelledby="me-quality">
-      <SectionHead id="me-quality" title={copy.title} end={copy.days} />
+    <Card as="section" labelledBy="me-quality">
+      <SectionHead stands="plain" id="me-quality" title={copy.title} end={copy.days} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && (
         <dl className={styles.lines}>
@@ -66,7 +67,7 @@ export function Quality() {
           />
         </dl>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -78,8 +79,8 @@ export function Incentives() {
   const lines = loaded.state === "loaded" ? loaded.value.lines : [];
   const total = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
   return (
-    <section className={styles.section} aria-labelledby="me-incentives">
-      <SectionHead id="me-incentives" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
+    <Card as="section" labelledBy="me-incentives">
+      <SectionHead stands="plain" id="me-incentives" title={copy.title(month)} end={copy.upTo(plainDate(today))} />
       <Waiting loaded={loaded} failed={copy.failed} onRetry={retry} />
       {loaded.state === "loaded" && lines.length === 0 && (
         <p className={typeLook("secondary", styles.quiet)}>{copy.none}</p>
@@ -108,6 +109,6 @@ export function Incentives() {
           </dl>
         </>
       )}
-    </section>
+    </Card>
   );
 }

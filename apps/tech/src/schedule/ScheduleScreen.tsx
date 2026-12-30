@@ -190,10 +190,10 @@ function daySub(day: Day, jobs: number): string {
   return day.settled ? copy.jobs(jobs) : copy.jobsSoFar(jobs);
 }
 
-/** A day that would not load; with signal, Try again too. */
+/** A day that would not load; with a network, Try again too. */
 function DayFailed({ day, onRetry }: { readonly day: DayAhead; readonly onRetry: () => void }) {
-  const { offline } = useSession();
-  if (offline) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
+  const { noNetwork } = useSession();
+  if (noNetwork) return <p className={typeLook("secondary", styles.daySub)}>{copy.dayFailed}</p>;
   return (
     <div className={typeLook("secondary", styles.daySub)} role="alert">
       <p className={styles.dayFailed}>{copy.dayFailed}</p>
@@ -291,7 +291,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
   const shown = days.find((day) => day.date === date) ?? days[0];
   const jobs = days.reduce((count, day) => count + (day.jobs?.length ?? 0), 0);
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen} data-ground="card">
       <header className={classes(styles.head, styles.weekHead)}>
         <h1 className={typeLook("page", styles.title)} id={stripId} ref={heading} tabIndex={-1}>
           {copy.title}
@@ -299,7 +299,7 @@ export function ScheduleScreen({ date }: { readonly date: string | null }) {
         <SyncLabel />
         <Weeks from={from} today={today} jobs={days.length > 0 ? jobs : null} />
       </header>
-      {loaded.state === "loading" && <Loading onPaper />}
+      {loaded.state === "loading" && <Loading />}
       {loaded.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}

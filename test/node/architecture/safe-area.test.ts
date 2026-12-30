@@ -15,15 +15,11 @@ function ruleFor(file: string, selector: string): string {
 }
 
 const BOTTOMS = [
-  [
-    "apps/tech/src/frame/frame.module.css",
-    ".foot",
-    "Next, Capture and Retake, the close-out's Next job, I have arrived and Start job",
-  ],
+  ["apps/tech/src/steps/close-out.module.css", ".foot", "the close-out's Today and Navigate"],
   [
     "packages/ui/action-bar.module.css",
     ".bar",
-    "an action bar's actions, the sign-in's Get code and Sign in among them",
+    "an action bar's actions, the sign-in's Send code on WhatsApp and Sign in among them",
   ],
   ["packages/ui/sheet.module.css", ".own", "a question's two answers, in a sheet that draws its own head"],
   ["apps/tech/src/app.module.css", ".tabbed", "the last of a tabbed screen, Today's tomorrow and Me's ops"],

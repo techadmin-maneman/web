@@ -24,14 +24,17 @@ import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { OPS_NUMBER } from "@maneman/web-kit/whatsapp";
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
 import { ops, safety as copy } from "../content/first.ts";
+import { useFocusAfter } from "../lib/after-sheet.ts";
 import { buzz } from "../lib/haptics.ts";
 import { checkedIn, closed } from "../lib/progress.ts";
 import {
   type HeldOn,
   askAgain,
   backInFront,
+  closeSafety,
   isUnknown,
   onNewScreen,
+  openSafety,
   putAway,
   raiseSos,
   readSos,
@@ -218,6 +221,7 @@ function SafetySheet({
   const sharing = useSharing(heldOn.jobId);
   const { sos, sending } = useSos();
   useLayoutEffect(sheetDrawn, []);
+  useFocusAfter();
   const withOps = sos.state === "sent" && sos.safe !== "said";
   const mayBeSafe = withOps && !signedOut;
   const at = sos.state === "none" ? "" : sos.at;
@@ -270,32 +274,19 @@ function SafetySheet({
   );
 }
 
-/** The shield in a visit's header, and the sheet it opens. */
-export function Safety({ jobId, className }: { readonly jobId: string; readonly className?: string | undefined }) {
-  const [open, setOpen] = useState(false);
+/** The shield in a visit's header. Its sheet is the app's to draw, below: a page that goes from under it leaves it open. */
+export function Safety({ jobId }: { readonly jobId: string }) {
   useEffect(onNewScreen, []);
   return (
-    <>
-      <IconButton
-        // The way to the SOS answers whatever was pressed there before (packages/ui/standing.ts).
-        data-at-once=""
-        className={className}
-        d={GLYPHS.shield}
-        label={copy.open}
-        onClick={() => {
-          setOpen(true);
-          void readSos();
-        }}
-      />
-      {open && (
-        <SafetySheet
-          heldOn={{ on: "visit", jobId }}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      )}
-    </>
+    <IconButton
+      // The way to the SOS answers whatever was pressed there before (packages/ui/standing.ts).
+      data-at-once=""
+      d={GLYPHS.shield}
+      label={copy.open}
+      onClick={() => {
+        openSafety(jobId);
+      }}
+    />
   );
 }
 
@@ -337,13 +328,13 @@ function useAskAgain(isAsked: boolean): void {
 }
 
 /**
- * An SOS that went with no sheet open, did not go, or is slow to, said over whatever screen or panel is showing, and
+ * The Safety sheet: a visit's, once its shield is pressed; and an SOS that went with no sheet open, did not go, or is slow to, said over whatever screen or panel is showing, and
  * after the app was closed: the same sheet, opened by the app's frame, until the technician closes it. What stands
  * beneath is left as it was. `technician` is who is signed in, null at the sign-in: another's is not said to them.
  */
 export function UnsentSos({ technician }: { readonly technician: string | null }) {
   const account = useSos();
-  const { sos, untold, jobId, by, sheets } = account;
+  const { sos, untold, jobId, by, shield, sheets } = account;
   const slow = useSlow(account);
   useAskAgain(technician !== null && isUnknown(account));
   const [open, setOpen] = useState(false);
@@ -366,18 +357,19 @@ export function UnsentSos({ technician }: { readonly technician: string | null }
     };
   }, [technician]);
   const theirs = technician === null || by === technician;
-  if (!open && (sos.state === "failed" || untold || slow) && theirs && sheets === 0) setOpen(true);
+  if (!open && (sos.state === "failed" || untold || slow) && theirs && sheets === 0 && shield === null) {
+    setOpen(true);
+  }
+  if (shield !== null) return <SafetySheet key="visit" heldOn={{ on: "visit", jobId: shield }} onClose={closeSafety} />;
   if (!open) return null;
   return (
-    // Over anything, in the look of the visit's, whose sheet it is.
-    <div data-look="light">
-      <SafetySheet
-        heldOn={{ on: "alarm", jobId }}
-        signedOut={technician === null}
-        onClose={() => {
-          setOpen(false);
-        }}
-      />
-    </div>
+    <SafetySheet
+      key="alarm"
+      heldOn={{ on: "alarm", jobId }}
+      signedOut={technician === null}
+      onClose={() => {
+        setOpen(false);
+      }}
+    />
   );
 }

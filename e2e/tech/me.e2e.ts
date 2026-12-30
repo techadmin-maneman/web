@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeTech } from "./fake-tech.ts";
+import { saysNoNetwork } from "./on-phone.ts";
 import { tab } from "./tabs.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
@@ -78,7 +79,7 @@ test("signs out once, however often Sign out is tapped while it goes", async ({ 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Tapped again while the first is on its way, still on Me: no second one.
-  await signOut.click();
+  await signOut.click({ force: true });
   await page.waitForTimeout(300);
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 0 });
   await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();
@@ -87,4 +88,17 @@ test("signs out once, however often Sign out is tapped while it goes", async ({ 
   answer?.();
   await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
   expect(logouts).toHaveLength(1);
+});
+
+test("signs out, and is sent a code again, on a phone that wrongly says it has no network", async ({ page }) => {
+  await saysNoNetwork(page);
+  const fake = await fakeTech(page);
+  await page.goto("/me");
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.me.title })).toBeVisible();
+  await page.getByRole("button", { name: techCopy.me.signOut, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: techCopy.signIn.title })).toBeVisible();
+  fake.signedIn = false;
+  await page.getByRole("textbox", { name: techCopy.signIn.mobileLabel }).fill("9810000009");
+  await page.getByRole("button", { name: techCopy.signIn.sendCode, exact: true }).click();
+  await expect(page.getByRole("textbox", { name: techCopy.signIn.codeLabel })).toBeVisible();
 });

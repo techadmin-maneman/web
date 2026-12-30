@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { Safety } from "../../apps/tech/src/frame/Safety.tsx";
+import { Safety, UnsentSos } from "../../apps/tech/src/frame/Safety.tsx";
 import { contractChecked, notTheApi } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
@@ -31,7 +31,10 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   act(() => {
-    root.render(createElement(Safety, { jobId: "a1000000-0000-4000-8000-000000000001" }));
+    root.render([
+      createElement(UnsentSos, { key: "sheet", technician: "7e000000-0000-4000-8000-000000000001" }),
+      createElement(Safety, { key: "shield", jobId: "a1000000-0000-4000-8000-000000000001" }),
+    ]);
   });
 });
 

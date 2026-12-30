@@ -188,7 +188,7 @@ export function TodayScreen() {
   const unsentOnPhone = waiting.events.length > 0 || waiting.frames.some((frame) => !isOfPatch(frame));
 
   return (
-    <main className={styles.screen} data-look="light">
+    <main className={styles.screen} data-ground="card">
       <Head date={date} title={titleOf(jobs, states, day.state === "loaded")} heading={heading} />
 
       <div className={styles.problems}>
@@ -201,7 +201,7 @@ export function TodayScreen() {
         )}
       </div>
 
-      {day.state === "loading" && <Loading onPaper />}
+      {day.state === "loading" && <Loading />}
       {day.state === "failed" && (
         <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={day.requestId} />
       )}

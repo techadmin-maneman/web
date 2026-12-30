@@ -1,25 +1,21 @@
-// A page's data on its way, and a page whose data did not come. The design draws neither for this app, so they follow
-// the client app's shapes (packages/ui/States.tsx) in this app's words and sizes, on the new look's white
-// (docs/decisions/0239-technician-light-look.md); as the app opens, and on the camera, the wait is on ink.
+// A page's data on its way, and a page whose data did not come: the shared parts, in this app's words.
 
-import { classes } from "@maneman/ui/classes";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
 import { Failed as SharedFailed, Loading as SharedLoading, type LoadingShape } from "@maneman/ui/States";
 import { reference, session } from "../content/first.ts";
 import frame from "./frame.module.css";
-import light from "./light.module.css";
 
-/** A whole screen's data on its way, on the new look's white. */
+/** A whole screen's data on its way. */
 export function ScreenLoading() {
   return (
-    <div className={classes(frame.screen, light.paperScreen)} data-look="light">
-      <Loading onPaper />
+    <div className={frame.screen}>
+      <Loading />
     </div>
   );
 }
 
-export function Loading({ onPaper = false, shape }: { readonly onPaper?: boolean; readonly shape?: LoadingShape }) {
-  return <SharedLoading label={session.checking} ground={onPaper ? "paper" : "ink"} shape={shape} />;
+export function Loading({ shape }: { readonly shape?: LoadingShape }) {
+  return <SharedLoading label={session.checking} shape={shape} />;
 }
 
 /** `requestId`: the failed call's, shown for the technician to quote; null when the API never answered. */

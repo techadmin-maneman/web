@@ -27,10 +27,7 @@ export const signIn = localised({
     unknown: "That didn’t go through. Try again.",
   },
   attemptsLeft: (left: number) => `That code didn’t match. ${String(left)} ${left === 1 ? "try" : "tries"} left.`,
-  sendCode: "Get code",
-  // The brief: a disabled button always shows one helper line.
-  numberHelper: "Type your number to continue",
-  codeHelper: "Type the code to continue",
+  sendCode: "Send code on WhatsApp",
   /** "Code sent to +91 98110 00000", beneath the title once the code is out. */
   codeSent: (number: string) => `Code sent to ${number}`,
   // The Prototype draws no way back from a code sent to the wrong number, or one that never came.
@@ -40,7 +37,6 @@ export const signIn = localised({
   resendIn: (seconds: number) =>
     `Resend in ${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
   notRegistered: "Number not registered?",
-  callOps: "Call ops.",
 } as const);
 
 /** The way to ops from anywhere the app says to ask them (./components/ReachOps.tsx). */
@@ -80,6 +76,9 @@ export const safety = localised({
 export const unsaved = localised({
   line: "Your work isn’t saving.",
 } as const);
+
+/** Above every screen with no signal, where nothing more can be promised. */
+export const noSignal = localised({ line: "No signal" } as const);
 
 /** A screen that failed to draw, which React would otherwise leave blank. */
 export const broken = localised({

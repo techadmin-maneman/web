@@ -19,7 +19,7 @@ import { apiDate, dayAfter, todayInIndia } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import type { Queued } from "../store/outbox.ts";
 import { CardFrame, nameOf, whenOf } from "../frame/CardFrame.tsx";
-import { backOf } from "../lib/opened-from.ts";
+import { leaveJob } from "../lib/opened-from.ts";
 import { CheckInFailed, useCheckIn } from "./CheckIn.tsx";
 import { JobCard } from "./JobCard.tsx";
 import { strong, typeLook } from "@maneman/ui/type";
@@ -100,7 +100,9 @@ function AtTheJob({ job, queued }: { job: Job; queued: readonly Queued[] }) {
       <CardFrame
         title={nameOf(job)}
         sub={whenOf(job)}
-        back={backOf(job.id)}
+        back={() => {
+          leaveJob(job.id);
+        }}
         safety={job.id}
         foot={
           <Button
@@ -123,7 +125,9 @@ function AtTheJob({ job, queued }: { job: Job; queued: readonly Queued[] }) {
     <CardFrame
       title={nameOf(job)}
       sub={whenOf(job)}
-      back={backOf(job.id)}
+      back={() => {
+        leaveJob(job.id);
+      }}
       helper={checkIn.helper}
       foot={
         <Button
@@ -161,7 +165,9 @@ export function JobScreen({ id }: { id: string }) {
     <CardFrame
       title={nameOf(job)}
       sub={whenOf(job)}
-      back={backOf(job.id)}
+      back={() => {
+        leaveJob(job.id);
+      }}
       safety={stage === "started" ? job.id : undefined}
       foot={footFor(stage, job, queued)}
     >
