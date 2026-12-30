@@ -603,6 +603,42 @@ test("a no-show the API refuses as early stays open at the door, and never reads
   await expect(page.getByText(/uploads? failed$/)).toHaveCount(0);
 });
 
+test("a no-show answered Yes on a visit ops have moved closes nothing, and says so", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.waitLeftMs = 1_000;
+  await arrive(page);
+  await gatherEvidence(page);
+  const close = page.getByRole("button", { name: door.close });
+  await expect(close).toBeEnabled({ timeout: 10_000 });
+  await close.click();
+  const question = page.getByRole("dialog", { name: techCopy.notHome.confirm.title });
+  await expect(question).toBeVisible();
+  fake.movedTo = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  await question.getByRole("button", { name: techCopy.notHome.confirm.yes }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/done$`));
+  await expect(page.getByText(techCopy.closeOut.notClosed)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Ops moved this job to " })).toBeVisible();
+  expect(fake.writes.filter((write) => write.path.endsWith("/no-show"))).toHaveLength(0);
+});
+
+test("holds the job and the door within a phone's width in Hindi, with the text at 130%", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mm-tech-language", "hi");
+  });
+  const fake = await fakeTech(page);
+  fake.waitLeftMs = 60_000;
+  await atTheDoor(page);
+  const sizes = [360, 390].map((width) => ({ width, zoom: 1.3 }));
+  await page.goto(`/jobs/${JOB_ID}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const size of sizes) await holds(page, size, `the job at ${named(size)}`);
+  await foot(page).click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/door$`));
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  for (const size of sizes) await holds(page, size, `the door at ${named(size)}`);
+});
+
 test("a phone that lost its copy of the check-in still counts the wait at the door", async ({ page }) => {
   const fake = await fakeTech(page);
   // Checked in on another store — the browser, before the app was installed — a minute and more ago.
