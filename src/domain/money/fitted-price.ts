@@ -28,14 +28,19 @@ export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<P
  * A one visit's hair system priced in its parts, as the client approves it: the hair system, with any code taken off,
  * and its package's service visit in the visit's city (docs/decisions/0361-prices-after-the-consultation.md); and the
  * add-ons booked with it, each on its own line at what it is sold for, its share of a code in percent off as Books has
- * it (./add-on-refunds.ts), which the whole holds. `listed` is the whole before the code, `price` after it.
+ * it (./add-on-refunds.ts), which the whole holds. `listed` is the whole before the code, `price` after it. The same
+ * parts before the code, `listParts` and each add-on's `listPrice`, add up to `listed`.
  */
 export async function fittedParts(
   db: D1Database,
   visit: Pick<FittedVisit, "appointmentId" | "day">,
   tier: string,
   { listed, price }: { readonly listed: Price; readonly price: Price },
-): Promise<{ readonly parts: PriceParts | null; readonly addOns: AddOn[] }> {
+): Promise<{
+  readonly parts: PriceParts | null;
+  readonly listParts: PriceParts | null;
+  readonly addOns: (AddOn & { readonly listPrice: Price })[];
+}> {
   const city = await cityOfVisit(db, visit.appointmentId);
   const [service, owed, code] = await Promise.all([
     priceOf(db, "service", { on: visit.day, tier, city }),
@@ -45,10 +50,15 @@ export async function fittedParts(
   const underCap = splitUnderCap(code, lessAddOns(listed, owed), owed);
   const addOns = owed.map((addOn) => ({
     ...addOn,
+    listPrice: addOn.price,
     price: underCap?.get(addOn.code) ?? paidWithBooking(addOn.price, code),
   }));
   const fit = lessAddOns(price, addOns);
-  return { parts: fit.amount < 0 ? null : partsOf(fit, service), addOns };
+  return {
+    parts: fit.amount < 0 ? null : partsOf(fit, service),
+    listParts: partsOf(lessAddOns(listed, owed), service),
+    addOns,
+  };
 }
 
 /** What is left of the whole for the hair system and its service visit, without the add-ons it holds. */

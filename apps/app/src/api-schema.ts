@@ -7978,16 +7978,21 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md). */
+            /** @description The two parts before the code, which add up to `list_price` with each add-on's own `list_price`; null where that price cannot be split. */
+            list_parts: components["schemas"]["PriceParts"] | null;
+            /** @description The add-ons booked with the visit, each at its own price, which `price` holds, and at its price before the code (docs/decisions/0431-add-ons.md). */
             add_ons: {
                 code: string;
                 name: string;
                 price: components["schemas"]["FitPrice"];
+                list_price: components["schemas"]["FitPrice"];
             }[];
             /** @description The discount code on the visit; null for none. */
             code: string | null;
             /** @description In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none. */
             advance: number | null;
+            /** @description The day in India that advance was paid; null for none. */
+            advance_paid_on: string | null;
         };
         FitPrice: {
             /** @description In paise, before GST. */

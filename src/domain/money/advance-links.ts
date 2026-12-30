@@ -115,16 +115,16 @@ export function lessAdvance(price: Price, advance: AdvanceOff | null): Price {
 export async function advanceForVisit(
   db: D1Database,
   visit: { readonly personId: string; readonly appointmentId: string },
-): Promise<AdvanceOff | null> {
+): Promise<(AdvanceOff & { readonly paid_at: string | null }) | null> {
   return db
     .prepare(
-      `SELECT a.id, a.amount, a.amount_ex_gst FROM advance_links a
+      `SELECT a.id, a.amount, a.amount_ex_gst, a.paid_at FROM advance_links a
        WHERE a.person_id = ?1 AND (a.fit_id IS NULL OR a.fit_id = ?2)
          AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})
        ORDER BY a.fit_id IS NULL, a.created_at DESC LIMIT 1`,
     )
     .bind(visit.personId, visit.appointmentId)
-    .first<AdvanceOff>();
+    .first<AdvanceOff & { readonly paid_at: string | null }>();
 }
 
 /**
