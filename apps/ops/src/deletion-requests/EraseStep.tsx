@@ -1,4 +1,4 @@
-// The question before a person is erased, from their request (./DeletionDecision.tsx) or from their page
+// The step a person is erased in, one from their request (./DeletionsScreen.tsx) and from their page
 // (../clients/Erase.tsx): what goes and what stays, and what ops confirm first. A press with a box still empty erases
 // nobody: it marks each one and goes to the first.
 
@@ -8,7 +8,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ErasureLists } from "./ErasureLists.tsx";
 import shared from "./erasure.module.css";
 
-export function EraseQuestion(props: {
+export function EraseStep(props: {
   readonly yes: string;
   readonly body: ReactNode;
   /** What is destroyed and what is kept, where it has not been read already. */
@@ -21,6 +21,8 @@ export function EraseQuestion(props: {
   readonly onCancel: () => void;
   /** What follows a refusal's words: a link to where it is settled. */
   readonly settle?: ReactNode;
+  /** The step after this one, while it stands over it. */
+  readonly next?: ReactNode;
 }) {
   const { checks } = props;
   const [ticked, setTicked] = useState<readonly string[]>([]);
@@ -37,6 +39,7 @@ export function EraseQuestion(props: {
   return (
     <ConfirmSheet
       act="client.erase"
+      step
       tone="danger"
       yes={props.yes}
       body={props.body}
@@ -61,6 +64,7 @@ export function EraseQuestion(props: {
           />
         ))}
       </div>
+      {props.next}
     </ConfirmSheet>
   );
 }

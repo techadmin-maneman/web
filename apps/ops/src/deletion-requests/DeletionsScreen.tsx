@@ -10,7 +10,8 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { indiaDate, longDate } from "@maneman/web-kit/dates";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { CheckLine } from "@maneman/ui/CheckPanel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Drawer } from "@maneman/ui/Drawer";
 import { Panel } from "@maneman/ui/Panel";
@@ -37,6 +38,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { deletions } from "../content/decisions.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { forgetClient } from "../lib/client-search.ts";
 import { clientPath } from "../route.ts";
@@ -44,7 +46,7 @@ import { PanelWaits } from "../lib/PanelWaits.tsx";
 import shared from "./erasure.module.css";
 import styles from "./deletions-screen.module.css";
 import { Choices, RejectReason, type Choice } from "./DeletionDecision.tsx";
-import { EraseQuestion } from "./EraseQuestion.tsx";
+import { EraseStep } from "./EraseStep.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { deletionRequestsApi } from "./deletion-requests-api.ts";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -69,23 +71,26 @@ interface RequestProps {
 }
 
 /**
- * When the client asked, on which number, a visit they have booked since, which may mean they want to stay, and what
- * must be settled before they can be erased.
+ * What to read before erasing them: a visit they have booked since, which may mean they want to stay, and what must be
+ * settled first.
  */
-function Asked({ request }: { request: DeletionRequest }) {
-  return (
-    <>
-      <p>{copy.requested(phoneWords(request.mobile), plainDay(indiaDate(request.requested_at)))}</p>
-      {request.booked_since !== null && <p>{copy.bookedSince(longDate(request.booked_since))}</p>}
-      {request.settle_first !== null && (
-        <p>
+const readFirst = (request: DeletionRequest) => [
+  ...(request.booked_since === null ? [] : [copy.bookedSince(longDate(request.booked_since))]),
+  ...(request.settle_first === null
+    ? []
+    : [
+        <Fragment key={request.settle_first}>
           {copy.errors[request.settle_first]}
           <SettleOn personId={request.person_id} code={request.settle_first} />
-        </p>
-      )}
-    </>
+        </Fragment>,
+      ]),
+];
+
+/** When the client asked, on which number, and what to read before erasing them. */
+const Asked = ({ request }: { request: DeletionRequest }) =>
+  [copy.requested(phoneWords(request.mobile), plainDay(indiaDate(request.requested_at))), ...readFirst(request)].map(
+    (line, at) => <p key={at}>{line}</p>,
   );
-}
 
 function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
   const [asking, setAsking] = useState<Choice | null>(start);
@@ -98,10 +103,8 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
   const decide = async (choice: Choice) => {
     setRefused(null);
     // Rejecting keeps the account and needs a reason; deleting sends the field as null.
-    const answer = await deletionRequestsApi.decideDeletion(
-      request.id,
-      choice,
-      choice === "reject" ? reason.trim() : null,
+    const answer = heardOfAdd(
+      await deletionRequestsApi.decideDeletion(request.id, choice, choice === "reject" ? reason.trim() : null),
     );
     if (answer.ok) {
       onDecided(choice);
@@ -135,9 +138,16 @@ function Request({ request, now, mayDecide, start, onDecided }: RequestProps) {
       />
       <Reach name={request.name} mobile={request.mobile} />
       {asking === "delete" && (
-        <EraseQuestion
+        <EraseStep
           yes={copy.confirm(request.name)}
-          body={copy.warning}
+          body={
+            <>
+              {readFirst(request).map((line, at) => (
+                <CheckLine key={at}>{line}</CheckLine>
+              ))}
+              {copy.warning}
+            </>
+          }
           lists
           checks={[copy.checked, copy.chatDeleted]}
           sending={copy.deleting}

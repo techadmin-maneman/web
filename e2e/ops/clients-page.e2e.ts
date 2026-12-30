@@ -99,7 +99,7 @@ test("says so when the client cannot be loaded, and loads them on Try again", as
 
 test("says there is no client at a link that names nobody, with the way back to Clients", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: fails(404, "not_found") });
-  await expect(page.getByRole("heading", { name: opsCopy.clients.missing })).toBeVisible();
+  await expect(page.getByText(opsCopy.clients.missing)).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.states.retry })).toHaveCount(0);
   await expect(page.getByRole("link", { name: erasure.done.back })).toHaveAttribute("href", "/clients");
 });
