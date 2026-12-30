@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ClosableGroup, PartnerStatement, Task } from "../../apps/ops/src/api.ts";
 import { Payments } from "../../apps/ops/src/clients/Payments.tsx";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
-import { askRecorded } from "../../apps/ops/src/content/common.ts";
+import { askRecorded, askRefund } from "../../apps/ops/src/content/common.ts";
 import { partnerCommission } from "../../apps/ops/src/content/partner-commission.ts";
 import { PayoutForm } from "../../apps/ops/src/partner-commission/PayoutForm.tsx";
 import { CloseTask } from "../../apps/ops/src/tasks/CloseTask.tsx";
@@ -116,6 +116,12 @@ it("holds the boxes of free visits whose answer was lost, sends the same again, 
   expect(control(copy.change).disabled).toBe(false);
 });
 
+it("names nobody in a refund's question where the name kept is blank", () => {
+  const nobody = askRefund("Rs. 2,000", null);
+  for (const blank of ["", "  "]) expect(askRefund("Rs. 2,000", blank)).toEqual(nobody);
+  expect(askRefund("Rs. 2,000", "Manoj Iyer").title).not.toBe(nobody.title);
+});
+
 const closing = (as: ClosableGroup, facts: object) =>
   createElement(CloseTask, {
     ...{ as, subject: "Manoj Iyer", onClosed: nothing, onClose: nothing },
@@ -154,10 +160,10 @@ it("closes any other task at once", async () => {
 
 it("asks before a partner's payout is recorded, once every box is filled", async () => {
   const { form } = partnerCommission;
-  const statement = { channel_id: ID, name: "Looks Salon", due: 450_000 } as unknown as PartnerStatement;
+  const statement = { channel_id: ID, name: "Example Salon One", due: 450_000 } as unknown as PartnerStatement;
   await show(
     createElement(Drawer, {
-      title: "Looks Salon",
+      title: "Example Salon One",
       onClose: nothing,
       children: createElement(PayoutForm, {
         ...{ statement, month: "2026-08", monthName: "August 2026", today: "2026-09-21" },
@@ -170,7 +176,7 @@ it("asks before a partner's payout is recorded, once every box is filled", async
   expect(control(form.reference).getAttribute("aria-invalid")).toBe("true");
   type(form.reference, "UTIB0004411");
   await press(form.add);
-  const question = askRecorded(rupees(450_000), "to", "Looks Salon");
+  const question = askRecorded(rupees(450_000), "to", "Example Salon One");
   expect(asked()).toBe(question.title);
   expect(sent).toEqual([]);
   answers = [Response.json({ error: { code: "taken", request_id: "r" } }, { status: 409 })];

@@ -57,9 +57,9 @@ export const WAITING_FOR = {
   days: "Choose the days",
 } as const;
 
-/** The question of money given back, and to whom; no name where the client has been erased. */
+/** The question of money given back, and to whom; no name where the client has been erased, or was kept with none. */
 export const askRefund = (sum: string, name: string | null) => ({
-  title: keptWhole(name === null ? `Refund ${sum}?` : `Refund ${sum} to ${name}?`),
+  title: keptWhole((name ?? "").trim() === "" ? `Refund ${sum}?` : `Refund ${sum} to ${name}?`),
   yes: keptWhole(`Refund ${sum}`),
 });
 
