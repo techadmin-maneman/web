@@ -119,7 +119,6 @@
     "./StarRating": "./StarRating.tsx",
     "./Sheet": "./Sheet.tsx",
     "./sheetHistory": "./sheetHistory.ts",
-    "./slide": "./slide.ts",
     "./page-address": "./page-address.ts",
     "./SideNav": "./SideNav.tsx",
     "./SkipLink": "./SkipLink.tsx",

@@ -2,7 +2,7 @@
 // nothing came after all, it closes up rather than leaving what is beneath to jump.
 
 import { PanelLoading } from "@maneman/ui/States";
-import { wantsLessMotion } from "@maneman/ui/slide";
+import { wantsLessMotion } from "@maneman/ui/media";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /** As long as every fade (--duration-quick). */

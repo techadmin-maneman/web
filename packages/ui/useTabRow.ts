@@ -3,7 +3,8 @@
 // one left.
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { slideFrom, wantsLessMotion } from "./slide.ts";
+import { wantsLessMotion } from "./media.ts";
+import { slideFrom } from "./slide.ts";
 
 const CURRENT = '[aria-current="page"], [aria-selected="true"]';
 

@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Me } from "../../apps/app/src/api.ts";
 import { useSession } from "../../apps/app/src/session.ts";
+import { contractChecked } from "./contract-fetch.ts";
 
 const seen = vi.hoisted(() => ({
   session: null as ReturnType<typeof useSession> | null,
@@ -50,8 +51,23 @@ const after = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-const me = () =>
-  ({ name: held.word, initials: "MK", person_key: held.measured ? "key" : null, look_to_show: null }) as unknown as Me;
+const KEY = "a".repeat(32);
+const me = (): Me => ({
+  ...{ state: "nothing_booked", refers: false, name: held.word, first_name: held.word, initials: "MK" },
+  ...{ consultation: null, next_visit: null, own_patch: null, add_ons_asked: [], questions: null, consulted: null },
+  ...{ being_booked: null, first_fit_held: false, visit_held: false, custom_order_to_pay: false, remake: null },
+  ...{ missed_visit: null, payment_owed: null, alerts_unread: 0, issues_open: 0, look_to_show: null, credits: null },
+  ...{ prompt: null, invoice: null, guarantee_days: 14, hair_system: null, own_hair_patch: null, pending_invite: null },
+  booking: {
+    ...{ self_serve: true, pay_before_fit: true, self_serve_kinds: [], types: [], services: [] },
+    ...{ one_visit: null, next: null },
+  },
+  care_hours: { opens: 10, closes: 19, opens_minute: 600, closes_minute: 1140, first_reply: 60 },
+  answers_within: { grievance_days: 30, deletion_days: 30, invoices_kept_years: 8 },
+  referral_reward: { referrer_visits: 1, friend_visits: 1, valid_days: 90 },
+  usage_measured: held.measured,
+  person_key: held.measured ? KEY : null,
+});
 
 /** A read as the API answers it: what stood when it was asked, however late it comes. */
 async function readHome(): Promise<Response> {
@@ -72,7 +88,9 @@ async function answerWrite(url: string, init: RequestInit): Promise<Response> {
   if (isKept) held.word = `${held.word}+`;
   await after(writeTakes);
   if (now === "lost") throw new TypeError("no network");
-  if (now === "refused") return Response.json({ error: { code: "invalid_request" } }, { status: 400 });
+  if (now === "refused")
+    return Response.json({ error: { code: "invalid_request", request_id: "r-1" } }, { status: 400 });
+  if (!url.endsWith("usage-measurement")) return new Response(null, { status: 204 });
   return Response.json({ measured: held.measured, since: "2026-12-01T06:00:00.000Z" });
 }
 
@@ -151,17 +169,25 @@ beforeEach(async () => {
   write = "taken";
   Object.assign(seen, { session: null, keys: [] });
   const worker = await startWorker();
-  vi.stubGlobal("fetch", (asked: string | Request, init: RequestInit = {}) => {
-    if (typeof asked !== "string") return readHome();
-    if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
-    return new Promise<Response>((resolve, reject) => {
-      worker({
-        request: new Request(`${ORIGIN}${asked}`),
-        respondWith: (answer) => void answer.then(resolve, reject),
-        waitUntil: () => undefined,
+  // The page asks by an address, and the worker passes on the request it was given, read by its address here.
+  const requestOf = (path: string) => {
+    const url = `${ORIGIN}${path}`;
+    return Object.assign(new Request(url), { toString: () => url });
+  };
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("client", (asked: unknown, init) => {
+      if (typeof asked !== "string") return readHome();
+      if ((init.method ?? "GET") !== "GET") return answerWrite(asked, init);
+      return new Promise<Response>((resolve, reject) => {
+        worker({
+          request: requestOf(asked),
+          respondWith: (answer) => void answer.then(resolve, reject),
+          waitUntil: () => undefined,
+        });
       });
-    });
-  });
+    }),
+  );
   root = createRoot(document.body.appendChild(document.createElement("div")));
 });
 afterEach(async () => {
@@ -303,7 +329,7 @@ it("never measures again from a Home read before the choice, nor draws one while
   expect(shown()).toBe("Home");
   await pass(12_000);
   expect([shown(), session().me.person_key]).toEqual(["Home+", null]);
-  expect(seen.keys).toEqual(["key", null]);
+  expect(seen.keys).toEqual([KEY, null]);
 });
 
 it("holds Home through a second choice whose answer is lost, then reads what was kept", async () => {
@@ -318,8 +344,8 @@ it("holds Home through a second choice whose answer is lost, then reads what was
   // The first choice’s own read came while the second was out.
   expect(shown()).toBe("Home");
   await pass(2_000);
-  expect([shown(), session().me.person_key]).toEqual(["Home++", "key"]);
-  expect(seen.keys).toEqual(["key"]);
+  expect([shown(), session().me.person_key]).toEqual(["Home++", KEY]);
+  expect(seen.keys).toEqual([KEY]);
 });
 
 it("reads Home again after a choice that was refused", async () => {
