@@ -195,6 +195,17 @@ function NeededList(props: {
   );
 }
 
+/**
+ * Whether to say the wait is not over, `isRefused` being a close the API refused as early with no other on its way. The
+ * phone's clock ran ahead: once it is put right the wait runs on, and as that ends there is nothing left to say.
+ */
+function useEarly(isRefused: boolean, isOver: boolean): boolean {
+  const [hasRunOn, setHasRunOn] = useState(false);
+  const runsOn = isRefused && (hasRunOn || !isOver);
+  if (runsOn !== hasRunOn) setHasRunOn(runsOn);
+  return isRefused && !(runsOn && isOver);
+}
+
 /** What a no-show needs, the note for ops, and Close as no-show, which asks first once the call and photograph are there. */
 function NoShow(props: {
   job: Job;
@@ -213,6 +224,7 @@ function NoShow(props: {
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
   useHolds(confirming, props.onSheet);
+  const isEarly = useEarly(props.isEarly && !isClosing, wait.over);
   const missing = useMissing({
     call: job.client === null || calledAt !== null ? null : "",
     photo: photographedAt === null ? "" : null,
@@ -242,7 +254,7 @@ function NoShow(props: {
           />
         )}
       </Field>
-      {props.isEarly && wait.over && <Refusal className={styles.early} said={copy.door.early} />}
+      {isEarly && <Refusal className={styles.early} said={copy.door.early} />}
       <Button
         variant="secondary"
         tone="danger"

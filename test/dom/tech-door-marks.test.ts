@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../apps/tech/src/api.ts";
 import { job as jobCopy, notHome as copy } from "../../apps/tech/src/content.ts";
 import { sheetDrawn } from "../../apps/tech/src/lib/sos.ts";
+import { apiNow, startFrom } from "../../packages/web-kit/clock.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
@@ -28,6 +29,7 @@ const phone = {
   calledAt: null as number | null,
   loaded: { state: "loaded", value: JOB } as object,
   endsAt: null as number | null,
+  isEarly: false,
 };
 
 vi.mock("../../apps/tech/src/lib/useOutbox.ts", () => ({
@@ -68,7 +70,7 @@ vi.mock("../../apps/tech/src/store/outbox.ts", () => ({
   frames: () => Promise.resolve([{ id: `${JOB.id}:door`, kept_at: 0 }]),
   keepDoorFrame: () => Promise.resolve(),
   queue: () => Promise.resolve(),
-  refusedAsEarly: () => false,
+  refusedAsEarly: () => phone.isEarly,
   replay: () => Promise.resolve(),
 }));
 vi.mock("../../apps/tech/src/frame/CardFrame.tsx", async () => {
@@ -135,6 +137,32 @@ describe("the door's marks", () => {
     await vi.waitFor(() => {
       expect(ticks()).toEqual({ all: 3, drawnIn: 1 });
     });
+  });
+});
+
+describe("a no-show refused as early", () => {
+  afterEach(() => {
+    Object.assign(phone, { endsAt: null, isEarly: false });
+    startFrom(0);
+  });
+  const said = () => page.textContent.includes(copy.door.early);
+  const close = () => [...page.querySelectorAll("button")].find((each) => each.textContent === copy.door.close);
+
+  it("says so while the wait runs on, the phone's clock put right, and no longer once it has ended", async () => {
+    Object.assign(phone, { endsAt: apiNow() - 1000, isEarly: true });
+    await open();
+    expect(said()).toBe(true);
+    expect(close()?.disabled).toBe(false);
+
+    startFrom(-3000);
+    await vi.waitFor(() => {
+      expect(close()?.disabled).toBe(true);
+    }, 2500);
+    expect(said()).toBe(true);
+    await vi.waitFor(() => {
+      expect(close()?.disabled).toBe(false);
+    }, 5000);
+    expect(said()).toBe(false);
   });
 });
 
