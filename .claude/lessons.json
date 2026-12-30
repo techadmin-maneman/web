@@ -10220,7 +10220,7 @@
     "ui"
    ],
    "check": "automated",
-   "text": "a press that finds a choice missing, where the group is taller than the screen: the line that says so, beneath the group, is in view after the press at 320 x 640 and 390 x 664, as a page test cannot see what a foot covers",
+   "text": "a press that finds a choice missing, where the group is taller than the screen: the line that says so, beneath the group, is in view after the press at 320 x 640 and 390 x 664, with motion on, as the line opens from no height and a page scrolled at once stops short of it; a page test cannot see what a foot covers",
    "source": "#1237 round 1",
    "added": "2026-12-30",
    "ref": "e2e/app/booking-access.e2e.ts",
