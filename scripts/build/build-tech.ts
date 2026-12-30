@@ -16,7 +16,6 @@ buildSpa(
     app: "tech",
     label: "the technician app",
     headers: headersFile(TECHNICIAN_APP_POLICY),
-    landing: "SignIn",
     signedIn: { chunk: "SignedIn", budgetBytes: 173 * 1024 },
     stylesheetBytes: 29 * 1024,
   },

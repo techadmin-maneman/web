@@ -1,3 +1,14 @@
+/* Signing out. */
+.leaving {
+  flex: 1;
+  padding: var(--sp-16) var(--screen-gutter);
+}
+
+.leaving > p {
+  margin: 0;
+  font-size: var(--fs-16);
+}
+
 /* The sign-in's landmark: the column's full height. */
 .out {
   display: flex;

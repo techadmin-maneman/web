@@ -8,54 +8,31 @@ import { hindiColumns } from "../../scripts/build/hindi-columns.ts";
 import { pwa } from "../../packages/web-kit/pwa.ts";
 import { TECH_APP } from "./pwa.ts";
 
-// The parts of the app the phone keeps, in the order it waits for them. A module goes in one file with the rest of the
-// first part to import it: split wherever two parts share something, as Rolldown does, the same code is 5 KB more of what a
-// phone keeps, which is held to its budget (docs/decisions/0284-the-first-screen-and-the-precache.md).
+// What every first load has, beside the app's own script, in two: the brand's drawings, and React with the parts the first
+// screens draw, the message's few lines and the toggle's among them. Each script more is a request, and compresses worse
+// alone: these left as Rolldown splits them come to 480 bytes more of what a phone keeps, which is held to its budget
+// (docs/decisions/0284-the-first-screen-and-the-precache.md). `lazyScreen` stays out: with it here, a part of the app's own
+// script becomes one more. The drawings import nothing, and neither script waits on the app's own.
 const PARTS = [
-  { name: "first", file: "main.tsx" },
-  { name: "SignedIn", file: "SignedIn.tsx" },
-  { name: "screens", file: "screens.ts" },
+  ...["Button", "button", "classes", "Icon", "icon-actions", "pill", "Spinner", "spinner", "type", "VisuallyHidden"],
+  ...["visually-hidden", "ToggleButton", "say", "arrival", "hold-open", "overlay-leave", "router", "sheetHistory"],
+  ...["undo-out", "useAsync", "useLate", "useLoad", "useModal", "useRadioKeys"],
 ];
-
-/** The parts that show nothing without signal, which the phone does not keep (./src/lib/parts.ts). */
-const ONLINE = ["SignIn", "KitPart"];
-
-interface Modules {
-  readonly getModuleInfo: (id: string) => { readonly importedIds: readonly string[] } | null;
-}
-
-/** Everything `file` imports as it loads, itself among it, followed through. */
-function importsOf(file: string, modules: Modules): Set<string> {
-  const seen = new Set<string>();
-  const waiting = [`${import.meta.dirname.replaceAll("\\", "/")}/src/${file}`];
-  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    waiting.push(...(modules.getModuleInfo(id)?.importedIds ?? []));
-  }
-  return seen;
-}
-
-const known = new Map<string, Set<string>>();
-
-/** The kept part a module goes in, or null for one that only a part not kept imports. */
-function partOf(id: string, modules: Modules): string | null {
-  const isIn = (file: string): boolean => {
-    const imports = known.get(file) ?? importsOf(file, modules);
-    known.set(file, imports);
-    return imports.has(id);
-  };
-  const part = PARTS.find(({ file }) => isIn(file));
-  // What the sign-in shares with the screens comes with the first script, or the sign-in would wait for theirs.
-  return part !== undefined && isIn("login/SignIn.tsx") ? "first" : (part?.name ?? null);
-}
-
 const output = {
   codeSplitting: {
     includeDependenciesRecursively: false,
     groups: [
+      {
+        name: "first-parts",
+        test: new RegExp(
+          [
+            String.raw`node_modules[\\/]react[\\/]`,
+            String.raw`packages[\\/]web-kit[\\/](?:mid-act|visit-length|figures)\.`,
+            String.raw`packages[\\/]ui[\\/](?:${PARTS.join("|")})\.`,
+          ].join("|"),
+        ),
+      },
       { name: "drawings", test: /[\\/]packages[\\/]brand[\\/]|mm-action-icons/ },
-      { name: partOf, debugName: "kept parts" },
     ],
   },
 };
@@ -68,7 +45,7 @@ export default defineConfig(
     port: 5175,
     serviceWorker: true,
     sheets: true,
-    plugins: [hindiColumns, pwa(TECH_APP, { online: ONLINE })],
+    plugins: [hindiColumns, pwa(TECH_APP)],
     output,
   }),
 );

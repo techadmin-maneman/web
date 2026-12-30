@@ -37,8 +37,6 @@ export const signIn = localised({
   resendIn: (seconds: number) =>
     `Resend in ${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
   notRegistered: "Number not registered?",
-  /** Where the sign-in itself could not be fetched. */
-  retry: "Try again",
 } as const);
 
 /** The way to ops from anywhere the app says to ask them (./components/ReachOps.tsx). */

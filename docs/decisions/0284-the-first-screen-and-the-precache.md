@@ -21,20 +21,11 @@ ceiling of its own.
 
 1. **A phone app's 200 KB budget counts what its first screen loads:** the page's scripts and every script they import as
    they load, as the console's 150 KB already does (0281). A part loaded later is not counted there.
-2. **What a service worker keeps has a ceiling of its own, 260 KB gzipped:** every script it keeps, and the worker. A first
-   visit fetches it after the first screen has drawn, and a phone keeps it for working without signal.
+2. **What a service worker keeps has a ceiling of its own, 260 KB gzipped:** every script, and the worker. A first visit
+   fetches it after the first screen has drawn, and a phone keeps it for working without signal.
 3. **The technician app loads every screen behind Today the first time one opens**, in one part, fetched as soon as Today
    has drawn ([0464](0464-one-message-one-question.md)). On the day of this decision it was two, its first screen loaded
    147.1 KB, and its worker kept 207.1 KB.
-4. **What shows and does nothing without signal is not kept.** The technician app's sign-in and its kit are parts of their
-   own, fetched from the network: the sign-in as a phone nobody is signed in on opens, and the kit once Today has drawn.
-   Without signal each says it did not come and has the way to try again; the sign-in comes by itself once the phone finds
-   a network. A phone still on the last build, whose file a release took off the network, goes on to the new build first
-   (`apps/tech/src/lib/parts.ts`). Every screen of a visit stays kept. The build stops where a kept file waits for one that
-   is not.
-5. **The technician app's kept code is in three files**, each module with the first part to import it
-   (`apps/tech/vite.config.ts`): split wherever two parts share something, it was 5 KB more. With both, its worker keeps
-   247.7 KB.
 
 ## Consequences
 
