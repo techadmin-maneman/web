@@ -25,9 +25,10 @@
 
   /* The time sits on its line, and takes no height, which would stretch its hour's rows. */
   .hourWords {
-    display: block;
+    display: flex;
+    align-items: center;
+    height: 0;
     padding-inline-end: var(--sp-4);
-    line-height: 0;
     white-space: nowrap;
     color: var(--ui-text-muted);
   }
