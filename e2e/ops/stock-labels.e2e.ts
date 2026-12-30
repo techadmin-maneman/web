@@ -181,7 +181,7 @@ test("labels the pieces a place held before labels, an item at a time", async ({
   const waiting = { consumable_code: CLIPPER.code, units: [], unlabelled: 3 };
   const before = { ...UNITS, items: [{ ...HAIR_UNITS, units: [], unlabelled: 4 }, waiting] };
   const labelling = changedBy(before, { ...UNITS, items: [HAIR_UNITS, waiting] });
-  const refused = heldBack(fails(403, "not_permitted"));
+  const refused = heldBack(fails(500, "internal_error"));
   let tries = 0;
   await open(page, {
     "GET /api/stock": json({ ...withPieces, consumables: [...withPieces.consumables, CLIPPER] }),
@@ -217,7 +217,7 @@ test("labels the pieces a place held before labels, an item at a time", async ({
 });
 
 test("prints a batch and a lot chosen together, the lot’s label once a box", async ({ page }) => {
-  const second = heldBack(fails(403, "not_permitted"));
+  const second = heldBack(fails(500, "internal_error"));
   let tries = 0;
   await open(page, {
     "GET /api/stock": json({ ...withLot, consumables: withPieces.consumables }),
@@ -290,7 +290,7 @@ test("shows a lot’s label before it prints, asking for it again where it could
     "GET /api/stock/units": json(NO_UNITS),
     "POST /api/stock/lots/{id}/label": (route) => {
       tries += 1;
-      return tries === 1 ? fails(403, "not_permitted")(route) : json({ label: LOT_LABEL })(route);
+      return tries === 1 ? fails(500, "internal_error")(route) : json({ label: LOT_LABEL })(route);
     },
   });
   await showView(page, stock.views.names.labels);

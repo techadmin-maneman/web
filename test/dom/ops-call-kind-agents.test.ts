@@ -12,6 +12,7 @@ import { callKinds as copy } from "../../apps/ops/src/content/call-kinds.ts";
 import { UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { libraryItemPath } from "../../apps/ops/src/lib/library-item.ts";
 import { newKind } from "../../src/policy/call-kinds.ts";
+import { SAID } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { triesFor } from "./kind-not-tried.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -510,7 +511,7 @@ describe("the agents in the list", () => {
     expect(says(copy.agent.updating)).toBe(true);
   });
 
-  it("say so where one was not sent again, but not where somebody else sent it first", async () => {
+  it("say so where one was not sent again, and that it is saved where somebody else sent it first", async () => {
     kinds = [listed("demo_booking", "Demo booking", refusedInList)];
     write = () => refuse("internal_error", 500);
     await show(KindsScreen, {});
@@ -519,7 +520,7 @@ describe("the agents in the list", () => {
     expect(saidNow()).toContain(UNCONFIRMED);
     write = () => refuse("superseded");
     await press(copy.agent.tryAgain);
-    expect(saidNow()).toBeUndefined();
+    expect(saidNow()).toBe(SAID.saved);
   });
 
   it("say nothing of an answer that was lost, where the list shows it was sent", async () => {

@@ -176,7 +176,7 @@ export function FoundUs(props: { clientId: string; name: string }) {
   const read = useCallback(() => clientsApi.attribution(props.clientId), [props.clientId]);
   const [loaded, retry, shows, reread] = useLoad(read);
   const [tagging, setTagging] = useState(false);
-  const [said, say] = useSaid();
+  const [said, tell] = useSaid();
   // Held here, so that why a tag stayed is still said once its drawer has gone.
   const { busy: removing, take, refusal } = useTakeOff(copy.errors);
   const isTagged = (found: ClientAttribution) => found.tag !== null;
@@ -206,7 +206,7 @@ export function FoundUs(props: { clientId: string; name: string }) {
           found={loaded.value}
           onChanged={reread}
           onTag={() => {
-            say(null);
+            tell(null);
             setTagging(true);
           }}
         />
@@ -223,7 +223,7 @@ export function FoundUs(props: { clientId: string; name: string }) {
           }}
           onDone={(words) => {
             setTagging(false);
-            say(words);
+            tell(words);
             // Keeping what is shown, so the keyboard goes back to the button the drawer opened from.
             void reread();
           }}

@@ -94,7 +94,11 @@ it.each([
   ["number_in_use", false],
   ["not_permitted", false],
 ])("a technician not switched on for %s is named, tried again: %s", async (code, isOffered) => {
-  vi.stubGlobal("fetch", () => Promise.resolve(refusal(code, code === "internal_error" ? 500 : 409)));
+  const status = { internal_error: 500, not_permitted: 403 }[code] ?? 409;
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () => refusal(code, status)),
+  );
   const technician = { id: "96000000-0000-4000-8000-000000000001", name: "Farid Khan" };
   await draw(
     createElement(SwitchOn, { technician, onSwitchedOn: () => Promise.resolve() } as unknown as Parameters<

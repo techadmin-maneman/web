@@ -7,7 +7,7 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import { dispatch } from "../../apps/ops/src/content.ts";
 import { BlockDrawer } from "../../apps/ops/src/dispatch/BlockDrawer.tsx";
 import { TrayDrawer } from "../../apps/ops/src/dispatch/TrayDrawer.tsx";
-import { notTheApi } from "./contract-fetch.ts";
+import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { answered } from "./render-hook.ts";
 
@@ -40,7 +40,12 @@ const DRAWERS = {
 
 async function drawn(element: ReactElement): Promise<void> {
   openDialogsAsJsdomCan();
-  vi.stubGlobal("fetch", () => Promise.resolve(notTheApi()));
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", () =>
+      Response.json({ error: { code: "internal_error", request_id: "r", fields: [] } }, { status: 500 }),
+    ),
+  );
   const page = document.body.appendChild(document.createElement("div"));
   const root = createRoot(page);
   onTestFinished(() => {

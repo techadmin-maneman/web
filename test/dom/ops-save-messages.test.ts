@@ -158,8 +158,8 @@ const PRESSES = {
     label: `${tasks.call.told} · Rohan Bhalla`,
     screen: (gone: () => void) =>
       createElement(CallAboutMove, {
-        ...{ group: "untold_move", task: { id: TASK, person: { mobile: "+919810000003" } } },
-        ...{ subject: "Rohan Bhalla", onTold: gone },
+        ...{ group: "untold_move", subject: "Rohan Bhalla", onTold: gone },
+        task: { id: TASK, person: { mobile: "+919810000003" }, facts: { group: "untold_move" } },
       } as unknown as Parameters<typeof CallAboutMove>[0]),
   },
 };
