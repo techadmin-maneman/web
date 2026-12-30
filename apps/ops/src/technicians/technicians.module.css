@@ -180,10 +180,6 @@ td:has(.base) {
   padding: var(--sp-8) 0;
 }
 
-.leaveForm {
-  margin-top: var(--sp-8);
-}
-
 /* Their week, on the page's ground as the design draws it: how long a visit takes them and the board's way above, then
    the seven days side by side. */
 .weekTab {

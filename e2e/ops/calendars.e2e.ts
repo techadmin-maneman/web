@@ -75,7 +75,7 @@ const PLACES: Readonly<Record<string, readonly [string, (page: Page) => Promise<
       return daysButton(page.getByRole("dialog", { name: settings.blackouts.formTitle }));
     },
   ],
-  "in a form on its page": [
+  "among a drawer's other boxes": [
     DATES.dates,
     async (page) => {
       // A technician's page is found on the roster as a desk draws it.
@@ -85,7 +85,7 @@ const PLACES: Readonly<Record<string, readonly [string, (page: Page) => Promise<
       const main = await pageOf(page, "Imran Qureshi", "Leave");
       if (drawn !== null) await page.setViewportSize(drawn);
       await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-      return daysButton(main);
+      return daysButton(page.getByRole("dialog"));
     },
   ],
 };

@@ -2,6 +2,7 @@
 // their phones, and their leave. Each is the console's client's (../api.ts), one function a route, so a call is found,
 // and changed, in one place.
 
+import { urlOf } from "@maneman/web-kit/api";
 import { client, type TechnicianChange, type NewTechnician } from "../api.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
 
@@ -49,6 +50,10 @@ export const techniciansApi = {
         leave_type: leave.kind,
       },
     }),
+  /** Once leave of theirs is taken back, the same days recorded again are new leave, though the first answer was lost. */
+  letLeaveGo: (id: string) => {
+    client.letGo(urlOf("/api/technicians/{id}/leave", { id }, undefined));
+  },
   cancelLeave: (id: string, leaveId: string) =>
     client.post("/api/technicians/{id}/leave/{leave}/cancel", { path: { id, leave: leaveId } }),
   restoreLeave: (id: string, leaveId: string) =>

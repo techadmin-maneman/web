@@ -61,15 +61,15 @@ const PLACES: Readonly<Record<string, Place>> = {
       return page.getByRole("combobox", { name: packagesCopy.price.from });
     },
   },
-  "in a form on its page": {
+  "among a drawer's other boxes": {
     label: technicians.leave.day,
     day: "2028-05-24",
     open: async (page) => {
       await openTechnicians(page);
       const main = await pageOf(page, "Imran Qureshi", "Leave");
       await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-      await main.getByRole("radio", { name: technicians.leave.partDay }).check();
-      return main.getByRole("combobox", { name: technicians.leave.day, exact: true });
+      await page.getByRole("dialog").getByRole("radio", { name: technicians.leave.partDay }).check();
+      return page.getByRole("dialog").getByRole("combobox", { name: technicians.leave.day, exact: true });
     },
   },
   "as a pill": {
