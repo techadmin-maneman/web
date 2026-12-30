@@ -34,6 +34,20 @@ export interface Picked {
 const windowOf = (day: Day, start: Start) =>
   day.windows.find((each) => start.time >= each.start && start.time < each.end)?.window;
 
+type Slot = ReturnType<typeof slotOf>;
+
+/**
+ * The start Book sends: the one picked while it is still open, or the first in the window asked for, on the day asked
+ * for. Null for any other drawn in a pick's place, which nobody chose.
+ */
+export function chosenOf(slot: Slot, picked: Picked): string | null {
+  if (slot.start === undefined) return null;
+  const { starts_at: startsAt } = slot.start;
+  if (picked.start !== undefined) return startsAt === picked.start ? startsAt : null;
+  const dayAsked = picked.date === undefined || slot.day?.date === picked.date;
+  return picked.window !== undefined && slot.window === picked.window && dayAsked ? startsAt : null;
+}
+
 /** What the client may be booked into, from what the API offered and what ops have picked: the first of each where a pick is no longer open. */
 export function slotOf(offered: VisitAvailability, picked: Picked) {
   const days = offered.days.filter((day) => day.starts.length > 0);

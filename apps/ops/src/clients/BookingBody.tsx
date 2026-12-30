@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BookingWindow, VisitAvailability } from "../api.ts";
 import type { Reading } from "./book-availability.ts";
 import { CoverChoice } from "./book-choices.tsx";
-import { copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
+import { chosenOf, copy, type Choice, kindOf, type Picked, slotOf } from "./book-slot.ts";
 import styles from "./book-visit.module.css";
 import { NotServed, type Stopped } from "./BookAddress.tsx";
 import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
@@ -75,11 +75,9 @@ type Asked = ReturnType<typeof useAsked>;
 export function comesTo(asked: Asked, offered: VisitAvailability, failed: string | null) {
   const { choice, picked } = asked;
   const slot = slotOf(offered, picked);
-  // A time is chosen once ops pick one, or a window was asked for, as Tasks hands one on.
-  const isChosen = picked.start !== undefined || picked.window !== undefined;
   return {
     slot,
-    chosen: isChosen ? (slot.start?.starts_at ?? null) : null,
+    chosen: chosenOf(slot, picked),
     ...remakeAndCode(offered, asked.covers, choice),
     refused: shownRefusal(failed, choice, offered),
     addOns: tickedOffered(choice, offered, asked.addOns),
@@ -210,33 +208,38 @@ export function BookingBody(props: BookingBodyProps) {
     onFailed(null);
     asked.setPicked((was) => ({ ...was, ...next }));
   };
+  const stopped = offered.address_refusal !== null;
   return (
     <>
-      {props.nameBox}
+      {!stopped && props.nameBox}
       <WhatIsBooked
         {...{ choice, offered, busy, reading }}
         addOns={addOns && { ticked: addOns, free: cover !== "", onTicked: asked.setAddOns }}
         onChoice={(next) => {
           asked.setChoice(next);
-          choose({ tier: undefined, start: undefined });
+          // The time was for the kind before: none is chosen for them in this one.
+          choose({ tier: undefined, start: undefined, window: undefined });
         }}
         onTier={(tier) => {
           choose({ tier });
         }}
       />
-      {offered.address_refusal === null ? (
+      <NotServed {...addressing} stopped={stopped} slow={reading.slow} />
+      {!stopped && (
         <>
           <WhenAndWho
             {...{ offered, slot, chosen, busy, reading, from: asked.from }}
-            onFrom={asked.setFrom}
+            onFrom={(from) => {
+              asked.setFrom(from);
+              // A window was asked for on the days first drawn, not on these.
+              asked.setPicked((was) => ({ ...was, window: undefined }));
+            }}
             onPick={choose}
           />
           <CoverChoice owed={offered.owed} value={cover} busy={busy} onChoose={asked.setCovers} />
           {takesCode && <CodeOrAdd code={code} given={prefill.code !== undefined} busy={busy} onCode={asked.setCode} />}
           <BookingRefusal {...{ refused, choice }} clientId={addressing.clientId} answered={failed} clear={onFailed} />
         </>
-      ) : (
-        <NotServed {...addressing} />
       )}
     </>
   );

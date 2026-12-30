@@ -185,6 +185,7 @@ function BookingDrawer(props: BookingDrawerProps) {
   const asked = useAsked(prefill);
   const { choice, picked, setPicked, from, addOns: ticked } = asked;
   const [failed, setFailed] = useState<string | null>(null);
+  const [turnedAway, setTurnedAway] = useState(false);
   const [busy, once] = useOneAtATime();
   const named = useNameAsked(name, busy);
   const read = useAvailability(clientId, choice, { tier: picked.tier, from, addOns: ticked });
@@ -205,13 +206,17 @@ function BookingDrawer(props: BookingDrawerProps) {
   const onSaved = (saved: SavedAddress) => {
     props.onAddress?.(saved);
     setFailed(null);
+    // A window asked for was at the address before, where it was a whole one.
+    if (stopped === "not_served") setPicked(unpicked);
     readAgain();
   };
+  // Put right elsewhere meanwhile, the address is no longer why.
+  if (turnedAway && !reading.finding && stopped !== "address_required") setTurnedAway(false);
   const addressing = { clientId, address, pincode: offered.address_pincode, finding: reading.finding, onSaved };
   if (stopped === "address_required")
     return (
       <Drawer {...frame}>
-        <AddressFirst {...addressing} titleId={TITLE_ID} onCancel={onDismiss} />
+        <AddressFirst {...addressing} titleId={TITLE_ID} refused={turnedAway} onCancel={onDismiss} />
       </Drawer>
     );
 
@@ -225,10 +230,9 @@ function BookingDrawer(props: BookingDrawerProps) {
       if (day === undefined || start === undefined || window === undefined || chosen === null) return;
       if (!named.isReady()) return;
       setFailed(null);
-      const { tier } = offered.service;
-      const visit = { clientId, name: named.typed, choice, tier, window, technician, code: asked.code };
+      const visit = { clientId, name: named.typed, choice, window, technician, code: asked.code };
       const at = { date: day.date, startsAt: start.starts_at, covers: cover, addOns };
-      const answer = await clientsApi.bookVisit(visitOf({ ...visit, ...at }));
+      const answer = await clientsApi.bookVisit(visitOf({ ...visit, ...at, tier: offered.service.tier }));
       if (answer.ok) {
         onBooked(answer.body, named.typed);
         return;
@@ -238,6 +242,7 @@ function BookingDrawer(props: BookingDrawerProps) {
       // A start refused as taken is not offered again here, and the days are read afresh for what is free now.
       if (answer.code === "taken") read.refuse(start.starts_at);
       // The address went meanwhile: the days read again say so in their place.
+      setTurnedAway(ofAddress);
       if (ofAddress) readAgain();
       else setFailed(named.saidBeneath(answer));
     });

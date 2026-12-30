@@ -7,7 +7,9 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { DrawerStep } from "@maneman/ui/DrawerStep";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { IconButton } from "@maneman/ui/IconButton";
+import { Refusal } from "@maneman/ui/Refusal";
 import { typeLook } from "@maneman/ui/type";
+import { hiddenLook } from "@maneman/ui/VisuallyHidden";
 import { useEffect, useState } from "react";
 import type { ClientRecord, VisitAvailability } from "../api.ts";
 import { clients } from "../content.ts";
@@ -30,12 +32,20 @@ export interface Stopped {
   readonly onSaved: (address: SavedAddress) => void;
 }
 
+interface AddressAsked extends Stopped {
+  /** The drawer's title. */
+  readonly titleId: string;
+  /** Whether Book was pressed and refused for the address, which had been whole. */
+  readonly refused: boolean;
+  readonly onCancel: () => void;
+}
+
 const Finding = () => <p className={typeLook("body", shared.note)}>{copy.loading}</p>;
 
 const useMaySave = () => useAccess().mayCall("POST /api/clients/{id}/address");
 
-/** No address, or a part of it missing: the form, on what is saved. `titleId` is the drawer's title. */
-export function AddressFirst(props: Stopped & { readonly titleId: string; readonly onCancel: () => void }) {
+/** No address, or a part of it missing: the form, on what is saved, and over it why Book was refused, where it was. */
+export function AddressFirst(props: AddressAsked) {
   const { address, finding, titleId } = props;
   const maySave = useMaySave();
   // What had the keyboard goes with the form, or went as it came: the drawer's title takes it, rather than nothing.
@@ -43,51 +53,67 @@ export function AddressFirst(props: Stopped & { readonly titleId: string; readon
     focusIfLost(document.getElementById(titleId));
   }, [finding, titleId]);
   if (finding) return <Finding />;
-  if (!maySave) {
-    return (
-      <EmptyState look="line" line={props.pincode === null ? clients.visits.noAddress : givenAddress.incomplete} />
-    );
-  }
+  const line = props.pincode === null ? clients.visits.noAddress : givenAddress.incomplete;
+  if (!maySave) return <EmptyState look="line" line={line} />;
   return (
-    <GivenAddressForm
-      titled
-      clientId={props.clientId}
-      address={address}
-      onSaved={props.onSaved}
-      onCancel={props.onCancel}
-    />
+    <>
+      {props.refused && <Refusal className={shared.error} said={line} />}
+      <GivenAddressForm
+        titled
+        clientId={props.clientId}
+        address={address}
+        onSaved={props.onSaved}
+        onCancel={props.onCancel}
+      />
+    </>
   );
 }
 
-/** A pincode we do not come to, for this kind of visit, and the address replaced a step further in. */
-export function NotServed({ clientId, address, pincode, finding, onSaved }: Stopped) {
+interface NotServedProps extends Stopped {
+  /** Whether the address stops this kind of visit; where it does not, only what is read out stands here. */
+  readonly stopped: boolean;
+  /** Whether the read running has taken long enough to be seen. */
+  readonly slow: boolean;
+}
+
+/**
+ * A pincode we do not come to, for this kind of visit, and the address replaced a step further in. The status line
+ * stays through every kind, so what it turns to is read out: the pincode, or the days being found.
+ */
+export function NotServed({ clientId, address, pincode, finding, onSaved, stopped, slow }: NotServedProps) {
   const [replacing, setReplacing] = useState(false);
+  // Replaced, the pincode is no longer theirs: it goes at once, where another kind leaves it until the read is slow.
+  const [replaced, setReplaced] = useState(false);
+  if (replaced && !finding) setReplaced(false);
   const maySave = useMaySave();
   const back = () => {
     setReplacing(false);
   };
+  const looking = finding && (slow || replaced);
+  const line = looking ? <Finding /> : <EmptyState look="line" line={givenAddress.notServed(pincode ?? "")} />;
   return (
-    <div className={styles.notServed}>
-      <div role="status">
-        {finding ? <Finding /> : <EmptyState look="line" line={givenAddress.notServed(pincode ?? "")} />}
-      </div>
-      {maySave && !finding && (
-        <IconButton
-          size="small"
-          d={VERBS.change}
-          label={givenAddress.change}
-          onClick={() => {
-            setReplacing(true);
-          }}
-        />
+    <div className={stopped ? styles.notServed : hiddenLook}>
+      <div role="status">{stopped ? line : slow && copy.loading}</div>
+      {stopped && maySave && !looking && (
+        <div inert={finding}>
+          <IconButton
+            size="small"
+            d={VERBS.change}
+            label={givenAddress.change}
+            onClick={() => {
+              setReplacing(true);
+            }}
+          />
+        </div>
       )}
-      {replacing && (
+      {stopped && replacing && (
         <DrawerStep title={givenAddress.title} onBack={back}>
           <GivenAddressForm
             clientId={clientId}
             address={address}
             onSaved={(saved) => {
               back();
+              setReplaced(true);
               onSaved(saved);
             }}
             onCancel={back}

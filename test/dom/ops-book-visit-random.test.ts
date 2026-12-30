@@ -1,9 +1,9 @@
 // Book a visit (apps/ops/src/clients/BookVisit.tsx) in random orders of what a person may do and of what becomes of the
-// client's address meanwhile: a kind or a time picked, Book pressed, an address saved in the drawer, one changed in
-// another tab; half of them from a task that hands on a window. A booking is sent only for a time the person picked since
-// the days were last theirs to pick from, or the first in the window handed on while they have picked none, never the
-// first free one in its place; nothing of a booking is drawn while the address stops it; and an address saved ends what
-// was said of a time refused before it. The days are one fortnight here: another is not looked at.
+// client's address meanwhile: a kind or a time picked, the days moved on and back, Book pressed, an address saved in the
+// drawer, one changed in another tab; half of them from a task that hands on a window. A booking is sent only for a time
+// the person picked since the days were last theirs to pick from, or the first in the window handed on while they have
+// picked none and changed neither the kind, the days nor a whole address; never the first free one in its place. Nothing
+// of a booking is drawn while the address stops it, and an address saved ends what was said of a time refused before it.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -35,7 +35,7 @@ vi.mock("../../apps/ops/src/clients/GivenAddress.tsx", () => ({
 const SEEDS = 30;
 const STEPS = 40;
 /** Where the client may live, and the times free there: a paused pincode takes no demo. */
-const PLACES = { none: [], far: [], paused: ["10:00", "14:00"], near: ["10:30", "14:00"], other: ["09:00", "15:00"] };
+const PLACES = { none: [], far: [], paused: ["10:00", "14:00"], near: ["10:30", "14:00"], late: ["15:00"] };
 type Place = keyof typeof PLACES;
 const NAMES = Object.keys(PLACES) as Place[];
 
@@ -57,14 +57,18 @@ const saves = (onSaved: (address: object) => void) => {
   place = oneOf(NAMES.slice(1)) ?? "near";
   onSaved({ pincode: "122018" });
 };
-const startsAt = (time: string) => `2027-09-23T${time}:00.000Z`;
+const FIRST_DAY = "2027-09-23";
+/** The first day of the fortnight drawn. */
+let first: string;
+const startsAt = (time: string) => `${first}T${time}:00.000Z`;
 
 function refusalOf(kind: string): VisitAvailability["address_refusal"] {
   if (place === "none") return "address_required";
   return place === "far" || (place === "paused" && kind === "consultation") ? "not_served" : null;
 }
 
-function offered(kind: VisitAvailability["kind"]): VisitAvailability {
+function offered(kind: VisitAvailability["kind"], from: string | undefined): VisitAvailability {
+  first = from ?? FIRST_DAY;
   const refusal = refusalOf(kind);
   const service = { tier: "standard", name: "Visit", minutes: 60 };
   const technicians = [{ id: "t1", name: "Imran Qureshi" }];
@@ -82,7 +86,7 @@ function offered(kind: VisitAvailability["kind"]): VisitAvailability {
     address: null,
     address_pincode: place === "none" ? null : "122018",
     address_refusal: refusal,
-    days: refusal === null ? [{ date: "2027-09-23", windows, starts }] : [],
+    days: refusal === null ? [{ date: first, windows, starts }] : [],
   };
 }
 
@@ -102,11 +106,12 @@ function numbers(seed: number): () => number {
 }
 
 beforeEach(() => {
-  vi.spyOn(clientsApi, "visitAvailability").mockImplementation(({ kind }) =>
-    Promise.resolve({ ok: true, body: offered(kind) } as never),
+  vi.spyOn(clientsApi, "visitAvailability").mockImplementation(({ kind, from }) =>
+    Promise.resolve({ ok: true, body: offered(kind, from) } as never),
   );
   vi.spyOn(clientsApi, "bookVisit").mockImplementation((visit: VisitToBook) => {
-    const theirs = handed ? startsAt(drawn[0] ?? "") : mine;
+    const inWindow = (drawn[0] ?? "") < "13:00" ? startsAt(drawn[0] ?? "") : null;
+    const theirs = handed ? inWindow : mine;
     if (visit.starts_at !== theirs) wrong.push(`sent ${String(visit.starts_at)}, picked ${String(theirs)}`);
     [mine, handed, saved] = [null, false, false];
     const code = refusalOf(visit.kind) ?? "taken";
@@ -123,7 +128,7 @@ const STEPS_OF: Record<string, () => void> = {
   kind: () => {
     const kind = oneOf(all('input[name="book-kind"]:not(:checked)'));
     if (kind === undefined) return;
-    mine = null;
+    [mine, handed] = [null, false];
     kind.click();
   },
   time: () => {
@@ -134,10 +139,18 @@ const STEPS_OF: Record<string, () => void> = {
     [mine, handed] = [startsAt(drawn[at] ?? ""), false];
     time.click();
   },
+  days: () => {
+    const move = oneOf(all("button:not(:disabled)").filter((each) => /^(Earlier|Later) days$/.test(each.textContent)));
+    if (move === undefined) return;
+    handed = false;
+    move.click();
+  },
   book: () => {
     if (submit()?.disabled === false) submit()?.click();
   },
   save: () => {
+    // The kinds are drawn beside an address that is whole and not served, and not where there is none.
+    if (all("#save").length > 0 && all('input[name="book-kind"]').length > 0) handed = false;
     (all("#save")[0] ?? oneOf(all('button[aria-label="Replace address"]')))?.click();
   },
   elsewhere: () => {
