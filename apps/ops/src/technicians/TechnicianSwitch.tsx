@@ -3,15 +3,16 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
+import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { Notice } from "@maneman/ui/Notice";
 import { useState } from "react";
 import { type ReturnedVisit, type TechnicianSummary } from "../api.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
-import { typeLook } from "@maneman/ui/type";
+import { heardOfAdd } from "../lib/may-be-in.ts";
 import styles from "./technicians.module.css";
-import { Refusal, RefusedPress } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { dayTime } from "@maneman/web-kit/plain-date";
 import { techniciansApi } from "./technicians-api.ts";
 import { refusal } from "./refusal.ts";
@@ -26,22 +27,16 @@ export function SwitchOff({
 }) {
   const copy = technicians.switchOff;
   const [asking, setAsking] = useState(false);
-  const [sending, once] = useOneAtATime();
-  const [failed, setFailed] = useState<string | null>(null);
 
-  const send = () =>
-    once(async () => {
-      setFailed(null);
-      const answer = await techniciansApi.switchOff(technician.id);
-      if (!answer.ok) {
-        setFailed(refusal(answer.code));
-        return;
-      }
-      await onSwitchedOff(answer.body.visits);
-    });
+  const send = async () => {
+    const answer = heardOfAdd(await techniciansApi.switchOff(technician.id));
+    if (!answer.ok) return refusal(answer.code);
+    await onSwitchedOff(answer.body.visits);
+    return null;
+  };
 
-  if (!asking) {
-    return (
+  return (
+    <>
       <div className={styles.actions}>
         <Button
           variant="secondary"
@@ -56,33 +51,26 @@ export function SwitchOff({
           {copy.open}
         </Button>
       </div>
-    );
-  }
-  return (
-    <div className={styles.asking}>
-      <p className={typeLook("secondary", styles.warning)}>{copy.warning(technician.visits_to_come)}</p>
-      <CollectLine technicianId={technician.id} />
-      {failed !== null && <Refusal className={styles.error} said={failed} />}
-      <div className={styles.actions}>
-        <CancelButton
-          disabled={sending}
-          onClick={() => {
+      {asking && (
+        <ConfirmSheet
+          act="technician.switch-off"
+          title={`${copy.openLabel(technician.name)}?`}
+          yes={copy.confirm}
+          tone="danger"
+          body={
+            <>
+              <p className={styles.warning}>{copy.warning(technician.visits_to_come)}</p>
+              <CollectLine technicianId={technician.id} />
+            </>
+          }
+          sending={copy.sending}
+          onYes={send}
+          onNo={() => {
             setAsking(false);
           }}
         />
-        <Button
-          words
-          variant="secondary"
-          tone="danger"
-          className={styles.revoke}
-          busy={sending}
-          busyLabel={copy.sending}
-          onClick={() => void send()}
-        >
-          {copy.confirm}
-        </Button>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
@@ -106,6 +94,7 @@ export function SwitchOn({
         setFailed(answer.code === "number_in_use" ? technicians.errors.number_in_use_now : refusal(answer.code));
         return;
       }
+      techniciansApi.letSwitchOffGo(technician.id);
       await onSwitchedOn();
     });
 
@@ -136,18 +125,19 @@ export function Returned({ visits }: { visits: readonly ReturnedVisit[] }) {
   const copy = technicians.switchOff;
   if (visits.length === 0) return null;
   return (
-    <div className={styles.stranded} role="status">
-      <p className={typeLook("secondary", styles.strandedTitle)}>{copy.returned(visits.length)}</p>
-      <ul className={styles.leaveList}>
-        {visits.map((visit) => (
-          <li className={styles.leaveRow} key={visit.appointment_id}>
-            {copy.visit(dayTime(visit.starts_at), visit.client ?? copy.noClient)}
-          </li>
-        ))}
-      </ul>
-      <OpsButtonLink variant="secondary" size="small" className={styles.quiet} icon={VERBS.goTo} to="/dispatch">
-        {copy.move}
-      </OpsButtonLink>
+    <div role="status">
+      <Notice tone="warning" title={copy.returned(visits.length)}>
+        <ul className={styles.leaveList}>
+          {visits.map((visit) => (
+            <li className={styles.leaveRow} key={visit.appointment_id}>
+              {copy.visit(dayTime(visit.starts_at), visit.client ?? copy.noClient)}
+            </li>
+          ))}
+        </ul>
+        <OpsButtonLink variant="secondary" size="small" className={styles.quiet} icon={VERBS.goTo} to="/dispatch">
+          {copy.move}
+        </OpsButtonLink>
+      </Notice>
     </div>
   );
 }

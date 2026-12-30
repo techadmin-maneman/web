@@ -14,6 +14,7 @@ import { posted } from "./stock-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { kits } from "../../apps/ops/src/content/kits.ts";
 import { tools } from "../../apps/ops/src/content/tools.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 
 const copy = kits.tab;
 const READ_TEMPLATES = "GET /api/kit-templates" as const;
@@ -242,16 +243,29 @@ test("settles what they did not receive, back where it was sent from or lost", a
   const back = missing.getByRole("button", {
     name: copy.back("Hair dryer, T-0006", { kind: "warehouse", name: "" }),
   });
+  const asked = page.getByRole("dialog");
   await back.click();
+  // Asked first: put aside, nothing is sent and the keyboard is on the button again.
+  await expect(asked).toContainText(`${copy.back("Hair dryer, T-0006", { kind: "warehouse", name: "" })}?`);
+  await asked.getByRole("button", { name: DISMISS.cancel, exact: true }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(back).toBeFocused();
+  expect(settled).toBe(0);
+  await back.click();
+  await asked.getByRole("button", { name: tools.found.open }).click();
   await expect(page.getByText(copy.settleErrors.not_found)).toBeVisible();
+  await expect(asked).toHaveCount(0);
   const found = posted(page, "/kit/not-received/tr-dryer");
   await back.click();
+  await asked.getByRole("button", { name: tools.found.open }).click();
   expect((await found).postDataJSON()).toEqual({ outcome: "back" });
   await expect(page.getByRole("status").filter({ hasText: copy.backSaid })).toBeVisible();
   await expect(page.getByRole("heading", { name: new RegExp(`^${copy.notReceived}`) })).toBeFocused();
 
   const lost = posted(page, "/kit/not-received/tr-gloves");
   await missing.getByRole("button", { name: copy.lost("Gloves") }).click();
+  await expect(asked).toContainText(`${copy.lost("Gloves")}?`);
+  await asked.getByRole("button", { name: tools.lost.confirm }).click();
   expect((await lost).postDataJSON()).toEqual({ outcome: "lost" });
   await expect(missing).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.stock })).toBeFocused();

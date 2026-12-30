@@ -114,15 +114,13 @@ const TECH_APP = {
   opens: null,
   sends: techCopy.ask,
 };
-const SURFACES = [
-  TECH_APP,
-  {
-    where: "the console",
-    draw: createElement(Leave, { technician: TECHNICIAN }),
-    opens: technicians.leave.addLabel(TECHNICIAN.name),
-    sends: technicians.leave.save,
-  },
-];
+const CONSOLE = {
+  where: "the console",
+  draw: createElement(Leave, { technician: TECHNICIAN }),
+  opens: technicians.leave.addLabel(TECHNICIAN.name),
+  sends: technicians.leave.save,
+};
+const SURFACES = [TECH_APP, CONSOLE];
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -228,7 +226,6 @@ it("sends part of a day just past as that day, and one soon to come as next year
   }
 });
 
-const CONSOLE = SURFACES[1] ?? TECH_APP;
 const record = async (how: unknown) => {
   await act(async () => {
     button(technicians.leave.save)?.click();

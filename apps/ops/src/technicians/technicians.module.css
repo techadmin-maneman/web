@@ -97,28 +97,7 @@ td:has(.base) {
   width: 100%;
 }
 
-/* ---- One phone, and its revoke ------------------------------------------- */
-
-.phoneList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.phoneLine {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-12);
-}
-
-.seen {
-  white-space: nowrap;
-}
-
-.asking {
-  margin-top: var(--sp-8);
-}
+/* ---- What a question or a stop says, and its buttons ---------------------- */
 
 .warning {
   margin: 0;
@@ -131,18 +110,8 @@ td:has(.base) {
 }
 
 /* The roster's buttons (packages/ui/Button.tsx), in the drawer's smaller words. */
-.revoke,
 .quiet {
   padding: 0 var(--sp-16);
-}
-
-.revoked,
-.signedIn {
-  margin: var(--sp-8) 0 0;
-}
-
-.signedIn {
-  color: var(--ui-text);
 }
 
 .error {
@@ -150,22 +119,6 @@ td:has(.base) {
 }
 
 /* ---- Leave, which the dispatch board and booking both read (ADR 0062) ----- */
-
-/* The jobs still booked on a period's days, behind the amber rule the console gives what needs doing. */
-.stranded {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  margin-top: var(--sp-16);
-  padding-left: var(--sp-16);
-  border-left: var(--rule-strong) solid var(--status-warning);
-}
-
-.strandedTitle {
-  margin: 0;
-  color: inherit;
-}
 
 .leaveList {
   margin: 0;

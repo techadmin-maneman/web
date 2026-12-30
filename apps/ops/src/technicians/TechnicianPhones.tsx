@@ -6,7 +6,9 @@
 import { VERBS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Toast } from "@maneman/ui/Toast";
+import { Badge } from "@maneman/ui/Badge";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button } from "@maneman/ui/Button";
 import { longDate } from "@maneman/web-kit/dates";
@@ -44,16 +46,14 @@ const withRevoked = (was: Technician, device: string, at: string): Technician =>
 });
 
 function PhoneState({ phone }: { phone: Device }) {
-  if (phone.revoked_at !== null)
-    return <p className={typeLook("secondary", shared.revoked)}>{copy.revoked(longDate(phone.revoked_at))}</p>;
-  if (phone.signed_in) return <p className={typeLook("secondary", shared.signedIn)}>{copy.signedIn}</p>;
-  return <p className={typeLook("secondary", shared.revoked)}>{copy.signedOut}</p>;
+  if (phone.revoked_at !== null) return <Badge>{copy.revoked(longDate(phone.revoked_at))}</Badge>;
+  return phone.signed_in ? <Badge tone="done">{copy.signedIn}</Badge> : <Badge>{copy.signedOut}</Badge>;
 }
 
 function Phone(props: { phone: Device; technician: Technician; onTechnician: OnTechnician }) {
   const { phone, technician } = props;
   const [asking, setAsking] = useState(false);
-  const line = useRef<HTMLLIElement>(null);
+  const state = useRef<HTMLSpanElement>(null);
   const mayRevoke = useAccess().mayCall("POST /api/technicians/{id}/devices/{device}/revoke");
   const name = phoneName(phone);
 
@@ -62,48 +62,53 @@ function Phone(props: { phone: Device; technician: Technician; onTechnician: OnT
     if (!answer.ok) return errorText(copy.errors, { code: answer.code });
     setAsking(false);
     props.onTechnician((was) => withRevoked(was, phone.device_id, answer.body.revoked_at));
-    goOnFrom(() => line.current);
+    goOnFrom(() => state.current);
     return null;
   };
 
   const offered = mayRevoke && phone.revoked_at === null;
 
   return (
-    <li className={styles.phone} ref={line} tabIndex={-1}>
-      <div className={shared.phoneLine}>
-        <span className={typeLook("body")}>{name}</span>
-        <span className={typeLook("secondary", shared.seen)}>{copy.seen(dateAndTime(phone.last_seen_at))}</span>
-      </div>
-      <PhoneState phone={phone} />
-      {offered && (
-        <div className={shared.actions}>
-          <Button
-            icon={VERBS.blockPhone}
-            variant="secondary"
-            size="small"
-            className={shared.quiet}
-            aria-label={copy.revokeLabel(name, technician.name)}
-            onClick={() => {
-              setAsking(true);
-            }}
-          >
-            {copy.revoke}
-          </Button>
-        </div>
-      )}
-      {asking && (
-        <ConfirmSheet
-          act="technician.revoke-phone"
-          yes={copy.confirm}
-          body={copy.warning}
-          sending={copy.revoking}
-          onYes={revoke}
-          onNo={() => {
-            setAsking(false);
-          }}
-        />
-      )}
-    </li>
+    <ListRow
+      title={name}
+      wrap
+      meta={copy.seen(dateAndTime(phone.last_seen_at))}
+      end={
+        <span ref={state} tabIndex={-1}>
+          <PhoneState phone={phone} />
+        </span>
+      }
+      action={
+        offered ? (
+          <>
+            <Button
+              icon={VERBS.blockPhone}
+              variant="secondary"
+              size="small"
+              className={shared.quiet}
+              aria-label={copy.revokeLabel(name, technician.name)}
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {copy.revoke}
+            </Button>
+            {asking && (
+              <ConfirmSheet
+                act="technician.revoke-phone"
+                yes={copy.confirm}
+                body={copy.warning}
+                sending={copy.revoking}
+                onYes={revoke}
+                onNo={() => {
+                  setAsking(false);
+                }}
+              />
+            )}
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -181,11 +186,11 @@ export function Phones({ technician, onTechnician }: { technician: Technician; o
       {technician.devices.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <ul className={shared.phoneList}>
+        <ListRows>
           {technician.devices.map((phone) => (
             <Phone key={phone.device_id} phone={phone} technician={technician} onTechnician={onTechnician} />
           ))}
-        </ul>
+        </ListRows>
       )}
     </>
   );

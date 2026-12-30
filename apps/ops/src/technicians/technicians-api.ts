@@ -15,6 +15,10 @@ export const techniciansApi = {
     client.patch("/api/technicians/{id}", { path: { id }, body: change }),
   /** Signed out at once; their visits still to come are given back unassigned, and listed in the answer. */
   switchOff: (id: string) => client.post("/api/technicians/{id}/deactivate", { path: { id } }),
+  /** Once they are switched on again, switching off is a new one, though the answer to the last was lost. */
+  letSwitchOffGo: (id: string) => {
+    client.letGo(urlOf("/api/technicians/{id}/deactivate", { id }, undefined));
+  },
   switchOn: (id: string) => client.post("/api/technicians/{id}/reactivate", { path: { id } }),
   /** Refused, as in_use, once anything records work of theirs. */
   deleteTechnician: (id: string) => client.post("/api/technicians/{id}/delete", { path: { id } }),
