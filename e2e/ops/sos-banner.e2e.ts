@@ -36,13 +36,14 @@ test("an SOS shows over every screen, with whose it is, the visit and a map, unt
   await expect(banner).toBeVisible();
   await expect(banner).toContainText(shell.sos.visit("Rohit Malhotra", "11:30 am"));
   await expect(banner).toContainText(shell.sos.call);
-  await expect(banner.getByRole("link", { name: shell.sos.map("12:11 pm") })).toHaveAttribute(
+  // Its buttons stand beside what is read out, so a press on one says nothing again.
+  await expect(page.getByRole("link", { name: shell.sos.map("12:11 pm") })).toHaveAttribute(
     "href",
     "https://www.google.com/maps?q=28.39880,77.07000",
   );
   expect(await axeViolations(page)).toEqual([]);
 
-  await banner.getByRole("button", { name: shell.sos.handled }).click();
+  await page.getByRole("button", { name: shell.sos.handled }).click();
   await expect(banner).toHaveCount(0);
 });
 

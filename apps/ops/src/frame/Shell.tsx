@@ -4,7 +4,9 @@
 // head carries the search and the person signed in.
 
 import { VERBS } from "@maneman/brand/action-icons";
+import { GLYPHS } from "@maneman/brand/icons";
 import { focusIfLost } from "@maneman/ui/arrival";
+import { Banner } from "@maneman/ui/Banner";
 import { Breadcrumbs, type Crumb } from "@maneman/ui/Breadcrumbs";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
@@ -51,7 +53,6 @@ import { PhoneTabs } from "./PhoneTabs.tsx";
 import { HeaderSearch, PhoneSearch } from "./Search.tsx";
 import { PageHead, type RecordHead } from "./PageHead.tsx";
 import { GroupTabs } from "./SectionGroups.tsx";
-import { typeLook } from "@maneman/ui/type";
 import styles from "./shell.module.css";
 
 /**
@@ -74,18 +75,25 @@ export function OpsButtonLink({ to, ...props }: ComponentProps<typeof ButtonLink
 /** Said once, over whichever screen is open, when Access stops letting the console's calls through. */
 function Lapsed() {
   return (
-    <div className={styles.lapsed} role="alert">
-      <p className={typeLook("body", styles.lapsedLine)}>{shell.lapsed}</p>
-      <Button
-        variant="primary"
-        size="small"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        {shell.reload}
-      </Button>
-    </div>
+    <Banner
+      tone="amber"
+      icon={GLYPHS.warning}
+      role="alert"
+      className={styles.strip}
+      action={
+        <Button
+          variant="primary"
+          size="small"
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          {shell.reload}
+        </Button>
+      }
+    >
+      {shell.lapsed}
+    </Banner>
   );
 }
 
@@ -101,9 +109,9 @@ export function useNotListed(): boolean {
 function NotListed() {
   if (!useNotListed()) return null;
   return (
-    <div className={styles.lapsed} role="status">
-      <p className={typeLook("body", styles.lapsedLine)}>{shell.notListed}</p>
-    </div>
+    <Banner tone="amber" icon={GLYPHS.warning} role="status" className={styles.strip}>
+      {shell.notListed}
+    </Banner>
   );
 }
 
@@ -341,7 +349,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
               />
               {phone && (
                 <div className={styles.phoneTools}>
-                  <PhoneSearch edged />
+                  <PhoneSearch boxed />
                   <Account />
                 </div>
               )}

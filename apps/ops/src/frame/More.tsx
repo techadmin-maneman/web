@@ -14,7 +14,7 @@ import { useMayCall, whoami } from "../lib/access.ts";
 import { forgetClients } from "../lib/client-search.ts";
 import { staffName, whoWords } from "../lib/who.ts";
 import { firstSetting, NAV_GROUP_NAMES, NAV_GROUPS, SETTINGS_GROUPS_PATH, TAB_ENTRIES, type NavKey } from "../route.ts";
-import { ThemeButtons, useAlertsChoice } from "./Account.tsx";
+import { ThemeChoice, useAlertsChoice } from "./Account.tsx";
 import { CityChips } from "./City.tsx";
 import { NAV_ICONS, useNavLines, waitingLabel } from "./Navigation.tsx";
 import styles from "./more.module.css";
@@ -42,25 +42,13 @@ function You() {
   return (
     <Group name={shell.account.you}>
       <ListRow mark={<Initials name={name} small />} title={name} meta={person ? who : undefined} />
-      <ListRow
-        icon={ACTION_ICONS.moon}
-        title={shell.account.theme}
-        action={
-          <span className={styles.themes} role="group" aria-label={shell.account.theme}>
-            <ThemeButtons />
-          </span>
-        }
-      />
+      <ListRow icon={ACTION_ICONS.moon} title={shell.account.theme} action={<ThemeChoice />} />
       {alerts !== null && (
         <ListRow
           icon={ACTION_ICONS.bell}
           title={shell.account.alerts.label}
           meta={alerts.note ?? undefined}
-          action={
-            <span className={styles.themes} role="group" aria-label={shell.account.alerts.label}>
-              {alerts.buttons}
-            </span>
-          }
+          action={alerts.buttons}
         />
       )}
       {signOut !== null && (

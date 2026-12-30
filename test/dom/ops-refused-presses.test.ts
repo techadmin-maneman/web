@@ -1,8 +1,8 @@
 // One press refused is said at the foot of the window by the name of the thing pressed, with the way to try it again
 // (packages/ui/Refusal.tsx, RefusedPress): here a line of a list (apps/ops/src/settings/ListEditor.tsx), a technician
 // switched on (apps/ops/src/technicians/TechnicianSwitch.tsx) and an answer to a call that waits for one
-// (apps/ops/src/tasks/AskDecision.tsx), a shift gone on (apps/ops/src/care/CareTeam.tsx) and an order closed short
-// (apps/ops/src/purchasing/Receiving.tsx). Every name is made up.
+// (apps/ops/src/tasks/AskDecision.tsx), a shift gone on (apps/ops/src/care/CareTeam.tsx), an order closed short
+// (apps/ops/src/purchasing/Receiving.tsx) and an SOS handled (apps/ops/src/frame/SosBanner.tsx). Every name is made up.
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,7 +12,10 @@ import { technicians } from "../../apps/ops/src/content.ts";
 import { callAsks } from "../../apps/ops/src/content/call-asks.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { PUT_BACK } from "../../apps/ops/src/content/put-back.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
+import { SosBanner } from "../../apps/ops/src/frame/SosBanner.tsx";
 import { ReceiveButtons } from "../../apps/ops/src/purchasing/Receiving.tsx";
 import { ListEditor } from "../../apps/ops/src/settings/ListEditor.tsx";
 import { AskDecision } from "../../apps/ops/src/tasks/AskDecision.tsx";
@@ -206,4 +209,58 @@ it("an order not closed short says so each time it is refused, by its number", a
   await press(purchasing.receive.close);
   expect(sent).toHaveLength(3);
   expect(words()).toContain(said);
+});
+
+const SOS = {
+  ...{ id: "5e000000-0000-4000-8000-000000000001", technician: { name: "Imran Qureshi" }, visit: null },
+  ...{ position: null, sent_at: "2026-09-21T06:41:00.000Z", safe_at: null },
+};
+
+/** The strip over the page, its press answered so, and how many are open once it has been. */
+async function sosPressed(reply: () => Response, left: () => readonly (typeof SOS)[]) {
+  const sent: string[] = [];
+  let reads = 0;
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url) => {
+      if (url.endsWith("/api/sos")) {
+        reads += 1;
+        return Response.json({ open: reads === 1 ? [SOS] : left() });
+      }
+      if (!url.endsWith("/handled")) return refusal("unavailable", 503);
+      sent.push(url);
+      return reply();
+    }),
+  );
+  await draw(createElement("main", { id: "content", tabIndex: -1 }, createElement(SosBanner)));
+  // Who is signed in is read first, and then what is open.
+  await answered();
+  button(shell.sos.handled)?.focus();
+  await press(shell.sos.handled);
+  return { sent, reads: () => reads };
+}
+
+it("an SOS not marked handled says so by the technician's name each time, and its strip stays", async () => {
+  const { sent, reads } = await sosPressed(
+    () => refusal("internal_error", 500),
+    () => [SOS],
+  );
+  const words = () => saidNow()?.words.replaceAll("\u00a0", " ") ?? "";
+  const said = withoutRetry(`Imran Qureshi: ${PUT_BACK.unknown}`, states.retry);
+  expect(words()).toContain(said);
+  expect(reads()).toBe(2);
+  expect(button(shell.sos.handled)).toBeDefined();
+  await press(SAID.again);
+  expect(sent).toHaveLength(2);
+  expect(words()).toContain(said);
+});
+
+it("an SOS a colleague handled meanwhile is no refusal: its strip goes, and the keyboard goes on from the page", async () => {
+  await sosPressed(
+    () => refusal("not_found", 404),
+    () => [],
+  );
+  expect(saidNow()).toBeNull();
+  expect(button(shell.sos.handled)).toBeUndefined();
+  expect(document.activeElement?.id).toBe("content");
 });

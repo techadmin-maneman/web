@@ -75,9 +75,9 @@ export function HeaderSearch({ className }: { readonly className?: string }) {
 
 /**
  * The phone's search button, and the sheet it opens, which closes as a result's page opens. On a page's head it is the
- * field the phone's frames draw, a white square with a control's edge; in the bar of a narrow window, its icon alone.
+ * white square, as the account beside it; in the bar of a narrow window, its icon alone.
  */
-export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
+export function PhoneSearch({ boxed = false }: { readonly boxed?: boolean }) {
   const [Opened, setOpened] = useState<SearchSheetPart | null>(null);
   const path = usePath();
   const open = useCallback(() => {
@@ -91,13 +91,7 @@ export function PhoneSearch({ edged = false }: { readonly edged?: boolean }) {
   useSlash(open);
   return (
     <>
-      <IconButton
-        d={VERBS.search}
-        edged={edged}
-        className={edged ? styles.field : undefined}
-        label={shell.search}
-        onClick={open}
-      />
+      <IconButton d={VERBS.search} className={boxed ? styles.box : undefined} label={shell.search} onClick={open} />
       {Opened !== null && (
         <Suspense fallback={null}>
           <Opened onClose={close} />

@@ -86,6 +86,10 @@
     --link-mark: initial;
     /* A visit's words that warn: unset, so they are the warning's, but on a fill it cannot be read on. */
     --visit-warning: initial;
+    /* A line across the window (./Banner.tsx): its navy, which the console's dark theme lifts off its page, and the least
+       its words take before its buttons go beneath them. */
+    --banner-navy: var(--ink);
+    --banner-words: 9rem;
     /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
        Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;

@@ -95,24 +95,10 @@
   display: none;
 }
 
-/* A spent Access session, said once under the bar and over whichever page is open. */
-.lapsed {
-  --ui-quiet: var(--ui-tint); /* its buttons a step darker than its white, as on a card */
-
-  display: flex;
+/* What stands over whichever page is open (@maneman/ui/Banner), one under another, as far in as the page. */
+.strip {
   flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-16);
-  padding: var(--sp-8) var(--sp-32) var(--sp-8) calc(var(--sp-32) - var(--rule-strong));
-  border-bottom: var(--hairline) solid var(--ui-line);
-  border-left: var(--rule-strong) solid var(--status-error);
-  background: var(--ui-raised);
-}
-
-.lapsedLine {
-  margin: 0;
-  color: var(--status-error);
+  margin: var(--sp-8) var(--sp-32) 0;
 }
 
 /*
@@ -220,19 +206,21 @@
   /* The search and the person signed in at the top right, on the title's line; the search keeps its place while who is
      signed in is read. */
   .phoneTools {
+    --box-edge: transparent;
+
     position: absolute;
     top: var(--sp-16);
     right: var(--sp-16);
     display: flex;
     justify-content: space-between;
     gap: var(--sp-8);
-    min-width: calc(var(--touch) + var(--tap) + var(--sp-8));
+    min-width: calc(var(--touch) * 2 + var(--sp-8));
   }
 
   /* The title's line keeps clear of them; the tabs and lines beneath it take the head's whole width. */
   .head,
   .flushHead {
-    --page-head-right: calc(var(--touch) + var(--tap) + var(--sp-8) * 2);
+    --page-head-right: calc(var(--touch) * 2 + var(--sp-8) * 3);
   }
 
   :is(.head, .flushHead) > :first-child {
@@ -271,9 +259,8 @@
     position: absolute;
   }
 
-  .lapsed {
-    padding-right: var(--sp-16);
-    padding-left: calc(var(--sp-16) - var(--rule-strong));
+  .strip {
+    margin-inline: var(--sp-16);
   }
 
   /* The way back before Settings' title: its arrow drawn at the page's edge, answering a tap beside it too. */

@@ -244,7 +244,7 @@ test("says the sign-in has run out when Access turns a call away, and offers the
   await page.goto("/waitlist");
   const lapsed = page.getByRole("alert").filter({ hasText: "Your session has expired" });
   await expect(lapsed).toBeVisible();
-  await expect(lapsed.getByRole("button", { name: opsCopy.shell.reload })).toBeVisible();
+  await expect(page.getByRole("button", { name: opsCopy.shell.reload })).toBeVisible();
   await expect(page.getByText("You are offline")).toHaveCount(0);
 });
 

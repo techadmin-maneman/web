@@ -72,11 +72,13 @@
     background: var(--ui-pressed);
   }
 
-  /* The field's box without its arrow, as wide as its words: the header's Mine, beside the search. */
+  /* The field's box without its arrow, as wide as its words and never less than a square: the header's Mine, beside the
+     search, and a phone's account. */
   .box {
     flex: 1;
     justify-content: center;
     width: auto;
+    min-width: var(--field-height);
   }
 
   /* How many are new, beside the box's words, drawn as the navigation's counts are. */
@@ -159,6 +161,8 @@
   }
 
   .group {
+    --segmented-display: grid; /* the choice in it fills the panel */
+
     display: flex;
     flex-direction: column;
     gap: var(--sp-8);
@@ -173,11 +177,6 @@
 
   .groupLabel {
     color: var(--ui-text-muted);
-  }
-
-  .groupControls {
-    display: flex;
-    gap: var(--sp-4);
   }
 
   /* As wide as the panel is without it, never widening it. */
