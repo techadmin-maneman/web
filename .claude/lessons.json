@@ -10279,7 +10279,7 @@
    "text": "a message at the window's foot over the page's last control: the page scrolls far enough to bring it out, and does not move as the message goes",
    "source": "#1237 CI, 30 Dec 2026",
    "added": "2026-12-30",
-   "ref": "test/dom/ui-messages.test.ts",
+   "ref": "test/dom/ui-message-room.test.ts",
    "automate": "test"
   }
  ]
