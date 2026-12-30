@@ -32,7 +32,6 @@
   --document-edge: 0;
   --document-rule: var(--ui-line);
   --document-ground: transparent;
-  --document-hover: var(--ui-tint);
 
   --compare-ground: var(--ui-tint);
 
@@ -55,6 +54,7 @@
 /* A page still white, and a card or a sheet opened from a navy card. */
 :root [data-ground="card"] {
   --ui-ground: var(--white);
+  --document-hover: var(--ui-tint);
 }
 
 body {
