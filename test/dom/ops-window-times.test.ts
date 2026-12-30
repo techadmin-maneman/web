@@ -162,9 +162,9 @@ describe("the window times", () => {
       ],
     };
     answer = () => {
-      const [{ set_by: _by, set_at: _at, ...undo }] = served.changes as [Record<string, unknown>];
+      const undo = { applies_from: "2026-11-30", unit_starts: STARTS, day_end: "21:00", before: null };
       served = TIMES;
-      return Response.json({ undo: { ...undo, before: null } });
+      return Response.json({ undo });
     };
     await show();
     await press(copy.withdrawing.open);

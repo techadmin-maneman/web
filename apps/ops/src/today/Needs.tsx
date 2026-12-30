@@ -6,6 +6,7 @@ import { Badge } from "@maneman/ui/Badge";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate } from "@maneman/web-kit/dates";
@@ -14,7 +15,6 @@ import type { TaskGroup, Tasks } from "../api.ts";
 import { tasks as taskWords } from "../content.ts";
 import { today as copy } from "../content/today.ts";
 import { OpsButtonLink } from "../frame/Shell.tsx";
-import { PanelWaits } from "../lib/PanelWaits.tsx";
 import { kindPath } from "../lib/task-links.ts";
 import { sectionOf } from "../route.ts";
 import { typeLook } from "@maneman/ui/type";
@@ -101,7 +101,10 @@ export function Needs({ board, onRetry }: { readonly board: Loaded<Tasks>; reado
         </OpsButtonLink>
       }
     >
-      {board.state === "loaded" ? <Kinds board={board.value} /> : <PanelWaits loaded={board} onRetry={onRetry} />}
+      {/* Not ../lib/PanelWaits.tsx: with it the console's first load carries every table's tools. */}
+      {board.state === "loading" && <PanelLoading />}
+      {board.state === "failed" && <PanelFailed onRetry={onRetry} requestId={board.requestId} />}
+      {board.state === "loaded" && <Kinds board={board.value} />}
     </Panel>
   );
 }

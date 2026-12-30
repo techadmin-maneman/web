@@ -15,6 +15,7 @@ import { indiaDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
 import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
+import { usePressed } from "@maneman/ui/usePressed";
 import { hoursFromTo } from "../lib/written.ts";
 import { windowTimesOf } from "@rules/policy/slot-times.ts";
 import { WINDOW_SLOT_MAP } from "@rules/config/scheduling.ts";
@@ -166,6 +167,7 @@ function setsOf(change: SlotTimes["changes"][number]): string[] {
 function Changes({ times, shows }: { times: SlotTimes; shows: (times: SlotTimes) => void }) {
   const mayWithdraw = useAccess().mayCall("POST /api/slot-times/withdraw");
   const { busy, take, refusal } = useTakeOff(copy.errors);
+  const pressed = usePressed(busy);
   const withdraw = (from: string) => {
     take({
       ...{ name: plainDay(from), says: copy.withdrawn },
@@ -196,11 +198,10 @@ function Changes({ times, shows }: { times: SlotTimes; shows: (times: SlotTimes)
                   tone="danger"
                   size="small"
                   words
-                  busy={busy}
                   aria-label={copy.withdrawing.label(plainDay(change.applies_from))}
-                  onClick={() => {
+                  {...pressed(change.applies_from, () => {
                     withdraw(change.applies_from);
-                  }}
+                  })}
                 >
                   {copy.withdrawing.open}
                 </Button>

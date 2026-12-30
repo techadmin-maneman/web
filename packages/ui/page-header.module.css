@@ -147,11 +147,13 @@
       );
       --local-least: var(--fs-18);
       --local-mark: 0px;
-      --page-head-room: calc(var(--page-head-right) - clamp(0px, var(--local-past), var(--page-head-right)));
+      --local-taken: clamp(0px, var(--local-past), var(--page-head-right));
+      --local-beneath: clamp(0px, var(--local-past), min(var(--page-head-right), var(--touch) + var(--sp-4)));
+      --page-head-room: calc(var(--page-head-right) - var(--local-taken));
 
       align-items: flex-start;
       column-gap: var(--sp-8);
-      padding-top: clamp(0px, var(--local-past), min(var(--page-head-right), var(--touch) + var(--sp-4)));
+      padding-top: var(--local-beneath);
       padding-right: var(--page-head-room);
     }
 

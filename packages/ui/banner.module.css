@@ -44,8 +44,10 @@
 
   /* The words keep a line's worth of room before what stands at the end goes beneath them. */
   .said {
+    --local-words: 9rem; /* the least they take before the buttons go beneath them */
+
     display: flex;
-    flex: 1 1 var(--banner-words);
+    flex: 1 1 var(--local-words);
     gap: var(--sp-8);
     align-items: center;
     justify-content: center;
