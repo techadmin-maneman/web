@@ -124,7 +124,7 @@ describe("an answer to one technician’s work, come once another has the phone"
       return new Response(JSON.stringify({ error: { ...error, request_id: "t" } }), { status, headers });
     });
     await queue("no_show", JOB, {});
-    expect(await replay()).toEqual({ sent: 1, superseded: 0, refused: 0, stopped: null });
+    expect(await replay()).toEqual({ sent: 1, superseded: 0, refused: 0, stopped: null, notUp: false });
     expect(steps).toEqual([expect.stringContaining(JOB), expect.stringContaining(OTHER)]);
     expect(await all("outbox")).toEqual([]);
   });

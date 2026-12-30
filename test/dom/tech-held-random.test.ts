@@ -1,5 +1,5 @@
 // What Today and Schedule remember, in random orders of what may happen to it, the same for a seed each time: the sheet of
-// words opened for one client (apps/tech/src/today/TellNext.tsx), the page held beneath a Safety sheet (lib/still.ts), and a
+// words opened for one client (apps/tech/src/job/TellNext.tsx), the page held beneath a Safety sheet (lib/still.ts), and a
 // part of the app that is fetched as it is wanted (lib/parts.ts); and Today itself (today/TodayScreen.tsx), with the phone's
 // own store and the API's answers. Every name and number is made up.
 

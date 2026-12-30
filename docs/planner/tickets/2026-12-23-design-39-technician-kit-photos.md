@@ -47,8 +47,8 @@ All 16 places: `places/39.md`. None is fixed yet.
 
 **Start from**
 
-1. `apps/tech/src/kit/KitScreen.tsx`, `Arriving.tsx`, `Deliveries.tsx`, `Forecast.tsx`, `Requested.tsx`, `Tools.tsx`
-2. `apps/tech/src/kit/RequestScreen.tsx:120-262`, `apps/tech/src/route.ts`
+1. `apps/tech/src/kit/KitScreens.tsx`, `KitBody.tsx`, `Arriving.tsx`, `Deliveries.tsx`, `Forecast.tsx`, `Requested.tsx`, `Tools.tsx`
+2. `apps/tech/src/kit/RequestForm.tsx`, `apps/tech/src/route.ts`
 3. `apps/tech/src/camera/CaptureScreen.tsx:95-435`, `camera/OnePhoto.tsx`, `camera/capture.ts`,
    `store/outbox.ts:189-250`
 4. `apps/tech/src/steps/PieceScan.tsx:120-240`
