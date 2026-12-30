@@ -1,6 +1,6 @@
 /*
- * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): the shared grey
- * ground, white under a page whose blocks are not cards yet, navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
+ * The client app's look (docs/prompts/client-redesign.md; docs/decisions/0252-client-app-redesign.md): the shared grey ground,
+ * navy for titles, primary buttons, section rules and the next visit's card, gold for the one most important thing on a
  * screen, and the shared corners. Its colours are the shared roles
  * (packages/brand/tokens.css and packages/ui/base.css): what is set here is only where this app differs.
  */

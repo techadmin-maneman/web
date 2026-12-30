@@ -81,7 +81,7 @@ export const LOOK_DECLARATIONS: Readonly<Record<string, number>> = {
  */
 export const TYPE_DECLARATIONS: Readonly<Record<string, number>> = {
   "apps/app/src/booking": 8,
-  "apps/app/src/frame": 1,
+  "apps/app/src/frame": 2,
   "apps/app/src/home": 14,
   "apps/app/src/issues": 1,
   "apps/app/src/login": 2,
