@@ -115,7 +115,13 @@ export const OpsAvailabilitySchema = z
         "(docs/decisions/0192-free-remakes.md).",
     }),
     address: z.union([ClientAddressSchema, z.null()]).openapi({
-      description: "The address the visit would go to, the client's own now, whole or not. Null while they have none.",
+      description:
+        "The address the visit would go to, the client's own now, whole or not. Null while they have none, and to a " +
+        "caller who may not open the client's record, nor work for Growth on one still a lead.",
+    }),
+    address_pincode: z.union([z.string(), z.null()]).openapi({
+      description:
+        "That address's pincode, for every caller; empty where it was left out. Null only while they have none.",
     }),
     address_refusal: z.union([z.enum(["address_required", "not_served"]), z.null()]).openapi({
       description:

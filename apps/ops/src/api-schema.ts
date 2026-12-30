@@ -46492,8 +46492,10 @@ export interface components {
             add_ons: components["schemas"]["AddOnOffer"][];
             /** @description What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md). */
             owed: components["schemas"]["OwedRemake"][];
-            /** @description The address the visit would go to, the client's own now, whole or not. Null while they have none. */
+            /** @description The address the visit would go to, the client's own now, whole or not. Null while they have none, and to a caller who may not open the client's record, nor work for Growth on one still a lead. */
             address: components["schemas"]["ClientAddress"] | null;
+            /** @description That address's pincode, for every caller; empty where it was left out. Null only while they have none. */
+            address_pincode: string | null;
             /** @description What the address stops the visit for, as booking it would be refused: address_required, with none or a part missing; not_served, in a pincode we do not come to, or, for a consultation or a one visit, one taking no new clients. No days are given with either. Null where nothing stops it. */
             address_refusal: ("address_required" | "not_served") | null;
             days: {

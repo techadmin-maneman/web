@@ -53,7 +53,8 @@ import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
-import { clientInReach, routeReach, withinRouteReach } from "../../http/staff-access.ts";
+import { clientInReach, routeReach, withinRouteReach, wouldPermitOnClient } from "../../http/staff-access.ts";
+import { OPENING_A_CLIENT } from "../../policy/route-need.ts";
 import { tasksBefore } from "../../http/task-board.ts";
 import { stripStart } from "../../policy/next-visit.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
@@ -311,10 +312,12 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
-  const [reached, addOns, address] = await Promise.all([
+  const [reached, addOns, address, shown] = await Promise.all([
     routeReach(c).then((reach) => techniciansWithin(db, reach)),
     addOnsFor(db, { kind, tier: service.tier }, { on: start, city }),
     currentAddress(db, client),
+    // The board is open to some who may not open a client: where they live and how to get in is not for them.
+    wouldPermitOnClient(c, OPENING_A_CLIENT, client),
   ]);
   // Add-ons ticked, the visit is held for their minutes too, as booking it holds it.
   const ticked = addOns.filter((addOn) => query.add_ons?.includes(addOn.code));
@@ -343,7 +346,8 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       credits: credits.visits,
       add_ons: addOns,
       owed: owedOf(owed, kind),
-      address: address === null ? null : clientAddressOf(address),
+      address: address !== null && shown ? clientAddressOf(address) : null,
+      address_pincode: address?.pincode ?? null,
       address_refusal: refusal,
       days: strip,
     },

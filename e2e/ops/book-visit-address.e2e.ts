@@ -61,6 +61,7 @@ function addressed(
       ...more,
       kind: (query.kind ?? "service") as Offered["kind"],
       address: at.address,
+      address_pincode: at.address?.pincode ?? null,
       address_refusal: refusal,
       days: refusal === null ? at.days : [],
     } satisfies Offered;

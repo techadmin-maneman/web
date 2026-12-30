@@ -22,7 +22,9 @@ export type SavedAddress = NonNullable<ClientRecord["address"]>;
 
 export interface Stopped {
   readonly clientId: string;
+  /** Null too to someone who may not open the client's record: `pincode` says whether there is one. */
   readonly address: VisitAvailability["address"];
+  readonly pincode: VisitAvailability["address_pincode"];
   /** Whether the days are being read again, for an address just saved or another kind: what stopped it may not now. */
   readonly finding: boolean;
   readonly onSaved: (address: SavedAddress) => void;
@@ -42,7 +44,9 @@ export function AddressFirst(props: Stopped & { readonly titleId: string; readon
   }, [finding, titleId]);
   if (finding) return <Finding />;
   if (!maySave) {
-    return <EmptyState look="line" line={address === null ? clients.visits.noAddress : givenAddress.incomplete} />;
+    return (
+      <EmptyState look="line" line={props.pincode === null ? clients.visits.noAddress : givenAddress.incomplete} />
+    );
   }
   return (
     <GivenAddressForm
@@ -56,7 +60,7 @@ export function AddressFirst(props: Stopped & { readonly titleId: string; readon
 }
 
 /** A pincode we do not come to, for this kind of visit, and the address replaced a step further in. */
-export function NotServed({ clientId, address, finding, onSaved }: Stopped) {
+export function NotServed({ clientId, address, pincode, finding, onSaved }: Stopped) {
   const [replacing, setReplacing] = useState(false);
   const maySave = useMaySave();
   const back = () => {
@@ -65,7 +69,7 @@ export function NotServed({ clientId, address, finding, onSaved }: Stopped) {
   return (
     <div className={styles.notServed}>
       <div role="status">
-        {finding ? <Finding /> : <EmptyState look="line" line={givenAddress.notServed(address?.pincode ?? "")} />}
+        {finding ? <Finding /> : <EmptyState look="line" line={givenAddress.notServed(pincode ?? "")} />}
       </div>
       {maySave && !finding && (
         <IconButton

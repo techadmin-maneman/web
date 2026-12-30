@@ -43,6 +43,7 @@ export const WINDOWS = {
   add_ons: [],
   owed: [],
   address: RECORD.address,
+  address_pincode: RECORD.address.pincode,
   address_refusal: null,
   days: [
     {

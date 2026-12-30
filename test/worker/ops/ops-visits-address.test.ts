@@ -7,13 +7,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { bindings, holdsCount, IMRAN, NATURAL, ROHIT, rohit, technician, WEDNESDAY } from "./ops-visits-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
+import { enforce, holdRole, listStaff, opsAs, person } from "./staff-fixtures.ts";
 
 const PINCODE = "122018";
 const ops = () => appFor("local", fakeDependencies(), {}, "ops");
 
 interface Offered {
   readonly address: Record<string, unknown> | null;
+  readonly address_pincode: string | null;
   readonly address_refusal: string | null;
   readonly days: { readonly date: string; readonly starts: readonly unknown[] }[];
 }
@@ -38,6 +39,17 @@ const post = (path: string, body: object, app = ops()) =>
 
 const book = (kind: string, more: object = {}) =>
   post("/api/visits", { client: ROHIT, kind, date: WEDNESDAY, window: "morning", ...more });
+
+/** The console as a member of staff holding built-in roles, "care_agent" or "care_agent@city:Delhi", the list enforced. */
+async function holding(email: string, roles: readonly string[]) {
+  await listStaff(email, []);
+  for (const each of roles) {
+    const [role = "", where] = each.split("@");
+    await holdRole(email, role, where);
+  }
+  await enforce();
+  return opsAs(person(email));
+}
 
 /** The booking refused with `code`, and no hold of any state written. */
 async function refusedWith(answer: Response, status: number, code: string) {
@@ -136,6 +148,37 @@ describe("a visit booked from the console, by its client's address", () => {
     await rohit("fitted");
     await noAddress();
     await refusedWith(await book("service", { date: "2026-09-21", window: "evening" }), 422, "not_bookable");
+  });
+
+  it("gives the pincode alone to one who may not open the client: never the flat, the gate code or who saved it", async () => {
+    await rohit("fitted");
+    await env.DB.prepare(
+      "UPDATE addresses SET flat = 'Flat 1203', access_notes = 'Gate code 4417' WHERE person_id = ?1",
+    )
+      .bind(ROHIT)
+      .run();
+    const stores = await look("kind=service", await holding("stores@maneman.test", ["supply_chain"]));
+    expect(stores).toMatchObject({ address: null, address_pincode: PINCODE, address_refusal: null });
+    expect(JSON.stringify(stores)).not.toMatch(/Flat 1203|4417/);
+    const care = await look("kind=service", await holding("care@maneman.test", ["care_agent"]));
+    expect(care).toMatchObject({ address: { flat: "Flat 1203", access_notes: "Gate code 4417" } });
+  });
+
+  it("gives the pincode alone to one who opens clients only in another city", async () => {
+    await rohit("fitted");
+    const elsewhere = await holding("stores@maneman.test", ["supply_chain", "care_agent@city:Delhi"]);
+    expect(await look("kind=service", elsewhere)).toMatchObject({ address: null, address_pincode: PINCODE });
+  });
+
+  it.each([
+    ["a lead's address", "new" as const, "consultation", { address: { pincode: PINCODE } }],
+    ["the pincode alone of one fitted", "fitted" as const, "service", { address: null, address_pincode: PINCODE }],
+  ])("gives Growth alone, who see the board everywhere, %s", async (_what, stage, kind, seen) => {
+    await rohit(stage);
+    await listStaff("growth@maneman.test", ["growth:act:national", "operations:view:national"]);
+    await enforce();
+    const growth = opsAs(person("growth@maneman.test"));
+    expect(await look(`kind=${kind}`, growth)).toMatchObject(seen);
   });
 
   it("lets a member of Growth save a lead's address and then book their demo", async () => {

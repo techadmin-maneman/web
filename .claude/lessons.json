@@ -10281,6 +10281,34 @@
    "added": "2026-12-30",
    "ref": "test/dom/ui-message-room.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M851",
+   "class": "security",
+   "triggers": [
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "personal details added to an answer: every role the route's own line lets in, held against the area that guards those details elsewhere (the board's View is not Clients & Care's), and the look's log entry names whose they were though the client is in the query",
+   "source": "#1239 R1 security",
+   "added": "2026-12-30",
+   "ref": "test/worker/ops/ops-visits-address.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M852",
+   "class": "state",
+   "triggers": [
+    "write",
+    "form"
+   ],
+   "check": "automated",
+   "text": "a default handed on (a window, a date) that outlives the person's own pick and stands again once that pick is let go; a refusal's line that outlives what it was about",
+   "source": "#1239 R1 logic",
+   "added": "2026-12-30",
+   "ref": "test/dom/ops-book-visit-random.test.ts",
+   "automate": "test"
   }
  ]
 }

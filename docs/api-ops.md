@@ -70964,7 +70964,18 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The address the visit would go to, the client's own now, whole or not. Null while they have none."
+      "description": "The address the visit would go to, the client's own now, whole or not. Null while they have none, and to a caller who may not open the client's record, nor work for Growth on one still a lead."
+    },
+    "address_pincode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "That address's pincode, for every caller; empty where it was left out. Null only while they have none."
     },
     "address_refusal": {
       "anyOf": [
@@ -71056,6 +71067,7 @@ Request body:
     "add_ons",
     "owed",
     "address",
+    "address_pincode",
     "address_refusal",
     "days"
   ],
