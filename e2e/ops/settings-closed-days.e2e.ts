@@ -215,7 +215,7 @@ test.describe("the blackout days", () => {
     );
   });
 
-  test("offers a run of days again, the whole run once asked", async ({ page }) => {
+  test("offers a run of days again, the whole run with one press", async ({ page }) => {
     const left = { ...BLACKOUTS, blackouts: BLACKOUTS.blackouts.slice(2) };
     const days = changedBy(BLACKOUTS, left);
     await open(page, "/settings/closed-days", {
@@ -224,8 +224,6 @@ test.describe("the blackout days", () => {
     });
     const request = posted(page, "/api/blackouts/remove");
     await page.getByRole("button", { name: "Reopen 29 to 30 Oct 2027" }).click();
-    await expect(page.getByText("Reopen 29 to 30 Oct 2027?")).toBeVisible();
-    await page.getByRole("button", { name: settingsCopy.blackouts.reopening.confirm, exact: true }).click();
     expect((await request).postDataJSON()).toEqual({ from: "2027-10-29", to: "2027-10-30" });
     await expect(page.getByRole("listitem").filter({ hasText: "Diwali" })).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: "Staff training" })).toBeVisible();

@@ -14,7 +14,9 @@
 // closes nowhere else (docs/decisions/0119-blackouts-by-city-and-trained-fitters.md).
 
 import { addDays } from "../../lib/india-time.ts";
-import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { isBlackoutReason } from "../../policy/blackouts.ts";
+import { auditStatement, opsEntry, type AuditActor } from "../platform/audit.ts";
+import { putBackAsTaken, type PutBack } from "../platform/put-back.ts";
 import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 
 /** The most days one press blacks out: a month, so a typed year cannot close the diary. */
@@ -180,40 +182,86 @@ export async function addBlackouts(db: D1Database, change: Change & { readonly r
   ]);
 }
 
+/** The days a removal took away, each with its reason: the first day asked, and the one city, or null for every city. */
+export interface DaysTaken {
+  readonly from: string;
+  readonly city: string | null;
+  readonly days: readonly { readonly date: string; readonly reason: string }[];
+}
+
+/** Where a city's closed days are, and every city's; `city` is bound either way, so each statement counts the same. */
+const closedIn = (city: string | null, bound: string) =>
+  city === null
+    ? { table: "visit_blackouts", isIts: `${bound} IS NULL` }
+    : { table: "city_blackouts", isIts: `city = ${bound}` };
+
 /**
- * Offers the blacked-out days from `from` to `to` again. "not_found" when none of them is blacked out, and then
- * nothing is recorded. The audit entry names each day taken away and who had set it. The period has passed
- * periodRefusal.
+ * Offers the blacked-out days from `from` to `to` again, and answers what it took. "not_found" when none of them is
+ * blacked out, and then nothing is recorded. The audit entry is written from the days themselves, ahead of the delete:
+ * it names each one taken away and who had set it. The period has passed periodRefusal.
  */
-export async function removeBlackouts(db: D1Database, change: Change): Promise<"removed" | "not_found"> {
-  const removed = await heldBetween(db, change);
-  if (removed.length === 0) return "not_found";
-  const open =
-    change.city === null
-      ? db.prepare("DELETE FROM visit_blackouts WHERE date BETWEEN ?1 AND ?2").bind(change.from, change.to)
-      : db
-          .prepare("DELETE FROM city_blackouts WHERE date BETWEEN ?1 AND ?2 AND city = ?3")
-          .bind(change.from, change.to, change.city);
-  await db.batch([
-    open,
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor: change.actor,
-        action: "blackout.remove",
-        subject: { kind: "blackout", id: change.from },
-        requestId: change.requestId,
-        detail: {
-          from: change.from,
-          to: change.to,
-          city: change.city,
-          days: removed.length,
-          removed: JSON.stringify(removed),
-        },
-      },
-      change.now,
-    ),
+export async function removeBlackouts(db: D1Database, change: Change): Promise<DaysTaken | "not_found"> {
+  const { from, to, city, now } = change;
+  const { table, isIts } = closedIn(city, "?3");
+  const entry = opsEntry(change, "blackout.remove", { kind: "blackout", id: from }, { from, to, city, days: 0 });
+  const [, opened] = await db.batch<{ date: string; reason: string }>([
+    db
+      .prepare(
+        `INSERT INTO audit_log (at, surface, actor_kind, actor, action, subject_kind, subject_id, request_id, detail)
+         SELECT ?4, ?5, ?6, ?7, ?8, ?9, ?1, ?10, json_set(?11, '$.days', COUNT(*),
+                '$.removed', json_group_array(json_object('date', date, 'set_by', set_by)) || '')
+           FROM (SELECT date, set_by FROM ${table} WHERE date BETWEEN ?1 AND ?2 AND ${isIts} ORDER BY date)
+         HAVING COUNT(*) > 0`,
+      )
+      .bind(
+        ...[from, to, city, now.toISOString(), entry.surface, entry.actor.kind, entry.actor.id, entry.action],
+        ...[entry.subject.kind, entry.requestId, JSON.stringify(entry.detail)],
+      ),
+    db
+      .prepare(`DELETE FROM ${table} WHERE date BETWEEN ?1 AND ?2 AND ${isIts} RETURNING date, reason`)
+      .bind(from, to, city),
   ]);
-  return "removed";
+  const days = (opened?.results ?? []).sort((one, other) => one.date.localeCompare(other.date));
+  return days.length === 0 ? "not_found" : { from, city, days };
+}
+
+/** Whether every reason is one that may be given today, so that the days can be closed again as they were. */
+export const mayGoBack = ({ days }: DaysTaken): boolean => days.every(({ reason }) => isBlackoutReason(reason));
+
+/**
+ * The days a removal took away closed again, each for its own reason: those still to come, not closed since, and named
+ * by that removal's own entry. They are back where every day still to come is closed, and one at least as it was.
+ */
+export function putBackBlackouts(
+  db: D1Database,
+  back: Omit<Change, "from" | "to" | "city"> & { readonly undo: DaysTaken; readonly today: string },
+): Promise<PutBack> {
+  const { undo, today, actor, now } = back;
+  const { from, city } = undo;
+  const { table, isIts } = closedIn(city, "?2");
+  const to = undo.days.at(-1)?.date ?? from;
+  const days = JSON.stringify(undo.days);
+  return putBackAsTaken(db, {
+    update: db
+      .prepare(
+        `INSERT INTO ${table} (date, reason, set_by, set_at${city === null ? "" : ", city"})
+         SELECT day.value ->> 'date', day.value ->> 'reason', ?5, ?6${city === null ? "" : ", ?2"}
+           FROM json_each(?1) day
+          WHERE day.value ->> 'date' >= ?3 AND ?2 IS ?2 AND EXISTS (
+            SELECT 1 FROM audit_log removal, json_each(removal.detail ->> 'removed') gone
+             WHERE removal.subject_kind = 'blackout' AND removal.subject_id = ?4 AND removal.action = 'blackout.remove'
+               AND removal.detail ->> 'city' IS ?2 AND gone.value ->> 'date' = day.value ->> 'date')
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(days, city, today, from, actor.id, now.toISOString()),
+    stands: db
+      .prepare(
+        `SELECT COUNT(*) = COUNT(closed.date) AND TOTAL(closed.reason = day.value ->> 'reason') > 0 AS same
+           FROM json_each(?1) day LEFT JOIN ${table} closed ON closed.date = day.value ->> 'date' AND ${isIts}
+          WHERE day.value ->> 'date' >= ?3`,
+      )
+      .bind(days, city, today),
+    entry: opsEntry(back, "blackout.add", { kind: "blackout", id: from }, { from, to, city, put_back: true }),
+    now,
+  });
 }

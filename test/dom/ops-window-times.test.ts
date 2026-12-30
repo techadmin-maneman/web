@@ -161,11 +161,15 @@ describe("the window times", () => {
         },
       ],
     };
-    answer = () => new Response(null, { status: 204 });
+    answer = () => {
+      const [{ set_by: _by, set_at: _at, ...undo }] = served.changes as [Record<string, unknown>];
+      served = TIMES;
+      return Response.json({ undo: { ...undo, before: null } });
+    };
     await show();
     await press(copy.withdrawing.open);
-    await press(copy.withdrawing.confirm);
-    expect(said()).toContain(copy.withdrawn);
+    expect(sent).toEqual([{ applies_from: "2026-11-30" }]);
+    expect(said()).toContain(copy.none);
   });
 
   it("change from the earliest day, saying beneath the boxes the windows they move", async () => {

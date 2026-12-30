@@ -23,6 +23,8 @@ import { PriceRow } from "../../apps/ops/src/prices/PriceRow.tsx";
 import { PartnerRecord } from "../../apps/ops/src/referrals/PartnerRecord.tsx";
 import { PlacesPanel } from "../../apps/ops/src/stock/PlacesPanel.tsx";
 import type { Suppliers } from "../../apps/ops/src/suppliers/suppliers-api.ts";
+import { Blackouts } from "../../apps/ops/src/settings/Blackouts.tsx";
+import { WindowTimes } from "../../apps/ops/src/settings/WindowTimes.tsx";
 import { SupplierItems } from "../../apps/ops/src/suppliers/SupplierItems.tsx";
 import { SupplierRecord } from "../../apps/ops/src/suppliers/SupplierRecord.tsx";
 import { PACKAGES, PRICE_ROWS } from "../../e2e/ops/fixtures/settings.ts";
@@ -177,7 +179,42 @@ const CITY_PRICE = { ...PRICE, item: "service" as const, before: "2027-01-01" };
 const supplierPage = { retired_at: null, items: [ITEM] };
 const spec = packagesCopy.hairSystems.spec(PATCH);
 
+const CLOSED = ["2027-10-29", "2027-10-30"].map((date) => ({ date, reason: "Diwali" }));
+const closedDays = (isOn: boolean) => ({
+  blackouts: isOn ? CLOSED.map((day) => ({ ...day, city: "Mumbai", set_by: "ops", set_at: AT, booked: 0 })) : [],
+  ...{ today: TODAY, max_days: 31, cities: ["Mumbai"] },
+});
+const HOURS = {
+  unit_starts: ["09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:30"],
+  day_end: "21:00",
+};
+const LATER = { ...HOURS, applies_from: "2027-11-30" };
+const window = { start: "09:00", end: "12:00" };
+const dayTimes = (isOn: boolean) => ({
+  in_force: { applies_from: null, ...HOURS, windows: { morning: window, afternoon: window, evening: window } },
+  changes: isOn ? [{ ...LATER, set_by: "ops", set_at: AT }] : [],
+  earliest: "2027-12-01",
+});
+
 const CASES: readonly Case[] = [
+  {
+    what: "a run of closed days",
+    draws: () => createElement(Blackouts),
+    ...{ press: settings.blackouts.reopening.label("29 to 30 Oct"), says: SAID.removed },
+    named: "29 to 30 Oct, Mumbai",
+    ...{ list: "/api/blackouts", listed: closedDays, off: "/api/blackouts/remove", answers: closedDays(false) },
+    ...{ took: { undo: { from: "2027-10-29", city: "Mumbai", days: CLOSED } }, back: "/api/blackouts/restore" },
+    ...{ sends: { undo: { from: "2027-10-29", city: "Mumbai", days: CLOSED } }, backAnswers: closedDays(true) },
+  },
+  {
+    what: "a change of the day's hours",
+    draws: () => createElement(WindowTimes),
+    press: settings.windowTimes.withdrawing.label("Tue 30 Nov"),
+    ...{ says: settings.windowTimes.withdrawn, named: "Tue 30 Nov", list: "/api/slot-times", listed: dayTimes },
+    ...{ off: "/api/slot-times/withdraw", answers: {}, took: { undo: { ...LATER, before: null } } },
+    ...{ back: "/api/slot-times", sends: { ...LATER, before: null }, backStatus: 201 },
+    backAnswers: { applies_from: "2027-11-30" },
+  },
   {
     what: "a stock place",
     draws: () => page(stockWith(true), (now, onChanged) => createElement(PlacesPanel, { stock: now, onChanged })),

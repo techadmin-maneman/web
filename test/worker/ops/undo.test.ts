@@ -64,7 +64,38 @@ const bare = async (sent: ReturnType<typeof send>) => {
   return { ...answer, status: answer.status === 204 ? 200 : answer.status };
 };
 
+/** Days closed in every city and in one alone, for two reasons, and a change of the day's hours still to come. */
+const CLOSED = { from: "2026-10-20", to: "2026-10-22" };
+const TIMES = {
+  applies_from: "2026-11-06",
+  unit_starts: ["09:30", "11:00", "12:30", "14:00", "15:30", "17:00", "18:30", "20:00"],
+  day_end: "21:30",
+};
+const closed = (city: string | null): Thing => {
+  const table = city === null ? "visit_blackouts" : "city_blackouts";
+  const period = { ...CLOSED, ...(city === null ? {} : { city }) };
+  return {
+    stands: () => rowOf(`SELECT json_group_array(date || ' ' || reason ORDER BY date) AS days FROM ${table}`),
+    takeOff: async () => (await send("/api/blackouts/remove", period)).body.undo,
+    putBack: (undo) => send("/api/blackouts/restore", { undo }),
+    changed: () => send("/api/blackouts", { ...period, reason: "Rain" }),
+    entries: ["blackout.remove", "blackout.add"],
+  };
+};
+
 const THINGS: Record<string, Thing> = {
+  "closed days reopened": closed(null),
+  "closed days in one city reopened": closed("Mumbai"),
+  "a change of hours withdrawn": {
+    stands: () => rowOf("SELECT applies_from, unit_starts, day_end FROM slot_times"),
+    takeOff: async () => (await send("/api/slot-times/withdraw", { applies_from: TIMES.applies_from })).body.undo,
+    putBack: async (undo) => {
+      const answer = await send("/api/slot-times", undo);
+      return { ...answer, status: answer.status === 201 ? 200 : answer.status };
+    },
+    changed: () => send("/api/slot-times", { ...TIMES, day_end: "21:45" }),
+    entries: ["slot_times.withdraw", "slot_times.set"],
+  },
   "a stock place closed": {
     stands: () => rowOf("SELECT name, parent_id, active, delivery_address FROM stock_places WHERE id = ?1", room),
     takeOff: async () => (await send(`/api/stock/places/${room}`, { active: false })).body.undo,
@@ -209,6 +240,11 @@ beforeEach(async () => {
   };
   hub = await addPlace({ kind: "hub", name: "North hub", parent_id: "central", zone: "NCR" });
   room = await addPlace({ kind: "stockroom", name: "Gurgaon stockroom", parent_id: hub, city: "Gurgaon" });
+  for (const where of [{}, { city: "Mumbai" }]) {
+    await send("/api/blackouts", { ...CLOSED, ...where, reason: "Diwali" });
+    await send("/api/blackouts", { ...CLOSED, from: "2026-10-22", ...where, reason: "Staff training" });
+  }
+  await send("/api/slot-times", TIMES);
   const terms = { name: "Looks Salon", friend_visits: 2, valid_days: 180, commission: 150_000, discount_code: null };
   partner = ((await send("/api/referral-channels", terms)).body.channels as { id: string }[])[0]?.id ?? "";
 });
@@ -275,6 +311,102 @@ describe.each(Object.entries(PRICES))("%s", (_, thing) => {
   it("stays off once its day has come", async () => {
     const undo = await thing.takeOff();
     minutes(19 * 24 * 60);
+    expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
+    expect(await thing.stands()).toBeNull();
+  });
+});
+
+describe.each([
+  ["closed days reopened", null],
+  ["closed days in one city reopened", "Mumbai"],
+])("%s", (name, city) => {
+  const thing = THINGS[name];
+  if (thing === undefined) throw new Error(name);
+  const where = city === null ? {} : { city };
+  const daysNow = async () => JSON.parse(((await thing.stands()) as { days: string }).days) as string[];
+
+  it("goes back but for a day a colleague closed since, which stays theirs", async () => {
+    const undo = await thing.takeOff();
+    await send("/api/blackouts", { from: "2026-10-21", to: "2026-10-21", reason: "Rain", ...where });
+    expect((await thing.putBack(undo)).status).toBe(200);
+    expect(await daysNow()).toEqual(["2026-10-20 Diwali", "2026-10-21 Rain", "2026-10-22 Staff training"]);
+    expect((await thing.putBack(undo)).status).toBe(200);
+  });
+
+  it("leaves the days past by then open, and is refused once all of them are", async () => {
+    const undo = await thing.takeOff();
+    minutes(30 * 24 * 60);
+    expect((await thing.putBack(undo)).status).toBe(200);
+    expect(await daysNow()).toEqual(["2026-10-21 Diwali", "2026-10-22 Staff training"]);
+    minutes(40 * 24 * 60);
+    expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
+  });
+
+  it("closes no day a removal did not take, nor one taken elsewhere", async () => {
+    const undo = (await thing.takeOff()) as { days: { date: string; reason: string }[] };
+    const never = { ...undo, days: [{ date: "2026-10-25", reason: "Diwali" }] };
+    expect(codeOf(await thing.putBack(never))).toBe("not_changeable");
+    expect(codeOf(await thing.putBack({ ...undo, city: "Delhi" }))).toMatch(/not_changeable|not_found/);
+    expect(await daysNow()).toEqual([]);
+    // Those it took stand again, and the one beside them does not: that is not put back.
+    await thing.putBack(undo);
+    expect(codeOf(await thing.putBack({ ...undo, days: [...undo.days, ...never.days] }))).toBe("not_changeable");
+  });
+});
+
+describe("closed days", () => {
+  const thing = closed("Mumbai");
+
+  it("stay open where their city has gone since", async () => {
+    const undo = await thing.takeOff();
+    expect(codeOf(await thing.putBack({ ...(undo as Body), city: "Nowhere" }))).toBe("not_found");
+  });
+
+  it("answer no Undo where a reason would be refused today", async () => {
+    await env.DB.prepare("UPDATE city_blackouts SET reason = '=1' WHERE date = '2026-10-22'").run();
+    const answer = await send("/api/blackouts/remove", { ...CLOSED, city: "Mumbai" });
+    expect([answer.status, answer.body.undo]).toEqual([200, undefined]);
+  });
+
+  it("go back however long the run, past a month", async () => {
+    await send("/api/blackouts", { from: "2026-12-01", to: "2026-12-31", reason: "Works" });
+    await send("/api/blackouts", { from: "2027-01-01", to: "2027-01-10", reason: "Works" });
+    const { undo } = (await send("/api/blackouts/remove", { from: "2026-12-01", to: "2027-01-10" })).body;
+    expect((undo as { days: unknown[] }).days).toHaveLength(41);
+    expect((await send("/api/blackouts/restore", { undo })).status).toBe(200);
+  });
+});
+
+describe("a change of hours withdrawn", () => {
+  const thing = THINGS["a change of hours withdrawn"];
+  if (thing === undefined) throw new Error("none");
+
+  it("goes back to a day nearer than a new change may be, and names the one before it", async () => {
+    await send("/api/slot-times", { ...TIMES, applies_from: "2026-11-20" });
+    const later = (await send("/api/slot-times/withdraw", { applies_from: "2026-11-20" })).body.undo;
+    expect(later).toEqual({ ...TIMES, applies_from: "2026-11-20", before: "2026-11-06" });
+    const undo = await thing.takeOff();
+    expect(undo).toEqual({ ...TIMES, before: null });
+    // The one before it has gone.
+    expect(codeOf(await thing.putBack(later))).toBe("not_changeable");
+    minutes(20 * 24 * 60);
+    expect((await send("/api/slot-times", TIMES)).status).toBe(409);
+    expect((await thing.putBack(undo)).status).toBe(200);
+  });
+
+  it("stays off with a visit booked on its day or later, once its day has come, and with other hours", async () => {
+    const undo = (await thing.takeOff()) as Body;
+    expect(codeOf(await thing.putBack({ ...undo, day_end: "21:45" }))).toBe("not_changeable");
+    const visitOn = (day: string) =>
+      env.DB.prepare(
+        "UPDATE appointments SET window_start = ?1 || 'T04:30:00.000Z', window_end = ?1 || 'T06:00:00.000Z'",
+      )
+        .bind(day)
+        .run();
+    await visitOn("2026-11-08");
+    expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
+    await visitOn("2026-09-22");
+    minutes(46 * 24 * 60);
     expect(codeOf(await thing.putBack(undo))).toBe("not_changeable");
     expect(await thing.stands()).toBeNull();
   });

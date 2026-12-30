@@ -44572,7 +44572,7 @@ Request body:
 }
 ```
 
-**409**: slot_times_too_soon: the day is before the earliest a change may apply from, which GET says
+**409**: slot_times_too_soon: the day is before the earliest a change may apply from, which GET says; not_changeable: a change withdrawn can no longer go back
 
 ```json
 {
@@ -44589,7 +44589,225 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "not_changeable",
                 "slot_times_too_soon"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/slot-times/withdraw
+
+The last change of the times withdrawn as the DELETE does, answering what it took
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "applies_from": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "applies_from"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200**: Withdrawn, and the change as it was, which its Undo sends back as it is
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "type": "object",
+      "properties": {
+        "applies_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "unit_starts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d\\d:\\d\\d$",
+            "description": "In India's time, as 09:00."
+          },
+          "description": "When each of the day's eight half-slots starts, in order."
+        },
+        "day_end": {
+          "type": "string",
+          "pattern": "^\\d\\d:\\d\\d$",
+          "description": "When the day, and the evening with it, ends."
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "required": [
+        "applies_from",
+        "unit_starts",
+        "day_end",
+        "before"
+      ]
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no change from that day
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: slot_times_in_use: a later change follows it, or a visit is booked or held on its day or later
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "slot_times_in_use"
               ]
             }
           },
@@ -45113,11 +45331,11 @@ Request body:
 }
 ```
 
-**200**: The days as they now stand
+**200**: The days as they now stand, and what was taken, which its Undo sends back as it is
 
 ```json
 {
-  "$ref": "#/components/schemas/Blackouts"
+  "$ref": "#/components/schemas/BlackoutsReopened"
 }
 ```
 
@@ -45212,6 +45430,180 @@ Request body:
               "type": "string",
               "enum": [
                 "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/blackouts/restore
+
+Close again the days a removal took away, those still to come and not closed since
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "undo": {
+      "$ref": "#/components/schemas/BlackoutsTaken"
+    }
+  },
+  "required": [
+    "undo"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200**: The days as they now stand
+
+```json
+{
+  "$ref": "#/components/schemas/Blackouts"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: the city has gone
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: not_changeable: the days have passed, or none stands as it was
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_changeable"
               ]
             }
           },
@@ -107447,6 +107839,14 @@ Request body:
       "type": "string",
       "pattern": "^\\d\\d:\\d\\d$",
       "description": "When the day, and the evening with it, ends."
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Sent by the Undo of a withdrawal alone: the day of the change before it, null for the times in code."
     }
   },
   "required": [
@@ -107609,6 +108009,100 @@ Request body:
     "reason"
   ],
   "additionalProperties": false
+}
+```
+
+### BlackoutsReopened
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "blackouts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Blackout"
+      }
+    },
+    "today": {
+      "type": "string",
+      "format": "date",
+      "description": "India's date, the first a day may be blacked out from."
+    },
+    "max_days": {
+      "type": "integer",
+      "description": "The most days one addition may cover."
+    },
+    "cities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities a day may be closed in alone."
+    },
+    "undo": {
+      "$ref": "#/components/schemas/BlackoutsTaken"
+    }
+  },
+  "required": [
+    "blackouts",
+    "today",
+    "max_days",
+    "cities"
+  ],
+  "additionalProperties": false
+}
+```
+
+### BlackoutsTaken
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "format": "date"
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "One of the cities the list names."
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "from",
+    "city",
+    "days"
+  ],
+  "additionalProperties": false,
+  "description": "The days a removal took away, each with its reason."
 }
 ```
 
