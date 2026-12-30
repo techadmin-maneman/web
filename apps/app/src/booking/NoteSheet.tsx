@@ -38,18 +38,18 @@ const putBack =
   };
 
 /** The box for what they write. */
-function Words(props: { text: string; error: string | null; onText: (text: string) => void }) {
+function Words({ text, error, onText }: { text: string; error: string | null; onText: (text: string) => void }) {
   return (
-    <Field label={copy.label} error={props.error}>
+    <Field label={copy.label} error={error}>
       {(control) => (
         <TextArea
           {...control}
           count
           required
           maxLength={CLIENT_NOTE_MAX_CHARS}
-          value={props.text}
+          value={text}
           onChange={(event) => {
-            props.onText(event.target.value);
+            onText(event.target.value);
           }}
         />
       )}

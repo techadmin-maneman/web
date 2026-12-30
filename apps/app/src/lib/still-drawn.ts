@@ -1,9 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-/**
- * Whether the page that asked is still the one shown, read once an answer has come: a person who has gone elsewhere
- * meanwhile is not moved, and is told in a message instead.
- */
+/** Whether the page that asked is still shown as its answer comes: a person gone elsewhere is told in a message. */
 export function useStillDrawn(): RefObject<boolean> {
   const drawn = useRef(true);
   useEffect(() => {
