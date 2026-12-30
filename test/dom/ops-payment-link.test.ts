@@ -10,7 +10,7 @@ import { askLink } from "../../apps/ops/src/content/common.ts";
 import { PaymentLinkActions } from "../../apps/ops/src/tasks/PaymentLinkActions.tsx";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 import { drawMessages } from "./draw-messages.ts";
 import { answered } from "./render-hook.ts";
 
@@ -73,10 +73,11 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => {
     root.unmount();
   });
+  await historySettled();
   page.remove();
   vi.unstubAllGlobals();
 });

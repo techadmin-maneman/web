@@ -22,10 +22,9 @@ import { DeleteAction } from "../../packages/ui/DeleteAction.tsx";
 import { Drawer } from "../../packages/ui/Drawer.tsx";
 import { DrawerChanged } from "../../packages/ui/hold-open.ts";
 import { QuestionDrawer } from "../../packages/ui/QuestionDrawer.tsx";
-import { afterSheets } from "../../packages/ui/sheetHistory.ts";
 import { MEDIA } from "@maneman/brand/breakpoints";
 import { askedIn, CLOSE, deleting, DISMISS } from "../../packages/ui/words.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { historySettled, openDialogsAsJsdomCan } from "./dialogs.ts";
 
 openDialogsAsJsdomCan();
 
@@ -65,15 +64,6 @@ const escape = () => {
 const frame = () =>
   act(async () => {
     await new Promise((done) => requestAnimationFrame(done));
-  });
-
-/** Once the entry of a question or drawer that has gone is out of the history. */
-const historySettled = () =>
-  act(async () => {
-    await Promise.resolve();
-    await new Promise<void>((done) => {
-      afterSheets(done);
-    });
   });
 
 /** What a write answers, when the test says so. */
