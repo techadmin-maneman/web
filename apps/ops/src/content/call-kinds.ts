@@ -148,7 +148,7 @@ export const callKinds = {
   setUpRows: { voice: "Voice", model: "Model", books: "May book", team: "Reviewed by" },
   notChosen: "Not chosen",
   noVoice: "No voice chosen",
-  voices: { asha: "Asha", meera: "Meera" } satisfies Record<NonNullable<CallKindShape["voice"]>, string>,
+  voices: { sia: "Sia", asha: "Asha", meera: "Meera" } satisfies Record<NonNullable<CallKindShape["voice"]>, string>,
   models: { model_1: "Model 1", model_2: "Model 2" } satisfies Record<NonNullable<CallKindShape["model"]>, string>,
   books: { none: "No", demo: "Books a demo", move: "Moves a visit" } satisfies Record<CallKindShape["books"], string>,
   history: {

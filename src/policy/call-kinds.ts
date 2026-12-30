@@ -49,15 +49,19 @@ export const DETAILS: readonly Detail[] = Object.values(DETAIL_GROUPS).flat();
 
 /** Whether its calls may book a demo or move a visit. */
 export const BOOKS = ["none", "demo", "move"] as const;
-/** The voices and models to choose from, each by our own name for it. */
-export const VOICES = ["asha", "meera"] as const;
+/** The voices and models to choose from, each by our own name for it; a new kind begins with the first of each. */
+export const VOICES = ["sia", "asha", "meera"] as const;
 export const MODELS = ["model_1", "model_2"] as const;
+type Voice = (typeof VOICES)[number];
+/** The first voice is kept as none, which a release that does not have it can read. */
+export const voiceKept = (voice: Voice | null): Voice | null => (voice === VOICES[0] ? null : voice);
+export const voiceRead = (kept: Voice | null): Voice => kept ?? VOICES[0];
 
 const Line = z.strictObject({ key: Key, question: z.string().min(1), yes_when: z.string().min(1) });
 /** One question a call is scored by, and what makes it a yes. */
 export type Line = z.infer<typeof Line>;
 
-/** What a version of a kind holds. Its text is empty, and its voice null, until someone gives them. */
+/** What a version of a kind holds. Its text is empty until someone gives it. */
 export const CallKindShape = z.strictObject({
   /** Who reviews its calls from when it is approved. */
   team: z.enum(TEAMS),
@@ -100,8 +104,8 @@ export const newKind = (team: Team): CallKindShape => ({
   told: ["first_name", "language"],
   library: [],
   books: "none",
-  model: "model_1",
-  voice: null,
+  model: MODELS[0],
+  voice: VOICES[0],
 });
 
 /** The answer that says a call worked, while its kind still finds it out; null once that answer or that choice is gone. */

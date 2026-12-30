@@ -18,10 +18,12 @@ import {
   replaceLibraryFile,
   restoreLibraryItem,
   retireLibraryItem,
+  setLibraryItem,
 } from "../../../src/domain/calls/library-changes.ts";
 import { keepFile } from "../../../src/domain/calls/library-files.ts";
 import { libraryItem, wholeLibraryItem } from "../../../src/domain/calls/library.ts";
-import { TEXT_AT_MOST, TEXT_TOGETHER_AT_MOST } from "../../../src/policy/library.ts";
+import { filesNow } from "../../../src/domain/calls/keeping-agents.ts";
+import { TEXT_AT_MOST, TEXT_TOGETHER_AT_MOST, type LibraryRole } from "../../../src/policy/library.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { beatenBy } from "../messages/own-message-fixtures.ts";
 
@@ -48,8 +50,8 @@ const fileOf = async (text: string): Promise<string> => {
   if (kept === null) throw new Error("the made up file was not kept");
   return kept.id;
 };
-const added = async (name: string, text = `${name} words.`): Promise<string> => {
-  const done = await addLibraryItem(env.DB, { name, role: "tone", text, file: await fileOf(text) }, NEHA);
+const added = async (name: string, text = `${name} words.`, role: LibraryRole = "script"): Promise<string> => {
+  const done = await addLibraryItem(env.DB, { name, role, text, file: await fileOf(text) }, NEHA);
   if (done.outcome !== "done") throw new Error(`not added: ${done.outcome}`);
   return done.id;
 };
@@ -197,6 +199,65 @@ describe("a kind's files together", () => {
     expect(await approve()).toBe("files");
     await change({ library: [long, short] });
     expect(await approve()).toBe("done");
+  });
+});
+
+describe("the brand tone", () => {
+  const given = async (id: string) => {
+    const [filesOf, { draft, live: onCalls }] = await Promise.all([filesNow(env.DB), stands(id)]);
+    const shape = (draft ?? onCalls)?.shape;
+    return shape === undefined ? [] : filesOf(shape).map((file) => file.id);
+  };
+
+  it("reaches every kind with no pick, once where one picked it, and none once it is retired", async () => {
+    const tone = await added("How we speak", "Short turns.", "tone");
+    await change({ library: [tone] }, VISIT);
+    for (const id of [DEMO, VISIT, "calls_to_us"]) expect(await given(id)).toEqual([tone]);
+    expect(await retire(tone)).toBe("done");
+    for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([]);
+  });
+
+  it("is retired at once though calls go by a version that picked it, and brought back for every kind", async () => {
+    const tone = await added("How we speak", "Short turns.", "tone");
+    await live([tone]);
+    expect(await using(tone)).toEqual([]);
+    expect(await retire(tone)).toBe("done");
+    expect(await given(DEMO)).toEqual([]);
+    // The pick stops neither a change, its approval, nor the kind's return.
+    expect(await change({ brief: "Ask one thing at a time." })).toBe("done");
+    expect(await approve()).toBe("done");
+    expect((await retireCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
+    expect((await restoreCallKind(env.DB, await seen(DEMO), NEHA)).outcome).toBe("done");
+    expect(await bringBack(tone)).toBe("done");
+    for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([tone]);
+  });
+
+  it("quiets the picks of a file that takes the role, which count again once it has another", async () => {
+    const lines = await added("Lines");
+    await live([lines]);
+    const role = async (next: LibraryRole) =>
+      (await setLibraryItem(env.DB, { ...(await over(lines)), role: next }, NEHA)).outcome;
+    expect(await using(lines)).toEqual([DEMO]);
+    expect(await role("tone")).toBe("done");
+    expect(await using(lines)).toEqual([]);
+    expect(await given(VISIT)).toEqual([lines]);
+    // A change of the kind's files meanwhile, which is not shown the pick, leaves it.
+    const other = await added("Other");
+    expect(await change({ library: [other] })).toBe("done");
+    expect(await role("script")).toBe("done");
+    expect(await using(lines)).toEqual([DEMO]);
+    expect((await given(DEMO)).toSorted()).toEqual([lines, other].toSorted());
+    expect(await given(VISIT)).toEqual([]);
+    expect(await retire(lines)).toBe("in_use");
+  });
+
+  it("counts in what a kind's files are together while it is in the library", async () => {
+    const [one, two] = [await added("One", "a".repeat(TEXT_AT_MOST)), await added("Two", "b".repeat(TEXT_AT_MOST))];
+    const tone = await added("How we speak", "Short turns.", "tone");
+    expect(await tooLongTogether(env.DB, [one, two])).toMatchObject({ over: "Short turns.".length });
+    expect(await tooLongTogether(env.DB, [one, two, tone])).toMatchObject({ over: "Short turns.".length });
+    await retire(tone);
+    expect(await tooLongTogether(env.DB, [one, two, tone])).toBeNull();
   });
 });
 

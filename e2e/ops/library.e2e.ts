@@ -46,7 +46,7 @@ test("lists what is due a check first, then our own, the last checked next, and 
     [copy.columns.name, copy.columns.role, ...OWN.used_by.map(({ name }) => name), copy.columns.checked].join(""),
     `Patch pricesPrices${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}14 Sep, Arjun Rao${copy.due}`,
     `Mane ManKnowledge${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}Today, by itself`,
-    `Voice and toneBrand tone${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.not}${copy.uses.not}19 Dec, Neha Kapoor`,
+    `Voice and toneBrand tone${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}19 Dec, Neha Kapoor`,
     `Demo questionsScript suggestions${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}17 Dec, Neha Kapoor`,
     `Care at homeKnowledge${copy.uses.none}12 Dec, Arjun Rao`,
   ]);
@@ -442,8 +442,9 @@ test("keeps the keyboard in a drawer that is changed, and in the page once one h
 });
 
 test("names the kinds of call that use an item, each a link, and retires it from under none", async ({ page }) => {
-  const library = await openLibrary(page);
-  const drawer = await openItem(page, TONE.name);
+  const lines = { ...QUESTIONS, used_by: TONE.used_by.slice(0, 3) };
+  const library = await openLibrary(page, keptLibrary({ items: [lines, CARE] }));
+  const drawer = await openItem(page, lines.name);
   await button(drawer, copy.retire.button).click();
   await expect(
     drawer.getByText(`Demo booking, Visit reminder and Check after a fit${copy.retire.used(3)}`),
@@ -459,6 +460,15 @@ test("names the kinds of call that use an item, each a link, and retires it from
   await button(care, copy.retire.button).click();
   await button(page.getByRole("dialog", { name: copy.retire.asks(CARE.name) }), copy.retire.button).click();
   await expect(care.getByText(`Demo booking${copy.retire.used(1)}`)).toBeVisible();
+});
+
+test("retires the brand tone, though every kind uses it", async ({ page }) => {
+  await openLibrary(page);
+  const drawer = await openItem(page, TONE.name);
+  await expect(drawer.getByRole("link")).toHaveCount(TONE.used_by.length);
+  await button(drawer, copy.retire.button).click();
+  await button(page.getByRole("dialog", { name: copy.retire.asks(TONE.name) }), copy.retire.button).click();
+  await expect(page.getByText(copy.retire.done)).toBeVisible();
 });
 
 test("tells whoever retires an item that somebody did first, as done", async ({ page }) => {
@@ -545,7 +555,7 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
   for (const line of [
     "Prices · Demo booking · checked 14 Sep",
     "Knowledge · Every kind",
-    "Brand tone · 3 kinds · checked 19 Dec",
+    "Brand tone · Every kind · checked 19 Dec",
     "Knowledge · Not used · checked 12 Dec",
   ]) {
     await expect(page.getByText(line, { exact: true })).toBeVisible();
@@ -561,6 +571,8 @@ test("is rows on a phone, each opening its item", async ({ page }) => {
 /** An item with the longest words it may have: a name of 60 letters and a file's of one unbroken word. */
 const LONGEST = {
   ...TONE,
+  role: "script" as const,
+  used_by: TONE.used_by.slice(0, 3),
   name: "What people ask us before a first demo, and what we say back",
   versions: TONE.versions.map((version) => ({
     ...version,

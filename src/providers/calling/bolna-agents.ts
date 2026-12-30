@@ -32,13 +32,50 @@ const MODELS = { model_1: "gpt-5.4-mini", model_2: "gpt-5.6-luna" } as const sat
   AgentSpec["model"],
   string
 >;
-/** A voice's ID and the name its catalogue gives it, which Bolna asks for together. */
-const VOICES = {
-  asha: { voice_id: "priya", voice: "Priya" },
-  meera: { voice_id: "ritu", voice: "Ritu" },
-} as const satisfies Record<AgentSpec["voice"], object>;
-
 const LANGUAGES = ["en", "hi"] as const;
+type Language = (typeof LANGUAGES)[number];
+
+/** A voice's ID and the name its catalogue gives it, which Bolna asks for together. */
+const ofSarvam = (voice_id: string, voice: string) => (language: Language) => ({
+  provider: "sarvam",
+  provider_config: { voice_id, voice, model: "bulbul:v3", language },
+});
+const VOICES: Record<AgentSpec["voice"], (language: Language) => object> = {
+  // Its v4 rounds the temperature to 0, 0.5 or 1 and leaves the rest alone: https://www.bolna.ai/docs/elevenlabs-voice.md
+  sia: () => ({
+    provider: "elevenlabs",
+    provider_config: {
+      ...{ voice_id: "OTiKmbPsHxZkwedBE4Cp", voice: "Sia \u2013 Engaging & Natural Hinglish Sales" },
+      ...{ model: "eleven_v4_turbo", temperature: 0.3, similarity_boost: 0.75, speed: 1, style: 0 },
+    },
+  }),
+  asha: ofSarvam("priya", "Priya"),
+  meera: ofSarvam("ritu", "Ritu"),
+};
+/** How our name is said. Only ElevenLabs reads these: https://www.bolna.ai/docs/customizations/pronunciation.md */
+const SAID_AS = ["Mane Man", "ManeMan"].map((word) => ({ word, say_as: "मेन मैन" }));
+
+/** How an agent listens: what it is told to expect, and how long a silence ends a turn. */
+const LISTENS = {
+  ...{ provider: "sarvam", model: "saaras:v3", language: "hi", stream: true },
+  context:
+    "Mane Man, a home hair patch service for men in Delhi NCR. Callers speak Hindi, English or Hinglish and ask about " +
+    "hair patches named Essential, Active, Natural and Celebrity, wigs, hair transplant, price, free demo, service " +
+    "visits, pincode and areas like Gurgaon, Noida and Delhi.",
+  ...{ endpointing: 200, vad_threshold: 0.5, vad_prefix_padding_ms: 300 },
+};
+/** How a talk goes, in seconds but for the delays, which are in milliseconds. */
+const TALKS = {
+  ...{ call_terminate: 300, hangup_after_silence: 15, auto_reschedule: false },
+  ...{ number_of_words_for_interruption: 2, incremental_delay: 300, welcome_message_delay: 0 },
+  ...{ backchanneling: false, ambient_noise: false, dtmf_enabled: false },
+  ...{ check_if_user_online: true, trigger_user_online_message_after: 10 },
+  // https://www.bolna.ai/docs/customizations/auto-switch-multilingual-messages.md
+  check_user_online_message: {
+    en: "Hello, are you still on the line?",
+    hi: "Hello, क्या आप अभी भी लाइन पर हैं?",
+  },
+};
 /**
  * "{{1}}" of ours, as the variable a call brings. One called out goes with the space or the comma before it, so that
  * somebody whose name we do not have hears "Hi, this is Asha" (./bolna.ts gives each).
@@ -67,9 +104,9 @@ function configOf({ name, asks }: Ours, spec: AgentSpec) {
   const { opening, model, voice } = spec;
   // Whoever calls us is no voicemail, and may call at any hour.
   const isOfOurLine = spec.toUs !== undefined;
-  const synthesizer = (language: (typeof LANGUAGES)[number]) => ({
-    provider: "sarvam",
-    provider_config: { ...VOICES[voice], model: "bulbul:v3", language },
+  const synthesizer = (language: Language) => ({
+    ...VOICES[voice](language),
+    ...{ stream: true, caching: true, buffer_size: 220, audio_format: "wav", pronunciation_rules: SAID_AS },
   });
   const phone = { provider: "plivo", format: "wav" };
   return {
@@ -83,15 +120,15 @@ function configOf({ name, asks }: Ours, spec: AgentSpec) {
     tasks: [
       {
         task_type: "conversation",
-        toolchain: { execution: "sequential", pipelines: [["transcriber", "llm", "synthesizer"]] },
+        toolchain: { execution: "parallel", pipelines: [["transcriber", "llm", "synthesizer"]] },
         tools_config: {
           llm_agent: {
             agent_type: "simple_llm_agent",
             agent_flow_type: "streaming",
-            llm_config: { provider: "openai", model: MODELS[model], max_tokens: 300, temperature: 1 },
+            llm_config: { provider: "openai", model: MODELS[model], max_tokens: 250, temperature: 1 },
           },
-          transcriber: { provider: "sarvam", model: "saaras:v4", language: "hi", stream: true },
-          synthesizer: { ...synthesizer("hi"), stream: true },
+          transcriber: LISTENS,
+          synthesizer: synthesizer("hi"),
           input: phone,
           output: phone,
           ...toolsOf(spec),
@@ -110,7 +147,7 @@ function configOf({ name, asks }: Ours, spec: AgentSpec) {
             ),
           },
         },
-        task_config: { call_terminate: 600, hangup_after_silence: 15, voicemail: !isOfOurLine, auto_reschedule: false },
+        task_config: { ...TALKS, voicemail: !isOfOurLine },
       },
     ],
   };
@@ -118,8 +155,11 @@ function configOf({ name, asks }: Ours, spec: AgentSpec) {
 
 /** The whole agent, its words the same in both languages: they are told which to speak. */
 function bodyOf(ours: Ours, spec: AgentSpec) {
-  const spoken = { en: "Speak English.", hi: "Speak Hindi, with the English words people use." };
-  const prompt = (language: (typeof LANGUAGES)[number]): Block[] => [
+  const spoken = {
+    en: "Speak English, with a little Hindi.",
+    hi: "Speak Hinglish: Hindi, with the English words people use.",
+  };
+  const prompt = (language: Language): Block[] => [
     { type: "text", text: `${spoken[language]}\n\n` },
     ...blocksOf(spec.words),
   ];

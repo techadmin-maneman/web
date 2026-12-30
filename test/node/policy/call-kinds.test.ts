@@ -49,7 +49,8 @@ const refused = (given: Parameters<typeof kindRefusal>[0]): string | null => {
 describe("a kind of call", () => {
   it("just added has what every kind begins with, and lacks its words and a voice", () => {
     expect(CallKindShape.parse(newKind("care"))).toEqual(newKind("care"));
-    expect(missingFrom(newKind("care"))).toEqual(["brief", "opening_en", "opening_hi", "voice"]);
+    expect(missingFrom(newKind("care"))).toEqual(["brief", "opening_en", "opening_hi"]);
+    expect(newKind("care")).toMatchObject({ voice: "sia", model: "model_1" });
   });
 
   it("is ready once it has a brief, both opening lines, a line in its scorecard, a model and a voice", () => {

@@ -28,7 +28,7 @@ import type { AuditAction } from "../platform/audit-actions.ts";
 import { ITS_OWN } from "../flows/drafts.ts";
 import { asKept, callKind, newestOf, type KindVersion } from "./call-kinds.ts";
 import { triedNow } from "./kind-tries.ts";
-import { picksStand, picksStandSql, tooLongTogether } from "./kind-library.ts";
+import { picksStand, picksStandSql, tonesAmong, tooLongTogether } from "./kind-library.ts";
 import { branchesSql, flowsBranchingOn, type FlowNamed } from "./kind-uses.ts";
 
 /** The audit entry of a change of a kind's, written only where the write before it in its batch was made. */
@@ -132,7 +132,11 @@ export async function changeCallKind(
   // One it has already may be a file since retired, which its approval asks about.
   const picks = (given.library ?? []).filter((id) => !shape.library.includes(id));
   if (!(await picksStand(db, picks))) return { outcome: "files" };
-  const said = Object.fromEntries(Object.entries<unknown>(given).filter(([, value]) => value !== undefined));
+  // Whoever changes the files is not shown a picked brand tone, so it is not theirs to let go.
+  const library = given.library && [...new Set([...given.library, ...(await tonesAmong(db, shape.library))])].sort();
+  const said = Object.fromEntries(
+    Object.entries<unknown>({ ...given, library }).filter(([, value]) => value !== undefined),
+  );
   const asGiven = CallKindShape.parse({ ...shape, ...said, finds, scorecard });
   const next = { ...asGiven, worked: workedStill(asGiven) };
   return keep(db, { ...move, kind, shape: next, picks }, written);

@@ -18,6 +18,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, joinedEnds, keptWhole } from "@maneman/web-kit/kept-whole";
+import { isForEveryKind } from "@rules/policy/library.ts";
 import { useState } from "react";
 import { library as copy } from "../content/library.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -72,8 +73,8 @@ interface RowsProps {
 }
 
 /** Who uses an item, in a phone's line: "Every kind", "Demo booking", "3 kinds". */
-function usersOf({ own, used_by: users }: Listed, kinds: LibraryList["kinds"]): string {
-  if (own) return copy.uses.every;
+function usersOf({ own, role, used_by: users }: Listed, kinds: LibraryList["kinds"]): string {
+  if (isForEveryKind({ own, role })) return copy.uses.every;
   if (users.length === 0) return copy.uses.not;
   const [only] = kinds.filter(({ id }) => users.includes(id));
   return users.length === 1 && only !== undefined ? only.name : copy.uses.kinds(users.length);

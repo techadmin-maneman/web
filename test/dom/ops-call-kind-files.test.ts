@@ -144,7 +144,7 @@ const onPhone = () => {
 describe("a change of a kind of call's library files", () => {
   it("sends those ticked, our own item always there, and one retired offered to nobody", async () => {
     await open();
-    expect(page.textContent).toContain(`${copy.library.title}Mane Man`);
+    expect(page.textContent).toContain(`${copy.library.title}Mane Man, Tone`);
     await press(copy.library.title);
     const boxes = [...top().querySelectorAll<HTMLInputElement>("input")].map(({ checked, disabled, labels }) => [
       labels?.[0]?.textContent,
@@ -154,28 +154,35 @@ describe("a change of a kind of call's library files", () => {
     expect(boxes).toEqual([
       ["Mane Man", true, true],
       ["Hints", false, false],
-      ["Tone", false, false],
+      ["Tone", true, true],
     ]);
-    tick("Tone");
     tick("Hints");
     await press(copy.save);
-    expect(sent.map(({ library }) => library)).toEqual([["library_hints", "library_tone"]]);
+    expect(sent.map(({ library }) => library)).toEqual([["library_hints"]]);
     expect(page.textContent).toContain("Mane Man, Hints, Tone");
+  });
+
+  it("has nothing of a brand tone file once it is retired", async () => {
+    kind = kindOf({ files: [HINTS, OWN, { ...TONE, retired: true }] });
+    await open();
+    expect(page.textContent).not.toContain("Tone");
+    await press(copy.library.title);
+    expect([...top().querySelectorAll("label")].map((each) => each.textContent)).toEqual(["Mane Man", "Hints"]);
   });
 
   it("says where one was retired meanwhile, and shows what is left once it is opened again", async () => {
     await open();
     await press(copy.library.title);
-    tick("Tone");
+    tick("Hints");
     refusal = { code: "invalid_request", fields: ["library"] };
     first = () => {
-      kind = { ...kind, files: [OWN, HINTS, { ...TONE, retired: true }] };
+      kind = { ...kind, files: [OWN, TONE, { ...HINTS, retired: true }] };
     };
     await press(copy.save);
     expect(top().textContent).toContain(copy.changeErrors.library);
     await press("Cancel");
     await press(copy.library.title);
-    expect([...top().querySelectorAll("label")].map((each) => each.textContent)).toEqual(["Mane Man", "Hints"]);
+    expect([...top().querySelectorAll("label")].map((each) => each.textContent)).toEqual(["Mane Man", "Tone"]);
   });
 });
 
@@ -185,19 +192,20 @@ describe("a kind of call held back by its library files", () => {
   const nothing = () => undefined;
 
   it("is not approved while one is retired, each named with a link", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [OLD.id, TONE.id] }, ASHA, null) });
+    kind = kindOf({ draft: version(2, { ...DRAFT, library: [OLD.id] }, ASHA, null) });
     await open();
     await press(copy.approve.button);
     expect(top().textContent).toContain(`Old${copy.approve.files(1)}`);
     expect(linksIn(top())).toEqual([["Old", inLibrary(OLD)]]);
-    expect([...top().querySelectorAll("ins")].map((each) => each.textContent)).toEqual(
-      expect.arrayContaining(["Old", "Tone"]),
-    );
+    // The brand tone is on calls already, picked or not, so it is nothing new.
+    const added = [...top().querySelectorAll("ins")].map((each) => each.textContent);
+    expect(added).toContain("Old");
+    expect(added).not.toContain("Tone");
     expect(buttonIn(top(), copy.approve.anyway)).toBeUndefined();
   });
 
   it("is not approved once they are too long together, by how much and the longest, told as it is pressed", async () => {
-    kind = kindOf({ draft: version(2, { ...DRAFT, library: [HINTS.id, TONE.id] }, ASHA, null) });
+    kind = kindOf({ draft: version(2, { ...DRAFT, library: [HINTS.id] }, ASHA, null) });
     await open();
     await press(copy.approve.button);
     refusal = { code: "invalid_request", fields: ["library"] };

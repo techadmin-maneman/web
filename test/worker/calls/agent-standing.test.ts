@@ -221,7 +221,7 @@ describe("one the provider refused", () => {
 
 describe("one changed at the provider", () => {
   const found = later(60);
-  const words = (brief: string) => `# This kind of call\n\n${brief}\n\n# What this call is for`;
+  const words = (brief: string) => `# This kind of call\n\n${brief}\n\n# Visits on this call`;
   /** Found the next morning, and put back there and then, but where the provider is `down` as ours is made live. */
   const change = async (edits: readonly Edited[], isDown = false) => {
     await approve(DEMO);
