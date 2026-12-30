@@ -44,6 +44,8 @@ let held: { word: string; measured: boolean };
 /** A read answered at once whose body comes this much later, as on a signal that stalls. */
 interface Stalls {
   readonly body: number;
+  /** The signal goes then, with the body still on its way. */
+  readonly breaks?: true;
 }
 /** How long each read of Home from now on takes, the last one for all after it; null never answers. */
 let readsTake: (number | Stalls | null)[];
@@ -51,10 +53,16 @@ let writeTakes: number;
 /** What a write answers: taken, refused, or taken with its answer lost. */
 let write: "taken" | "refused" | "lost";
 let workers = 0;
-/** Reads of Home still on their way to the worker: a browser stops none that waits on one. */
+/** What the worker has asked the browser to wait for: it is not stopped till then. */
 let out = 0;
 let worker: Listener;
 let homesKept: Map<string, Response>;
+/** Each Home kept since there was none, by how long its word is. */
+let copies: number[];
+/** The phone has no room to keep anything. */
+let isFull: boolean;
+/** How long the phone takes to keep the next one. */
+let keepTakes: () => number;
 let root: Root;
 
 const after = (ms: number) =>
@@ -84,15 +92,16 @@ async function readHome(): Promise<Response> {
   const body = JSON.stringify(me());
   const takes = readsTake.length > 1 ? readsTake.shift() : readsTake[0];
   if (takes === null || takes === undefined) throw new TypeError("no network");
-  out += 1;
   const isLate = typeof takes === "object";
-  const whole = after(isLate ? takes.body : takes).then(() => {
-    out -= 1;
-  });
+  const whole = after(isLate ? takes.body : takes);
   if (!isLate) await whole;
   const stream = new ReadableStream({
     start: async (sent) => {
       await whole;
+      if (isLate && takes.breaks === true) {
+        sent.error(new TypeError("no network"));
+        return;
+      }
       sent.enqueue(new TextEncoder().encode(body));
       sent.close();
     },
@@ -127,7 +136,7 @@ async function answerWrite(url: string, init: RequestInit): Promise<Response> {
 type Listener = (event: {
   request: Request;
   respondWith: (answer: Promise<Response>) => void;
-  waitUntil: () => void;
+  waitUntil: (work: Promise<unknown>) => void;
 }) => void;
 
 /** The worker, in charge of the page, over what the phone keeps: started anew, it remembers nothing else. */
@@ -137,7 +146,12 @@ async function startWorker(): Promise<Listener> {
     match: (path: string) => Promise.resolve(homesKept.get(path)?.clone()),
     // As a browser's, it ends once the body has come whole.
     put: async (path: string, kept: Response) => {
-      homesKept.set(path, new Response(await kept.text(), kept));
+      const text = await kept.text();
+      const takes = keepTakes();
+      if (takes > 0) await after(takes);
+      if (isFull) throw new DOMException("no room", "QuotaExceededError");
+      copies.push((JSON.parse(text) as Me).name.length);
+      homesKept.set(path, new Response(text, kept));
     },
   };
   vi.stubGlobal("caches", {
@@ -201,6 +215,7 @@ beforeEach(async () => {
   write = "taken";
   Object.assign(seen, { session: null, keys: [], drawn: [] });
   homesKept = new Map();
+  [copies, isFull, keepTakes] = [[], false, () => 0];
   worker = await startWorker();
   // The page asks by an address, and the worker passes on the request it was given, read by its address here.
   const requestOf = (path: string, { headers }: RequestInit) => {
@@ -219,7 +234,12 @@ beforeEach(async () => {
             void answer.then((given) => {
               resolve(forPage(given));
             }, reject),
-          waitUntil: () => undefined,
+          waitUntil: (work) => {
+            out += 1;
+            void work.then(() => {
+              out -= 1;
+            });
+          },
         });
       });
     }),
@@ -500,7 +520,7 @@ const randomOf = (seed: number) => () => {
   return seed / 2_147_483_648;
 };
 
-/** Forty things that happen to an open app, in an order of the seed's, then a network that answers. */
+/** Forty things that happen to an open app, in an order of the seed's, then a network that answers and room to keep it. */
 async function live(seed: number): Promise<void> {
   const random = randomOf(seed);
   const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
@@ -515,6 +535,7 @@ async function live(seed: number): Promise<void> {
     known = at;
     isOut = false;
   };
+  keepTakes = () => pick([0, 0, 200, 1_000]);
   const steps: Readonly<Record<string, () => unknown>> = {
     timer: () => {
       session().follow();
@@ -524,13 +545,31 @@ async function live(seed: number): Promise<void> {
     on: () => void once(() => choose(true)),
     clock: () => jump(pick([-2 * DAY, -7_200_000, -60_000, 60_000, 7_200_000, 2 * DAY])),
     network: () => {
-      readsTake = pick([[100], [1_000], [5_000], [5_000, 100], [null], [{ body: 5_000 }], [{ body: 20_000 }, 100]]);
+      readsTake = pick([
+        [100],
+        [1_000],
+        [5_000],
+        [5_000, 100],
+        [null],
+        [{ body: 5_000 }],
+        [{ body: 20_000 }, 100],
+        [{ body: 500, breaks: true }],
+        [{ body: 5_000, breaks: true }, 100],
+      ]);
+    },
+    room: () => {
+      isFull = !isFull;
+    },
+    emptied: () => {
+      homesKept.clear();
+      copies = [];
     },
     stopped: async () => {
       if (out === 0) worker = await startWorker();
     },
     reopened: async () => {
-      if (isOut) return;
+      // With nothing kept and no network there is no Home to open on.
+      if (isOut || homesKept.size === 0) return;
       closeApp();
       seen.drawn = [];
       known = 0;
@@ -546,6 +585,7 @@ async function live(seed: number): Promise<void> {
     const at = `seed ${String(seed)}: ${names.join(" ")}`;
     const lengths = seen.drawn.map(({ name }) => name.length);
     expect(lengths, `${at}: went back`).toEqual(lengths.toSorted((a, b) => a - b));
+    expect(copies, `${at}: kept an older one`).toEqual(copies.toSorted((a, b) => a - b));
     return at;
   };
   for (let step = 0; step < 40; step += 1) {
@@ -559,7 +599,7 @@ async function live(seed: number): Promise<void> {
     const since = seen.drawn.slice(before).map(({ name: drawn }) => drawn.length);
     expect(Math.min(...since, Infinity), `${checked()}: from before a press`).toBeGreaterThanOrEqual(bar);
   }
-  readsTake = [100];
+  [readsTake, isFull] = [[100], false];
   await pass(6_000);
   session().follow();
   await pass(500);
@@ -567,10 +607,13 @@ async function live(seed: number): Promise<void> {
     ...[held.word, false],
     held.measured ? KEY : null,
   ]);
+  // Every answer still on its way has come by then, and the newest is the one kept.
+  await pass(30_000);
+  expect(copies.at(-1), `${checked()}: kept`).toBe(held.word.length);
 }
 
-it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])(
-  "draws what the API holds and never goes back, whatever the clock does: order %i",
+it.each(Array.from({ length: 60 }, (_, at) => at + 1))(
+  "draws what the API holds and never goes back, whatever the clock, the network and the phone do: order %i",
   { timeout: 60_000 },
   async (seed) => {
     await open();

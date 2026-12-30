@@ -59,12 +59,10 @@ async function fetchHome(request: Request): Promise<Response> {
   const number = asks;
   const response = await fetch(request);
   if (response.status === 200) {
-    // Whole before it waits its turn, so one that stalls half way holds back none after it.
+    // Whole before it waits its turn to be kept, so one that stalls half way holds back none after it. The page waits for
+    // none of the keeping, which a phone with no room refuses.
     const whole = new Response(await response.clone().arrayBuffer(), response);
-    const copy = stamped(whole, request);
-    // A phone with no room to keep it still shows it.
-    keeping = keeping.then(() => keep(copy, number)).catch(noop);
-    await keeping;
+    keeping = keeping.then(() => keep(stamped(whole, request), number)).catch(noop);
   }
   return response;
 }
@@ -88,7 +86,7 @@ const patience = () =>
  */
 async function home(event: FetchEvent): Promise<Response> {
   const fromNetwork = fetchHome(event.request);
-  event.waitUntil(fromNetwork.then(noop, noop));
+  event.waitUntil(fromNetwork.then(() => keeping, noop));
   const inTime = await Promise.race([fromNetwork.catch(() => null), patience()]);
   if (inTime !== null) return inTime;
   return (await keptHome()) ?? fromNetwork.catch(() => Response.error());
