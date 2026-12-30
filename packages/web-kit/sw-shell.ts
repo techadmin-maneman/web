@@ -22,6 +22,10 @@ export function marked(kept: Response): Response {
  * network, and a kept API answer by `keptAnswer`, where the worker keeps one. A page is always the app itself, as the Worker answers
  * every path with it.
  *
+ * A file the shell does not hold comes from the network. Where there is no such file, as after a release or a rollback,
+ * the app's page is answered in its place, for the browser to keep a year: it is asked for once more past the browser's
+ * cache, and what is still not the file is answered as a failure, which no browser keeps.
+ *
  * A new build's worker keeps its shell and then waits, so a page still open on the old build goes on loading the old
  * build's files from the old shell. It takes over when a page tells it to, which reloads that page on the new build,
  * or once no page of the old build is left open; only then is the old shell dropped.
@@ -68,6 +72,14 @@ export function serveTheShell(
   });
 
   async function fromShell(kept: string | Request, request: Request): Promise<Response> {
-    return (await caches.match(kept, { cacheName: name })) ?? fetch(request);
+    return (await caches.match(kept, { cacheName: name })) ?? (kept === request ? fileOf(request) : fetch(request));
+  }
+
+  async function fileOf(request: Request): Promise<Response> {
+    const isFile = (came: Response) => came.headers.get("Content-Type")?.startsWith("text/html") !== true;
+    const first = await fetch(request).catch(() => null);
+    if (first !== null && isFile(first)) return first;
+    const again = await fetch(request, { cache: "reload" });
+    return isFile(again) ? again : Response.error();
   }
 }

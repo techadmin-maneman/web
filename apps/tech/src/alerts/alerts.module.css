@@ -33,8 +33,9 @@
 
 /* The bell at Today's head, the tap the app's controls take, in the text's colour. */
 .bell {
+  --icon-button-ground: var(--ui-raised);
+
   --icon-button-size: var(--tech-min);
 
-  margin-right: calc(-1 * var(--sp-8));
   color: var(--ui-text);
 }

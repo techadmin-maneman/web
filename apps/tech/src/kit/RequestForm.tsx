@@ -6,7 +6,6 @@ import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { Stepper } from "@maneman/ui/Stepper";
-import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { inSkus, pluralOf, skusFor } from "@maneman/web-kit/figures";
 import {
@@ -19,7 +18,6 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { api, type ItemRequest, type Kit } from "../api.ts";
 import { CardFrame } from "../frame/CardFrame.tsx";
-import { Failed, Loading } from "../frame/States.tsx";
 import { kit as kitCopy, steps } from "../content.ts";
 import { sayKnown, theirs } from "../lang/index.ts";
 import { redirect } from "../route.ts";
@@ -185,7 +183,7 @@ function useAsking(kit: Kit) {
   return { ask, busy, problem };
 }
 
-function RequestForm({ kit }: { readonly kit: Kit }) {
+export function RequestForm({ kit }: { readonly kit: Kit }) {
   const { offline } = useSession();
   const [draft, setDraft] = useState(() => draftOf(kit));
   const { ask, busy, problem } = useAsking(kit);
@@ -255,23 +253,6 @@ function RequestForm({ kit }: { readonly kit: Kit }) {
           </div>
         </div>
       </div>
-    </CardFrame>
-  );
-}
-
-export function RequestScreen() {
-  const [loaded, retry] = useLoad(api.kit);
-  // The kit as first read, so nothing read later changes what is under a thumb or takes the form away.
-  const [kit, setKit] = useState<Kit | null>(null);
-  if (kit === null && loaded.state === "loaded") setKit(loaded.value);
-  if (kit !== null) return <RequestForm kit={kit} />;
-  return (
-    <CardFrame title={copy.title} back="/kit">
-      {loaded.state === "failed" ? (
-        <Failed message={kitCopy.failed} retry={kitCopy.retry} onRetry={retry} requestId={loaded.requestId} />
-      ) : (
-        <Loading />
-      )}
     </CardFrame>
   );
 }

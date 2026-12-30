@@ -28,7 +28,11 @@ class FakeRegistration extends EventTarget {
 }
 
 let registration: FakeRegistration;
-let container: EventTarget & { controller: object | null; register: () => Promise<FakeRegistration> };
+let container: EventTarget & {
+  controller: object | null;
+  register: () => Promise<FakeRegistration>;
+  getRegistration: () => Promise<FakeRegistration>;
+};
 let page: EventTarget & { visibilityState: string; open: boolean; querySelector: (selector: string) => object | null };
 let reload: ReturnType<typeof vi.fn>;
 
@@ -39,6 +43,7 @@ async function opened(under: "worker" | "none", { waiting = false } = {}) {
   container = Object.assign(new EventTarget(), {
     controller: under === "worker" ? {} : null,
     register: () => Promise.resolve(registration),
+    getRegistration: () => Promise.resolve(registration),
   });
   page = Object.assign(new EventTarget(), {
     visibilityState: "visible",
@@ -150,6 +155,38 @@ describe("a page open on an app", () => {
     expect(reload).not.toHaveBeenCalled();
     letGo(third);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on to a newer build when asked, once it has installed, and says whether there was one", async () => {
+    const kit = await opened("worker");
+    expect(await kit.tookNewBuild()).toBe(false);
+
+    const incoming = new FakeWorker();
+    registration.update.mockImplementation(() => {
+      registration.arrive(incoming);
+      return Promise.resolve();
+    });
+    const took = kit.tookNewBuild();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(incoming.posted).toEqual([]);
+    incoming.become("installed");
+    expect(await took).toBe(true);
+    expect(incoming.posted).toEqual([kit.TAKE_OVER]);
+  });
+
+  it("goes on to none where one would not install, where nobody answers, or where no worker keeps the page", async () => {
+    const kit = await opened("worker");
+    const broken = new FakeWorker();
+    registration.arrive(broken);
+    const took = kit.tookNewBuild();
+    await vi.advanceTimersByTimeAsync(0);
+    broken.become("redundant");
+    expect(await took).toBe(false);
+    registration.update.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(kit.tookNewBuild()).rejects.toThrow("Failed to fetch");
+
+    const unkept = await opened("none", { waiting: true });
+    expect(await unkept.tookNewBuild()).toBe(false);
   });
 
   it("says nothing of the first worker, and is not reloaded when it takes over", async () => {

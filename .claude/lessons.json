@@ -10579,6 +10579,87 @@
    "added": "2026-12-30",
    "ref": "test/node/front-ends/web-kit-api.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M872",
+   "class": "state",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "what the API said once (this changed, this is closed) stays said while the sheet is open, through a read from the phone's own copy and a failed one; the random run remembers it from step to step",
+   "source": "#1252 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/tech-held-random.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M873",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "what is said or marked of a message comes from what the queue gave back, not the button pressed: another window's waiting word in its place, and photographs held with signal there",
+   "source": "#1252 R1",
+   "added": "2026-12-30",
+   "ref": "test/dom/tech-tell-next.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M874",
+   "class": "async",
+   "triggers": [
+    "async"
+   ],
+   "check": "automated",
+   "text": "a file fetched as it is wanted: with the app's page kept in the browser's cache under its address, it comes by itself once the file is back, in Chromium and WebKit, on a real server since a routed page has no cache; what keeps a person in or out is never such a file",
+   "source": "#1252 R1",
+   "added": "2026-12-30",
+   "ref": "e2e/tech/wrong-part.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M875",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row of pills keeps each one's words inside it at 320 px, 130% and 200% text, in English and Hindi, though its box does not clip",
+   "source": "#1252 R1",
+   "added": "2026-12-30",
+   "ref": "e2e/tech/text-grows.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M876",
+   "class": "focus",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a link on the ink shows a ring that is not the ink: its colour held against its ground, and never excused in the library's list",
+   "source": "#1252 R1",
+   "added": "2026-12-30",
+   "ref": "e2e/tech/schedule.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M877",
+   "class": "state",
+   "triggers": [
+    "async",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a part drawn from a copy held still beneath a sheet still hears what is newest: news that comes and goes while the sheet is open is kept, and said as it closes; the two hooks are run together in the random run, never each alone",
+   "source": "#1252 R2",
+   "added": "2026-12-30",
+   "ref": "e2e/tech/unsent-sos.e2e.ts",
+   "automate": "test"
   }
  ]
 }

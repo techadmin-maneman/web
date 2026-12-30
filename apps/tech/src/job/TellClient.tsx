@@ -16,7 +16,7 @@ import { job as copy } from "../content.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
 import { useSheetKeeps } from "../lib/useSheetKeeps.ts";
 import { clock } from "../lib/when.ts";
-import { queue, replay } from "../store/outbox.ts";
+import { queue, type Queued, replay } from "../store/outbox.ts";
 import { typeLook } from "@maneman/ui/type";
 import styles from "./tell-client.module.css";
 
@@ -24,6 +24,9 @@ type Preset = "on_the_way" | "running_late";
 
 /** What was sent, by preset: its words and when. */
 export type Sent = Readonly<Partial<Record<Preset, { readonly words: string; readonly at: string }>>>;
+
+/** A word the phone has kept to send, with the queue's own record of it. */
+export type OnSent = (preset: Preset, words: string, kept: Queued) => void;
 
 const MINUTES = [10, 20, 30, 45, 60] as const;
 
@@ -36,22 +39,25 @@ export function MessageSheet({
   job,
   who,
   sent,
+  whyNot = null,
   onSent,
   onClose,
 }: {
   readonly job: Job;
   readonly who: string;
   readonly sent: Sent;
-  readonly onSent: (preset: Preset, words: string) => void;
+  /** Why no word can go now, said above them; null where one can. */
+  readonly whyNot?: string | null;
+  readonly onSent: OnSent;
   readonly onClose: () => void;
 }) {
   const [minutes, setMinutes] = useState<number>(20);
   const [busy, keep] = useSheetKeeps(onClose);
   const tell = (preset: Preset, words: string) =>
     keep(async () => {
-      await queue("update", job.id, { preset, minutes });
+      const kept = await queue("update", job.id, { preset, minutes });
       void replay();
-      onSent(preset, words);
+      onSent(preset, words, kept);
     });
   const pressed = usePressed(busy);
   const word = (preset: Preset, words: string) => {
@@ -61,7 +67,7 @@ export function MessageSheet({
         variant={preset === "on_the_way" ? "primary" : "secondary"}
         size="action"
         className={styles.word}
-        {...pressed(preset, () => void tell(preset, words), at !== undefined)}
+        {...pressed(preset, () => void tell(preset, words), at !== undefined || whyNot !== null)}
       >
         {at === undefined ? words : copy.tell.sentAt(clock(at))}
       </Button>
@@ -81,6 +87,11 @@ export function MessageSheet({
       onClose={onClose}
     >
       <div className={styles.panel}>
+        {whyNot !== null && (
+          <p className={typeLook("secondary", styles.said)} role="status">
+            {whyNot}
+          </p>
+        )}
         <div className={styles.minutes} role="group" aria-label={copy.tell.minutes}>
           {MINUTES.map((each) => (
             <ToggleButton

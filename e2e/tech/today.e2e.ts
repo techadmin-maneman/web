@@ -1,7 +1,7 @@
 // Today, in the new look: the next job with the way there, the rest of the day, tomorrow, the empty day, the no-signal
 // bar, and one job's card with its locked version.
 
-import type { Page } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -13,10 +13,11 @@ import {
   NOTHING_DONE,
   ROHITS_PIECE,
   SECOND_JOB_ID,
+  secondCard,
   todayInIndia,
 } from "./fixtures.ts";
 import { fakeTech } from "./fake-tech.ts";
-import { keptOnPhone, leftOnPhone, queuedOnPhone } from "./on-phone.ts";
+import { keptOnPhone, leftOnPhone, queuedOnPhone, silence } from "./on-phone.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 
 /** The rest of the day, under Later today. */
@@ -412,6 +413,33 @@ test("says the day did not load, and loads it on Try again", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
 });
 
+test("a day that did not load is a card like the rest, and the bell ends where the cards do", async ({ page }) => {
+  await fakeTech(page);
+  await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, (route) => route.abort("failed"));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: techCopy.today.retry })).toBeVisible();
+  // Tomorrow's own list, which may come after.
+  await expect(page.locator('main a[href^="/week/"]')).toBeVisible();
+  const edges = await page.evaluate((bell) => {
+    const box = (part: Element | null | undefined) => part?.getBoundingClientRect() ?? new DOMRect();
+    /** The card a part is drawn in: the nearest with a ground of its own. */
+    const cardOf = (part: string) => {
+      let card = document.querySelector(part);
+      while (card !== null && getComputedStyle(card).backgroundColor === "rgba(0, 0, 0, 0)") card = card.parentElement;
+      return box(card);
+    };
+    const [failed, tomorrow] = [cardOf('main [role="alert"]'), cardOf('main a[href^="/week/"]')];
+    const top = box(document.querySelector("main header")).bottom;
+    const end = box(document.querySelector(`main [aria-label^="${bell}"]`)).right;
+    return {
+      above: failed.top - top,
+      between: tomorrow.top - failed.bottom,
+      ends: [failed.right, tomorrow.right, end],
+    };
+  }, techCopy.alerts.title);
+  expect(edges).toEqual({ above: 0, between: 12, ends: [374, 374, 374] });
+});
+
 test("counts down to leaving while Today stays open", async ({ page }) => {
   // 9:00 am in India today: twelve minutes before 9:12, when the first job is left for.
   await page.clock.install({ time: new Date(`${todayInIndia()}T03:30:00.000Z`) });
@@ -466,8 +494,133 @@ test("Message on the next job opens the job's own sheet, and sends the client th
   });
 });
 
+/** A visit as the day's list has it. */
+interface Listed {
+  readonly id: string;
+  readonly starts_at: string;
+}
+
+const later = (start: string) => new Date(Date.parse(start) + 30 * 60_000).toISOString();
+
+/** Message on the next job, opened. */
+async function messageSheet(page: Page, who: string) {
+  await nextJob(page)
+    .getByRole("button", { name: techCopy.today.message(who) })
+    .click();
+  return page.getByRole("dialog", { name: techCopy.job.tell.title(who) });
+}
+
+test("says at the foot, and on its button, that a word went only once the API has sent it", async ({ page }) => {
+  const { tell } = techCopy.job;
+  await fakeTech(page);
+  let sent = false;
+  await page.route("**/api/tech/jobs/*/updates", (route) => route.fulfill({ status: 200, json: { sent } }));
+  await page.goto("/");
+  const sheet = await messageSheet(page, "Rohit");
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(page.getByText(tell.notSent, { exact: true })).toBeVisible();
+  await messageSheet(page, "Rohit");
+  await expect(sheet.getByRole("button", { name: tell.onTheWay(20) })).toBeEnabled();
+  sent = true;
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(page.getByText(tell.sent(tell.onTheWay(20)))).toBeVisible();
+  await messageSheet(page, "Rohit");
+  await expect(sheet.getByRole("button", { name: /^Sent at / })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
+});
+
+test("with no signal says a word is saved, and takes no second one until it has gone", async ({ page, context }) => {
+  const { tell } = techCopy.job;
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  await expect(nextJob(page).getByRole("button", { name: techCopy.today.message("Rohit") })).toBeVisible();
+  fake.online = false;
+  await context.setOffline(true);
+  const sheet = await messageSheet(page, "Rohit");
+  await sheet.getByRole("button", { name: tell.onTheWay(20) }).click();
+  await expect(sheet).toHaveCount(0);
+  await messageSheet(page, "Rohit");
+  // In the sheet, over its words, and in the message at the foot.
+  await expect(sheet.getByRole("status").filter({ hasText: techCopy.today.offline.bar }).first()).toBeVisible();
+  await expect(page.locator("span", { hasText: techCopy.today.offline.bar }).last()).toBeVisible();
+  for (const words of [tell.onTheWay(20), tell.late(20)]) {
+    await expect(sheet.getByRole("button", { name: words })).toBeDisabled();
+  }
+  fake.online = true;
+  await context.setOffline(false);
+  await expect(sheet.getByRole("button", { name: tell.late(20) })).toBeEnabled();
+  expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toHaveLength(1);
+});
+
+test("the sheet of words stays with its client as the next job changes, and sends nothing for one done with", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  const sheet = await messageSheet(page, "Rohit");
+  await expect(sheet).toBeVisible();
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("main")).toContainText("2 jobs left");
+  await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+  await expect(sheet.getByRole("button", { name: techCopy.job.tell.onTheWay(20) })).toBeDisabled();
+  await sheet.getByRole("button", { name: techCopy.job.tell.close }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(fake.writes.filter((write) => write.path.endsWith("/updates"))).toEqual([]);
+});
+
+for (const [what, change] of [
+  [
+    "moved to another time",
+    (jobs: Listed[]) => jobs.map((job) => (job.id === JOB_ID ? { ...job, starts_at: later(job.starts_at) } : job)),
+  ],
+  ["given away", (jobs: Listed[]) => jobs.filter((job) => job.id !== JOB_ID)],
+] as const) {
+  test(`the sheet of words sends nothing for a visit ${what} while it is open`, async ({ page }) => {
+    await fakeTech(page);
+    await page.goto("/");
+    const sheet = await messageSheet(page, "Rohit");
+    await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeEnabled();
+    const today = await page.evaluate(async (date) => {
+      const answer = await fetch(`/api/tech/jobs?date=${date}`);
+      return (await answer.json()) as { jobs: { id: string; starts_at: string }[] };
+    }, todayInIndia());
+    await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, (route) =>
+      route.fulfill({ status: 200, json: { ...today, jobs: change(today.jobs) } }),
+    );
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeDisabled();
+
+    // The list read next with no signal, from the phone, then not at all: what the API said still holds.
+    const unavailable = { status: 503, json: { error: { code: "unavailable", request_id: "test" } } };
+    for (const [ends, fails] of [
+      ["requestfailed", (route: Route) => route.abort("internetdisconnected")],
+      ["requestfinished", (route: Route) => route.fulfill(unavailable)],
+    ] as const) {
+      await page.route(`**/api/tech/jobs?date=${todayInIndia()}`, fails);
+      const read = (request: Request) => request.url().endsWith(`/api/tech/jobs?date=${todayInIndia()}`);
+      const isRead = ends === "requestfailed" ? page.waitForEvent(ends, read) : page.waitForEvent(ends, read);
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await isRead;
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      await expect(sheet.getByText(techCopy.job.changed.title)).toBeVisible();
+      await expect(sheet.getByRole("button", { name: techCopy.job.tell.late(20) })).toBeDisabled();
+    }
+  });
+}
+
 // A photo set the API stopped showed only as the sync label's count: the prototype draws it a card of its own.
-test("a photo set the API stopped is a card on Today, opening Pending uploads to send it again", async ({ page }) => {
+test("a photo set the API stopped is said on Today, whose Retry opens Pending uploads to send it again", async ({
+  page,
+}) => {
   await fakeTech(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
@@ -481,8 +634,65 @@ test("a photo set the API stopped is a card on Today, opening Pending uploads to
     },
   ]);
   await page.reload();
-  const card = page.getByRole("button").filter({ hasText: techCopy.today.setFailed });
-  await expect(card).toContainText(techCopy.today.setFailedBody("Rohit M.", techCopy.today.toFixSteps.before_photos));
-  await card.click();
+  await expect(page.getByText(techCopy.today.setFailed)).toBeVisible();
+  const whose = techCopy.today.setFailedBody("Rohit M.", techCopy.today.toFixSteps.before_photos);
+  await expect(page.getByText(whose)).toBeVisible();
+  await page.getByRole("button", { name: techCopy.queue.retry, exact: true }).click();
   await expect(page).toHaveURL(/\/waiting$/);
+});
+
+test("a photo set stuck at our end goes again from its Retry, which is not there on a phone that saves nothing", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "3 jobs today" })).toBeVisible();
+  const id = "01000000-0000-7000-8000-000000000032";
+  const refused = { note: "stuck", fields: [] };
+  await queuedOnPhone(page, [{ id, kind: "before_photos", route: "photos", body: { phase: "before" }, refused }]);
+  await page.reload();
+  const retry = page.getByRole("button", { name: techCopy.queue.retry, exact: true });
+  await expect(retry).toBeVisible();
+
+  await page.evaluate(silence);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // The store's own time runs out first: three seconds, then two.
+  await expect(retry).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(techCopy.today.setFailed)).toBeVisible();
+  expect(fake.writes.filter((write) => write.eventId === id)).toEqual([]);
+
+  await page.reload();
+  await retry.click();
+  await expect(page).toHaveURL(/\/waiting$/);
+  await expect.poll(() => fake.writes.filter((write) => write.eventId === id)).toHaveLength(1);
+});
+
+test("Call is never the last client's number, not for a moment, as the next job changes", async ({ page }) => {
+  const fake = await fakeTech(page);
+  const second = secondCard(todayInIndia());
+  await page.route(`**/api/tech/jobs/${SECOND_JOB_ID}`, (route) => route.fulfill({ status: 200, json: second }));
+  await page.goto("/");
+  await expect(nextJob(page).getByRole("link", { name: techCopy.today.call("Rohit") })).toBeVisible();
+  // Each name and number drawn together, from the first change on.
+  await page.evaluate(() => {
+    const drawn = new Set<string>();
+    Object.assign(globalThis, { drawn });
+    new MutationObserver(() => {
+      for (const call of document.querySelectorAll('main a[href^="tel:"]')) {
+        drawn.add(`${call.getAttribute("aria-label") ?? ""} ${call.getAttribute("href") ?? ""}`);
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const call = nextJob(page).getByRole("link", { name: techCopy.today.call("Vikram") });
+  await expect(call).toHaveAttribute("href", "tel:+919810000002");
+  const drawn = await page.evaluate(() => [...(globalThis as unknown as { drawn: Set<string> }).drawn]);
+  expect(drawn.filter((each) => each.startsWith(techCopy.today.call("Vikram")))).toEqual([
+    `${techCopy.today.call("Vikram")} tel:+919810000002`,
+  ]);
 });

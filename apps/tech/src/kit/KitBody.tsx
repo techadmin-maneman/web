@@ -1,23 +1,18 @@
 // Kit (docs/decisions/0164-the-kit-screen.md; docs/prompts/tech-redesign.md, "Kit"), in the new look: the next seven
 // days' consumables against what the kit holds; what was asked of ops, and what is on its way, received once in hand;
 // what goes back to ops, the pieces that came off clients and any expired stock; what it holds, each lot's expiry beside
-// it, low and out in colour; and its tools. Never a cost. Its writes need signal, and say so without it.
+// it, low and out in colour; and its tools. Never a cost. Its writes need signal, and say so without it. The screen it
+// stands in is ./KitScreens.tsx.
 
 import { inSkus, skusFor, skusOf } from "@maneman/web-kit/figures";
 import { fullDate, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
 import { ConfirmSheet } from "@maneman/ui/ConfirmSheet";
 import { SectionHead } from "@maneman/ui/SectionHead";
-import { useLoad } from "@maneman/ui/useLoad";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type Kit } from "../api.ts";
-import { ReachOps } from "../frame/ReachOps.tsx";
-import { Failed, Loading } from "../frame/States.tsx";
-import { SyncLabel } from "../frame/SyncLabel.tsx";
 import { kit as copy } from "../content.ts";
-import { useScreen } from "../lib/useScreen.ts";
-import { apiDate, clock } from "../lib/when.ts";
 import { useSession } from "../session.ts";
 import { Arriving } from "./Arriving.tsx";
 import { DeliverySection } from "./Deliveries.tsx";
@@ -259,78 +254,46 @@ function ReturnToOps(props: { readonly kit: Kit; readonly offline: boolean; read
   );
 }
 
-export function KitScreen() {
+/** The kit as last read, and what is done about it. */
+export function KitBody({ kit, onKit }: { readonly kit: Kit; readonly onKit: (fresh: Kit) => void }) {
   const { offline } = useSession();
-  const heading = useScreen(copy.title);
-  const [loaded, retry, setAfter] = useLoad(api.kit);
   // What became of what left the list of what is on its way: said where they were, each time anew.
   const [said, setSaid] = useState<{ readonly words: string; readonly times: number } | null>(null);
   // A kit write that went through: the kit as it now stands.
   const written = (fresh: Kit, words: string | null = null) => {
-    setAfter(fresh);
+    onKit(fresh);
     setSaid((was) => (words === null ? null : { words, times: (was?.times ?? 0) + 1 }));
   };
-  const kit = loaded.state === "loaded" ? loaded.value : null;
-  // Ops are the way on only where the kit shows nothing: empty, with nothing coming or to hand back, or not read.
-  const askOps =
-    kit === null
-      ? loaded.state === "failed"
-      : [kit.held, kit.tools, kit.coming, kit.deliveries, kit.returned].every((list) => list.length === 0);
-  // When the kit was last read, so a phone without signal shows how old its figures are.
-  const [readAt, setReadAt] = useState<string | null>(null);
-  useEffect(() => {
-    if (kit !== null) setReadAt(apiDate().toISOString());
-  }, [kit]);
   return (
-    <main className={styles.screen} data-ground="card">
-      <header className={styles.head}>
-        <div>
-          <h1 className={typeLook("page", styles.title)} ref={heading} tabIndex={-1}>
-            {copy.title}
-          </h1>
-          {readAt !== null && <p className={typeLook("secondary", styles.updated)}>{copy.updated(clock(readAt))}</p>}
+    <>
+      <Forecast kit={kit} />
+      {kit.asked !== null && <Requested asked={kit.asked} today={kit.today} offline={offline} onCancelled={written} />}
+      {kit.deliveries.map((delivery) => (
+        <DeliverySection
+          key={delivery.id}
+          delivery={delivery}
+          offline={offline}
+          onReceived={(fresh) => {
+            written(fresh, copy.arriving.done);
+          }}
+        />
+      ))}
+      <Arriving
+        kit={kit}
+        offline={offline}
+        onKit={written}
+        onSettled={(fresh) => {
+          written(fresh, copy.coming.settled);
+        }}
+      />
+      {said !== null && (
+        <div key={said.times} className={styles.section}>
+          <Done words={said.words} />
         </div>
-        <SyncLabel wraps />
-      </header>
-      {kit === null && loaded.state === "loading" && <Loading shape="rows" />}
-      {kit === null && loaded.state === "failed" && (
-        <Failed message={copy.failed} retry={copy.retry} onRetry={retry} requestId={loaded.requestId} />
       )}
-      {kit !== null && (
-        <>
-          <Forecast kit={kit} />
-          {kit.asked !== null && (
-            <Requested asked={kit.asked} today={kit.today} offline={offline} onCancelled={written} />
-          )}
-          {kit.deliveries.map((delivery) => (
-            <DeliverySection
-              key={delivery.id}
-              delivery={delivery}
-              offline={offline}
-              onReceived={(fresh) => {
-                written(fresh, copy.arriving.done);
-              }}
-            />
-          ))}
-          <Arriving
-            kit={kit}
-            offline={offline}
-            onKit={written}
-            onSettled={(fresh) => {
-              written(fresh, copy.coming.settled);
-            }}
-          />
-          {said !== null && (
-            <div key={said.times} className={styles.section}>
-              <Done words={said.words} />
-            </div>
-          )}
-          <ReturnToOps kit={kit} offline={offline} onKit={written} />
-          <InKit kit={kit} />
-          <Tools kit={kit} offline={offline} onKit={written} />
-        </>
-      )}
-      {askOps && <ReachOps className={styles.reach} />}
-    </main>
+      <ReturnToOps kit={kit} offline={offline} onKit={written} />
+      <InKit kit={kit} />
+      <Tools kit={kit} offline={offline} onKit={written} />
+    </>
   );
 }

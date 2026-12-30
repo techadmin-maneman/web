@@ -6,7 +6,7 @@
   .loading {
     --local-block: var(--loading-ground);
 
-    padding: var(--sp-28) var(--place-inset);
+    padding: var(--place-room, var(--sp-28)) var(--place-inset);
   }
 
   .onInk {
@@ -137,7 +137,7 @@
   /* ---- What did not come ---------------------------------------------------- */
 
   .place {
-    padding: var(--sp-24) var(--place-inset);
+    padding: var(--place-room, var(--sp-24)) var(--place-inset);
   }
 
   .failed {

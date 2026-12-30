@@ -4,23 +4,21 @@
 
 import { GLYPHS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Card } from "@maneman/ui/Card";
 import { Icon } from "@maneman/ui/Icon";
 import { Link } from "@maneman/ui/router";
-import { useAsync, valueOr } from "@maneman/ui/useAsync";
 import { given } from "@maneman/web-kit/address";
 import { dotsKept, dotted, formLine } from "@maneman/web-kit/kept-whole";
 import { firstNameOf } from "@rules/lib/names.ts";
-import { useCallback, useState } from "react";
 import type { Job, JobSummary } from "../api.ts";
 import { badgesLower, job as jobCopy, today as copy } from "../content.ts";
-import { MessageSheet, takesUpdates, type Sent } from "../job/index.ts";
+import { takesUpdates } from "../job/index.ts";
 import { kindName } from "../lib/kind.ts";
 import { callLink, wayTo } from "../lib/navigate.ts";
 import type { RowState } from "../lib/progress.ts";
 import { apiDate, clock, runsOver } from "../lib/when.ts";
 import { nextLine } from "../lib/today.ts";
 import { useMinute } from "@maneman/ui/useMinute";
-import { keptJob } from "../store/jobs.ts";
 import { strong, typeLook } from "@maneman/ui/type";
 import { classes } from "@maneman/ui/classes";
 import styles from "./today.module.css";
@@ -29,78 +27,61 @@ import styles from "./today.module.css";
 const placeOf = (address: NonNullable<JobSummary["address"]>): string =>
   [address.tower, address.building ?? address.line1, address.locality].filter(given).join(", ");
 
-/** The card the phone kept, for Message and Call; null until there is one. */
-function useCard(id: string, cards: number): Job | null {
-  const read = useCallback(async () => (await keptJob(id)) ?? null, [id]);
-  return valueOr(useAsync(read, cards)[0], null);
-}
+/** What the next job's Message opens: the sheet of words to send its client. */
+type OnMessage = (card: Job, first: string) => void;
 
-/** Navigate, then Message and Call once the kept card names the client; Message opens the sheet of words to send. */
-function NextActions(props: { readonly job: JobSummary; readonly first: string | null; readonly cards: number }) {
-  const { job, first } = props;
-  const card = useCard(job.id, props.cards);
+/** Navigate, then Message and Call once the kept card names the client. */
+function NextActions(props: {
+  readonly job: JobSummary;
+  readonly first: string | null;
+  readonly card: Job | null;
+  readonly onMessage: OnMessage;
+}) {
+  const { job, first, card } = props;
   const mobile = card?.client?.mobile ?? null;
-  const [messaging, setMessaging] = useState(false);
-  const [sent, setSent] = useState<Sent>({});
   return (
-    <>
-      <div className={styles.nextActions}>
-        {job.address !== null && (
-          // A new tab, so a technician who has taken the route back still has the app open behind it.
-          <ButtonLink
-            variant="primary"
-            size="action"
-            className={styles.navigate}
-            href={wayTo(job.address)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon d={GLYPHS.navigate} size="md" />
-            <span>{jobCopy.navigate}</span>
-          </ButtonLink>
-        )}
-        {mobile !== null && first !== null && (
-          <>
-            {card !== null && takesUpdates(card) && (
-              <Button
-                variant="secondary"
-                size="action"
-                className={styles.square}
-                aria-label={copy.message(first)}
-                onClick={() => {
-                  setMessaging(true);
-                }}
-              >
-                <Icon d={GLYPHS.bubble} size="md" />
-              </Button>
-            )}
-            <ButtonLink
+    <div className={styles.nextActions}>
+      {job.address !== null && (
+        // A new tab, so a technician who has taken the route back still has the app open behind it.
+        <ButtonLink
+          variant="primary"
+          size="action"
+          className={styles.navigate}
+          href={wayTo(job.address)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon d={GLYPHS.navigate} size="md" />
+          <span>{jobCopy.navigate}</span>
+        </ButtonLink>
+      )}
+      {mobile !== null && first !== null && (
+        <>
+          {card !== null && takesUpdates(card) && (
+            <Button
               variant="secondary"
               size="action"
               className={styles.square}
-              href={callLink(mobile)}
-              aria-label={copy.call(first)}
+              aria-label={copy.message(first)}
+              onClick={() => {
+                props.onMessage(card, first);
+              }}
             >
-              <Icon d={GLYPHS.phone} size="md" />
-            </ButtonLink>
-          </>
-        )}
-      </div>
-      {messaging && card !== null && first !== null && (
-        <MessageSheet
-          job={card}
-          who={first}
-          sent={sent}
-          onSent={(preset, words) => {
-            setSent((was) => ({ ...was, [preset]: { words, at: new Date().toISOString() } }));
-            setMessaging(false);
-          }}
-          onClose={() => {
-            setMessaging(false);
-          }}
-        />
+              <Icon d={GLYPHS.bubble} size="md" />
+            </Button>
+          )}
+          <ButtonLink
+            variant="secondary"
+            size="action"
+            className={styles.square}
+            href={callLink(mobile)}
+            aria-label={copy.call(first)}
+          >
+            <Icon d={GLYPHS.phone} size="md" />
+          </ButtonLink>
+        </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -110,8 +91,9 @@ export function NextJob(props: {
   readonly client: string | undefined;
   /** The job still to do after it, which one under way may run into. */
   readonly after: JobSummary | undefined;
-  /** How many times the cards have been kept since the screen opened, so the client's number is read again. */
-  readonly cards: number;
+  /** Its card, once the phone has kept it. */
+  readonly card: Job | null;
+  readonly onMessage: OnMessage;
 }) {
   const { job, state, client } = props;
   const now = useMinute(apiDate);
@@ -124,7 +106,7 @@ export function NextJob(props: {
       ? copy.runsOver(clock(job.next.finish_by))
       : null;
   return (
-    <section className={styles.next} aria-labelledby="today-next">
+    <Card as="section" labelledBy="today-next">
       <Link className={styles.nextLink} to={`/jobs/${job.id}`}>
         <span className={typeLook("secondary", classes(strong, styles.nextLine))} id="today-next">
           {nextLine(job, state, now)}
@@ -146,7 +128,7 @@ export function NextJob(props: {
       {over !== null && (
         <p className={typeLook("secondary", classes(strong, styles.nextOver))}>{formLine(dotsKept(over))}</p>
       )}
-      <NextActions job={job} first={first} cards={props.cards} />
-    </section>
+      <NextActions job={job} first={first} card={props.card} onMessage={props.onMessage} />
+    </Card>
   );
 }

@@ -5,6 +5,7 @@
 // script, so no part that does not load ever stands in front of them.
 
 import { SkipLink } from "@maneman/ui/SkipLink";
+import { typeLook } from "@maneman/ui/type";
 import { UnsentSos } from "./frame/Safety.tsx";
 import { NoSignalStrip } from "./frame/Strip.tsx";
 import { Unsaved } from "./frame/Unsaved.tsx";
@@ -19,6 +20,7 @@ import { usePath } from "./route.ts";
 import { SessionContext, useNoNetwork, useOnline, type Session } from "./session.ts";
 import { ErrorBoundary } from "./frame/ErrorBoundary.tsx";
 import { Loading } from "./frame/States.tsx";
+import frame from "./frame/frame.module.css";
 import styles from "./app.module.css";
 
 /** The app's screens, once their part of it is here. */
@@ -61,8 +63,10 @@ export function App() {
       return (
         <>
           <UnsentSos technician={null} />
-          <main className={styles.leaving}>
-            <p role="status">{sessionCopy.signingOut}</p>
+          <main className={frame.head}>
+            <div role="status" className={typeLook("body")}>
+              {sessionCopy.signingOut}
+            </div>
           </main>
         </>
       );
