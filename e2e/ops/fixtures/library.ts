@@ -31,7 +31,8 @@ const TONE: Item = {
   due_at: "2028-03-18T06:00:00.000Z",
   retired: null,
   revision: "11111111-1111-4111-8111-000000000002",
-  used_by: KINDS.slice(0, 3),
+  used_by: KINDS,
+  picked_by: KINDS.slice(0, 3),
   mine: true,
   hidden: false,
   text:
@@ -66,6 +67,7 @@ const PRICES: Item = {
   name: "Patch prices",
   role: "prices",
   used_by: KINDS.slice(0, 1),
+  picked_by: KINDS.slice(0, 1),
   checked: { by: ARJUN, at: "2027-09-14T06:00:00.000Z" },
   due: true,
   due_at: "2027-12-13T06:00:00.000Z",
@@ -79,6 +81,7 @@ const OWN: Item = {
   name: "Mane Man",
   role: "knowledge",
   used_by: KINDS,
+  picked_by: [],
   own: true,
   mine: false,
   checked: { by: null, at: "2027-12-24T00:40:00.000Z" },
@@ -95,6 +98,7 @@ const QUESTIONS: Item = {
   name: "Demo questions",
   role: "script",
   used_by: KINDS.slice(0, 1),
+  picked_by: KINDS.slice(0, 1),
   checked: { by: NEHA, at: "2027-12-17T06:00:00.000Z" },
   text: Array.from(
     { length: 40 },
@@ -109,6 +113,7 @@ const CARE: Item = {
   name: "Care at home",
   role: "knowledge",
   used_by: [],
+  picked_by: [],
   checked: { by: ARJUN, at: "2027-12-12T06:00:00.000Z" },
   text: "Comb the hair before a wash, and again once it is dry.",
   versions: only("2027-12-12T06:00:00.000Z", ARJUN, "care-at-home.pdf", "knowledge"),
@@ -120,6 +125,7 @@ const OLD_OFFER: Item = {
   name: "Winter offer",
   role: "knowledge",
   used_by: [],
+  picked_by: [],
   due_at: null,
   retired: { by: ARJUN, at: "2027-12-02T06:00:00.000Z" },
   versions: only("2027-11-20T06:00:00.000Z", ARJUN, "winter-offer.txt", "knowledge"),
@@ -214,7 +220,7 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     })),
     "POST /api/library/{item}/retire": (route) => {
       const item = now.find(({ id }) => id === idIn(route.request().url()));
-      if (item !== undefined && item.used_by.length > 0) return fails(409, "in_use")(route);
+      if (item !== undefined && item.picked_by.length > 0) return fails(409, "in_use")(route);
       return change((kept) => ({ ...kept, ...{ retired: { by: NEHA, at }, due: false, due_at: null } }))(route);
     },
     "POST /api/library/{item}/restore": change((item) => ({ ...item, retired: null, due_at: DUE_AT })),
@@ -235,7 +241,7 @@ export function keptLibrary({ items = ALL, mayAdd = true, seesPrices = true } = 
     /** A kind of call takes an item up, while somebody has it open. */
     pickedByAKind: (id: string) => {
       const item = now.find((each) => each.id === id);
-      if (item !== undefined) put({ ...item, used_by: KINDS.slice(0, 1) });
+      if (item !== undefined) put({ ...item, used_by: KINDS.slice(0, 1), picked_by: KINDS.slice(0, 1) });
     },
     retiredByArjun: (id: string) => {
       const item = now.find((each) => each.id === id);

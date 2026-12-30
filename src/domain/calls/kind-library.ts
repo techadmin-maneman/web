@@ -1,5 +1,5 @@
-// Which library items each kind of call uses (docs/decisions/0454-the-call-library.md). Our own item goes to every kind;
-// a file only to those that pick it, looked at in the version calls go by and in its draft. What a write depends on is
+// Which library items each kind of call uses (docs/decisions/0454-the-call-library.md). Our own item and the
+// brand tone go to every kind; any other file only to those that pick it, looked at in the version calls go by and in its draft. What a write depends on is
 // asked in SQL as well, so an item is never retired as a kind takes it up.
 
 import { TEXT_TOGETHER_AT_MOST } from "../../policy/library.ts";
@@ -59,7 +59,7 @@ export async function kindsByFile(
   return { kinds: (kinds?.results ?? []).map(({ id = "", name = "" }) => ({ id, name })), using };
 }
 
-/** How far a kind's files and our own item are over what they may be together; null where they are not. */
+/** How far a kind's files and those every kind has are over what they may be together; null where they are not. */
 export interface TooLong {
   /** Characters over. */
   readonly over: number;
@@ -71,7 +71,8 @@ export async function tooLongTogether(db: D1Database, picks: readonly string[]):
     .prepare(
       `SELECT i.id, i.name, i.added_by IS NULL AS own, length(v.text) AS long
        FROM library_items i JOIN library_versions v ON v.item_id = i.id AND v.replaced_at IS NULL
-       WHERE i.added_by IS NULL OR i.id IN (SELECT value FROM json_each(?1)) ORDER BY long DESC, i.id`,
+       WHERE i.added_by IS NULL OR (i.role = 'tone' AND i.retired_at IS NULL) OR i.id IN (SELECT value FROM json_each(?1))
+       ORDER BY long DESC, i.id`,
     )
     .bind(JSON.stringify(picks))
     .all<Named & { own: number; long: number }>();

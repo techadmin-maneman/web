@@ -21,7 +21,8 @@ import {
 } from "../../../src/domain/calls/library-changes.ts";
 import { keepFile } from "../../../src/domain/calls/library-files.ts";
 import { libraryItem, wholeLibraryItem } from "../../../src/domain/calls/library.ts";
-import { TEXT_AT_MOST, TEXT_TOGETHER_AT_MOST } from "../../../src/policy/library.ts";
+import { filesNow } from "../../../src/domain/calls/keeping-agents.ts";
+import { TEXT_AT_MOST, TEXT_TOGETHER_AT_MOST, type LibraryRole } from "../../../src/policy/library.ts";
 import { markDatabase, NOW } from "../basics.ts";
 import { beatenBy } from "../messages/own-message-fixtures.ts";
 
@@ -48,8 +49,8 @@ const fileOf = async (text: string): Promise<string> => {
   if (kept === null) throw new Error("the made up file was not kept");
   return kept.id;
 };
-const added = async (name: string, text = `${name} words.`): Promise<string> => {
-  const done = await addLibraryItem(env.DB, { name, role: "tone", text, file: await fileOf(text) }, NEHA);
+const added = async (name: string, text = `${name} words.`, role: LibraryRole = "script"): Promise<string> => {
+  const done = await addLibraryItem(env.DB, { name, role, text, file: await fileOf(text) }, NEHA);
   if (done.outcome !== "done") throw new Error(`not added: ${done.outcome}`);
   return done.id;
 };
@@ -197,6 +198,32 @@ describe("a kind's files together", () => {
     expect(await approve()).toBe("files");
     await change({ library: [long, short] });
     expect(await approve()).toBe("done");
+  });
+});
+
+describe("the brand tone", () => {
+  const given = async (id: string) => {
+    const [filesOf, { draft, live: onCalls }] = await Promise.all([filesNow(env.DB), stands(id)]);
+    const shape = (draft ?? onCalls)?.shape;
+    return shape === undefined ? [] : filesOf(shape).map((file) => file.id);
+  };
+
+  it("reaches every kind with no pick, once where one picked it, and none once it is retired", async () => {
+    const tone = await added("How we speak", "Short turns.", "tone");
+    await change({ library: [tone] }, VISIT);
+    for (const id of [DEMO, VISIT, "calls_to_us"]) expect(await given(id)).toEqual([tone]);
+    expect(await retire(tone)).toBe("in_use");
+    await change({ library: [] }, VISIT);
+    expect(await retire(tone)).toBe("done");
+    for (const id of [DEMO, VISIT]) expect(await given(id)).toEqual([]);
+  });
+
+  it("counts in what a kind's files are together while it is in the library", async () => {
+    const [one, two] = [await added("One", "a".repeat(TEXT_AT_MOST)), await added("Two", "b".repeat(TEXT_AT_MOST))];
+    const tone = await added("How we speak", "Short turns.", "tone");
+    expect(await tooLongTogether(env.DB, [one, two])).toMatchObject({ over: "Short turns.".length });
+    await retire(tone);
+    expect(await tooLongTogether(env.DB, [one, two])).toBeNull();
   });
 });
 

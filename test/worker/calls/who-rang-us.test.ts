@@ -136,7 +136,9 @@ it("takes a visit to book, move or cancel for a person asked for, on a call to u
       .flatMap(({ objective_options: options }) => options ?? [])
       .find(({ value }) => value === "asked_for_person")?.condition;
   expect(means("calls_to_us")).toBe("They asked to speak to a person, or to book, move or cancel a visit");
-  expect(means("demo_booking")).toBe("They asked to speak to a person");
+  expect(means("demo_booking")).toBe(
+    "They asked to speak to a person, or said yes to a call back from our team, whatever time they gave for it",
+  );
 });
 
 it("hears a wish not to be called by the question its kind is asked", () => {

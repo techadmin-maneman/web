@@ -25,6 +25,7 @@ const READ: Item = {
   retired: null,
   revision: revision(1),
   used_by: [],
+  picked_by: [],
   mine: true,
   hidden: false,
   text: "Say one thing, then listen.",

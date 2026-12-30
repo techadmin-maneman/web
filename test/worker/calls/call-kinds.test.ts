@@ -104,7 +104,8 @@ describe("the kinds that come ready", () => {
       expect([shape.brief, shape.opening_en, shape.opening_hi, shape.team]).toEqual(["", "", "", team]);
       expect(shape.finds.length).toBeGreaterThan(0);
       expect(shape.told.length).toBeGreaterThan(0);
-      expect(missingFrom(shape)).toEqual(["brief", "opening_en", "opening_hi", "voice"]);
+      expect(missingFrom(shape)).toEqual(["brief", "opening_en", "opening_hi"]);
+      expect(shape).toMatchObject({ voice: "sia", model: "model_1" });
     }
   });
 
@@ -123,7 +124,7 @@ describe("the kinds that come ready", () => {
   it("are not approved while anything is missing, which is named", async () => {
     expect(await approve()).toEqual({
       outcome: "missing",
-      parts: ["brief", "opening_en", "opening_hi", "voice"],
+      parts: ["brief", "opening_en", "opening_hi"],
     });
     await change({ ...WRITTEN, opening_hi: "" });
     expect(await approve()).toEqual({ outcome: "missing", parts: ["opening_hi"] });

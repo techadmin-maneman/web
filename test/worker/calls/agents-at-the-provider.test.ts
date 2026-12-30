@@ -218,6 +218,84 @@ it("says which words of ours were changed there, the first name as we write it",
   expect(briefChanged("Words with no title", SHAPE.brief, specOf().words)).toBeNull();
 });
 
+/** Each value that shapes a talk (docs/decisions/0480-every-call-as-the-owners-agent.md). */
+const PRONOUNCED = [
+  { word: "Mane Man", say_as: "मेन मैन" },
+  { word: "ManeMan", say_as: "मेन मैन" },
+];
+const SIA = {
+  provider: "elevenlabs",
+  provider_config: {
+    voice_id: "OTiKmbPsHxZkwedBE4Cp",
+    voice: "Sia – Engaging & Natural Hinglish Sales",
+    model: "eleven_v4_turbo",
+    temperature: 0.3,
+    similarity_boost: 0.75,
+    speed: 1,
+    style: 0,
+  },
+  stream: true,
+  caching: true,
+  buffer_size: 220,
+  audio_format: "wav",
+  pronunciation_rules: PRONOUNCED,
+};
+type Carried = [{ agent_config: { tasks: [{ tools_config: Json; task_config: Json; toolchain: Json }] } }];
+const taskOf = (spec: AgentSpec) => (JSON.parse(agents.carries(spec)) as Carried)[0].agent_config.tasks[0];
+
+it.each([
+  ["a call we place", "service_due", true],
+  ["our line", "calls_to_us", false],
+  ["a kind ops add", "after_the_rains", true],
+])("talks, listens and waits by the values ADR 0480 gives: %s", (_, kind, voicemail) => {
+  const made = agentOf(kind, { ...SHAPE, voice: newKind("care").voice }, [], CALL_RULES);
+  if (made.state !== "made") throw new Error(made.state);
+  const { tools_config: tools, task_config: talk, toolchain } = taskOf(made.spec);
+  expect(toolchain).toEqual({ execution: "parallel", pipelines: [["transcriber", "llm", "synthesizer"]] });
+  expect(tools).toMatchObject({
+    llm_agent: { llm_config: { provider: "openai", model: "gpt-5.4-mini", max_tokens: 250, temperature: 1 } },
+    synthesizer: SIA,
+    multilingual_config: { languages: { en: { synthesizer: SIA }, hi: { synthesizer: SIA } } },
+  });
+  expect(tools.transcriber).toEqual({
+    ...{ provider: "sarvam", model: "saaras:v3", language: "hi", stream: true },
+    ...{ endpointing: 200, vad_threshold: 0.5, vad_prefix_padding_ms: 300 },
+    context: expect.stringMatching(/^Mane Man, a home hair patch service .* Gurgaon, Noida and Delhi\.$/) as string,
+  });
+  expect(talk).toEqual({
+    ...{ call_terminate: 300, hangup_after_silence: 15, auto_reschedule: false, voicemail },
+    ...{ number_of_words_for_interruption: 2, incremental_delay: 300, welcome_message_delay: 0 },
+    ...{ backchanneling: false, ambient_noise: false, dtmf_enabled: false },
+    ...{ check_if_user_online: true, trigger_user_online_message_after: 10 },
+    check_user_online_message: {
+      en: "Hello, are you still on the line?",
+      hi: "Hello, क्या आप अभी भी लाइन पर हैं?",
+    },
+  });
+});
+
+it("keeps every other setting where another voice is chosen, in that voice's own shape", () => {
+  const { tools_config: tools, task_config: talk } = taskOf(specOf({ voice: "asha" }));
+  expect(tools.synthesizer).toMatchObject({
+    provider: "sarvam",
+    provider_config: { voice_id: "priya", voice: "Priya", model: "bulbul:v3", language: "hi" },
+    pronunciation_rules: PRONOUNCED,
+  });
+  expect(talk).toEqual(taskOf(specOf({ voice: "sia" })).task_config);
+});
+
+it("has no two answers that fit a yes to a call back with a time in it", async () => {
+  answers["GET /agent/agent-1/extraction-categories"] = () => Response.json({ categories: [] });
+  answers["POST /dispositions/"] = () => Response.json({ message: "ok", id: "d" }, { status: 201 });
+  const changes = await agents.resultChanges("agent-1", specOf());
+  for (const { run } of changes.state === "done" ? changes.value : []) await run();
+  type Asked = { name: string; objective_options?: { value: string; condition: string }[] };
+  const result = sent.map(({ body }) => body as Asked | null).find((body) => body?.name === "result");
+  const means = (value: string) => result?.objective_options?.find((each) => each.value === value)?.condition;
+  expect(means("asked_for_person")).toMatch(/said yes to a call back from our team, whatever time they gave for it$/);
+  expect(means("call_later")).toMatch(/and did not say yes to a call back from our team$/);
+});
+
 it("has a voice and a model for each of ours, and says one agent the same way twice", () => {
   const all = VOICES.flatMap((voice) => MODELS.map((model) => agents.carries(specOf({ voice, model }))));
   expect(new Set(all).size).toBe(VOICES.length * MODELS.length);

@@ -46,7 +46,7 @@ test("lists what is due a check first, then our own, the last checked next, and 
     [copy.columns.name, copy.columns.role, ...OWN.used_by.map(({ name }) => name), copy.columns.checked].join(""),
     `Patch pricesPrices${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}14 Sep, Arjun Rao${copy.due}`,
     `Mane ManKnowledge${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}Today, by itself`,
-    `Voice and toneBrand tone${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.not}${copy.uses.not}19 Dec, Neha Kapoor`,
+    `Voice and toneBrand tone${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}${copy.uses.used}19 Dec, Neha Kapoor`,
     `Demo questionsScript suggestions${copy.uses.used}${copy.uses.not}${copy.uses.not}${copy.uses.not}${copy.uses.not}17 Dec, Neha Kapoor`,
     `Care at homeKnowledge${copy.uses.none}12 Dec, Arjun Rao`,
   ]);
@@ -461,6 +461,15 @@ test("names the kinds of call that use an item, each a link, and retires it from
   await expect(care.getByText(`Demo booking${copy.retire.used(1)}`)).toBeVisible();
 });
 
+test("retires the brand tone where no kind picked it, though every kind uses it", async ({ page }) => {
+  await openLibrary(page, keptLibrary({ items: [{ ...TONE, picked_by: [] }, OWN] }));
+  const drawer = await openItem(page, TONE.name);
+  await expect(drawer.getByRole("link")).toHaveCount(TONE.used_by.length);
+  await button(drawer, copy.retire.button).click();
+  await button(page.getByRole("dialog", { name: copy.retire.asks(TONE.name) }), copy.retire.button).click();
+  await expect(page.getByText(copy.retire.done)).toBeVisible();
+});
+
 test("tells whoever retires an item that somebody did first, as done", async ({ page }) => {
   const library = await openLibrary(page);
   await button(await openItem(page, CARE.name), copy.retire.button).click();
@@ -584,7 +593,7 @@ for (const size of [
     await expect(drawer.getByText(copy.history.title, { exact: true })).toBeVisible();
     await holds(page, size, "an item", screen);
     await button(drawer, copy.retire.button).click();
-    await expect(drawer.getByText(copy.retire.used(LONGEST.used_by.length))).toBeInViewport({ ratio: 1 });
+    await expect(drawer.getByText(copy.retire.used(LONGEST.picked_by.length))).toBeInViewport({ ratio: 1 });
     await holds(page, size, "an item in use", screen);
     await button(drawer, copy.replace.button).click();
     const replacing = page.getByRole("dialog", { name: copy.replace.title, exact: true });

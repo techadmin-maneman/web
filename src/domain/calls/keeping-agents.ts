@@ -7,7 +7,7 @@ import type { CallBudget } from "../../lib/call-budget.ts";
 import { HOUR_MS, MINUTE_MS } from "../../lib/durations.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
-import { agentOf, type AgentFile, type AgentSpec } from "../../policy/call-agents.ts";
+import { agentOf, filesFor, type AgentFile, type AgentSpec } from "../../policy/call-agents.ts";
 import type { CallKindShape } from "../../policy/call-kinds.ts";
 import type { AgentKeeper, Answered, ResultChange } from "../../providers/calling/agents.ts";
 import { ourWordsBack } from "./agent-edits.ts";
@@ -58,7 +58,7 @@ export interface Wanted {
   readonly made: ReturnType<typeof agentOf>;
 }
 
-/** What the agent of a version is given of the library as it now stands: our own item, and the files it picks. */
+/** What the agent of a version is given of the library as it now stands. */
 export async function filesNow(db: D1Database): Promise<(shape: CallKindShape) => AgentFile[]> {
   const { results } = await db
     .prepare(
@@ -66,9 +66,7 @@ export async function filesNow(db: D1Database): Promise<(shape: CallKindShape) =
        JOIN library_versions v ON v.item_id = i.id AND v.replaced_at IS NULL WHERE i.retired_at IS NULL`,
     )
     .all<AgentFile>();
-  const files = new Map(results.map((file) => [file.id, file]));
-  const own = results.filter((file) => file.own === 1);
-  return ({ library }) => [...own, ...library.flatMap((id) => files.get(id) ?? [])];
+  return ({ library }) => filesFor(results, library);
 }
 
 /** Every kind in use that is approved, with the agent it comes to now. */

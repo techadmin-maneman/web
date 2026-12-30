@@ -302,7 +302,7 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
                 setReplacing(true);
               }}
               onRetire={() => {
-                if (item.used_by.length > 0) acts.sayUsed();
+                if (item.picked_by.length > 0) acts.sayUsed();
                 else setAsked({ what: "retire" });
               }}
             />
@@ -326,8 +326,8 @@ function OpenedItem(props: Opened & { readonly item: Item; readonly onItem: (ite
         {acts.came?.why === "used" && (
           <Told
             tone="bad"
-            names={<LinkedNames items={item.used_by} to={kindPath} />}
-            words={copy.retire.used(item.used_by.length)}
+            names={<LinkedNames items={item.picked_by} to={kindPath} />}
+            words={copy.retire.used(item.picked_by.length)}
           />
         )}
       </Drawer>

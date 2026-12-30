@@ -32,7 +32,13 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { permits, wouldPermit } from "../../http/staff-access.ts";
 import { cappedBody } from "../../lib/capped-body.ts";
 import { DAY_MS } from "../../lib/durations.ts";
-import { CHANGING_THE_LIBRARY, FILE_BYTES_AT_MOST, SEEING_PRICES, type LibraryRole } from "../../policy/library.ts";
+import {
+  CHANGING_THE_LIBRARY,
+  FILE_BYTES_AT_MOST,
+  isForEveryKind,
+  SEEING_PRICES,
+  type LibraryRole,
+} from "../../policy/library.ts";
 import {
   addRoute,
   checkRoute,
@@ -51,9 +57,11 @@ type Ops = Context<AppEnv>;
 
 const seesPrices = (c: Ops): Promise<boolean> => wouldPermit(c, SEEING_PRICES);
 
-/** The kinds that use an item, in their order: our own goes to every one. */
-const usersOf = ({ id, own }: LibraryItem, { kinds, using }: Awaited<ReturnType<typeof kindsByFile>>) =>
-  own ? [...kinds] : kinds.filter((kind) => using.get(id)?.has(kind.id));
+type Uses = Awaited<ReturnType<typeof kindsByFile>>;
+const pickersOf = ({ id }: LibraryItem, { kinds, using }: Uses) => kinds.filter((kind) => using.get(id)?.has(kind.id));
+/** The kinds that use an item, in their order. */
+const usersOf = (item: LibraryItem, uses: Uses) =>
+  isForEveryKind(item) && item.retired === null ? [...uses.kinds] : pickersOf(item, uses);
 
 /** The fields of a refusal of what was given: `item.` and its ID where another has the same words. */
 function wrongFields(wrong: LibraryWrong): string[] {
@@ -92,6 +100,7 @@ async function asItStands(c: Ops, id: string) {
       due_at: dueAt(item),
       revision: item.revision,
       used_by: usersOf(item, uses),
+      picked_by: pickersOf(item, uses),
       mine: manages && !hidden && !item.own,
       hidden,
       text: hidden ? null : text,

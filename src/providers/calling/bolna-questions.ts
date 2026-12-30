@@ -82,8 +82,10 @@ const ASKED_AS = {
 const RESULTS: Readonly<Record<(typeof SAID_RESULTS)[number], string>> = {
   asked_not_to_be_called: "They asked not to be called or messaged again, in any words, whatever else was said",
   wrong_number: "They said this is not the person we asked for",
-  asked_for_person: "They asked to speak to a person",
-  call_later: "They asked to be called at another time",
+  asked_for_person:
+    "They asked to speak to a person, or said yes to a call back from our team, whatever time they gave for it",
+  call_later:
+    "They could not talk now and asked for this call at another time, and did not say yes to a call back from our team",
   done: "The talk came to its end, and none of the others is so",
 };
 /** On a call to us, a visit is Care's to book or change. */
@@ -91,6 +93,7 @@ const RESULTS_TO_US: typeof RESULTS = {
   ...RESULTS,
   wrong_number: "They said they had not meant to call us",
   asked_for_person: "They asked to speak to a person, or to book, move or cancel a visit",
+  call_later: "They asked to be called at another time",
 };
 
 const WHO: Readonly<Record<Spoke | "not_known", string>> = {

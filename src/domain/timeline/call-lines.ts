@@ -2,7 +2,7 @@
 // to something, or once Care are asked to call because nobody can say it was made; and of the calls they made to us
 // (docs/decisions/0470-calls-to-us.md). What was said on one is read apart, by those who may read their chats.
 
-import type { CallKindShape } from "../../policy/call-kinds.ts";
+import { voiceRead, type CallKindShape } from "../../policy/call-kinds.ts";
 import type { Answers, ToldResult } from "../../policy/calls.ts";
 import type { Ask } from "../../policy/flow-asks.ts";
 import { NAME_SAID } from "../../policy/said-names.ts";
@@ -92,11 +92,12 @@ export async function callLines(db: D1Database, personId: string): Promise<Timel
 export async function callTranscript(db: D1Database, personId: string, callId: string) {
   const call = await db
     .prepare(
-      `SELECT COALESCE(c.transcript, '[]') AS transcript, v.shape ->> '$.voice' AS voice
+      `SELECT COALESCE(c.transcript, '[]') AS transcript, v.shape ->> '$.voice' AS voice, v.id IS NOT NULL AS by_kind
        FROM calls c LEFT JOIN call_kind_versions v ON v.kind_id = c.kind_id AND v.version = c.kind_version
        WHERE c.id = ?1 AND c.person_id = ?2`,
     )
     .bind(callId, personId)
-    .first<{ transcript: string; voice: CallKindShape["voice"] }>();
-  return call === null ? null : { turns: JSON.parse(call.transcript) as Turn[], voice: call.voice };
+    .first<{ transcript: string; voice: CallKindShape["voice"]; by_kind: number }>();
+  if (call === null) return null;
+  return { turns: JSON.parse(call.transcript) as Turn[], voice: call.by_kind === 1 ? voiceRead(call.voice) : null };
 }

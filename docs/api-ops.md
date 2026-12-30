@@ -26270,7 +26270,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -26729,7 +26729,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -26946,7 +26946,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -27158,7 +27158,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -27370,7 +27370,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -27582,7 +27582,7 @@ Request body:
 }
 ```
 
-**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call uses it, and `used_by` has which
+**409**: superseded: it changed since it was read; not_changeable: it is our own, or retired; in_use: a kind of call picked it, and `picked_by` has which
 
 ```json
 {
@@ -66715,6 +66715,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -93449,7 +93450,27 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The kinds of call that use it, drafts included: none may as it is retired. Our own, every kind."
+      "description": "The kinds of call that use it, drafts included. Our own and the brand tone, every kind."
+    },
+    "picked_by": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Those that picked it, drafts included: none may as it is retired."
     },
     "mine": {
       "type": "boolean",
@@ -93563,6 +93584,7 @@ Request body:
     "revision",
     "due_at",
     "used_by",
+    "picked_by",
     "mine",
     "hidden",
     "text",
@@ -94573,6 +94595,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -95056,6 +95079,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]
@@ -95411,6 +95435,7 @@ Request body:
                 {
                   "type": "string",
                   "enum": [
+                    "sia",
                     "asha",
                     "meera"
                   ]
@@ -96091,6 +96116,7 @@ Request body:
         {
           "type": "string",
           "enum": [
+            "sia",
             "asha",
             "meera"
           ]

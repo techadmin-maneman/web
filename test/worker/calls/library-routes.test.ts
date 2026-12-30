@@ -324,7 +324,7 @@ describe("an item of the library", () => {
   });
 
   it("says which kinds of call use it, drafts included, and is not retired until none does", async () => {
-    const tone = await itemIn(await add(growth), 201);
+    const tone = await itemIn(await add(growth, { role: "script" }), 201);
     const kind = async (body: object, act = "") =>
       request(growth, `/api/call-kinds/demo_booking${act}`, {
         method: act === "" ? "PATCH" : "POST",
@@ -339,7 +339,7 @@ describe("an item of the library", () => {
       ).kind;
     expect((await kind({ library: [tone.id] })).status).toBe(200);
     const demo = { id: "demo_booking", name: "Demo booking" };
-    expect(await read(growth, tone.id)).toMatchObject({ used_by: [demo] });
+    expect(await read(growth, tone.id)).toMatchObject({ used_by: [demo], picked_by: [demo] });
     const list = await (
       await request(growth, "/api/library")
     ).json<{ kinds: { id: string }[]; items: (Item & { used_by: string[] })[] }>();
@@ -358,6 +358,17 @@ describe("an item of the library", () => {
       { id: tone.id, own: false, retired: true },
     ]);
     expect(await errorOf(await kind({ library: [tone.id] }))).toEqual([400, "invalid_request", "library"]);
+  });
+
+  it("says every kind uses the brand tone and which picked it, and lets it go where none did", async () => {
+    const tone = await itemIn(await add(growth), 201);
+    const { used_by: users, picked_by: pickers } = (await read(growth, tone.id)) as unknown as Record<
+      string,
+      unknown[]
+    >;
+    expect([users?.length, pickers]).toEqual([5, []]);
+    const gone = await itemIn(await send(growth, "POST", `/${tone.id}/retire`, { revision: tone.revision }));
+    expect(gone).toMatchObject({ used_by: [], picked_by: [] });
   });
 
   it("is ours to read and nobody's to change where it is made by itself", async () => {
