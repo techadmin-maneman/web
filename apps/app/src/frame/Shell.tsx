@@ -62,7 +62,7 @@ function HeadActions() {
     <span className={styles.actions}>
       <IconButton to="/alerts" d={GLYPHS.bell} count={unread} label={shell.alerts(unread)} />
       <Link className={styles.initials} to="/profile" label={home.profile(me.initials)}>
-        <Initials name={[...me.initials].join(" ")} />
+        <Initials name={Array.from(me.initials).join(" ")} />
       </Link>
     </span>
   );
