@@ -99,7 +99,6 @@
     --box-edge: initial; /* a box's edge where its place has one of its own, as the console's bar has none */
     --panel-width: initial; /* a menu's width, and its least, where its button's place gives one (./Popover.tsx) */
     --panel-least: initial;
-    --icon-least: initial; /* an icon button's side under a finger, where its place draws it larger (./Button.tsx) */
     /* A person's initials (./Initials.tsx): a circle on the shade, unless the app's look has its own colours.
        Unset where they read another role, so each takes the value where it stands. */
     --initials-ground: initial;

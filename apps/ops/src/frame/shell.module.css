@@ -236,7 +236,11 @@
   .head,
   .flushHead {
     --page-head-held: calc(var(--touch) * 2 + var(--sp-24));
-    --icon-least: var(--touch);
+  }
+
+  /* An act drawn as its icon stands as tall as the search beside it. */
+  .actions {
+    --tap: var(--touch);
   }
 
   .chips {
