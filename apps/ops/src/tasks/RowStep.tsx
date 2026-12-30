@@ -21,8 +21,6 @@ interface StepProps {
   readonly subject: string;
   readonly acting: Acting;
   readonly onBooked: (row: Row) => void;
-  /** Why an answer to a call did not go through, for the line beneath the row (./AskStep.tsx). */
-  readonly onRefused: (why: string | null) => void;
 }
 
 /** The row's one action: the way to where it is decided, the booking or the call that does it, or else taking it. */
@@ -32,7 +30,7 @@ export const RowStep = (props: StepProps) => (
   </AboutALead>
 );
 
-function Step({ row, subject, acting, onBooked, onRefused }: StepProps) {
+function Step({ row, subject, acting, onBooked }: StepProps) {
   const mayCall = useMayCall();
   const mayBook = useAccess().mayCall("POST /api/visits");
   const { group, task } = row;
@@ -40,7 +38,8 @@ function Step({ row, subject, acting, onBooked, onRefused }: StepProps) {
   if (mayDecide)
     return (
       <AskStep
-        {...{ task, subject, onRefused }}
+        {...{ task, subject }}
+        lateBeneath
         me={acting.me}
         asked={acting.asked}
         onDecided={() => {

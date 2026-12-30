@@ -14,7 +14,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { dueRule } from "../lib/due.ts";
 import { Left } from "../lib/Left.tsx";
 import { subjectOf, taskClientPath } from "../lib/task-links.ts";
-import { useSaidBeneath } from "./AskStep.tsx";
+import { useLateBeneath } from "./AskStep.tsx";
 import { RowStep } from "./RowStep.tsx";
 import { ownerName, type Acting } from "./TaskDetail.tsx";
 import { subOf } from "./task-subs.ts";
@@ -95,12 +95,12 @@ type RowProps = Pick<Listed, "now" | "onOpen" | "onBooked"> & {
   readonly selection: RowSelection | null;
 };
 
-/** One task's row; why an answer on it did not go through on a line of its own beneath it, as wide as the table. */
+/** One task's row; why it was too late for an answer on a line of its own beneath it, as wide as the table. */
 function TaskRow({ row, now, onOpen, onBooked, acting, selection }: RowProps) {
   const { group, task } = row;
   const subject = subjectOf(group, task);
   const sub = subOf(task, now);
-  const [beneath, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
+  const beneath = useLateBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
     <tr>
       <td colSpan={selection === null ? 5 : 6}>{said}</td>
     </tr>
@@ -133,7 +133,7 @@ function TaskRow({ row, now, onOpen, onBooked, acting, selection }: RowProps) {
         </td>
         <td>{row.owner === null ? <NoValue /> : ownerName(row.owner)}</td>
         <td className={styles.step}>
-          <RowStep {...{ row, subject, acting, onBooked, onRefused }} />
+          <RowStep {...{ row, subject, acting, onBooked }} />
         </td>
       </tr>
       {beneath}

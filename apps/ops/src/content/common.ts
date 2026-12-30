@@ -1,7 +1,7 @@
 // The console's words every screen may use: a refusal of access, an erased client, the loading and failure lines,
 // and the site's booking page a launch sends people to.
 
-import { unconfirmed } from "@maneman/ui/words";
+import { forGood, unconfirmed } from "@maneman/ui/words";
 import type { EnvironmentName } from "@rules/config/environments.ts";
 
 /** The words of the shared parts (@maneman/ui/words), which every screen may use too. */
@@ -31,7 +31,7 @@ export const BOOKING_URL: Readonly<Record<EnvironmentName, string>> = {
 export const ASKED_NOT = "Asked us not to contact them";
 
 /** The API refused a call the person's access does not reach. */
-export const NOT_PERMITTED = "Your access doesn’t include this. Ask an admin.";
+export const NOT_PERMITTED = forGood("Your access doesn’t include this. Ask an admin.");
 
 /** No connection: the call never reached the API. */
 export const OFFLINE = "You’re offline. Reconnect and try again.";

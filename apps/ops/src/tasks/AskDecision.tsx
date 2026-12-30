@@ -6,7 +6,7 @@ import { Button, RowButton } from "@maneman/ui/Button";
 import { classes } from "@maneman/ui/classes";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
 import { Notice } from "@maneman/ui/Notice";
-import { Refusal } from "@maneman/ui/Refusal";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { usePressed } from "@maneman/ui/usePressed";
 import { errorText } from "@maneman/web-kit/refusal";
@@ -64,20 +64,19 @@ function goOnFromAnswers(): void {
 }
 
 export function AskDecision(props: AskStepProps) {
-  const { task, subject, me, asked, onDecided, inDrawer = false, onRefused } = props;
+  const { task, subject, me, asked, onDecided, inDrawer = false, lateBeneath = false } = props;
   const [busy, once] = useOneAtATime();
   const pressed = usePressed(busy);
-  const [refused, setOwnRefused] = useState<string | null>(null);
-  const setRefused = onRefused ?? setOwnRefused;
+  const [refused, setRefused] = useState<{ said: string; again: () => void } | null>(null);
   const isLate = asked.stands !== null;
   if (asked.stands !== null && inDrawer) return <LateNotice stands={asked.stands} me={me} />;
-  if (asked.stands !== null && onRefused === undefined)
+  if (asked.stands !== null && !lateBeneath)
     return (
       <span className={shared.asked}>
         <LateLine stands={asked.stands} me={me} className={shared.askedWords} />
       </span>
     );
-  const decide = (decision: Answer) => () =>
+  const decide = (decision: Answer) => (): Promise<void> =>
     once(async () => {
       setRefused(null);
       const late = (stands: AskStands) => {
@@ -89,9 +88,9 @@ export function AskDecision(props: AskStepProps) {
       if (answer.ok && answer.body.outcome === decision && (me === null || answer.body.decided_by === me)) onDecided();
       else if (answer.ok) late(answer.body);
       else if (answer.code === "not_found") late({ outcome: "let_go", decided_by: null });
-      else setRefused(errorText(copy.errors, answer));
+      else setRefused({ said: errorText(copy.errors, answer), again: () => void decide(decision)() });
     });
-  const why = refused !== null && <Refusal said={refused} inline className={shared.askedWords} />;
+  const why = refused !== null && <RefusedPress row={subject} {...refused} />;
   if (inDrawer)
     return (
       <div className={typeLook("body", shared.cardActions)}>

@@ -25,7 +25,7 @@ import {
   TakeButton,
   subOf,
   useAsked,
-  useSaidBeneath,
+  useLateBeneath,
   without,
   type Acting,
 } from "../tasks/index.ts";
@@ -61,11 +61,10 @@ interface StepsProps {
   readonly acting: Acting;
   /** Where it is decided; undefined where there is no way on to offer. */
   readonly to: string | undefined;
-  readonly onRefused: (why: string | null) => void;
 }
 
 /** Take it, where nobody has, then the way to where it is decided, the call, or the booking it waits for. */
-function Steps({ open, name, acting, to, onRefused }: StepsProps) {
+function Steps({ open, name, acting, to }: StepsProps) {
   const { group, task } = open;
   const isOver = acting.asked.stands !== null;
   // Over, they leave their room empty, so nothing before them moves. Keyed, so the one pressed is gone from the page
@@ -80,7 +79,8 @@ function Steps({ open, name, acting, to, onRefused }: StepsProps) {
       )}
       <BookFromTask task={task} subject={name} primary onBooked={acting.onClosed} />
       <AskStep
-        {...{ task, me: acting.me, asked: acting.asked, onRefused }}
+        {...{ task, me: acting.me, asked: acting.asked }}
+        lateBeneath
         subject={name}
         onDecided={acting.onClosed}
       />
@@ -91,15 +91,15 @@ function Steps({ open, name, acting, to, onRefused }: StepsProps) {
 /** What they were told and when, all of which is read before they are called. */
 const isTold = (group: Group): boolean => group === "told_booked" || group === "told_moved";
 
-interface TaskProps extends Omit<StepsProps, "onRefused"> {
+interface TaskProps extends StepsProps {
   readonly now: Date;
 }
 
-/** One task; why an answer on it did not go through, or came too late, on a line of its own beneath it. */
+/** One task; why an answer on it came too late, on a line of its own beneath it. */
 function OpenTask({ open, name, acting, now, to }: TaskProps) {
   const { group, task } = open;
   const isPhone = useIsPhone();
-  const [beneath, onRefused] = useSaidBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
+  const beneath = useLateBeneath({ task, asked: acting.asked, me: acting.me }, (said) => (
     <li className={styles.taskSaid}>{said}</li>
   ));
   // A phone has them on a line of their own, which goes with them.
@@ -115,7 +115,7 @@ function OpenTask({ open, name, acting, now, to }: TaskProps) {
         endFigure={false}
         rule={dueRule(task.due, now) ?? "attention"}
         to={to}
-        action={leavesNone ? undefined : <Steps {...{ open, name, acting, to, onRefused }} />}
+        action={leavesNone ? undefined : <Steps {...{ open, name, acting, to }} />}
       />
       {beneath}
     </>

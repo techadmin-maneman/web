@@ -4,11 +4,14 @@
 
 import { VERBS } from "@maneman/brand/action-icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
+import { RefusedPress } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { clockOf } from "@maneman/web-kit/dates";
+import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useEffect, useState } from "react";
 import { mapLink } from "@rules/policy/safety.ts";
 import { api, type OpenSos } from "../api.ts";
+import { PUT_BACK } from "../content/common.ts";
 import { shell } from "../content/shell.ts";
 import { useAccess, useAccessSettled } from "../lib/access.ts";
 import styles from "./sos-banner.module.css";
@@ -18,12 +21,16 @@ const copy = shell.sos;
 /** How often the banner asks again: an SOS must reach a screen left open within the minute. */
 const READ_EVERY_MS = 30_000;
 
-function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolean; onHandled: () => void }) {
+function OneSos({ sos, mayHandle, onRead }: { sos: OpenSos; mayHandle: boolean; onRead: () => void }) {
   const [busy, once] = useOneAtATime();
+  const [refused, setRefused] = useState<string | null>(null);
   const handle = () =>
     once(async () => {
+      setRefused(null);
       const answer = await api.sosHandled(sos.id);
-      if (answer.ok) onHandled();
+      // Gone from the open ones: somebody else has handled it. An Undo's words name no page to look at, and this has none.
+      if (!answer.ok && answer.code !== "not_found") setRefused(errorText(PUT_BACK, answer));
+      onRead();
     });
   return (
     <div className={styles.sos} role="alert">
@@ -56,6 +63,7 @@ function OneSos({ sos, mayHandle, onHandled }: { sos: OpenSos; mayHandle: boolea
           </Button>
         )}
       </div>
+      <RefusedPress row={sos.technician.name} said={refused} again={() => void handle()} />
     </div>
   );
 }
@@ -86,7 +94,7 @@ export function SosBanner() {
   return (
     <div className={styles.banner}>
       {open.map((sos) => (
-        <OneSos key={sos.id} sos={sos} mayHandle={mayHandle} onHandled={() => void read()} />
+        <OneSos key={sos.id} sos={sos} mayHandle={mayHandle} onRead={() => void read()} />
       ))}
     </div>
   );
