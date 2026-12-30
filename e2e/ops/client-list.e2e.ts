@@ -5,12 +5,13 @@
 import type { Page, Request } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, chooseCity, json, signedInLocally, type OpsReply } from "./fixtures.ts";
+import { answer, chooseCity, fails, json, signedInLocally, type OpsReply } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ownPatchList as own } from "../../apps/ops/src/content/own-patch-list.ts";
+import { linesOf } from "./lines-of.ts";
 import { pageWidth } from "./page-width.ts";
 import { expectTableFits } from "./table-fits.ts";
-import { LIST_TOOLS } from "../../packages/ui/words.ts";
+import { LIST_TOOLS, states } from "../../packages/ui/words.ts";
 
 const words = opsCopy.clients.list;
 
@@ -147,6 +148,55 @@ test("starts a phone's rows where the search over them starts", async ({ page })
   const rohit = await main.getByRole("listitem").filter({ hasText: "Rohit Malhotra" }).boundingBox();
   if (search === null || rohit === null) throw new Error("the list is not drawn");
   expect(Math.abs(rohit.x - search.x)).toBeLessThanOrEqual(1);
+});
+
+test("opens the page of the row pressed anywhere, its heads in view as the list scrolls", async ({ page }) => {
+  const many = Array.from({ length: 40 }, (_, nth) => ({
+    ...ROHIT,
+    id: `11111111-1111-4111-8111-1111111112${String(nth + 10)}`,
+    name: `Rohit Malhotra ${String(nth + 1)}`,
+  }));
+  await answer(page, { "GET /api/clients": json({ ...LISTED, clients: many }) });
+  await page.goto("/clients");
+  const table = page.getByRole("region", { name: opsCopy.clients.title, exact: true }).getByRole("table");
+  const last = table.getByRole("row").last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(table.getByRole("columnheader", { name: words.stage })).toBeInViewport({ ratio: 1 });
+  await last.getByText("Natural hair patch").click();
+  await expect(page).toHaveURL(new RegExp(many.at(-1)?.id ?? ""));
+});
+
+test("ends a phone's row with the visit's day over its time, neither cut, down to the narrowest", async ({ page }) => {
+  await page.clock.setFixedTime("2027-09-20T06:30:00.000Z");
+  await answer(page, { "GET /api/clients": json(LISTED) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/clients");
+  const row = page.getByRole("main").getByRole("listitem").filter({ hasText: ROHIT.name });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await linesOf(row.getByText(/^Sat\s25\sSep/))).toEqual(["Sat 25 Sep,", "10:30 am"]);
+    expect(await pageWidth(page)).toBe(width);
+  }
+});
+
+test("says on a phone, in view, that a search failed, and asks the same words again", async ({ page }) => {
+  const FIND = "POST /api/clients/find";
+  const asked: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/clients/find")) asked.push(request.postDataJSON());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, { "GET /api/clients": json(LISTED), [FIND]: fails(503, "unavailable") });
+  await page.goto("/clients");
+  await page.getByRole("main").getByRole("searchbox").fill("suri");
+  const panel = page.getByRole("region", { name: opsCopy.clients.title, exact: true });
+  await expect(panel.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByText(ROHIT.name)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await answer(page, { "GET /api/clients": json(LISTED), [FIND]: json({ clients: [], more: false }) });
+  await panel.getByRole("button", { name: states.retry }).click();
+  await expect(panel.getByText(opsCopy.clients.find.none("suri"))).toBeVisible();
+  expect(asked).toEqual(Array.from({ length: 2 }, () => ({ text: "suri", clients_only: true })));
 });
 
 test("opens the whole list at an old address that asked for the fitted alone", async ({ page }) => {

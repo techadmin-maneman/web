@@ -1,0 +1,11 @@
+/* What a phone's row ends with (./RowEnd.tsx): a line longer than a day breaks at its spaces, the day over the time, and
+   what is kept whole takes the width it needs rather than be cut. */
+
+.end {
+  display: grid;
+  grid-template-columns: fit-content(calc(var(--sp-16) * 5));
+  justify-content: end;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
