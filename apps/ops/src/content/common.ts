@@ -73,7 +73,7 @@ export const askLink = (sum: string | null) => ({
 export const freeVisits = (count: number): string =>
   keptWhole(`${String(count)} free ${count === 1 ? "visit" : "visits"}`);
 
-/** Razorpay not answering,wherever a payment, refund or link waits on it. */
+/** Razorpay not answering, wherever a payment, refund or link waits on it. */
 export const RAZORPAY_DOWN = "Razorpay isn’t responding. Try again in a minute.";
 
 /** Someone whose number is someone else's now. */
